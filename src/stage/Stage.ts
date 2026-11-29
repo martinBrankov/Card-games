@@ -1,0 +1,95 @@
+import { Application, Container, type ColorSource, type Ticker } from 'pixi.js';
+
+export interface StageOptions {
+    background?: ColorSource;
+    /** Cap the device pixel ratio to save GPU on high-DPI phones. Default 2. */
+    maxResolution?: number;
+}
+
+export type ResizeListener = (width: number, height: number) => void;
+
+/**
+ * Owns the Pixi Application and its <canvas>.
+ * Mounts into a host element and keeps the renderer sized to it.
+ *
+ * ```ts
+ * const stage = await Stage.create(document.getElementById('stage')!);
+ * stage.root.addChild(mySprite);
+ * stage.onResize((w, h) => mySprite.position.set(w / 2, h / 2));
+ * ```
+ */
+export class Stage {
+    readonly app = new Application();
+    /** Put your scenes / components in here. */
+    readonly root = new Container({ label: 'root' });
+
+    private readonly resizeListeners = new Set<ResizeListener>();
+    private observer: ResizeObserver | null = null;
+
+    static async create(host: HTMLElement, options: StageOptions = {}): Promise<Stage> {
+        const stage = new Stage();
+        await stage.init(host, options);
+        return stage;
+    }
+
+    private constructor() {}
+
+    private async init(host: HTMLElement, options: StageOptions): Promise<void> {
+        const resolution = Math.min(window.devicePixelRatio || 1, options.maxResolution ?? 2);
+
+        await this.app.init({
+            resizeTo: host,
+            background: options.background ?? '#0f1720',
+            antialias: true,
+            autoDensity: true,
+            resolution,
+        });
+
+        host.appendChild(this.app.canvas);
+        this.app.stage.addChild(this.root);
+
+        // Pixi only listens to window resize; also follow the host element itself
+        // (toolbar / log panel changes, mobile address bar, rotation...).
+        this.observer = new ResizeObserver(() => this.app.queueResize());
+        this.observer.observe(host);
+
+        this.app.renderer.on('resize', (w: number, h: number) => this.notifyResize(w, h));
+
+        // Expose for the PixiJS devtools browser extension
+        (globalThis as { __PIXI_APP__?: Application }).__PIXI_APP__ = this.app;
+    }
+
+    get width(): number {
+        return this.app.screen.width;
+    }
+
+    get height(): number {
+        return this.app.screen.height;
+    }
+
+    get ticker(): Ticker {
+        return this.app.ticker;
+    }
+
+    get canvas(): HTMLCanvasElement {
+        return this.app.canvas;
+    }
+
+    /** Called right away with the current size, then on every resize. Returns an unsubscribe function. */
+    onResize(fn: ResizeListener): () => void {
+        this.resizeListeners.add(fn);
+        fn(this.width, this.height);
+        return () => this.resizeListeners.delete(fn);
+    }
+
+    destroy(): void {
+        this.observer?.disconnect();
+        this.observer = null;
+        this.resizeListeners.clear();
+        this.app.destroy({ removeView: true }, { children: true });
+    }
+
+    private notifyResize(width: number, height: number): void {
+        for (const fn of [...this.resizeListeners]) fn(width, height);
+    }
+}
