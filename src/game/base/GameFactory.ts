@@ -1,4 +1,5 @@
-import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost } from './GameHost';
+import { cardCode, type CardData } from '../../components';
+import { cardFaceRole, packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost } from './GameHost';
 
 /** Every game config names the asset pack it loads. */
 export interface GameConfigWithAssets {
@@ -13,6 +14,8 @@ export interface GameConfigWithAssets {
 export abstract class GameFactory<Config extends GameConfigWithAssets, Components, Logic> {
     /** Roles this game takes from its asset pack, e.g. ['table', 'cardBack', 'opponent']. */
     protected abstract readonly assetRoles: readonly string[];
+    /** Roles used when the pack has them (card faces…); without them the components draw their own. */
+    protected readonly optionalAssetRoles: readonly string[] = [];
 
     constructor(
         protected readonly host: GameHost,
@@ -21,7 +24,7 @@ export abstract class GameFactory<Config extends GameConfigWithAssets, Component
 
     /** The pack to load before `createComponents()` (chosen in the game config). */
     get assetPack(): AssetPackRequest {
-        return { pack: this.config.assetPack, roles: this.assetRoles };
+        return { pack: this.config.assetPack, roles: this.assetRoles, optional: this.optionalAssetRoles };
     }
 
     /** Every component of the game, configured, not on the scene yet. */
@@ -33,6 +36,11 @@ export abstract class GameFactory<Config extends GameConfigWithAssets, Component
     /** Asset name of a role in the chosen pack, for component configs. */
     protected asset(role: string): string {
         return packAsset(this.config.assetPack, role);
+    }
+
+    /** Card code → asset name of its face, for `PlayingCardAssets.faces`. Faces the pack lacks are drawn. */
+    protected cardFaces(deck: readonly CardData[]): Record<string, string> {
+        return Object.fromEntries(deck.map((card) => [cardCode(card), this.asset(cardFaceRole(card))]));
     }
 
     /** Build one component through the host (dependency injection). */

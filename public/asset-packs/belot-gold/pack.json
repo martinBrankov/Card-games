@@ -1,7 +1,7 @@
 {
   "id": "belot-gold",
   "name": "Белот · злато",
-  "description": "Дизайнът от GPT: зелено сукно в дървена рамка, зелени бутони със златен кант, портрети в златни рамки.",
+  "description": "Дизайнът от GPT: зелено сукно в дървена рамка, зелени бутони със златен кант, портрети в златни рамки. Цяло тесте за Белот (7 – А), направено от картите на GPT.",
   "assets": {
     "table": "table.webp",
     "cardBack": "card-back@2x.webp",
@@ -20,7 +20,39 @@
     "suitSpades": "suit-spades@2x.webp",
     "buttonDark": "button-dark@2x.webp",
     "buttonGold": "button-gold@2x.webp",
-    "label": "label@2x.webp"
+    "label": "label@2x.webp",
+    "card7C": "cards/7C.webp",
+    "card8C": "cards/8C.webp",
+    "card9C": "cards/9C.webp",
+    "card10C": "cards/10C.webp",
+    "cardJC": "cards/JC.webp",
+    "cardQC": "cards/QC.webp",
+    "cardKC": "cards/KC.webp",
+    "cardAC": "cards/AC.webp",
+    "card7D": "cards/7D.webp",
+    "card8D": "cards/8D.webp",
+    "card9D": "cards/9D.webp",
+    "card10D": "cards/10D.webp",
+    "cardJD": "cards/JD.webp",
+    "cardQD": "cards/QD.webp",
+    "cardKD": "cards/KD.webp",
+    "cardAD": "cards/AD.webp",
+    "card7H": "cards/7H.webp",
+    "card8H": "cards/8H.webp",
+    "card9H": "cards/9H.webp",
+    "card10H": "cards/10H.webp",
+    "cardJH": "cards/JH.webp",
+    "cardQH": "cards/QH.webp",
+    "cardKH": "cards/KH.webp",
+    "cardAH": "cards/AH.webp",
+    "card7S": "cards/7S.webp",
+    "card8S": "cards/8S.webp",
+    "card9S": "cards/9S.webp",
+    "card10S": "cards/10S.webp",
+    "cardJS": "cards/JS.webp",
+    "cardQS": "cards/QS.webp",
+    "cardKS": "cards/KS.webp",
+    "cardAS": "cards/AS.webp"
   },
   "extras": {
     "reference": {
@@ -43,53 +75,53 @@
       "file": "extras/sheets/belot-gold-framed-portrait-avatar-sheet.webp",
       "note": "Sprite sheet: портрети"
     },
-    "cardAC": {
+    "gptAC": {
       "file": "extras/cards/AC.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена cardAC"
     },
-    "cardKC": {
+    "gptKC": {
       "file": "extras/cards/KC.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена cardKC"
     },
-    "cardQC": {
+    "gptQC": {
       "file": "extras/cards/QC.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена cardQC"
     },
-    "cardJC": {
+    "gptJC": {
       "file": "extras/cards/JC.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена cardJC"
     },
-    "card10C": {
+    "gpt10C": {
       "file": "extras/cards/10C.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена card10C"
     },
-    "cardAD": {
+    "gptAD": {
       "file": "extras/cards/AD.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена cardAD"
     },
-    "card10D": {
+    "gpt10D": {
       "file": "extras/cards/10D.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена card10D"
     },
-    "cardQD": {
+    "gptQD": {
       "file": "extras/cards/QD.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена cardQD"
     },
-    "cardKH": {
+    "gptKH": {
       "file": "extras/cards/KH.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена cardKH"
     },
-    "cardKHTrick": {
+    "gptKHTrick": {
       "file": "extras/cards/KH-trick.webp",
-      "note": "Карта от дизайна (във взятката)"
+      "note": "Оригинал от GPT: K♥ във взятката (не се ползва)"
     },
-    "cardAS": {
+    "gptAS": {
       "file": "extras/cards/AS.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена cardAS"
     },
-    "card9S": {
+    "gpt9S": {
       "file": "extras/cards/9S.webp",
-      "note": "Карта от дизайна"
+      "note": "Оригинал от GPT – от него е направена card9S"
     },
     "buttonPass": {
       "file": "extras/buttons/pass.webp",

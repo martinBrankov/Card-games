@@ -248,10 +248,7 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
         const frame = new Graphics()
             .roundRect(-w / 2, -h / 2, w, h, 6 * s)
             .fill(a.court)
-            .stroke({ width: Math.max(1, 1.6 * s), color: style.fill })
-            .moveTo(-w / 2, h / 2)
-            .lineTo(w / 2, -h / 2)
-            .stroke({ width: Math.max(1, s), color: style.fill, alpha: 0.35 });
+            .stroke({ width: Math.max(1, 1.6 * s), color: style.fill });
         panel.addChild(frame);
         for (const flipped of [false, true]) {
             const half = new Container();
@@ -349,11 +346,15 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private addPicture(into: Container, ref: string | Texture): boolean {
         const texture = ref instanceof Texture ? ref : this.context.assets.texture(ref);
         if (!texture) return false;
+        const w = this.cardWidth;
+        const h = this.cardHeight;
+        const s = w / 100;
+        const shadow = new Graphics().roundRect(-w / 2 + 2 * s, -h / 2 + 4 * s, w, h, 8 * s).fill({ color: 0x000000, alpha: 0.25 });
         const sprite = new Sprite(texture);
         sprite.anchor.set(0.5);
-        sprite.width = this.cardWidth;
-        sprite.height = this.cardHeight;
-        into.addChild(sprite);
+        sprite.width = w;
+        sprite.height = h;
+        into.addChild(shadow, sprite);
         return true;
     }
 }

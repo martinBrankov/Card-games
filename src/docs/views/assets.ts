@@ -1,4 +1,4 @@
-import { ASSET_PACKS_URL, loadPackIndex, loadPackManifest, type AssetPackIndex, type AssetPackManifest } from '../../core/game/assetPacks';
+import { ASSET_PACKS_URL, describeRole, faceOfRole, faceOrder, loadPackIndex, loadPackManifest, type AssetPackIndex, type AssetPackManifest } from '../../core/game/assetPacks';
 import { GAMES } from '../../core/game/catalog';
 import { h } from '../dom';
 import { playUrl } from '../links';
@@ -6,7 +6,7 @@ import { crumbs } from './packages';
 
 /**
  *   #/assets          every pack with all its role pictures
- *   #/assets/<pack>   every file of one pack (roles + extras), each opens full size
+ *   #/assets/<pack>   every file of one pack (roles, the deck, extras), each opens full size
  */
 
 const ROLE_ORDER = ['table', 'board', 'cardBack', 'opponent'];
@@ -18,6 +18,8 @@ interface AssetFile {
     path: string;
     note: string;
     role: boolean;
+    /** A card face role (card7C…): shown together as the deck. */
+    face: boolean;
 }
 
 // ---------------------------------------------------------------- level 1: all packs
@@ -88,14 +90,17 @@ function rolesCard(index: AssetPackIndex): HTMLElement {
 
 function packCard(pack: AssetPackManifest, index: AssetPackIndex): HTMLElement {
     const files = filesOf(pack);
-    const roles = files.filter((f) => f.role);
-    const extras = files.length - roles.length;
+    const roles = files.filter((f) => f.role && !f.face);
+    const faces = files.filter((f) => f.face);
+    const extras = files.filter((f) => !f.role).length;
     return h(
         'section',
         { class: 'card' },
         h('div', { class: 'game-head' }, h('h2', {}, pack.name), h('span', { class: 'mono muted' }, pack.id)),
         h('p', {}, pack.description),
         h('div', { class: 'asset-grid' }, ...roles.map((file) => tile(file, index))),
+        faces.length ? h('h3', { class: 'deck-title' }, `Тесте · ${faces.length} карти`) : null,
+        faces.length ? deckGrid(faces, index) : null,
         h(
             'div',
             { class: 'actions' },
@@ -118,7 +123,8 @@ export function packView(packId: string): HTMLElement {
 
 function packDetails(pack: AssetPackManifest, index: AssetPackIndex): HTMLElement[] {
     const files = filesOf(pack);
-    const roles = files.filter((f) => f.role);
+    const roles = files.filter((f) => f.role && !f.face);
+    const faces = files.filter((f) => f.face);
     const extras = files.filter((f) => !f.role);
     return [
         h('div', { class: 'title-row' }, h('h1', {}, pack.name), h('span', { class: 'mono muted' }, pack.id)),
@@ -131,6 +137,17 @@ function packDetails(pack: AssetPackManifest, index: AssetPackIndex): HTMLElemen
             h('p', { class: 'muted small' }, 'Тези файлове игрите зареждат. Докосни картинка, за да я видиш в цял размер.'),
             h('div', { class: 'asset-grid' }, ...roles.map((file) => tile(file, index))),
         ),
+        ...(faces.length
+            ? [
+                  h(
+                      'section',
+                      { class: 'card' },
+                      h('h2', {}, `Тесте · ${faces.length} карти`),
+                      h('p', { class: 'muted small' }, 'Лицата на картите (роли card7C … cardAS). Игрите ги зареждат, ако пакетът ги има; иначе картите се рисуват.'),
+                      deckGrid(faces, index),
+                  ),
+              ]
+            : []),
         ...groupExtras(extras).map(([group, list]) =>
             h(
                 'section',
@@ -146,7 +163,7 @@ function packDetails(pack: AssetPackManifest, index: AssetPackIndex): HTMLElemen
 
 /** Extras grouped by their folder (cards, buttons, hud, sheets…). */
 function groupExtras(extras: AssetFile[]): [string, AssetFile[]][] {
-    const titles: Record<string, string> = { extras: 'Оригинален дизайн', cards: 'Карти', buttons: 'Бутони', hud: 'Табелки', sheets: 'Sprite sheets', '': 'Други файлове' };
+    const titles: Record<string, string> = { extras: 'Оригинален дизайн', cards: 'Карти – оригинали от GPT', buttons: 'Бутони', hud: 'Табелки', sheets: 'Sprite sheets', '': 'Други файлове' };
     const groups = new Map<string, AssetFile[]>();
     for (const file of extras) {
         const parts = file.path.split('/');
@@ -159,11 +176,11 @@ function groupExtras(extras: AssetFile[]): [string, AssetFile[]][] {
 // ---------------------------------------------------------------- tiles and the full-size viewer
 
 function filesOf(pack: AssetPackManifest): AssetFile[] {
-    const order = (role: string) => (ROLE_ORDER.includes(role) ? ROLE_ORDER.indexOf(role) : ROLE_ORDER.length);
+    const order = (role: string) => (ROLE_ORDER.includes(role) ? ROLE_ORDER.indexOf(role) : ROLE_ORDER.length + faceOrder(role));
     const roles = Object.keys(pack.urls)
         .sort((a, b) => order(a) - order(b))
-        .map((role): AssetFile => ({ name: role, url: pack.urls[role], path: `${pack.id}/${pack.assets[role]}`, note: '', role: true }));
-    const extras = Object.entries(pack.extras).map(([name, extra]): AssetFile => ({ name, url: extra.url, path: `${pack.id}/${extra.file}`, note: extra.note ?? '', role: false }));
+        .map((role): AssetFile => ({ name: role, url: pack.urls[role], path: `${pack.id}/${pack.assets[role]}`, note: '', role: true, face: faceOfRole(role) !== null }));
+    const extras = Object.entries(pack.extras).map(([name, extra]): AssetFile => ({ name, url: extra.url, path: `${pack.id}/${extra.file}`, note: extra.note ?? '', role: false, face: false }));
     return [...roles, ...extras];
 }
 
@@ -177,6 +194,21 @@ function tile(file: AssetFile, index: AssetPackIndex): HTMLElement {
         h('span', { class: 'asset-picture checker' }, img),
         h('span', { class: 'asset-name mono' }, file.name),
         size,
+    );
+}
+
+/** The deck: one row per suit, small cards; each opens full size. */
+function deckGrid(faces: AssetFile[], index: AssetPackIndex): HTMLElement {
+    return h(
+        'div',
+        { class: 'deck-grid' },
+        ...faces.map((file) =>
+            h(
+                'button',
+                { class: 'deck-card', type: 'button', title: file.name, onclick: () => openViewer(file, index) },
+                h('img', { src: file.url, alt: file.name, loading: 'lazy' }),
+            ),
+        ),
     );
 }
 
@@ -198,7 +230,7 @@ function openViewer(file: AssetFile, index: AssetPackIndex): void {
     const describe = (bytes: number | null) => {
         const lines = [
             h('strong', { class: 'mono' }, file.name),
-            file.role ? h('div', { class: 'muted' }, `роля · ${index.roles[file.name] ?? ''}`) : file.note ? h('div', { class: 'muted' }, file.note) : null,
+            file.role ? h('div', { class: 'muted' }, `роля · ${describeRole(index, file.name)}`) : file.note ? h('div', { class: 'muted' }, file.note) : null,
             h('div', { class: 'mono small' }, file.path),
             h('div', { class: 'mono small' }, [img.naturalWidth ? `${img.naturalWidth} × ${img.naturalHeight} px` : '', bytes ? `${Math.round(bytes / 1024)} KB` : ''].filter(Boolean).join(' · ')),
             h('a', { class: 'button small', href: file.url, target: '_blank', rel: 'noopener' }, 'Отвори файла ↗'),
@@ -224,7 +256,7 @@ async function fileSize(url: string): Promise<number | null> {
 /** A few of the pack's role pictures, small, with a link to all of them (used on the games page). */
 export function packPreview(pack: AssetPackManifest, limit = 4): HTMLElement {
     const files = filesOf(pack);
-    const shown = files.filter((f) => f.role).slice(0, limit);
+    const shown = files.filter((f) => f.role && !f.face).slice(0, limit);
     return h(
         'div',
         { class: 'pack-preview' },

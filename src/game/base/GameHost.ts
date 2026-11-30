@@ -1,5 +1,5 @@
 import type { Observable } from 'rxjs';
-import type { Component } from '../../components';
+import { cardCode, type CardData, type Component } from '../../components';
 
 /** Any component. The game puts only components on the scene, never elements. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -14,12 +14,20 @@ export type ComponentClass<S, T extends AnyComponent> = new (settings?: S, conte
  */
 export interface AssetPackRequest {
     pack: string;
+    /** Roles the pack must have. */
     roles: readonly string[];
+    /** Roles loaded only when the pack has them (e.g. card faces: without them the cards are drawn). */
+    optional?: readonly string[];
 }
 
 /** The name a pack's file is loaded under, used in component configs: '<pack>/<role>'. */
 export function packAsset(pack: string, role: string): string {
     return `${pack}/${role}`;
+}
+
+/** The role of one card face in a pack: card7C, card10H, cardAS… */
+export function cardFaceRole(card: CardData): string {
+    return `card${cardCode(card)}`;
 }
 
 export interface SceneSize {

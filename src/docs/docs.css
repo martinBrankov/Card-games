@@ -740,6 +740,38 @@ a.card:active {
     min-height: 1em;
 }
 
+.deck-title {
+    margin: 14px 0 0;
+    font-size: 14px;
+}
+
+.deck-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.deck-card {
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+.deck-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 7;
+    border-radius: 5px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.deck-card:active img {
+    outline: 2px solid var(--accent);
+}
+
 .viewer {
     position: fixed;
     inset: 0;

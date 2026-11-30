@@ -33,6 +33,29 @@ export interface AssetPackExtra {
     url: string;
 }
 
+const FACE_ROLE = /^card(10|[2-9JQKA])([CDHS])$/;
+const SUIT_SYMBOL: Record<string, string> = { C: '♣', D: '♦', H: '♥', S: '♠' };
+const RANK_ORDER = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+const SUIT_ORDER = ['C', 'D', 'H', 'S'];
+
+/** The card of a face role ('card10H' → { rank: '10', suit: 'H' }), or null for other roles. */
+export function faceOfRole(role: string): { rank: string; suit: string } | null {
+    const match = FACE_ROLE.exec(role);
+    return match ? { rank: match[1], suit: match[2] } : null;
+}
+
+/** What a role is, for people: from index.json, or “Карта 10♥” for card faces. */
+export function describeRole(index: AssetPackIndex, role: string): string {
+    const face = faceOfRole(role);
+    return index.roles[role] ?? (face ? `Лице на карта ${face.rank}${SUIT_SYMBOL[face.suit]}` : '');
+}
+
+/** Sort order of face roles: by suit (♣ ♦ ♥ ♠), then by rank. */
+export function faceOrder(role: string): number {
+    const face = faceOfRole(role);
+    return face ? SUIT_ORDER.indexOf(face.suit) * 100 + RANK_ORDER.indexOf(face.rank) : 0;
+}
+
 const manifests = new Map<string, Promise<AssetPackManifest>>();
 
 export async function loadPackIndex(base = ASSET_PACKS_URL): Promise<AssetPackIndex> {

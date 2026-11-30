@@ -31,12 +31,12 @@ export class ContainerGameHost implements GameHost {
         return this.injector.create(type as unknown as Buildable<T>, (settings ?? {}) as object);
     }
 
-    async loadPack({ pack, roles }: AssetPackRequest): Promise<void> {
+    async loadPack({ pack, roles, optional = [] }: AssetPackRequest): Promise<void> {
         const manifest = await loadPackManifest(pack);
         const missing = roles.filter((role) => !manifest.assets[role]);
         if (missing.length) throw new Error(`Пакетът „${pack}“ няма: ${missing.join(', ')}`);
 
-        const toLoad = roles
+        const toLoad = [...roles, ...optional.filter((role) => manifest.assets[role])]
             .map((role) => ({ alias: packAsset(pack, role), src: manifest.urls[role] }))
             .filter((asset) => !Assets.cache.has(asset.alias));
         if (!toLoad.length) return;

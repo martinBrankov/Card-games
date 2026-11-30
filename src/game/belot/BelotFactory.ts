@@ -1,8 +1,9 @@
-import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, TeamScore, TrickArea, type ButtonAssets, type DeepPartial, type PlayingCardAssets, type StateLook } from '../../components';
+import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, SUITS, TeamScore, TrickArea, type ButtonAssets, type DeepPartial, type PlayingCardAssets, type StateLook } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { cardFaceRole } from '../base/GameHost';
 import { BelotLogic } from './BelotLogic';
 import type { BelotConfig } from './config';
-import type { Seat } from './rules';
+import { BELOT_RANKS, type Seat } from './rules';
 
 /** Everything on the Belot table. */
 export interface BelotComponents {
@@ -23,6 +24,9 @@ const BUTTON_SLICE: [number, number, number, number] = [34, 22, 34, 22];
 const LABEL_SLICE: [number, number, number, number] = [26, 12, 26, 12];
 const CREAM = 0xf3e6c4;
 const DARK_BROWN = 0x2b1a0a;
+
+/** The 32 cards: their faces come from the pack (card7C … cardAS) when it has them. */
+const DECK = SUITS.flatMap((suit) => BELOT_RANKS.map((rank) => ({ rank, suit })));
 
 const PORTRAITS: Record<Seat, { role: string; size: number; bubbleSide: 'top' | 'bottom' | 'left' | 'right' }> = {
     south: { role: 'avatarPlayer', size: 66, bubbleSide: 'top' },
@@ -51,6 +55,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
         'avatarLeft',
         'avatarRight',
     ];
+    protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
 
     createLogic(): BelotLogic {
         return new BelotLogic();
@@ -90,7 +95,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     // ---------------------------------------------------------------- one method per kind of part
 
     get cardAssets(): Partial<PlayingCardAssets> {
-        return { ...this.config.cards, style: 'classic', back: this.asset('cardBack') };
+        return { ...this.config.cards, style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     private createScore(): TeamScore {

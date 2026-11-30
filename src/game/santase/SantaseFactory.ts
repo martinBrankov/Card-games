@@ -1,8 +1,12 @@
-import { ActionBar, Backdrop, Banner, CardPile, CardTable, Hand, PlayerSeat, Talon } from '../../components';
+import { ActionBar, Backdrop, Banner, CardPile, CardTable, Hand, PlayerSeat, SUITS, Talon } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { cardFaceRole } from '../base/GameHost';
 import { SantaseLogic } from './SantaseLogic';
 import type { SantaseConfig } from './config';
-import { DEFAULT_SANTASE_RULES } from './rules';
+import { DEFAULT_SANTASE_RULES, SANTASE_RANKS } from './rules';
+
+/** The 24 cards: their faces come from the pack when it has them (e.g. belot-gold), else they are drawn. */
+const DECK = SUITS.flatMap((suit) => SANTASE_RANKS.map((rank) => ({ rank, suit })));
 
 /** Everything on the Santase table. */
 export interface SantaseComponents {
@@ -27,6 +31,7 @@ const TRICKS_CARD_WIDTH = 40;
 /** Creates and configures the Santase components and logic, and names the asset roles they use. */
 export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents, SantaseLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
+    protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
 
     createLogic(): SantaseLogic {
         return new SantaseLogic();
@@ -52,7 +57,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
     // ---------------------------------------------------------------- one method per kind of part
 
     private get cardAssets() {
-        return { back: this.asset('cardBack') };
+        return { back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     private createBackdrop(): Backdrop {
