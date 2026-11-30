@@ -7,8 +7,11 @@ export interface StoryContext {
     core: Core;
     /** Write a line to the log panel at the bottom. */
     log(text: string): void;
-    /** Add a button to the action bar under the toolbar (only while this story is open). */
-    action(label: string, fn: () => void | Promise<void>): void;
+    /**
+     * Add a button to the action bar under the toolbar (only while this story is open).
+     * Returns the DOM button, e.g. to change its text.
+     */
+    action(label: string, fn: () => void | Promise<void>): HTMLButtonElement;
 }
 
 export interface StoryInstance {

@@ -20,7 +20,9 @@ src/
     MockTransport.ts        фалшив сървър в паметта
   stage/
     Stage.ts                Pixi Application, монтира canvas, следи размера
-  components/               Pixi компоненти (Button, PlayingCard, ConnectionBadge…)
+  components/               Pixi компоненти
+    button/                 Button (без текст), TextButton, skins (стилове за всяко състояние)
+    PlayingCard.ts, ConnectionBadge.ts, icons.ts
   showcase/                 лаборатория за компоненти (избор от списък)
     stories/                по една „история“ за всеки компонент
   utils/tween.ts            малки анимации върху Pixi ticker-а
@@ -56,6 +58,27 @@ core.mock?.handle('room:join', (p, { push }) => {
 Вградени типове: `ping`, `echo`, `broadcast`.
 
 **Истински бекенд.** Добави `?ws=` към адреса, например `…/Card-games/?ws=wss://example.com/ws`.
+
+## Бутони
+
+`Button` е бутон без текст, за икони. `TextButton` е бутон с надпис. И двата имат еднакви състояния:
+
+| | normal | hover | pressed | disabled |
+|---|---|---|---|---|
+| **active** (по подразбиране): светнал, избран, „вкл“ | ✓ | ✓ | ✓ | ✓ |
+| **inactive**: с контур, неизбран, „изкл“, но може да се натиска | ✓ | ✓ | ✓ | ✓ |
+
+```ts
+new TextButton({ text: 'Играй', onPress: () => … });
+new TextButton({ text: 'Звук', toggle: true, onToggle: (on) => … }); // всяко натискане сменя active/inactive
+new Button({ content: playIcon(22), variant: 'danger' });            // иконата се рисува бяла и се оцветява според състоянието
+btn.active = false; btn.disabled = true;
+btn.forcedState = 'hover';                                           // показва състояние на сила (за преглед)
+```
+
+Варианти: `primary`, `secondary`, `danger`. Може и изцяло свой `skin` (виж `button/skins.ts`).
+
+Hover работи само с мишка. На телефон всички състояния се виждат в Showcase → **Button · всички състояния**.
 
 ## Showcase: тестване на компоненти
 

@@ -130,7 +130,7 @@ export class Showcase {
         }
     }
 
-    private addAction(label: string, fn: () => void | Promise<void>): void {
+    private addAction(label: string, fn: () => void | Promise<void>): HTMLButtonElement {
         const btn = document.createElement('button');
         btn.textContent = label;
         btn.addEventListener('click', async () => {
@@ -141,6 +141,7 @@ export class Showcase {
             }
         });
         this.el.actions.append(btn);
+        return btn;
     }
 
     log(text: string, kind: 'in' | 'out' | 'sys' | 'err' | '' = ''): void {
