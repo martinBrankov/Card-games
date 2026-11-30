@@ -19,8 +19,12 @@ export interface BelotComponents {
     banner: Banner;
 }
 
-/** 9-slice borders of the blank button / plate pictures (in their own px). */
-const BUTTON_SLICE: [number, number, number, number] = [34, 22, 34, 22];
+/**
+ * 9-slice borders of the blank button / plate pictures, in points (the files are @2x: half their pixels).
+ * A button corner holds the rounded frame (≈ 20 pt); the pictures are drawn bigger than the buttons,
+ * so they are scaled to fit ('fit'): the frame keeps its shape and only the middle stretches.
+ */
+const BUTTON_SLICE: [number, number, number, number] = [22, 22, 22, 22];
 const LABEL_SLICE: [number, number, number, number] = [26, 12, 26, 12];
 const CREAM = 0xf3e6c4;
 const DARK_BROWN = 0x2b1a0a;
@@ -167,12 +171,14 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
 
     /** A button drawn from a picture in every state: pressed sinks a little, disabled fades. */
     private pictureButton(role: string, slice?: [number, number, number, number], content = CREAM): DeepPartial<ButtonAssets> {
-        const look = (extra: Partial<StateLook> = {}) => ({ background: { texture: this.asset(role), slice }, content, alpha: 1, ...extra });
+        const background = { texture: this.asset(role), slice, scale: slice ? ('fit' as const) : undefined };
+        const look = (extra: Partial<StateLook> = {}) => ({ background, content, alpha: 1, ...extra });
         const looks = { normal: look(), hover: look({ offsetY: -1 }), pressed: look({ offsetY: 2, alpha: 0.85 }), disabled: look({ alpha: 0.38 }) };
         return { active: looks, inactive: looks };
     }
 
+    /** A button picture as a background (banner, dialog); label plates keep their own corner size. */
     private plate(role: string, slice: [number, number, number, number] = BUTTON_SLICE) {
-        return { texture: this.asset(role), slice };
+        return { texture: this.asset(role), slice, scale: slice === BUTTON_SLICE ? ('fit' as const) : undefined };
     }
 }

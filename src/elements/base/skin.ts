@@ -17,8 +17,17 @@ export interface DrawnSkin {
 export interface ImageSkin {
     /** Asset alias / URL (loaded with Pixi Assets) or a Texture. */
     texture: string | Texture;
-    /** 9-slice borders in px: [left, top, right, bottom]. */
+    /** 9-slice borders in the texture's own units (points; an @2x file has half as many as pixels): [left, top, right, bottom]. */
     slice?: [number, number, number, number];
+    /**
+     * Size of the 9-sliced picture's corners and frame:
+     *   1 (default)  the picture's own size; Pixi shrinks the corners only when they don't fit;
+     *   a number     drawn at that scale;
+     *   'fit'        the whole picture is scaled down to fit the element (never up), so only its middle
+     *                stretches and its frame keeps its proportions. For framed buttons and plates that
+     *                were drawn bigger than they are shown.
+     */
+    scale?: number | 'fit';
     tint?: number;
 }
 
@@ -40,6 +49,12 @@ export type StateLooks<S extends string> = Record<S, StateLook>;
 
 function isImageSkin(s: SkinAsset): s is ImageSkin | string {
     return typeof s === 'string' || 'texture' in s;
+}
+
+/** The scale a 9-sliced picture is drawn at (see `ImageSkin.scale`). */
+export function pictureScale(scale: ImageSkin['scale'], texture: Texture, width: number, height: number): number {
+    if (scale === 'fit') return Math.min(1, height / texture.height, width / texture.width);
+    return scale && scale > 0 ? scale : 1;
 }
 
 /**
@@ -86,13 +101,14 @@ export class SkinView extends Container {
             this.addChild(this.sprite);
         }
         const s = this.sprite;
+        const k = skin?.slice ? pictureScale(skin.scale, texture, width, height) : 1;
         s.texture = texture;
         s.leftWidth = left;
         s.topHeight = top;
         s.rightWidth = right;
         s.bottomHeight = bottom;
-        s.width = width;
-        s.height = height;
+        s.scale.set(k);
+        s.setSize(width / k, height / k);
         s.tint = skin?.tint ?? 0xffffff;
         s.visible = true;
     }
