@@ -1,8 +1,8 @@
 /**
  * Asset packs are stored apart from the code: `public/asset-packs/`
  *   index.json            – the list of packs and what each role means
- *   <pack>/pack.json      – name, description, role → file
- *   <pack>/<files>        – the pictures
+ *   <pack>/pack.json      – name, description, role → file, extra files
+ *   <pack>/<files>        – the pictures (extras: kept with the pack, not used by a game yet)
  * Any game can load any pack that has the roles it needs.
  */
 
@@ -22,6 +22,15 @@ export interface AssetPackManifest {
     assets: Record<string, string>;
     /** Role → URL relative to the page (filled in when loaded). */
     urls: Record<string, string>;
+    /** Other files of the pack (originals, sheets…), not used by a role. */
+    extras: Record<string, AssetPackExtra>;
+}
+
+export interface AssetPackExtra {
+    file: string;
+    note?: string;
+    /** URL relative to the page (filled in when loaded). */
+    url: string;
 }
 
 const manifests = new Map<string, Promise<AssetPackManifest>>();
@@ -44,9 +53,10 @@ export function loadPackManifest(pack: string, base = ASSET_PACKS_URL): Promise<
 
 async function readManifest(pack: string, base: string): Promise<AssetPackManifest> {
     const folder = `${base}${pack}/`;
-    const raw = await fetchJson<Omit<AssetPackManifest, 'urls'>>(`${folder}pack.json`);
+    const raw = await fetchJson<Omit<AssetPackManifest, 'urls' | 'extras'> & { extras?: Record<string, Omit<AssetPackExtra, 'url'>> }>(`${folder}pack.json`);
     const urls = Object.fromEntries(Object.entries(raw.assets).map(([role, file]) => [role, folder + file]));
-    return { ...raw, urls };
+    const extras = Object.fromEntries(Object.entries(raw.extras ?? {}).map(([name, extra]) => [name, { ...extra, url: folder + extra.file }]));
+    return { ...raw, urls, extras };
 }
 
 async function fetchJson<T>(url: string): Promise<T> {

@@ -1,10 +1,10 @@
-/** Hash routes of the docs site: #/, #/packages/…, #/games, #/assets. */
+/** Hash routes of the docs site: #/, #/packages/…, #/games, #/assets[/<pack>]. */
 
 export type Route =
     | { page: 'overview' }
     | { page: 'packages'; pkg?: string; item?: string; symbol?: string; file?: string }
     | { page: 'games' }
-    | { page: 'assets' };
+    | { page: 'assets'; pack?: string };
 
 export function parseRoute(hash: string): Route {
     const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -13,6 +13,7 @@ export function parseRoute(hash: string): Route {
         if (third === 'file') return { page, pkg, item, file: fourth };
         return { page, pkg, item, symbol: third };
     }
-    if (page === 'games' || page === 'assets') return { page };
+    if (page === 'assets') return { page, pack: pkg };
+    if (page === 'games') return { page };
     return { page: 'overview' };
 }

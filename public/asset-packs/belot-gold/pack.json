@@ -21,5 +21,99 @@
     "buttonDark": "button-dark@2x.webp",
     "buttonGold": "button-gold@2x.webp",
     "label": "label@2x.webp"
+  },
+  "extras": {
+    "reference": {
+      "file": "extras/reference.webp",
+      "note": "Оригиналният дизайн от GPT"
+    },
+    "sheetCards": {
+      "file": "extras/sheets/vintage-belot-card-asset-sheet.webp",
+      "note": "Sprite sheet: карти"
+    },
+    "sheetUi": {
+      "file": "extras/sheets/ornate-belot-gold-ui-asset-sheet.webp",
+      "note": "Sprite sheet: интерфейс"
+    },
+    "sheetButtons": {
+      "file": "extras/sheets/premium-casino-game-button-asset-sheet.webp",
+      "note": "Sprite sheet: бутони"
+    },
+    "sheetAvatars": {
+      "file": "extras/sheets/belot-gold-framed-portrait-avatar-sheet.webp",
+      "note": "Sprite sheet: портрети"
+    },
+    "cardAC": {
+      "file": "extras/cards/AC.webp",
+      "note": "Карта от дизайна"
+    },
+    "cardKC": {
+      "file": "extras/cards/KC.webp",
+      "note": "Карта от дизайна"
+    },
+    "cardQC": {
+      "file": "extras/cards/QC.webp",
+      "note": "Карта от дизайна"
+    },
+    "cardJC": {
+      "file": "extras/cards/JC.webp",
+      "note": "Карта от дизайна"
+    },
+    "card10C": {
+      "file": "extras/cards/10C.webp",
+      "note": "Карта от дизайна"
+    },
+    "cardAD": {
+      "file": "extras/cards/AD.webp",
+      "note": "Карта от дизайна"
+    },
+    "card10D": {
+      "file": "extras/cards/10D.webp",
+      "note": "Карта от дизайна"
+    },
+    "cardQD": {
+      "file": "extras/cards/QD.webp",
+      "note": "Карта от дизайна"
+    },
+    "cardKH": {
+      "file": "extras/cards/KH.webp",
+      "note": "Карта от дизайна"
+    },
+    "cardKHTrick": {
+      "file": "extras/cards/KH-trick.webp",
+      "note": "Карта от дизайна (във взятката)"
+    },
+    "cardAS": {
+      "file": "extras/cards/AS.webp",
+      "note": "Карта от дизайна"
+    },
+    "card9S": {
+      "file": "extras/cards/9S.webp",
+      "note": "Карта от дизайна"
+    },
+    "buttonPass": {
+      "file": "extras/buttons/pass.webp",
+      "note": "Бутон „ПАС“ с текст (оригинал)"
+    },
+    "buttonAllTrumps": {
+      "file": "extras/buttons/all-trumps.webp",
+      "note": "Бутон „ВСИЧКО КОЗ“ с текст (оригинал)"
+    },
+    "suitSpadesSelected": {
+      "file": "extras/buttons/spades-selected.webp",
+      "note": "Избран ♠ (светеща рамка)"
+    },
+    "labelPlayer": {
+      "file": "extras/hud/player-label.webp",
+      "note": "Табелка „Вие“ (оригинал)"
+    },
+    "labelPartner": {
+      "file": "extras/hud/partner-label.webp",
+      "note": "Табелка „Партньор“ (оригинал)"
+    },
+    "scoreboardExample": {
+      "file": "extras/hud/scoreboard-example.webp",
+      "note": "Резултат „НИЕ 72 : 58 ТЕ“ (пример)"
+    }
   }
 }

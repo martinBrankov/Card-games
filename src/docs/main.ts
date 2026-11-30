@@ -3,7 +3,7 @@ import { UpdateChecker } from '../core/UpdateChecker';
 import { h } from './dom';
 import type { DocsModel } from './model';
 import { parseRoute, type Route } from './router';
-import { assetsView } from './views/assets';
+import { assetsView, packView } from './views/assets';
 import { gamesView } from './views/games';
 import { overviewView } from './views/overview';
 import { DocsIndex, crumbs, fileView, itemView, packageView, packagesView, symbolView } from './views/packages';
@@ -40,7 +40,7 @@ async function viewFor(route: Route): Promise<HTMLElement> {
         case 'games':
             return gamesView();
         case 'assets':
-            return assetsView();
+            return route.pack ? packView(route.pack) : assetsView();
         case 'packages':
             return explorerView(route, await loadIndex());
     }

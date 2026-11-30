@@ -292,7 +292,9 @@ asset-packs/
   burgundy-gold/
 ```
 
-`pack.json` казва коя роля кой файл е: `{ "assets": { "table": "table.svg", "cardBack": "card-back.svg", "opponent": "opponent.svg" } }`.
+`pack.json` казва коя роля кой файл е: `{ "assets": { "table": "table.svg", "cardBack": "card-back.svg", "opponent": "opponent.svg" } }`. В `extras` са останалите файлове на пакета (оригиналите от дизайна, sprite sheets, картите от GPT), които още не се ползват от игра.
+
+В документацията `#/assets` показва всички пакети, а `#/assets/<пакет>` показва всеки файл на пакета. Докосваш картинка и я виждаш в цял размер, с размер в пиксели и KB.
 
 Всяка игра избира пакет в настройките си (`assetPack: 'blue-night'`), а фабриката казва кои роли ползва. Core чете `pack.json` и зарежда файловете под имена `пакет/роля` (`blue-night/table`), които компонентите получават в настройките си. Пакетът се сменя и от адреса: `play.html?game=blackjack&pack=burgundy-gold`.
 

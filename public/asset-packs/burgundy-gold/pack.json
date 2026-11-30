@@ -2,5 +2,10 @@
   "id": "burgundy-gold",
   "name": "Бордо и злато",
   "description": "Бордо сукно със златен кант, черен гръб с корона, крал за противник.",
-  "assets": { "table": "table.svg", "cardBack": "card-back.svg", "opponent": "opponent.svg" }
+  "assets": {
+    "table": "table.svg",
+    "cardBack": "card-back.svg",
+    "opponent": "opponent.svg"
+  },
+  "extras": {}
 }
