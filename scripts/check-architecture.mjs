@@ -1,19 +1,26 @@
 /**
- * Package boundaries:
- *   elements   → may import only: elements, pixi.js, rxjs
- *   components → may import only: components, elements, pixi.js, rxjs
- *   core       → may import anything
+ * Package boundaries (each package may import only the ones listed):
+ *
+ *   core        → game, components, elements      npm: anything
+ *   game        → components                      npm: rxjs, xstate   (no pixi.js: only components go on the scene)
+ *   components  → elements                        npm: pixi.js, rxjs
+ *   elements    → (nothing)                       npm: pixi.js, rxjs
+ *
  * Run: node scripts/check-architecture.mjs   (part of `npm run build`)
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 const SRC = resolve('src');
-const ALLOWED = {
-    elements: ['elements'],
-    components: ['components', 'elements'],
-    core: ['core', 'components', 'elements'],
+
+const PACKAGES = {
+    elements: { imports: [], npm: ['pixi.js', 'rxjs'] },
+    components: { imports: ['elements'], npm: ['pixi.js', 'rxjs'] },
+    game: { imports: ['components'], npm: ['rxjs', 'xstate'] },
+    core: { imports: ['game', 'components', 'elements'], npm: null },
 };
+
+const SUMMARY = 'elements → nothing · components → elements · game → components · core → all';
 
 function files(dir) {
     return readdirSync(dir).flatMap((name) => {
@@ -23,28 +30,33 @@ function files(dir) {
 }
 
 const packageOf = (file) => relative(SRC, file).split(sep)[0];
+const npmName = (spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
 const importRe = /(?:import|export)\s[^'"]*?from\s+['"]([^'"]+)['"]/g;
 
-let errors = 0;
+const errors = [];
 for (const file of files(SRC)) {
     const pkg = packageOf(file);
-    const allowed = ALLOWED[pkg];
-    if (!allowed) continue;
+    const rules = PACKAGES[pkg];
+    if (!rules) continue;
     const source = readFileSync(file, 'utf8');
     for (const [, spec] of source.matchAll(importRe)) {
-        if (!spec.startsWith('.')) continue; // npm packages
+        const where = relative(process.cwd(), file);
+        if (!spec.startsWith('.')) {
+            if (rules.npm && !rules.npm.includes(npmName(spec))) errors.push(`${where}: "${pkg}" must not import npm "${spec}"`);
+            continue;
+        }
         const target = resolve(dirname(file), spec);
         if (!target.startsWith(SRC)) continue;
         const targetPkg = packageOf(target);
-        if (ALLOWED[targetPkg] && !allowed.includes(targetPkg)) {
-            console.error(`✗ ${relative(process.cwd(), file)}: "${pkg}" must not import "${targetPkg}" (${spec})`);
-            errors++;
+        if (targetPkg !== pkg && PACKAGES[targetPkg] && !rules.imports.includes(targetPkg)) {
+            errors.push(`${where}: "${pkg}" must not import "${targetPkg}" (${spec})`);
         }
     }
 }
 
-if (errors) {
-    console.error(`\n${errors} architecture violation(s). elements → nothing · components → elements · core → all`);
+if (errors.length) {
+    for (const e of errors) console.error(`✗ ${e}`);
+    console.error(`\n${errors.length} architecture violation(s). ${SUMMARY}`);
     process.exit(1);
 }
-console.log('✓ architecture: elements → nothing · components → elements · core → all');
+console.log(`✓ architecture: ${SUMMARY}`);

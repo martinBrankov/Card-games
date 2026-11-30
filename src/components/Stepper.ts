@@ -17,6 +17,8 @@ export interface StepperConfig {
 
 export interface StepperCommands {
     setValue: number;
+    /** New min / max; the value is clamped into them. */
+    setLimits: { min?: number; max?: number };
     setDisabled: boolean;
 }
 
@@ -66,6 +68,7 @@ export class Stepper extends Component<StepperConfig, StepperCommands, StepperOu
         this.bindHoldToRepeat(this.minus, -1);
         this.bindHoldToRepeat(this.plus, +1);
         this.onCommand('setValue', (v) => this.setValue(v, false));
+        this.onCommand('setLimits', (limits) => this.setLimits(limits));
         this.onCommand('setDisabled', (v) => {
             this.disabled = v;
             this.render();
@@ -100,6 +103,11 @@ export class Stepper extends Component<StepperConfig, StepperCommands, StepperOu
             repeat(FIRST_REPEAT_MS);
         });
         this.listen(button.output.on('pressEnd'), () => this.stopRepeat());
+    }
+
+    private setLimits(limits: { min?: number; max?: number }): void {
+        this.configure(limits);
+        this.setValue(this.value, false);
     }
 
     /** One step; false if it hit a limit. */

@@ -9,6 +9,8 @@ export interface IncomingCard {
     from?: PointData;
     /** Arrives face down and turns over on the way. */
     flip?: boolean;
+    /** Stays face down (e.g. the dealer's hole card) until `reveal`. */
+    faceDown?: boolean;
     /** Position in the hand (default: at the end). */
     index?: number;
 }
@@ -45,6 +47,10 @@ export interface HandCommands {
     play: string;
     /** Take the selected card(s) out and send `play` for each. */
     playSelected: void;
+    /** Take every card out and send `play` for each (clearing the table). */
+    playAll: void;
+    /** Turn every face-down card over. */
+    reveal: void;
     clearSelection: void;
     setDisabled: boolean;
     setMaxWidth: number;
@@ -128,6 +134,8 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
             if (card) this.playCard(card);
         });
         this.onCommand('playSelected', () => [...this.selected].forEach((c) => this.playCard(c)));
+        this.onCommand('playAll', () => [...this.cards].forEach((c) => this.playCard(c)));
+        this.onCommand('reveal', () => this.revealAll());
         this.onCommand('clearSelection', () => this.clearSelection());
         this.onCommand('setDisabled', (v) => this.setDisabled(v));
         this.onCommand('setMaxWidth', (w) => this.configure({ maxWidth: w }));
@@ -136,7 +144,8 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
     // ---------------------------------------------------------------- cards in / out
 
     private add(incoming: IncomingCard): void {
-        const faceUp = incoming.flip ? !this.config.faceUp : this.config.faceUp;
+        const endsFaceUp = incoming.faceDown ? false : this.config.faceUp;
+        const faceUp = incoming.flip ? !endsFaceUp : endsFaceUp;
         const card = this.make(PlayingCard, { card: incoming.card, width: this.config.cardWidth, faceUp, assets: this.config.assets });
         card.on('pointerdown', this.dragStart, this);
         card.alpha = this.disabled ? 0.75 : 1;
@@ -167,6 +176,10 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         card.destroy({ children: true });
         this.arrange(true);
         this.notify('play', out);
+    }
+
+    private revealAll(): void {
+        for (const card of this.cards) if (!card.isFaceUp) this.tell(card, 'flip');
     }
 
     private clearSelection(): void {

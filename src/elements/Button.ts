@@ -46,6 +46,8 @@ export interface ButtonCommands extends ControlCommands {
     setIcon: IconAsset | null;
     setActive: boolean;
     setVariant: ButtonVariant;
+    /** Fixed width; null = fit the content. */
+    setWidth: number | null;
     /** Press from code (same as a tap). */
     press: void;
     /** Show a state regardless of input (previews). null = normal behaviour. */
@@ -187,6 +189,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         this.onCommand('setLabel', (label) => this.configure({ texts: { label } }));
         this.onCommand('setIcon', (icon) => this.configure({ icon }));
         this.onCommand('setVariant', (variant) => this.configure({ variant }));
+        this.onCommand('setWidth', (width) => this.configure({ width }));
         this.onCommand('setActive', (v) => this.setActive(v));
         this.onCommand('press', () => this.press());
         this.onCommand('forceState', (s) => {

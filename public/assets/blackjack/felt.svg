@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 720 1280">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="42%" r="75%">
+      <stop offset="0" stop-color="#1b8a57"/>
+      <stop offset="0.55" stop-color="#0f6b41"/>
+      <stop offset="1" stop-color="#063b24"/>
+    </radialGradient>
+    <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 6 L6 0" stroke="#000" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="1280" fill="url(#felt)"/>
+  <rect width="720" height="1280" fill="url(#weave)"/>
+  <path d="M40 470 Q360 640 680 470" fill="none" stroke="#f3d27a" stroke-opacity="0.45" stroke-width="4"/>
+  <path d="M60 500 Q360 670 660 500" fill="none" stroke="#f3d27a" stroke-opacity="0.25" stroke-width="2"/>
+  <rect x="10" y="10" width="700" height="1260" rx="36" fill="none" stroke="#3b2414" stroke-opacity="0.6" stroke-width="14"/>
+</svg>

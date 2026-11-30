@@ -14,6 +14,7 @@ export interface PanelConfig {
 
 export interface PanelCommands {
     setSize: { width: number; height: number };
+    setBackground: SkinAsset | null;
 }
 
 export type PanelOutput = object;
@@ -29,6 +30,13 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
         this.skin = new SkinView(this.context.assets);
         this.addChild(this.skin);
         this.onCommand('setSize', (s) => this.configure(s));
+        this.onCommand('setBackground', (background) => this.setBackground(background));
+        this.render();
+    }
+
+    /** Replaces the background (no merging: an image and a drawn skin don't mix). */
+    private setBackground(background: SkinAsset | null): void {
+        this.config = { ...this.config, background };
         this.render();
     }
 

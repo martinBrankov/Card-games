@@ -1,8 +1,14 @@
 /**
  * Components package – several elements working together.
- * Knows the elements package only (never core).
+ * Knows the elements package only (never game or core).
  */
 export { Component, defaultComponentContext, type ComponentContext, type Buildable } from './base/Component';
+
+// Base building blocks shared with the packages above. The game package uses these
+// instead of reaching into elements (it only ever creates components).
+export { SignalBus, mergeConfig, cardCode, RANKS, SUITS } from '../elements';
+export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset } from '../elements';
+
 export { RadioGroup, type RadioGroupConfig, type RadioGroupCommands, type RadioGroupOutput, type RadioOption } from './RadioGroup';
 export { Stepper, type StepperConfig, type StepperCommands, type StepperOutput } from './Stepper';
 export { VirtualKeyboard, type VirtualKeyboardConfig, type VirtualKeyboardCommands, type VirtualKeyboardOutput, type KeyboardLanguage } from './VirtualKeyboard';
@@ -17,3 +23,6 @@ export { PlayerSeat, type PlayerSeatConfig, type PlayerSeatCommands, type Player
 export { ChipStack, type ChipStackConfig, type ChipStackCommands, type ChipStackOutput } from './ChipStack';
 export { ScoreBoard, type ScoreBoardConfig, type ScoreBoardCommands, type ScoreBoardOutput } from './ScoreBoard';
 export { ConnectionStatus, type ConnectionStatusConfig, type ConnectionStatusCommands, type ConnectionStatusOutput, type LinkState } from './ConnectionStatus';
+export { ActionBar, type ActionBarConfig, type ActionBarCommands, type ActionBarOutput, type ActionBarItem } from './ActionBar';
+export { Banner, type BannerConfig, type BannerCommands, type BannerOutput, type BannerMessage, type BannerTone } from './Banner';
+export { Backdrop, type BackdropConfig, type BackdropCommands, type BackdropOutput } from './Backdrop';

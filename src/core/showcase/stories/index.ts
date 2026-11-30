@@ -1,4 +1,6 @@
 import type { Story } from '../types';
+import { blackjackStory } from './blackjack.story';
+import { gamePartsStory } from './game-parts.story';
 import { buttonStory } from './button.story';
 import { buttonStatesStory } from './button-states.story';
 import { sliderStory } from './slider.story';
@@ -25,6 +27,7 @@ import { effectsStory } from './effects.story';
 
 /** Every story in menu order (grouped by `group`). Add new stories here. */
 export const stories: Story[] = [
+    blackjackStory, gamePartsStory,
     buttonStory, buttonStatesStory, sliderStory, radioStory, toggleStory, checkboxStepperStory, tabsStory, dropdownStory, textInputStory,
     avatarBadgeStory, progressStory,
     layoutStory, scrollStory,

@@ -6,6 +6,8 @@ export interface ChipStackConfig {
     amount: number;
     chipSize: number;
     showAmount: boolean;
+    /** Show the number when the amount is 0 (false = an empty spot shows nothing). */
+    showZero: boolean;
     /** Max chips drawn per column. */
     maxPerColumn: number;
     /** Text for an amount, e.g. v => `${v} лв`. */
@@ -31,6 +33,7 @@ const DEFAULTS: ChipStackConfig = {
     amount: 0,
     chipSize: 36,
     showAmount: true,
+    showZero: true,
     maxPerColumn: 8,
     format: (v) => `${v.toLocaleString('bg-BG')} лв`,
     assets: {},
@@ -114,15 +117,20 @@ export class ChipStack extends Component<ChipStackConfig, ChipStackCommands, Chi
         const counter = { v: this.shownAmount };
         tween(counter, { v: target }, 400, ease.outQuad, () => {
             this.shownAmount = Math.round(counter.v);
-            if (!this.destroyed) this.tell(this.amountLabel, 'setText', this.config.format(this.shownAmount));
+            if (!this.destroyed) this.showNumber(this.shownAmount);
         });
     }
 
     protected render(): void {
-        this.amountLabel.visible = this.config.showAmount;
         this.amountLabel.y = this.config.chipSize / 2 + 6;
-        this.tell(this.amountLabel, 'setText', this.config.format(this.amount));
+        this.showNumber(this.amount);
         this.rebuildStacks();
+    }
+
+    private showNumber(value: number): void {
+        const { showAmount, showZero, format } = this.config;
+        this.amountLabel.visible = showAmount && (showZero || value > 0);
+        this.tell(this.amountLabel, 'setText', format(value));
     }
 
     /** One column per chip value. */

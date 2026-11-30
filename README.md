@@ -1,20 +1,21 @@
 # Card Games
 
-Мобилни игри с карти на **PixiJS 8** + **TypeScript** + **Vite** + **RxJS**. Комуникацията с бекенда минава през **WebSocket**. Засега се използва mock сървър в паметта.
+Мобилни игри с карти на **PixiJS 8** + **TypeScript** + **Vite** + **RxJS** + **XState**. Комуникацията с бекенда минава през **WebSocket**. Засега се използва mock сървър в паметта.
 
 **На живо:** https://martinbrankov.github.io/Card-games/
 
 ## Архитектура
 
-Кодът е разделен на три пакета. Всеки пакет знае само за пакетите под него:
+Кодът е разделен на четири пакета. Всеки пакет знае само за пакета точно под него (core знае за всички):
 
 ```
-core        ← знае за всички, сглобява приложението (DI, мрежа, услуги, showcase)
- └ components  ← знае само за elements (чат, лоби, ръка с карти, модал…)
-    └ elements    ← не знае за никого (бутон, поле, слайдер, карта…)
+core              ← знае за всички, сглобява приложението (DI, мрежа, услуги, showcase)
+ └ game              ← знае само за components (блекджек…): компоненти + state machine
+    └ components        ← знае само за elements (чат, лоби, ръка с карти, модал…)
+       └ elements          ← не знае за никого (бутон, поле, слайдер, карта…)
 ```
 
-Правилото се проверява при всеки build от `scripts/check-architecture.mjs` (`npm run check`). Ако `elements` импортира нещо от `components` или `core`, build-ът спира.
+Правилото се проверява при всеки build от `scripts/check-architecture.mjs` (`npm run check`). Проверяват се и npm пакетите: `game` може да ползва само `rxjs` и `xstate`, не и `pixi.js`. Ако някой пакет наруши границите, build-ът спира.
 
 ### Трите слоя
 
@@ -103,8 +104,21 @@ src/
   components/                 знае само за elements
     base/Component.ts         make() създава елементи, tell() / listen() ги свързва
     RadioGroup, Stepper, VirtualKeyboard, Modal, Toaster, ChatPanel, Lobby,
-    Hand, CardPile, CardTable, PlayerSeat, ChipStack, ScoreBoard, ConnectionStatus
+    Hand, CardPile, CardTable, PlayerSeat, ChipStack, ScoreBoard, ConnectionStatus,
+    ActionBar, Banner, Backdrop
+  game/                       знае само за components
+    base/
+      Game.ts                 базов клас на игра: 3 слоя, start() → зарежда, сглобява, пуска
+      GameFactory.ts          създава компонентите и логиката, казва кои асети да се заредят
+      GameLogic.ts            обвивка на XState машина: send(), state$, on$()
+      GameHost.ts             договор с core: create(), load(), scene
+    blackjack/
+      BlackjackGame.ts        свързва компонентите с логиката, подрежда сцената
+      BlackjackFactory.ts     компоненти + асети на блекджека
+      BlackjackLogic.ts       цялата логика на играта като state machine
+      rules.ts, config.ts     точки, изходи, изплащане; текстове, правила, файлове
   core/                       знае за всичко
+    game/ContainerGameHost.ts пуска игра: DI обхват, Pixi Assets, сцена
     App.ts                    сглобява всичко: DI, услуги, звуци, showcase, обновяване
     di/                       Injector, Token, tokens
     services/                 KeyboardService, ToastService, ModalService
@@ -166,6 +180,59 @@ export class Stepper extends Component<StepperConfig, StepperCommands, StepperOu
 chat.output.on('send').subscribe((text) => network.send('chat:send', { from: me, text }));
 network.messages<ChatMessage>('chat:message').subscribe((m) => chat.commands.emit('addMessage', m));
 ```
+
+## Игра
+
+Пакетът `game` стои между `core` и `components`. Една игра има три части:
+
+| част | какво прави | пример |
+|---|---|---|
+| **фабрика** (`GameFactory`) | създава и конфигурира компонентите, казва кои асети да се заредят, създава логиката | `BlackjackFactory` |
+| **логика** (`GameLogic`) | цялото поведение на играта като XState машина: състояния, правила, паузи. Не знае за компоненти. | `BlackjackLogic` |
+| **игра** (`Game`) | свързва ги: бутони → събития към логиката, обявления от логиката → команди към компонентите | `BlackjackGame` |
+
+Играта работи **само с компоненти**. Ако на сцената трябва да се появи нещо ново, първо се прави компонент за него. Така се появиха `ActionBar`, `Banner` и `Backdrop`.
+
+```ts
+// фабриката: асети + конфигурирани компоненти
+get assets() { return [{ alias: 'blackjack/felt', src: 'assets/blackjack/felt.svg' }, …]; }
+createComponents() {
+  return {
+    backdrop: this.create(Backdrop, { assets: { background: { texture: 'blackjack/felt' } } }),
+    playerHand: this.create(Hand, { selectMode: 'none', assets: { back: 'blackjack/card-back' } }),
+    …
+  };
+}
+```
+
+```ts
+// логиката: XState машина
+betting:     { on: { DEAL: { guard: 'canAffordBet', target: 'dealing', actions: 'placeBet' } } },
+playerTurn:  { on: { HIT: 'playerHitting', STAND: 'dealerTurn', DOUBLE: { guard: 'canDouble', … } } },
+dealerTurn:  { initial: 'revealing', states: { … тегли до 17 … } },
+```
+
+```ts
+// играта: свързване чрез сигнали
+this.listen(actions.output.on('action'), (id) => this.logic.send({ type: id }));
+this.listen(this.logic.on$('cardDealt'), (e) => this.parts.shoe.commands.emit('draw'));
+this.listen(this.logic.state$.pipe(map(phaseOf), distinctUntilChanged()), (phase) => this.showPhase(phase));
+```
+
+Бутоните са активни само когато логиката би приела събитието (`snapshot.can({ type: 'DOUBLE' })`).
+
+**Пускане от core.** Играта не импортира `core`. Тя описва от какво има нужда (`GameHost`), а `core` го дава:
+
+```ts
+const host = new ContainerGameHost(injector);         // DI обхват + Pixi Assets + сцена
+const game = new BlackjackGame({ id: 'blackjack' }, host).connect(bus);
+await game.start();                                    // зарежда асетите → сглобява → пуска логиката
+game.output.on('roundEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose'));
+```
+
+**Нова игра:** папка `src/game/<игра>/` с `<Игра>Logic` (машината), `<Игра>Factory` (компоненти + асети) и `<Игра>Game` (свързване). След това история в `core/showcase/stories/`.
+
+Асетите на блекджека са в `public/assets/blackjack/`. Пътищата им са в `config.assets`, така че масата се пребоядисва само с други файлове.
 
 ## Мрежа
 

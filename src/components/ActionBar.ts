@@ -1,0 +1,103 @@
+import { Button, type ButtonVariant, type IconAsset, type Settings } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
+
+export interface ActionBarItem {
+    /** Sent in `action` when pressed. */
+    id: string;
+    label: string;
+    icon?: IconAsset | null;
+    variant?: ButtonVariant;
+}
+
+export interface ActionBarConfig {
+    actions: ActionBarItem[];
+    /** Width the buttons share. */
+    maxWidth: number;
+    buttonHeight: number;
+    gap: number;
+    /** Ids shown at the start; null = all. */
+    visible: string[] | null;
+}
+
+export interface ActionBarCommands {
+    /** Show only these actions (in the configured order), hide the rest. */
+    showOnly: string[];
+    setEnabled: { id: string; enabled: boolean };
+    setLabel: { id: string; label: string };
+    setMaxWidth: number;
+}
+
+export interface ActionBarOutput {
+    /** Id of the pressed action. */
+    action: string;
+}
+
+const DEFAULTS: ActionBarConfig = {
+    actions: [],
+    maxWidth: 360,
+    buttonHeight: 52,
+    gap: 10,
+    visible: null,
+};
+
+/** A row of action buttons that share the width equally (Hit / Stand / Double…). Origin = top-left. */
+export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, ActionBarOutput> {
+    private readonly buttons = new Map<string, Button>();
+    private visibleIds: string[];
+
+    constructor(settings?: Settings<ActionBarConfig>, context?: ComponentContext) {
+        super('ActionBar', DEFAULTS, settings, context);
+        this.visibleIds = this.config.visible ?? this.config.actions.map((a) => a.id);
+        this.config.actions.forEach((item) => this.addButton(item));
+        this.registerCommands();
+        this.render();
+    }
+
+    get layoutWidth(): number {
+        return this.config.maxWidth;
+    }
+
+    get layoutHeight(): number {
+        return this.config.buttonHeight;
+    }
+
+    private addButton(item: ActionBarItem): void {
+        const button = this.make(Button, {
+            texts: { label: item.label },
+            icon: item.icon ?? null,
+            variant: item.variant ?? 'primary',
+            height: this.config.buttonHeight,
+        });
+        this.listen(button.output.on('press'), () => this.notify('action', item.id));
+        this.buttons.set(item.id, button);
+        this.addChild(button);
+    }
+
+    private registerCommands(): void {
+        this.onCommand('showOnly', (ids) => {
+            this.visibleIds = ids.filter((id) => this.buttons.has(id));
+            this.render();
+        });
+        this.onCommand('setEnabled', ({ id, enabled }) => this.withButton(id, (b) => this.tell(b, 'setDisabled', !enabled)));
+        this.onCommand('setLabel', ({ id, label }) => this.withButton(id, (b) => this.tell(b, 'setLabel', label)));
+        this.onCommand('setMaxWidth', (maxWidth) => this.configure({ maxWidth }));
+    }
+
+    private withButton(id: string, fn: (button: Button) => void): void {
+        const button = this.buttons.get(id);
+        if (button) fn(button);
+    }
+
+    /** Lay the visible buttons out in configured order, equal widths. */
+    protected render(): void {
+        const shown = this.config.actions.filter((a) => this.visibleIds.includes(a.id));
+        const { maxWidth, gap } = this.config;
+        const width = shown.length ? Math.floor((maxWidth - gap * (shown.length - 1)) / shown.length) : 0;
+        for (const [id, button] of this.buttons) button.visible = shown.some((a) => a.id === id);
+        shown.forEach((item, i) => {
+            const button = this.buttons.get(item.id)!;
+            this.tell(button, 'setWidth', width);
+            button.position.set(i * (width + gap), 0);
+        });
+    }
+}

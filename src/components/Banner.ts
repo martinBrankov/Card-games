@@ -1,0 +1,105 @@
+import type { Container } from 'pixi.js';
+import { Label, Panel, ease, tween, type Settings, type SkinAsset } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
+
+export type BannerTone = 'info' | 'success' | 'warning' | 'danger';
+
+export interface BannerMessage {
+    title: string;
+    subtitle?: string;
+    tone?: BannerTone;
+}
+
+export interface BannerConfig {
+    width: number;
+    height: number;
+    /** Background per tone (drawn or image). Missing tones use the theme colors. */
+    assets: Partial<Record<BannerTone, SkinAsset>>;
+}
+
+export interface BannerCommands {
+    show: BannerMessage;
+    hide: void;
+    setWidth: number;
+}
+
+export interface BannerOutput {
+    shown: BannerMessage;
+    hidden: void;
+}
+
+const DEFAULTS: BannerConfig = { width: 320, height: 92, assets: {} };
+
+const POP_MS = 260;
+const HIDE_MS = 180;
+
+/** A big centered message (“Печелиш!”, “Изгоря”). Hidden until `show`. Origin = center. */
+export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput> {
+    private readonly panel: Panel;
+    private readonly title: Label;
+    private readonly subtitle: Label;
+    private message: BannerMessage | null = null;
+
+    constructor(settings?: Settings<BannerConfig>, context?: ComponentContext) {
+        super('Banner', DEFAULTS, settings, context);
+        this.panel = this.make(Panel, { width: this.config.width, height: this.config.height });
+        this.title = this.make(Label, { size: 30, weight: '800', anchorX: 0.5, anchorY: 0.5, color: 0xffffff });
+        this.subtitle = this.make(Label, { size: 17, weight: '600', anchorX: 0.5, anchorY: 0.5, color: 0xffffff });
+        this.addChild(this.panel, this.title, this.subtitle);
+        this.eventMode = 'none';
+        this.visible = false;
+
+        this.onCommand('show', (message) => this.show(message));
+        this.onCommand('hide', () => this.hide());
+        this.onCommand('setWidth', (width) => this.configure({ width }));
+        this.render();
+    }
+
+    get isShown(): boolean {
+        return this.message !== null;
+    }
+
+    private show(message: BannerMessage): void {
+        this.message = message;
+        this.render();
+        this.visible = true;
+        this.alpha = 0;
+        this.scale.set(0.6);
+        tween<Container>(this, { alpha: 1 }, POP_MS * 0.6);
+        tween(this.scale, { x: 1, y: 1 }, POP_MS, ease.outBack);
+        this.notify('shown', message);
+    }
+
+    private hide(): void {
+        if (!this.message) return;
+        this.message = null;
+        tween<Container>(this, { alpha: 0 }, HIDE_MS).done.then(() => {
+            if (this.destroyed || this.message) return;
+            this.visible = false;
+            this.notify('hidden');
+        });
+    }
+
+    protected render(): void {
+        const { width, height } = this.config;
+        const message = this.message;
+        this.tell(this.panel, 'setSize', { width, height });
+        this.tell(this.panel, 'setBackground', this.background(message?.tone ?? 'info'));
+        this.panel.position.set(-width / 2, -height / 2);
+
+        const hasSubtitle = Boolean(message?.subtitle);
+        this.tell(this.title, 'setText', message?.title ?? '');
+        this.tell(this.subtitle, 'setText', message?.subtitle ?? '');
+        this.title.position.set(0, hasSubtitle ? -13 : 0);
+        this.subtitle.position.set(0, 22);
+        this.subtitle.visible = hasSubtitle;
+    }
+
+    private background(tone: BannerTone): SkinAsset {
+        const own = this.config.assets[tone];
+        if (own) return own;
+        const theme = this.context.theme;
+        const fill = { info: theme.info, success: theme.success, warning: theme.warning, danger: theme.danger }[tone];
+        return { fill, fillAlpha: 0.94, radius: 18, shadow: true, border: 0xffffff, borderWidth: 2 };
+    }
+}
