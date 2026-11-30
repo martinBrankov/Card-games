@@ -10,6 +10,7 @@ const W = 300;
 export const textInputStory: Story = {
     id: 'text-input',
     name: 'TextInput + клавиатура',
+    group: 'Контроли',
     create({ stage, log, action }) {
         const view = new Container();
         const keyboard = new VirtualKeyboard({ stage });

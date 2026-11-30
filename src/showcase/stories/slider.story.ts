@@ -8,6 +8,7 @@ const W = 300;
 export const sliderStory: Story = {
     id: 'slider',
     name: 'Slider',
+    group: 'Контроли',
     create({ log, action }) {
         const view = new Container();
 

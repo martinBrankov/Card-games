@@ -8,6 +8,7 @@ const W = 280;
 export const toggleStory: Story = {
     id: 'toggle',
     name: 'Toggle',
+    group: 'Контроли',
     create({ log, action }) {
         const view = new Container();
 

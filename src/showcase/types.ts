@@ -33,5 +33,7 @@ export interface Story {
     id: string;
     /** Name shown in the list. */
     name: string;
+    /** Section in the list. */
+    group?: string;
     create(ctx: StoryContext): StoryInstance;
 }

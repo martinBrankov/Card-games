@@ -12,6 +12,7 @@ function randomCard(): CardData {
 export const playingCardStory: Story = {
     id: 'playing-card',
     name: 'PlayingCard',
+    group: 'Карти',
     create({ log, action }) {
         const view = new Container();
 

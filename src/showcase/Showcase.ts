@@ -43,7 +43,22 @@ export class Showcase {
 
         this.select = document.createElement('select');
         this.select.setAttribute('aria-label', 'Компонент');
-        for (const s of stories) this.select.add(new Option(s.name, s.id));
+        // Group the list into <optgroup>s, keeping the order of first appearance
+        const groups = new Map<string, HTMLOptGroupElement | null>();
+        for (const s of stories) {
+            const key = s.group ?? '';
+            if (!groups.has(key)) {
+                let og: HTMLOptGroupElement | null = null;
+                if (key) {
+                    og = document.createElement('optgroup');
+                    og.label = key;
+                    this.select.append(og);
+                }
+                groups.set(key, og);
+            }
+            const opt = new Option(s.name, s.id);
+            (groups.get(key) ?? this.select).append(opt);
+        }
         this.select.addEventListener('change', () => this.open(this.select.value));
 
         const reload = document.createElement('button');

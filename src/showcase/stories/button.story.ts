@@ -9,6 +9,7 @@ const GAP = 12;
 export const buttonStory: Story = {
     id: 'button',
     name: 'Button · интерактивен',
+    group: 'Контроли',
     create({ log, action }) {
         const view = new Container();
         const all: Button[] = [];

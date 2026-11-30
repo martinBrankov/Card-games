@@ -20,6 +20,11 @@ export function plusIcon(size = 24, thickness = size / 6): Graphics {
         .fill(0xffffff);
 }
 
+export function minusIcon(size = 24, thickness = size / 6): Graphics {
+    const t = thickness / 2;
+    return new Graphics().roundRect(-size / 2, -t, size, thickness, t).fill(0xffffff);
+}
+
 export function closeIcon(size = 24, thickness = size / 6): Graphics {
     const g = plusIcon(size, thickness);
     g.rotation = Math.PI / 4;
@@ -34,4 +39,22 @@ export function pauseIcon(size = 24): Graphics {
         .fill(0xffffff)
         .roundRect(s * 0.8 - bar, -s, bar, size, 2)
         .fill(0xffffff);
+}
+
+export function sendIcon(size = 24): Graphics {
+    const s = size / 2;
+    return new Graphics()
+        .poly([-s, -s * 0.85, s, 0, -s, s * 0.85, -s * 0.55, 0])
+        .fill(0xffffff);
+}
+
+export function chevronIcon(size = 24, direction: 'down' | 'up' | 'left' | 'right' = 'down'): Graphics {
+    const s = size / 2;
+    const g = new Graphics()
+        .moveTo(-s * 0.8, -s * 0.35)
+        .lineTo(0, s * 0.45)
+        .lineTo(s * 0.8, -s * 0.35)
+        .stroke({ width: Math.max(2, size / 8), color: 0xffffff, cap: 'round', join: 'round' });
+    g.rotation = { down: 0, up: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[direction];
+    return g;
 }

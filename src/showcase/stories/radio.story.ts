@@ -6,6 +6,7 @@ import type { Story } from '../types';
 export const radioStory: Story = {
     id: 'radio',
     name: 'Radio',
+    group: 'Контроли',
     create({ log, action }) {
         const view = new Container();
 

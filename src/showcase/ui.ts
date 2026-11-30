@@ -1,15 +1,14 @@
 import { Container, Text } from 'pixi.js';
 import { theme } from '../components/theme';
+import { sizeOf } from '../components/layout';
 
 /** Small grey heading for showcase sections. */
 export function caption(text: string): Text {
     return new Text({ text, style: { fontFamily: theme.font, fontSize: 13, fill: theme.muted } });
 }
 
-/** Height of a child for stacking: prefers the component's own size over its (shadow / halo inflated) bounds. */
 function heightOf(c: Container): number {
-    const sized = c as unknown as { layoutHeight?: number; buttonHeight?: number; rowHeight?: number };
-    return sized.layoutHeight ?? sized.buttonHeight ?? sized.rowHeight ?? c.height;
+    return sizeOf(c).height;
 }
 
 /** Stack children vertically starting at y = 0. Numbers in the list add extra space. Returns the total height. */

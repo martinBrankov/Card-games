@@ -20,6 +20,7 @@ const MONTHS = ['Януари', 'Февруари', 'Март', 'Април', '�
 export const dropdownStory: Story = {
     id: 'dropdown',
     name: 'Dropdown',
+    group: 'Контроли',
     create({ stage, log, action }) {
         const view = new Container();
         const overlay = stage.overlay;

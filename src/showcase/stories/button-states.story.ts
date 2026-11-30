@@ -13,6 +13,7 @@ const captionStyle = { fontFamily: 'system-ui, sans-serif', fontSize: 13, fill: 
 export const buttonStatesStory: Story = {
     id: 'button-states',
     name: 'Button · всички състояния',
+    group: 'Контроли',
     create({ log, action }) {
         const view = new Container();
         const buttons: Button[] = [];

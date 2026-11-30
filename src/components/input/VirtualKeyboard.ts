@@ -168,6 +168,8 @@ export class VirtualKeyboard extends Container {
     // ---------------------------------------------------------------- show / hide
 
     private show(): void {
+        // stay above modals / popups that were opened after the keyboard was created
+        if (this.parent) this.parent.setChildIndex(this, this.parent.children.length - 1);
         if (this.shown) return;
         this.shown = true;
         this.visible = true;

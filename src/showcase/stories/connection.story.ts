@@ -5,6 +5,7 @@ import type { Story } from '../types';
 export const connectionStory: Story = {
     id: 'connection',
     name: 'ConnectionBadge (WebSocket)',
+    group: 'Мрежа',
     create({ core, log, action }) {
         const view = new Container();
         const badge = new ConnectionBadge({ core });
