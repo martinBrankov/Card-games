@@ -10,7 +10,7 @@ import { KeyboardService, ModalService, ToastService } from '@app/core/services'
 import { ContainerGameHost } from '@app/core/game/ContainerGameHost';
 import { DesignStore } from './model/DesignStore';
 import { getToken } from './model/github';
-import { LIBRARY, type GoldKit } from './library';
+import { LIBRARY, PAGES, pageOf, type GoldKit } from './library';
 import { Workspace, type Mode } from './canvas/Workspace';
 import type { Frame } from './canvas/Frame';
 import { pathOf, type Part } from './canvas/parts';
@@ -29,6 +29,7 @@ import { h, toast } from './panels/dom';
 type Tab = 'props' | 'layers' | 'comments';
 
 const SHEET_KEY = 'design.sheet';
+const PAGE_KEY = 'design.page';
 
 async function main(): Promise<void> {
     // ---------------------------------------------------------------- DOM shell
@@ -38,7 +39,7 @@ async function main(): Promise<void> {
         play: h('button', { title: 'Игра: частите реагират' }, '▶'),
         comment: h('button', { title: 'Нов коментар: докосни място' }, '💬'),
     };
-    const jump = h('select', { class: 'jump', 'aria-label': 'Отиди на' });
+    const pageSelect = h('select', { class: 'jump', 'aria-label': 'Страница' });
     const saveButton = h('button', { class: 'save' }, 'Запази');
     const settingsButton = h('button', { title: 'Настройки' }, '⚙');
     const status = h('div', { class: 'status' }, 'Зареждам…');
@@ -56,7 +57,7 @@ async function main(): Promise<void> {
     const fitAll = h('button', { title: 'Всичко' }, '⤢');
     const app = document.getElementById('app')!;
     app.append(
-        h('header', { class: 'bar' }, h('span', { class: 'logo' }, '◆'), jump, h('div', { class: 'modes' }, modeButtons.select, modeButtons.move, modeButtons.play, modeButtons.comment), saveButton, settingsButton),
+        h('header', { class: 'bar' }, h('span', { class: 'logo' }, '◆'), pageSelect, h('div', { class: 'modes' }, modeButtons.select, modeButtons.move, modeButtons.play, modeButtons.comment), saveButton, settingsButton),
         h('main', { class: 'workarea' }, stageHost, sheet),
     );
 
@@ -92,15 +93,40 @@ async function main(): Promise<void> {
     let tab: Tab = 'props';
     let collapsed = readSheet();
     const bottomInset = () => (window.innerWidth >= 900 || collapsed ? 0 : sheet.getBoundingClientRect().height);
-    const goTo = (id: string) => {
+    /** Open a page (build its frames), remember it and put it in the URL. */
+    const openPage = async (id: string) => {
+        pageSelect.value = id;
+        writePage(id);
+        const url = new URL(location.href);
+        url.searchParams.set('page', id);
+        url.searchParams.delete('frame');
+        history.replaceState(null, '', url);
+        status.classList.remove('error');
+        await workspace.showPage(id, (done, total) => (status.textContent = `Зареждам ${done} / ${total}…`), bottomInset());
+        if (workspace.page !== id) return;
+        const failed = workspace.pageFrames.filter((f) => f.state === 'error');
+        status.textContent = failed.length ? `Грешка в: ${failed.map((f) => f.entry.name).join(', ')}` : '';
+        status.classList.toggle('error', failed.length > 0);
+        renderPanels();
+    };
+    /** Go to a frame: switch to its page first. */
+    const goTo = async (id: string) => {
+        const e = LIBRARY.find((x) => x.id === id);
+        if (!e) return;
+        if (pageOf(e) !== workspace.page) await openPage(pageOf(e));
         const frame = workspace.frame(id);
         if (!frame) return;
         workspace.select(frame, null);
         workspace.focusFrame(frame, bottomInset());
     };
     const inspector = new Inspector(store, workspace, { addComment: (frame, part) => newComment(frame, part), focus: (frame) => workspace.focusFrame(frame, bottomInset()) });
-    const layers = new Layers(store, workspace, goTo);
-    const comments = new Comments(store, workspace, (c) => workspace.focusComment(c, bottomInset()));
+    const layers = new Layers(store, workspace, (id) => void goTo(id));
+    const comments = new Comments(store, workspace, (c) => {
+        const e = LIBRARY.find((x) => x.id === c.frame);
+        const focus = () => workspace.focusComment(c, bottomInset());
+        if (e && pageOf(e) !== workspace.page) void openPage(pageOf(e)).then(focus);
+        else focus();
+    });
 
     const showTab = (next: Tab) => {
         tab = next;
@@ -187,34 +213,21 @@ async function main(): Promise<void> {
         }
     }
 
-    // jump list
-    jump.append(h('option', { value: '' }, 'Отиди на…'));
-    for (const level of ['elements', 'components', 'games'] as const) {
-        const group = h('optgroup', { label: { elements: 'Елементи', components: 'Компоненти', games: 'Игри' }[level] });
-        for (const e of LIBRARY.filter((x) => x.level === level)) group.append(h('option', { value: e.id }, e.name));
-        jump.append(group);
-    }
-    jump.addEventListener('change', () => {
-        if (jump.value) goTo(jump.value);
-        jump.value = '';
-    });
+    // pages: elements, components, one per game
+    for (const page of PAGES) pageSelect.append(h('option', { value: page.id }, page.name));
+    pageSelect.addEventListener('change', () => void openPage(pageSelect.value));
 
     setCollapsed(collapsed);
     showTab('props');
     if (collapsed) setCollapsed(true);
     workspace.setMode('select');
-    if (!workspace.restoreCamera()) workspace.focusAll(bottomInset());
-
-    // ---------------------------------------------------------------- build the frames
-    await workspace.buildAll((done, total) => (status.textContent = `Зареждам ${done} / ${total}…`));
-    const failed = workspace.frames.filter((f) => f.state === 'error');
-    status.textContent = failed.length ? `Грешка в: ${failed.map((f) => f.entry.name).join(', ')}` : '';
-    status.classList.toggle('error', failed.length > 0);
-    const target = new URLSearchParams(location.search).get('frame');
-    if (target) goTo(target);
-    else if (!localStorage.getItem('design.view')) workspace.focusAll(bottomInset());
-    renderPanels();
     Object.assign(globalThis, { workspace, store, stage, __PIXI_APP__: stage.app });
+
+    // ---------------------------------------------------------------- first page
+    const params = new URLSearchParams(location.search);
+    const target = params.get('frame');
+    if (target && LIBRARY.some((e) => e.id === target)) await goTo(target);
+    else await openPage(params.get('page') ?? readPage() ?? PAGES[0].id);
 }
 
 /** Load the gold pack once: its pictures, card faces and theme, for the gold-skin samples. */
@@ -228,6 +241,22 @@ async function loadGold(injector: Injector): Promise<GoldKit> {
         create: <T extends object>(type: Buildable<T>, settings?: object) => host.create(type as never, settings as never) as T,
         cards: { back: asset('cardBack'), faces: Object.fromEntries(deck.map((card) => [cardCode(card), asset(cardFaceRole(card))])), style: 'classic' },
     };
+}
+
+function readPage(): string | null {
+    try {
+        return localStorage.getItem(PAGE_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function writePage(id: string): void {
+    try {
+        localStorage.setItem(PAGE_KEY, id);
+    } catch {
+        /* not remembered */
+    }
 }
 
 function readSheet(): boolean {

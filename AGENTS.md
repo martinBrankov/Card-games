@@ -34,7 +34,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 
 - He writes in **Bulgarian**, from a **phone**. Answer in Bulgarian, short, result first. No long recaps.
 - He reports problems with phone screenshots and short sentences (often with typos). Reproduce the exact screen at 390 × 844 before fixing.
-- He wants to see results live: **after every change, commit on `main`, push, wait for the deploy, and end the reply with the link** plus a cache-buster: `https://martinbrankov.github.io/Card-games/play.html?game=<belot|santase|blackjack>&v=<short sha>` (docs pages: `https://martinbrankov.github.io/Card-games/?v=<sha>#/<route>`; design tool: `https://martinbrankov.github.io/Card-games/design/?v=<sha>&frame=<frame id>`).
+- He wants to see results live: **after every change, commit on `main`, push, wait for the deploy, and end the reply with the link** plus a cache-buster: `https://martinbrankov.github.io/Card-games/play.html?game=<belot|santase|blackjack>&v=<short sha>` (docs pages: `https://martinbrankov.github.io/Card-games/?v=<sha>#/<route>`; design tool: `https://martinbrankov.github.io/Card-games/design/?v=<sha>&frame=<frame id>` or `&page=<elements|components|games/<id>>`).
 - He expects everything visual to be real files he can see under Assets (`#/assets`), not drawn-only code, and the look to match the GPT design (`app/public/asset-packs/gold/extras/reference.webp`).
 - He decides scope; when a request is ambiguous and expensive, ask one short question, otherwise act.
 

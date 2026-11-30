@@ -11,7 +11,7 @@ Martin works in the design tool (`design/`, live at `…/Card-games/design/`) an
 3. Carry each change into the code where it belongs, not as a one-off: a component's look / size → its `DEFAULTS` or the skin (`app/src/game/skins/GoldSkin.ts`); a part inside a game → the game's factory (settings) or `layout()` (`place(part, x, y)` in `FRAME` units: `frameX = (x - left) / scale`, with `scale = min(390 / FRAME.width, 796 / FRAME.height)`, `left = (390 - FRAME.width · scale) / 2`, same for y with `top`); texts → the game config / catalog. Ask Martin one short question when a comment is ambiguous.
 4. Edit `design/data/design.json` (keep it valid JSON, 2-space indent): remove each carried-over entry from `changes` (and an empty frame key); for each handled comment add a reply `{ "author": "агент", "text": "<what was done, in Bulgarian>", "at": "<ISO time>" }` and set `"status": "done"`; leave the ones you did not do open with a reply saying why.
 5. Rebuild, take the same screenshots of the tool (now without changes it must look like Martin's edit) and of the game; look at them. `./check.sh`.
-6. Release; link the game and the tool frame: `…/Card-games/design/?v=<sha>&frame=<frame>`.
+6. Release; link the game and the tool frame: `…/Card-games/design/?v=<sha>&frame=<frame>` (opens its page).
 
 ## Fix a visual bug from a phone screenshot
 

@@ -4,7 +4,7 @@ import type { Stage } from '@app/core/Stage';
 import type { Injector } from '@app/core/di/Injector';
 import type { DesignStore } from '../model/DesignStore';
 import type { DesignComment } from '../model/types';
-import { LEVEL_NAMES, type GoldKit, type LibraryEntry, type Level } from '../library';
+import { PAGES, pageOf, type GoldKit, type LibraryEntry } from '../library';
 import { Frame, TITLE_HEIGHT } from './Frame';
 import { partChildren, partUnder, pathOf, type Part } from './parts';
 
@@ -29,13 +29,14 @@ export interface CommentSpot {
 
 const GRID_WIDTH = 1700;
 const GAP = 60;
-const SECTION_GAP = 140;
-const SECTION_STYLE = { fontFamily: 'system-ui, sans-serif', fontSize: 40, fontWeight: '700' as const, fill: 0x56616e };
+/** Room between rows for the frame titles (they keep their screen size when zoomed out). */
+const ROW_GAP = 110;
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 6;
 const TAP_SLOP = 8;
 const PIN_RADIUS = 13;
 const SELECT_COLOR = 0x4f9dff;
+/** Camera per page: `design.view.<page>`. */
 const VIEW_KEY = 'design.view';
 
 interface Pointer {
@@ -58,7 +59,6 @@ type Drag =
 export class Workspace {
     readonly frames: Frame[] = [];
     private readonly world = new Container({ label: 'world' });
-    private readonly sections = new Container({ label: 'sections' });
     private readonly overlay = new Container({ label: 'design-overlay' });
     private readonly selectionBox = new Graphics();
     private readonly pins = new Container({ label: 'pins' });
@@ -69,12 +69,15 @@ export class Workspace {
 
     private readonly selection = new BehaviorSubject<Selection | null>(null);
     private readonly modeState = new BehaviorSubject<Mode>('select');
+    private readonly pageState = new BehaviorSubject<string>(PAGES[0].id);
     private readonly commentSpot = new Subject<CommentSpot>();
     private readonly pinTap = new Subject<DesignComment>();
     private readonly partMoved = new Subject<{ frame: Frame; part: Part }>();
 
     readonly selection$: Observable<Selection | null> = this.selection.asObservable();
     readonly mode$: Observable<Mode> = this.modeState.asObservable();
+    /** The page shown (one package, or one game). */
+    readonly page$: Observable<string> = this.pageState.asObservable();
     /** Comment mode: the user tapped a spot for a new comment. */
     readonly commentSpot$: Observable<CommentSpot> = this.commentSpot.asObservable();
     readonly pinTap$: Observable<DesignComment> = this.pinTap.asObservable();
@@ -92,12 +95,13 @@ export class Workspace {
         gold: () => GoldKit | null,
     ) {
         this.overlay.addChild(this.selectionBox, this.pins);
-        this.world.addChild(this.sections);
         stage.root.addChild(this.world);
         stage.app.stage.addChild(this.overlay);
         for (const entry of entries) this.frames.push(new Frame(entry, injector, gold));
-        this.layoutGrid();
-        for (const frame of this.frames) this.world.addChild(frame.view);
+        for (const frame of this.frames) {
+            frame.view.visible = false;
+            this.world.addChild(frame.view);
+        }
         this.listen(stage.canvas);
         stage.ticker.add(() => this.drawOverlay());
     }
@@ -114,16 +118,46 @@ export class Workspace {
         return this.world.scale.x;
     }
 
-    /** Build every frame (one after the other, so the phone stays responsive). */
-    async buildAll(onProgress?: (done: number, total: number) => void): Promise<void> {
-        let done = 0;
+    get page(): string {
+        return this.pageState.value;
+    }
+
+    /** The frames of the page shown. */
+    get pageFrames(): Frame[] {
+        return this.frames.filter((f) => pageOf(f.entry) === this.page);
+    }
+
+    /**
+     * Show one page: the frames of the other pages are taken down (a game stops running),
+     * this page's frames are built one after the other (the phone stays responsive) and laid out.
+     */
+    async showPage(id: string, onProgress?: (done: number, total: number) => void, bottomInset = 0): Promise<void> {
+        const page = PAGES.find((p) => p.id === id)?.id ?? PAGES[0].id;
+        this.select(null);
+        this.pageState.next(page);
         for (const frame of this.frames) {
-            await frame.build(this.store.partChanges(frame.entry.id));
-            frame.setInteractive(this.mode === 'play');
-            onProgress?.(++done, this.frames.length);
-            await new Promise((resolve) => setTimeout(resolve, 0));
+            const shown = pageOf(frame.entry) === page;
+            frame.view.visible = shown;
+            if (!shown && frame.state !== 'empty') frame.dispose();
         }
         this.layoutGrid();
+        const remembered = this.restoreCamera();
+        if (!remembered) this.focusAll(bottomInset);
+        const frames = this.pageFrames;
+        let done = 0;
+        for (const frame of frames) {
+            if (this.page !== page) return;
+            if (frame.state === 'empty') {
+                await frame.build(this.store.partChanges(frame.entry.id));
+                frame.setInteractive(this.mode === 'play');
+                frame.setZoom(this.zoom);
+            }
+            onProgress?.(++done, frames.length);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        if (this.page !== page) return;
+        this.layoutGrid();
+        if (!remembered) this.focusAll(bottomInset);
     }
 
     frame(id: string): Frame | null {
@@ -149,8 +183,8 @@ export class Workspace {
 
     /** Frame positions from the store (after load or an agent's change). */
     placeFrames(): void {
-        for (const frame of this.frames) {
-            const placed = this.store.current.frames[frame.entry.id] ?? this.defaults.get(frame.entry.id)!;
+        for (const frame of this.pageFrames) {
+            const placed = this.store.current.frames[frame.entry.id] ?? this.defaults.get(frame.entry.id) ?? { x: 0, y: 0 };
             frame.view.position.set(placed.x, placed.y);
         }
     }
@@ -168,11 +202,29 @@ export class Workspace {
 
     /** Zoom so every frame is visible. */
     focusAll(bottomInset = 0): void {
-        const b = this.world.getLocalBounds();
+        const b = this.pageBounds();
+        if (!b) return;
         const w = this.stage.width - 32;
         const h = this.stage.height - bottomInset - 32;
         const zoom = clamp(Math.min(w / b.width, h / b.height), MIN_ZOOM, MAX_ZOOM);
         this.setCamera(zoom, (this.stage.width - b.width * zoom) / 2 - b.x * zoom, 16 + (h - b.height * zoom) / 2 - b.y * zoom);
+    }
+
+    /** The area of the page's frames (built or not), in world units. */
+    private pageBounds(): { x: number; y: number; width: number; height: number } | null {
+        const frames = this.pageFrames;
+        if (!frames.length) return null;
+        const left = Math.min(...frames.map((f) => f.view.x));
+        const top = Math.min(...frames.map((f) => f.view.y)) - TITLE_HEIGHT;
+        const right = Math.max(...frames.map((f) => f.view.x + this.frameSize(f).width));
+        const bottom = Math.max(...frames.map((f) => f.view.y + this.frameSize(f).height));
+        return { x: left, y: top, width: right - left, height: bottom - top };
+    }
+
+    /** A frame's size, or an estimate before it is built. */
+    private frameSize(frame: Frame): { width: number; height: number } {
+        if (frame.state !== 'empty') return { width: frame.width, height: frame.height };
+        return frame.entry.level === 'games' ? { width: 390, height: 796 } : { width: 400, height: 330 };
     }
 
     /** Center a comment's pin on screen. */
@@ -192,7 +244,7 @@ export class Workspace {
     /** Put back the camera of the last visit; false when there was none. */
     restoreCamera(): boolean {
         try {
-            const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as { zoom: number; x: number; y: number } | null;
+            const saved = JSON.parse(localStorage.getItem(`${VIEW_KEY}.${this.page}`) ?? 'null') as { zoom: number; x: number; y: number } | null;
             if (!saved) return false;
             this.setCamera(saved.zoom, saved.x, saved.y);
             return true;
@@ -206,7 +258,7 @@ export class Workspace {
         this.world.position.set(x, y);
         for (const frame of this.frames) frame.setZoom(zoom);
         try {
-            localStorage.setItem(VIEW_KEY, JSON.stringify({ zoom, x, y }));
+            localStorage.setItem(`${VIEW_KEY}.${this.page}`, JSON.stringify({ zoom, x, y }));
         } catch {
             /* the camera is just not remembered */
         }
@@ -221,32 +273,21 @@ export class Workspace {
 
     // ---------------------------------------------------------------- default layout
 
-    /** Levels one under the other, a heading each, frames wrapped in rows. Frames get their size when built, so this uses estimates first. */
+    /** The page's frames wrapped in rows (the page's name is in the top bar). Frames get their size when built, so this uses estimates first. */
     private layoutGrid(): void {
-        this.sections.removeChildren().forEach((c) => c.destroy());
         let y = 0;
-        const levels: Level[] = ['elements', 'components', 'games'];
-        for (const level of levels) {
-            const heading = new Text({ text: LEVEL_NAMES[level], style: SECTION_STYLE });
-            heading.position.set(0, y);
-            this.sections.addChild(heading);
-            y += 90;
-            let x = 0;
-            let rowHeight = 0;
-            for (const frame of this.frames.filter((f) => f.entry.level === level)) {
-                const built = frame.state !== 'empty';
-                const w = built ? frame.width : level === 'games' ? 390 : 400;
-                const h = built ? frame.height : level === 'games' ? 796 : 330;
-                if (x > 0 && x + w > GRID_WIDTH) {
-                    x = 0;
-                    y += rowHeight + GAP;
-                    rowHeight = 0;
-                }
-                this.defaults.set(frame.entry.id, { x, y });
-                x += w + GAP;
-                rowHeight = Math.max(rowHeight, h);
+        let x = 0;
+        let rowHeight = 0;
+        for (const frame of this.pageFrames) {
+            const { width: w, height: h } = this.frameSize(frame);
+            if (x > 0 && x + w > GRID_WIDTH) {
+                x = 0;
+                y += rowHeight + ROW_GAP;
+                rowHeight = 0;
             }
-            y += rowHeight + SECTION_GAP;
+            this.defaults.set(frame.entry.id, { x, y });
+            x += w + GAP;
+            rowHeight = Math.max(rowHeight, h);
         }
         this.placeFrames();
     }
@@ -405,8 +446,9 @@ export class Workspace {
 
     /** The frame under a screen point; `withTitle` also counts its title strip. */
     private frameAt(p: Pointer, withTitle: boolean): Frame | null {
-        for (let i = this.frames.length - 1; i >= 0; i--) {
-            const f = this.frames[i];
+        const frames = this.pageFrames;
+        for (let i = frames.length - 1; i >= 0; i--) {
+            const f = frames[i];
             const x = (p.x - this.world.x) / this.zoom - f.view.x;
             const y = (p.y - this.world.y) / this.zoom - f.view.y;
             const top = withTitle ? -TITLE_HEIGHT / this.zoom : 0;
@@ -452,7 +494,8 @@ export class Workspace {
     }
 
     private drawPins(): void {
-        const comments = this.store.current.comments.filter((c) => this.showDone || c.status === 'open' || c.id === this.activeComment);
+        const shown = new Set(this.pageFrames.map((f) => f.entry.id));
+        const comments = this.store.current.comments.filter((c) => shown.has(c.frame) && (this.showDone || c.status === 'open' || c.id === this.activeComment));
         while (this.pins.children.length < comments.length) this.pins.addChild(makePin());
         this.pinSpots = [];
         this.pins.children.forEach((pin, i) => {

@@ -38,6 +38,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - **Saving = a commit through the GitHub contents API** with Martin's fine-grained token (his choice over export files / issues). One file, three-way merge on conflict, so agent replies made meanwhile are kept.
 - **Parts are addressed by `Kind[i]` paths**, not ids (ids are global counters).
 - **Resetting every browser's unsaved draft** = bump the number in `DRAFT_KEY` (`design/src/model/DesignStore.ts`) and add the old key to `OLD_DRAFT_KEYS`; saved changes are reset by editing `design/data/design.json`.
+- **Pages like Figma** (Martin's request): one per app package (elements, components) and one per game (`PAGES`, `pageOf()` in `design/src/library/index.ts`). Leaving a page disposes its frames, so only one game runs at a time.
 - **Moving needs the move tool** (Martin: „parts move too easily“): ➤ select (default) only selects and pans; ✥ move drags the selected part or a frame by its title.
 - **Design tool built with esbuild** (`design/build.mjs`), the same script locally and in CI, so what is checked here is what deploys.
 
@@ -63,6 +64,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-11-30 · session 2d**: design tool pages (Martin: „every game in a separate project, separate pages for all packages“): Елементи, Компоненти, one page per game; only the open page is built and running; `?page=` / `?frame=` in the URL; camera per page.
 
 - **2026-11-30 · session 2c**: everything back in its original place, as Martin asked: `design.json` was already empty (nothing had been saved); his browser's draft is dropped on the next load (`DRAFT_KEY` → `design.draft.2`, the old key is removed); ⚙ „↺ Върни всичко (незаписаното)“ for later.
 

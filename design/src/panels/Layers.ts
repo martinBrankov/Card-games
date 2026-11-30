@@ -1,11 +1,11 @@
 import type { DesignStore } from '../model/DesignStore';
 import { pathOf, walkParts } from '../canvas/parts';
 import type { Selection, Workspace } from '../canvas/Workspace';
-import { LEVEL_NAMES, type Level } from '../library';
+import { PAGES, pageOf } from '../library';
 import { fill, h } from './dom';
 
 /**
- * „Слоеве“: without a selection, every frame by level (tap = go there); with one, the parts
+ * „Слоеве“: without a selection, every frame by page (tap = go there, opening its page); with one, the parts
  * tree of the selected frame (tap = select). Changed parts are marked.
  */
 export class Layers {
@@ -19,13 +19,14 @@ export class Layers {
 
     render(selection: Selection | null): void {
         if (!selection) {
-            const levels: Level[] = ['elements', 'components', 'games'];
+            // the page shown first, then the others (a tap on another page's frame opens that page)
+            const pages = [...PAGES].sort((a, b) => Number(b.id === this.workspace.page) - Number(a.id === this.workspace.page));
             fill(
                 this.el,
-                ...levels.flatMap((level) => [
-                    h('h4', {}, LEVEL_NAMES[level]),
+                ...pages.flatMap((page) => [
+                    h('h4', {}, page.id === this.workspace.page ? `${page.name} · тази страница` : page.name),
                     ...this.workspace.frames
-                        .filter((f) => f.entry.level === level)
+                        .filter((f) => pageOf(f.entry) === page.id)
                         .map((f) => {
                             const changes = Object.keys(this.store.partChanges(f.entry.id)).length;
                             const open = this.store.comments(f.entry.id).filter((c) => c.status === 'open').length;

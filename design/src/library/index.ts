@@ -12,3 +12,21 @@ export const LIBRARY: LibraryEntry[] = [...ELEMENTS, ...COMPONENTS, ...GAME_ENTR
 export function entry(id: string): LibraryEntry | null {
     return LIBRARY.find((e) => e.id === id) ?? null;
 }
+
+/** A page of the canvas (like a Figma page): one per package of the app, one per game. */
+export interface Page {
+    id: string;
+    name: string;
+}
+
+/** Elements, components, then each game on its own page. */
+export const PAGES: Page[] = [
+    { id: 'elements', name: 'Елементи' },
+    { id: 'components', name: 'Компоненти' },
+    ...GAME_ENTRIES.map((game) => ({ id: game.id, name: `Игра: ${game.name}` })),
+];
+
+/** The page an entry is on: its package, or its own page for a game. */
+export function pageOf(e: LibraryEntry): string {
+    return e.level === 'games' ? e.id : e.level;
+}
