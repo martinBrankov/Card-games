@@ -8,3 +8,4 @@ export { GameFactory } from './base/GameFactory';
 export { GameLogic } from './base/GameLogic';
 export type { GameHost, GameScene, GameAsset, SceneSize, AnyComponent, ComponentClass } from './base/GameHost';
 export * from './blackjack';
+export * from './santase';

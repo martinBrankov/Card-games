@@ -31,6 +31,7 @@ export interface BannerOutput {
 const DEFAULTS: BannerConfig = { width: 320, height: 92, assets: {} };
 
 const POP_MS = 260;
+const TEXT_PADDING = 18;
 const HIDE_MS = 180;
 
 /** A big centered message (“Печелиш!”, “Изгоря”). Hidden until `show`. Origin = center. */
@@ -93,6 +94,15 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.title.position.set(0, hasSubtitle ? -13 : 0);
         this.subtitle.position.set(0, 22);
         this.subtitle.visible = hasSubtitle;
+        this.fitWidth(this.title, width);
+        this.fitWidth(this.subtitle, width);
+    }
+
+    /** Long texts shrink to stay inside the banner. */
+    private fitWidth(label: Label, width: number): void {
+        label.scale.set(1);
+        const room = width - TEXT_PADDING * 2;
+        if (label.width > room) label.scale.set(room / label.width);
     }
 
     private background(tone: BannerTone): SkinAsset {

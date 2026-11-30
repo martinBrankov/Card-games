@@ -26,3 +26,4 @@ export { ConnectionStatus, type ConnectionStatusConfig, type ConnectionStatusCom
 export { ActionBar, type ActionBarConfig, type ActionBarCommands, type ActionBarOutput, type ActionBarItem } from './ActionBar';
 export { Banner, type BannerConfig, type BannerCommands, type BannerOutput, type BannerMessage, type BannerTone } from './Banner';
 export { Backdrop, type BackdropConfig, type BackdropCommands, type BackdropOutput } from './Backdrop';
+export { Talon, type TalonConfig, type TalonCommands, type TalonOutput } from './Talon';

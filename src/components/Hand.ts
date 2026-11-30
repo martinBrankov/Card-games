@@ -51,6 +51,8 @@ export interface HandCommands {
     playAll: void;
     /** Turn every face-down card over. */
     reveal: void;
+    /** Only these cards (codes) can be tapped; the others are dimmed. null = all. */
+    setPlayable: string[] | null;
     clearSelection: void;
     setDisabled: boolean;
     setMaxWidth: number;
@@ -58,6 +60,8 @@ export interface HandCommands {
 
 export interface HandOutput {
     select: CardData[];
+    /** A playable card was tapped (not dragged). */
+    tap: CardData;
     /** A card left the hand (dragged up or via `play`) – show it somewhere else. */
     play: OutgoingCard;
     reorder: CardData[];
@@ -78,6 +82,10 @@ const DEFAULTS: HandConfig = {
 
 const DRAG_START = 10;
 const LIFT = 0.18;
+/** Dimmed by tint, not alpha: overlapping cards must not show through each other. */
+const DISABLED_TINT = 0xc4c4c4;
+const UNPLAYABLE_TINT = 0x7d7d7d;
+const NORMAL_TINT = 0xffffff;
 
 interface Drag {
     card: PlayingCard;
@@ -97,6 +105,8 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
     private readonly selected = new Set<PlayingCard>();
     private drag: Drag | null = null;
     private disabled: boolean;
+    /** Codes of the cards that may be tapped; null = all. */
+    private playable: Set<string> | null = null;
 
     constructor(settings?: Settings<HandConfig>, context?: ComponentContext) {
         super('Hand', DEFAULTS, settings, context);
@@ -136,6 +146,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.onCommand('playSelected', () => [...this.selected].forEach((c) => this.playCard(c)));
         this.onCommand('playAll', () => [...this.cards].forEach((c) => this.playCard(c)));
         this.onCommand('reveal', () => this.revealAll());
+        this.onCommand('setPlayable', (codes) => this.setPlayable(codes));
         this.onCommand('clearSelection', () => this.clearSelection());
         this.onCommand('setDisabled', (v) => this.setDisabled(v));
         this.onCommand('setMaxWidth', (w) => this.configure({ maxWidth: w }));
@@ -148,7 +159,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         const faceUp = incoming.flip ? !endsFaceUp : endsFaceUp;
         const card = this.make(PlayingCard, { card: incoming.card, width: this.config.cardWidth, faceUp, assets: this.config.assets });
         card.on('pointerdown', this.dragStart, this);
-        card.alpha = this.disabled ? 0.75 : 1;
+        card.tint = this.tintOf(card);
         this.addChild(card);
         if (incoming.from) {
             const local = this.toLocal(incoming.from);
@@ -191,7 +202,30 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
     private setDisabled(v: boolean): void {
         this.disabled = v;
         if (v) this.cancelDrag();
-        for (const c of this.cards) c.alpha = v ? 0.75 : 1;
+        this.refreshLooks();
+    }
+
+    private setPlayable(codes: string[] | null): void {
+        this.playable = codes ? new Set(codes) : null;
+        for (const card of [...this.selected]) {
+            if (this.isPlayable(card)) continue;
+            this.tell(card, 'setSelected', false);
+            this.selected.delete(card);
+        }
+        this.refreshLooks();
+    }
+
+    private isPlayable(card: PlayingCard): boolean {
+        return !this.playable || this.playable.has(card.code);
+    }
+
+    private tintOf(card: PlayingCard): number {
+        if (!this.isPlayable(card)) return UNPLAYABLE_TINT;
+        return this.disabled ? DISABLED_TINT : NORMAL_TINT;
+    }
+
+    private refreshLooks(): void {
+        for (const card of this.cards) card.tint = this.tintOf(card);
     }
 
     // ---------------------------------------------------------------- layout
@@ -288,7 +322,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         const d = this.drag;
         if (!d || e.pointerId !== d.pointerId) return;
         this.drag = null;
-        if (!d.active) return this.toggleSelect(d.card);
+        if (!d.active) return this.tapCard(d.card);
 
         const lifted = d.start.y - e.global.y;
         if (this.config.playDistance > 0 && lifted >= this.config.playDistance) return this.playCard(d.card);
@@ -301,6 +335,12 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         if (!this.drag) return;
         this.drag = null;
         this.arrange(true);
+    }
+
+    private tapCard(card: PlayingCard): void {
+        if (!this.isPlayable(card)) return;
+        this.notify('tap', card.card);
+        this.toggleSelect(card);
     }
 
     private toggleSelect(card: PlayingCard): void {

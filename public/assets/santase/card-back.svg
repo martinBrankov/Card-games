@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" viewBox="0 0 200 280">
+  <defs>
+    <pattern id="waves" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#1f4e8c"/>
+      <circle cx="12" cy="12" r="9" fill="none" stroke="#3a74c4" stroke-width="2"/>
+      <circle cx="0" cy="0" r="9" fill="none" stroke="#3a74c4" stroke-width="2"/>
+      <circle cx="24" cy="0" r="9" fill="none" stroke="#3a74c4" stroke-width="2"/>
+      <circle cx="0" cy="24" r="9" fill="none" stroke="#3a74c4" stroke-width="2"/>
+      <circle cx="24" cy="24" r="9" fill="none" stroke="#3a74c4" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect x="2" y="2" width="196" height="276" rx="16" fill="#fdfdf8"/>
+  <rect x="12" y="12" width="176" height="256" rx="10" fill="url(#waves)"/>
+  <rect x="12" y="12" width="176" height="256" rx="10" fill="none" stroke="#d9b85c" stroke-width="3"/>
+  <rect x="58" y="108" width="84" height="64" rx="12" fill="#1f4e8c" stroke="#d9b85c" stroke-width="3"/>
+  <text x="100" y="152" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="bold" fill="#d9b85c">66</text>
+</svg>
