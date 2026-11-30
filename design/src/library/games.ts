@@ -24,6 +24,11 @@ export const GAME_ENTRIES: LibraryEntry[] = GAMES.map((info) => ({
             width: PHONE.width,
             height: PHONE.height,
             ready: launched.game.start(),
+            state: () => {
+                // games keep their logic private; the design tool only reads where it is
+                const snapshot = (launched.game as unknown as { logic?: { snapshot?: { value: unknown; tags?: Set<string> } | null } }).logic?.snapshot;
+                return snapshot ? { value: snapshot.value, tags: [...(snapshot.tags ?? [])] } : undefined;
+            },
             dispose: () => {
                 launched.game.destroy();
                 launched.host.dispose();

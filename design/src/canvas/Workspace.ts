@@ -1,10 +1,12 @@
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
+import * as clock from './clock';
+import { toolTimeout } from './clock';
 import { BehaviorSubject, Subject, type Observable } from 'rxjs';
 import type { Stage } from '@app/core/Stage';
 import type { Injector } from '@app/core/di/Injector';
 import type { DesignStore } from '../model/DesignStore';
-import type { DesignComment } from '../model/types';
-import { PAGES, pageOf, type GoldKit, type LibraryEntry } from '../library';
+import { sceneFrameId, type DesignComment, type DesignDoc, type DesignScene } from '../model/types';
+import { PAGES, entry as libraryEntry, pageOf, sceneEntry, type GoldKit, type LibraryEntry } from '../library';
 import { Frame, TITLE_HEIGHT } from './Frame';
 import { partChildren, partUnder, pathOf, type Part } from './parts';
 
@@ -83,16 +85,24 @@ export class Workspace {
     readonly pinTap$: Observable<DesignComment> = this.pinTap.asObservable();
     /** A part was dragged to a new place (already saved in the store). */
     readonly partMoved$: Observable<{ frame: Frame; part: Part }> = this.partMoved.asObservable();
+    private readonly pausedState = new BehaviorSubject(false);
+    /** ⏸: timers and animations of the page are frozen. */
+    readonly paused$: Observable<boolean> = this.pausedState.asObservable();
+    /**
+     * The scene being edited while paused: the first edit on a paused game makes it; the parts
+     * changed meanwhile go back to how they were on resume (the changes belong to the scene).
+     */
+    private session: { game: Frame; scene: DesignScene; originals: Map<Part, { x: number; y: number; settings: unknown }> } | null = null;
     /** The comment highlighted on the canvas (opened in the panel). */
     activeComment: string | null = null;
     showDone = false;
 
     constructor(
         private readonly stage: Stage,
-        injector: Injector,
+        private readonly injector: Injector,
         private readonly store: DesignStore,
         entries: LibraryEntry[],
-        gold: () => GoldKit | null,
+        private readonly gold: () => GoldKit | null,
     ) {
         this.overlay.addChild(this.selectionBox, this.pins);
         stage.root.addChild(this.world);
@@ -104,6 +114,10 @@ export class Workspace {
         }
         this.listen(stage.canvas);
         stage.ticker.add(() => this.drawOverlay());
+        store.changes$.subscribe((change) => {
+            if (change.kind === 'history') void this.applyHistory(change.before, change.after);
+            else if (change.kind === 'scenes' || change.kind === 'all') this.syncScenes();
+        });
     }
 
     get mode(): Mode {
@@ -134,7 +148,9 @@ export class Workspace {
     async showPage(id: string, onProgress?: (done: number, total: number) => void, bottomInset = 0): Promise<void> {
         const page = PAGES.find((p) => p.id === id)?.id ?? PAGES[0].id;
         this.select(null);
+        this.endSession();
         this.pageState.next(page);
+        this.syncScenes();
         for (const frame of this.frames) {
             const shown = pageOf(frame.entry) === page;
             frame.view.visible = shown;
@@ -153,7 +169,7 @@ export class Workspace {
                 frame.setZoom(this.zoom);
             }
             onProgress?.(++done, frames.length);
-            await new Promise((resolve) => setTimeout(resolve, 0));
+            await new Promise<void>((resolve) => toolTimeout(resolve, 0));
         }
         if (this.page !== page) return;
         this.layoutGrid();
@@ -186,6 +202,140 @@ export class Workspace {
         for (const frame of this.pageFrames) {
             const placed = this.store.current.frames[frame.entry.id] ?? this.defaults.get(frame.entry.id) ?? { x: 0, y: 0 };
             frame.view.position.set(placed.x, placed.y);
+        }
+    }
+
+    // ---------------------------------------------------------------- pause and scenes
+
+    get paused(): boolean {
+        return this.pausedState.value;
+    }
+
+    /** ⏸ / ⏵: freeze or run the page; on resume the parts changed for a scene go back. */
+    setPaused(on: boolean): void {
+        if (on === this.paused) return;
+        if (on) clock.pause();
+        else {
+            this.endSession();
+            clock.resume();
+        }
+        this.pausedState.next(on);
+    }
+
+    /**
+     * Where an edit on this frame belongs: normally the frame itself; on a paused game, a scene
+     * of this moment (made with its picture on the first edit). Call it before changing the part;
+     * `from` = the part's position before a drag.
+     */
+    editTarget(frame: Frame, part: Part | null, from?: { x: number; y: number }): string {
+        if (!this.paused || frame.entry.level !== 'games' || frame.isScene) return frame.entry.id;
+        if (this.session?.game !== frame) {
+            this.endSession();
+            const scene = this.store.addScene(frame.entry.id, frame.entry.name, frame.gameState(), '');
+            this.session = { game: frame, scene, originals: new Map() };
+            void this.capture(frame, scene.id);
+        }
+        if (part && !this.session.originals.has(part)) {
+            this.session.originals.set(part, { x: from?.x ?? part.x, y: from?.y ?? part.y, settings: copyConfig(part.settings) });
+        }
+        return sceneFrameId(this.session.scene);
+    }
+
+    /** The key a frame's changes are read under now (the scene while one is being edited). */
+    readKey(frame: Frame): string {
+        return this.session?.game === frame ? sceneFrameId(this.session.scene) : frame.entry.id;
+    }
+
+    /** After an edit on a paused game: the scene's picture shows it. */
+    afterEdit(frame: Frame): void {
+        if (this.session?.game === frame) void this.capture(frame, this.session.scene.id);
+    }
+
+    /** Picture of a game frame as it is now → the scene. */
+    private async capture(frame: Frame, sceneId: string): Promise<void> {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const data = await this.stage.app.renderer.extract.base64({ target: frame.view, frame: new Rectangle(0, 0, frame.width, frame.height), format: 'webp', quality: 0.85, resolution: 1 });
+        this.store.setSceneImage(sceneId, data);
+        const sceneFrame = this.frame(sceneFrameId({ game: frame.entry.id, id: sceneId }));
+        if (sceneFrame && sceneFrame.view.visible) await this.rebuild(sceneFrame);
+    }
+
+    /** Put back the parts changed for the scene (they belong to it, not to the game). */
+    private endSession(): void {
+        const session = this.session;
+        this.session = null;
+        if (!session) return;
+        for (const [part, original] of session.originals) {
+            if (part.destroyed) continue;
+            try {
+                part.configure(original.settings as never);
+            } catch (error) {
+                console.warn(error);
+            }
+            part.position.set(original.x, original.y);
+        }
+    }
+
+    /** Scene frames follow the doc: new ones appear next to their game, deleted ones go. */
+    private syncScenes(): void {
+        const wanted = new Map(this.store.scenes().map((scene) => [sceneFrameId(scene), scene]));
+        for (const frame of [...this.frames]) {
+            if (!frame.isScene || wanted.has(frame.entry.id)) continue;
+            frame.dispose();
+            frame.view.destroy({ children: true });
+            this.frames.splice(this.frames.indexOf(frame), 1);
+            if (this.selected?.frame === frame) this.select(null);
+        }
+        let added = false;
+        for (const [id, scene] of wanted) {
+            if (this.frame(id)) continue;
+            const game = libraryEntry(scene.game);
+            if (!game) continue;
+            const frame = new Frame(sceneEntry(scene, game), this.injector, this.gold);
+            frame.setZoom(this.zoom);
+            this.frames.splice(this.frames.lastIndexOf(this.frames.filter((f) => f.entry.id.startsWith(scene.game)).pop()!) + 1, 0, frame);
+            this.world.addChild(frame.view);
+            added = true;
+        }
+        for (const frame of this.frames) {
+            const shown = pageOf(frame.entry) === this.page;
+            frame.view.visible = shown;
+            if (shown && frame.state === 'empty' && frame.isScene) void frame.build(this.store.partChanges(frame.entry.id));
+        }
+        if (added) this.layoutGrid();
+    }
+
+    /** Undo / redo: bring the canvas to the doc `after` (positions in place, other changes by a rebuild). */
+    private async applyHistory(before: DesignDoc, after: DesignDoc): Promise<void> {
+        if (this.session && !this.store.scene(this.session.scene.id)) this.endSession();
+        this.syncScenes();
+        this.placeFrames();
+        for (const frame of this.pageFrames) {
+            if (frame.isScene || frame.state === 'empty') continue;
+            const key = this.readKey(frame);
+            const was = before.changes[key] ?? {};
+            const now = after.changes[key] ?? {};
+            if (JSON.stringify(was) === JSON.stringify(now)) continue;
+            const paths = new Set([...Object.keys(was), ...Object.keys(now)]);
+            const configChanged = [...paths].some((p) => JSON.stringify(was[p]?.config) !== JSON.stringify(now[p]?.config));
+            if (configChanged && key === frame.entry.id) {
+                await this.rebuild(frame);
+                continue;
+            }
+            for (const path of paths) {
+                const part = frame.part(path);
+                if (!part) continue;
+                const position = now[path]?.position;
+                const old = was[path]?.position;
+                if (position) part.position.set(position.x, position.y);
+                else if (old) part.position.set(old.fromX, old.fromY);
+                if (key !== frame.entry.id && JSON.stringify(was[path]?.config) !== JSON.stringify(now[path]?.config)) {
+                    const original = this.session?.originals.get(part);
+                    if (original) part.configure(original.settings as never);
+                    if (now[path]?.config) part.configure(now[path].config as never);
+                }
+            }
+            this.afterEdit(frame);
         }
     }
 
@@ -382,7 +532,9 @@ export class Workspace {
         if (drag.kind === 'frame' && this.moved) this.store.setFrame(drag.frame.entry.id, { x: drag.frame.view.x, y: drag.frame.view.y });
         if (drag.kind === 'part' && this.moved) {
             const path = pathOf(drag.part, drag.frame.root);
-            this.store.changePosition(drag.frame.entry.id, path, String(drag.part.label), { x: drag.part.x, y: drag.part.y, fromX: drag.fromX, fromY: drag.fromY });
+            const key = this.editTarget(drag.frame, drag.part, { x: drag.fromX, y: drag.fromY });
+            this.store.changePosition(key, path, String(drag.part.label), { x: drag.part.x, y: drag.part.y, fromX: drag.fromX, fromY: drag.fromY });
+            this.afterEdit(drag.frame);
             this.partMoved.next({ frame: drag.frame, part: drag.part });
         }
         if (!this.moved && drag.kind !== 'pass') this.tap(p);
@@ -544,4 +696,13 @@ function drawPinShape(g: Graphics, color: number): void {
 
 function clamp(v: number, min: number, max: number): number {
     return Math.max(min, Math.min(max, v));
+}
+
+/** A copy of a config to put back later: plain objects and arrays copied, textures and functions kept as they are. */
+function copyConfig(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(copyConfig);
+    if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, copyConfig(v)]));
+    }
+    return value;
 }

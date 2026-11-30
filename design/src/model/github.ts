@@ -60,6 +60,26 @@ export async function writeFile(token: string, text: string, sha: string | null,
     return body.content.sha;
 }
 
+/** Commit a binary file (e.g. a scene picture) given as base64; replaces it when it exists. */
+export async function writeBinary(token: string, path: string, base64: string, message: string): Promise<void> {
+    const head = await fetch(`${API}${path}?ref=${BRANCH}&t=${Date.now()}`, { headers: headers(token), cache: 'no-store' });
+    const sha = head.ok ? ((await head.json()) as { sha: string }).sha : null;
+    const response = await fetch(`${API}${path}`, {
+        method: 'PUT',
+        headers: { ...headers(token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, content: base64, branch: BRANCH, ...(sha ? { sha } : {}) }),
+    });
+    if (!response.ok) throw new Error(await problem(response));
+}
+
+/** A binary file of the repo as a data URL (for pictures not deployed yet); null when missing. */
+export async function readDataUrl(token: string, path: string, mime: string): Promise<string | null> {
+    const response = await fetch(`${API}${path}?ref=${BRANCH}&t=${Date.now()}`, { headers: headers(token), cache: 'no-store' });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { content: string };
+    return `data:${mime};base64,${body.content.replace(/\s/g, '')}`;
+}
+
 async function problem(response: Response): Promise<string> {
     const text = await response.text().catch(() => '');
     if (response.status === 401) return 'Токенът не е валиден (401).';

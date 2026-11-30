@@ -39,6 +39,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - **Parts are addressed by `Kind[i]` paths**, not ids (ids are global counters).
 - **Resetting every browser's unsaved draft** = bump the number in `DRAFT_KEY` (`design/src/model/DesignStore.ts`) and add the old key to `OLD_DRAFT_KEYS`; saved changes are reset by editing `design/data/design.json`.
 - **Pages like Figma** (Martin's request): one per app package (elements, components) and one per game (`PAGES`, `pageOf()` in `design/src/library/index.ts`). Leaving a page disposes its frames, so only one game runs at a time.
+- **Scenes** (Martin: „when paused, a comment or a move branches into a separate scene to implement later“): the first edit on a paused game creates a scene with a picture and the machine state; that pause's edits are keyed `games/<id>@<scene>`; on resume the live parts go back. A scene is a picture, not a live game (a game's state can't be rebuilt from data yet).
+- **Undo** works on the design doc (snapshot per change, 100 steps); the canvas follows: positions in place, other config changes by rebuilding the frame.
 - **Moving needs the move tool** (Martin: „parts move too easily“): ➤ select (default) only selects and pans; ✥ move drags the selected part or a frame by its title.
 - **Design tool built with esbuild** (`design/build.mjs`), the same script locally and in CI, so what is checked here is what deploys.
 
@@ -52,6 +54,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Blackjack: one deck, no split / insurance / surrender.
 - No real backend: the WebSocket protocol exists (`core/net/protocol.ts`), only the mock server answers; games are single-player against bots.
 - Design tool: game-level settings (texts / rules in a game's config) are not editable yet, only its parts; edits to a part inside a game can be undone by the game itself (e.g. labels it sets on each phase); the tool's GitHub save was tested with a mocked API only (no token in the session) – Martin's first real save is the real test.
+- Design tool: a scene can't be played on or edited part by part later (it is a picture); edits are only possible during the pause that made it. Undo of a config change on a live game rebuilds the game (new deal).
 - Design tool: the default grid is computed after every frame is built, so on a slow phone the frames jump once at the end of loading.
 - No unit-test framework; logic is covered by the simulations in `tools/check/logic`, UI by the smoke test and screenshots.
 
@@ -64,6 +67,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-11-30 · session 2e**: design tool – undo / redo (↶ ↷, ctrl+z); ⏸ pause of the game (timers + animations); edits or comments while paused branch into a **scene** (picture + state of that moment, `games/<id>@<scene>`, for later implementation); ⏵ resumes and puts the live parts back.
 
 - **2026-11-30 · session 2d**: design tool pages (Martin: „every game in a separate project, separate pages for all packages“): Елементи, Компоненти, one page per game; only the open page is built and running; `?page=` / `?frame=` in the URL; camera per page.
 

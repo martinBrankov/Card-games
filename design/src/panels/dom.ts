@@ -1,3 +1,5 @@
+import { toolTimeout } from '../canvas/clock';
+
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, string | number | boolean | null | undefined | ((event: Event) => void)>;
 
@@ -32,8 +34,8 @@ export function toast(text: string, kind: 'info' | 'error' = 'info'): void {
     const el = h('div', { class: `toast ${kind}` }, text);
     document.body.append(el);
     requestAnimationFrame(() => el.classList.add('show'));
-    setTimeout(() => {
+    toolTimeout(() => {
         el.classList.remove('show');
-        setTimeout(() => el.remove(), 300);
+        toolTimeout(() => el.remove(), 300);
     }, kind === 'error' ? 5000 : 2200);
 }

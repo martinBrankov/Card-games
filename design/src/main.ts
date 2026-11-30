@@ -10,7 +10,8 @@ import { KeyboardService, ModalService, ToastService } from '@app/core/services'
 import { ContainerGameHost } from '@app/core/game/ContainerGameHost';
 import { DesignStore } from './model/DesignStore';
 import { getToken } from './model/github';
-import { LIBRARY, PAGES, pageOf, type GoldKit } from './library';
+import { LIBRARY, PAGES, pageOfId, type GoldKit } from './library';
+import { install as installClock } from './canvas/clock';
 import { Workspace, type Mode } from './canvas/Workspace';
 import type { Frame } from './canvas/Frame';
 import { pathOf, type Part } from './canvas/parts';
@@ -32,6 +33,7 @@ const SHEET_KEY = 'design.sheet';
 const PAGE_KEY = 'design.page';
 
 async function main(): Promise<void> {
+    installClock(); // before any game code: ⏸ freezes its timers
     // ---------------------------------------------------------------- DOM shell
     const modeButtons: Record<Mode, HTMLButtonElement> = {
         select: h('button', { title: 'Избор: докосни част (влаченето само мести платното)' }, '➤'),
@@ -55,13 +57,16 @@ async function main(): Promise<void> {
     const zoomIn = h('button', {}, '+');
     const zoomOut = h('button', {}, '−');
     const fitAll = h('button', { title: 'Всичко' }, '⤢');
+    const pauseButton = h('button', { class: 'pause', title: 'Пауза: замразява играта; промяна или коментар тогава става отделна сцена' }, '⏸');
+    const undoButton = h('button', { title: 'Отмени (ctrl+z)', disabled: true }, '↶');
+    const redoButton = h('button', { title: 'Върни отмененото (ctrl+shift+z)', disabled: true }, '↷');
     const app = document.getElementById('app')!;
     app.append(
         h('header', { class: 'bar' }, h('span', { class: 'logo' }, '◆'), pageSelect, h('div', { class: 'modes' }, modeButtons.select, modeButtons.move, modeButtons.play, modeButtons.comment), saveButton, settingsButton),
         h('main', { class: 'workarea' }, stageHost, sheet),
     );
 
-    stageHost.append(h('div', { class: 'zoom' }, zoomIn, zoomOut, fitAll), status);
+    stageHost.append(h('div', { class: 'zoom' }, zoomIn, zoomOut, fitAll, h('span', { class: 'gap' }), pauseButton, undoButton, redoButton), status);
 
     // ---------------------------------------------------------------- app services (same as the app's core)
     const stage = await Stage.create(stageHost, { background: '#1e2228' });
@@ -111,9 +116,9 @@ async function main(): Promise<void> {
     };
     /** Go to a frame: switch to its page first. */
     const goTo = async (id: string) => {
-        const e = LIBRARY.find((x) => x.id === id);
-        if (!e) return;
-        if (pageOf(e) !== workspace.page) await openPage(pageOf(e));
+        const page = pageOfId(id);
+        if (!page) return;
+        if (page !== workspace.page) await openPage(page);
         const frame = workspace.frame(id);
         if (!frame) return;
         workspace.select(frame, null);
@@ -122,9 +127,9 @@ async function main(): Promise<void> {
     const inspector = new Inspector(store, workspace, { addComment: (frame, part) => newComment(frame, part), focus: (frame) => workspace.focusFrame(frame, bottomInset()) });
     const layers = new Layers(store, workspace, (id) => void goTo(id));
     const comments = new Comments(store, workspace, (c) => {
-        const e = LIBRARY.find((x) => x.id === c.frame);
+        const page = pageOfId(c.frame);
         const focus = () => workspace.focusComment(c, bottomInset());
-        if (e && pageOf(e) !== workspace.page) void openPage(pageOf(e)).then(focus);
+        if (page && page !== workspace.page) void openPage(page).then(focus);
         else focus();
     });
 
@@ -160,7 +165,8 @@ async function main(): Promise<void> {
             x = local.x;
             y = local.y;
         }
-        const comment = store.addComment({ frame: frame.entry.id, target: part ? pathOf(part, frame.root) : '', targetLabel: part ? String(part.label) : '', x, y, text: '', author: author() });
+        const key = workspace.editTarget(frame, null);
+        const comment = store.addComment({ frame: key, target: part ? pathOf(part, frame.root) : '', targetLabel: part ? String(part.label) : '', x, y, text: '', author: author() });
         showTab('comments');
         comments.open(comment.id);
         workspace.setMode('select');
@@ -202,6 +208,31 @@ async function main(): Promise<void> {
     zoomOut.addEventListener('click', () => workspace.zoomBy(0.8));
     fitAll.addEventListener('click', () => workspace.focusAll(bottomInset()));
 
+    // pause, undo / redo
+    pauseButton.addEventListener('click', () => workspace.setPaused(!workspace.paused));
+    workspace.paused$.subscribe((paused) => {
+        pauseButton.textContent = paused ? '⏵' : '⏸';
+        pauseButton.classList.toggle('on', paused);
+        stageHost.classList.toggle('paused', paused);
+        if (paused) toast('Пауза. Промяна или коментар по играта сега става отделна сцена.');
+    });
+    const undo = () => store.undo() || toast('Няма какво да се отмени.');
+    const redo = () => store.redo() || toast('Няма какво да се върне.');
+    undoButton.addEventListener('click', undo);
+    redoButton.addEventListener('click', redo);
+    store.history$.subscribe(({ undo: canUndo, redo: canRedo }) => {
+        undoButton.disabled = !canUndo;
+        redoButton.disabled = !canRedo;
+    });
+    document.addEventListener('keydown', (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+        const target = e.target as HTMLElement;
+        if (target.closest('input, textarea')) return;
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+    });
+
     async function save(): Promise<void> {
         if (!store.isDirty) return toast('Няма незаписани промени.');
         if (!getToken()) return openSettings(store, 'За да записваш в репото, сложи GitHub токен.');
@@ -226,7 +257,7 @@ async function main(): Promise<void> {
     // ---------------------------------------------------------------- first page
     const params = new URLSearchParams(location.search);
     const target = params.get('frame');
-    if (target && LIBRARY.some((e) => e.id === target)) await goTo(target);
+    if (target && pageOfId(target)) await goTo(target);
     else await openPage(params.get('page') ?? readPage() ?? PAGES[0].id);
 }
 

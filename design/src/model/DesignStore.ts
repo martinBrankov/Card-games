@@ -1,6 +1,6 @@
 import { BehaviorSubject, Subject, type Observable } from 'rxjs';
-import { ConflictError, getToken, readFile, writeFile } from './github';
-import { emptyDoc, normalizeDoc, type CommentReply, type DesignComment, type DesignDoc, type FramePlacement, type PartChange } from './types';
+import { ConflictError, getToken, readFile, writeBinary, writeFile } from './github';
+import { emptyDoc, normalizeDoc, sceneFrameId, type CommentReply, type DesignComment, type DesignDoc, type DesignScene, type FramePlacement, type PartChange } from './types';
 
 /**
  * Unsaved edits in this browser. The number goes up when every browser must drop its old draft
@@ -10,11 +10,20 @@ const DRAFT_KEY = 'design.draft.2';
 const OLD_DRAFT_KEYS = ['design.draft'];
 const STATIC_URL = 'data/design.json';
 const MAX_SAVE_TRIES = 3;
+const MAX_HISTORY = 100;
+const SCENE_DIR = 'design/data/';
 
 export type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; at: Date } | { kind: 'error'; message: string };
 
 /** What changed, so views redraw only what they need. */
-export type DocChange = { kind: 'frames' } | { kind: 'part'; frame: string; path: string } | { kind: 'comments' } | { kind: 'all' };
+export type DocChange =
+    | { kind: 'frames' }
+    | { kind: 'part'; frame: string; path: string }
+    | { kind: 'comments' }
+    | { kind: 'scenes' }
+    | { kind: 'all' }
+    /** Undo / redo: the whole doc changed from `before` to `after`. */
+    | { kind: 'history'; before: DesignDoc; after: DesignDoc };
 
 /**
  * Holds the design document: loads it (GitHub with a token, else the deployed copy),
@@ -28,6 +37,13 @@ export class DesignStore {
     private readonly changed = new Subject<DocChange>();
     private readonly dirtyState = new BehaviorSubject(false);
     private readonly saveState = new BehaviorSubject<SaveState>({ kind: 'idle' });
+    /** The doc as it was after the last change (what an undo goes back to). */
+    private lastSnapshot: DesignDoc = emptyDoc();
+    private readonly undoStack: DesignDoc[] = [];
+    private readonly redoStack: DesignDoc[] = [];
+    private readonly historyState = new BehaviorSubject({ undo: false, redo: false });
+    /** Whether undo / redo can do something. */
+    readonly history$ = this.historyState.asObservable();
 
     readonly changes$: Observable<DocChange> = this.changed.asObservable();
     readonly dirty$: Observable<boolean> = this.dirtyState.asObservable();
@@ -65,6 +81,7 @@ export class DesignStore {
         this.doc = clone(loaded);
         const draft = readDraft();
         if (draft) this.doc = merge(this.base, draft.doc, this.base);
+        this.lastSnapshot = clone(this.doc);
         this.updateDirty();
         this.changed.next({ kind: 'all' });
     }
@@ -156,6 +173,88 @@ export class DesignStore {
         this.touch({ kind: 'comments' });
     }
 
+    // ---------------------------------------------------------------- scenes
+
+    scenes(game?: string): DesignScene[] {
+        return game ? this.doc.scenes.filter((s) => s.game === game) : this.doc.scenes;
+    }
+
+    scene(id: string): DesignScene | null {
+        return this.doc.scenes.find((s) => s.id === id) ?? null;
+    }
+
+    /** A new paused moment of a game; returns it (its frame id is `sceneFrameId(scene)`). */
+    addScene(game: string, gameName: string, state: DesignScene['state'], imageData: string): DesignScene {
+        const number = this.doc.scenes.filter((s) => s.game === game).length + 1;
+        const scene: DesignScene = { id: `s${Date.now().toString(36)}`, game, name: `${gameName} · сцена ${number}`, createdAt: now(), imageData, state };
+        this.doc.scenes.push(scene);
+        this.touch({ kind: 'scenes' });
+        return scene;
+    }
+
+    /** New picture of a scene (after an edit while paused). Not an undo step. */
+    setSceneImage(id: string, imageData: string): void {
+        const scene = this.scene(id);
+        if (!scene) return;
+        scene.imageData = imageData;
+        const snap = this.lastSnapshot.scenes.find((s) => s.id === id);
+        if (snap) snap.imageData = imageData;
+        writeDraft(this.doc);
+        this.updateDirty();
+        this.changed.next({ kind: 'scenes' });
+    }
+
+    /** Remove a scene with its changes and comments. */
+    deleteScene(id: string): void {
+        const scene = this.scene(id);
+        if (!scene) return;
+        const frame = sceneFrameId(scene);
+        this.doc.scenes = this.doc.scenes.filter((s) => s.id !== id);
+        delete this.doc.changes[frame];
+        delete this.doc.frames[frame];
+        this.doc.comments = this.doc.comments.filter((c) => c.frame !== frame);
+        this.touch({ kind: 'all' });
+    }
+
+    // ---------------------------------------------------------------- undo / redo
+
+    get canUndo(): boolean {
+        return this.undoStack.length > 0;
+    }
+
+    get canRedo(): boolean {
+        return this.redoStack.length > 0;
+    }
+
+    /** Go back one change (moves, settings, comments, scenes, frame moves). */
+    undo(): boolean {
+        return this.step(this.undoStack, this.redoStack);
+    }
+
+    redo(): boolean {
+        return this.step(this.redoStack, this.undoStack);
+    }
+
+    private step(from: DesignDoc[], to: DesignDoc[]): boolean {
+        const target = from.pop();
+        if (!target) return false;
+        const before = clone(this.doc);
+        to.push(before);
+        // scene pictures are not history: keep the newest one
+        for (const scene of target.scenes) scene.imageData = this.scene(scene.id)?.imageData ?? scene.imageData;
+        this.doc = target;
+        this.lastSnapshot = clone(target);
+        writeDraft(this.doc);
+        this.updateDirty();
+        this.updateHistory();
+        this.changed.next({ kind: 'history', before, after: clone(target) });
+        return true;
+    }
+
+    private updateHistory(): void {
+        this.historyState.next({ undo: this.canUndo, redo: this.canRedo });
+    }
+
     // ---------------------------------------------------------------- saving
 
     /** Commit the doc to the repo. Needs a token. */
@@ -164,6 +263,7 @@ export class DesignStore {
         if (!token) throw new Error('Няма GitHub токен (⚙).');
         this.saveState.next({ kind: 'saving' });
         try {
+            await this.uploadScenePictures(token);
             for (let attempt = 1; ; attempt++) {
                 const remote = await readFile(token);
                 const remoteDoc = remote ? normalizeDoc(JSON.parse(remote.text)) : emptyDoc();
@@ -178,6 +278,7 @@ export class DesignStore {
                 }
                 this.base = clone(mine);
                 this.doc = clone(mine);
+                this.lastSnapshot = clone(mine);
                 this.source = 'github';
                 clearDraft();
                 this.updateDirty();
@@ -191,9 +292,23 @@ export class DesignStore {
         }
     }
 
+    /** Commit the pictures of new scenes (`design/data/scenes/<id>.webp`), then keep only their path. */
+    private async uploadScenePictures(token: string): Promise<void> {
+        for (const scene of this.doc.scenes) {
+            if (!scene.imageData) continue;
+            const path = `scenes/${scene.id}.webp`;
+            await writeBinary(token, SCENE_DIR + path, scene.imageData.split(',')[1] ?? '', `Design: picture of ${scene.name}`);
+            scene.image = path;
+            delete scene.imageData;
+            const snap = this.lastSnapshot.scenes.find((s) => s.id === scene.id);
+            if (snap) Object.assign(snap, { image: path, imageData: undefined });
+        }
+    }
+
     /** Drop the unsaved edits. */
     discard(): void {
         this.doc = clone(this.base);
+        this.lastSnapshot = clone(this.doc);
         clearDraft();
         this.updateDirty();
         this.changed.next({ kind: 'all' });
@@ -208,10 +323,17 @@ export class DesignStore {
         if (changed) parts.push(`${changed} part change(s)`);
         if (comments) parts.push(`${comments} comment(s)`);
         if (frames) parts.push(`${frames} frame move(s)`);
+        const scenes = this.doc.scenes.filter((sc) => !this.base.scenes.some((b) => b.id === sc.id)).length;
+        if (scenes) parts.push(`${scenes} scene(s)`);
         return parts.join(', ') || 'update';
     }
 
     private touch(change: DocChange): void {
+        this.undoStack.push(this.lastSnapshot);
+        if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift();
+        this.redoStack.length = 0;
+        this.lastSnapshot = clone(this.doc);
+        this.updateHistory();
         this.doc.updatedAt = now();
         writeDraft(this.doc);
         this.updateDirty();
@@ -242,7 +364,12 @@ export function merge(base: DesignDoc, mine: DesignDoc, theirs: DesignDoc): Desi
     const comments = mergeRecords(byId(base.comments), byId(mine.comments), byId(theirs.comments));
     const order = [...theirs.comments, ...mine.comments].map((c) => c.id);
     const sorted = Object.values(comments).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    return { version: 1, updatedAt: mine.updatedAt, frames, changes, comments: clone(sorted) };
+    const scenes = Object.values(mergeRecords(byIdScene(base.scenes), byIdScene(mine.scenes), byIdScene(theirs.scenes)));
+    return { version: 1, updatedAt: mine.updatedAt, frames, changes, comments: clone(sorted), scenes };
+}
+
+function byIdScene(list: DesignScene[]): Record<string, DesignScene> {
+    return Object.fromEntries(list.map((s) => [s.id, s]));
 }
 
 function mergeRecords<T>(base: Record<string, T>, mine: Record<string, T>, theirs: Record<string, T>): Record<string, T> {

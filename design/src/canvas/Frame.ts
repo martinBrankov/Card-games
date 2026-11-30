@@ -94,6 +94,16 @@ export class Frame {
         return true;
     }
 
+    /** The game's state (game frames only). */
+    gameState(): { value: unknown; tags: string[] } | undefined {
+        return this.built?.state?.();
+    }
+
+    /** A scene frame (`games/belot@s1`): a picture of a paused game, no live parts. */
+    get isScene(): boolean {
+        return this.entry.id.includes('@');
+    }
+
     part(path: string): Part | null {
         return partAt(path, this.root);
     }

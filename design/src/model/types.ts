@@ -49,6 +49,29 @@ export interface DesignComment {
     replies: CommentReply[];
 }
 
+/**
+ * A moment of a game, frozen with ⏸: comments and changes made while paused belong to this
+ * moment only (frame id `<game frame>@<scene id>`, e.g. `games/belot@s1`), to be done later.
+ */
+export interface DesignScene {
+    id: string;
+    /** The game frame it was taken from, e.g. `games/belot`. */
+    game: string;
+    name: string;
+    createdAt: string;
+    /** Picture of the moment, relative to design/data/ (`scenes/<id>.webp`), once saved. */
+    image?: string;
+    /** The picture as a data URL until it is saved to the repo. */
+    imageData?: string;
+    /** Where the game was: its state machine's state and tags (phase). */
+    state?: { value: unknown; tags: string[] };
+}
+
+/** Frame id of a scene: `games/belot@s1`. */
+export function sceneFrameId(scene: Pick<DesignScene, 'game' | 'id'>): string {
+    return `${scene.game}@${scene.id}`;
+}
+
 export interface DesignDoc {
     version: 1;
     updatedAt: string;
@@ -57,10 +80,12 @@ export interface DesignDoc {
     /** entry id → part path → change. */
     changes: Record<string, Record<string, PartChange>>;
     comments: DesignComment[];
+    /** Paused moments of games (see DesignScene). */
+    scenes: DesignScene[];
 }
 
 export function emptyDoc(): DesignDoc {
-    return { version: 1, updatedAt: new Date(0).toISOString(), frames: {}, changes: {}, comments: [] };
+    return { version: 1, updatedAt: new Date(0).toISOString(), frames: {}, changes: {}, comments: [], scenes: [] };
 }
 
 /** Accepts anything that looks like a doc; fills what is missing. */
@@ -74,5 +99,6 @@ export function normalizeDoc(value: unknown): DesignDoc {
         frames: v.frames && typeof v.frames === 'object' ? v.frames : {},
         changes: v.changes && typeof v.changes === 'object' ? v.changes : {},
         comments: Array.isArray(v.comments) ? v.comments.map((c) => ({ ...c, replies: Array.isArray(c.replies) ? c.replies : [] })) : [],
+        scenes: Array.isArray(v.scenes) ? v.scenes : [],
     };
 }

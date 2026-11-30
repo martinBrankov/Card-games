@@ -35,7 +35,7 @@ export class Inspector {
 
     private header(frame: Frame, part: Part | null): HTMLElement {
         const path = part ? pathOf(part, frame.root) : '';
-        const change = part ? this.store.partChange(frame.entry.id, path) : null;
+        const change = part ? this.store.partChange(this.workspace.readKey(frame), path) : null;
         return h(
             'div',
             { class: 'insp-head' },
@@ -53,6 +53,7 @@ export class Inspector {
     }
 
     private frameBody(frame: Frame): HTMLElement {
+        if (frame.isScene) return this.sceneBody(frame);
         const changes = Object.entries(this.store.partChanges(frame.entry.id));
         const comments = this.store.comments(frame.entry.id).filter((c) => c.status === 'open').length;
         return h(
@@ -67,9 +68,28 @@ export class Inspector {
         );
     }
 
+    /** A scene: which moment, what was changed and said about it, delete. */
+    private sceneBody(frame: Frame): HTMLElement {
+        const sceneId = frame.entry.id.split('@')[1];
+        const scene = this.store.scene(sceneId);
+        const changes = Object.entries(this.store.partChanges(frame.entry.id));
+        const comments = this.store.comments(frame.entry.id);
+        return h(
+            'div',
+            { class: 'pad' },
+            h('p', { class: 'small' }, 'Сцена: моментът от играта, когато беше на пауза. Промените и коментарите тук са само за този момент и агентът ги прави по-късно.'),
+            scene?.state ? h('p', { class: 'mono small muted' }, `състояние: ${JSON.stringify(scene.state.value)}${scene.state.tags.length ? ` · ${scene.state.tags.join(', ')}` : ''}`) : null,
+            h('h4', {}, `Промени (${changes.length})`),
+            ...changes.map(([path, change]) => h('div', { class: 'list-item' }, h('b', {}, change.label), h('div', { class: 'mono small muted' }, path), h('div', { class: 'small' }, describeChange(change)))),
+            h('h4', {}, `Коментари (${comments.length})`),
+            ...comments.map((c) => h('div', { class: 'list-item small' }, c.text || '…')),
+            h('div', { class: 'row-buttons' }, h('button', { class: 'danger', onclick: () => confirm('Да изтрия ли сцената с промените и коментарите ѝ?') && this.store.deleteScene(sceneId) }, 'Изтрий сцената')),
+        );
+    }
+
     private partBody(frame: Frame, part: Part): HTMLElement {
         const path = pathOf(part, frame.root);
-        const change = this.store.partChange(frame.entry.id, path);
+        const change = this.store.partChange(this.workspace.readKey(frame), path);
         const changed = (change?.config ?? {}) as Record<string, unknown>;
         const box = h('div', { class: 'pad' });
         box.append(h('h4', {}, 'Позиция'));
@@ -141,23 +161,27 @@ export class Inspector {
 
     private edit(frame: Frame, part: Part, keys: Key[], value: unknown): void {
         const partial = partialFor(part.settings as Record<string, unknown>, keys, value);
+        const key = this.workspace.editTarget(frame, part);
         try {
             part.configure(partial as never);
         } catch (error) {
             console.warn(error);
         }
-        this.store.changeConfig(frame.entry.id, pathOf(part, frame.root), String(part.label), partial);
+        this.store.changeConfig(key, pathOf(part, frame.root), String(part.label), partial);
+        this.workspace.afterEdit(frame);
     }
 
     private move(frame: Frame, part: Part, x: number, y: number): void {
         const fromX = part.x;
         const fromY = part.y;
+        const key = this.workspace.editTarget(frame, part);
         part.position.set(x, y);
-        this.store.changePosition(frame.entry.id, pathOf(part, frame.root), String(part.label), { x, y, fromX, fromY });
+        this.store.changePosition(key, pathOf(part, frame.root), String(part.label), { x, y, fromX, fromY });
+        this.workspace.afterEdit(frame);
     }
 
     private async reset(frame: Frame, path: string): Promise<void> {
-        this.store.resetPart(frame.entry.id, path);
+        this.store.resetPart(this.workspace.readKey(frame), path);
         await this.workspace.rebuild(frame);
     }
 }

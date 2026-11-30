@@ -33,6 +33,8 @@ export interface Built {
     height: number;
     /** Resolves when the content is complete (a game has loaded and laid out). */
     ready?: Promise<void>;
+    /** A game's state machine now: its state and tags (the phase), for scenes. */
+    state?(): { value: unknown; tags: string[] } | undefined;
     /** Root under which parts are addressed (default: `view`). */
     root?: Container;
     dispose?(): void;

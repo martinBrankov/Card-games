@@ -1,4 +1,5 @@
 import type { DesignStore } from '../model/DesignStore';
+import { toolTimeout } from '../canvas/clock';
 import type { DesignComment } from '../model/types';
 import type { Workspace } from '../canvas/Workspace';
 import { entry } from '../library';
@@ -67,7 +68,7 @@ export class Comments {
                 h(
                     'button',
                     { class: `list-item comment-item ${c.status}`, onclick: () => (this.open(c.id), this.focus(c)) },
-                    h('div', { class: 'small muted' }, `#${all.indexOf(c) + 1} · ${entry(c.frame)?.name ?? c.frame}${c.targetLabel ? ` › ${c.targetLabel}` : ''} · ${when(c.updatedAt)}`),
+                    h('div', { class: 'small muted' }, `#${all.indexOf(c) + 1} · ${this.frameName(c.frame)}${c.targetLabel ? ` › ${c.targetLabel}` : ''} · ${when(c.updatedAt)}`),
                     h('div', { class: 'text' }, c.text),
                     c.replies.length ? h('div', { class: 'small muted' }, `↳ ${c.replies.length} отговор(а) · последен: ${c.replies[c.replies.length - 1].author}`) : null,
                     c.status === 'done' ? h('span', { class: 'tag done' }, '✓ готово') : null,
@@ -89,7 +90,7 @@ export class Comments {
             'div',
             { class: 'pad' },
             h('button', { class: 'link', onclick: () => (save(), this.open(null)) }, '‹ Всички коментари'),
-            h('div', { class: 'small muted' }, `#${number} · ${entry(c.frame)?.name ?? c.frame}${c.targetLabel ? ` › ${c.targetLabel}` : ''}`),
+            h('div', { class: 'small muted' }, `#${number} · ${this.frameName(c.frame)}${c.targetLabel ? ` › ${c.targetLabel}` : ''}`),
             c.target ? h('div', { class: 'mono small muted' }, c.target) : null,
             h('div', { class: 'small muted' }, `${c.author} · ${when(c.createdAt)}${c.updatedAt !== c.createdAt ? ` · променен ${when(c.updatedAt)}` : ''}`),
             text,
@@ -109,8 +110,14 @@ export class Comments {
             reply,
             h('button', { onclick: () => reply.value.trim() && (this.store.reply(c.id, { author: author(), text: reply.value.trim() }), this.render()) }, 'Отговори'),
         );
-        if (!c.text) setTimeout(() => text.focus(), 50);
+        if (!c.text) toolTimeout(() => text.focus(), 50);
         return box;
+    }
+
+    /** „Белот“, or „Белот · сцена 1“ for a comment on a scene. */
+    private frameName(id: string): string {
+        const scene = id.includes('@') ? this.store.scene(id.split('@')[1]) : null;
+        return scene?.name ?? entry(id)?.name ?? id;
     }
 
     private setFilter(filter: 'open' | 'all'): void {
