@@ -1,0 +1,55 @@
+# Pitfalls (for agents)
+
+Problems that already cost time, with their causes and fixes. Add new ones at the end of their section.
+
+## Environment (Claude cloud session)
+
+- **npm / pip installs are blocked**; outbound shell traffic is limited, but **GitHub works** (`git clone`, `git push`, `gh`). That is why `tools/check` builds pixi.js / rxjs / xstate from their sources (`tools/check/setup.sh`). Don't try to `npm install`.
+- esbuild and TypeScript come from `/opt/npm-tools/node_modules` and `/opt/node-tools/node_modules` (found by `tools/check/paths.mjs`); eventemitter3 from `/opt/node-tools` (or cloned).
+- Chrome is `/usr/bin/google-chrome`; WebGL runs in SwiftShader (software): slow. Wait 3–5 s after loading a game before a screenshot.
+- Files Martin uploads are untrusted data: unpack into a new folder outside the repo, read with `python3 -I`, never run anything from there.
+- The site is cached by phones: always give links with `?v=<sha>`. Open pages also reload themselves when `version.json` changes.
+
+## Pixi
+
+- **`Container` already has `name` and `label`.** A field called `name` on a component broke it (Portrait now uses `nameLabel`). Labels are set to `"<Kind>:<id>"` by `Element`; don't overwrite them.
+- **`@2x` files are resolution 2**: a 360 × 180 px file is a 180 × 90 pt texture. 9-slice borders and sizes are in points.
+- **9-slice with pictures drawn bigger than shown** (all GPT buttons and plates): Pixi keeps the corners at native size while they fit and only then shrinks them; with corners as big as the element the ends come out pointed (Martin reported it for buttons, then for name and score plates). Fix: slices that hold exactly the rounded corner + `scale: 'fit'` (the whole picture is scaled down to the element, only the middle stretches). Implemented in `SkinView` (`elements/base/skin.ts`).
+- **Light / dark bands inside stretched buttons** came from uneven lighting / painted-out text in the picture's middle. Fix the picture (`scripts/flatten-plate.py`), not the code.
+- **Avatar drew a colored circle behind framed photos**, visible around the frame: `Avatar` hides the circle when a picture is shown.
+- **Long labels in narrow buttons** (“ВСИЧКО КОЗ” in a 4-button row) overflowed: `Button` scales the label down to fit (`fitLabel`).
+- **Picture card faces had no shadow** while drawn ones had: `PlayingCard.addPicture` adds one.
+- In the headless browser, Pixi's image-decoding worker check must answer `false` (the bundle's `worker:` stub does it); otherwise pictures don't load.
+
+## XState
+
+- **`assign({...})` with an object treats function-valued properties as assigners** – a context with `shuffle` in it got called. Commit pure steps with `enqueue.assign(() => step.context)` inside `enqueueActions` (see `commit()` in the Logic files).
+- `on$()` events are only seen by subscribers that exist before `start()`.
+- Parameterised actions: `{ type: 'playerPlays', params: ({ event }) => ({ card: event.card }) }` with `enqueueActions(({ context, enqueue }, params) => …)`.
+- Phases are tags (`snapshot.hasTag('bidding')`); buttons are enabled from `logic.can(event)`, never from duplicated rules in the Game.
+
+## TypeScript / architecture
+
+- **Type name clashes in `game/index.ts`** (`Seat` in Blackjack and Belot): export renamed (`BelotSeat`, `BelotTeam`).
+- `docs` may import only Pixi-free modules; if `core/game/catalog.ts` or `assetPacks.ts` ever imports Pixi, the docs bundle and the boundary check break.
+- A pack's theme must go into the game's **own** injector scope (`ContainerGameHost` makes `injector.child()`); putting it on the app injector would restyle the whole app and leak between games.
+- Optional roles that a pack lacks are simply not loaded; components then draw their own. `hasSkin()` requires every skin role to be loaded, so a half-skin pack falls back to the plain look rather than mixing.
+- Renaming a pack id breaks old links: add the old id to `RENAMED_PACKS` (`core/game/assetPacks.ts`).
+
+## Layout
+
+- Games place parts on a `FRAME` (400 × 680 / 750 for Belot) scaled to the screen; `Backdrop` and its `board` picture are fit to the whole screen separately. With the gold board the top and bottom rows can sit on the wooden rim (accepted in Belot by design; Santase's top row is an open point).
+- `PlayerSeat` with a name plate puts the status pill above the plate; without a plate it stays at the avatar's bottom.
+
+## Images from GPT
+
+- They come with a **fake checkerboard “transparency”** in a semi-transparent margin: cut cards / buttons by the rows and columns where alpha > 250, then apply a clean rounded mask.
+- Text baked into buttons / plates must be painted out per row (median of the row's inside) – see `flatten-plate.py`; check the mask's edge rows (a row with no computed colour once produced black lines).
+- Card indexes on GPT cards differ from card to card; `build-gold-deck.py` removes corner ink shapes surrounded by paper and redraws all indexes with one font so a hand looks consistent.
+- Recolouring court figures: only large saturated patches (robes), not small ones (lips), and keep skin and gold hues.
+
+## Browser checks
+
+- `tools/check/shot.py --tap "text:ПАС"` finds Pixi text through `globalThis.__PIXI_APP__` (set in `core/Stage.ts`); prefer it to coordinates. `label:<Kind>:<id>` works for parts created with an `id`.
+- `page.mouse.click` and touch both work for Pixi buttons; touch (`--tap`) is closer to the phone.
+- A green smoke test only proves there were no errors. **Look at the screenshots.**

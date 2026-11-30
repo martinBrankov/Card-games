@@ -50,6 +50,46 @@ async def open_phone(playwright, size=PHONE, scale=2):
     return browser, page, errors
 
 
+# Finds a visible display object by its text ("text:ПАС") or label prefix ("label:Hand"; labels are
+# "<Kind>:<id>", e.g. "Button:play") through globalThis.__PIXI_APP__ (set by core/Stage.ts) and
+# returns the CSS-pixel center of its bounds.
+_FIND = """([kind, query]) => {
+  const app = globalThis.__PIXI_APP__;
+  if (!app) return null;
+  const hit = (c) => kind === 'text' ? typeof c.text === 'string' && c.text.trim() === query : typeof c.label === 'string' && c.label.startsWith(query);
+  const walk = (c) => {
+    if (!c.visible || c.alpha === 0) return null;
+    if (hit(c)) return c;
+    for (const child of c.children ?? []) { const found = walk(child); if (found) return found; }
+    return null;
+  };
+  const found = walk(app.stage);
+  if (!found) return null;
+  const b = found.getBounds();
+  const r = app.canvas.getBoundingClientRect();
+  return { x: r.left + b.x + b.width / 2, y: r.top + b.y + b.height / 2 };
+}"""
+
+
+async def locate(page, spec: str):
+    """`x,y` → those CSS pixels; `text:<text>` / `label:<prefix>` → the center of that Pixi object (or None)."""
+    kind, _, query = spec.partition(':')
+    if kind in ('text', 'label') and query:
+        point = await page.evaluate(_FIND, [kind, query])
+        return (point['x'], point['y']) if point else None
+    x, y = (float(v) for v in spec.split(','))
+    return x, y
+
+
+async def tap(page, spec: str) -> bool:
+    """Taps a point or a Pixi object (see `locate`). False if the object isn't on screen."""
+    point = await locate(page, spec)
+    if point is None:
+        return False
+    await page.touchscreen.tap(*point)
+    return True
+
+
 def shot_path(name: str) -> Path:
     SHOTS.mkdir(exist_ok=True)
     return SHOTS / f'{name}.png'
