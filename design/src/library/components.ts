@@ -1,0 +1,141 @@
+import {
+    ActionBar, Backdrop, Banner, CardPile, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    deckCards, type CardData,
+} from '@app/components';
+import { column, fixed, row, type Sample } from './samples';
+import type { BuildContext, LibraryEntry } from './types';
+
+type Samples = (ctx: BuildContext) => Sample[];
+
+/** A component entry: its samples laid out in a column. */
+function component(name: string, samples: Samples, minWidth?: number): LibraryEntry {
+    return { id: `components/${name.toLowerCase()}`, level: 'components', name, file: `app/src/components/${name}.ts`, build: (ctx) => column(samples(ctx), minWidth) };
+}
+
+const HAND: CardData[] = [
+    { rank: '7', suit: 'S' }, { rank: 'J', suit: 'H' }, { rank: '9', suit: 'H' }, { rank: 'A', suit: 'D' }, { rank: '10', suit: 'C' }, { rank: 'K', suit: 'C' }, { rank: 'Q', suit: 'S' }, { rank: 'A', suit: 'S' },
+];
+
+/** Every component of `app/src/components`, plain look and (when loaded) the gold skin. */
+export const COMPONENTS: LibraryEntry[] = [
+    component('Backdrop', ({ create, gold }) => [
+        { caption: 'обикновен', part: create(Backdrop, { width: 300, height: 180, texts: { title: 'Блекджек плаща 3 към 2', subtitle: 'Текст на масата' } }) },
+        ...(gold ? [{ caption: 'златен скин', part: gold.create(Backdrop, { width: 300, height: 180, ...gold.skin.backdrop() }) }] : []),
+    ]),
+    component('Hand', ({ create, gold }) => {
+        const plain = create(Hand, { cardWidth: 64, maxWidth: 320 });
+        plain.commands.emit('setCards', HAND);
+        const samples: Sample[] = [{ caption: 'ветрило', part: fixed(plain, 340, 130, 0.5 - 160 / 340, 0.15) }];
+        if (gold) {
+            const golden = gold.create(Hand, { cardWidth: 64, maxWidth: 320, assets: gold.cards });
+            golden.commands.emit('setCards', HAND);
+            samples.push({ caption: 'златен скин', part: fixed(golden, 340, 130, 0.5 - 160 / 340, 0.15) });
+        }
+        return samples;
+    }, 360),
+    component('CardPile', ({ create, gold }) => [
+        { caption: 'тесте', part: fixed(create(CardPile, { cards: deckCards('7-A'), cardWidth: 70, texts: { label: 'Тесте' } }), 120, 150, 0.5, 0.42) },
+        ...(gold ? [{ caption: 'златен скин', part: fixed(gold.create(CardPile, { cards: deckCards('9-A'), cardWidth: 70, assets: gold.cards }), 120, 130, 0.5, 0.5) }] : []),
+    ]),
+    component('CardTable', ({ create }) => {
+        const table = create(CardTable, { width: 280, height: 170, cardWidth: 70, texts: { hint: 'Плъзни карта нагоре' } });
+        return [{ caption: 'маса за взятка', part: fixed(table, 280, 170, 0.5, 0.5) }];
+    }),
+    component('TrickArea', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const trick = make(TrickArea, { cardWidth: 58, assets: gold?.cards ?? {} });
+        const cards: [string, CardData][] = [['south', { rank: 'A', suit: 'H' }], ['east', { rank: '10', suit: 'H' }], ['north', { rank: 'K', suit: 'H' }], ['west', { rank: '7', suit: 'S' }]];
+        for (const [slot, card] of cards) trick.commands.emit('place', { slot, card });
+        return [{ caption: 'взятка · 4 места', part: fixed(trick, 260, 230, 0.5, 0.5) }];
+    }),
+    component('Talon', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const talon = make(Talon, { cardWidth: 60, assets: gold?.cards ?? {} });
+        talon.commands.emit('setCards', { stock: deckCards('9-A').slice(0, 10), trump: { rank: 'J', suit: 'D' } });
+        return [{ caption: 'тесте + коз', part: fixed(talon, 160, 140, 0.4, 0.5) }];
+    }),
+    component('PlayerSeat', ({ create, gold }) => [
+        { caption: 'обикновен', part: row([create(PlayerSeat, { texts: { name: 'Иван', status: 'Пас' }, cardCount: 8, score: 42, online: true }), create(PlayerSeat, { texts: { name: 'Мария' }, cardCount: 5 })], 24) },
+        ...(gold ? [{ caption: 'златен скин', part: gold.create(PlayerSeat, { texts: { name: 'Партньор' }, image: gold.skin.avatar('partner'), assets: { namePlate: gold.skin.namePlate(), glow: gold.skin.glow } }) }] : []),
+    ]),
+    component('Portrait', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const portrait = make(Portrait, { size: 84, image: gold?.skin.avatar('left') ?? null, texts: { name: 'Ляв играч' }, ...(gold ? { assets: { label: gold.skin.namePlate() } } : {}) });
+        portrait.commands.emit('setMark', 'Р');
+        return [{ caption: 'портрет с табела и знак „раздава“', part: fixed(portrait, 160, 150, 0.5, 0.4) }];
+    }),
+    component('TeamScore', ({ create, gold }) => {
+        const plain = create(TeamScore, { texts: { detail: 'Купа · контра' } });
+        plain.commands.emit('setScore', { left: 72, right: 58 });
+        const samples: Sample[] = [{ caption: 'обикновен', part: plain }];
+        if (gold) {
+            const golden = gold.create(TeamScore, { width: 146, height: 38, assets: { background: gold.skin.scorePlate() } });
+            golden.commands.emit('setScore', { left: 72, right: 58 });
+            samples.push({ caption: 'златен скин', part: golden });
+        }
+        return samples;
+    }),
+    component('ScoreBoard', ({ create }) => {
+        const board = create(ScoreBoard, { players: ['Мартин', 'Иван', 'Мария', 'Георги'], texts: { title: 'Белот – точки' }, width: 320 });
+        board.commands.emit('addRound', [12, 4, 0, 26]);
+        board.commands.emit('addRound', [30, 0, 8, 2]);
+        return [{ caption: 'две раздавания', part: board }];
+    }),
+    component('ChipStack', ({ create }) => [{ caption: '1000', part: create(ChipStack, { amount: 1000 }) }]),
+    component('Stepper', ({ create }) => [{ caption: 'залог', part: create(Stepper, { min: 0, max: 1000, step: 25, value: 100, valueWidth: 110 }) }]),
+    component('ActionBar', ({ create, gold }) => [
+        { caption: 'обикновен', part: create(ActionBar, { actions: [{ id: 'hit', label: 'Още', icon: 'plus' }, { id: 'stand', label: 'Стоп', variant: 'secondary' }, { id: 'double', label: 'Удвои', variant: 'secondary' }] }) },
+        ...(gold
+            ? [{ caption: 'златен скин', part: gold.create(ActionBar, { font: 'serif', actions: [{ id: 'pass', label: 'ПАС', assets: gold.skin.button('dark') }, { id: 'clubs', label: '♣', assets: gold.skin.button('dark') }, { id: 'all', label: 'ВСИЧКО КОЗ', assets: gold.skin.button('gold') }] }) }]
+            : []),
+    ]),
+    component('Banner', ({ create, gold }) => {
+        const plain = create(Banner, {});
+        plain.commands.emit('show', { title: 'Печелиш!', subtitle: '+150', tone: 'success' });
+        const samples: Sample[] = [{ caption: 'обикновен', part: fixed(plain, 320, 92, 0.5, 0.5) }];
+        if (gold) {
+            const golden = gold.create(Banner, gold.skin.banner());
+            golden.commands.emit('show', { title: 'Коз ♥', subtitle: 'Игра Иван' });
+            samples.push({ caption: 'златен скин', part: fixed(golden, 320, 92, 0.5, 0.5) });
+        }
+        return samples;
+    }),
+    component('Picture', ({ create, gold }) => [{ caption: gold ? 'картинка от пакета' : 'без картинка', part: create(Picture, { image: gold ? 'gold/avatarPlayer' : null, width: 120 }) }]),
+    component('RadioGroup', ({ create }) => [
+        { caption: 'вертикално', part: create(RadioGroup, { value: 'normal', options: [{ value: 'easy', label: 'Лесно' }, { value: 'normal', label: 'Нормално' }, { value: 'hard', label: 'Трудно' }] }) },
+    ]),
+    component('Modal', ({ create }) => {
+        const modal = create(Modal, { texts: { title: 'Нова игра?', message: 'Текущата игра ще се загуби.' }, width: 280, buttons: [{ label: 'Не', value: 'no', secondary: true }, { label: 'Да', value: 'yes' }] });
+        modal.commands.emit('setScreen', { width: 320, height: 260 });
+        return [{ caption: 'диалог', part: fixed(modal, 320, 260) }];
+    }, 340),
+    component('Toaster', ({ create }) => {
+        const toaster = create(Toaster, { maxWidth: 300 });
+        toaster.commands.emit('setScreen', { width: 320, height: 120 });
+        toaster.commands.emit('show', { message: 'Запазено', type: 'success', duration: 0 });
+        toaster.commands.emit('show', { message: 'Няма връзка', type: 'error', duration: 0 });
+        return [{ caption: 'съобщения', part: fixed(toaster, 320, 120) }];
+    }, 340),
+    component('VirtualKeyboard', ({ create }) => {
+        const keyboard = create(VirtualKeyboard, {});
+        keyboard.commands.emit('setScreen', { width: 360, height: 280 });
+        keyboard.commands.emit('open', { charset: 'all' });
+        return [{ caption: 'клавиатура в приложението', part: fixed(keyboard, 360, 280) }];
+    }, 380),
+    component('ChatPanel', ({ create }) => {
+        const chat = create(ChatPanel, { me: 'Мартин', width: 320, height: 300 });
+        chat.commands.emit('addSystem', 'Иван влезе в стаята');
+        chat.commands.emit('addMessage', { from: 'Иван', text: 'Здрасти! Готов ли си?' });
+        chat.commands.emit('addMessage', { from: 'Мартин', text: 'Да, раздавай.' });
+        return [{ caption: 'чат', part: fixed(chat, 320, 300) }];
+    }, 340),
+    component('Lobby', ({ create }) => {
+        const lobby = create(Lobby, { width: 320, height: 360 });
+        lobby.commands.emit('setRooms', [
+            { code: 'AB12', name: 'Вечерен белот', game: 'belot', players: 3, maxPlayers: 4 },
+            { code: 'CD34', name: 'Сантасе до 11', game: 'santase', players: 1, maxPlayers: 2 },
+        ]);
+        return [{ caption: 'стаи', part: fixed(lobby, 320, 360) }];
+    }, 340),
+    component('ConnectionStatus', ({ create }) => [{ caption: 'тестов сървър', part: create(ConnectionStatus, { kind: 'mock' }) }]),
+];

@@ -5,16 +5,19 @@ Where everything is and the APIs you will call. The live, complete version (ever
 ## Top level
 
 ```
-index.html, play.html, showcase.html   the three Vite pages (entries: src/docs/main.ts, src/play.ts, src/showcase.ts)
-vite.config.ts                          pages, version.json, virtual:docs-model / virtual:docs-guide
-src/                                    the code (packages below)
-public/asset-packs/                     asset packs (index.json + one folder per pack)
-scripts/                                check-architecture.mjs, docs-model.mjs, build-gold-deck.py, flatten-plate.py
-tools/check/                            offline checks (no npm): setup, typecheck, logic sims, bundle, smoke, shot
-docs/                                   human docs (Bulgarian; shown on the site under #/guide)
+app/                                    THE GAME (its own project; paths in the rest of this file are relative to app/)
+  index.html, play.html, showcase.html  the three Vite pages (entries: src/docs/main.ts, src/play.ts, src/showcase.ts)
+  vite.config.ts, package.json          pages, version.json, virtual:docs-model / virtual:docs-guide
+  src/                                  the code (packages below)
+  public/asset-packs/                   asset packs (index.json + one folder per pack)
+  scripts/                              check-architecture.mjs, docs-model.mjs, build-gold-deck.py, flatten-plate.py
+  tools/check/                          offline checks (no npm): setup, typecheck, logic sims, bundle, smoke, shot
+  docs/                                 human docs (Bulgarian; shown on the site under #/guide)
+design/                                 THE DESIGN TOOL (own project, see the last section)
 docs/agents/                            agent docs (this folder)
-AGENTS.md, CLAUDE.md                    agent entry points
-.github/workflows/deploy.yml            build + deploy to GitHub Pages on push to main
+AGENTS.md, CLAUDE.md, README.md         entry points
+check.sh                                every check of both projects
+.github/workflows/deploy.yml            on push to main: build app (npm) + design tool → one GitHub Pages site (design under /design/)
 ```
 
 ## elements (`src/elements`) – knows nothing
@@ -77,3 +80,14 @@ AGENTS.md, CLAUDE.md                    agent entry points
 - `scripts/check-architecture.mjs` – package rules (imports and npm per package).
 - `scripts/docs-model.mjs` – `buildDocsModel(ts, root)` (TypeScript compiler API over `src/`), `buildDocsGuide(root)` (`docs/*.md`, ordered by `docs/README.md`).
 - `scripts/build-gold-deck.py`, `scripts/flatten-plate.py` – image tools (see `docs/assets-and-skins.md`).
+
+## design (`design/`) – the design tool
+
+Own project; imports the app through the alias `@app/*` → `app/src/*` (esbuild alias in `build.mjs`, `paths` in `tsconfig.json` / `typecheck.mjs`). Built with esbuild, not Vite: `node design/build.mjs [out]` (CI: `app/dist/design`; libraries from `app/node_modules`, else from `app/tools/check/.vendor`; copies `app/public/asset-packs` next to the page).
+
+- `src/main.ts` – DOM shell (top bar, canvas, bottom sheet / side panel on ≥ 900 px), the app's services on an `Injector` (same tokens as `core/App.registerServices`; sound muted), `loadGold()` (gold pack via `ContainerGameHost` → `GoldKit {skin, create, cards}`), wiring. Exposes `workspace`, `store`, `__PIXI_APP__` on `globalThis` for `shot.py`.
+- `src/library/` – what is on the canvas, mirroring the app: `types.ts` (`LibraryEntry {id: '<level>/<name>', level, name, file, build(ctx) → Built {view, width, height, ready?, dispose?}}`, `BuildContext {create, gold, injector}`), `samples.ts` (`column`, `row`, `fixed` for animated parts), `elements.ts`, `components.ts` (samples, plain + gold), `games.ts` (`launchGame` at `PHONE` 390 × 796), `index.ts` (`LIBRARY`, `entry(id)`).
+- `src/canvas/` – `parts.ts` (`Part` = any app `Element`; `partChildren` skips plain containers; `pathOf` / `partAt` with `Kind[i]` segments; `partUnder` hit test by bounds), `Frame.ts` (artboard: clip, title, own injector scope, `build(changes)` → applies config with `configure()` and positions), `Workspace.ts` (world pan / pinch / wheel zoom, default grid by level, modes `edit | play | comment`, Figma-like drill-down picking, dragging parts and frames, selection outline and comment pins drawn in screen space).
+- `src/model/` – `types.ts` (`DesignDoc {frames, changes[frame][path] = PartChange {label, config, position}, comments: DesignComment[]}`), `DesignStore.ts` (load from GitHub with token else `data/design.json` of the site, localStorage draft, mutations, `save()` = read → three-way `merge(base, mine, theirs)` → PUT, retries on 409), `github.ts` (contents API, token in localStorage).
+- `src/panels/` – `Inspector.ts` (position + generic config tree editor; arrays are replaced whole: `partialFor`), `Layers.ts`, `Comments.ts`, `Settings.ts` (token, author), `dom.ts` (`h`, `toast`).
+- `data/design.json` – the document (format in `design/README.md`).

@@ -4,8 +4,10 @@ dist/
 *.log
 .env
 .env.*
-tools/check/.vendor/
-tools/check/.site/
-tools/check/.shots/
-tools/check/.cache/
+**/tools/check/.vendor/
+**/tools/check/.site/
+**/tools/check/.shots/
+**/tools/check/.cache/
+design/.site/
+design/.shots/
 __pycache__/

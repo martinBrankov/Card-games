@@ -4,7 +4,8 @@ The agent documentation of this repo is in `AGENTS.md` (imported below) and `doc
 
 Quick reminders:
 - Reply to Martin in Bulgarian, short; end every reply that changed something with the live link `…/Card-games/play.html?game=<id>&v=<short sha>`.
-- `tools/check/setup.sh` once, `tools/check/all.sh` before every commit, screenshots with `tools/check/shot.py` (and look at them).
+- Two projects: `app/` (the game) and `design/` (the design tool). `app/tools/check/setup.sh` once, `./check.sh` before every commit, screenshots with `app/tools/check/shot.py` / `design/shot.py` (and look at them).
+- Open comments and changes in `design/data/design.json` are Martin's requests: carry them into `app/` (recipe „Apply design changes“).
 - Update `docs/agents/status.md` with what you changed and decided.
 
 @AGENTS.md

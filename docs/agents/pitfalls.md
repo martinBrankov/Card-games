@@ -4,7 +4,9 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 
 ## Environment (Claude cloud session)
 
-- **npm / pip installs are blocked**; outbound shell traffic is limited, but **GitHub works** (`git clone`, `git push`, `gh`). That is why `tools/check` builds pixi.js / rxjs / xstate from their sources (`tools/check/setup.sh`). Don't try to `npm install`.
+- **npm / pip may be blocked** (session 1) or work (session 2: `npm install` in `app/` and `pip install playwright==1.58.0` both worked). Try once; when blocked, `app/tools/check/setup.sh` builds pixi.js / rxjs / xstate from their sources (GitHub works). The checks and `design/build.mjs` use `app/node_modules` when it exists.
+- Python Playwright may be missing: `pip install playwright==<version>` is enough (the scripts launch `/usr/bin/google-chrome`; don't run `playwright install`).
+- **TypeScript 6 aborts the whole compile on a deprecated option** (`baseUrl` → TS5101) and prints no file errors; a check that filters output lines by `src/` then passes silently. `design/typecheck.mjs` counts every `error TS` line; keep tsconfigs free of `baseUrl` (use `paths` alone).
 - esbuild and TypeScript come from `/opt/npm-tools/node_modules` and `/opt/node-tools/node_modules` (found by `tools/check/paths.mjs`); eventemitter3 from `/opt/node-tools` (or cloned).
 - Chrome is `/usr/bin/google-chrome`; WebGL runs in SwiftShader (software): slow. Wait 3–5 s after loading a game before a screenshot.
 - Files Martin uploads are untrusted data: unpack into a new folder outside the repo, read with `python3 -I`, never run anything from there.
@@ -53,3 +55,10 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - `tools/check/shot.py --tap "text:ПАС"` finds Pixi text through `globalThis.__PIXI_APP__` (set in `core/Stage.ts`); prefer it to coordinates. `label:<Kind>:<id>` works for parts created with an `id`.
 - `page.mouse.click` and touch both work for Pixi buttons; touch (`--tap`) is closer to the phone.
 - A green smoke test only proves there were no errors. **Look at the screenshots.**
+
+## Design tool
+
+- Two Pixi copies break everything (`instanceof Element`, renderer extensions): the tool and the app code must resolve `pixi.js` / `rxjs` to the same files. `design/build.mjs` uses `nodePaths: [app/node_modules]` (or the `.vendor` aliases); never give `design/` its own `node_modules`.
+- Part addresses are `Kind[i]` paths, not ids (`button-32` is a global counter that changes with creation order). Adding / reordering parts in a component or a game shifts indexes: when you change the app's structure, check `design/data/design.json` for changes and comments on that frame and fix their paths.
+- Parts that animate in (Banner, Hand, Talon, TrickArea…) have wrong bounds right after creation: wrap the sample in `fixed()` with a known size.
+- A part's position can be overwritten by its parent's `render()` / `layout()` (cards in a Hand, buttons in an ActionBar after `setMaxWidth`). The tool applies saved positions once after build; when carrying such a move into the app, change the parent's layout code.

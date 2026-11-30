@@ -2,10 +2,12 @@
 
 Keep this file current: at the end of every session add a line to the **Log**, and move items between **Known issues** and **Done** as they change. Newest entries go first.
 
-## Where things stand (2026-11-30)
+## Where things stand (2026-11-30, session 2)
 
 | area | state |
 |---|---|
+| Repo | **two projects**: `app/` (the game, everything below) and `design/` (the design tool); agent docs at the root |
+| Design tool | `design/`: Figma-like canvas with every element (19), component (22) and game (3) rendered by the real `app/src` classes; select (drill-down), move parts and frames, edit any `config` value, comment pins with replies; saves `design/data/design.json` to `main` through the GitHub API (token in ⚙); live at `/Card-games/design/` |
 | Elements | 19 elements (button, label, input, slider, toggle, dropdown, tabs, avatar, playing card, chip, turn timer…), all with showcase stories |
 | Components | 22 components (hand, card pile, trick area, talon, player seat, portrait, team score, banner, backdrop, action bar, modal, chat, lobby…) |
 | Games | **Belot** (4 players, you + bot partner vs 2 bots, full bidding / declarations / scoring to 151), **Santase** (66 vs bot, match to 11), **Blackjack** (vs dealer, 3:2, double) – all playable at `play.html?game=<id>` |
@@ -13,8 +15,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 | Cards | 52 gold card faces (2–A) as files; games load only their deck (`full`, `7-A`, `9-A`) |
 | Docs site | `index.html`: architecture diagrams, package → class → code explorer (generated from `src/`), games, every asset file, guide (`docs/*.md`) |
 | Network | `NetworkClient` + mock server (chat, lobby, rooms) used only in the showcase; no real backend yet |
-| Checks | `tools/check` (no npm): boundaries, typecheck, logic simulations, bundle, browser smoke test, screenshots |
-| Deploy | GitHub Actions → GitHub Pages on every push to `main` |
+| Checks | `./check.sh` = `app/tools/check/all.sh` (boundaries, typecheck, logic simulations, bundle, browser smoke test) + design typecheck, build, smoke screenshot |
+| Deploy | GitHub Actions → GitHub Pages on every push to `main`: app at the root, design tool under `/design/` |
 
 ## Decisions and why
 
@@ -30,6 +32,13 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - **Docs: human (Bulgarian, `docs/`) and agent (English, `AGENTS.md` + `docs/agents/`)**. Martin wants agents in later sessions to continue without him re-explaining.
 - **Checks without npm** (`tools/check`): cloud sessions can't install packages, but can clone from GitHub; libraries are built from source with esbuild.
 
+- **Two projects, one repo** (Martin, session 2: „use the same repo but separate the 2 projects into 2 folders at the top level“): the game moved to `app/` unchanged; the design tool is `design/`. Agent docs, `check.sh` and the workflow stay at the root.
+- **The design tool renders the real app code** (`@app/…` alias), not copies or pictures, so what Martin edits is exactly the game. It sits above the app like `core` (builds parts with the same `Injector` / services, games with `launchGame`); the app never imports it.
+- **Design edits are data, carried into code by an agent** (Martin: „after everything is cleaned up it is transferred to the real implementation“): `design/data/design.json` holds `changes` (config partials and positions per part path) and `comments`; an agent applies them in `app/`, then removes them and answers / closes the comments (recipe „Apply design changes“).
+- **Saving = a commit through the GitHub contents API** with Martin's fine-grained token (his choice over export files / issues). One file, three-way merge on conflict, so agent replies made meanwhile are kept.
+- **Parts are addressed by `Kind[i]` paths**, not ids (ids are global counters).
+- **Design tool built with esbuild** (`design/build.mjs`), the same script locally and in CI, so what is checked here is what deploys.
+
 ## Known issues and limits
 
 - Belot works only with the `gold` pack (it requires the skin's roles); the docs games page still offers other packs for it, which fail to load.
@@ -39,15 +48,21 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Drawn, not pictures: Belot speech bubbles, the dealer mark „Р“, the turn glow, empty-pile placeholders.
 - Blackjack: one deck, no split / insurance / surrender.
 - No real backend: the WebSocket protocol exists (`core/net/protocol.ts`), only the mock server answers; games are single-player against bots.
+- Design tool: game-level settings (texts / rules in a game's config) are not editable yet, only its parts; edits to a part inside a game can be undone by the game itself (e.g. labels it sets on each phase); the tool's GitHub save was tested with a mocked API only (no token in the session) – Martin's first real save is the real test.
+- Design tool: the default grid is computed after every frame is built, so on a slow phone the frames jump once at the end of loading.
 - No unit-test framework; logic is covered by the simulations in `tools/check/logic`, UI by the smoke test and screenshots.
 
 ## Ideas Martin may ask for next
+
+- Design tool: editable game settings (texts, rules), states of a part (hover / pressed / disabled side by side), undo, frames for whole screens (menus, dialogs of a game), a „ready for the agent“ flag per comment.
 
 - Move Santase's top row inside the board; more distinct court figures; pictures for bubbles / dealer mark.
 - More skins (another full design) using the same `skin` + `theme` mechanism.
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-11-30 · session 2**: repo split into `app/` (game, moved unchanged) and `design/` (new design tool: canvas with all elements / components / games from the real code, select / move / edit config / comments, GitHub save of `design/data/design.json`); deploy builds both; `check.sh`; agent docs updated (two projects, recipe „Apply design changes“, design-tool pitfalls).
 
 - **2026-11-30 · session 1** (commits `c9e4b73` … `1024608`, then the agent docs): scaffold, elements and components, architecture refactor into packages, game package with XState Blackjack, Santase, docs site + play page + asset packs, Belot in the GPT design, all asset files visible in docs, 52-card gold deck and three decks, correct 9-slice for buttons and plates, gold skin for all games, human docs + guide tab + CLAUDE.md + `tools/check`, agent docs (`AGENTS.md`, `docs/agents/`), tap-by-text in `shot.py`.
 

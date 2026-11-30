@@ -1,0 +1,499 @@
+import { Container, Graphics, Text } from 'pixi.js';
+import { BehaviorSubject, Subject, type Observable } from 'rxjs';
+import type { Stage } from '@app/core/Stage';
+import type { Injector } from '@app/core/di/Injector';
+import type { DesignStore } from '../model/DesignStore';
+import type { DesignComment } from '../model/types';
+import { LEVEL_NAMES, type GoldKit, type LibraryEntry, type Level } from '../library';
+import { Frame, TITLE_HEIGHT } from './Frame';
+import { partChildren, partUnder, pathOf, type Part } from './parts';
+
+/** edit: tap selects, drag moves · play: the parts react like in the app · comment: tap pins a comment. */
+export type Mode = 'edit' | 'play' | 'comment';
+
+export interface Selection {
+    frame: Frame;
+    part: Part | null;
+}
+
+/** A tap in comment mode: where the new comment goes. */
+export interface CommentSpot {
+    frame: Frame;
+    part: Part | null;
+    x: number;
+    y: number;
+}
+
+const GRID_WIDTH = 1700;
+const GAP = 60;
+const SECTION_GAP = 140;
+const SECTION_STYLE = { fontFamily: 'system-ui, sans-serif', fontSize: 40, fontWeight: '700' as const, fill: 0x56616e };
+const MIN_ZOOM = 0.05;
+const MAX_ZOOM = 6;
+const TAP_SLOP = 8;
+const PIN_RADIUS = 13;
+const SELECT_COLOR = 0x4f9dff;
+const VIEW_KEY = 'design.view';
+
+interface Pointer {
+    x: number;
+    y: number;
+}
+
+type Drag =
+    | { kind: 'pan'; startX: number; startY: number; worldX: number; worldY: number }
+    | { kind: 'part'; part: Part; frame: Frame; startX: number; startY: number; fromX: number; fromY: number }
+    | { kind: 'frame'; frame: Frame; startX: number; startY: number; fromX: number; fromY: number }
+    | { kind: 'pinch'; distance: number; zoom: number; midX: number; midY: number; worldX: number; worldY: number }
+    | { kind: 'pass' };
+
+/**
+ * The canvas (like a Figma page): every library entry in its frame, grouped by level, on an
+ * endless world you pan and zoom with fingers or mouse. Selection, moving parts and frames,
+ * and comment pins live here; the panels talk to it through its observables and methods.
+ */
+export class Workspace {
+    readonly frames: Frame[] = [];
+    private readonly world = new Container({ label: 'world' });
+    private readonly sections = new Container({ label: 'sections' });
+    private readonly overlay = new Container({ label: 'design-overlay' });
+    private readonly selectionBox = new Graphics();
+    private readonly pins = new Container({ label: 'pins' });
+    private readonly pointers = new Map<number, Pointer>();
+    private drag: Drag | null = null;
+    private moved = false;
+    private readonly defaults = new Map<string, { x: number; y: number }>();
+
+    private readonly selection = new BehaviorSubject<Selection | null>(null);
+    private readonly modeState = new BehaviorSubject<Mode>('edit');
+    private readonly commentSpot = new Subject<CommentSpot>();
+    private readonly pinTap = new Subject<DesignComment>();
+    private readonly partMoved = new Subject<{ frame: Frame; part: Part }>();
+
+    readonly selection$: Observable<Selection | null> = this.selection.asObservable();
+    readonly mode$: Observable<Mode> = this.modeState.asObservable();
+    /** Comment mode: the user tapped a spot for a new comment. */
+    readonly commentSpot$: Observable<CommentSpot> = this.commentSpot.asObservable();
+    readonly pinTap$: Observable<DesignComment> = this.pinTap.asObservable();
+    /** A part was dragged to a new place (already saved in the store). */
+    readonly partMoved$: Observable<{ frame: Frame; part: Part }> = this.partMoved.asObservable();
+    /** The comment highlighted on the canvas (opened in the panel). */
+    activeComment: string | null = null;
+    showDone = false;
+
+    constructor(
+        private readonly stage: Stage,
+        injector: Injector,
+        private readonly store: DesignStore,
+        entries: LibraryEntry[],
+        gold: () => GoldKit | null,
+    ) {
+        this.overlay.addChild(this.selectionBox, this.pins);
+        this.world.addChild(this.sections);
+        stage.root.addChild(this.world);
+        stage.app.stage.addChild(this.overlay);
+        for (const entry of entries) this.frames.push(new Frame(entry, injector, gold));
+        this.layoutGrid();
+        for (const frame of this.frames) this.world.addChild(frame.view);
+        this.listen(stage.canvas);
+        stage.ticker.add(() => this.drawOverlay());
+    }
+
+    get mode(): Mode {
+        return this.modeState.value;
+    }
+
+    get selected(): Selection | null {
+        return this.selection.value;
+    }
+
+    get zoom(): number {
+        return this.world.scale.x;
+    }
+
+    /** Build every frame (one after the other, so the phone stays responsive). */
+    async buildAll(onProgress?: (done: number, total: number) => void): Promise<void> {
+        let done = 0;
+        for (const frame of this.frames) {
+            await frame.build(this.store.partChanges(frame.entry.id));
+            frame.setInteractive(this.mode === 'play');
+            onProgress?.(++done, this.frames.length);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        this.layoutGrid();
+    }
+
+    frame(id: string): Frame | null {
+        return this.frames.find((f) => f.entry.id === id) ?? null;
+    }
+
+    /** Rebuild one frame (after resetting its changes), keeping the selection when the path still exists. */
+    async rebuild(frame: Frame): Promise<void> {
+        const path = this.selected?.frame === frame && this.selected.part ? pathOf(this.selected.part, frame.root) : null;
+        await frame.build(this.store.partChanges(frame.entry.id));
+        frame.setInteractive(this.mode === 'play');
+        if (this.selected?.frame === frame) this.select(frame, path ? frame.part(path) : null);
+    }
+
+    setMode(mode: Mode): void {
+        this.modeState.next(mode);
+        for (const frame of this.frames) frame.setInteractive(mode === 'play');
+    }
+
+    select(frame: Frame | null, part: Part | null = null): void {
+        this.selection.next(frame ? { frame, part } : null);
+    }
+
+    /** Frame positions from the store (after load or an agent's change). */
+    placeFrames(): void {
+        for (const frame of this.frames) {
+            const placed = this.store.current.frames[frame.entry.id] ?? this.defaults.get(frame.entry.id)!;
+            frame.view.position.set(placed.x, placed.y);
+        }
+    }
+
+    // ---------------------------------------------------------------- camera
+
+    /** Zoom so the frame fills the screen (minus the panels). */
+    focusFrame(frame: Frame, bottomInset = 0): void {
+        const pad = 24;
+        const w = this.stage.width - pad * 2;
+        const h = this.stage.height - bottomInset - pad * 2 - TITLE_HEIGHT;
+        const zoom = clamp(Math.min(w / frame.width, h / frame.height, 2), MIN_ZOOM, MAX_ZOOM);
+        this.setCamera(zoom, this.stage.width / 2 - (frame.view.x + frame.width / 2) * zoom, pad + TITLE_HEIGHT + (h - frame.height * zoom) / 2 - frame.view.y * zoom);
+    }
+
+    /** Zoom so every frame is visible. */
+    focusAll(bottomInset = 0): void {
+        const b = this.world.getLocalBounds();
+        const w = this.stage.width - 32;
+        const h = this.stage.height - bottomInset - 32;
+        const zoom = clamp(Math.min(w / b.width, h / b.height), MIN_ZOOM, MAX_ZOOM);
+        this.setCamera(zoom, (this.stage.width - b.width * zoom) / 2 - b.x * zoom, 16 + (h - b.height * zoom) / 2 - b.y * zoom);
+    }
+
+    /** Center a comment's pin on screen. */
+    focusComment(comment: DesignComment, bottomInset = 0): void {
+        const frame = this.frame(comment.frame);
+        if (!frame) return;
+        const zoom = Math.max(this.zoom, Math.min(1.2, (this.stage.width - 40) / frame.width));
+        const x = frame.view.x + comment.x;
+        const y = frame.view.y + comment.y;
+        this.setCamera(zoom, this.stage.width / 2 - x * zoom, (this.stage.height - bottomInset) / 2 - y * zoom);
+    }
+
+    zoomBy(factor: number): void {
+        this.zoomAt(this.stage.width / 2, this.stage.height / 2, this.zoom * factor);
+    }
+
+    /** Put back the camera of the last visit; false when there was none. */
+    restoreCamera(): boolean {
+        try {
+            const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as { zoom: number; x: number; y: number } | null;
+            if (!saved) return false;
+            this.setCamera(saved.zoom, saved.x, saved.y);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    private setCamera(zoom: number, x: number, y: number): void {
+        this.world.scale.set(zoom);
+        this.world.position.set(x, y);
+        for (const frame of this.frames) frame.setZoom(zoom);
+        try {
+            localStorage.setItem(VIEW_KEY, JSON.stringify({ zoom, x, y }));
+        } catch {
+            /* the camera is just not remembered */
+        }
+    }
+
+    private zoomAt(screenX: number, screenY: number, zoom: number): void {
+        const z = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+        const wx = (screenX - this.world.x) / this.zoom;
+        const wy = (screenY - this.world.y) / this.zoom;
+        this.setCamera(z, screenX - wx * z, screenY - wy * z);
+    }
+
+    // ---------------------------------------------------------------- default layout
+
+    /** Levels one under the other, a heading each, frames wrapped in rows. Frames get their size when built, so this uses estimates first. */
+    private layoutGrid(): void {
+        this.sections.removeChildren().forEach((c) => c.destroy());
+        let y = 0;
+        const levels: Level[] = ['elements', 'components', 'games'];
+        for (const level of levels) {
+            const heading = new Text({ text: LEVEL_NAMES[level], style: SECTION_STYLE });
+            heading.position.set(0, y);
+            this.sections.addChild(heading);
+            y += 90;
+            let x = 0;
+            let rowHeight = 0;
+            for (const frame of this.frames.filter((f) => f.entry.level === level)) {
+                const built = frame.state !== 'empty';
+                const w = built ? frame.width : level === 'games' ? 390 : 400;
+                const h = built ? frame.height : level === 'games' ? 796 : 330;
+                if (x > 0 && x + w > GRID_WIDTH) {
+                    x = 0;
+                    y += rowHeight + GAP;
+                    rowHeight = 0;
+                }
+                this.defaults.set(frame.entry.id, { x, y });
+                x += w + GAP;
+                rowHeight = Math.max(rowHeight, h);
+            }
+            y += rowHeight + SECTION_GAP;
+        }
+        this.placeFrames();
+    }
+
+    // ---------------------------------------------------------------- input
+
+    private listen(canvas: HTMLCanvasElement): void {
+        canvas.style.touchAction = 'none';
+        canvas.addEventListener('pointerdown', (e) => this.down(e));
+        canvas.addEventListener('pointermove', (e) => this.move(e));
+        canvas.addEventListener('pointerup', (e) => this.up(e));
+        canvas.addEventListener('pointercancel', (e) => this.up(e, true));
+        canvas.addEventListener('wheel', (e) => this.wheel(e), { passive: false });
+    }
+
+    private point(e: PointerEvent | WheelEvent): Pointer {
+        const r = this.stage.canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    private down(e: PointerEvent): void {
+        const p = this.point(e);
+        this.pointers.set(e.pointerId, p);
+        if (this.pointers.size === 2) {
+            const [a, b] = [...this.pointers.values()];
+            const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            this.drag = { kind: 'pinch', distance: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.zoom, midX: mid.x, midY: mid.y, worldX: this.world.x, worldY: this.world.y };
+            this.moved = true;
+            return;
+        }
+        if (this.pointers.size > 2) return;
+        this.moved = false;
+        this.drag = this.startDrag(p);
+    }
+
+    /** What a one-finger drag starting here does. */
+    private startDrag(p: Pointer): Drag {
+        const frame = this.frameAt(p, true);
+        if (this.mode === 'play' && frame && this.insideFrame(frame, p)) return { kind: 'pass' };
+        if (frame && !this.insideFrame(frame, p) && this.mode !== 'play') return { kind: 'frame', frame, startX: p.x, startY: p.y, fromX: frame.view.x, fromY: frame.view.y };
+        const sel = this.selected;
+        if (this.mode === 'edit' && sel?.part && sel.part.parent && this.contains(sel.part, p)) {
+            return { kind: 'part', part: sel.part, frame: sel.frame, startX: p.x, startY: p.y, fromX: sel.part.x, fromY: sel.part.y };
+        }
+        return { kind: 'pan', startX: p.x, startY: p.y, worldX: this.world.x, worldY: this.world.y };
+    }
+
+    private move(e: PointerEvent): void {
+        if (!this.pointers.has(e.pointerId)) return;
+        const p = this.point(e);
+        this.pointers.set(e.pointerId, p);
+        const drag = this.drag;
+        if (!drag || drag.kind === 'pass') return;
+        if (drag.kind === 'pinch') {
+            if (this.pointers.size < 2) return;
+            const [a, b] = [...this.pointers.values()];
+            const zoom = clamp((drag.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / Math.max(drag.distance, 1), MIN_ZOOM, MAX_ZOOM);
+            const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            const wx = (drag.midX - drag.worldX) / drag.zoom;
+            const wy = (drag.midY - drag.worldY) / drag.zoom;
+            this.setCamera(zoom, mid.x - wx * zoom, mid.y - wy * zoom);
+            return;
+        }
+        const dx = p.x - drag.startX;
+        const dy = p.y - drag.startY;
+        if (!this.moved && Math.hypot(dx, dy) < TAP_SLOP) return;
+        this.moved = true;
+        if (drag.kind === 'pan') this.setCamera(this.zoom, drag.worldX + dx, drag.worldY + dy);
+        else if (drag.kind === 'frame') drag.frame.view.position.set(Math.round(drag.fromX + dx / this.zoom), Math.round(drag.fromY + dy / this.zoom));
+        else if (drag.kind === 'part') {
+            const parent = drag.part.parent!;
+            const a = parent.toLocal({ x: drag.startX, y: drag.startY });
+            const b = parent.toLocal(p);
+            drag.part.position.set(Math.round(drag.fromX + b.x - a.x), Math.round(drag.fromY + b.y - a.y));
+        }
+    }
+
+    private up(e: PointerEvent, cancelled = false): void {
+        const p = this.pointers.get(e.pointerId);
+        this.pointers.delete(e.pointerId);
+        const drag = this.drag;
+        if (this.pointers.size > 0) {
+            // pinch → one finger left: continue as a pan from here
+            const [rest] = [...this.pointers.values()];
+            if (drag?.kind === 'pinch') this.drag = { kind: 'pan', startX: rest.x, startY: rest.y, worldX: this.world.x, worldY: this.world.y };
+            return;
+        }
+        this.drag = null;
+        if (!drag || !p || cancelled) return;
+        if (drag.kind === 'frame' && this.moved) this.store.setFrame(drag.frame.entry.id, { x: drag.frame.view.x, y: drag.frame.view.y });
+        if (drag.kind === 'part' && this.moved) {
+            const path = pathOf(drag.part, drag.frame.root);
+            this.store.changePosition(drag.frame.entry.id, path, String(drag.part.label), { x: drag.part.x, y: drag.part.y, fromX: drag.fromX, fromY: drag.fromY });
+            this.partMoved.next({ frame: drag.frame, part: drag.part });
+        }
+        if (!this.moved && drag.kind !== 'pass') this.tap(p);
+    }
+
+    private wheel(e: WheelEvent): void {
+        e.preventDefault();
+        const p = this.point(e);
+        if (e.ctrlKey || e.metaKey) this.zoomAt(p.x, p.y, this.zoom * Math.exp(-e.deltaY * 0.01));
+        else this.setCamera(this.zoom, this.world.x - e.deltaX, this.world.y - e.deltaY);
+    }
+
+    /** Tap: a pin opens its comment; comment mode places one; edit mode selects (again = one level deeper). */
+    private tap(p: Pointer): void {
+        const pin = this.pinAt(p);
+        if (pin) {
+            this.pinTap.next(pin);
+            return;
+        }
+        const frame = this.frameAt(p, true);
+        if (!frame) {
+            if (this.mode === 'edit') this.select(null);
+            return;
+        }
+        if (!this.insideFrame(frame, p)) {
+            this.select(frame, null);
+            return;
+        }
+        const part = this.pickPart(frame, p);
+        if (this.mode === 'comment') {
+            const local = frame.view.toLocal(p);
+            this.commentSpot.next({ frame, part, x: local.x, y: local.y });
+            return;
+        }
+        this.select(frame, part);
+    }
+
+    /**
+     * Figma-like picking: the first tap picks a top-level part; tapping inside the selected part
+     * picks its child under the finger (or keeps it when there is none).
+     */
+    private pickPart(frame: Frame, p: Pointer): Part | null {
+        const sel = this.selected;
+        if (sel?.frame === frame && sel.part && this.contains(sel.part, p)) {
+            return partUnder(partChildren(sel.part), p.x, p.y) ?? sel.part;
+        }
+        if (sel?.frame === frame && sel.part) {
+            // a sibling of the selection (same parent) before going back to the top
+            const parent = sel.part.parent;
+            const siblings = parent ? partChildren(parent) : [];
+            const sibling = partUnder(siblings, p.x, p.y);
+            if (sibling) return sibling;
+        }
+        return partUnder(partChildren(frame.root), p.x, p.y);
+    }
+
+    private contains(part: Part, p: Pointer): boolean {
+        const b = part.getBounds();
+        return p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
+    }
+
+    /** The frame under a screen point; `withTitle` also counts its title strip. */
+    private frameAt(p: Pointer, withTitle: boolean): Frame | null {
+        for (let i = this.frames.length - 1; i >= 0; i--) {
+            const f = this.frames[i];
+            const x = (p.x - this.world.x) / this.zoom - f.view.x;
+            const y = (p.y - this.world.y) / this.zoom - f.view.y;
+            const top = withTitle ? -TITLE_HEIGHT / this.zoom : 0;
+            if (x >= 0 && x <= Math.max(f.width, withTitle && y < 0 ? f.title.width : 0) && y >= top && y <= f.height) return f;
+        }
+        return null;
+    }
+
+    private insideFrame(frame: Frame, p: Pointer): boolean {
+        const y = (p.y - this.world.y) / this.zoom - frame.view.y;
+        const x = (p.x - this.world.x) / this.zoom - frame.view.x;
+        return y >= 0 && x >= 0 && x <= frame.width && y <= frame.height;
+    }
+
+    // ---------------------------------------------------------------- overlay
+
+    private pinSpots: { comment: DesignComment; x: number; y: number }[] = [];
+
+    private pinAt(p: Pointer): DesignComment | null {
+        for (let i = this.pinSpots.length - 1; i >= 0; i--) {
+            const s = this.pinSpots[i];
+            if (Math.hypot(p.x - s.x, p.y - (s.y - PIN_RADIUS)) <= PIN_RADIUS + 6) return s.comment;
+        }
+        return null;
+    }
+
+    /** Selection outline and comment pins, in screen space (same size at any zoom). */
+    private drawOverlay(): void {
+        const g = this.selectionBox.clear();
+        const sel = this.selected;
+        if (sel) {
+            const f = sel.frame;
+            const fx = this.world.x + f.view.x * this.zoom;
+            const fy = this.world.y + f.view.y * this.zoom;
+            g.rect(fx, fy, f.width * this.zoom, f.height * this.zoom).stroke({ color: SELECT_COLOR, width: sel.part ? 1 : 2, alpha: sel.part ? 0.5 : 1 });
+            if (sel.part && !sel.part.destroyed) {
+                const b = sel.part.getBounds();
+                g.rect(b.x, b.y, b.width, b.height).stroke({ color: SELECT_COLOR, width: 2 });
+                for (const [cx, cy] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) g.rect(cx - 3, cy - 3, 6, 6).fill(0xffffff).stroke({ color: SELECT_COLOR, width: 1 });
+            }
+        }
+        this.drawPins();
+    }
+
+    private drawPins(): void {
+        const comments = this.store.current.comments.filter((c) => this.showDone || c.status === 'open' || c.id === this.activeComment);
+        while (this.pins.children.length < comments.length) this.pins.addChild(makePin());
+        this.pinSpots = [];
+        this.pins.children.forEach((pin, i) => {
+            const c = comments[i];
+            const frame = c && this.frame(c.frame);
+            pin.visible = !!frame;
+            if (!c || !frame) return;
+            const x = this.world.x + (frame.view.x + c.x) * this.zoom;
+            const y = this.world.y + (frame.view.y + c.y) * this.zoom;
+            pin.position.set(x, y);
+            const label = pin.children[1] as Text;
+            const number = String(this.store.current.comments.indexOf(c) + 1);
+            if (label.text !== number) label.text = number;
+            const look = c.id === this.activeComment ? 'active' : c.status;
+            if ((pin as Container & { look?: string }).look !== look) {
+                (pin as Container & { look?: string }).look = look;
+                drawPinShape(pin.children[0] as Graphics, look === 'active' ? 0x4f9dff : look === 'done' ? 0x4caf72 : 0xf0b429);
+            }
+            this.pinSpots.push({ comment: c, x, y });
+        });
+    }
+}
+
+function makePin(): Container {
+    const pin = new Container({ label: 'pin' });
+    const shape = new Graphics();
+    const label = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: '700', fill: 0x111111 } });
+    label.anchor.set(0.5);
+    label.position.set(0, -PIN_RADIUS - 2);
+    pin.addChild(shape, label);
+    return pin;
+}
+
+/** A round pin with a point at the bottom (the spot the comment is about). */
+function drawPinShape(g: Graphics, color: number): void {
+    g.clear()
+        .moveTo(0, 0)
+        .lineTo(-6, -PIN_RADIUS + 2)
+        .lineTo(6, -PIN_RADIUS + 2)
+        .closePath()
+        .fill(color)
+        .circle(0, -PIN_RADIUS - 2, PIN_RADIUS)
+        .fill(color)
+        .stroke({ color: 0x111111, width: 1.5, alpha: 0.6 });
+}
+
+function clamp(v: number, min: number, max: number): number {
+    return Math.max(min, Math.min(max, v));
+}

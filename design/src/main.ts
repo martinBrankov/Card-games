@@ -1,0 +1,249 @@
+import { Button, DEFAULT_THEME, SignalBus, cardCode, pixiAssets } from '@app/elements';
+import { deckCards, type Buildable } from '@app/components';
+import { GoldSkin, cardFaceRole, packAsset } from '@app/game';
+import { Injector } from '@app/core/di/Injector';
+import { APP_BUS, ASSETS, KEYBOARD, MODALS, NETWORK, OVERLAY, SCREEN, SOUND, STAGE, THEME, TOASTS } from '@app/core/di/tokens';
+import { Stage } from '@app/core/Stage';
+import { Sound } from '@app/core/Sound';
+import { NetworkClient } from '@app/core/net/NetworkClient';
+import { KeyboardService, ModalService, ToastService } from '@app/core/services';
+import { ContainerGameHost } from '@app/core/game/ContainerGameHost';
+import { DesignStore } from './model/DesignStore';
+import { getToken } from './model/github';
+import { LIBRARY, type GoldKit } from './library';
+import { Workspace, type Mode } from './canvas/Workspace';
+import type { Frame } from './canvas/Frame';
+import { pathOf, type Part } from './canvas/parts';
+import { Inspector } from './panels/Inspector';
+import { Layers } from './panels/Layers';
+import { Comments, author } from './panels/Comments';
+import { openSettings } from './panels/Settings';
+import { h, toast } from './panels/dom';
+
+/**
+ * The design tool: the app's elements, components and games on one canvas (like Figma).
+ * Move and edit them, pin comments; „Запази“ commits design/data/design.json to the repo,
+ * and an agent carries the changes into app/src.
+ */
+
+type Tab = 'props' | 'layers' | 'comments';
+
+const SHEET_KEY = 'design.sheet';
+
+async function main(): Promise<void> {
+    // ---------------------------------------------------------------- DOM shell
+    const modeButtons: Record<Mode, HTMLButtonElement> = {
+        edit: h('button', { title: 'Избор и местене' }, '✥'),
+        play: h('button', { title: 'Игра: частите реагират' }, '▶'),
+        comment: h('button', { title: 'Нов коментар: докосни място' }, '💬'),
+    };
+    const jump = h('select', { class: 'jump', 'aria-label': 'Отиди на' });
+    const saveButton = h('button', { class: 'save' }, 'Запази');
+    const settingsButton = h('button', { title: 'Настройки' }, '⚙');
+    const status = h('div', { class: 'status' }, 'Зареждам…');
+    const stageHost = h('div', { class: 'stage' });
+    const tabs: Record<Tab, HTMLButtonElement> = {
+        props: h('button', {}, 'Свойства'),
+        layers: h('button', {}, 'Слоеве'),
+        comments: h('button', {}, 'Коментари'),
+    };
+    const sheetToggle = h('button', { class: 'sheet-toggle', title: 'Скрий / покажи панела' }, '▾');
+    const sheetBody = h('div', { class: 'sheet-body' });
+    const sheet = h('div', { class: 'sheet' }, h('div', { class: 'sheet-tabs' }, tabs.props, tabs.layers, tabs.comments, sheetToggle), sheetBody);
+    const zoomIn = h('button', {}, '+');
+    const zoomOut = h('button', {}, '−');
+    const fitAll = h('button', { title: 'Всичко' }, '⤢');
+    const app = document.getElementById('app')!;
+    app.append(
+        h('header', { class: 'bar' }, h('span', { class: 'logo' }, '◆'), jump, h('div', { class: 'modes' }, modeButtons.edit, modeButtons.play, modeButtons.comment), saveButton, settingsButton),
+        h('main', { class: 'workarea' }, stageHost, sheet),
+    );
+
+    stageHost.append(h('div', { class: 'zoom' }, zoomIn, zoomOut, fitAll), status);
+
+    // ---------------------------------------------------------------- app services (same as the app's core)
+    const stage = await Stage.create(stageHost, { background: '#1e2228' });
+    const injector = new Injector();
+    const sound = new Sound();
+    sound.muted = true;
+    injector
+        .value(THEME, DEFAULT_THEME)
+        .value(ASSETS, pixiAssets)
+        .value(STAGE, stage)
+        .value(OVERLAY, stage.overlay)
+        .value(SCREEN, stage.app.stage)
+        .value(APP_BUS, new SignalBus())
+        .value(SOUND, sound)
+        .singleton(NETWORK, () => new NetworkClient({ mock: true }))
+        .singleton(KEYBOARD, (inj) => new KeyboardService(inj, stage))
+        .singleton(TOASTS, (inj) => new ToastService(inj, stage))
+        .singleton(MODALS, (inj) => new ModalService(inj, stage));
+    injector.get(KEYBOARD);
+    injector.onCreate((el) => {
+        if (el instanceof Button) el.output.on('press').subscribe(() => sound.play('click'));
+    });
+
+    const store = new DesignStore();
+    const [gold] = await Promise.all([loadGold(injector).catch((error) => (console.warn('gold pack', error), null)), store.load()]);
+    const workspace = new Workspace(stage, injector, store, LIBRARY, () => gold);
+
+    // ---------------------------------------------------------------- panels
+    let tab: Tab = 'props';
+    let collapsed = readSheet();
+    const bottomInset = () => (window.innerWidth >= 900 || collapsed ? 0 : sheet.getBoundingClientRect().height);
+    const goTo = (id: string) => {
+        const frame = workspace.frame(id);
+        if (!frame) return;
+        workspace.select(frame, null);
+        workspace.focusFrame(frame, bottomInset());
+    };
+    const inspector = new Inspector(store, workspace, { addComment: (frame, part) => newComment(frame, part), focus: (frame) => workspace.focusFrame(frame, bottomInset()) });
+    const layers = new Layers(store, workspace, goTo);
+    const comments = new Comments(store, workspace, (c) => workspace.focusComment(c, bottomInset()));
+
+    const showTab = (next: Tab) => {
+        tab = next;
+        for (const [key, button] of Object.entries(tabs)) button.classList.toggle('on', key === tab);
+        if (tab !== 'comments') comments.open(null);
+        sheetBody.replaceChildren(tab === 'props' ? inspector.el : tab === 'layers' ? layers.el : comments.el);
+        renderPanels();
+        setCollapsed(false);
+    };
+    const renderPanels = () => {
+        if (tab === 'props') inspector.render(workspace.selected);
+        else if (tab === 'layers') layers.render(workspace.selected);
+        else comments.render();
+    };
+    const setCollapsed = (value: boolean) => {
+        collapsed = value;
+        sheet.classList.toggle('collapsed', value);
+        sheetToggle.textContent = value ? '▴' : '▾';
+        writeSheet(value);
+    };
+    for (const [key, button] of Object.entries(tabs)) button.addEventListener('click', () => showTab(key as Tab));
+    sheetToggle.addEventListener('click', () => setCollapsed(!collapsed));
+
+    /** A comment on a part (or the frame) at the middle of it. */
+    function newComment(frame: Frame, part: Part | null, at?: { x: number; y: number }): void {
+        let x = at?.x;
+        let y = at?.y;
+        if (x === undefined || y === undefined) {
+            const b = part ? part.getBounds() : null;
+            const local = b ? frame.view.toLocal({ x: b.x + b.width / 2, y: b.y + b.height / 2 }) : { x: frame.width / 2, y: 0 };
+            x = local.x;
+            y = local.y;
+        }
+        const comment = store.addComment({ frame: frame.entry.id, target: part ? pathOf(part, frame.root) : '', targetLabel: part ? String(part.label) : '', x, y, text: '', author: author() });
+        showTab('comments');
+        comments.open(comment.id);
+        workspace.setMode('edit');
+    }
+
+    // ---------------------------------------------------------------- wiring
+    for (const [mode, button] of Object.entries(modeButtons)) button.addEventListener('click', () => workspace.setMode(mode as Mode));
+    workspace.mode$.subscribe((mode) => {
+        for (const [key, button] of Object.entries(modeButtons)) button.classList.toggle('on', key === mode);
+        stageHost.dataset.mode = mode;
+        if (mode === 'comment') toast('Докосни мястото на платното, за което е коментарът.');
+    });
+    workspace.selection$.subscribe(() => {
+        if (tab === 'comments') return;
+        renderPanels();
+    });
+    workspace.commentSpot$.subscribe(({ frame, part, x, y }) => newComment(frame, part, { x, y }));
+    workspace.pinTap$.subscribe((c) => {
+        showTab('comments');
+        comments.open(c.id);
+    });
+    workspace.partMoved$.subscribe(() => tab === 'props' && renderPanels());
+    store.changes$.subscribe((change) => {
+        if (change.kind === 'all') workspace.placeFrames();
+        if (tab !== 'comments' || change.kind === 'comments' || change.kind === 'all') renderPanels();
+    });
+    store.dirty$.subscribe((dirty) => {
+        saveButton.classList.toggle('dirty', dirty);
+        saveButton.textContent = dirty ? 'Запази •' : 'Запазено';
+    });
+    store.save$.subscribe((state) => {
+        if (state.kind === 'saving') saveButton.textContent = 'Записвам…';
+    });
+    saveButton.addEventListener('click', () => void save());
+    settingsButton.addEventListener('click', () => openSettings(store));
+    zoomIn.addEventListener('click', () => workspace.zoomBy(1.25));
+    zoomOut.addEventListener('click', () => workspace.zoomBy(0.8));
+    fitAll.addEventListener('click', () => workspace.focusAll(bottomInset()));
+
+    async function save(): Promise<void> {
+        if (!store.isDirty) return toast('Няма незаписани промени.');
+        if (!getToken()) return openSettings(store, 'За да записваш в репото, сложи GitHub токен.');
+        try {
+            await store.save(store.summary());
+            toast('Записано в репото ✓');
+        } catch (error) {
+            toast(`Не успях да запиша: ${(error as Error).message}`, 'error');
+        }
+    }
+
+    // jump list
+    jump.append(h('option', { value: '' }, 'Отиди на…'));
+    for (const level of ['elements', 'components', 'games'] as const) {
+        const group = h('optgroup', { label: { elements: 'Елементи', components: 'Компоненти', games: 'Игри' }[level] });
+        for (const e of LIBRARY.filter((x) => x.level === level)) group.append(h('option', { value: e.id }, e.name));
+        jump.append(group);
+    }
+    jump.addEventListener('change', () => {
+        if (jump.value) goTo(jump.value);
+        jump.value = '';
+    });
+
+    setCollapsed(collapsed);
+    showTab('props');
+    if (collapsed) setCollapsed(true);
+    workspace.setMode('edit');
+    if (!workspace.restoreCamera()) workspace.focusAll(bottomInset());
+
+    // ---------------------------------------------------------------- build the frames
+    await workspace.buildAll((done, total) => (status.textContent = `Зареждам ${done} / ${total}…`));
+    const failed = workspace.frames.filter((f) => f.state === 'error');
+    status.textContent = failed.length ? `Грешка в: ${failed.map((f) => f.entry.name).join(', ')}` : '';
+    status.classList.toggle('error', failed.length > 0);
+    const target = new URLSearchParams(location.search).get('frame');
+    if (target) goTo(target);
+    else if (!localStorage.getItem('design.view')) workspace.focusAll(bottomInset());
+    renderPanels();
+    Object.assign(globalThis, { workspace, store, stage, __PIXI_APP__: stage.app });
+}
+
+/** Load the gold pack once: its pictures, card faces and theme, for the gold-skin samples. */
+async function loadGold(injector: Injector): Promise<GoldKit> {
+    const host = new ContainerGameHost(injector);
+    const deck = deckCards('full');
+    await host.loadPack({ pack: 'gold', roles: [...GoldSkin.roles], optional: ['cardBack', ...deck.map(cardFaceRole)] });
+    const asset = (role: string) => packAsset('gold', role);
+    return {
+        skin: new GoldSkin(asset),
+        create: <T extends object>(type: Buildable<T>, settings?: object) => host.create(type as never, settings as never) as T,
+        cards: { back: asset('cardBack'), faces: Object.fromEntries(deck.map((card) => [cardCode(card), asset(cardFaceRole(card))])), style: 'classic' },
+    };
+}
+
+function readSheet(): boolean {
+    try {
+        return localStorage.getItem(SHEET_KEY) === 'collapsed';
+    } catch {
+        return false;
+    }
+}
+
+function writeSheet(collapsed: boolean): void {
+    try {
+        localStorage.setItem(SHEET_KEY, collapsed ? 'collapsed' : 'open');
+    } catch {
+        /* not remembered */
+    }
+}
+
+main().catch((error: unknown) => {
+    console.error(error);
+    document.body.append(h('pre', { class: 'fatal' }, `Грешка при стартиране:\n${String((error as Error)?.stack ?? error)}`));
+});

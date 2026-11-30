@@ -13,6 +13,6 @@
 
 **На живо:** https://martinbrankov.github.io/Card-games/ · игрите: `play.html?game=belot|santase|blackjack` · showcase: `showcase.html`.
 
-За агентите (Claude и др.) има отделна документация на английски: [`AGENTS.md`](../AGENTS.md) и `docs/agents/`.
+За агентите (Claude и др.) има отделна документация на английски: [`AGENTS.md`](../../AGENTS.md) и `docs/agents/` в корена на репото. Дизайн тулът (като Figma, за промени и коментари по елементите, компонентите и игрите) е отделен проект в `design/`: https://martinbrankov.github.io/Card-games/design/
 
 Тази документация се вижда и в сайта, в раздел **Ръководство** (`#/guide`). Сайтът показва и неща, които се генерират от кода: схеми, всеки клас с кода му, игрите и всеки файл от пакетите с асети.

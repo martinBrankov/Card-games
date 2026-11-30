@@ -1,6 +1,17 @@
 # Recipes (for agents)
 
-Step-by-step for the tasks that come up. Paths are relative to the repo root. Every recipe ends with **Release** (bottom).
+Step-by-step for the tasks that come up. App paths (`src/…`, `public/…`, `tools/check/…`, `scripts/…`, `docs/*.md`) are inside **`app/`** – run those commands from `app/` or prefix them. Every recipe ends with **Release** (bottom).
+
+## Apply design changes (from the design tool)
+
+Martin works in the design tool (`design/`, live at `…/Card-games/design/`) and saves `design/data/design.json`. Each `changes[frame][path]` and each open comment is a request to change the app.
+
+1. `git pull`; read `design/data/design.json`. List the open comments and the changes (frame, path, `label`, config / position). For a comment, `target` is the part it is about and `x, y` the pin in frame px.
+2. See what he sees: `node design/build.mjs && python3 design/shot.py --name before --js "workspace.focusFrame(workspace.frame('<frame>'))"` (the tool applies his changes), and the current app (`app/tools/check/shot.py`).
+3. Carry each change into the code where it belongs, not as a one-off: a component's look / size → its `DEFAULTS` or the skin (`app/src/game/skins/GoldSkin.ts`); a part inside a game → the game's factory (settings) or `layout()` (`place(part, x, y)` in `FRAME` units: `frameX = (x - left) / scale`, with `scale = min(390 / FRAME.width, 796 / FRAME.height)`, `left = (390 - FRAME.width · scale) / 2`, same for y with `top`); texts → the game config / catalog. Ask Martin one short question when a comment is ambiguous.
+4. Edit `design/data/design.json` (keep it valid JSON, 2-space indent): remove each carried-over entry from `changes` (and an empty frame key); for each handled comment add a reply `{ "author": "агент", "text": "<what was done, in Bulgarian>", "at": "<ISO time>" }` and set `"status": "done"`; leave the ones you did not do open with a reply saying why.
+5. Rebuild, take the same screenshots of the tool (now without changes it must look like Martin's edit) and of the game; look at them. `./check.sh`.
+6. Release; link the game and the tool frame: `…/Card-games/design/?v=<sha>&frame=<frame>`.
 
 ## Fix a visual bug from a phone screenshot
 
@@ -49,7 +60,7 @@ Follow `docs/games.md` → „Нова игра“. In short:
 1. `src/game/<id>/`: `types.ts`, `rules.ts`, `moves.ts` (pure → `Step`), `bot.ts`, `<Game>Logic.ts`, `config.ts` (`assetPack: 'gold'`), `<Game>Factory.ts` (gold skin when `hasSkin(GOLD, GoldSkin.roles)`), `<Game>Game.ts` (FRAME layout), `index.ts`; export from `src/game/index.ts` (rename clashing type names).
 2. `src/core/game/catalog.ts` entry (texts in Bulgarian, `defaultPack`, `deck`), `createGame()` case and sounds in `src/core/game/launch.ts`.
 3. Simulation `tools/check/logic/<id>.sim.ts` (scripted scenarios + many bot games; print `✓`/`✗`, exit 1 on failure; extend `components-stub.ts` if the logic imports more from components).
-4. Add `play.html?game=<id>` to `tools/check/smoke.py`.
+4. Add `play.html?game=<id>` to `tools/check/smoke.py`; the design tool picks the game up from the catalog (add its class folder to `FOLDERS` in `design/src/library/games.ts`).
 5. Docs: `docs/games.md` (rules + files), `docs/agents/status.md`.
 
 ## Add a skin
@@ -64,10 +75,14 @@ Follow `docs/games.md` → „Нова игра“. In short:
 - The guide renders `docs/*.md` (top level only; `docs/agents/` is not on the site). Order comes from the links in `docs/README.md`. Markdown subset: headings, paragraphs, lists, tables (`\|` for a pipe in a cell), fenced code (`ts` is highlighted), `code`, **bold**, links.
 - New route → add it to `tools/check/smoke.py`.
 
+## Add an element, component or game to the design tool
+
+After adding it to the app: an entry in `design/src/library/elements.ts`, `components.ts` (samples: plain look, and the gold skin with `gold.create` / `gold.skin` / `gold.cards` when it has one; animated or centered parts in `fixed(part, w, h, originX, originY)`) or `games.ts` (games come from the catalog automatically). Check with `design/shot.py --js "workspace.focusFrame(workspace.frame('<level>/<name>'))"`.
+
 ## Release
 
 ```bash
-tools/check/all.sh                                    # must be green
+./check.sh                                            # must be green (app + design)
 git add -A && git commit -m "<summary>" -m "<bullets>" # plus the attribution lines the session gives you
 git push origin main
 sleep 60; gh run list -R martinBrankov/Card-games -L 1  # wait for "completed success"

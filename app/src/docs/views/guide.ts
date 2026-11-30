@@ -13,7 +13,7 @@ interface GuidePage {
     markdown: string;
 }
 
-const REPO_URL = 'https://github.com/martinBrankov/Card-games/blob/main/';
+const REPO_URL = 'https://github.com/martinBrankov/Card-games/blob/main/app/';
 
 let pages: Promise<GuidePage[]> | null = null;
 
