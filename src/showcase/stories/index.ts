@@ -14,6 +14,10 @@ import { layoutStory } from './layout.story';
 import { scrollStory } from './scroll.story';
 import { modalToastStory } from './modal-toast.story';
 import { playingCardStory } from './playing-card.story';
+import { handStory } from './hand.story';
+import { seatsStory } from './seats.story';
+import { chipsStory } from './chips.story';
+import { scoreBoardStory } from './scoreboard.story';
 import { connectionStory } from './connection.story';
 
 /** Every component in the showcase, in menu order (grouped by `group`). Add new stories here. */
@@ -37,6 +41,10 @@ export const stories: Story[] = [
     // Прозорци
     modalToastStory,
     // Карти
+    handStory,
+    seatsStory,
+    chipsStory,
+    scoreBoardStory,
     playingCardStory,
     // Мрежа
     connectionStory,
