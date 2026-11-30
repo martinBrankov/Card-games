@@ -44,13 +44,19 @@ export function tween<T extends object>(
     const done = new Promise<void>((r) => (finish = r));
 
     const step = (ticker: Ticker) => {
+        // Target (or its owner) was destroyed mid-animation → just stop
+        if ((target as { destroyed?: boolean }).destroyed) return stop();
         elapsed += ticker.deltaMS;
         const t = duration <= 0 ? 1 : Math.min(1, elapsed / duration);
         const k = easing(t);
-        keys.forEach((key, i) => {
-            (target as Record<NumericKeys<T>, number>)[key] = from[i] + ((to[key] as number) - from[i]) * k;
-        });
-        onUpdate?.();
+        try {
+            keys.forEach((key, i) => {
+                (target as Record<NumericKeys<T>, number>)[key] = from[i] + ((to[key] as number) - from[i]) * k;
+            });
+            onUpdate?.();
+        } catch {
+            return stop(); // e.g. the point of a destroyed container
+        }
         if (t >= 1) stop();
     };
 

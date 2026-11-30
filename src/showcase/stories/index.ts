@@ -19,6 +19,9 @@ import { seatsStory } from './seats.story';
 import { chipsStory } from './chips.story';
 import { scoreBoardStory } from './scoreboard.story';
 import { connectionStory } from './connection.story';
+import { chatStory } from './chat.story';
+import { lobbyStory } from './lobby.story';
+import { effectsStory } from './effects.story';
 
 /** Every component in the showcase, in menu order (grouped by `group`). Add new stories here. */
 export const stories: Story[] = [
@@ -47,5 +50,9 @@ export const stories: Story[] = [
     scoreBoardStory,
     playingCardStory,
     // Мрежа
+    lobbyStory,
+    chatStory,
     connectionStory,
+    // Ефекти
+    effectsStory,
 ];

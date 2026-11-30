@@ -48,3 +48,20 @@ export function decode(raw: string): Message | null {
     if (typeof msg.ts !== 'number') msg.ts = Date.now();
     return msg as Message;
 }
+
+// ---------------------------------------------------------------- game messages
+
+/** A game room as listed in the lobby. */
+export interface Room {
+    code: string;
+    name: string;
+    game: string;
+    players: number;
+    maxPlayers: number;
+}
+
+export interface ChatMessage {
+    from: string;
+    text: string;
+    ts: number;
+}

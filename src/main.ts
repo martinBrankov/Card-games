@@ -4,6 +4,9 @@ import { Stage } from './stage/Stage';
 import { Showcase } from './showcase/Showcase';
 import { UpdateChecker } from './core/UpdateChecker';
 import { TextInput } from './components/input/TextInput';
+import { Button } from './components/button/Button';
+import { installMockGame } from './net/mockGame';
+import { sound } from './core/Sound';
 import { stories } from './showcase/stories';
 
 function byId(id: string): HTMLElement {
@@ -19,6 +22,11 @@ async function boot(): Promise<void> {
     const wsUrl = params.get('ws');
 
     const core = new Core(wsUrl ? { url: wsUrl } : { mock: true, debug: import.meta.env.DEV });
+    if (core.mock) installMockGame(core.mock); // fake chat + lobby server
+
+    // Sounds: unlock on first tap, click on every button press
+    sound.autoUnlock();
+    Button.onAnyPress = () => sound.play('click');
 
     const stage = await Stage.create(byId('stage'));
 
@@ -28,6 +36,11 @@ async function boot(): Promise<void> {
         log: byId('log'),
     });
     showcase.start();
+
+    const muteBtn = showcase.addToolbarButton(sound.muted ? '🔇' : '🔊', 'Звук', () => {
+        sound.muted = !sound.muted;
+    });
+    sound.onMuteChange((m) => (muteBtn.textContent = m ? '🔇' : '🔊'));
 
     core.connect().catch((err: Error) => showcase.log(`connect ✗ ${err.message}`, 'err'));
 
@@ -45,7 +58,7 @@ async function boot(): Promise<void> {
     updater.start();
 
     // Handy in the browser console
-    Object.assign(globalThis, { core, stage, showcase, updater });
+    Object.assign(globalThis, { core, stage, showcase, updater, sound });
 }
 
 function showBanner(text: string): void {

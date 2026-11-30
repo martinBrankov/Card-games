@@ -23,9 +23,16 @@ src/
   components/               Pixi компоненти (всичко се импортира от components/index.ts)
     button/                 Button (без текст), TextButton, skins (стилове за всяко състояние)
     input/                  TextInput, VirtualKeyboard, charset (ограничения на символите)
-    Slider, Toggle, Radio, Dropdown, PlayingCard, ConnectionBadge, icons
+    cards/                  Hand, CardPile, motion (анимации), TurnTimer, PlayerSeat, Chips, ScoreBoard
+    Slider, Toggle, Radio, Checkbox, Stepper, Tabs, Dropdown
+    Avatar, Badge, ProgressBar/Spinner, Tooltip, Toast, Modal, ScrollContainer
+    ChatPanel, Lobby        готови екрани, вързани към Core (WebSocket)
+    effects.ts              confetti, shake, flash, pop, floatText
+    layout.ts               stack, grid, anchor
     theme.ts                общи цветове и шрифтове
     interaction.ts          PressTracker: hover/pressed логика за всички контроли
+  core/Sound.ts             звукови ефекти чрез Web Audio, без файлове
+  net/mockGame.ts           фалшив сървър за чат и лоби
   showcase/                 лаборатория за компоненти (избор от списък)
     stories/                по една „история“ за всеки компонент
   utils/tween.ts            малки анимации върху Pixi ticker-а
@@ -112,6 +119,41 @@ new TextInput({ keyboard, charset: /[A-Z0-9]/ });         // собствено 
 | `RegExp` | всички страници, неразрешените клавиши са изключени |
 
 Shift: едно докосване е главна буква само за следващия символ, две бързи докосвания са Caps Lock. ⌫ трие докато го държиш. ↵ вика `onSubmit` и затваря клавиатурата. Докосване извън полето също я затваря. На компютър работи и истинската клавиатура, със същите ограничения. Курсорът винаги е в края на текста.
+
+## Карти
+
+```ts
+const deck = new CardPile({ cards: CardPile.shuffledDeck(['7','8','9','10','J','Q','K','A']), label: 'Тесте' });
+const hand = new Hand({ onPlay: (card) => moveTo(card, table, { x: 0, y: 0 }) });
+hand.add(deck.draw()!, { flip: true });       // картата лети от тестето към ръката и се обръща
+await discard.receive(card);                   // лети към купчината и се слива с нея
+seat.setActive(true, 15_000);                  // PlayerSeat с таймер за хода
+pot.amount += 100;                             // ChipStack
+board.addRound([120, 42, 0, 0]);               // ScoreBoard
+```
+
+## Мрежа: чат и лоби
+
+`ChatPanel` и `Lobby` говорят със сървъра през `Core`. В mock режим отговаря `net/mockGame.ts`:
+
+| съобщение | отговор |
+|---|---|
+| `chat:send {from, text}` | push `chat:message` до всички. Понякога отговаря и бот. |
+| `lobby:list` | `Room[]` |
+| `room:create {name, game}` | `Room` и push `lobby:update` |
+| `room:join {code}` | `Room` или грешка: „Стаята е пълна“ или „Няма стая с код…“ |
+
+Истинският сървър трябва да спазва същия протокол. Типовете са в `net/protocol.ts`.
+
+## Ефекти и звук
+
+```ts
+confetti(layer, { x, y });  shake(card);  flash(card);  floatText(layer, '+10', x, y);
+sound.play('deal');          // click, deal, flip, chip, win, lose, error, tick, notify
+sound.muted = true;          // помни се. Бутонът 🔊 горе го превключва.
+```
+
+Всеки бутон прави „click“ чрез `Button.onAnyPress`.
 
 ## Showcase: тестване на компоненти
 

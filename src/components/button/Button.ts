@@ -30,6 +30,9 @@ export interface ButtonOptions {
  * cancels the pressed look, sliding back restores it, the press fires only on release inside.
  */
 export class Button extends Container {
+    /** Called for every button press in the app (e.g. to play a click sound). */
+    static onAnyPress?: (button: Button) => void;
+
     onPress?: (button: Button) => void;
     onToggle?: (active: boolean, button: Button) => void;
     /** Called whenever the visible state changes. */
@@ -146,6 +149,7 @@ export class Button extends Container {
     /** Trigger a press from code (same as a tap). Does nothing when disabled. */
     press(): void {
         if (this._disabled) return;
+        Button.onAnyPress?.(this);
         if (this.toggle) {
             this.active = !this._active;
             this.onToggle?.(this._active, this);

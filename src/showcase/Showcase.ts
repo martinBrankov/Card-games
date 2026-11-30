@@ -162,6 +162,16 @@ export class Showcase {
         return btn;
     }
 
+    /** Extra button in the top toolbar (e.g. mute). */
+    addToolbarButton(label: string, title: string, fn: (btn: HTMLButtonElement) => void): HTMLButtonElement {
+        const btn = document.createElement('button');
+        btn.textContent = label;
+        btn.title = title;
+        btn.addEventListener('click', () => fn(btn));
+        this.el.toolbar.append(btn);
+        return btn;
+    }
+
     /** Small text in the log header, e.g. the build version. */
     setInfo(text: string): void {
         this.buildInfo.textContent = text;

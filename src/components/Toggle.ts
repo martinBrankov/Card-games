@@ -2,6 +2,7 @@ import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { PressTracker } from './interaction';
 import { theme, type ControlState } from './theme';
 import { ease, tween, type TweenHandle } from '../utils/tween';
+import { mixColor as mix } from '../utils/color';
 
 export interface ToggleOptions {
     value?: boolean;
@@ -161,11 +162,3 @@ export class Toggle extends Container {
     }
 }
 
-function mix(a: number, b: number, t: number): number {
-    const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-    const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-    const r = Math.round(ar + (br - ar) * t);
-    const g = Math.round(ag + (bg - ag) * t);
-    const bl = Math.round(ab + (bb - ab) * t);
-    return (r << 16) | (g << 8) | bl;
-}

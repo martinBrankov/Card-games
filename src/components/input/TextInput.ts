@@ -47,6 +47,8 @@ export class TextInput extends Container implements KeyboardTarget {
     readonly charset: Charset;
     readonly maxLength: number;
     keyboard: VirtualKeyboard | null;
+    /** Tapping these doesn't take the focus away (e.g. a "send" button next to the field). */
+    focusGroup: Container[] = [];
 
     private _value = '';
     private _disabled: boolean;
@@ -54,8 +56,8 @@ export class TextInput extends Container implements KeyboardTarget {
     private _state: TextInputState = 'normal';
     private errorUntil = 0;
 
-    private readonly w: number;
-    private readonly h: number;
+    private w: number;
+    private h: number;
     private readonly bg = new Graphics();
     private readonly textClip = new Graphics();
     private readonly textBox = new Container();
@@ -147,6 +149,14 @@ export class TextInput extends Container implements KeyboardTarget {
         return this._state;
     }
 
+    setSize(width: number, height = this.h): void {
+        this.w = width;
+        this.h = height;
+        this.hitArea = new Rectangle(0, 0, width, height);
+        this.draw();
+        this.layoutText();
+    }
+
     focus(): void {
         if (this._focused || this._disabled) return;
         TextInput.focused?.blur();
@@ -231,6 +241,7 @@ export class TextInput extends Container implements KeyboardTarget {
         const target = e.target as Container | null;
         if (isInside(target, this)) return;
         if (this.keyboard && isInside(target, this.keyboard)) return;
+        if (this.focusGroup.some((c) => isInside(target, c))) return;
         this.blur();
     }
 

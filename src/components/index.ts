@@ -22,3 +22,6 @@ export { Tabs, type TabItem, type TabsOptions } from './Tabs';
 export { Tooltip, type TooltipOptions } from './Tooltip';
 export { Toaster, type ToastOptions, type ToastType } from './Toast';
 export { Modal, type ModalButton, type ModalOptions } from './Modal';
+export { ChatPanel, type ChatPanelOptions, type ChatMessageData } from './ChatPanel';
+export { Lobby, type LobbyOptions } from './Lobby';
+export { confetti, shake, flash, pop, floatText, type ConfettiOptions } from './effects';

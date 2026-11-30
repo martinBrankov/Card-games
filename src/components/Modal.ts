@@ -24,6 +24,8 @@ export interface ModalOptions<V> {
     dismissValue?: V;
     /** Dialog width. Default min(340, screen − 32). */
     width?: number;
+    /** 'top' keeps it in the upper part (room for the on-screen keyboard). Default 'center'. */
+    position?: 'center' | 'top';
 }
 
 const PAD = 20;
@@ -149,6 +151,8 @@ export class Modal<V = unknown> extends Container {
     private layout(w: number, h: number): void {
         this.backdrop.clear().rect(0, 0, w, h).fill({ color: 0x000000, alpha: 0.55 });
         this.backdrop.hitArea = new Rectangle(0, 0, w, h);
-        this.dialog.position.set(Math.round(w / 2), Math.round(h / 2));
+        const dh = (this.dialog.hitArea as Rectangle).height;
+        const y = this.options.position === 'top' ? Math.min(h / 2, 16 + dh / 2) : h / 2;
+        this.dialog.position.set(Math.round(w / 2), Math.round(y));
     }
 }
