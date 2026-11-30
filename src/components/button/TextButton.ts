@@ -52,7 +52,8 @@ export class TextButton extends Button {
     set text(value: string) {
         if (value === this.labelText.text) return;
         this.labelText.text = value;
-        this.label = `TextButton:${value}`;
+        // keep custom debug labels (e.g. "Key:a"); only update the default one
+        if (this.label.startsWith('TextButton:')) this.label = `TextButton:${value}`;
         if (this.fixedWidth === undefined) {
             this.setSize(Math.max(this.minWidth, Math.ceil(this.labelText.width + this.paddingX * 2)));
         }

@@ -34,6 +34,8 @@ export function tween<T extends object>(
     to: Partial<Pick<T, NumericKeys<T>>>,
     duration: number,
     easing: Easing = ease.outQuad,
+    /** Called after every frame's update. */
+    onUpdate?: () => void,
 ): TweenHandle {
     const keys = Object.keys(to) as NumericKeys<T>[];
     const from = keys.map((k) => target[k] as number);
@@ -48,6 +50,7 @@ export function tween<T extends object>(
         keys.forEach((key, i) => {
             (target as Record<NumericKeys<T>, number>)[key] = from[i] + ((to[key] as number) - from[i]) * k;
         });
+        onUpdate?.();
         if (t >= 1) stop();
     };
 

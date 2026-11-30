@@ -20,9 +20,12 @@ src/
     MockTransport.ts        фалшив сървър в паметта
   stage/
     Stage.ts                Pixi Application, монтира canvas, следи размера
-  components/               Pixi компоненти
+  components/               Pixi компоненти (всичко се импортира от components/index.ts)
     button/                 Button (без текст), TextButton, skins (стилове за всяко състояние)
-    PlayingCard.ts, ConnectionBadge.ts, icons.ts
+    input/                  TextInput, VirtualKeyboard, charset (ограничения на символите)
+    Slider, Toggle, Radio, Dropdown, PlayingCard, ConnectionBadge, icons
+    theme.ts                общи цветове и шрифтове
+    interaction.ts          PressTracker: hover/pressed логика за всички контроли
   showcase/                 лаборатория за компоненти (избор от списък)
     stories/                по една „история“ за всеки компонент
   utils/tween.ts            малки анимации върху Pixi ticker-а
@@ -79,6 +82,36 @@ btn.forcedState = 'hover';                                           // пока
 Варианти: `primary`, `secondary`, `danger`. Може и изцяло свой `skin` (виж `button/skins.ts`).
 
 Hover работи само с мишка. На телефон всички състояния се виждат в Showcase → **Button · всички състояния**.
+
+## Контроли
+
+Всички контроли имат състояния **normal / hover / pressed / disabled**. Hover работи само с мишка.
+
+```ts
+new Slider({ min: 0, max: 100, value: 40, onChange, onChangeEnd });  // нормален
+new Slider({ min: 0, max: 500, step: 50, format: (v) => `${v} лв` }); // стъпков, с точки
+new Toggle({ label: 'Звук', value: true, onChange });
+new RadioGroup({ options: [{ value: 'easy', label: 'Лесно' }, …], value: 'easy', direction: 'vertical' });
+new Dropdown({ items: [{ value: 'belot', label: 'Белот' }, …], overlay: stage.overlay, onChange });
+```
+
+### Текстово поле и клавиатура
+
+```ts
+const keyboard = new VirtualKeyboard({ stage });          // закача се най-долу в stage.overlay
+new TextInput({ keyboard, charset: 'letters', maxLength: 16, placeholder: 'Име' });
+new TextInput({ keyboard, charset: 'digits', maxLength: 6 });
+new TextInput({ keyboard, charset: /[A-Z0-9]/ });         // собствено правило; „a“ се превръща в „A“
+```
+
+| charset | клавиатура |
+|---|---|
+| `'all'` | букви (БГ фонетична / EN) + цифри и символи (2 страници) |
+| `'letters'` | само букви, без цифри и символи. Интервалът е изключен. |
+| `'digits'` | голям цифров панел |
+| `RegExp` | всички страници, неразрешените клавиши са изключени |
+
+Shift: едно докосване е главна буква само за следващия символ, две бързи докосвания са Caps Lock. ⌫ трие докато го държиш. ↵ вика `onSubmit` и затваря клавиатурата. Докосване извън полето също я затваря. На компютър работи и истинската клавиатура, със същите ограничения. Курсорът винаги е в края на текста.
 
 ## Showcase: тестване на компоненти
 

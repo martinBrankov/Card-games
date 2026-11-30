@@ -22,6 +22,8 @@ export class Stage {
     readonly app = new Application();
     /** Put your scenes / components in here. */
     readonly root = new Container({ label: 'root' });
+    /** Always above `root`: virtual keyboard, dropdown lists, popups. */
+    readonly overlay = new Container({ label: 'overlay' });
 
     private readonly resizeListeners = new Set<ResizeListener>();
     private observer: ResizeObserver | null = null;
@@ -46,7 +48,12 @@ export class Stage {
         });
 
         host.appendChild(this.app.canvas);
-        this.app.stage.addChild(this.root);
+        this.app.stage.addChild(this.root, this.overlay);
+
+        // Make the whole screen hit-testable, so components can detect taps on empty space
+        // (e.g. a TextInput blurs, a Dropdown closes). app.screen is resized in place.
+        this.app.stage.eventMode = 'static';
+        this.app.stage.hitArea = this.app.screen;
 
         // Pixi only listens to window resize; also follow the host element itself
         // (toolbar / log panel changes, mobile address bar, rotation...).
