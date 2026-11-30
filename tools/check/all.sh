@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Every offline check, in order; stops at the first failure.
+#   tools/check/all.sh            (run tools/check/setup.sh once before)
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+node scripts/check-architecture.mjs
+node tools/check/typecheck.mjs
+node tools/check/logic.mjs
+node tools/check/build.mjs
+python3 tools/check/smoke.py
+echo "✓ all checks passed – now look at the screenshots in tools/check/.shots"

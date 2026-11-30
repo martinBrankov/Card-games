@@ -3,10 +3,10 @@
  * packages → items (an element, a component, a game, a core module) → files → symbols → members,
  * plus every file's source code.
  *
- * Used by vite.config.ts as the virtual module `virtual:docs-model`.
+ * Used by vite.config.ts as the virtual modules `virtual:docs-model` (the code) and `virtual:docs-guide` (docs/*.md).
  * `ts` is passed in (the `typescript` package), so this file has no dependencies of its own.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 /** Top → bottom: each package may use only the ones below it. */
@@ -262,3 +262,24 @@ function textOf(sf, list) {
 const lineOf = (sf, pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
 const squash = (text) => text.replace(/\s+/g, ' ').trim();
 const shorten = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+// ---------------------------------------------------------------- the guide (docs/*.md)
+
+/**
+ * The written guide for the docs site (`virtual:docs-guide`): docs/README.md first, then the
+ * pages in the order it links them, then any other docs/*.md.
+ */
+export function buildDocsGuide(root) {
+    const dir = join(root, 'docs');
+    if (!existsSync(dir)) return { pages: [] };
+    const files = readdirSync(dir).filter((name) => name.endsWith('.md'));
+    const index = files.includes('README.md') ? readFileSync(join(dir, 'README.md'), 'utf8') : '';
+    const linked = [...index.matchAll(/\]\(([\w-]+\.md)\)/g)].map((m) => m[1]).filter((name, i, all) => files.includes(name) && all.indexOf(name) === i);
+    const order = ['README.md', ...linked, ...files.filter((name) => name !== 'README.md' && !linked.includes(name)).sort()].filter((name) => files.includes(name));
+    const pages = order.map((file) => {
+        const markdown = readFileSync(join(dir, file), 'utf8');
+        const title = /^# (.+)$/m.exec(markdown)?.[1] ?? file;
+        return { slug: file === 'README.md' ? 'index' : file.replace(/\.md$/, ''), file: `docs/${file}`, title, markdown };
+    });
+    return { pages };
+}

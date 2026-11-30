@@ -1,7 +1,7 @@
 /**
  * Package boundaries (each package may import only the ones listed):
  *
- *   docs        → core (data-only modules)        npm: virtual:docs-model
+ *   docs        → core (data-only modules)        npm: virtual:docs-model, virtual:docs-guide
  *   core        → game, components, elements      npm: anything
  *   game        → components                      npm: rxjs, xstate   (no pixi.js: only components go on the scene)
  *   components  → elements                        npm: pixi.js, rxjs
@@ -19,7 +19,7 @@ const PACKAGES = {
     components: { imports: ['elements'], npm: ['pixi.js', 'rxjs'] },
     game: { imports: ['components'], npm: ['rxjs', 'xstate'] },
     core: { imports: ['game', 'components', 'elements'], npm: null },
-    docs: { imports: ['core'], npm: ['virtual:docs-model'] },
+    docs: { imports: ['core'], npm: ['virtual:docs-model', 'virtual:docs-guide'] },
 };
 
 const SUMMARY = 'elements → nothing · components → elements · game → components · core → all · docs → core';

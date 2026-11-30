@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import ts from 'typescript';
 import { defineConfig, type Plugin } from 'vite';
-import { buildDocsModel } from './scripts/docs-model.mjs';
+import { buildDocsGuide, buildDocsModel } from './scripts/docs-model.mjs';
 
 // Build id: the git commit on GitHub Actions, a timestamp elsewhere, "dev" for the dev server.
 const isBuild = process.argv.includes('build');
@@ -41,6 +41,25 @@ function docsModel(): Plugin {
     };
 }
 
+/** `virtual:docs-guide` – the written guide (docs/*.md) for the docs site. */
+function docsGuide(): Plugin {
+    const id = 'virtual:docs-guide';
+    const resolvedId = `\0${id}`;
+    return {
+        name: 'docs-guide',
+        resolveId: (source) => (source === id ? resolvedId : null),
+        load: (loading) => (loading === resolvedId ? `export default ${JSON.stringify(buildDocsGuide(process.cwd()))};` : null),
+        configureServer(server) {
+            server.watcher.add(resolve('docs'));
+            server.watcher.on('change', (file) => {
+                if (!file.startsWith(resolve('docs'))) return;
+                const module = server.moduleGraph.getModuleById(resolvedId);
+                if (module) server.moduleGraph.invalidateModule(module);
+            });
+        },
+    };
+}
+
 export default defineConfig({
     // Relative base so the build works on GitHub Pages under /Card-games/
     base: './',
@@ -48,7 +67,7 @@ export default defineConfig({
         __APP_VERSION__: JSON.stringify(version),
         __APP_BUILT_AT__: JSON.stringify(builtAt),
     },
-    plugins: [versionFile(), docsModel()],
+    plugins: [versionFile(), docsModel(), docsGuide()],
     build: {
         target: 'es2022',
         chunkSizeWarningLimit: 1500,

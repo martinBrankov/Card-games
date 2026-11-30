@@ -1,0 +1,51 @@
+"""
+Opens every page the way a phone would and fails on any page error:
+the three games (default pack and a plain pack), the docs site (several routes, guide included)
+and the showcase. Screenshots go to tools/check/.shots/smoke-*.png – look at them.
+
+    python3 tools/check/smoke.py            (after `node tools/check/build.mjs`)
+"""
+import asyncio
+import sys
+
+from playwright.async_api import async_playwright
+
+from browser import open_phone, serve, shot_path
+
+PAGES = [
+    ('belot', 'play.html?game=belot', 4500),
+    ('santase', 'play.html?game=santase', 4500),
+    ('blackjack', 'play.html?game=blackjack', 4500),
+    ('santase-plain', 'play.html?game=santase&pack=blue-night', 3500),
+    ('blackjack-plain', 'play.html?game=blackjack&pack=green-classic', 3500),
+    ('docs', 'index.html#/', 2000),
+    ('docs-packages', 'index.html#/packages/components/Hand', 3000),
+    ('docs-games', 'index.html#/games', 2500),
+    ('docs-assets', 'index.html#/assets/gold', 2500),
+    ('docs-guide', 'index.html#/guide/architecture', 2000),
+    ('showcase', 'showcase.html', 3000),
+]
+
+
+async def main() -> int:
+    base = serve()
+    failed = 0
+    async with async_playwright() as playwright:
+        browser, page, errors = await open_phone(playwright)
+        for name, url, wait in PAGES:
+            errors.clear()
+            await page.goto(base + url)
+            await page.wait_for_timeout(wait)
+            await page.screenshot(path=str(shot_path(f'smoke-{name}')))
+            if errors:
+                failed += 1
+                print(f'✗ {name}: ' + '; '.join(errors[:3]))
+            else:
+                print(f'✓ {name}')
+        await browser.close()
+    print(f'{"✗" if failed else "✓"} smoke: {len(PAGES) - failed}/{len(PAGES)} pages without errors · screenshots in tools/check/.shots')
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(asyncio.run(main()))

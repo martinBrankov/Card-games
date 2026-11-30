@@ -121,7 +121,7 @@ p {
 
 #tabs a {
     color: var(--muted);
-    padding: 8px 10px;
+    padding: 8px 8px;
     border-bottom: 2px solid transparent;
     white-space: nowrap;
     font-weight: 600;
@@ -865,4 +865,122 @@ a.card:active {
     background: var(--panel);
     color: var(--text);
     font-size: 18px;
+}
+
+/* ---------------------------------------------------------------- guide (docs/*.md) */
+
+.guide-toc {
+    margin: 4px 0 14px;
+}
+
+.guide-toc .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b1118;
+    font-weight: 700;
+}
+
+.md {
+    line-height: 1.6;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.md h1 {
+    font-size: 24px;
+    margin: 4px 0 12px;
+}
+
+.md h2 {
+    font-size: 19px;
+    margin: 26px 0 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.md h3 {
+    font-size: 16px;
+    margin: 20px 0 6px;
+}
+
+.md p,
+.md ul,
+.md ol {
+    margin: 8px 0;
+}
+
+.md ul,
+.md ol {
+    padding-left: 22px;
+}
+
+.md li {
+    margin: 3px 0;
+}
+
+.md a {
+    color: var(--link);
+}
+
+.md code {
+    font-size: 0.88em;
+}
+
+.md-code {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin: 10px 0;
+}
+
+.md-code code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    white-space: pre;
+}
+
+.md-table {
+    overflow-x: auto;
+    margin: 10px 0;
+}
+
+.md table {
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 100%;
+}
+
+.md th,
+.md td {
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+    /* words don't break inside a cell: a wide table scrolls instead */
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.md td:first-child {
+    min-width: 5.5em;
+}
+
+.md th {
+    background: var(--panel-2);
+}
+
+.guide-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 26px 0 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
 }

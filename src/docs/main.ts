@@ -5,12 +5,13 @@ import type { DocsModel } from './model';
 import { parseRoute, type Route } from './router';
 import { assetsView, packView } from './views/assets';
 import { gamesView } from './views/games';
+import { guideView } from './views/guide';
 import { overviewView } from './views/overview';
 import { DocsIndex, crumbs, fileView, itemView, packageView, packagesView, symbolView } from './views/packages';
 
 /**
  * The docs site (index.html): architecture overview, a package → item → class → code
- * explorer generated from src/, the games and the asset packs.
+ * explorer generated from src/, the games, the asset packs and the written guide (docs/*.md).
  */
 
 const content = document.getElementById('content')!;
@@ -27,6 +28,8 @@ function loadIndex(): Promise<DocsIndex> {
 async function render(): Promise<void> {
     const route = parseRoute(location.hash);
     for (const tab of tabs) tab.classList.toggle('active', tab.dataset.tab === route.page);
+    // on a phone the tabs scroll sideways: keep the open one in sight
+    [...tabs].find((tab) => tab.dataset.tab === route.page)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     content.replaceChildren(h('p', { class: 'muted loading' }, 'Зареждам…'));
     const view = await viewFor(route).catch((error: unknown) => h('pre', { class: 'error' }, String(error)));
     content.replaceChildren(view);
@@ -43,6 +46,8 @@ async function viewFor(route: Route): Promise<HTMLElement> {
             return route.pack ? packView(route.pack) : assetsView();
         case 'packages':
             return explorerView(route, await loadIndex());
+        case 'guide':
+            return guideView(route.doc);
     }
 }
 
