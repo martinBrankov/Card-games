@@ -1,0 +1,8 @@
+{
+  "roles": {
+    "table": "Фон на масата (сукно)",
+    "cardBack": "Гръб на картите",
+    "opponent": "Аватар на противника"
+  },
+  "packs": ["green-classic", "blue-night", "burgundy-gold"]
+}

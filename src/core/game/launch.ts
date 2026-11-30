@@ -1,0 +1,53 @@
+import { BlackjackGame, SantaseGame, type Game } from '../../game';
+import type { SignalBus } from '../../components';
+import type { Injector } from '../di/Injector';
+import { APP_BUS, SOUND } from '../di/tokens';
+import type { Sound } from '../Sound';
+import { ContainerGameHost } from './ContainerGameHost';
+import { gameInfo, type GameId } from './catalog';
+
+/** What core needs from any game: start it, restart it, destroy it. */
+export type AnyGame = Game<object, { restart: void }, object>;
+
+export interface LaunchedGame {
+    host: ContainerGameHost;
+    game: AnyGame;
+    pack: string;
+}
+
+export interface LaunchOptions {
+    /** Asset pack; default: the game's own. */
+    pack?: string | null;
+}
+
+/** Builds a game with core's services: DI scope, asset packs, app bus, sounds. Call `game.start()` next. */
+export function launchGame(id: GameId, injector: Injector, options: LaunchOptions = {}): LaunchedGame {
+    const info = gameInfo(id);
+    if (!info) throw new Error(`Няма игра „${id}“`);
+    const pack = options.pack || info.defaultPack;
+    const host = new ContainerGameHost(injector);
+    const sound = injector.get(SOUND);
+    const settings = { id, assetPack: pack };
+    const game = id === 'santase' ? withSantaseSounds(new SantaseGame(settings, host), sound) : withBlackjackSounds(new BlackjackGame(settings, host), sound);
+    if (injector.has(APP_BUS)) game.connect(injector.get(APP_BUS) as SignalBus);
+    return { host, game: game as unknown as AnyGame, pack };
+}
+
+/** Games only announce what happened; core decides how it sounds. */
+function withSantaseSounds(game: SantaseGame, sound: Sound): SantaseGame {
+    game.output.on('cardDealt').subscribe(() => sound.play('deal'));
+    game.output.on('cardPlayed').subscribe(() => sound.play('flip'));
+    game.output.on('trickTaken').subscribe(() => sound.play('chip'));
+    game.output.on('marriage').subscribe(() => sound.play('notify'));
+    game.output.on('handEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose'));
+    return game;
+}
+
+function withBlackjackSounds(game: BlackjackGame, sound: Sound): BlackjackGame {
+    game.output.on('cardDealt').subscribe(() => sound.play('deal'));
+    game.output.on('cardRevealed').subscribe(() => sound.play('flip'));
+    game.output.on('betPlaced').subscribe(() => sound.play('chip'));
+    game.output.on('roundEnd').subscribe(({ win, payout, bet }) => sound.play(win ? 'win' : payout === bet ? 'notify' : 'lose'));
+    game.output.on('gameOver').subscribe(() => sound.play('lose'));
+    return game;
+}

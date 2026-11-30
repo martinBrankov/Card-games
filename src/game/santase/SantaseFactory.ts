@@ -1,16 +1,8 @@
 import { ActionBar, Backdrop, Banner, CardPile, CardTable, Hand, PlayerSeat, Talon } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import type { GameAsset } from '../base/GameHost';
 import { SantaseLogic } from './SantaseLogic';
 import type { SantaseConfig } from './config';
 import { DEFAULT_SANTASE_RULES } from './rules';
-
-/** Asset aliases the components refer to. The files come from `config.assets`. */
-export const SANTASE_ASSETS = {
-    felt: 'santase/felt',
-    cardBack: 'santase/card-back',
-    bot: 'santase/bot',
-} as const;
 
 /** Everything on the Santase table. */
 export interface SantaseComponents {
@@ -32,16 +24,9 @@ const BOT_CARD_WIDTH = 46;
 const TALON_CARD_WIDTH = 54;
 const TRICKS_CARD_WIDTH = 40;
 
-/** Creates and configures the Santase components and logic, and lists the assets they use. */
+/** Creates and configures the Santase components and logic, and names the asset roles they use. */
 export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents, SantaseLogic> {
-    get assets(): readonly GameAsset[] {
-        const files = this.config.assets;
-        return [
-            { alias: SANTASE_ASSETS.felt, src: files.felt },
-            { alias: SANTASE_ASSETS.cardBack, src: files.cardBack },
-            { alias: SANTASE_ASSETS.bot, src: files.bot },
-        ];
-    }
+    protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
 
     createLogic(): SantaseLogic {
         return new SantaseLogic();
@@ -51,7 +36,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
         const { texts, playerName, botName } = this.config;
         return {
             backdrop: this.createBackdrop(),
-            botSeat: this.createSeat(botName, SANTASE_ASSETS.bot),
+            botSeat: this.createSeat(botName, this.asset('opponent')),
             botHand: this.createBotHand(),
             botTricks: this.createTricksPile(texts.tricks),
             talon: this.create(Talon, { cardWidth: TALON_CARD_WIDTH, texts: { label: texts.talon }, assets: this.cardAssets }),
@@ -67,7 +52,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
     // ---------------------------------------------------------------- one method per kind of part
 
     private get cardAssets() {
-        return { back: SANTASE_ASSETS.cardBack };
+        return { back: this.asset('cardBack') };
     }
 
     private createBackdrop(): Backdrop {
@@ -76,7 +61,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
             texts: { title, subtitle },
             textY: 0.215,
             textAlpha: 0.3,
-            assets: { background: { texture: SANTASE_ASSETS.felt } },
+            assets: { background: { texture: this.asset('table') } },
         });
     }
 

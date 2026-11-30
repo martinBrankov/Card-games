@@ -1,4 +1,7 @@
+import { resolve } from 'node:path';
+import ts from 'typescript';
 import { defineConfig, type Plugin } from 'vite';
+import { buildDocsModel } from './scripts/docs-model.mjs';
 
 // Build id: the git commit on GitHub Actions, a timestamp elsewhere, "dev" for the dev server.
 const isBuild = process.argv.includes('build');
@@ -20,6 +23,24 @@ function versionFile(): Plugin {
     };
 }
 
+/** `virtual:docs-model` – the code model of src/ for the docs site (rebuilt when src/ changes in dev). */
+function docsModel(): Plugin {
+    const id = 'virtual:docs-model';
+    const resolvedId = `\0${id}`;
+    return {
+        name: 'docs-model',
+        resolveId: (source) => (source === id ? resolvedId : null),
+        load: (loading) => (loading === resolvedId ? `export default ${JSON.stringify(buildDocsModel(ts, process.cwd()))};` : null),
+        configureServer(server) {
+            server.watcher.on('change', (file) => {
+                if (!file.includes(`${resolve('src')}`)) return;
+                const module = server.moduleGraph.getModuleById(resolvedId);
+                if (module) server.moduleGraph.invalidateModule(module);
+            });
+        },
+    };
+}
+
 export default defineConfig({
     // Relative base so the build works on GitHub Pages under /Card-games/
     base: './',
@@ -27,9 +48,17 @@ export default defineConfig({
         __APP_VERSION__: JSON.stringify(version),
         __APP_BUILT_AT__: JSON.stringify(builtAt),
     },
-    plugins: [versionFile()],
+    plugins: [versionFile(), docsModel()],
     build: {
         target: 'es2022',
         chunkSizeWarningLimit: 1500,
+        rollupOptions: {
+            // Three pages: docs (index), the component showcase and the full-screen game player.
+            input: {
+                index: resolve('index.html'),
+                showcase: resolve('showcase.html'),
+                play: resolve('play.html'),
+            },
+        },
     },
 });

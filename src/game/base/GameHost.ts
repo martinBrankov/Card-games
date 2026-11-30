@@ -8,12 +8,18 @@ export type AnyComponent = Component<any, any, any>;
 /** A component class (`new (settings, context)`); the context is injected by the host. */
 export type ComponentClass<S, T extends AnyComponent> = new (settings?: S, context?: never) => T;
 
-/** A file the game needs before its components are built. */
-export interface GameAsset {
-    /** Name the components use, e.g. 'blackjack/felt'. */
-    alias: string;
-    /** URL relative to the page, e.g. 'assets/blackjack/felt.svg'. */
-    src: string;
+/**
+ * Assets live apart from the games, in packs (`public/asset-packs/<pack>/pack.json`).
+ * A pack maps roles (table, cardBack, opponent…) to files; a game asks for a pack and the roles it uses.
+ */
+export interface AssetPackRequest {
+    pack: string;
+    roles: readonly string[];
+}
+
+/** The name a pack's file is loaded under, used in component configs: '<pack>/<role>'. */
+export function packAsset(pack: string, role: string): string {
+    return `${pack}/${role}`;
 }
 
 export interface SceneSize {
@@ -36,7 +42,7 @@ export interface GameScene {
 export interface GameHost {
     /** Build a component with its dependencies injected (theme, assets, overlay…). */
     create<S, T extends AnyComponent>(type: ComponentClass<S, T>, settings?: S): T;
-    /** Load files by alias; resolves when all of them are ready. */
-    load(assets: readonly GameAsset[]): Promise<void>;
+    /** Load the asked roles of an asset pack (as `packAsset(pack, role)`); resolves when all are ready. */
+    loadPack(request: AssetPackRequest): Promise<void>;
     readonly scene: GameScene;
 }

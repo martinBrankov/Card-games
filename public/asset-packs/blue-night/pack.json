@@ -1,0 +1,6 @@
+{
+  "id": "blue-night",
+  "name": "Синя нощ",
+  "description": "Тъмносиньо сукно, син гръб със златна пика, робот за противник.",
+  "assets": { "table": "table.svg", "cardBack": "card-back.svg", "opponent": "opponent.svg" }
+}

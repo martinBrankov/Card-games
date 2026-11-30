@@ -1,6 +1,6 @@
 import type { BlackjackRules, Outcome } from './rules';
 
-/** Input layer of the blackjack game: rules, texts and asset files. */
+/** Input layer of the blackjack game: rules, texts and the asset pack. */
 export interface BlackjackConfig {
     rules: Partial<BlackjackRules>;
     playerName: string;
@@ -20,8 +20,8 @@ export interface BlackjackConfig {
         bust: string;
         blackjack: string;
     };
-    /** Files to load (URLs relative to the page). Swap them to reskin the table. */
-    assets: { felt: string; cardBack: string; dealer: string };
+    /** Asset pack to load (a folder in public/asset-packs). Another pack reskins the table. */
+    assetPack: string;
 }
 
 export const DEFAULT_BLACKJACK_CONFIG: BlackjackConfig = {
@@ -49,9 +49,5 @@ export const DEFAULT_BLACKJACK_CONFIG: BlackjackConfig = {
         bust: 'изгоря',
         blackjack: 'блекджек',
     },
-    assets: {
-        felt: 'assets/blackjack/felt.svg',
-        cardBack: 'assets/blackjack/card-back.svg',
-        dealer: 'assets/blackjack/dealer.svg',
-    },
+    assetPack: 'green-classic',
 };

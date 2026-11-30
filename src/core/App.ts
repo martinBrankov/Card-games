@@ -9,6 +9,8 @@ import { UpdateChecker } from './UpdateChecker';
 import { KeyboardService, ModalService, ToastService } from './services';
 import { Showcase } from './showcase/Showcase';
 import { stories } from './showcase/stories';
+import { GAMES, gameInfo } from './game/catalog';
+import { launchGame, type AnyGame } from './game/launch';
 
 export interface AppOptions {
     /** Element that receives the Pixi canvas. */
@@ -19,6 +21,15 @@ export interface AppOptions {
     log: HTMLElement;
     /** Real backend URL; null = mock server. */
     wsUrl: string | null;
+}
+
+export interface PlayOptions {
+    /** Element that receives the Pixi canvas. */
+    stageHost: HTMLElement;
+    /** Game id from the catalog (unknown ids open the first game). */
+    game: string | null;
+    /** Asset pack; null = the game's default. */
+    pack: string | null;
 }
 
 /**
@@ -33,6 +44,27 @@ export class App {
         const app = new App();
         await app.boot(options);
         return app;
+    }
+
+    /** Only one game, full screen (play.html). */
+    static async play(options: PlayOptions): Promise<{ app: App; game: AnyGame }> {
+        const app = new App();
+        const game = await app.bootGame(options);
+        return { app, game };
+    }
+
+    private async bootGame({ stageHost, game, pack }: PlayOptions): Promise<AnyGame> {
+        this.stage = await Stage.create(stageHost);
+        this.registerServices(null);
+        this.wireSounds();
+        const info = gameInfo(game ?? '') ?? GAMES[0];
+        const launched = launchGame(info.id, this.injector.child(), { pack });
+        this.stage.root.addChild(launched.host.view);
+        this.stage.onResize((w, h) => launched.host.resize(w, h));
+        this.startUpdateChecker();
+        Object.assign(globalThis, { app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
+        await launched.game.start();
+        return launched.game;
     }
 
     private async boot(options: AppOptions): Promise<void> {

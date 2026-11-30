@@ -4,6 +4,12 @@
 
 **На живо:** https://martinbrankov.github.io/Card-games/
 
+| страница | какво има |
+|---|---|
+| [`index.html`](https://martinbrankov.github.io/Card-games/) | **документация**: схеми на архитектурата, пакети → елемент / компонент / игра → клас → код, игри, пакети с асети |
+| [`play.html?game=santase&pack=blue-night`](https://martinbrankov.github.io/Card-games/play.html?game=santase) | една игра на цял екран |
+| [`showcase.html`](https://martinbrankov.github.io/Card-games/showcase.html) | лаборатория: всеки елемент и компонент на живо |
+
 ## Архитектура
 
 Кодът е разделен на четири пакета. Всеки пакет знае само за пакета точно под него (core знае за всички):
@@ -89,7 +95,12 @@ scope.dispose();                   // унищожава всичко, създ�
 
 ```
 src/
-  main.ts                     App.start(...)
+  showcase.ts                 showcase.html → App.start(...)
+  play.ts                     play.html → App.play({ game, pack })
+  docs/                       index.html: сайтът с документацията (DOM, без Pixi)
+    main.ts, router.ts        страници: #/ · #/packages/<пакет>/<част>/<клас> · #/games · #/assets
+    views/                    архитектура (SVG схеми), пакети, игри, асети
+    highlight.ts              оцветяване на TypeScript код
   elements/                   НЕ знае за другите пакети
     base/
       Element.ts              базов клас: config + commands + output, connect(bus)
@@ -124,7 +135,7 @@ src/
       moves.ts                всеки ход като чиста функция: контекст → нов контекст + обявления
       rules.ts, bot.ts        правила (бой, коз, 20/40, точки); стратегия на бота
   core/                       знае за всичко
-    game/ContainerGameHost.ts пуска игра: DI обхват, Pixi Assets, сцена
+    game/                     каталог на игрите, launchGame(), ContainerGameHost, пакети с асети
     App.ts                    сглобява всичко: DI, услуги, звуци, showcase, обновяване
     di/                       Injector, Token, tokens
     services/                 KeyboardService, ToastService, ModalService
@@ -200,12 +211,12 @@ network.messages<ChatMessage>('chat:message').subscribe((m) => chat.commands.emi
 Играта работи **само с компоненти**. Ако на сцената трябва да се появи нещо ново, първо се прави компонент за него. Така се появиха `ActionBar`, `Banner` и `Backdrop`.
 
 ```ts
-// фабриката: асети + конфигурирани компоненти
-get assets() { return [{ alias: 'blackjack/felt', src: 'assets/blackjack/felt.svg' }, …]; }
+// фабриката: роли от пакета с асети + конфигурирани компоненти
+protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
 createComponents() {
   return {
-    backdrop: this.create(Backdrop, { assets: { background: { texture: 'blackjack/felt' } } }),
-    playerHand: this.create(Hand, { selectMode: 'none', assets: { back: 'blackjack/card-back' } }),
+    backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('table') } } }),
+    playerHand: this.create(Hand, { selectMode: 'none', assets: { back: this.asset('cardBack') } }),
     …
   };
 }
@@ -249,7 +260,27 @@ game.output.on('roundEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose
 
 Логиката е разделена на три слоя: `SantaseLogic` казва **кога** става нещо (състояния и паузи), `moves.ts` казва **какво** става (чисти функции), а `bot.ts` решава как играе ботът.
 
-Асетите на блекджека са в `public/assets/blackjack/`, а на сантасето в `public/assets/santase/`. Пътищата им са в `config.assets`, така че масата се пребоядисва само с други файлове.
+## Пакети с асети
+
+Асетите се пазят отделно от кода, в `public/asset-packs/`:
+
+```
+asset-packs/
+  index.json              списък на пакетите + какво значи всяка роля
+  green-classic/          pack.json + table.svg, card-back.svg, opponent.svg
+  blue-night/
+  burgundy-gold/
+```
+
+`pack.json` казва коя роля кой файл е: `{ "assets": { "table": "table.svg", "cardBack": "card-back.svg", "opponent": "opponent.svg" } }`.
+
+Всяка игра избира пакет в настройките си (`assetPack: 'blue-night'`), а фабриката казва кои роли ползва. Core чете `pack.json` и зарежда файловете под имена `пакет/роля` (`blue-night/table`), които компонентите получават в настройките си. Пакетът се сменя и от адреса: `play.html?game=blackjack&pack=burgundy-gold`.
+
+**Нов пакет:** нова папка с `pack.json` и файловете, после името ѝ в `index.json`.
+
+## Документация
+
+`index.html` е сайтът с документацията. Той се генерира от самия код при всеки build: `scripts/docs-model.mjs` чете `src/` с TypeScript компилатора (класове, интерфейси, членове, коментари, код) и го подава като модул `virtual:docs-model`. Нов клас или коментар се появява в документацията сам.
 
 ## Мрежа
 
@@ -287,7 +318,7 @@ network.mock?.handle('room:join', (p, { push }) => {
 
 ## Showcase
 
-Избираш елемент или компонент от менюто горе и той се показва на сцената. Бутоните под менюто са действия. Логът долу показва WebSocket трафика и сигналите в общия бъс (`◆ play › press`). Избраното се пази в адреса (`#story=button`).
+`showcase.html`: избираш елемент или компонент от менюто горе и той се показва на сцената. Бутоните под менюто са действия. Логът долу показва WebSocket трафика и сигналите в общия бъс (`◆ play › press`). Избраното се пази в адреса (`#story=button`).
 
 Всяка история получава собствен DI обхват. Всичко, създадено през `create`, се унищожава при смяна на историята.
 

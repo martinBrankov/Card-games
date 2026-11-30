@@ -1,8 +1,9 @@
 import { Assets, Container } from 'pixi.js';
 import { BehaviorSubject } from 'rxjs';
 import type { Buildable } from '../../components';
-import type { AnyComponent, ComponentClass, GameAsset, GameHost, GameScene, SceneSize } from '../../game';
+import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type SceneSize } from '../../game';
 import type { Injector } from '../di/Injector';
+import { loadPackManifest } from './assetPacks';
 
 /** Pictures drawn from SVG are rasterized at this resolution (sharp on phone screens). */
 const SVG_RESOLUTION = 2;
@@ -10,7 +11,7 @@ const SVG_RESOLUTION = 2;
 /**
  * Core's side of the GameHost contract: a game runs inside `view`.
  * - components are built by the (scoped) injector, so they get the theme, assets, overlay…
- * - assets are loaded with Pixi Assets
+ * - asset packs are read from `asset-packs/<pack>/pack.json` and loaded with Pixi Assets
  * - the scene size comes from whoever owns `view` (call `resize`)
  */
 export class ContainerGameHost implements GameHost {
@@ -30,10 +31,16 @@ export class ContainerGameHost implements GameHost {
         return this.injector.create(type as unknown as Buildable<T>, (settings ?? {}) as object);
     }
 
-    async load(assets: readonly GameAsset[]): Promise<void> {
-        const missing = assets.filter((a) => !Assets.cache.has(a.alias));
-        if (!missing.length) return;
-        await Assets.load(missing.map((a) => ({ alias: a.alias, src: a.src, data: a.src.endsWith('.svg') ? { resolution: SVG_RESOLUTION } : undefined })));
+    async loadPack({ pack, roles }: AssetPackRequest): Promise<void> {
+        const manifest = await loadPackManifest(pack);
+        const missing = roles.filter((role) => !manifest.assets[role]);
+        if (missing.length) throw new Error(`Пакетът „${pack}“ няма: ${missing.join(', ')}`);
+
+        const toLoad = roles
+            .map((role) => ({ alias: packAsset(pack, role), src: manifest.urls[role] }))
+            .filter((asset) => !Assets.cache.has(asset.alias));
+        if (!toLoad.length) return;
+        await Assets.load(toLoad.map((a) => ({ ...a, data: a.src.endsWith('.svg') ? { resolution: SVG_RESOLUTION } : undefined })));
     }
 
     resize(width: number, height: number): void {

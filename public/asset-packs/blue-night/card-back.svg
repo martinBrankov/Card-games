@@ -12,6 +12,6 @@
   <rect x="2" y="2" width="196" height="276" rx="16" fill="#fdfdf8"/>
   <rect x="12" y="12" width="176" height="256" rx="10" fill="url(#waves)"/>
   <rect x="12" y="12" width="176" height="256" rx="10" fill="none" stroke="#d9b85c" stroke-width="3"/>
-  <rect x="58" y="108" width="84" height="64" rx="12" fill="#1f4e8c" stroke="#d9b85c" stroke-width="3"/>
-  <text x="100" y="152" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="bold" fill="#d9b85c">66</text>
+  <rect x="62" y="104" width="76" height="72" rx="14" fill="#1f4e8c" stroke="#d9b85c" stroke-width="3"/>
+  <path d="M100 116 C112 130 124 136 124 148 C124 158 114 162 106 156 L110 166 L90 166 L94 156 C86 162 76 158 76 148 C76 136 88 130 100 116 Z" fill="#d9b85c"/>
 </svg>

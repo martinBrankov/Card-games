@@ -1,0 +1,76 @@
+import './docs.css';
+import { UpdateChecker } from '../core/UpdateChecker';
+import { h } from './dom';
+import type { DocsModel } from './model';
+import { parseRoute, type Route } from './router';
+import { assetsView } from './views/assets';
+import { gamesView } from './views/games';
+import { overviewView } from './views/overview';
+import { DocsIndex, crumbs, fileView, itemView, packageView, packagesView, symbolView } from './views/packages';
+
+/**
+ * The docs site (index.html): architecture overview, a package → item → class → code
+ * explorer generated from src/, the games and the asset packs.
+ */
+
+const content = document.getElementById('content')!;
+const tabs = document.querySelectorAll<HTMLAnchorElement>('#tabs a[data-tab]');
+
+let index: Promise<DocsIndex> | null = null;
+
+/** The code model is big, so it loads only when the explorer is opened. */
+function loadIndex(): Promise<DocsIndex> {
+    index ??= import('virtual:docs-model').then((m) => new DocsIndex(m.default as DocsModel));
+    return index;
+}
+
+async function render(): Promise<void> {
+    const route = parseRoute(location.hash);
+    for (const tab of tabs) tab.classList.toggle('active', tab.dataset.tab === route.page);
+    content.replaceChildren(h('p', { class: 'muted loading' }, 'Зареждам…'));
+    const view = await viewFor(route).catch((error: unknown) => h('pre', { class: 'error' }, String(error)));
+    content.replaceChildren(view);
+    window.scrollTo(0, 0);
+}
+
+async function viewFor(route: Route): Promise<HTMLElement> {
+    switch (route.page) {
+        case 'overview':
+            return overviewView();
+        case 'games':
+            return gamesView();
+        case 'assets':
+            return assetsView();
+        case 'packages':
+            return explorerView(route, await loadIndex());
+    }
+}
+
+function explorerView(route: Extract<Route, { page: 'packages' }>, docs: DocsIndex): HTMLElement {
+    const pkg = docs.model.packages.find((p) => p.id === route.pkg);
+    if (!pkg) return packagesView(docs);
+    const item = pkg.items.find((i) => i.id === route.item);
+    if (!item) return packageView(pkg);
+    if (route.file) {
+        const file = item.files.find((f) => f.path.endsWith(`/${route.file}`));
+        if (file) return fileView(docs, pkg, item, file);
+    }
+    for (const file of item.files) {
+        const symbol = file.symbols.find((s) => s.name === route.symbol);
+        if (symbol) return symbolView(docs, pkg, item, file, symbol);
+    }
+    return route.symbol ? notFound(route.symbol) : itemView(docs, pkg, item);
+}
+
+function notFound(name: string): HTMLElement {
+    return h('div', { class: 'view' }, crumbs([['Пакети', '#/packages'], [name, null]]), h('p', {}, `Няма „${name}“.`));
+}
+
+window.addEventListener('hashchange', () => void render());
+void render();
+
+new UpdateChecker({
+    current: __APP_VERSION__,
+    onUpdate: () => document.body.append(h('div', { id: 'update-banner', class: 'show' }, 'Нова версия · обновявам…')),
+}).start();
+document.getElementById('build')!.textContent = `build ${__APP_VERSION__.slice(0, 7)}`;

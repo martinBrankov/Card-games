@@ -65,8 +65,8 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
         this.onCommand('restart', () => this.restart());
     }
 
-    protected get assets() {
-        return this.factory.assets;
+    protected get assetPack() {
+        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle

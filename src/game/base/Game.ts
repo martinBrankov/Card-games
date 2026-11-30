@@ -1,6 +1,6 @@
 import { Subscription, filter, type Observable } from 'rxjs';
 import { SignalBus, mergeConfig, type PayloadArgs, type Settings, type SignalMap } from '../../components';
-import type { GameAsset, GameHost, SceneSize } from './GameHost';
+import type { AssetPackRequest, GameHost, SceneSize } from './GameHost';
 
 let nextNumber = 1;
 
@@ -12,7 +12,7 @@ let nextNumber = 1;
  * Same three layers as elements and components:
  * `config` (input), `commands` (communication), `output` (what happened in the game).
  *
- * Lifecycle: `start()` loads the assets, builds the components, then runs the logic.
+ * Lifecycle: `start()` loads the asset pack, builds the components, then runs the logic.
  */
 export abstract class Game<C extends object, Cmd extends SignalMap = object, Out extends SignalMap = object> {
     readonly id: string;
@@ -49,7 +49,7 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
     async start(): Promise<void> {
         if (this.state !== 'new') return;
         this.state = 'loading';
-        await this.host.load(this.assets);
+        await this.host.loadPack(this.assetPack);
         if (this.destroyed) return;
         this.build();
         const visibleSize$ = this.host.scene.size$.pipe(filter((size) => size.width > 0 && size.height > 0));
@@ -76,8 +76,8 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
 
     // ---------------------------------------------------------------- for subclasses
 
-    /** Files to load before `build()` (usually the factory's list). */
-    protected abstract get assets(): readonly GameAsset[];
+    /** The asset pack to load before `build()` (usually the factory's request). */
+    protected abstract get assetPack(): AssetPackRequest;
 
     /** Get the components and the logic from the factory, put the components on the scene, wire them. */
     protected abstract build(): void;

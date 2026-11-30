@@ -2,7 +2,7 @@ import type { Suit } from '../../components';
 import type { SantaseRules } from './rules';
 import type { HandEndReason } from './types';
 
-/** Input layer of the Santase game: rules, texts and asset files. */
+/** Input layer of the Santase game: rules, texts and the asset pack. */
 export interface SantaseConfig {
     rules: Partial<SantaseRules>;
     playerName: string;
@@ -31,8 +31,8 @@ export interface SantaseConfig {
         points: string;
         gamePoints: string;
     };
-    /** Files to load (URLs relative to the page). Swap them to reskin the table. */
-    assets: { felt: string; cardBack: string; bot: string };
+    /** Asset pack to load (a folder in public/asset-packs). Another pack reskins the table. */
+    assetPack: string;
 }
 
 export const DEFAULT_SANTASE_CONFIG: SantaseConfig = {
@@ -60,9 +60,5 @@ export const DEFAULT_SANTASE_CONFIG: SantaseConfig = {
         points: 'т.',
         gamePoints: 'игр. т.',
     },
-    assets: {
-        felt: 'assets/santase/felt.svg',
-        cardBack: 'assets/santase/card-back.svg',
-        bot: 'assets/santase/bot.svg',
-    },
+    assetPack: 'blue-night',
 };

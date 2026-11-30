@@ -3,11 +3,11 @@ import { App } from './core/App';
 
 function byId(id: string): HTMLElement {
     const el = document.getElementById(id);
-    if (!el) throw new Error(`#${id} missing in index.html`);
+    if (!el) throw new Error(`#${id} missing in showcase.html`);
     return el;
 }
 
-// Real backend:  …/index.html?ws=wss://example.com/ws   ·   default: in-memory mock server
+// Real backend:  …/showcase.html?ws=wss://example.com/ws   ·   default: in-memory mock server
 const wsUrl = new URLSearchParams(location.search).get('ws') || null;
 
 App.start({

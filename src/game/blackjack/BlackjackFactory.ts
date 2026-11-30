@@ -1,16 +1,8 @@
 import { ActionBar, Backdrop, Banner, CardPile, ChipStack, Hand, PlayerSeat, Stepper } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import type { GameAsset } from '../base/GameHost';
 import { BlackjackLogic } from './BlackjackLogic';
 import type { BlackjackConfig } from './config';
 import { DEFAULT_RULES } from './rules';
-
-/** Asset aliases the components refer to. The files come from `config.assets`. */
-export const BLACKJACK_ASSETS = {
-    felt: 'blackjack/felt',
-    cardBack: 'blackjack/card-back',
-    dealer: 'blackjack/dealer',
-} as const;
 
 /** Everything on the blackjack table. */
 export interface BlackjackComponents {
@@ -33,16 +25,9 @@ const PILE_CARD_WIDTH = 54;
 const HAND_WIDTH = 300;
 const CHIP_SIZE = 30;
 
-/** Creates and configures the blackjack components and logic, and lists the assets they use. */
+/** Creates and configures the blackjack components and logic, and names the asset roles they use. */
 export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComponents, BlackjackLogic> {
-    get assets(): readonly GameAsset[] {
-        const files = this.config.assets;
-        return [
-            { alias: BLACKJACK_ASSETS.felt, src: files.felt },
-            { alias: BLACKJACK_ASSETS.cardBack, src: files.cardBack },
-            { alias: BLACKJACK_ASSETS.dealer, src: files.dealer },
-        ];
-    }
+    protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
 
     createLogic(): BlackjackLogic {
         return new BlackjackLogic();
@@ -53,7 +38,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             backdrop: this.createBackdrop(),
             shoe: this.createPile(this.config.texts.shoe),
             discard: this.createPile(this.config.texts.discard),
-            dealerSeat: this.createSeat(this.config.texts.dealer, BLACKJACK_ASSETS.dealer),
+            dealerSeat: this.createSeat(this.config.texts.dealer, this.asset('opponent')),
             dealerHand: this.createHand(),
             betChips: this.createChips(0, false),
             playerHand: this.createHand(),
@@ -76,7 +61,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
         return this.create(Backdrop, {
             texts: { title, subtitle },
             textY: 0.47,
-            assets: { background: { texture: BLACKJACK_ASSETS.felt } },
+            assets: { background: { texture: this.asset('table') } },
         });
     }
 
@@ -86,7 +71,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             cardWidth: PILE_CARD_WIDTH,
             texts: { label },
             showCount: true,
-            assets: { back: BLACKJACK_ASSETS.cardBack },
+            assets: { back: this.asset('cardBack') },
         });
     }
 
@@ -108,7 +93,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: BLACKJACK_ASSETS.cardBack },
+            assets: { back: this.asset('cardBack') },
         });
     }
 

@@ -4,8 +4,8 @@
  * and runs its rules as an XState machine. Core starts games and gives them a GameHost.
  */
 export { Game } from './base/Game';
-export { GameFactory } from './base/GameFactory';
+export { GameFactory, type GameConfigWithAssets } from './base/GameFactory';
 export { GameLogic } from './base/GameLogic';
-export type { GameHost, GameScene, GameAsset, SceneSize, AnyComponent, ComponentClass } from './base/GameHost';
+export { packAsset, type GameHost, type GameScene, type AssetPackRequest, type SceneSize, type AnyComponent, type ComponentClass } from './base/GameHost';
 export * from './blackjack';
 export * from './santase';

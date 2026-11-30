@@ -71,8 +71,8 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         this.onCommand('restart', () => this.restart());
     }
 
-    protected get assets() {
-        return this.factory.assets;
+    protected get assetPack() {
+        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle

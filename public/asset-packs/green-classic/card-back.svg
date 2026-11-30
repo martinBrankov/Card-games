@@ -10,5 +10,5 @@
   <rect x="12" y="12" width="176" height="256" rx="10" fill="url(#lattice)"/>
   <rect x="12" y="12" width="176" height="256" rx="10" fill="none" stroke="#f3d27a" stroke-width="3"/>
   <circle cx="100" cy="140" r="34" fill="#9e1b2c" stroke="#f3d27a" stroke-width="3"/>
-  <text x="100" y="152" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="bold" fill="#f3d27a">21</text>
+  <path d="M100 116 L118 140 L100 164 L82 140 Z" fill="#f3d27a"/>
 </svg>
