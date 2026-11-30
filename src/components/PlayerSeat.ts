@@ -1,5 +1,5 @@
 import { Graphics, type Texture } from 'pixi.js';
-import { Avatar, Badge, Label, TurnTimer, ease, tween, type Settings } from '../elements';
+import { Avatar, Badge, Label, Panel, TurnTimer, ease, tween, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface PlayerSeatConfig {
@@ -11,6 +11,12 @@ export interface PlayerSeatConfig {
     online: boolean | null;
     /** Text for the score, e.g. v => `${v} т.` */
     formatScore: (score: number) => string;
+    assets: {
+        /** Plate behind the name (drawn or picture); null = just the name. */
+        namePlate: SkinAsset | null;
+        /** Glow around the picture on turn; null = the theme's accent. */
+        glow: number | null;
+    };
 }
 
 export interface PlayerSeatCommands {
@@ -37,9 +43,11 @@ const DEFAULTS: PlayerSeatConfig = {
     score: null,
     online: null,
     formatScore: (v) => `${v} т.`,
+    assets: { namePlate: null, glow: null },
 };
 
 const WIDTH = 104;
+const PLATE_HEIGHT = 26;
 
 /** A player at the table: avatar with turn-timer ring, name, card count, score, status. Origin = top-left. */
 export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, PlayerSeatOutput> {
@@ -48,6 +56,7 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
     private readonly avatar: Avatar;
     private readonly timer: TurnTimer;
     private readonly cards: Badge;
+    private readonly plate: Panel;
     private readonly nameLabel: Label;
     private readonly scoreLabel: Label;
     private readonly statusBg = new Graphics();
@@ -60,10 +69,11 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
         this.avatar = this.make(Avatar, { texts: { name: c.texts.name }, size: c.avatarSize, image: c.image, status: c.online === null ? null : c.online ? 'online' : 'offline' });
         this.timer = this.make(TurnTimer, { size: c.avatarSize + 14, thickness: 4, showText: false, hideTrack: true });
         this.cards = this.make(Badge, { value: c.cardCount, color: 0x33465b, size: 22 });
-        this.nameLabel = this.make(Label, { texts: { text: c.texts.name }, size: 14, weight: '600', anchorX: 0.5, maxWidth: WIDTH });
+        this.plate = this.make(Panel, { background: c.assets.namePlate, width: WIDTH, height: PLATE_HEIGHT });
+        this.nameLabel = this.make(Label, { texts: { text: c.texts.name }, size: 14, weight: '600', anchorX: 0.5, anchorY: 0.5, maxWidth: WIDTH - (c.assets.namePlate ? 20 : 0) });
         this.scoreLabel = this.make(Label, { size: 13, font: 'mono', color: theme.accent, anchorX: 0.5 });
         this.statusLabel = this.make(Label, { size: 12, weight: '700', color: theme.onAccent, anchorX: 0.5, anchorY: 0.5 });
-        this.addChild(this.glow, this.avatar, this.timer, this.cards, this.nameLabel, this.scoreLabel, this.statusBg, this.statusLabel);
+        this.addChild(this.glow, this.avatar, this.timer, this.cards, this.plate, this.nameLabel, this.scoreLabel, this.statusBg, this.statusLabel);
 
         this.listen(this.timer.output.on('expire'), () => this.notify('expire'));
         this.listen(this.avatar.output.on('tap'), () => this.notify('tap'));
@@ -88,7 +98,7 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
     }
 
     get layoutHeight(): number {
-        return this.config.avatarSize + 62;
+        return this.config.avatarSize + (this.config.assets.namePlate ? 68 : 62);
     }
 
     private registerCommands(): void {
@@ -111,8 +121,10 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
     }
 
     protected render(): void {
-        const { avatarSize, score, texts, formatScore } = this.config;
+        const { avatarSize, score, texts, formatScore, assets } = this.config;
         const theme = this.context.theme;
+        const glow = assets.glow ?? theme.accent;
+        const plated = assets.namePlate !== null;
         const cx = WIDTH / 2;
         const ay = avatarSize / 2 + 8;
 
@@ -120,15 +132,20 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
         this.timer.position.set(cx, ay);
         this.glow.position.set(cx, ay);
         this.glow.clear();
-        if (this.active) this.glow.circle(0, 0, avatarSize / 2 + 12).fill({ color: theme.accent, alpha: 0.18 });
+        if (this.active) this.glow.circle(0, 0, avatarSize / 2 + 12).fill({ color: glow, alpha: plated ? 0.3 : 0.18 });
         this.cards.position.set(cx + avatarSize / 2 - 2, ay - avatarSize / 2 + 4);
 
-        this.nameLabel.position.set(cx, avatarSize + 26);
-        this.tell(this.nameLabel, 'setColor', this.active ? theme.accent : null);
-        this.scoreLabel.position.set(cx, avatarSize + 44);
+        // the name sits on its plate (if any), overlapping the bottom of the picture a little
+        const nameY = plated ? avatarSize + 14 : avatarSize + 34;
+        this.plate.visible = plated;
+        this.plate.position.set(0, nameY - PLATE_HEIGHT / 2);
+        this.nameLabel.position.set(cx, nameY);
+        this.tell(this.nameLabel, 'setColor', this.active ? glow : null);
+        this.scoreLabel.position.set(cx, plated ? avatarSize + 34 : avatarSize + 44);
         this.tell(this.scoreLabel, 'setText', score === null ? '' : formatScore(score));
 
-        this.drawStatus(texts.status, cx, ay + avatarSize / 2 + 2);
+        // with a name plate the status sits just above it, on the bottom of the picture
+        this.drawStatus(texts.status, cx, plated ? avatarSize - 9 : ay + avatarSize / 2 + 2);
     }
 
     private drawStatus(text: string, x: number, y: number): void {

@@ -1,9 +1,11 @@
 import { Assets, Container } from 'pixi.js';
 import { BehaviorSubject } from 'rxjs';
 import type { Buildable } from '../../components';
-import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type SceneSize } from '../../game';
+import type { Theme } from '../../elements';
+import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type LoadedPack, type SceneSize } from '../../game';
 import type { Injector } from '../di/Injector';
-import { loadPackManifest } from './assetPacks';
+import { THEME } from '../di/tokens';
+import { loadPackManifest, packTheme } from './assetPacks';
 
 /** Pictures drawn from SVG are rasterized at this resolution (sharp on phone screens). */
 const SVG_RESOLUTION = 2;
@@ -11,15 +13,20 @@ const SVG_RESOLUTION = 2;
 /**
  * Core's side of the GameHost contract: a game runs inside `view`.
  * - components are built by the (scoped) injector, so they get the theme, assets, overlay…
- * - asset packs are read from `asset-packs/<pack>/pack.json` and loaded with Pixi Assets
+ * - asset packs are read from `asset-packs/<pack>/pack.json` and loaded with Pixi Assets;
+ *   a pack's theme replaces the app theme in the game's own scope
  * - the scene size comes from whoever owns `view` (call `resize`)
  */
 export class ContainerGameHost implements GameHost {
     readonly view = new Container({ label: 'game' });
     readonly scene: GameScene;
     private readonly size = new BehaviorSubject<SceneSize>({ width: 0, height: 0 });
+    private readonly packs = new Map<string, LoadedPack>();
+    /** The game's own scope: the pack's theme goes here, not into the app's. */
+    private readonly injector: Injector;
 
-    constructor(private readonly injector: Injector) {
+    constructor(parent: Injector) {
+        this.injector = parent.child();
         this.scene = {
             add: (...components) => this.add(components),
             remove: (...components) => this.remove(components),
@@ -31,16 +38,23 @@ export class ContainerGameHost implements GameHost {
         return this.injector.create(type as unknown as Buildable<T>, (settings ?? {}) as object);
     }
 
-    async loadPack({ pack, roles, optional = [] }: AssetPackRequest): Promise<void> {
+    async loadPack({ pack, roles, optional = [] }: AssetPackRequest): Promise<LoadedPack> {
         const manifest = await loadPackManifest(pack);
         const missing = roles.filter((role) => !manifest.assets[role]);
         if (missing.length) throw new Error(`Пакетът „${pack}“ няма: ${missing.join(', ')}`);
 
-        const toLoad = [...roles, ...optional.filter((role) => manifest.assets[role])]
-            .map((role) => ({ alias: packAsset(pack, role), src: manifest.urls[role] }))
-            .filter((asset) => !Assets.cache.has(asset.alias));
-        if (!toLoad.length) return;
-        await Assets.load(toLoad.map((a) => ({ ...a, data: a.src.endsWith('.svg') ? { resolution: SVG_RESOLUTION } : undefined })));
+        const wanted = [...roles, ...optional.filter((role) => manifest.assets[role])];
+        const toLoad = wanted.map((role) => ({ alias: packAsset(pack, role), src: manifest.urls[role] })).filter((asset) => !Assets.cache.has(asset.alias));
+        if (toLoad.length) await Assets.load(toLoad.map((a) => ({ ...a, data: a.src.endsWith('.svg') ? { resolution: SVG_RESOLUTION } : undefined })));
+
+        if (manifest.theme) this.injector.value(THEME, { ...this.injector.get(THEME), ...packTheme(manifest) } as Theme);
+        const loaded: LoadedPack = { pack, skin: manifest.skin ?? null, roles: new Set(wanted) };
+        this.packs.set(pack, loaded);
+        return loaded;
+    }
+
+    loadedPack(pack: string): LoadedPack | null {
+        return this.packs.get(pack) ?? null;
     }
 
     resize(width: number, height: number): void {
@@ -51,6 +65,7 @@ export class ContainerGameHost implements GameHost {
     dispose(): void {
         this.size.complete();
         if (!this.view.destroyed) this.view.destroy({ children: true });
+        this.injector.dispose();
     }
 
     private add(components: AnyComponent[]): void {

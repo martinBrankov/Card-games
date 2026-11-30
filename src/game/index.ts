@@ -6,7 +6,8 @@
 export { Game } from './base/Game';
 export { GameFactory, type GameConfigWithAssets } from './base/GameFactory';
 export { GameLogic } from './base/GameLogic';
-export { packAsset, cardFaceRole, type GameHost, type GameScene, type AssetPackRequest, type SceneSize, type AnyComponent, type ComponentClass } from './base/GameHost';
+export { packAsset, cardFaceRole, type GameHost, type GameScene, type AssetPackRequest, type LoadedPack, type SceneSize, type AnyComponent, type ComponentClass } from './base/GameHost';
+export { GoldSkin, GOLD, type GoldAvatar, type Slice } from './skins/GoldSkin';
 export * from './blackjack';
 export * from './santase';
 export * from './belot';

@@ -60,5 +60,5 @@ export const DEFAULT_SANTASE_CONFIG: SantaseConfig = {
         points: 'т.',
         gamePoints: 'игр. т.',
     },
-    assetPack: 'blue-night',
+    assetPack: 'gold',
 };

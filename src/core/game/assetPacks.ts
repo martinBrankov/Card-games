@@ -28,6 +28,13 @@ export interface AssetPackManifest {
     id: string;
     name: string;
     description: string;
+    /**
+     * The look the pictures belong to (e.g. 'gold'). Games that know the skin build their parts from
+     * its pictures (picture buttons, plates, framed portraits); others use the pictures they need.
+     */
+    skin?: string;
+    /** Colors (“#rrggbb”) and fonts that replace the app theme while a game with this pack is open. */
+    theme?: Record<string, string>;
     /** Role → file name inside the pack folder. */
     assets: Record<string, string>;
     /** Role → URL relative to the page (filled in when loaded). */
@@ -71,6 +78,14 @@ export function faceOrder(role: string): number {
     return face ? SUIT_ORDER.indexOf(face.suit) * 100 + RANK_ORDER.indexOf(face.rank) : 0;
 }
 
+/** A pack's theme as theme values: “#rrggbb” → number, fonts as they are. */
+export function packTheme(pack: AssetPackManifest): Record<string, string | number> {
+    return Object.fromEntries(Object.entries(pack.theme ?? {}).map(([key, value]) => [key, /^#[0-9a-f]{6}$/i.test(value) ? parseInt(value.slice(1), 16) : value]));
+}
+
+/** Packs that were renamed: old id → new id (old links keep working). */
+export const RENAMED_PACKS: Record<string, string> = { 'belot-gold': 'gold' };
+
 const manifests = new Map<string, Promise<AssetPackManifest>>();
 
 export async function loadPackIndex(base = ASSET_PACKS_URL): Promise<AssetPackIndex> {
@@ -78,6 +93,7 @@ export async function loadPackIndex(base = ASSET_PACKS_URL): Promise<AssetPackIn
 }
 
 export function loadPackManifest(pack: string, base = ASSET_PACKS_URL): Promise<AssetPackManifest> {
+    pack = RENAMED_PACKS[pack] ?? pack;
     const key = `${base}${pack}`;
     if (!manifests.has(key)) {
         const loading = readManifest(pack, base).catch((error: unknown) => {

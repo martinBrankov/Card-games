@@ -8,7 +8,7 @@ median of that row (words are thin, so they don't count), so only the top-to-bot
 Usage:  python3 scripts/flatten-plate.py <picture> <inset px> <inner corner radius px> [output]
         (without an output the picture is rewritten in place; output is WebP)
 
-The belot-gold pictures were made with:
+The gold pictures were made with:
     button-dark@2x.webp, button-gold@2x.webp     inset 24, radius 32 (in place)
     label@2x.webp       from extras/hud/player-label.webp        inset 26, radius 40
     scoreboard@2x.webp  from extras/hud/scoreboard-example.webp  inset 26, radius 26

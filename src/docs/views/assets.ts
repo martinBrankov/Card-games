@@ -98,6 +98,7 @@ function packCard(pack: AssetPackManifest, index: AssetPackIndex): HTMLElement {
         { class: 'card' },
         h('div', { class: 'game-head' }, h('h2', {}, pack.name), h('span', { class: 'mono muted' }, pack.id)),
         h('p', {}, pack.description),
+        ...skinInfo(pack),
         h('div', { class: 'asset-grid' }, ...roles.map((file) => tile(file, index))),
         faces.length ? h('h3', { class: 'deck-title' }, 'Тестета') : null,
         faces.length ? deckSection(pack, faces, index) : null,
@@ -129,6 +130,7 @@ function packDetails(pack: AssetPackManifest, index: AssetPackIndex): HTMLElemen
     return [
         h('div', { class: 'title-row' }, h('h1', {}, pack.name), h('span', { class: 'mono muted' }, pack.id)),
         h('p', { class: 'lead' }, pack.description),
+        ...skinInfo(pack),
         h('div', { class: 'actions' }, ...GAMES.map((game) => h('a', { class: 'button', href: playUrl(game.id, pack.id) }, `▶ ${game.name}`))),
         h(
             'section',
@@ -195,6 +197,21 @@ function tile(file: AssetFile, index: AssetPackIndex): HTMLElement {
         h('span', { class: 'asset-name mono' }, file.name),
         size,
     );
+}
+
+/** The pack's skin (the look all games take from it) and the colors of its theme. */
+function skinInfo(pack: AssetPackManifest): HTMLElement[] {
+    if (!pack.skin && !pack.theme) return [];
+    const colors = Object.entries(pack.theme ?? {}).filter(([, value]) => /^#[0-9a-f]{6}$/i.test(value));
+    return [
+        h(
+            'div',
+            { class: 'skin-info' },
+            pack.skin ? h('span', { class: 'chip' }, `скин: ${pack.skin}`) : null,
+            pack.theme ? h('span', { class: 'muted small' }, 'тема на игрите:') : null,
+            ...colors.map(([name, value]) => h('span', { class: 'swatch', title: `${name} ${value}`, style: `background: ${value}` })),
+        ),
+    ];
 }
 
 /**

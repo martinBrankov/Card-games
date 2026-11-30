@@ -1,5 +1,5 @@
 import { cardCode, type CardData } from '../../components';
-import { cardFaceRole, packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost } from './GameHost';
+import { cardFaceRole, packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type LoadedPack } from './GameHost';
 
 /** Every game config names the asset pack it loads. */
 export interface GameConfigWithAssets {
@@ -32,6 +32,17 @@ export abstract class GameFactory<Config extends GameConfigWithAssets, Component
 
     /** The game logic (state machine). */
     abstract createLogic(): Logic;
+
+    /** What was loaded from the pack (known in `createComponents()`). */
+    protected get pack(): LoadedPack | null {
+        return this.host.loadedPack(this.config.assetPack);
+    }
+
+    /** Whether the pack is of the given skin and every one of `roles` was loaded from it. */
+    protected hasSkin(skin: string, roles: readonly string[]): boolean {
+        const pack = this.pack;
+        return pack?.skin === skin && roles.every((role) => pack.roles.has(role));
+    }
 
     /** Asset name of a role in the chosen pack, for component configs. */
     protected asset(role: string): string {

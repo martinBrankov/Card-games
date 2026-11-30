@@ -94,7 +94,7 @@ function gameDiagram(): string {
 
 function assetsDiagram(): string {
     const body = [
-        box({ x: 20, y: 10, w: 320, h: 92, title: 'public/asset-packs/', lines: ['index.json → пакети + роли', '<пакет>/pack.json → роля → файл', 'belot-gold · green-classic · blue-night…'], color: C.neutral }),
+        box({ x: 20, y: 10, w: 320, h: 92, title: 'public/asset-packs/', lines: ['index.json → пакети + роли', '<пакет>/pack.json → роля → файл', 'gold · green-classic · blue-night…'], color: C.neutral }),
         arrow(180, 104, 180, 130),
         box({ x: 20, y: 132, w: 320, h: 76, title: 'Игра', lines: ["config.assetPack = 'blue-night'", 'factory.assetRoles = table, cardBack, opponent'], color: C.game, small: true }),
         arrow(180, 210, 180, 236),

@@ -20,6 +20,15 @@ export interface AssetPackRequest {
     optional?: readonly string[];
 }
 
+/** What was loaded from a pack. */
+export interface LoadedPack {
+    pack: string;
+    /** The look the pack's pictures belong to (e.g. 'gold'), or null. */
+    skin: string | null;
+    /** Roles that were loaded (asked ones + the optional ones the pack has). */
+    roles: ReadonlySet<string>;
+}
+
 /** The name a pack's file is loaded under, used in component configs: '<pack>/<role>'. */
 export function packAsset(pack: string, role: string): string {
     return `${pack}/${role}`;
@@ -50,7 +59,12 @@ export interface GameScene {
 export interface GameHost {
     /** Build a component with its dependencies injected (theme, assets, overlay…). */
     create<S, T extends AnyComponent>(type: ComponentClass<S, T>, settings?: S): T;
-    /** Load the asked roles of an asset pack (as `packAsset(pack, role)`); resolves when all are ready. */
-    loadPack(request: AssetPackRequest): Promise<void>;
+    /**
+     * Load the asked roles of an asset pack (as `packAsset(pack, role)`); resolves when all are ready.
+     * Components created afterwards use the pack's theme (colors, fonts), if it has one.
+     */
+    loadPack(request: AssetPackRequest): Promise<LoadedPack>;
+    /** What was loaded from a pack, or null before `loadPack`. */
+    loadedPack(pack: string): LoadedPack | null;
     readonly scene: GameScene;
 }

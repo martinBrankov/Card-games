@@ -49,5 +49,5 @@ export const DEFAULT_BLACKJACK_CONFIG: BlackjackConfig = {
         bust: 'изгоря',
         blackjack: 'блекджек',
     },
-    assetPack: 'green-classic',
+    assetPack: 'gold',
 };

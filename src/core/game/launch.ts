@@ -3,6 +3,7 @@ import type { SignalBus } from '../../components';
 import type { Injector } from '../di/Injector';
 import { APP_BUS, SOUND } from '../di/tokens';
 import type { Sound } from '../Sound';
+import { RENAMED_PACKS } from './assetPacks';
 import { ContainerGameHost } from './ContainerGameHost';
 import { gameInfo, type GameId } from './catalog';
 
@@ -24,7 +25,8 @@ export interface LaunchOptions {
 export function launchGame(id: GameId, injector: Injector, options: LaunchOptions = {}): LaunchedGame {
     const info = gameInfo(id);
     if (!info) throw new Error(`Няма игра „${id}“`);
-    const pack = options.pack || info.defaultPack;
+    const asked = options.pack || info.defaultPack;
+    const pack = RENAMED_PACKS[asked] ?? asked;
     const host = new ContainerGameHost(injector);
     const sound = injector.get(SOUND);
     const settings = { id, assetPack: pack };

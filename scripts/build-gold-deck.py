@@ -1,5 +1,5 @@
 """
-Builds all 52 card faces (2 … A of every suit) for the belot-gold asset pack, in the style of the
+Builds all 52 card faces (2 … A of every suit) for the gold asset pack, in the style of the
 cards that came with the GPT design. The games take the decks they need from them:
 all 52 (Blackjack), 7 – A = 32 (Belot), 9 – A = 24 (Santase).
 
@@ -14,7 +14,7 @@ This script makes every card the same way:
   - court cards that are missing reuse a figure of the same rank with its robe recoloured
     (J from the J of clubs; Q from Q of clubs / diamonds; K from K of clubs / hearts).
 
-Usage:  python3 scripts/build-gold-deck.py public/asset-packs/belot-gold/extras/cards public/asset-packs/belot-gold/cards
+Usage:  python3 scripts/build-gold-deck.py public/asset-packs/gold/extras/cards public/asset-packs/gold/cards
         (the first folder holds the GPT cards: AC.webp / AC.png …)
 Needs:  Pillow, numpy, scipy and the Gelasio font.
 """

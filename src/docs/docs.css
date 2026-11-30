@@ -740,6 +740,21 @@ a.card:active {
     min-height: 1em;
 }
 
+.skin-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 10px;
+}
+
+.swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 .deck-title {
     margin: 14px 0 0;
     font-size: 14px;

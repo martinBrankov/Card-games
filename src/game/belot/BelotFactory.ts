@@ -1,6 +1,7 @@
-import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, TeamScore, TrickArea, deckCards, type ButtonAssets, type DeepPartial, type PlayingCardAssets, type StateLook } from '../../components';
+import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, TeamScore, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
+import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
 import { BelotLogic } from './BelotLogic';
 import type { BelotConfig } from './config';
 import { BELOT_DECK, type Seat } from './rules';
@@ -19,51 +20,23 @@ export interface BelotComponents {
     banner: Banner;
 }
 
-/**
- * 9-slice borders of the blank button / plate pictures, in points (the files are @2x: half their pixels).
- * Each corner holds the whole rounded frame. The pictures are drawn bigger than the buttons and plates,
- * so they are scaled to fit ('fit'): the frame keeps its shape and only the middle stretches.
- */
-const BUTTON_SLICE: [number, number, number, number] = [22, 22, 22, 22];
-/** Name plate (label@2x, 308 × 79 pt): a rounded end is ≈ 32 pt. */
-const LABEL_SLICE: [number, number, number, number] = [32, 32, 32, 32];
-/** Score plate (scoreboard@2x, 387 × 85 pt): a corner is ≈ 24 pt. */
-const SCORE_SLICE: [number, number, number, number] = [24, 24, 24, 24];
-const CREAM = 0xf3e6c4;
-const DARK_BROWN = 0x2b1a0a;
 
 /** The 32 cards: their faces come from the pack (card7C … cardAS) when it has them. */
 const DECK = deckCards(BELOT_DECK);
 
-const PORTRAITS: Record<Seat, { role: string; size: number; bubbleSide: 'top' | 'bottom' | 'left' | 'right' }> = {
-    south: { role: 'avatarPlayer', size: 66, bubbleSide: 'top' },
-    north: { role: 'avatarPartner', size: 84, bubbleSide: 'bottom' },
-    west: { role: 'avatarLeft', size: 74, bubbleSide: 'right' },
-    east: { role: 'avatarRight', size: 74, bubbleSide: 'left' },
+const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 'top' | 'bottom' | 'left' | 'right' }> = {
+    south: { avatar: 'player', size: 66, bubbleSide: 'top' },
+    north: { avatar: 'partner', size: 84, bubbleSide: 'bottom' },
+    west: { avatar: 'left', size: 74, bubbleSide: 'right' },
+    east: { avatar: 'right', size: 74, bubbleSide: 'left' },
 };
 
-/** Creates and configures the Belot components (the GPT design) and its logic. */
+/** Creates and configures the Belot components (the GPT design, gold skin) and its logic. */
 export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, BelotLogic> {
-    protected readonly assetRoles = [
-        'surround',
-        'board',
-        'cardBack',
-        'title',
-        'menuButton',
-        'label',
-        'scorePlate',
-        'buttonDark',
-        'buttonGold',
-        'suitClubs',
-        'suitDiamonds',
-        'suitHearts',
-        'suitSpades',
-        'avatarPlayer',
-        'avatarPartner',
-        'avatarLeft',
-        'avatarRight',
-    ];
+    /** Belot is made for the gold skin: it needs the skin's pictures plus its own. */
+    protected readonly assetRoles = [...GoldSkin.roles, 'cardBack', 'title', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
     protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
+    private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): BelotLogic {
         return new BelotLogic();
@@ -71,33 +44,22 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
 
     createComponents(): BelotComponents {
         return {
-            backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('surround') }, board: this.asset('board') }, boardPadding: 2 }),
+            backdrop: this.create(Backdrop, this.gold.backdrop()),
             title: this.create(Picture, { image: this.asset('title'), width: 142 }),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             score: this.createScore(),
             portraits: this.createPortraits(),
             trick: this.create(TrickArea, { cardWidth: 60, assets: this.cardAssets }),
             hand: this.createHand(),
             suits: this.createSuitBar(),
             calls: this.createCallBar(),
-            banner: this.create(Banner, {
-                width: 300,
-                height: 96,
-                font: 'serif',
-                textColor: CREAM,
-                assets: { info: this.plate('buttonDark'), success: this.plate('buttonDark'), warning: this.plate('buttonDark'), danger: this.plate('buttonDark') },
-            }),
+            banner: this.create(Banner, { width: 300, height: 96, ...this.gold.banner() }),
         };
     }
 
     /** The design's look for dialogs (the menu). */
     get menuLook() {
-        return {
-            dialog: this.plate('buttonDark'),
-            dark: this.pictureButton('buttonDark', BUTTON_SLICE, CREAM),
-            gold: this.pictureButton('buttonGold', BUTTON_SLICE, DARK_BROWN),
-            text: CREAM,
-        };
+        return this.gold.dialog();
     }
 
     // ---------------------------------------------------------------- one method per kind of part
@@ -108,20 +70,20 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
 
     private createScore(): TeamScore {
         const { us, them } = this.config.texts;
-        return this.create(TeamScore, { width: 146, height: 38, texts: { left: us, right: them }, assets: { background: this.plate('scorePlate', SCORE_SLICE) } });
+        return this.create(TeamScore, { width: 146, height: 38, texts: { left: us, right: them }, assets: { background: this.gold.scorePlate() } });
     }
 
     private createPortraits(): Record<Seat, Portrait> {
         const portrait = (seat: Seat) =>
             this.create(Portrait, {
                 size: PORTRAITS[seat].size,
-                image: this.asset(PORTRAITS[seat].role),
+                image: this.gold.avatar(PORTRAITS[seat].avatar),
                 texts: { name: this.config.names[seat] },
                 labelWidth: 104,
                 labelHeight: 28,
                 bubbleSide: PORTRAITS[seat].bubbleSide,
-                textColor: CREAM,
-                assets: { label: this.plate('label', LABEL_SLICE) },
+                textColor: this.gold.cream,
+                assets: { label: this.gold.namePlate(), glow: this.gold.glow },
             });
         return { south: portrait('south'), east: portrait('east'), north: portrait('north'), west: portrait('west') };
     }
@@ -140,7 +102,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     }
 
     private createSuitBar(): ActionBar {
-        const suit = (id: string, role: string) => ({ id, label: '', assets: this.pictureButton(role) });
+        const suit = (id: string, role: string) => ({ id, label: '', assets: this.gold.pictureButton(role) });
         return this.create(ActionBar, {
             maxWidth: 4 * 46 + 3 * 10,
             buttonHeight: 46,
@@ -152,8 +114,8 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
 
     private createCallBar(): ActionBar {
         const b = this.config.texts.buttons;
-        const dark = this.pictureButton('buttonDark', BUTTON_SLICE, CREAM);
-        const gold = this.pictureButton('buttonGold', BUTTON_SLICE, DARK_BROWN);
+        const dark = this.gold.button('dark');
+        const gold = this.gold.button('gold');
         return this.create(ActionBar, {
             maxWidth: 384,
             buttonHeight: 42,
@@ -171,18 +133,5 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
             ],
             visible: [],
         });
-    }
-
-    /** A button drawn from a picture in every state: pressed sinks a little, disabled fades. */
-    private pictureButton(role: string, slice?: [number, number, number, number], content = CREAM): DeepPartial<ButtonAssets> {
-        const background = { texture: this.asset(role), slice, scale: slice ? ('fit' as const) : undefined };
-        const look = (extra: Partial<StateLook> = {}) => ({ background, content, alpha: 1, ...extra });
-        const looks = { normal: look(), hover: look({ offsetY: -1 }), pressed: look({ offsetY: 2, alpha: 0.85 }), disabled: look({ alpha: 0.38 }) };
-        return { active: looks, inactive: looks };
-    }
-
-    /** A framed picture as a background (plates, banner, dialog), scaled to fit so its frame keeps its shape. */
-    private plate(role: string, slice: [number, number, number, number] = BUTTON_SLICE) {
-        return { texture: this.asset(role), slice, scale: 'fit' as const };
     }
 }

@@ -36,7 +36,7 @@ export interface BelotConfig {
 
 export const DEFAULT_BELOT_CONFIG: BelotConfig = {
     rules: {},
-    assetPack: 'belot-gold',
+    assetPack: 'gold',
     names: { south: 'Вие', north: 'Партньор', west: 'Георги', east: 'Елена' },
     texts: {
         us: 'НИЕ',
