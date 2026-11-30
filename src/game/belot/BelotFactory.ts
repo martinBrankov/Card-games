@@ -21,11 +21,14 @@ export interface BelotComponents {
 
 /**
  * 9-slice borders of the blank button / plate pictures, in points (the files are @2x: half their pixels).
- * A button corner holds the rounded frame (≈ 20 pt); the pictures are drawn bigger than the buttons,
+ * Each corner holds the whole rounded frame. The pictures are drawn bigger than the buttons and plates,
  * so they are scaled to fit ('fit'): the frame keeps its shape and only the middle stretches.
  */
 const BUTTON_SLICE: [number, number, number, number] = [22, 22, 22, 22];
-const LABEL_SLICE: [number, number, number, number] = [26, 12, 26, 12];
+/** Name plate (label@2x, 308 × 79 pt): a rounded end is ≈ 32 pt. */
+const LABEL_SLICE: [number, number, number, number] = [32, 32, 32, 32];
+/** Score plate (scoreboard@2x, 387 × 85 pt): a corner is ≈ 24 pt. */
+const SCORE_SLICE: [number, number, number, number] = [24, 24, 24, 24];
 const CREAM = 0xf3e6c4;
 const DARK_BROWN = 0x2b1a0a;
 
@@ -48,6 +51,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
         'title',
         'menuButton',
         'label',
+        'scorePlate',
         'buttonDark',
         'buttonGold',
         'suitClubs',
@@ -104,7 +108,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
 
     private createScore(): TeamScore {
         const { us, them } = this.config.texts;
-        return this.create(TeamScore, { width: 146, height: 38, texts: { left: us, right: them }, assets: { background: this.plate('label', LABEL_SLICE) } });
+        return this.create(TeamScore, { width: 146, height: 38, texts: { left: us, right: them }, assets: { background: this.plate('scorePlate', SCORE_SLICE) } });
     }
 
     private createPortraits(): Record<Seat, Portrait> {
@@ -177,8 +181,8 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
         return { active: looks, inactive: looks };
     }
 
-    /** A button picture as a background (banner, dialog); label plates keep their own corner size. */
+    /** A framed picture as a background (plates, banner, dialog), scaled to fit so its frame keeps its shape. */
     private plate(role: string, slice: [number, number, number, number] = BUTTON_SLICE) {
-        return { texture: this.asset(role), slice, scale: slice === BUTTON_SLICE ? ('fit' as const) : undefined };
+        return { texture: this.asset(role), slice, scale: 'fit' as const };
     }
 }

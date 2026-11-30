@@ -21,6 +21,7 @@
     "buttonDark": "button-dark@2x.webp",
     "buttonGold": "button-gold@2x.webp",
     "label": "label@2x.webp",
+    "scorePlate": "scoreboard@2x.webp",
     "card2C": "cards/2C.webp",
     "card3C": "cards/3C.webp",
     "card4C": "cards/4C.webp",
@@ -166,6 +167,10 @@
     "scoreboardExample": {
       "file": "extras/hud/scoreboard-example.webp",
       "note": "Резултат „НИЕ 72 : 58 ТЕ“ (пример)"
+    },
+    "labelPill": {
+      "file": "extras/hud/label-pill.webp",
+      "note": "Табелка-хапче от sheet-а на GPT: беше табелката за имената, сега те са от „Вие“ (не се ползва)"
     }
   }
 }
