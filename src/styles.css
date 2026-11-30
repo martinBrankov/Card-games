@@ -124,6 +124,12 @@ html, body {
     user-select: none;
 }
 
+#log .build-info {
+    flex: 1 1 auto;
+    text-align: center;
+    opacity: 0.7;
+}
+
 #log .log-body {
     max-height: 30vh;
     overflow-y: auto;
@@ -137,3 +143,26 @@ html, body {
 #log .log-line.out { color: #79c0ff; }
 #log .log-line.sys { color: var(--muted); }
 #log .log-line.err { color: var(--err); }
+
+/* ---------- Update banner ---------- */
+#update-banner {
+    position: fixed;
+    left: 50%;
+    top: calc(env(safe-area-inset-top) + 64px);
+    transform: translate(-50%, -20px);
+    opacity: 0;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #1a1200;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 10;
+    white-space: nowrap;
+}
+#update-banner.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}

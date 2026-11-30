@@ -25,6 +25,7 @@ export class Showcase {
     private readonly dot: HTMLSpanElement;
     private readonly logBody: HTMLDivElement;
     private readonly logCount: HTMLSpanElement;
+    private readonly buildInfo: HTMLSpanElement;
     private logLines = 0;
 
     constructor(
@@ -57,8 +58,10 @@ export class Showcase {
         head.className = 'log-head';
         const title = document.createElement('span');
         title.textContent = 'Лог';
+        this.buildInfo = document.createElement('span');
+        this.buildInfo.className = 'build-info';
         this.logCount = document.createElement('span');
-        head.append(title, this.logCount);
+        head.append(title, this.buildInfo, this.logCount);
         head.addEventListener('click', () => el.log.classList.toggle('collapsed'));
         this.logBody = document.createElement('div');
         this.logBody.className = 'log-body';
@@ -142,6 +145,11 @@ export class Showcase {
         });
         this.el.actions.append(btn);
         return btn;
+    }
+
+    /** Small text in the log header, e.g. the build version. */
+    setInfo(text: string): void {
+        this.buildInfo.textContent = text;
     }
 
     log(text: string, kind: 'in' | 'out' | 'sys' | 'err' | '' = ''): void {

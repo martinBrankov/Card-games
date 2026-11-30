@@ -2,6 +2,8 @@ import './styles.css';
 import { Core } from './core/Core';
 import { Stage } from './stage/Stage';
 import { Showcase } from './showcase/Showcase';
+import { UpdateChecker } from './core/UpdateChecker';
+import { TextInput } from './components/input/TextInput';
 import { stories } from './showcase/stories';
 
 function byId(id: string): HTMLElement {
@@ -29,8 +31,29 @@ async function boot(): Promise<void> {
 
     core.connect().catch((err: Error) => showcase.log(`connect ✗ ${err.message}`, 'err'));
 
+    // Auto-update: when a newer build is deployed, reload (not while typing)
+    const built = new Date(__APP_BUILT_AT__);
+    showcase.setInfo(`build ${__APP_VERSION__.slice(0, 7)} · ${built.toTimeString().slice(0, 5)}`);
+    const updater = new UpdateChecker({
+        current: __APP_VERSION__,
+        canReload: () => !TextInput.focused,
+        onUpdate: (next) => {
+            showcase.log(`нова версия ${next.slice(0, 7)} – обновявам`, 'sys');
+            showBanner('Нова версия · обновявам…');
+        },
+    });
+    updater.start();
+
     // Handy in the browser console
-    Object.assign(globalThis, { core, stage, showcase });
+    Object.assign(globalThis, { core, stage, showcase, updater });
+}
+
+function showBanner(text: string): void {
+    const el = document.createElement('div');
+    el.id = 'update-banner';
+    el.textContent = text;
+    document.body.append(el);
+    requestAnimationFrame(() => el.classList.add('show'));
 }
 
 boot().catch((err) => {
