@@ -11,3 +11,4 @@ dist/
 design/.site/
 design/.shots/
 __pycache__/
+app/package-lock.json
