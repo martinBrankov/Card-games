@@ -2,7 +2,12 @@ import { BehaviorSubject, Subject, type Observable } from 'rxjs';
 import { ConflictError, getToken, readFile, writeFile } from './github';
 import { emptyDoc, normalizeDoc, type CommentReply, type DesignComment, type DesignDoc, type FramePlacement, type PartChange } from './types';
 
-const DRAFT_KEY = 'design.draft';
+/**
+ * Unsaved edits in this browser. The number goes up when every browser must drop its old draft
+ * (2: Martin asked to put everything back where it was after trying the move tool).
+ */
+const DRAFT_KEY = 'design.draft.2';
+const OLD_DRAFT_KEYS = ['design.draft'];
 const STATIC_URL = 'data/design.json';
 const MAX_SAVE_TRIES = 3;
 
@@ -300,6 +305,7 @@ function newId(): string {
 
 function readDraft(): { doc: DesignDoc } | null {
     try {
+        for (const key of OLD_DRAFT_KEYS) localStorage.removeItem(key);
         const text = localStorage.getItem(DRAFT_KEY);
         return text ? { doc: normalizeDoc(JSON.parse(text)) } : null;
     } catch {

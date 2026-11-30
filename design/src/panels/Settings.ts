@@ -49,7 +49,7 @@ export function openSettings(store: DesignStore, reason?: string): void {
                 ),
                 h('button', { onclick: close }, 'Отказ'),
                 store.isDirty
-                    ? h('button', { class: 'danger', onclick: () => confirm('Да изхвърля ли незаписаните промени?') && (store.discard(), close(), location.reload()) }, 'Изхвърли незаписаното')
+                    ? h('button', { class: 'danger', onclick: () => confirm('Да върна ли всичко както е в репото? Незаписаните премествания, промени и коментари ще се изгубят.') && (store.discard(), close(), location.reload()) }, '↺ Върни всичко (незаписаното)')
                     : null,
             ),
         ),
