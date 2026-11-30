@@ -37,6 +37,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - **Design edits are data, carried into code by an agent** (Martin: „after everything is cleaned up it is transferred to the real implementation“): `design/data/design.json` holds `changes` (config partials and positions per part path) and `comments`; an agent applies them in `app/`, then removes them and answers / closes the comments (recipe „Apply design changes“).
 - **Saving = a commit through the GitHub contents API** with Martin's fine-grained token (his choice over export files / issues). One file, three-way merge on conflict, so agent replies made meanwhile are kept.
 - **Parts are addressed by `Kind[i]` paths**, not ids (ids are global counters).
+- **Moving needs the move tool** (Martin: „parts move too easily“): ➤ select (default) only selects and pans; ✥ move drags the selected part or a frame by its title.
 - **Design tool built with esbuild** (`design/build.mjs`), the same script locally and in CI, so what is checked here is what deploys.
 
 ## Known issues and limits
@@ -61,6 +62,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-11-30 · session 2b**: design tool – moving only with the move tool (✥) and only the selected part / a frame by its title; the select tool (➤, default) never moves anything (Martin: parts moved too easily).
 
 - **2026-11-30 · session 2**: repo split into `app/` (game, moved unchanged) and `design/` (new design tool: canvas with all elements / components / games from the real code, select / move / edit config / comments, GitHub save of `design/data/design.json`); deploy builds both; `check.sh`; agent docs updated (two projects, recipe „Apply design changes“, design-tool pitfalls).
 

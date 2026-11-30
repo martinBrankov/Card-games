@@ -33,7 +33,8 @@ const SHEET_KEY = 'design.sheet';
 async function main(): Promise<void> {
     // ---------------------------------------------------------------- DOM shell
     const modeButtons: Record<Mode, HTMLButtonElement> = {
-        edit: h('button', { title: 'Избор и местене' }, '✥'),
+        select: h('button', { title: 'Избор: докосни част (влаченето само мести платното)' }, '➤'),
+        move: h('button', { title: 'Местене: влачи избраната част или рамка за името ѝ' }, '✥'),
         play: h('button', { title: 'Игра: частите реагират' }, '▶'),
         comment: h('button', { title: 'Нов коментар: докосни място' }, '💬'),
     };
@@ -55,7 +56,7 @@ async function main(): Promise<void> {
     const fitAll = h('button', { title: 'Всичко' }, '⤢');
     const app = document.getElementById('app')!;
     app.append(
-        h('header', { class: 'bar' }, h('span', { class: 'logo' }, '◆'), jump, h('div', { class: 'modes' }, modeButtons.edit, modeButtons.play, modeButtons.comment), saveButton, settingsButton),
+        h('header', { class: 'bar' }, h('span', { class: 'logo' }, '◆'), jump, h('div', { class: 'modes' }, modeButtons.select, modeButtons.move, modeButtons.play, modeButtons.comment), saveButton, settingsButton),
         h('main', { class: 'workarea' }, stageHost, sheet),
     );
 
@@ -136,7 +137,7 @@ async function main(): Promise<void> {
         const comment = store.addComment({ frame: frame.entry.id, target: part ? pathOf(part, frame.root) : '', targetLabel: part ? String(part.label) : '', x, y, text: '', author: author() });
         showTab('comments');
         comments.open(comment.id);
-        workspace.setMode('edit');
+        workspace.setMode('select');
     }
 
     // ---------------------------------------------------------------- wiring
@@ -145,6 +146,7 @@ async function main(): Promise<void> {
         for (const [key, button] of Object.entries(modeButtons)) button.classList.toggle('on', key === mode);
         stageHost.dataset.mode = mode;
         if (mode === 'comment') toast('Докосни мястото на платното, за което е коментарът.');
+        if (mode === 'move') toast(workspace.selected?.part ? 'Влачи избраната част. Рамка се мести за името ѝ.' : 'Първо избери част (или влачи рамка за името ѝ).');
     });
     workspace.selection$.subscribe(() => {
         if (tab === 'comments') return;
@@ -162,7 +164,8 @@ async function main(): Promise<void> {
     });
     store.dirty$.subscribe((dirty) => {
         saveButton.classList.toggle('dirty', dirty);
-        saveButton.textContent = dirty ? 'Запази •' : 'Запазено';
+        saveButton.textContent = dirty ? 'Запази •' : '✓';
+        saveButton.title = dirty ? 'Запиши промените в репото' : 'Всичко е записано';
     });
     store.save$.subscribe((state) => {
         if (state.kind === 'saving') saveButton.textContent = 'Записвам…';
@@ -199,7 +202,7 @@ async function main(): Promise<void> {
     setCollapsed(collapsed);
     showTab('props');
     if (collapsed) setCollapsed(true);
-    workspace.setMode('edit');
+    workspace.setMode('select');
     if (!workspace.restoreCamera()) workspace.focusAll(bottomInset());
 
     // ---------------------------------------------------------------- build the frames

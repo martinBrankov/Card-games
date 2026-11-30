@@ -8,8 +8,11 @@ import { LEVEL_NAMES, type GoldKit, type LibraryEntry, type Level } from '../lib
 import { Frame, TITLE_HEIGHT } from './Frame';
 import { partChildren, partUnder, pathOf, type Part } from './parts';
 
-/** edit: tap selects, drag moves · play: the parts react like in the app · comment: tap pins a comment. */
-export type Mode = 'edit' | 'play' | 'comment';
+/**
+ * select: tap selects, drag only pans (nothing moves by accident) · move: dragging the selected part or a
+ * frame's title moves it · play: the parts react like in the app · comment: tap pins a comment.
+ */
+export type Mode = 'select' | 'move' | 'play' | 'comment';
 
 export interface Selection {
     frame: Frame;
@@ -65,7 +68,7 @@ export class Workspace {
     private readonly defaults = new Map<string, { x: number; y: number }>();
 
     private readonly selection = new BehaviorSubject<Selection | null>(null);
-    private readonly modeState = new BehaviorSubject<Mode>('edit');
+    private readonly modeState = new BehaviorSubject<Mode>('select');
     private readonly commentSpot = new Subject<CommentSpot>();
     private readonly pinTap = new Subject<DesignComment>();
     private readonly partMoved = new Subject<{ frame: Frame; part: Part }>();
@@ -283,9 +286,11 @@ export class Workspace {
     private startDrag(p: Pointer): Drag {
         const frame = this.frameAt(p, true);
         if (this.mode === 'play' && frame && this.insideFrame(frame, p)) return { kind: 'pass' };
-        if (frame && !this.insideFrame(frame, p) && this.mode !== 'play') return { kind: 'frame', frame, startX: p.x, startY: p.y, fromX: frame.view.x, fromY: frame.view.y };
+        // only the move tool moves things; everywhere else a drag pans
+        if (this.mode !== 'move') return { kind: 'pan', startX: p.x, startY: p.y, worldX: this.world.x, worldY: this.world.y };
+        if (frame && !this.insideFrame(frame, p)) return { kind: 'frame', frame, startX: p.x, startY: p.y, fromX: frame.view.x, fromY: frame.view.y };
         const sel = this.selected;
-        if (this.mode === 'edit' && sel?.part && sel.part.parent && this.contains(sel.part, p)) {
+        if (sel?.part && sel.part.parent && this.contains(sel.part, p)) {
             return { kind: 'part', part: sel.part, frame: sel.frame, startX: p.x, startY: p.y, fromX: sel.part.x, fromY: sel.part.y };
         }
         return { kind: 'pan', startX: p.x, startY: p.y, worldX: this.world.x, worldY: this.world.y };
@@ -358,7 +363,7 @@ export class Workspace {
         }
         const frame = this.frameAt(p, true);
         if (!frame) {
-            if (this.mode === 'edit') this.select(null);
+            if (this.mode === 'select' || this.mode === 'move') this.select(null);
             return;
         }
         if (!this.insideFrame(frame, p)) {

@@ -117,3 +117,4 @@ label.block input { background: var(--bg); border: 1px solid var(--line); border
 .fatal { white-space: pre-wrap; color: var(--danger); padding: 16px; position: fixed; inset: var(--bar) 0 0; overflow: auto; background: var(--bg); margin: 0; }
 .fields.two .field .key { flex: 0 0 auto; min-width: 14px; }
 .fields.two > * { min-width: 0; }
+.stage[data-mode="move"] canvas { cursor: move; }
