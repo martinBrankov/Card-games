@@ -1,0 +1,306 @@
+import { Rectangle, type FederatedPointerEvent, type PointData } from 'pixi.js';
+import { PlayingCard, ease, moveTo, stopMotion, tween, type CardData, type PlayingCardAssets, type Settings } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
+
+/** A card arriving from somewhere on screen (global position), e.g. dealt from the deck. */
+export interface IncomingCard {
+    card: CardData;
+    /** Global point it flies in from. Omit to appear in place. */
+    from?: PointData;
+    /** Arrives face down and turns over on the way. */
+    flip?: boolean;
+    /** Position in the hand (default: at the end). */
+    index?: number;
+}
+
+/** A card leaving the hand: its data and where it is on screen right now. */
+export interface OutgoingCard {
+    card: CardData;
+    from: PointData;
+    rotation: number;
+}
+
+export interface HandConfig {
+    /** Width available for the fan. */
+    maxWidth: number;
+    cardWidth: number;
+    /** Total fan angle in degrees. */
+    fan: number;
+    /** How much the outer cards drop (px). */
+    arc: number;
+    selectMode: 'none' | 'single' | 'multi';
+    /** Drag sideways to reorder. */
+    reorder: boolean;
+    /** Drag up this far to play. 0 = off. */
+    playDistance: number;
+    faceUp: boolean;
+    disabled: boolean;
+    assets: Partial<PlayingCardAssets>;
+}
+
+export interface HandCommands {
+    add: IncomingCard;
+    setCards: CardData[];
+    /** Take a card out (by code "AS"); the hand sends `play` with where it was. */
+    play: string;
+    /** Take the selected card(s) out and send `play` for each. */
+    playSelected: void;
+    clearSelection: void;
+    setDisabled: boolean;
+    setMaxWidth: number;
+}
+
+export interface HandOutput {
+    select: CardData[];
+    /** A card left the hand (dragged up or via `play`) – show it somewhere else. */
+    play: OutgoingCard;
+    reorder: CardData[];
+}
+
+const DEFAULTS: HandConfig = {
+    maxWidth: 360,
+    cardWidth: 84,
+    fan: 22,
+    arc: 14,
+    selectMode: 'single',
+    reorder: true,
+    playDistance: 80,
+    faceUp: true,
+    disabled: false,
+    assets: {},
+};
+
+const DRAG_START = 10;
+const LIFT = 0.18;
+
+interface Drag {
+    card: PlayingCard;
+    pointerId: number;
+    start: PointData;
+    offset: PointData;
+    active: boolean;
+    startIndex: number;
+}
+
+/**
+ * The player's cards in a fan. Tap to select, drag sideways to reorder, drag up to play.
+ * Origin = top-left of a `layoutWidth × layoutHeight` box; the cards sit at its bottom.
+ */
+export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
+    private readonly cards: PlayingCard[] = [];
+    private readonly selected = new Set<PlayingCard>();
+    private drag: Drag | null = null;
+    private disabled: boolean;
+
+    constructor(settings?: Settings<HandConfig>, context?: ComponentContext) {
+        super('Hand', DEFAULTS, settings, context);
+        this.disabled = this.config.disabled;
+        this.sortableChildren = true;
+        this.eventMode = 'static';
+        this.on('globalpointermove', this.dragMove, this);
+        this.on('pointerup', this.dragEnd, this);
+        this.on('pointerupoutside', this.dragEnd, this);
+        this.registerCommands();
+        this.render();
+    }
+
+    get count(): number {
+        return this.cards.length;
+    }
+
+    get cardData(): CardData[] {
+        return this.cards.map((c) => c.card);
+    }
+
+    get layoutWidth(): number {
+        return this.config.maxWidth;
+    }
+
+    get layoutHeight(): number {
+        return Math.ceil(this.cardHeight() * (1 + LIFT) + this.config.arc + 8);
+    }
+
+    private registerCommands(): void {
+        this.onCommand('add', (c) => this.add(c));
+        this.onCommand('setCards', (cards) => this.setCards(cards));
+        this.onCommand('play', (code) => {
+            const card = this.cards.find((c) => c.code === code);
+            if (card) this.playCard(card);
+        });
+        this.onCommand('playSelected', () => [...this.selected].forEach((c) => this.playCard(c)));
+        this.onCommand('clearSelection', () => this.clearSelection());
+        this.onCommand('setDisabled', (v) => this.setDisabled(v));
+        this.onCommand('setMaxWidth', (w) => this.configure({ maxWidth: w }));
+    }
+
+    // ---------------------------------------------------------------- cards in / out
+
+    private add(incoming: IncomingCard): void {
+        const faceUp = incoming.flip ? !this.config.faceUp : this.config.faceUp;
+        const card = this.make(PlayingCard, { card: incoming.card, width: this.config.cardWidth, faceUp, assets: this.config.assets });
+        card.on('pointerdown', this.dragStart, this);
+        card.alpha = this.disabled ? 0.75 : 1;
+        this.addChild(card);
+        if (incoming.from) {
+            const local = this.toLocal(incoming.from);
+            card.position.set(local.x, local.y);
+        }
+        const index = Math.max(0, Math.min(incoming.index ?? this.cards.length, this.cards.length));
+        this.cards.splice(index, 0, card);
+        this.arrange(Boolean(incoming.from), incoming.flip ? card : undefined);
+    }
+
+    private setCards(cards: CardData[]): void {
+        for (const c of this.cards.splice(0)) c.destroy({ children: true });
+        this.selected.clear();
+        for (const card of cards) this.add({ card });
+        this.arrange(false);
+    }
+
+    /** Remove a card and tell the world where it was (it is destroyed here). */
+    private playCard(card: PlayingCard): void {
+        const i = this.cards.indexOf(card);
+        if (i === -1) return;
+        this.cards.splice(i, 1);
+        this.selected.delete(card);
+        const out: OutgoingCard = { card: card.card, from: card.getGlobalPosition(), rotation: card.rotation };
+        card.destroy({ children: true });
+        this.arrange(true);
+        this.notify('play', out);
+    }
+
+    private clearSelection(): void {
+        for (const c of this.selected) this.tell(c, 'setSelected', false);
+        this.selected.clear();
+        this.notify('select', []);
+    }
+
+    private setDisabled(v: boolean): void {
+        this.disabled = v;
+        if (v) this.cancelDrag();
+        for (const c of this.cards) c.alpha = v ? 0.75 : 1;
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private cardHeight(): number {
+        return Math.round(this.config.cardWidth * PlayingCard.RATIO);
+    }
+
+    /** Where card `i` of `n` sits (local coordinates). */
+    private slot(i: number, n: number): { x: number; y: number; rotation: number } {
+        const { maxWidth, cardWidth, arc } = this.config;
+        const half = (n - 1) / 2;
+        const spacing = n > 1 ? Math.min(cardWidth * 0.62, (maxWidth - cardWidth) / (n - 1)) : 0;
+        const t = half > 0 ? (i - half) / half : 0; // -1 … 1
+        const fan = Math.min((this.config.fan * Math.PI) / 180, n * 0.035);
+        return {
+            x: maxWidth / 2 + (i - half) * spacing,
+            y: this.cardHeight() * LIFT + 4 + this.cardHeight() / 2 + arc * t * t,
+            rotation: (t * fan) / 2,
+        };
+    }
+
+    /** Move every card to its slot. */
+    private arrange(animate: boolean, flipCard?: PlayingCard): void {
+        const n = this.cards.length;
+        this.cards.forEach((card, i) => {
+            card.zIndex = i;
+            if (this.drag?.active && this.drag.card === card) return;
+            const s = this.slot(i, n);
+            if (animate) void moveTo(card, this, s, { rotation: s.rotation, scale: 1, duration: 260, flip: card === flipCard, easing: ease.outQuad });
+            else {
+                stopMotion(card);
+                card.position.set(s.x, s.y);
+                card.rotation = s.rotation;
+                card.scale.set(1);
+            }
+        });
+    }
+
+    protected render(): void {
+        this.hitArea = new Rectangle(0, 0, this.config.maxWidth, this.layoutHeight);
+        this.arrange(false);
+    }
+
+    // ---------------------------------------------------------------- input
+
+    private dragStart(e: FederatedPointerEvent): void {
+        if (this.disabled || this.drag) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const card = e.currentTarget as PlayingCard;
+        const local = this.toLocal(e.global);
+        this.drag = { card, pointerId: e.pointerId, start: { x: e.global.x, y: e.global.y }, offset: { x: local.x - card.x, y: local.y - card.y }, active: false, startIndex: this.cards.indexOf(card) };
+    }
+
+    private dragMove(e: FederatedPointerEvent): void {
+        const d = this.drag;
+        if (!d || e.pointerId !== d.pointerId) return;
+        if (!d.active && !this.startDrag(d, e)) return;
+        const local = this.toLocal(e.global);
+        d.card.position.set(local.x - d.offset.x, local.y - d.offset.y);
+        if (this.config.reorder) this.reorderUnder(d.card);
+    }
+
+    /** Becomes a drag after a few px of movement. */
+    private startDrag(d: Drag, e: FederatedPointerEvent): boolean {
+        const canDrag = this.config.reorder || this.config.playDistance > 0;
+        if (!canDrag || Math.hypot(e.global.x - d.start.x, e.global.y - d.start.y) < DRAG_START) return false;
+        d.active = true;
+        stopMotion(d.card);
+        d.card.zIndex = 1000;
+        tween(d.card, { rotation: 0 }, 120);
+        tween(d.card.scale, { x: 1.08, y: 1.08 }, 120);
+        return true;
+    }
+
+    /** Move the dragged card to the slot nearest to it. */
+    private reorderUnder(card: PlayingCard): void {
+        const n = this.cards.length;
+        let best = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < n; i++) {
+            const dist = Math.abs(this.slot(i, n).x - card.x);
+            if (dist < bestDist) [best, bestDist] = [i, dist];
+        }
+        const current = this.cards.indexOf(card);
+        if (best === current) return;
+        this.cards.splice(current, 1);
+        this.cards.splice(best, 0, card);
+        this.arrange(true);
+        card.zIndex = 1000;
+    }
+
+    private dragEnd(e: FederatedPointerEvent): void {
+        const d = this.drag;
+        if (!d || e.pointerId !== d.pointerId) return;
+        this.drag = null;
+        if (!d.active) return this.toggleSelect(d.card);
+
+        const lifted = d.start.y - e.global.y;
+        if (this.config.playDistance > 0 && lifted >= this.config.playDistance) return this.playCard(d.card);
+
+        this.arrange(true);
+        if (this.cards.indexOf(d.card) !== d.startIndex) this.notify('reorder', this.cardData);
+    }
+
+    private cancelDrag(): void {
+        if (!this.drag) return;
+        this.drag = null;
+        this.arrange(true);
+    }
+
+    private toggleSelect(card: PlayingCard): void {
+        if (this.config.selectMode === 'none') return;
+        const next = !this.selected.has(card);
+        if (this.config.selectMode === 'single') {
+            for (const c of this.selected) this.tell(c, 'setSelected', false);
+            this.selected.clear();
+        }
+        if (next) this.selected.add(card);
+        else this.selected.delete(card);
+        this.tell(card, 'setSelected', next);
+        this.notify('select', this.cards.filter((c) => this.selected.has(c)).map((c) => c.card));
+    }
+}
+

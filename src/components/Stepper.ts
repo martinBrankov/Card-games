@@ -1,122 +1,126 @@
-import { Container, Graphics, Text, type FederatedPointerEvent } from 'pixi.js';
-import { Button } from './button/Button';
-import { theme } from './theme';
-import { minusIcon, plusIcon } from './icons';
+import { Button, Label, Panel, type Settings } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
 
-export interface StepperOptions {
-    value?: number;
-    min?: number;
-    max?: number;
-    step?: number;
-    /** Width of the value field between the buttons. Default 80. */
-    valueWidth?: number;
-    format?: (v: number) => string;
-    disabled?: boolean;
-    onChange?: (value: number, stepper: Stepper) => void;
+export interface StepperConfig {
+    value: number;
+    min: number;
+    max: number;
+    step: number;
+    /** Width of the number field between the buttons. */
+    valueWidth: number;
+    /** Text for a value, e.g. v => `${v} лв`. */
+    format: (value: number) => string;
+    disabled: boolean;
+    /** Icons of the buttons (built-in name / asset). */
+    assets: { minus: string; plus: string };
 }
 
-const BTN = 44;
+export interface StepperCommands {
+    setValue: number;
+    setDisabled: boolean;
+}
 
-/** [−] value [+]. Hold a button to repeat. Buttons disable at min / max. */
-export class Stepper extends Container {
-    onChange?: (value: number, stepper: Stepper) => void;
+export interface StepperOutput {
+    change: number;
+}
 
-    readonly min: number;
-    readonly max: number;
-    readonly step: number;
-    private _value: number;
-    private _disabled: boolean;
-    private readonly format: (v: number) => string;
-    private readonly minus: Button;
-    private readonly plus: Button;
-    private readonly field = new Graphics();
-    private readonly text: Text;
-    private readonly valueW: number;
+const DEFAULTS: StepperConfig = {
+    value: 0,
+    min: 0,
+    max: 100,
+    step: 1,
+    valueWidth: 80,
+    format: (v) => String(v),
+    disabled: false,
+    assets: { minus: 'minus', plus: 'plus' },
+};
+
+const SIZE = 44;
+const GAP = 6;
+const FIRST_REPEAT_MS = 450;
+const REPEAT_MS = 70;
+
+/** [−] value [+]. Hold a button to repeat. Buttons disable themselves at min / max. */
+export class Stepper extends Component<StepperConfig, StepperCommands, StepperOutput> {
+    private value: number;
+    private disabled: boolean;
     private repeatTimer: ReturnType<typeof setTimeout> | null = null;
 
-    constructor(options: StepperOptions = {}) {
-        super({ label: 'Stepper' });
-        this.min = options.min ?? 0;
-        this.max = options.max ?? 100;
-        this.step = options.step ?? 1;
-        this._value = this.clamp(options.value ?? this.min);
-        this._disabled = options.disabled ?? false;
-        this.format = options.format ?? ((v) => String(v));
-        this.onChange = options.onChange;
-        this.valueW = options.valueWidth ?? 80;
+    private readonly minus: Button;
+    private readonly plus: Button;
+    private readonly field: Panel;
+    private readonly valueLabel: Label;
 
-        this.minus = new Button({ width: BTN, height: BTN, variant: 'secondary', content: minusIcon(16) });
-        this.plus = new Button({ width: BTN, height: BTN, variant: 'secondary', content: plusIcon(16) });
-        this.minus.label = 'Stepper:minus';
-        this.plus.label = 'Stepper:plus';
-        this.text = new Text({ text: '', style: { fontFamily: theme.font, fontSize: 20, fontWeight: '700', fill: theme.text } });
-        this.text.anchor.set(0.5);
+    constructor(settings?: Settings<StepperConfig>, context?: ComponentContext) {
+        super('Stepper', DEFAULTS, settings, context);
+        this.value = this.clamp(this.config.value);
+        this.disabled = this.config.disabled;
 
-        this.field.x = BTN + 6;
-        this.text.position.set(BTN + 6 + this.valueW / 2, BTN / 2);
-        this.plus.x = BTN + 6 + this.valueW + 6;
-        this.addChild(this.field, this.text, this.minus, this.plus);
+        const icon = { width: SIZE, height: SIZE, variant: 'secondary' as const, iconSize: 16 };
+        this.minus = this.make(Button, { ...icon, icon: this.config.assets.minus });
+        this.plus = this.make(Button, { ...icon, icon: this.config.assets.plus });
+        this.field = this.make(Panel, { width: this.config.valueWidth, height: SIZE });
+        this.valueLabel = this.make(Label, { size: 20, weight: '700', anchorX: 0.5, anchorY: 0.5 });
+        this.addChild(this.field, this.valueLabel, this.minus, this.plus);
 
-        this.bindRepeat(this.minus, -1);
-        this.bindRepeat(this.plus, +1);
-        this.update();
+        this.bindHoldToRepeat(this.minus, -1);
+        this.bindHoldToRepeat(this.plus, +1);
+        this.onCommand('setValue', (v) => this.setValue(v, false));
+        this.onCommand('setDisabled', (v) => {
+            this.disabled = v;
+            this.render();
+        });
+        this.render();
+    }
+
+    get current(): number {
+        return this.value;
     }
 
     get layoutWidth(): number {
-        return BTN * 2 + 12 + this.valueW;
+        return SIZE * 2 + GAP * 2 + this.config.valueWidth;
     }
 
     get layoutHeight(): number {
-        return BTN;
+        return SIZE;
     }
 
-    get value(): number {
-        return this._value;
-    }
-
-    /** Set from code (no onChange). */
-    set value(v: number) {
-        this._value = this.clamp(v);
-        this.update();
-    }
-
-    get disabled(): boolean {
-        return this._disabled;
-    }
-
-    set disabled(v: boolean) {
-        this._disabled = v;
-        this.update();
-    }
-
-    override destroy(options?: Parameters<Container['destroy']>[0]): void {
+    override destroy(options?: Parameters<Component<StepperConfig>['destroy']>[0]): void {
         this.stopRepeat();
         super.destroy(options);
     }
 
-    private bindRepeat(button: Button, dir: 1 | -1): void {
-        button.on('pointerdown', (e: FederatedPointerEvent) => {
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
-            this.nudge(dir);
+    private bindHoldToRepeat(button: Button, direction: 1 | -1): void {
+        this.listen(button.output.on('pressStart'), () => {
+            this.nudge(direction);
             this.stopRepeat();
             const repeat = (delay: number) => {
-                this.repeatTimer = setTimeout(() => {
-                    if (this.nudge(dir)) repeat(70);
-                }, delay);
+                this.repeatTimer = setTimeout(() => this.nudge(direction) && repeat(REPEAT_MS), delay);
             };
-            repeat(450);
+            repeat(FIRST_REPEAT_MS);
         });
-        for (const ev of ['pointerup', 'pointerupoutside', 'pointerout'] as const) button.on(ev, () => this.stopRepeat());
+        this.listen(button.output.on('pressEnd'), () => this.stopRepeat());
     }
 
-    private nudge(dir: 1 | -1): boolean {
-        if (this._disabled) return false;
-        const next = this.clamp(this._value + dir * this.step);
-        if (next === this._value) return false;
-        this._value = next;
-        this.update();
-        this.onChange?.(next, this);
+    /** One step; false if it hit a limit. */
+    private nudge(direction: 1 | -1): boolean {
+        if (this.disabled) return false;
+        return this.setValue(this.value + direction * this.config.step, true);
+    }
+
+    private setValue(v: number, user: boolean): boolean {
+        const next = this.clamp(v);
+        if (next === this.value) return false;
+        this.value = next;
+        this.render();
+        if (user) this.notify('change', next);
         return true;
+    }
+
+    private clamp(v: number): number {
+        const { min, max, step } = this.config;
+        const snapped = min + Math.round((v - min) / step) * step;
+        return Math.min(max, Math.max(min, Number(snapped.toFixed(10))));
     }
 
     private stopRepeat(): void {
@@ -124,21 +128,19 @@ export class Stepper extends Container {
         this.repeatTimer = null;
     }
 
-    private clamp(v: number): number {
-        const snapped = this.min + Math.round((v - this.min) / this.step) * this.step;
-        return Math.min(this.max, Math.max(this.min, Number(snapped.toFixed(10))));
-    }
+    protected render(): void {
+        const { min, max, valueWidth, format } = this.config;
+        const theme = this.context.theme;
+        this.field.x = SIZE + GAP;
+        this.plus.x = SIZE + GAP * 2 + valueWidth;
+        this.valueLabel.position.set(SIZE + GAP + valueWidth / 2, SIZE / 2);
 
-    private update(): void {
-        this.minus.disabled = this._disabled || this._value <= this.min;
-        this.plus.disabled = this._disabled || this._value >= this.max;
-        if (this.minus.disabled || this.plus.disabled) this.stopRepeat();
-        this.text.text = this.format(this._value);
-        this.text.style.fill = this._disabled ? theme.disabledText : theme.text;
-        this.field
-            .clear()
-            .roundRect(0, 0, this.valueW, BTN, 10)
-            .fill(this._disabled ? 0x141b23 : theme.panel)
-            .stroke({ width: 1.5, color: this._disabled ? theme.disabledFill : theme.border, alignment: 1 });
+        this.tell(this.minus, 'setDisabled', this.disabled || this.value <= min);
+        this.tell(this.plus, 'setDisabled', this.disabled || this.value >= max);
+        if (this.value <= min || this.value >= max) this.stopRepeat();
+
+        this.tell(this.valueLabel, 'setText', format(this.value));
+        this.tell(this.valueLabel, 'setColor', this.disabled ? theme.disabledText : null);
+        this.tell(this.field, 'setSize', { width: valueWidth, height: SIZE });
     }
 }

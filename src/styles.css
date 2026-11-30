@@ -143,6 +143,7 @@ html, body {
 #log .log-line.out { color: #79c0ff; }
 #log .log-line.sys { color: var(--muted); }
 #log .log-line.err { color: var(--err); }
+#log .log-line.bus { color: #d2a8ff; }
 
 /* ---------- Update banner ---------- */
 #update-banner {

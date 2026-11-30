@@ -1,0 +1,260 @@
+import { Container, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
+import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
+import type { Settings } from './base/Element';
+import type { ElementContext } from './base/context';
+import { mergeConfig, type DeepPartial } from './base/config';
+import { SkinView, type DrawnSkin, type StateLook, type StateLooks } from './base/skin';
+import type { ControlState, Theme } from './base/theme';
+import { createIconView, type IconAsset } from './base/icons';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'danger';
+
+/**
+ * Assets for every state, in two sets:
+ * - `active`   – lit / selected / "on" (default)
+ * - `inactive` – dimmed / not selected / "off", still clickable
+ */
+export interface ButtonAssets {
+    active: StateLooks<ControlState>;
+    inactive: StateLooks<ControlState>;
+}
+
+export interface ButtonConfig extends ControlConfig {
+    texts: { label: string };
+    /** Icon: built-in name ('play', 'plus'…), asset alias / URL, or Texture. */
+    icon: IconAsset | null;
+    iconSize: number;
+    /** Fixed width; null = fit the content. */
+    width: number | null;
+    height: number;
+    minWidth: number;
+    paddingX: number;
+    fontSize: number;
+    fontWeight: TextStyleFontWeight;
+    radius: number;
+    /** Built-in color set used for any state not given in `assets`. */
+    variant: ButtonVariant;
+    /** Your own assets per state (images or drawn). Anything missing comes from `variant`. */
+    assets: DeepPartial<ButtonAssets>;
+    /** Each press flips active ⇄ inactive. */
+    toggle: boolean;
+    active: boolean;
+}
+
+export interface ButtonCommands extends ControlCommands {
+    setLabel: string;
+    setIcon: IconAsset | null;
+    setActive: boolean;
+    setVariant: ButtonVariant;
+    /** Press from code (same as a tap). */
+    press: void;
+    /** Show a state regardless of input (previews). null = normal behaviour. */
+    forceState: ControlState | null;
+}
+
+export interface ButtonOutput extends ControlOutput {
+    press: void;
+    /** Finger / mouse went down on the button (for hold-to-repeat). */
+    pressStart: void;
+    /** Finger / mouse went up, or left the button. */
+    pressEnd: void;
+    /** Toggle buttons: the new active value. */
+    toggle: boolean;
+}
+
+const DEFAULTS: ButtonConfig = {
+    disabled: false,
+    texts: { label: '' },
+    icon: null,
+    iconSize: 20,
+    width: null,
+    height: 48,
+    minWidth: 48,
+    paddingX: 20,
+    fontSize: 18,
+    fontWeight: '600',
+    radius: 12,
+    variant: 'primary',
+    assets: {},
+    toggle: false,
+    active: true,
+};
+
+const ICON_GAP = 8;
+
+/** Built-in assets for a variant, from the theme colors. */
+export function variantAssets(theme: Theme, variant: ButtonVariant): ButtonAssets {
+    const palette = {
+        primary: { base: theme.accent, hover: theme.accentHover, pressed: theme.accentPressed, on: theme.onAccent, accent: theme.accent },
+        secondary: { base: theme.info, hover: theme.infoHover, pressed: theme.infoPressed, on: 0xffffff, accent: 0x6ea2f8 },
+        danger: { base: theme.danger, hover: theme.dangerHover, pressed: theme.dangerPressed, on: 0xffffff, accent: 0xf06a67 },
+    }[variant];
+    const look = (background: DrawnSkin, content: number, extra: Partial<StateLook> = {}): StateLook => ({ background, content, ...extra });
+    const disabled = look({ fill: theme.disabledFill }, theme.disabledText, { alpha: 0.9 });
+    return {
+        active: {
+            normal: look({ fill: palette.base, shadow: true }, palette.on),
+            hover: look({ fill: palette.hover, shadow: true }, palette.on, { offsetY: -1 }),
+            pressed: look({ fill: palette.pressed }, palette.on, { offsetY: 3 }),
+            disabled,
+        },
+        inactive: {
+            normal: look({ fill: theme.panel, border: palette.accent, borderWidth: 2, shadow: true }, palette.accent),
+            hover: look({ fill: theme.panelHover, border: palette.hover, borderWidth: 2, shadow: true }, palette.hover, { offsetY: -1 }),
+            pressed: look({ fill: palette.pressed, fillAlpha: 0.3, border: palette.pressed, borderWidth: 2 }, palette.hover, { offsetY: 3 }),
+            disabled: look({ fill: theme.panel, border: theme.disabledFill, borderWidth: 2 }, theme.disabledText, { alpha: 0.9 }),
+        },
+    };
+}
+
+/**
+ * Button with a label, an icon, or both.
+ * States normal / hover / pressed / disabled, each in an active and an inactive look.
+ */
+export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> {
+    private readonly skin: SkinView;
+    private readonly content = new Container({ label: 'content' });
+    private readonly labelText = new Text({ text: '' });
+    private iconView: Container | null = null;
+    private active: boolean;
+    private forcedState: ControlState | null = null;
+
+    constructor(settings?: Settings<ButtonConfig>, context?: ElementContext) {
+        super('Button', DEFAULTS, settings, context);
+        this.active = this.config.active;
+        this.skin = new SkinView(this.context.assets);
+        this.labelText.anchor.set(0, 0.5);
+        this.content.addChild(this.labelText);
+        this.addChild(this.skin, this.content);
+
+        this.registerCommands();
+        this.rebuildContent();
+        this.ready();
+    }
+
+    get isActive(): boolean {
+        return this.active;
+    }
+
+    get buttonWidth(): number {
+        return this.contentWidth();
+    }
+
+    get buttonHeight(): number {
+        return this.config.height;
+    }
+
+    /** Press from code. */
+    press(): void {
+        if (this.disabled) return;
+        if (this.config.toggle) {
+            this.setActive(!this.active);
+            this.notify('toggle', this.active);
+        }
+        this.notify('press');
+    }
+
+    // ---------------------------------------------------------------- Control hooks
+
+    protected override onTap(_e: FederatedPointerEvent): void {
+        this.press();
+    }
+
+    protected override onPressStart(e: FederatedPointerEvent): void {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (!this.disabled) this.notify('pressStart');
+    }
+
+    protected override onPressEnd(): void {
+        this.notify('pressEnd');
+    }
+
+    protected override computeState(): ControlState {
+        const state = this.forcedState ?? super.computeState();
+        // sliding the finger off a held button ends the hold
+        if (this.state === 'pressed' && state !== 'pressed' && !this.forcedState) this.notify('pressEnd');
+        return state;
+    }
+
+    protected override onConfigure(): void {
+        this.active = this.config.active;
+        this.rebuildContent();
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    private registerCommands(): void {
+        this.onCommand('setLabel', (label) => this.configure({ texts: { label } }));
+        this.onCommand('setIcon', (icon) => this.configure({ icon }));
+        this.onCommand('setVariant', (variant) => this.configure({ variant }));
+        this.onCommand('setActive', (v) => this.setActive(v));
+        this.onCommand('press', () => this.press());
+        this.onCommand('forceState', (s) => {
+            this.forcedState = s;
+            this.refreshState(true);
+        });
+    }
+
+    private setActive(active: boolean): void {
+        if (active === this.active) return;
+        this.active = active;
+        this.config = { ...this.config, active };
+        this.render();
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    /** Rebuild label / icon (texts, icon or sizes changed). */
+    private rebuildContent(): void {
+        const c = this.config;
+        this.labelText.text = c.texts.label;
+        this.labelText.style = { fontFamily: this.context.theme.font, fontSize: c.fontSize, fontWeight: c.fontWeight, fill: 0xffffff };
+        this.labelText.visible = c.texts.label.length > 0;
+
+        this.iconView?.destroy();
+        this.iconView = createIconView(c.icon, c.iconSize, this.context.assets);
+        if (this.iconView) this.content.addChildAt(this.iconView, 0);
+
+        this.arrangeContent();
+        this.hitArea = new Rectangle(0, 0, this.contentWidth(), c.height);
+    }
+
+    /** Icon left, label right, both centered on (0, 0). */
+    private arrangeContent(): void {
+        const iconW = this.iconView ? this.config.iconSize : 0;
+        const labelW = this.labelText.visible ? this.labelText.width : 0;
+        const gap = iconW && labelW ? ICON_GAP : 0;
+        const total = iconW + gap + labelW;
+        if (this.iconView) this.iconView.position.set(-total / 2 + iconW / 2, 0);
+        this.labelText.position.set(-total / 2 + iconW + gap, 0);
+    }
+
+    private contentWidth(): number {
+        const c = this.config;
+        if (c.width !== null) return c.width;
+        const iconW = this.iconView ? c.iconSize : 0;
+        const labelW = this.labelText.visible ? this.labelText.width : 0;
+        const content = iconW + (iconW && labelW ? ICON_GAP : 0) + labelW;
+        return Math.max(c.minWidth, Math.ceil(content + (labelW ? c.paddingX * 2 : 0)), c.height);
+    }
+
+    private currentLook(): StateLook {
+        const all = mergeConfig(variantAssets(this.context.theme, this.config.variant), this.config.assets);
+        return (this.active ? all.active : all.inactive)[this.state];
+    }
+
+    protected render(): void {
+        const look = this.currentLook();
+        const w = this.contentWidth();
+        const h = this.config.height;
+        const dy = look.offsetY ?? 0;
+        const fallback: DrawnSkin = { fill: this.context.theme.panel };
+
+        this.skin.y = dy;
+        this.skin.draw(look.background, w, h, this.config.radius, fallback);
+        this.content.position.set(w / 2, h / 2 + dy);
+        this.labelText.tint = look.content;
+        if (this.iconView) this.iconView.tint = look.content;
+        this.alpha = look.alpha ?? 1;
+    }
+}

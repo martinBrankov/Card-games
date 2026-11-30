@@ -169,6 +169,3 @@ export class Sound {
         src.stop(o.start + o.dur + 0.02);
     }
 }
-
-/** Shared instance. */
-export const sound = new Sound();

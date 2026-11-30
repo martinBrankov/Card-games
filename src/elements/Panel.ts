@@ -1,0 +1,51 @@
+import { Rectangle } from 'pixi.js';
+import { Element, type Settings } from './base/Element';
+import type { ElementContext } from './base/context';
+import { SkinView, type SkinAsset } from './base/skin';
+
+export interface PanelConfig {
+    width: number;
+    height: number;
+    /** Background asset (drawn or image). null = theme panel. */
+    background: SkinAsset | null;
+    /** Catch taps so they don't fall through to what's behind. */
+    blocksInput: boolean;
+}
+
+export interface PanelCommands {
+    setSize: { width: number; height: number };
+}
+
+export type PanelOutput = object;
+
+const DEFAULTS: PanelConfig = { width: 200, height: 120, background: null, blocksInput: false };
+
+/** A rectangle background (box, card, window). Put other elements on top of it. */
+export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
+    private readonly skin: SkinView;
+
+    constructor(settings?: Settings<PanelConfig>, context?: ElementContext) {
+        super('Panel', DEFAULTS, settings, context);
+        this.skin = new SkinView(this.context.assets);
+        this.addChild(this.skin);
+        this.onCommand('setSize', (s) => this.configure(s));
+        this.render();
+    }
+
+    get layoutWidth(): number {
+        return this.config.width;
+    }
+
+    get layoutHeight(): number {
+        return this.config.height;
+    }
+
+    protected render(): void {
+        const { width, height, background, blocksInput } = this.config;
+        const theme = this.context.theme;
+        const fallback = { fill: theme.panel, border: theme.border, borderWidth: 1.5, radius: 14 };
+        this.skin.draw(background ?? fallback, width, height, 14, fallback);
+        this.eventMode = blocksInput ? 'static' : 'passive';
+        this.hitArea = blocksInput ? new Rectangle(0, 0, width, height) : null;
+    }
+}

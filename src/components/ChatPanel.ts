@@ -1,195 +1,190 @@
-import { Container, Graphics, Text } from 'pixi.js';
-import type { Core } from '../core/Core';
-import { ScrollContainer } from './ScrollContainer';
-import { TextInput } from './input/TextInput';
-import type { VirtualKeyboard } from './input/VirtualKeyboard';
-import { Button } from './button/Button';
-import { sendIcon } from './icons';
-import { theme } from './theme';
-import { ease, tween } from '../utils/tween';
+import { Container } from 'pixi.js';
+import { Button, Label, Panel, ScrollView, TextInput, ease, keepsFocus, tween, type Settings } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
 
-export interface ChatMessageData {
+export interface ChatMessage {
     from: string;
     text: string;
     ts?: number;
 }
 
-export interface ChatPanelOptions {
-    core: Core;
+export interface ChatPanelConfig {
     /** My name – my messages go on the right. */
     me: string;
     width: number;
     height: number;
-    keyboard?: VirtualKeyboard;
-    /** Message types. Default 'chat:send' / 'chat:message'. */
-    sendType?: string;
-    receiveType?: string;
-    /** Called for every incoming message (e.g. sound / unread badge). */
-    onMessage?: (msg: ChatMessageData, mine: boolean) => void;
+    maxLength: number;
+    texts: { placeholder: string; empty: string };
+    assets: { sendIcon: string; mine: number | null; theirs: number | null };
 }
+
+export interface ChatPanelCommands {
+    addMessage: ChatMessage;
+    /** Centered grey line, e.g. "Иван влезе в стаята". */
+    addSystem: string;
+    setSize: { width: number; height: number };
+    clear: void;
+}
+
+export interface ChatPanelOutput {
+    /** The user wants to send this text. */
+    send: string;
+    /** A message from someone else arrived (for sounds / unread badges). */
+    received: ChatMessage;
+}
+
+const DEFAULTS: ChatPanelConfig = {
+    me: '',
+    width: 360,
+    height: 480,
+    maxLength: 300,
+    texts: { placeholder: 'Съобщение…', empty: 'Още няма съобщения' },
+    assets: { sendIcon: 'send', mine: null, theirs: null },
+};
 
 const INPUT_H = 48;
 const PAD = 10;
 
 /**
- * Chat: message list + text field + send button, connected through Core (WebSocket).
- * Sends `{ from, text }` as `chat:send`; shows every `chat:message` push.
+ * Chat: message list + text field + send button.
+ * Network-agnostic: sends `send`, shows whatever arrives as `addMessage`.
  */
-export class ChatPanel extends Container {
-    onMessage?: ChatPanelOptions['onMessage'];
-
-    private readonly core: Core;
-    private readonly me: string;
-    private w: number;
-    private h: number;
-    private readonly sendType: string;
-    private readonly bg = new Graphics();
-    private readonly scroll: ScrollContainer;
-    private readonly input: TextInput;
-    private readonly send: Button;
-    private readonly empty: Text;
+export class ChatPanel extends Component<ChatPanelConfig, ChatPanelCommands, ChatPanelOutput> {
+    private readonly messages: ChatMessage[] = [];
     private nextY = PAD;
     private lastFrom: string | null = null;
-    private readonly unsubscribe: () => void;
 
-    constructor(options: ChatPanelOptions) {
-        super({ label: 'ChatPanel' });
-        this.core = options.core;
-        this.me = options.me;
-        this.w = options.width;
-        this.h = options.height;
-        this.sendType = options.sendType ?? 'chat:send';
-        this.onMessage = options.onMessage;
+    private readonly bg: Panel;
+    private readonly list: ScrollView;
+    private readonly input: TextInput;
+    private readonly sendButton: Button;
+    private readonly emptyLabel: Label;
 
-        this.scroll = new ScrollContainer({ width: this.w, height: this.h - INPUT_H - PAD * 2, paddingBottom: PAD });
-        this.input = new TextInput({
-            keyboard: options.keyboard,
-            width: this.w - PAD * 3 - INPUT_H,
-            height: INPUT_H,
-            placeholder: 'Съобщение…',
-            maxLength: 300,
-            onSubmit: () => this.submit(),
-        });
-        this.send = new Button({ width: INPUT_H, height: INPUT_H, content: sendIcon(20), onPress: () => this.submit(true) });
-        this.send.label = 'ChatSend';
-        this.input.focusGroup = [this.send]; // tapping "send" keeps the keyboard open
-        this.empty = new Text({ text: 'Още няма съобщения', style: { fontFamily: theme.font, fontSize: 14, fill: theme.muted } });
-        this.empty.anchor.set(0.5);
+    constructor(settings?: Settings<ChatPanelConfig>, context?: ComponentContext) {
+        super('ChatPanel', DEFAULTS, settings, context);
+        this.bg = this.make(Panel, {});
+        this.list = this.make(ScrollView, { paddingBottom: PAD });
+        this.input = this.make(TextInput, { id: `${this.id}-input`, texts: { placeholder: this.config.texts.placeholder }, maxLength: this.config.maxLength, height: INPUT_H });
+        this.sendButton = this.make(Button, { icon: this.config.assets.sendIcon, width: INPUT_H, height: INPUT_H });
+        this.emptyLabel = this.make(Label, { texts: { text: this.config.texts.empty }, size: 14, color: this.context.theme.muted, anchorX: 0.5, anchorY: 0.5 });
+        keepsFocus(this.sendButton); // tapping "send" keeps the keyboard open
+        this.addChild(this.bg, this.list, this.emptyLabel, this.input, this.sendButton);
 
-        this.addChild(this.bg, this.scroll, this.empty, this.input, this.send);
-        this.layoutParts();
-
-        this.unsubscribe = this.core.subscribe<ChatMessageData>(options.receiveType ?? 'chat:message', (m) => this.addMessage(m));
+        this.listen(this.input.output.on('submit'), () => this.submit());
+        this.listen(this.sendButton.output.on('press'), () => this.submit());
+        this.registerCommands();
+        this.render();
     }
 
     get layoutWidth(): number {
-        return this.w;
+        return this.config.width;
     }
 
     get layoutHeight(): number {
-        return this.h;
+        return this.config.height;
     }
 
-    setSize(width: number, height: number): void {
-        this.w = width;
-        this.h = height;
-        this.layoutParts();
-        // re-flow existing messages for the new width
-        const msgs = this.scroll.content.children.map((c) => (c as Container & { msg?: ChatMessageData }).msg).filter(Boolean) as ChatMessageData[];
-        for (const c of this.scroll.content.removeChildren()) c.destroy({ children: true });
+    private registerCommands(): void {
+        this.onCommand('addMessage', (m) => this.addMessage(m));
+        this.onCommand('addSystem', (text) => this.addMessage({ from: '', text }));
+        this.onCommand('setSize', (size) => this.configure(size));
+        this.onCommand('clear', () => {
+            this.messages.length = 0;
+            this.reflow();
+        });
+    }
+
+    private submit(): void {
+        const text = this.input.text.trim();
+        if (!text) return;
+        this.notify('send', text);
+        this.tell(this.input, 'setValue', '');
+        // Enter blurs the field – take the focus back so you can keep typing
+        queueMicrotask(() => this.tell(this.input, 'focus'));
+    }
+
+    private addMessage(msg: ChatMessage): void {
+        this.messages.push(msg);
+        const mine = msg.from === this.config.me;
+        const stick = this.list.isAtBottom || mine;
+        this.addBubble(msg, true);
+        this.tell(this.list, 'refresh');
+        if (stick) this.tell(this.list, 'scrollToBottom', { animate: true });
+        if (!mine && msg.from) this.notify('received', msg);
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    protected render(): void {
+        const { width, height } = this.config;
+        this.tell(this.bg, 'setSize', { width, height });
+        this.tell(this.list, 'setSize', { width, height: height - INPUT_H - PAD * 2 });
+        this.emptyLabel.position.set(width / 2, (height - INPUT_H) / 2);
+        this.input.configure({ width: width - PAD * 3 - INPUT_H });
+        this.input.position.set(PAD, height - INPUT_H - PAD);
+        this.sendButton.position.set(width - PAD - INPUT_H, height - INPUT_H - PAD);
+        this.reflow();
+    }
+
+    /** Rebuild all bubbles (after a resize). */
+    private reflow(): void {
+        for (const c of this.list.content.removeChildren()) c.destroy({ children: true });
         this.nextY = PAD;
         this.lastFrom = null;
-        for (const m of msgs) this.addBubble(m, false);
-        this.scroll.scrollToBottom(false);
+        for (const m of this.messages) this.addBubble(m, false);
+        this.tell(this.list, 'scrollToBottom', { animate: false });
     }
 
-    /** Show a message (incoming messages arrive here automatically). */
-    addMessage(msg: ChatMessageData): void {
-        const mine = msg.from === this.me;
-        const stick = this.scroll.isAtBottom || mine;
-        this.addBubble(msg, true);
-        if (stick) this.scroll.scrollToBottom();
-        this.onMessage?.(msg, mine);
+    private addBubble(msg: ChatMessage, animate: boolean): void {
+        this.emptyLabel.visible = false;
+        const row = msg.from ? this.chatBubble(msg) : this.systemLine(msg.text);
+        this.list.content.addChild(row);
+        if (!animate) return;
+        const y = row.y;
+        row.alpha = 0;
+        row.y += 10;
+        tween<Container>(row, { alpha: 1, y }, 200, ease.outQuad);
     }
 
-    /** A centered grey line, e.g. "Иван влезе в стаята". */
-    addSystem(text: string): void {
-        this.addMessage({ from: '', text });
+    private systemLine(text: string): Container {
+        const width = this.config.width;
+        const row = new Container({ label: 'ChatSystem' });
+        const label = this.make(Label, { texts: { text }, size: 13, color: this.context.theme.muted, align: 'center', wrapWidth: width - 40, anchorX: 0.5 });
+        label.x = width / 2;
+        row.addChild(label);
+        row.y = this.nextY + 4;
+        this.nextY += label.layoutHeight + 14;
+        this.lastFrom = null;
+        return row;
     }
 
-    override destroy(options?: Parameters<Container['destroy']>[0]): void {
-        this.unsubscribe();
-        super.destroy(options);
-    }
+    private chatBubble(msg: ChatMessage): Container {
+        const theme = this.context.theme;
+        const width = this.config.width;
+        const mine = msg.from === this.config.me;
+        const row = new Container({ label: 'ChatMessage' });
+        let y = 0;
 
-    private submit(keepFocus = false): void {
-        const text = this.input.value.trim();
-        if (!text) return;
-        this.core.send(this.sendType, { from: this.me, text });
-        this.input.value = '';
-        // Enter blurs the field (default TextInput behaviour) – focus again to keep typing
-        if (keepFocus) this.input.focus();
-        else queueMicrotask(() => this.input.focus());
-    }
-
-    private addBubble(msg: ChatMessageData, animate: boolean): void {
-        this.empty.visible = false;
-        const mine = msg.from === this.me;
-        const system = !msg.from;
-        const maxW = Math.round(this.w * 0.74);
-        const row = new Container({ label: 'ChatMessage' }) as Container & { msg?: ChatMessageData };
-        row.msg = msg;
-
-        if (system) {
-            const t = new Text({ text: msg.text, style: { fontFamily: theme.font, fontSize: 13, fill: theme.muted, align: 'center', wordWrap: true, wordWrapWidth: this.w - 40 } });
-            t.anchor.set(0.5, 0);
-            t.position.set(this.w / 2, 0);
-            row.addChild(t);
-            row.y = this.nextY + 4;
-            this.nextY += t.height + 14;
-            this.lastFrom = null;
-        } else {
-            const showName = !mine && this.lastFrom !== msg.from;
-            let y = 0;
-            if (showName) {
-                const name = new Text({ text: msg.from, style: { fontFamily: theme.font, fontSize: 12, fontWeight: '700', fill: theme.accent } });
-                name.position.set(PAD + 12, 0);
-                row.addChild(name);
-                y = name.height + 3;
-            }
-            const text = new Text({
-                text: msg.text,
-                style: { fontFamily: theme.font, fontSize: 16, fill: mine ? theme.onAccent : theme.text, wordWrap: true, wordWrapWidth: maxW - 24, breakWords: true },
-            });
-            const bw = Math.ceil(text.width + 24);
-            const bh = Math.ceil(text.height + 16);
-            const x = mine ? this.w - PAD - bw : PAD;
-            const bubble = new Graphics().roundRect(0, 0, bw, bh, 14).fill(mine ? theme.accent : theme.panelHover);
-            bubble.position.set(x, y);
-            text.position.set(x + 12, y + 8);
-            row.addChild(bubble, text);
-            const gap = this.lastFrom === msg.from ? 4 : 10;
-            row.y = this.nextY + (this.nextY === PAD ? 0 : gap - 4);
-            this.nextY = row.y + y + bh + 4;
-            this.lastFrom = msg.from;
+        if (!mine && this.lastFrom !== msg.from) {
+            const name = this.make(Label, { texts: { text: msg.from }, size: 12, weight: '700', color: theme.accent });
+            name.position.set(PAD + 12, 0);
+            row.addChild(name);
+            y = name.layoutHeight + 3;
         }
+        const text = this.make(Label, { texts: { text: msg.text }, size: 16, color: mine ? theme.onAccent : theme.text, wrapWidth: Math.round(width * 0.74) - 24 });
+        const bw = Math.ceil(text.layoutWidth + 24);
+        const bh = Math.ceil(text.layoutHeight + 16);
+        const x = mine ? width - PAD - bw : PAD;
+        const fill = mine ? (this.config.assets.mine ?? theme.accent) : (this.config.assets.theirs ?? theme.panelHover);
+        const bubble = this.make(Panel, { width: bw, height: bh, background: { fill, radius: 14 } });
+        bubble.position.set(x, y);
+        text.position.set(x + 12, y + 8);
+        row.addChild(bubble, text);
 
-        this.scroll.content.addChild(row);
-        this.scroll.refresh();
-        if (animate) {
-            row.alpha = 0;
-            const targetY = row.y;
-            row.y += 10;
-            tween(row, { alpha: 1, y: targetY }, 200, ease.outQuad);
-        }
-    }
-
-    private layoutParts(): void {
-        this.bg.clear().roundRect(0, 0, this.w, this.h, 14).fill(theme.panel).stroke({ width: 1.5, color: theme.border, alignment: 1 });
-        this.scroll.setSize(this.w, this.h - INPUT_H - PAD * 2);
-        this.empty.position.set(this.w / 2, (this.h - INPUT_H) / 2);
-        this.input.setSize(this.w - PAD * 3 - INPUT_H, INPUT_H);
-        this.input.position.set(PAD, this.h - INPUT_H - PAD);
-        this.send.position.set(this.w - PAD - INPUT_H, this.h - INPUT_H - PAD);
+        const gap = this.lastFrom === msg.from ? 4 : 10;
+        row.y = this.nextY + (this.nextY === PAD ? 0 : gap - 4);
+        this.nextY = row.y + y + bh + 4;
+        this.lastFrom = msg.from;
+        return row;
     }
 }

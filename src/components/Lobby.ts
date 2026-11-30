@@ -1,260 +1,268 @@
-import { Container, Graphics, Text } from 'pixi.js';
-import type { Core } from '../core/Core';
-import type { Stage } from '../stage/Stage';
-import type { Room } from '../net/protocol';
-import { ScrollContainer } from './ScrollContainer';
-import { TextButton } from './button/TextButton';
-import { TextInput } from './input/TextInput';
-import type { VirtualKeyboard } from './input/VirtualKeyboard';
-import { Spinner } from './Progress';
-import { Modal } from './Modal';
-import { Dropdown } from './Dropdown';
-import { Toaster } from './Toast';
-import { theme } from './theme';
-import { ease, tween } from '../utils/tween';
+import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Button, Dropdown, Label, Panel, ScrollView, Spinner, TextInput, ease, keepsFocus, tween, type Settings } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
 
-export type { Room };
-
-export interface LobbyOptions {
-    core: Core;
-    stage: Stage;
-    keyboard?: VirtualKeyboard;
-    width: number;
-    height: number;
-    /** Game names for the "create room" dialog. */
-    games?: { value: string; label: string }[];
-    /** Joined a room (from the list, by code or after creating one). */
-    onJoin?: (room: Room) => void;
+/** A room as the lobby shows it. */
+export interface LobbyRoom {
+    code: string;
+    name: string;
+    game: string;
+    players: number;
+    maxPlayers: number;
 }
 
-const DEFAULT_GAMES = [
-    { value: 'belot', label: 'Белот' },
-    { value: 'santase', label: 'Сантасе' },
-    { value: 'poker', label: 'Покер' },
-    { value: 'blackjack', label: 'Блекджек' },
-];
+export interface LobbyConfig {
+    width: number;
+    height: number;
+    games: { value: string; label: string }[];
+    texts: {
+        title: string;
+        create: string;
+        join: string;
+        full: string;
+        codePlaceholder: string;
+        empty: string;
+        createTitle: string;
+        namePlaceholder: string;
+        cancel: string;
+        confirm: string;
+    };
+}
+
+export interface LobbyCommands {
+    setRooms: LobbyRoom[];
+    setLoading: boolean;
+    setSize: { width: number; height: number };
+}
+
+export interface LobbyOutput {
+    refresh: void;
+    join: string;
+    create: { name: string; game: string };
+    /** Something to tell the user (e.g. invalid code). */
+    notice: string;
+}
+
+const DEFAULTS: LobbyConfig = {
+    width: 400,
+    height: 600,
+    games: [
+        { value: 'belot', label: 'Белот' },
+        { value: 'santase', label: 'Сантасе' },
+        { value: 'poker', label: 'Покер' },
+        { value: 'blackjack', label: 'Блекджек' },
+    ],
+    texts: {
+        title: 'Стаи',
+        create: '+ Нова',
+        join: 'Влез',
+        full: 'Пълна',
+        codePlaceholder: 'Код на стая',
+        empty: 'Няма стаи',
+        createTitle: 'Нова стая',
+        namePlaceholder: 'Име на стаята',
+        cancel: 'Отказ',
+        confirm: 'Създай',
+    },
+};
 
 const HEADER_H = 56;
 const FOOTER_H = 68;
 const ROW_H = 68;
 const PAD = 12;
+const CODE_LENGTH = 6;
 
 /**
- * Room list with "join", "create room" dialog and join-by-code.
- * Talks to the server through Core: lobby:list, room:create, room:join, push lobby:update.
+ * Room list with join, a "new room" form and join-by-code.
+ * Network-agnostic: sends refresh / join / create, shows what arrives as setRooms / setLoading.
  */
-export class Lobby extends Container {
-    onJoin?: (room: Room) => void;
-
-    private readonly core: Core;
-    private readonly stage: Stage;
-    private readonly keyboard?: VirtualKeyboard;
-    private readonly games: { value: string; label: string }[];
-    private readonly toaster: Toaster;
-    private w: number;
-    private h: number;
-
-    private readonly bg = new Graphics();
-    private readonly title: Text;
-    private readonly refreshBtn: TextButton;
-    private readonly createBtn: TextButton;
-    private readonly list: ScrollContainer;
-    private readonly spinner = new Spinner({ size: 36 });
-    private readonly emptyText: Text;
-    private readonly codeInput: TextInput;
-    private readonly joinBtn: TextButton;
-    private rooms: Room[] = [];
+export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
+    private rooms: LobbyRoom[] = [];
     private loading = false;
-    private readonly unsubscribe: () => void;
 
-    constructor(options: LobbyOptions) {
-        super({ label: 'Lobby' });
-        this.core = options.core;
-        this.stage = options.stage;
-        this.keyboard = options.keyboard;
-        this.games = options.games ?? DEFAULT_GAMES;
-        this.onJoin = options.onJoin;
-        this.w = options.width;
-        this.h = options.height;
-        this.toaster = new Toaster(this.stage);
+    private readonly bg: Panel;
+    private readonly title: Label;
+    private readonly refreshButton: Button;
+    private readonly createButton: Button;
+    private readonly list: ScrollView;
+    private readonly spinner: Spinner;
+    private readonly emptyLabel: Label;
+    private readonly codeInput: TextInput;
+    private readonly joinButton: Button;
+    private readonly lines = new Graphics();
+    private form: Container | null = null;
 
-        this.title = new Text({ text: 'Стаи', style: { fontFamily: theme.font, fontSize: 22, fontWeight: '700', fill: theme.text } });
-        this.refreshBtn = new TextButton({ text: '↻', width: 44, height: 40, variant: 'secondary', active: false, onPress: () => void this.refresh() });
-        this.createBtn = new TextButton({ text: '+ Нова', height: 40, minWidth: 90, fontSize: 16, onPress: () => void this.createRoom() });
-        this.list = new ScrollContainer({ width: this.w, height: 100 });
-        this.emptyText = new Text({ text: 'Няма стаи', style: { fontFamily: theme.font, fontSize: 15, fill: theme.muted } });
-        this.emptyText.anchor.set(0.5);
-        this.codeInput = new TextInput({ keyboard: this.keyboard, charset: 'digits', maxLength: 6, placeholder: 'Код на стая', width: 160, onSubmit: () => void this.joinByCode() });
-        this.joinBtn = new TextButton({ text: 'Влез', height: 48, minWidth: 90, variant: 'secondary', onPress: () => void this.joinByCode() });
-        this.codeInput.focusGroup = [this.joinBtn];
-        this.joinBtn.label = 'LobbyJoinByCode';
-        this.createBtn.label = 'LobbyCreate';
-        this.refreshBtn.label = 'LobbyRefresh';
-        this.codeInput.label = 'LobbyCode';
+    constructor(settings?: Settings<LobbyConfig>, context?: ComponentContext) {
+        super('Lobby', DEFAULTS, settings, context);
+        const t = this.config.texts;
+        this.bg = this.make(Panel, {});
+        this.title = this.make(Label, { texts: { text: t.title }, size: 22, weight: '700', anchorY: 0.5 });
+        this.refreshButton = this.make(Button, { icon: 'refresh', width: 44, height: 40, variant: 'secondary', active: false });
+        this.createButton = this.make(Button, { texts: { label: t.create }, height: 40, minWidth: 90, fontSize: 16 });
+        this.list = this.make(ScrollView, {});
+        this.spinner = this.make(Spinner, { size: 36, running: false });
+        this.emptyLabel = this.make(Label, { texts: { text: t.empty }, size: 15, color: this.context.theme.muted, anchorX: 0.5, anchorY: 0.5 });
+        this.codeInput = this.make(TextInput, { id: `${this.id}-code`, charset: 'digits', maxLength: CODE_LENGTH, texts: { placeholder: t.codePlaceholder } });
+        this.joinButton = this.make(Button, { texts: { label: t.join }, height: 48, minWidth: 90, variant: 'secondary' });
+        keepsFocus(this.joinButton);
+        this.addChild(this.bg, this.lines, this.title, this.refreshButton, this.createButton, this.list, this.spinner, this.emptyLabel, this.codeInput, this.joinButton);
 
-        this.addChild(this.bg, this.title, this.refreshBtn, this.createBtn, this.list, this.spinner, this.emptyText, this.codeInput, this.joinBtn);
-        this.layoutParts();
-
-        this.unsubscribe = this.core.subscribe('lobby:update', () => void this.refresh(true));
-        void this.refresh();
+        this.wireControls();
+        this.registerCommands();
+        this.render();
     }
 
     get layoutWidth(): number {
-        return this.w;
+        return this.config.width;
     }
 
     get layoutHeight(): number {
-        return this.h;
+        return this.config.height;
     }
 
-    setSize(width: number, height: number): void {
-        this.w = width;
-        this.h = height;
-        this.layoutParts();
-        this.renderRooms(false);
+    private wireControls(): void {
+        this.listen(this.refreshButton.output.on('press'), () => this.notify('refresh'));
+        this.listen(this.createButton.output.on('press'), () => this.openForm());
+        this.listen(this.joinButton.output.on('press'), () => this.joinByCode());
+        this.listen(this.codeInput.output.on('submit'), () => this.joinByCode());
     }
 
-    /** Reload the list from the server. `quiet` = no spinner. */
-    async refresh(quiet = false): Promise<void> {
-        if (this.loading) return;
-        this.loading = true;
-        if (!quiet) {
-            this.spinner.visible = true;
-            this.emptyText.visible = false;
-            this.list.content.alpha = 0.4;
-        }
-        try {
-            this.rooms = await this.core.request<Room[]>('lobby:list');
-            this.renderRooms(!quiet);
-        } catch (err) {
-            this.toaster.show(`Неуспешно зареждане: ${(err as Error).message}`, { type: 'error' });
-        } finally {
-            this.loading = false;
-            this.spinner.visible = false;
-            this.list.content.alpha = 1;
-        }
+    private registerCommands(): void {
+        this.onCommand('setRooms', (rooms) => {
+            this.rooms = rooms;
+            this.renderRooms(true);
+        });
+        this.onCommand('setLoading', (v) => this.setLoading(v));
+        this.onCommand('setSize', (size) => this.configure(size));
     }
 
-    override destroy(options?: Parameters<Container['destroy']>[0]): void {
-        this.unsubscribe();
-        this.toaster.destroy();
-        super.destroy(options);
-    }
-
-    // ---------------------------------------------------------------- actions
-
-    private async join(code: string): Promise<void> {
-        try {
-            const room = await this.core.request<Room>('room:join', { code });
-            this.toaster.show(`Влезе в „${room.name}“`, { type: 'success' });
-            this.onJoin?.(room);
-        } catch (err) {
-            this.toaster.show((err as Error).message, { type: 'error' });
-        }
-    }
-
-    private async joinByCode(): Promise<void> {
-        const code = this.codeInput.value;
-        if (code.length !== 6) {
-            this.toaster.show('Кодът е 6 цифри', { type: 'warning' });
+    private joinByCode(): void {
+        const code = this.codeInput.text;
+        if (code.length !== CODE_LENGTH) {
+            this.notify('notice', `Кодът е ${CODE_LENGTH} цифри`);
             return;
         }
-        this.codeInput.blur();
-        await this.join(code);
-        this.codeInput.value = '';
+        this.tell(this.codeInput, 'blur');
+        this.tell(this.codeInput, 'setValue', '');
+        this.notify('join', code);
     }
 
-    private async createRoom(): Promise<void> {
-        const content = new Container();
-        const name = new TextInput({ keyboard: this.keyboard, width: 260, placeholder: 'Име на стаята', maxLength: 24 });
-        const game = new Dropdown({ items: this.games, value: this.games[0]?.value, width: 260, overlay: this.stage.overlay });
-        game.y = 60;
-        content.addChild(name, game);
-        Object.assign(content, { layoutHeight: 108 });
-
-        const ok = await Modal.open(this.stage, {
-            title: 'Нова стая',
-            content,
-            width: Math.min(300, this.stage.width - 24),
-            position: 'top',
-            buttons: [
-                { label: 'Отказ', value: false, secondary: true },
-                { label: 'Създай', value: true },
-            ],
-        });
-        const roomName = name.value.trim();
-        const gameValue = game.value ?? this.games[0]?.value;
-        name.blur();
-        if (!ok) return;
-        try {
-            const room = await this.core.request<Room>('room:create', { name: roomName, game: gameValue });
-            this.toaster.show(`Стая „${room.name}“ · код ${room.code}`, { type: 'success', duration: 4000 });
-            this.onJoin?.(room);
-        } catch (err) {
-            this.toaster.show((err as Error).message, { type: 'error' });
-        }
+    private setLoading(loading: boolean): void {
+        this.loading = loading;
+        this.tell(this.spinner, loading ? 'start' : 'stop');
+        this.list.content.alpha = loading ? 0.4 : 1;
+        this.emptyLabel.visible = !loading && this.rooms.length === 0;
     }
 
-    // ---------------------------------------------------------------- drawing
+    // ---------------------------------------------------------------- layout
+
+    protected render(): void {
+        const { width, height } = this.config;
+        const listH = height - HEADER_H - FOOTER_H;
+        this.tell(this.bg, 'setSize', { width, height });
+        const lineColor = this.context.theme.border;
+        this.lines.clear().rect(0, HEADER_H - 1, width, 1).fill(lineColor).rect(0, height - FOOTER_H, width, 1).fill(lineColor);
+
+        this.title.position.set(PAD + 4, HEADER_H / 2);
+        this.createButton.position.set(width - PAD - this.createButton.buttonWidth, (HEADER_H - 40) / 2);
+        this.refreshButton.position.set(this.createButton.x - 8 - 44, (HEADER_H - 40) / 2);
+
+        this.list.y = HEADER_H;
+        this.tell(this.list, 'setSize', { width, height: listH });
+        this.spinner.position.set(width / 2, HEADER_H + listH / 2);
+        this.emptyLabel.position.set(width / 2, HEADER_H + listH / 2);
+
+        const fy = height - FOOTER_H + (FOOTER_H - 48) / 2;
+        this.codeInput.configure({ width: width - PAD * 3 - this.joinButton.buttonWidth });
+        this.codeInput.position.set(PAD, fy);
+        this.joinButton.position.set(width - PAD - this.joinButton.buttonWidth, fy);
+        this.renderRooms(false);
+        if (this.form) this.openForm();
+    }
 
     private renderRooms(animate: boolean): void {
         for (const c of this.list.content.removeChildren()) c.destroy({ children: true });
-        this.emptyText.visible = this.rooms.length === 0 && !this.loading;
-        const rowW = this.w - PAD * 2;
-
+        this.emptyLabel.visible = this.rooms.length === 0 && !this.loading;
         this.rooms.forEach((room, i) => {
-            const row = new Container({ label: `Room:${room.code}` });
-            row.position.set(PAD, i * ROW_H + 4);
-            const full = room.players >= room.maxPlayers;
-            row.addChild(new Graphics().roundRect(0, 0, rowW, ROW_H - 8, 12).fill(theme.panelHover));
-
-            const name = new Text({ text: room.name, style: { fontFamily: theme.font, fontSize: 16, fontWeight: '600', fill: theme.text } });
-            name.position.set(14, 10);
-            const gameLabel = this.games.find((g) => g.value === room.game)?.label ?? room.game;
-            const meta = new Text({
-                text: `${gameLabel} · ${room.players}/${room.maxPlayers} · #${room.code}`,
-                style: { fontFamily: theme.font, fontSize: 13, fill: full ? theme.error : theme.muted },
-            });
-            meta.position.set(14, 34);
-            const btn = new TextButton({ text: full ? 'Пълна' : 'Влез', height: 38, minWidth: 76, fontSize: 15, disabled: full, onPress: () => void this.join(room.code) });
-            btn.position.set(rowW - btn.buttonWidth - 10, (ROW_H - 8 - 38) / 2);
-            const maxName = rowW - btn.buttonWidth - 34;
-            while (name.width > maxName && name.text.length > 2) name.text = name.text.slice(0, -2) + '…';
-            row.addChild(name, meta, btn);
+            const row = this.roomRow(room, i);
             this.list.content.addChild(row);
-
             if (animate) {
                 row.alpha = 0;
-                tween(row, { alpha: 1 }, 200, ease.outQuad).done;
                 row.x = PAD + 12;
-                tween(row, { x: PAD }, 220 + i * 30, ease.outQuad);
+                tween<Container>(row, { alpha: 1, x: PAD }, 220 + i * 30, ease.outQuad);
             }
         });
-        this.list.refresh();
+        this.tell(this.list, 'refresh');
     }
 
-    private layoutParts(): void {
-        const listH = this.h - HEADER_H - FOOTER_H;
-        this.bg
-            .clear()
-            .roundRect(0, 0, this.w, this.h, 16)
-            .fill(theme.panel)
-            .stroke({ width: 1.5, color: theme.border, alignment: 1 })
-            .rect(0, HEADER_H - 1, this.w, 1)
-            .fill(theme.border)
-            .rect(0, this.h - FOOTER_H, this.w, 1)
-            .fill(theme.border);
-        this.title.position.set(PAD + 4, (HEADER_H - this.title.height) / 2);
-        this.createBtn.position.set(this.w - PAD - this.createBtn.buttonWidth, (HEADER_H - 40) / 2);
-        this.refreshBtn.position.set(this.createBtn.x - 8 - 44, (HEADER_H - 40) / 2);
-        this.list.y = HEADER_H;
-        this.list.setSize(this.w, listH);
-        this.spinner.position.set(this.w / 2, HEADER_H + listH / 2);
-        this.emptyText.position.set(this.w / 2, HEADER_H + listH / 2);
-        const fy = this.h - FOOTER_H + (FOOTER_H - 48) / 2;
-        const inputW = this.w - PAD * 3 - this.joinBtn.buttonWidth;
-        this.codeInput.setSize(inputW);
-        this.codeInput.position.set(PAD, fy);
-        this.joinBtn.position.set(this.w - PAD - this.joinBtn.buttonWidth, fy);
+    private roomRow(room: LobbyRoom, index: number): Container {
+        const theme = this.context.theme;
+        const t = this.config.texts;
+        const rowW = this.config.width - PAD * 2;
+        const full = room.players >= room.maxPlayers;
+        const row = new Container({ label: `Room:${room.code}` });
+        row.position.set(PAD, index * ROW_H + 4);
+
+        const bg = this.make(Panel, { width: rowW, height: ROW_H - 8, background: { fill: theme.panelHover, radius: 12 } });
+        const button = this.make(Button, { texts: { label: full ? t.full : t.join }, height: 38, minWidth: 76, fontSize: 15, disabled: full });
+        button.position.set(rowW - button.buttonWidth - 10, (ROW_H - 8 - 38) / 2);
+        this.listen(button.output.on('press'), () => this.notify('join', room.code));
+
+        const gameLabel = this.config.games.find((g) => g.value === room.game)?.label ?? room.game;
+        const name = this.make(Label, { texts: { text: room.name }, size: 16, weight: '600', maxWidth: rowW - button.buttonWidth - 34 });
+        const meta = this.make(Label, { texts: { text: `${gameLabel} · ${room.players}/${room.maxPlayers} · #${room.code}` }, size: 13, color: full ? theme.error : theme.muted });
+        name.position.set(14, 10);
+        meta.position.set(14, 34);
+        row.addChild(bg, name, meta, button);
+        return row;
+    }
+
+    // ---------------------------------------------------------------- new room form
+
+    /** Inline form over the lobby: name + game + cancel / create. */
+    private openForm(): void {
+        this.form?.destroy({ children: true });
+        const t = this.config.texts;
+        const theme = this.context.theme;
+        const { width, height } = this.config;
+        const w = Math.min(300, width - 24);
+        const inner = w - 40;
+
+        const form = new Container({ label: 'LobbyForm' });
+        const dim = new Graphics().rect(0, 0, width, height).fill({ color: 0x000000, alpha: 0.55 });
+        dim.eventMode = 'static';
+        dim.hitArea = new Rectangle(0, 0, width, height);
+
+        const box = new Container();
+        const title = this.make(Label, { texts: { text: t.createTitle }, size: 20, weight: '700' });
+        const name = this.make(TextInput, { id: `${this.id}-room-name`, width: inner, maxLength: 24, texts: { placeholder: t.namePlaceholder } });
+        const game = this.make(Dropdown, { width: inner, items: this.config.games, value: this.config.games[0]?.value ?? null });
+        const cancel = this.make(Button, { texts: { label: t.cancel }, width: (inner - 10) / 2, active: false });
+        const confirm = this.make(Button, { texts: { label: t.confirm }, width: (inner - 10) / 2 });
+        title.position.set(20, 18);
+        name.position.set(20, 58);
+        game.position.set(20, 118);
+        cancel.position.set(20, 182);
+        confirm.position.set(20 + (inner - 10) / 2 + 10, 182);
+        const boxH = 250;
+        const panel = this.make(Panel, { width: w, height: boxH, blocksInput: true, background: { fill: theme.panel, border: theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
+        box.addChild(panel, title, name, game, cancel, confirm);
+        box.position.set((width - w) / 2, 24);
+        form.addChild(dim, box);
+        this.addChild(form);
+        this.form = form;
+
+        this.listen(cancel.output.on('press'), () => this.closeForm());
+        this.listen(confirm.output.on('press'), () => {
+            this.notify('create', { name: name.text.trim(), game: game.selected ?? this.config.games[0]?.value ?? '' });
+            this.closeForm();
+        });
+    }
+
+    private closeForm(): void {
+        const form = this.form;
+        this.form = null;
+        if (!form) return;
+        tween<Container>(form, { alpha: 0 }, 140).done.then(() => !form.destroyed && form.destroy({ children: true }));
     }
 }

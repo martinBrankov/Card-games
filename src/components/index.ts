@@ -1,27 +1,19 @@
-export * from './button';
-export { Slider, type SliderOptions } from './Slider';
-export { Toggle, type ToggleOptions } from './Toggle';
-export { RadioButton, RadioGroup, type RadioButtonOptions, type RadioGroupOptions, type RadioOption } from './Radio';
-export { Dropdown, type DropdownItem, type DropdownOptions, type DropdownState } from './Dropdown';
-export { TextInput, type TextInputOptions, type TextInputState } from './input/TextInput';
-export { VirtualKeyboard, type VirtualKeyboardOptions, type KeyboardTarget, type KeyboardLanguage } from './input/VirtualKeyboard';
-export { isCharAllowed, normalizeChar, filterText, type Charset } from './input/charset';
-export { PlayingCard, type PlayingCardOptions, type CardData, type Rank, type Suit } from './PlayingCard';
-export { ConnectionBadge, type ConnectionBadgeOptions } from './ConnectionBadge';
-export { theme, type ControlState } from './theme';
-export * from './icons';
-export * from './cards';
-export { stack, grid, anchor, sizeOf, type Size, type StackOptions, type GridOptions, type AnchorOptions, type Align } from './layout';
-export { ScrollContainer, type ScrollContainerOptions } from './ScrollContainer';
-export { Avatar, initialsOf, type AvatarOptions } from './Avatar';
-export { Badge, type BadgeOptions } from './Badge';
-export { Checkbox, type CheckboxOptions } from './Checkbox';
-export { Stepper, type StepperOptions } from './Stepper';
-export { ProgressBar, Spinner, type ProgressBarOptions, type SpinnerOptions } from './Progress';
-export { Tabs, type TabItem, type TabsOptions } from './Tabs';
-export { Tooltip, type TooltipOptions } from './Tooltip';
-export { Toaster, type ToastOptions, type ToastType } from './Toast';
-export { Modal, type ModalButton, type ModalOptions } from './Modal';
-export { ChatPanel, type ChatPanelOptions, type ChatMessageData } from './ChatPanel';
-export { Lobby, type LobbyOptions } from './Lobby';
-export { confetti, shake, flash, pop, floatText, type ConfettiOptions } from './effects';
+/**
+ * Components package – several elements working together.
+ * Knows the elements package only (never core).
+ */
+export { Component, defaultComponentContext, type ComponentContext, type Buildable } from './base/Component';
+export { RadioGroup, type RadioGroupConfig, type RadioGroupCommands, type RadioGroupOutput, type RadioOption } from './RadioGroup';
+export { Stepper, type StepperConfig, type StepperCommands, type StepperOutput } from './Stepper';
+export { VirtualKeyboard, type VirtualKeyboardConfig, type VirtualKeyboardCommands, type VirtualKeyboardOutput, type KeyboardLanguage } from './VirtualKeyboard';
+export { Modal, type ModalConfig, type ModalCommands, type ModalOutput, type ModalButton } from './Modal';
+export { Toaster, type ToasterConfig, type ToasterCommands, type ToasterOutput, type ToastRequest, type ToastType } from './Toaster';
+export { ChatPanel, type ChatPanelConfig, type ChatPanelCommands, type ChatPanelOutput, type ChatMessage } from './ChatPanel';
+export { Lobby, type LobbyConfig, type LobbyCommands, type LobbyOutput, type LobbyRoom } from './Lobby';
+export { Hand, type HandConfig, type HandCommands, type HandOutput, type IncomingCard, type OutgoingCard } from './Hand';
+export { CardPile, shuffledDeck, type CardPileConfig, type CardPileCommands, type CardPileOutput } from './CardPile';
+export { CardTable, type CardTableConfig, type CardTableCommands, type CardTableOutput } from './CardTable';
+export { PlayerSeat, type PlayerSeatConfig, type PlayerSeatCommands, type PlayerSeatOutput } from './PlayerSeat';
+export { ChipStack, type ChipStackConfig, type ChipStackCommands, type ChipStackOutput } from './ChipStack';
+export { ScoreBoard, type ScoreBoardConfig, type ScoreBoardCommands, type ScoreBoardOutput } from './ScoreBoard';
+export { ConnectionStatus, type ConnectionStatusConfig, type ConnectionStatusCommands, type ConnectionStatusOutput, type LinkState } from './ConnectionStatus';

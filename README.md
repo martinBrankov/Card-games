@@ -1,189 +1,238 @@
 # Card Games
 
-Мобилни игри с карти на **PixiJS 8** + **TypeScript** + **Vite**. Комуникацията с бекенда минава през **WebSocket**. Засега се използва mock сървър в паметта.
+Мобилни игри с карти на **PixiJS 8** + **TypeScript** + **Vite** + **RxJS**. Комуникацията с бекенда минава през **WebSocket**. Засега се използва mock сървър в паметта.
 
 **На живо:** https://martinbrankov.github.io/Card-games/
+
+## Архитектура
+
+Кодът е разделен на три пакета. Всеки пакет знае само за пакетите под него:
+
+```
+core        ← знае за всички, сглобява приложението (DI, мрежа, услуги, showcase)
+ └ components  ← знае само за elements (чат, лоби, ръка с карти, модал…)
+    └ elements    ← не знае за никого (бутон, поле, слайдер, карта…)
+```
+
+Правилото се проверява при всеки build от `scripts/check-architecture.mjs` (`npm run check`). Ако `elements` импортира нещо от `components` или `core`, build-ът спира.
+
+### Трите слоя
+
+Всеки елемент и всеки компонент има три слоя:
+
+| слой | какво е | пример |
+|---|---|---|
+| **вход** (`config`) | настройки при създаване: размери, **текстове** (`texts`), **асети за всяко състояние** (`assets`) | `{ texts: { label: 'Играй' }, assets: { active: { pressed: { background: 'btn-down.png' } } } }` |
+| **комуникация** (`commands`) | сигнали отвън, които управляват елемента | `button.commands.emit('setLabel', 'Пас')` |
+| **изход** (`output`) | сигнали от елемента към останалия код | `button.output.on('press').subscribe(…)` |
+
+`commands` и `output` са `SignalBus`, типизирани RxJS потоци. Елементите и компонентите нямат директни връзки помежду си, говорят само чрез сигнали.
+
+```ts
+const play = create(Button, {
+  id: 'play',
+  texts: { label: 'Играй' },
+  icon: 'play',
+  assets: { active: { normal: { background: 'play-normal.png' }, pressed: { background: 'play-down.png' } } },
+});
+play.output.on('press').subscribe(() => network.send('game:start'));
+play.commands.emit('setDisabled', true);
+play.configure({ texts: { label: 'Изчакай…' } });   // входът може да се сменя и после
+```
+
+Асетите за състоянията са или рисувани (`{ fill, stroke, radius }`), или картинки (`{ texture, slice, tint }`, с 9-slice). Каквото не е подадено, идва от темата.
+
+### Сигнален бъс
+
+`SignalBus` е базовият механизъм за връзка (в `elements/base`):
+
+```ts
+bus.emit('press');                          // сигнал без данни
+bus.emit('change', 42);                     // сигнал с данни
+bus.on('change').subscribe((v) => …);       // Observable само за този тип
+bus.send({ type: 'setLabel', payload: 'OK', target: 'play' });  // адресиран сигнал
+bus.to('play')  /  bus.from('play')         // филтри по получател / подател
+```
+
+Приложението има един общ бъс (`APP_BUS`). Всеки елемент, създаден с `id`, се закача към него автоматично:
+- изходът му отива в общия бъс с `source: id`;
+- сигнал в общия бъс с `target: id` отива в неговите `commands`.
+
+```ts
+bus.from('play').subscribe((s) => log(s.type));                 // слушаш бутона, без да го познаваш
+bus.send({ type: 'setLabel', payload: 'Пас', target: 'play' });  // управляваш го, без референция
+```
+
+### Dependency injection
+
+Класовете се създават през `Injector` (в `core/di`). Той подава темата, асетите, overlay слоя и екрана на всеки елемент.
+
+```ts
+injector.value(THEME, myTheme);                         // готова стойност
+injector.singleton(NETWORK, () => new NetworkClient()); // създава се веднъж
+const chat = injector.create(ChatPanel, { id: 'chat', me: 'Мартин' });
+const toasts = injector.get(TOASTS);
+
+const scope = injector.child();    // отделен обхват
+scope.dispose();                   // унищожава всичко, създадено в него
+```
+
+Токени (`core/di/tokens.ts`): `THEME`, `ASSETS`, `OVERLAY`, `SCREEN`, `APP_BUS`, `STAGE`, `NETWORK`, `SOUND`, `KEYBOARD`, `TOASTS`, `MODALS`.
+
+Услуги в `core/services`:
+- `KeyboardService`: една виртуална клавиатура за всички текстови полета. Отваря се при фокус, затваря се при Enter или докосване извън полето. `visibility$` казва колко място заема.
+- `ToastService`: `toasts.show('Запазено', 'success')`.
+- `ModalService`: `const choice = await modals.open({ texts: { title: 'Изход?' }, buttons: [...] })`.
 
 ## Структура
 
 ```
-index.html                  toolbar + #stage (Pixi canvas) + лог
 src/
-  main.ts                   старт: Core → Stage → Showcase
-  core/
-    Core.ts                 централният клас, държи WebSocket връзката
-    Emitter.ts              малък типизиран event emitter
-  net/
-    protocol.ts             формат на съобщенията (JSON)
-    Transport.ts            общ интерфейс за връзка
-    WebSocketTransport.ts   истински WebSocket
-    MockTransport.ts        фалшив сървър в паметта
-  stage/
-    Stage.ts                Pixi Application, монтира canvas, следи размера
-  components/               Pixi компоненти (всичко се импортира от components/index.ts)
-    button/                 Button (без текст), TextButton, skins (стилове за всяко състояние)
-    input/                  TextInput, VirtualKeyboard, charset (ограничения на символите)
-    cards/                  Hand, CardPile, motion (анимации), TurnTimer, PlayerSeat, Chips, ScoreBoard
-    Slider, Toggle, Radio, Checkbox, Stepper, Tabs, Dropdown
-    Avatar, Badge, ProgressBar/Spinner, Tooltip, Toast, Modal, ScrollContainer
-    ChatPanel, Lobby        готови екрани, вързани към Core (WebSocket)
-    effects.ts              confetti, shake, flash, pop, floatText
-    layout.ts               stack, grid, anchor
-    theme.ts                общи цветове и шрифтове
-    interaction.ts          PressTracker: hover/pressed логика за всички контроли
-  core/Sound.ts             звукови ефекти чрез Web Audio, без файлове
-  net/mockGame.ts           фалшив сървър за чат и лоби
-  showcase/                 лаборатория за компоненти (избор от списък)
-    stories/                по една „история“ за всеки компонент
-  utils/tween.ts            малки анимации върху Pixi ticker-а
+  main.ts                     App.start(...)
+  elements/                   НЕ знае за другите пакети
+    base/
+      Element.ts              базов клас: config + commands + output, connect(bus)
+      Control.ts              натискаеми елементи: състояния normal/hover/pressed/disabled
+      SignalBus.ts            RxJS бъс за сигнали
+      config.ts, context.ts   сливане на настройки, контекст (тема, асети, overlay)
+      skin.ts, theme.ts       асети за състоянията, тема
+      tween, motion, effects  анимации, полет на карти, конфети/shake/flash
+    Button, Label, Icon, Panel, TextInput, Slider, Toggle, Checkbox, RadioButton,
+    Dropdown, Tabs, ProgressBar/Spinner, Badge, Avatar, Tooltip, ScrollView,
+    PlayingCard, Chip, TurnTimer
+  components/                 знае само за elements
+    base/Component.ts         make() създава елементи, tell() / listen() ги свързва
+    RadioGroup, Stepper, VirtualKeyboard, Modal, Toaster, ChatPanel, Lobby,
+    Hand, CardPile, CardTable, PlayerSeat, ChipStack, ScoreBoard, ConnectionStatus
+  core/                       знае за всичко
+    App.ts                    сглобява всичко: DI, услуги, звуци, showcase, обновяване
+    di/                       Injector, Token, tokens
+    services/                 KeyboardService, ToastService, ModalService
+    net/                      NetworkClient, WebSocket/Mock транспорт, протокол, mock сървър
+    showcase/                 лаборатория за елементи и компоненти
+      stories/                по една история за всеки елемент / компонент
+    Stage.ts, Sound.ts, UpdateChecker.ts
 ```
 
-## Core и WebSocket
+## Нов елемент
 
 ```ts
-const core = new Core({ mock: true });              // или { url: 'wss://…' }
-await core.connect();
+// src/elements/Coin.ts
+export interface CoinConfig { size: number; texts: { value: string }; assets: { face: SkinAsset } }
+export interface CoinCommands { setValue: string; spin: void }
+export interface CoinOutput { spun: void }
 
-core.send('game:move', { card: 'AS' });             // без отговор
-const res = await core.request('ping');             // заявка → отговор (по id)
-core.subscribe('turn', (payload) => { … });         // съобщения, пратени от сървъра
-core.on('state', (s) => { … });                     // idle | connecting | open | reconnecting | closed
+const DEFAULTS: CoinConfig = { size: 40, texts: { value: '' }, assets: { face: { fill: 0xf0b429 } } };
+
+export class Coin extends Element<CoinConfig, CoinCommands, CoinOutput> {
+  private readonly face = new SkinView(this.context.assets);
+  private readonly text = new Text();
+
+  constructor(settings?: Settings<CoinConfig>, context?: ElementContext) {
+    super('Coin', DEFAULTS, settings, context);
+    this.addChild(this.face, this.text);
+    this.onCommand('setValue', (v) => this.configure({ texts: { value: v } }));
+    this.onCommand('spin', () => this.spin());
+    this.render();
+  }
+
+  protected render(): void { … }                   // рисува по this.config
+  private async spin(): Promise<void> { …; this.notify('spun'); }
+}
 ```
 
-- Съобщенията, пратени без връзка, чакат на опашка и тръгват при свързване.
+Правила: настройките са в `config`, константите са изнесени горе, всеки метод върши едно нещо. Добави го в `elements/index.ts`.
+
+## Нов компонент
+
+Компонентът сглобява елементи с `make()` и ги свързва чрез техните сигнали:
+
+```ts
+export class Stepper extends Component<StepperConfig, StepperCommands, StepperOutput> {
+  constructor(settings?: Settings<StepperConfig>, context?: ComponentContext) {
+    super('Stepper', DEFAULTS, settings, context);
+    this.minus = this.make(Button, { icon: this.config.assets.minus, variant: 'secondary' });
+    this.plus = this.make(Button, { icon: this.config.assets.plus, variant: 'secondary' });
+    this.listen(this.plus.output.on('pressStart'), () => this.nudge(+1));
+    this.onCommand('setValue', (v) => this.setValue(v));
+    this.render();
+  }
+}
+```
+
+Компонентите не знаят за мрежата. `ChatPanel` пуска `send` и показва каквото получи с `addMessage`. Връзката със сървъра се прави в `core`:
+
+```ts
+chat.output.on('send').subscribe((text) => network.send('chat:send', { from: me, text }));
+network.messages<ChatMessage>('chat:message').subscribe((m) => chat.commands.emit('addMessage', m));
+```
+
+## Мрежа
+
+```ts
+const network = injector.get(NETWORK);      // NetworkClient
+await network.connect();
+network.send('game:move', { card: 'AS' });                 // без отговор
+const room = await network.request('room:join', { code }); // заявка → отговор
+network.messages('turn').subscribe((payload) => …);        // съобщения от сървъра
+network.events.on('state').subscribe((s) => …);            // idle | connecting | open | reconnecting | closed
+```
+
+- Съобщенията, пратени без връзка, чакат на опашка.
 - При прекъсване се свързва отново с exponential back-off.
-- Заявките, за които още няма отговор, се отхвърлят с `RequestError` (`timeout`, `server` или `disconnected`).
+- Заявките без отговор се отхвърлят с `RequestError` (`timeout`, `server` или `disconnected`).
+- Формат: `{ type, payload?, id?, replyTo?, error?, ts }` (`core/net/protocol.ts`).
 
-**Формат на съобщенията:** `{ type, payload?, id?, replyTo?, error?, ts }`. Подробности има в `src/net/protocol.ts`.
-
-**Mock сървър.** Логиката на фалшивия сървър се добавя така:
+**Mock сървър** (`core/net/mockGame.ts`):
 
 ```ts
-core.mock?.handle('room:join', (p, { push }) => {
-  push('room:update', { players: [p.name] });  // съобщение, пратено от сървъра
-  return { roomId: 'r1' };                      // отговор на заявката
+network.mock?.handle('room:join', (p, { push }) => {
+  push('room:update', { players: [p.name] });
+  return { roomId: 'r1' };
 });
 ```
 
-Вградени типове: `ping`, `echo`, `broadcast`.
-
-**Истински бекенд.** Добави `?ws=` към адреса, например `…/Card-games/?ws=wss://example.com/ws`.
-
-## Бутони
-
-`Button` е бутон без текст, за икони. `TextButton` е бутон с надпис. И двата имат еднакви състояния:
-
-| | normal | hover | pressed | disabled |
-|---|---|---|---|---|
-| **active** (по подразбиране): светнал, избран, „вкл“ | ✓ | ✓ | ✓ | ✓ |
-| **inactive**: с контур, неизбран, „изкл“, но може да се натиска | ✓ | ✓ | ✓ | ✓ |
-
-```ts
-new TextButton({ text: 'Играй', onPress: () => … });
-new TextButton({ text: 'Звук', toggle: true, onToggle: (on) => … }); // всяко натискане сменя active/inactive
-new Button({ content: playIcon(22), variant: 'danger' });            // иконата се рисува бяла и се оцветява според състоянието
-btn.active = false; btn.disabled = true;
-btn.forcedState = 'hover';                                           // показва състояние на сила (за преглед)
-```
-
-Варианти: `primary`, `secondary`, `danger`. Може и изцяло свой `skin` (виж `button/skins.ts`).
-
-Hover работи само с мишка. На телефон всички състояния се виждат в Showcase → **Button · всички състояния**.
-
-## Контроли
-
-Всички контроли имат състояния **normal / hover / pressed / disabled**. Hover работи само с мишка.
-
-```ts
-new Slider({ min: 0, max: 100, value: 40, onChange, onChangeEnd });  // нормален
-new Slider({ min: 0, max: 500, step: 50, format: (v) => `${v} лв` }); // стъпков, с точки
-new Toggle({ label: 'Звук', value: true, onChange });
-new RadioGroup({ options: [{ value: 'easy', label: 'Лесно' }, …], value: 'easy', direction: 'vertical' });
-new Dropdown({ items: [{ value: 'belot', label: 'Белот' }, …], overlay: stage.overlay, onChange });
-```
-
-### Текстово поле и клавиатура
-
-```ts
-const keyboard = new VirtualKeyboard({ stage });          // закача се най-долу в stage.overlay
-new TextInput({ keyboard, charset: 'letters', maxLength: 16, placeholder: 'Име' });
-new TextInput({ keyboard, charset: 'digits', maxLength: 6 });
-new TextInput({ keyboard, charset: /[A-Z0-9]/ });         // собствено правило; „a“ се превръща в „A“
-```
-
-| charset | клавиатура |
-|---|---|
-| `'all'` | букви (БГ фонетична / EN) + цифри и символи (2 страници) |
-| `'letters'` | само букви, без цифри и символи. Интервалът е изключен. |
-| `'digits'` | голям цифров панел |
-| `RegExp` | всички страници, неразрешените клавиши са изключени |
-
-Shift: едно докосване е главна буква само за следващия символ, две бързи докосвания са Caps Lock. ⌫ трие докато го държиш. ↵ вика `onSubmit` и затваря клавиатурата. Докосване извън полето също я затваря. На компютър работи и истинската клавиатура, със същите ограничения. Курсорът винаги е в края на текста.
-
-## Карти
-
-```ts
-const deck = new CardPile({ cards: CardPile.shuffledDeck(['7','8','9','10','J','Q','K','A']), label: 'Тесте' });
-const hand = new Hand({ onPlay: (card) => moveTo(card, table, { x: 0, y: 0 }) });
-hand.add(deck.draw()!, { flip: true });       // картата лети от тестето към ръката и се обръща
-await discard.receive(card);                   // лети към купчината и се слива с нея
-seat.setActive(true, 15_000);                  // PlayerSeat с таймер за хода
-pot.amount += 100;                             // ChipStack
-board.addRound([120, 42, 0, 0]);               // ScoreBoard
-```
-
-## Мрежа: чат и лоби
-
-`ChatPanel` и `Lobby` говорят със сървъра през `Core`. В mock режим отговаря `net/mockGame.ts`:
-
 | съобщение | отговор |
 |---|---|
-| `chat:send {from, text}` | push `chat:message` до всички. Понякога отговаря и бот. |
+| `chat:send {from, text}` | push `chat:message` до всички, понякога отговаря и бот |
 | `lobby:list` | `Room[]` |
 | `room:create {name, game}` | `Room` и push `lobby:update` |
-| `room:join {code}` | `Room` или грешка: „Стаята е пълна“ или „Няма стая с код…“ |
+| `room:join {code}` | `Room` или грешка: „Стаята е пълна“ / „Няма стая с код…“ |
 
-Истинският сървър трябва да спазва същия протокол. Типовете са в `net/protocol.ts`.
+**Истински бекенд:** добави `?ws=` към адреса, например `…/Card-games/?ws=wss://example.com/ws`.
 
-## Ефекти и звук
+## Showcase
+
+Избираш елемент или компонент от менюто горе и той се показва на сцената. Бутоните под менюто са действия. Логът долу показва WebSocket трафика и сигналите в общия бъс (`◆ play › press`). Избраното се пази в адреса (`#story=button`).
+
+Всяка история получава собствен DI обхват. Всичко, създадено през `create`, се унищожава при смяна на историята.
 
 ```ts
-confetti(layer, { x, y });  shake(card);  flash(card);  floatText(layer, '+10', x, y);
-sound.play('deal');          // click, deal, flip, chip, win, lose, error, tick, notify
-sound.muted = true;          // помни се. Бутонът 🔊 горе го превключва.
+// src/core/showcase/stories/coin.story.ts
+export const coinStory: Story = {
+  id: 'coin',
+  name: 'Coin',
+  group: 'Елементи',
+  create({ create, action, log }) {
+    const coin = create(Coin, { id: 'coin', texts: { value: '5' } });
+    coin.output.on('spun').subscribe(() => log('завъртя се'));
+    action('Завърти', () => coin.commands.emit('spin'));
+    return { view: coin };          // по желание: layout(w, h), destroy()
+  },
+};
 ```
 
-Всеки бутон прави „click“ чрез `Button.onAnyPress`.
-
-## Showcase: тестване на компоненти
-
-Избираш компонент от падащото меню горе и той се показва на сцената. Бутоните под менюто са действия за конкретния компонент. Логът долу се отваря с докосване и показва целия WebSocket трафик. Избраният компонент се пази в адреса (`#story=playing-card`).
-
-**Нов компонент:**
-
-1. `src/components/MyThing.ts`: клас, който наследява `Container`
-2. `src/showcase/stories/my-thing.story.ts`:
-   ```ts
-   export const myThingStory: Story = {
-     id: 'my-thing',
-     name: 'MyThing',
-     create({ core, log, action }) {
-       const view = new MyThing();
-       action('Направи нещо', () => log('готово'));
-       return { view };            // по желание: layout(w, h), destroy()
-     },
-   };
-   ```
-3. Добави го в `src/showcase/stories/index.ts`
+Добави я в `stories/index.ts`.
 
 ## Разработка
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173, с --host е достъпно и от телефона в същата мрежа
-npm run build      # typecheck + build в dist/
+npm run check      # проверка на границите между пакетите
+npm run build      # check + typecheck + build в dist/
 ```
 
-Всеки push в `main` минава през build и се публикува в GitHub Pages чрез `.github/workflows/deploy.yml`.
+Всеки push в `main` минава през build и се публикува в GitHub Pages (`.github/workflows/deploy.yml`).
 
-**Автоматично обновяване.** Build-ът записва `version.json` с commit-а. Отворената страница проверява файла на всеки 15 секунди и при връщане към таба. Щом излезе нова версия, показва „Нова версия · обновявам…“ и се презарежда, като пази `#story=…`. Докато пишеш в текстово поле, изчаква. Текущият build се вижда в лентата на лога долу. При `npm run dev` проверката е изключена.
+**Автоматично обновяване.** Build-ът записва `version.json` с commit-а. Отворената страница проверява файла на всеки 15 секунди и при връщане към таба. Щом излезе нова версия, се презарежда и пази `#story=…`. Докато пишеш в текстово поле, изчаква. При `npm run dev` проверката е изключена.
