@@ -1,4 +1,4 @@
-import { ASSET_PACKS_URL, describeRole, faceOfRole, faceOrder, loadPackIndex, loadPackManifest, type AssetPackIndex, type AssetPackManifest } from '../../core/game/assetPacks';
+import { ASSET_PACKS_URL, deckFaces, describeRole, faceOfRole, faceOrder, loadPackIndex, loadPackManifest, type AssetDeck, type AssetPackIndex, type AssetPackManifest } from '../../core/game/assetPacks';
 import { GAMES } from '../../core/game/catalog';
 import { h } from '../dom';
 import { playUrl } from '../links';
@@ -99,8 +99,8 @@ function packCard(pack: AssetPackManifest, index: AssetPackIndex): HTMLElement {
         h('div', { class: 'game-head' }, h('h2', {}, pack.name), h('span', { class: 'mono muted' }, pack.id)),
         h('p', {}, pack.description),
         h('div', { class: 'asset-grid' }, ...roles.map((file) => tile(file, index))),
-        faces.length ? h('h3', { class: 'deck-title' }, `Тесте · ${faces.length} карти`) : null,
-        faces.length ? deckGrid(faces, index) : null,
+        faces.length ? h('h3', { class: 'deck-title' }, 'Тестета') : null,
+        faces.length ? deckSection(pack, faces, index) : null,
         h(
             'div',
             { class: 'actions' },
@@ -142,9 +142,9 @@ function packDetails(pack: AssetPackManifest, index: AssetPackIndex): HTMLElemen
                   h(
                       'section',
                       { class: 'card' },
-                      h('h2', {}, `Тесте · ${faces.length} карти`),
-                      h('p', { class: 'muted small' }, 'Лицата на картите (роли card7C … cardAS). Игрите ги зареждат, ако пакетът ги има; иначе картите се рисуват.'),
-                      deckGrid(faces, index),
+                      h('h2', {}, `Тестета · ${faces.length} карти`),
+                      h('p', { class: 'muted small' }, 'Лицата на картите (роли card2C … cardAS). Всяка игра зарежда само картите на своето тесте; ако пакетът ги няма, картите се рисуват.'),
+                      deckSection(pack, faces, index),
                   ),
               ]
             : []),
@@ -197,18 +197,45 @@ function tile(file: AssetFile, index: AssetPackIndex): HTMLElement {
     );
 }
 
-/** The deck: one row per suit, small cards; each opens full size. */
-function deckGrid(faces: AssetFile[], index: AssetPackIndex): HTMLElement {
+/**
+ * The pack's decks: a tab per deck (all 52, 7 – A, 9 – A) and its cards, one block per suit.
+ * Each card opens full size.
+ */
+function deckSection(pack: AssetPackManifest, faces: AssetFile[], index: AssetPackIndex): HTMLElement {
+    const decks = index.decks.filter((deck) => deckFaces(pack, deck).length > 0);
+    const byRole = new Map(faces.map((file) => [file.name, file]));
+    const grid = h('div', { class: 'deck-suits' });
+    const caption = h('p', { class: 'muted small deck-caption' });
+    const tabs = decks.map((deck) => h('button', { class: 'chip', type: 'button', onclick: () => show(deck) }, `${deck.name} · ${deckFaces(pack, deck).length}`));
+
+    function show(deck: AssetDeck): void {
+        tabs.forEach((tab, i) => tab.classList.toggle('active', decks[i] === deck));
+        const roles = deckFaces(pack, deck);
+        const total = deck.ranks.length * 4;
+        caption.textContent = `${deck.ranks[0]} – ${deck.ranks[deck.ranks.length - 1]}, ${total} карти · ${deck.games}${roles.length < total ? ` · в пакета има ${roles.length}` : ''}`;
+        const suits = [0, 1, 2, 3].map((i) => roles.slice(i * deck.ranks.length, (i + 1) * deck.ranks.length));
+        grid.replaceChildren(
+            ...suits
+                .filter((row) => row.length > 0)
+                .map((row) =>
+                    h(
+                        'div',
+                        { class: 'deck-grid', style: `--cols: ${row.length <= 8 ? row.length : 7}` },
+                        ...row.map((role) => byRole.get(role)).filter((file): file is AssetFile => !!file).map((file) => deckCard(file, index)),
+                    ),
+                ),
+        );
+    }
+
+    if (decks.length) show(decks[0]);
+    return h('div', { class: 'deck-section' }, h('div', { class: 'chips' }, ...tabs), caption, grid);
+}
+
+function deckCard(file: AssetFile, index: AssetPackIndex): HTMLElement {
     return h(
-        'div',
-        { class: 'deck-grid' },
-        ...faces.map((file) =>
-            h(
-                'button',
-                { class: 'deck-card', type: 'button', title: file.name, onclick: () => openViewer(file, index) },
-                h('img', { src: file.url, alt: file.name, loading: 'lazy' }),
-            ),
-        ),
+        'button',
+        { class: 'deck-card', type: 'button', title: file.name, onclick: () => openViewer(file, index) },
+        h('img', { src: file.url, alt: file.name, loading: 'lazy' }),
     );
 }
 

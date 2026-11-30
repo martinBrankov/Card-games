@@ -3,6 +3,7 @@
  * Knows the elements package only (never game or core).
  */
 export { Component, defaultComponentContext, type ComponentContext, type Buildable } from './base/Component';
+export { DECK_RANKS, deckCards, shuffle, type DeckKind } from './base/decks';
 
 // Base building blocks shared with the packages above. The game package uses these
 // instead of reaching into elements (it only ever creates components).

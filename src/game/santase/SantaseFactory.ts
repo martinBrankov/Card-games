@@ -1,12 +1,12 @@
-import { ActionBar, Backdrop, Banner, CardPile, CardTable, Hand, PlayerSeat, SUITS, Talon } from '../../components';
+import { ActionBar, Backdrop, Banner, CardPile, CardTable, Hand, PlayerSeat, Talon, deckCards } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { SantaseLogic } from './SantaseLogic';
 import type { SantaseConfig } from './config';
-import { DEFAULT_SANTASE_RULES, SANTASE_RANKS } from './rules';
+import { DEFAULT_SANTASE_RULES, SANTASE_DECK } from './rules';
 
 /** The 24 cards: their faces come from the pack when it has them (e.g. belot-gold), else they are drawn. */
-const DECK = SUITS.flatMap((suit) => SANTASE_RANKS.map((rank) => ({ rank, suit })));
+const DECK = deckCards(SANTASE_DECK);
 
 /** Everything on the Santase table. */
 export interface SantaseComponents {

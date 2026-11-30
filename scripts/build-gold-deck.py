@@ -1,19 +1,20 @@
 """
-Builds the full 32-card Belot deck (7 … A of every suit) for the belot-gold asset pack,
-in the style of the cards that came with the GPT design.
+Builds all 52 card faces (2 … A of every suit) for the belot-gold asset pack, in the style of the
+cards that came with the GPT design. The games take the decks they need from them:
+all 52 (Blackjack), 7 – A = 32 (Belot), 9 – A = 24 (Santase).
 
 The design had only 12 card faces, with uneven pip layouts and a fake checkerboard behind them.
 This script makes every card the same way:
   - each GPT card is cut out of its background and given a clean rounded shape;
   - a blank card is made from the GPT ace of diamonds (its ink painted over with the paper);
-  - 7 – 10 are laid out on that paper with the GPT suit shapes as pips; the ace of hearts gets
+  - 2 – 10 are laid out on that paper with the GPT suit shapes as pips; the ace of hearts gets
     one large GPT heart;
   - aces and court cards keep their GPT pictures; their corner indexes are removed and drawn again,
     so every card has the same lettering;
   - court cards that are missing reuse a figure of the same rank with its robe recoloured
     (J from the J of clubs; Q from Q of clubs / diamonds; K from K of clubs / hearts).
 
-Usage:  python3 scripts/build-belot-deck.py public/asset-packs/belot-gold/extras/cards public/asset-packs/belot-gold/cards
+Usage:  python3 scripts/build-gold-deck.py public/asset-packs/belot-gold/extras/cards public/asset-packs/belot-gold/cards
         (the first folder holds the GPT cards: AC.webp / AC.png …)
 Needs:  Pillow, numpy, scipy and the Gelasio font.
 """
@@ -29,7 +30,7 @@ W, H = 250, 350  # 5 : 7, the shape of the cards in the game
 RADIUS = 14
 RED = np.array([176, 8, 6], float)
 BLACK = np.array([26, 21, 15], float)
-RANKS = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A']
+RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
 SERIF = '/usr/share/fonts/truetype/google-fonts/ofl/gelasio/Gelasio[wght].ttf'
 
 # Where each suit shape is cut from, in a cut-out GPT card: (card, x0, y0, x1, y1).
@@ -43,6 +44,11 @@ SUIT_SOURCE = {
 # Pip centers for the number cards. The columns stay clear of both corner indexes.
 L, C, R = 98, 125, 152
 PIPS = {
+    '2': [(C, 60), (C, 290)],
+    '3': [(C, 60), (C, 175), (C, 290)],
+    '4': [(L, 60), (R, 60), (L, 290), (R, 290)],
+    '5': [(L, 60), (R, 60), (C, 175), (L, 290), (R, 290)],
+    '6': [(L, 60), (R, 60), (L, 175), (R, 175), (L, 290), (R, 290)],
     '7': [(L, 60), (R, 60), (C, 117), (L, 175), (R, 175), (L, 290), (R, 290)],
     '8': [(L, 60), (R, 60), (C, 117), (L, 175), (R, 175), (C, 233), (L, 290), (R, 290)],
     '9': [(L, 60), (R, 60), (L, 137), (R, 137), (C, 175), (L, 213), (R, 213), (L, 290), (R, 290)],
@@ -275,7 +281,7 @@ def build(source: Path, out: Path):
             draw_indexes(card, rank, suit, shapes)
             card[..., 3] = mask
             Image.fromarray(card.clip(0, 255).astype('uint8'), 'RGBA').save(out / f'{rank}{suit}.webp', 'WEBP', quality=90, method=6)
-    print(f'32 cards → {out}')
+    print(f'{4 * len(RANKS)} cards → {out}')
 
 
 if __name__ == '__main__':

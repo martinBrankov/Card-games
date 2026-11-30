@@ -1,4 +1,4 @@
-import { SUITS, type CardData, type Rank, type Suit } from '../../components';
+import { deckCards, shuffle, type CardData, type DeckKind, type Rank, type Suit } from '../../components';
 
 /** Pure Santase (66) card math: values, ranks, legal moves, tricks, scoring. No state, no timing. */
 
@@ -68,15 +68,12 @@ export function without(cards: readonly CardData[], card: CardData): CardData[] 
     return i === -1 ? [...cards] : [...cards.slice(0, i), ...cards.slice(i + 1)];
 }
 
+/** Santase is played with 9 – A: 24 cards. */
+export const SANTASE_DECK: DeckKind = '9-A';
+
 /** The 24 cards (9 – A in four suits), shuffled. Cards are dealt from the end. */
 export function newSantaseDeck(random: () => number = Math.random): CardData[] {
-    const deck: CardData[] = [];
-    for (const suit of SUITS) for (const rank of SANTASE_RANKS) deck.push({ rank, suit });
-    for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
-    return deck;
+    return shuffle(deckCards(SANTASE_DECK), random);
 }
 
 /** Does `card`, played after `led`, take the trick? */

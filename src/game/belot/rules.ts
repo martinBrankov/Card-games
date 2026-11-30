@@ -1,4 +1,4 @@
-import { SUITS, type CardData, type Rank, type Suit } from '../../components';
+import { deckCards, shuffle, type CardData, type DeckKind, type Rank, type Suit } from '../../components';
 
 /** Pure Belot card math: seats, contracts, card order and value, legal moves, tricks. No state, no timing. */
 
@@ -93,15 +93,12 @@ export function without(cards: readonly CardData[], card: CardData): CardData[] 
     return i === -1 ? [...cards] : [...cards.slice(0, i), ...cards.slice(i + 1)];
 }
 
+/** Belot is played with 7 – A: 32 cards. */
+export const BELOT_DECK: DeckKind = '7-A';
+
 /** The 32 cards (7 – A in four suits), shuffled. Cards are dealt from the end. */
 export function newBelotDeck(random: () => number = Math.random): CardData[] {
-    const deck: CardData[] = [];
-    for (const suit of SUITS) for (const rank of BELOT_RANKS) deck.push({ rank, suit });
-    for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
-    return deck;
+    return shuffle(deckCards(BELOT_DECK), random);
 }
 
 // ---------------------------------------------------------------- tricks

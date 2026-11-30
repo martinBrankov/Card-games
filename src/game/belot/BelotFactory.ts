@@ -1,9 +1,9 @@
-import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, SUITS, TeamScore, TrickArea, type ButtonAssets, type DeepPartial, type PlayingCardAssets, type StateLook } from '../../components';
+import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, TeamScore, TrickArea, deckCards, type ButtonAssets, type DeepPartial, type PlayingCardAssets, type StateLook } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { BelotLogic } from './BelotLogic';
 import type { BelotConfig } from './config';
-import { BELOT_RANKS, type Seat } from './rules';
+import { BELOT_DECK, type Seat } from './rules';
 
 /** Everything on the Belot table. */
 export interface BelotComponents {
@@ -26,7 +26,7 @@ const CREAM = 0xf3e6c4;
 const DARK_BROWN = 0x2b1a0a;
 
 /** The 32 cards: their faces come from the pack (card7C … cardAS) when it has them. */
-const DECK = SUITS.flatMap((suit) => BELOT_RANKS.map((rank) => ({ rank, suit })));
+const DECK = deckCards(BELOT_DECK);
 
 const PORTRAITS: Record<Seat, { role: string; size: number; bubbleSide: 'top' | 'bottom' | 'left' | 'right' }> = {
     south: { role: 'avatarPlayer', size: 66, bubbleSide: 'top' },

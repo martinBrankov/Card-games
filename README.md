@@ -114,6 +114,7 @@ src/
     PlayingCard, Chip, TurnTimer
   components/                 знае само за elements
     base/Component.ts         make() създава елементи, tell() / listen() ги свързва
+    base/decks.ts             тестетата: всички 52, 7 – A (32), 9 – A (24); deckCards(), shuffle()
     RadioGroup, Stepper, VirtualKeyboard, Modal, Toaster, ChatPanel, Lobby,
     Hand, CardPile, CardTable, PlayerSeat, ChipStack, ScoreBoard, ConnectionStatus,
     ActionBar, Banner, Backdrop, Talon, Picture, Portrait, TrickArea, TeamScore
@@ -286,7 +287,7 @@ game.output.on('roundEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose
 ```
 asset-packs/
   index.json              списък на пакетите + какво значи всяка роля
-  belot-gold/             дизайнът от GPT: маса, портрети, бутони, табелки, цяло тесте 7 – A (webp)
+  belot-gold/             дизайнът от GPT: маса, портрети, бутони, табелки, всичките 52 карти (webp)
   green-classic/          pack.json + table.svg, card-back.svg, opponent.svg
   blue-night/
   burgundy-gold/
@@ -294,12 +295,22 @@ asset-packs/
 
 `pack.json` казва коя роля кой файл е: `{ "assets": { "table": "table.svg", "cardBack": "card-back.svg", "opponent": "opponent.svg" } }`. В `extras` са останалите файлове на пакета (оригиналите от дизайна, sprite sheets, картите от GPT), които още не се ползват от игра.
 
-**Лица на картите.** Роля `card<код>` (`card7C`, `card10H`, `cardAS`…) е лицето на една карта. Тези роли са незадължителни (`optionalAssetRoles` във фабриката): зареждат се, ако пакетът ги има, иначе картите се рисуват. Така Сантасе с пакета `belot-gold` също ползва тестето от дизайна.
+**Тестета.** Има три тестета (`DeckKind` в `components/base/decks.ts`, същите в `index.json` → `decks`):
 
-Дизайнът имаше само 12 карти. Останалите са направени от тях със `scripts/build-belot-deck.py`: отрязва фалшивия фон, прави празна карта от хартията на аса каро, слага боите от GPT като пипове за 7 – 10, маха индексите в ъглите и ги пише наново еднакво на всички карти, а липсващите фигури са същата фигура с пребоядисана дреха:
+| Тесте | Карти | Игра |
+|---|---|---|
+| `full` | 2 – A, 52 | Блекджек |
+| `7-A` | 7 – A, 32 | Белот |
+| `9-A` | 9 – A, 24 | Сантасе |
+
+`deckCards(kind)` дава картите на тестето, `shuffle(cards)` ги разбърква; правилата на всяка игра теглят оттам.
+
+**Лица на картите.** Роля `card<код>` (`card2C`, `card10H`, `cardAS`…) е лицето на една карта. Пакетът пази по едно лице за всяка от 52-те карти, а всяка игра зарежда само картите на своето тесте. Тези роли са незадължителни (`optionalAssetRoles` във фабриката): зареждат се, ако пакетът ги има, иначе картите се рисуват. Така и Сантасе, и Блекджек с пакета `belot-gold` ползват картите от дизайна. В документацията (`#/assets/belot-gold`) тестетата са в раздел „Тестета“, с бутон за всяко.
+
+Дизайнът имаше само 12 карти. Останалите са направени от тях със `scripts/build-gold-deck.py`: отрязва фалшивия фон, прави празна карта от хартията на аса каро, слага боите от GPT като пипове за 2 – 10, маха индексите в ъглите и ги пише наново еднакво на всички карти, а липсващите фигури са същата фигура с пребоядисана дреха:
 
 ```
-python3 scripts/build-belot-deck.py public/asset-packs/belot-gold/extras/cards public/asset-packs/belot-gold/cards
+python3 scripts/build-gold-deck.py public/asset-packs/belot-gold/extras/cards public/asset-packs/belot-gold/cards
 ```
 
 В документацията `#/assets` показва всички пакети, а `#/assets/<пакет>` показва всеки файл на пакета. Докосваш картинка и я виждаш в цял размер, с размер в пиксели и KB.

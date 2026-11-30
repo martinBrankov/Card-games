@@ -1,9 +1,8 @@
 import { Container } from 'pixi.js';
 import { CardPile, CardTable, Hand, shuffledDeck } from '../../../components';
-import { wait, type CardData, type Rank } from '../../../elements';
+import { wait, type CardData } from '../../../elements';
 import type { Story } from '../types';
 
-const BELOT: Rank[] = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const code = (c: CardData) => `${c.rank}${c.suit}`;
 
 /**
@@ -16,7 +15,7 @@ export const handStory: Story = {
     group: 'Карти',
     create({ create, log, action }) {
         const view = new Container();
-        const deck = create(CardPile, { id: 'deck', cards: shuffledDeck(BELOT), cardWidth: 70, texts: { label: 'Тесте' } });
+        const deck = create(CardPile, { id: 'deck', cards: shuffledDeck('7-A'), cardWidth: 70, texts: { label: 'Тесте' } });
         const discard = create(CardPile, { id: 'discard', faceUp: true, cardWidth: 70, texts: { label: 'Изиграни' } });
         const table = create(CardTable, { id: 'table', cardWidth: 80, texts: { hint: 'Плъзни карта нагоре, за да я изиграеш' } });
         const hand = create(Hand, { id: 'hand', cardWidth: 80 });
@@ -57,7 +56,7 @@ export const handStory: Story = {
             hand.commands.emit('setCards', []);
             table.commands.emit('clear');
             discard.commands.emit('setCards', []);
-            deck.commands.emit('setCards', shuffledDeck(BELOT));
+            deck.commands.emit('setCards', shuffledDeck('7-A'));
             log('ново тесте (32 карти)');
         });
 

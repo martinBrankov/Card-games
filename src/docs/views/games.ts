@@ -1,4 +1,4 @@
-import { loadPackIndex, loadPackManifest, type AssetPackManifest } from '../../core/game/assetPacks';
+import { deckFaces, loadPackIndex, loadPackManifest, type AssetPackIndex, type AssetPackManifest } from '../../core/game/assetPacks';
 import { GAMES, type GameInfo } from '../../core/game/catalog';
 import { h } from '../dom';
 import { playUrl, showcaseUrl } from '../links';
@@ -18,11 +18,13 @@ export function gamesView(): HTMLElement {
 function gameCard(game: GameInfo): HTMLElement {
     const play = h('a', { class: 'button primary big', href: playUrl(game.id, game.defaultPack) }, '▶ Играй');
     const preview = h('div', { class: 'pack-preview-slot' });
+    const deckLine = h('div', { class: 'muted small deck-line' });
     const select = h('select', { class: 'pack-select', 'aria-label': 'Пакет с асети' }, h('option', { value: game.defaultPack }, game.defaultPack));
     const showPack = async (packId: string) => {
         play.setAttribute('href', playUrl(game.id, packId));
-        const manifest = await loadPackManifest(packId).catch(() => null);
+        const [manifest, index] = await Promise.all([loadPackManifest(packId).catch(() => null), loadPackIndex().catch(() => null)]);
         preview.replaceChildren(manifest ? packPreview(manifest) : h('span', { class: 'muted' }, 'пакетът не се зареди'));
+        deckLine.textContent = manifest && index ? deckText(game, manifest, index) : '';
     };
     select.addEventListener('change', () => void showPack(select.value));
     void fillPackSelect(select, game.defaultPack).then(() => showPack(select.value));
@@ -36,8 +38,19 @@ function gameCard(game: GameInfo): HTMLElement {
         h('div', { class: 'label' }, 'Пакет с асети'),
         select,
         preview,
+        deckLine,
         h('div', { class: 'actions' }, play, h('a', { class: 'button', href: showcaseUrl(game.id) }, 'В showcase'), h('a', { class: 'button', href: `#/packages/game/${game.id}` }, 'Код на играта')),
     );
+}
+
+/** “Тесте: От 7 до асо · 32 карти – картинки от пакета” (or drawn, when the pack has no faces). */
+function deckText(game: GameInfo, pack: AssetPackManifest, index: AssetPackIndex): string {
+    const deck = index.decks.find((d) => d.id === game.deck);
+    if (!deck) return '';
+    const total = deck.ranks.length * 4;
+    const have = deckFaces(pack, deck).length;
+    const look = have === total ? 'картинки от пакета' : have > 0 ? `${have} картинки, останалите рисувани` : 'рисувани от кода';
+    return `Тесте: ${deck.name.toLowerCase()} · ${total} карти – ${look}`;
 }
 
 async function fillPackSelect(select: HTMLSelectElement, selected: string): Promise<void> {

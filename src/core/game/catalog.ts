@@ -14,6 +14,8 @@ export interface GameInfo {
     rules: string[];
     /** Asset pack used when none is chosen. */
     defaultPack: string;
+    /** The deck it is played with (`decks` in asset-packs/index.json, `DeckKind` in components). */
+    deck: 'full' | '7-A' | '9-A';
     /** Folder in the game package. */
     folder: string;
 }
@@ -33,6 +35,7 @@ export const GAMES: readonly GameInfo[] = [
             'Карта се играе с две докосвания.',
         ],
         defaultPack: 'belot-gold',
+        deck: '7-A',
         folder: 'game/belot',
     },
     {
@@ -48,6 +51,7 @@ export const GAMES: readonly GameInfo[] = [
             'Карта се играе с две докосвания.',
         ],
         defaultPack: 'blue-night',
+        deck: '9-A',
         folder: 'game/santase',
     },
     {
@@ -62,6 +66,7 @@ export const GAMES: readonly GameInfo[] = [
             'Крупието тегли до 16 и спира на 17.',
         ],
         defaultPack: 'green-classic',
+        deck: 'full',
         folder: 'game/blackjack',
     },
 ];

@@ -1,8 +1,12 @@
-import { ActionBar, Backdrop, Banner, CardPile, ChipStack, Hand, PlayerSeat, Stepper } from '../../components';
+import { ActionBar, Backdrop, Banner, CardPile, ChipStack, Hand, PlayerSeat, Stepper, deckCards } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { cardFaceRole } from '../base/GameHost';
 import { BlackjackLogic } from './BlackjackLogic';
 import type { BlackjackConfig } from './config';
-import { DEFAULT_RULES } from './rules';
+import { BLACKJACK_DECK, DEFAULT_RULES } from './rules';
+
+/** All 52 cards: their faces come from the pack (card2C … cardAS) when it has them, else they are drawn. */
+const DECK = deckCards(BLACKJACK_DECK);
 
 /** Everything on the blackjack table. */
 export interface BlackjackComponents {
@@ -28,6 +32,7 @@ const CHIP_SIZE = 30;
 /** Creates and configures the blackjack components and logic, and names the asset roles they use. */
 export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComponents, BlackjackLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
+    protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
 
     createLogic(): BlackjackLogic {
         return new BlackjackLogic();
@@ -71,7 +76,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             cardWidth: PILE_CARD_WIDTH,
             texts: { label },
             showCount: true,
-            assets: { back: this.asset('cardBack') },
+            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
@@ -93,7 +98,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: this.asset('cardBack') },
+            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 

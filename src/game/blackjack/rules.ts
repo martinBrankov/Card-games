@@ -1,4 +1,4 @@
-import { RANKS, SUITS, type CardData } from '../../components';
+import { deckCards, shuffle, type CardData, type DeckKind } from '../../components';
 
 /** Pure blackjack math: card values, outcomes, payouts. No state, no timing. */
 
@@ -88,15 +88,13 @@ export function isWin(outcome: Outcome): boolean {
     return WINNING_OUTCOMES.includes(outcome);
 }
 
+/** Blackjack is played with full 52-card decks. */
+export const BLACKJACK_DECK: DeckKind = 'full';
+
 /** `decks` full decks, shuffled (Fisher–Yates). Cards are dealt from the end. */
 export function newShoe(decks: number, random: () => number = Math.random): CardData[] {
-    const shoe: CardData[] = [];
-    for (let d = 0; d < decks; d++) for (const suit of SUITS) for (const rank of RANKS) shoe.push({ rank, suit });
-    for (let i = shoe.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
-    }
-    return shoe;
+    const shoe = Array.from({ length: decks }, () => deckCards(BLACKJACK_DECK)).flat();
+    return shuffle(shoe, random);
 }
 
 export function decideOutcome(player: readonly CardData[], dealer: readonly CardData[]): Outcome {

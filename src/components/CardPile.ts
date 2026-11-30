@@ -1,6 +1,7 @@
 import { Container, Graphics, Rectangle, type PointData } from 'pixi.js';
-import { Badge, Label, PlayingCard, RANKS, SUITS, moveTo, type CardData, type PlayingCardAssets, type Rank, type Settings } from '../elements';
+import { Badge, Label, PlayingCard, moveTo, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+import { deckCards, shuffle, type DeckKind } from './base/decks';
 
 export interface CardPileConfig {
     cards: CardData[];
@@ -33,15 +34,9 @@ const DEFAULTS: CardPileConfig = { cards: [], faceUp: false, cardWidth: 84, text
 const MAX_LAYERS = 5;
 const LAYER_OFFSET = 1.2;
 
-/** A shuffled deck: 52 cards, or from given ranks (e.g. 7–A for Belot = 32 cards). */
-export function shuffledDeck(ranks: readonly Rank[] = RANKS): CardData[] {
-    const deck: CardData[] = [];
-    for (const suit of SUITS) for (const rank of ranks) deck.push({ rank, suit });
-    for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
-    return deck;
+/** A shuffled deck: all 52 cards, 7 – A (32, Belot) or 9 – A (24, Santase). */
+export function shuffledDeck(deck: DeckKind = 'full'): CardData[] {
+    return shuffle(deckCards(deck));
 }
 
 /** Draw deck (face down) or discard pile (face up). Origin = center of the top card. */

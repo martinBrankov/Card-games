@@ -12,6 +12,16 @@ export interface AssetPackIndex {
     /** Role → what it is (“Фон на масата”…). */
     roles: Record<string, string>;
     packs: string[];
+    /** The decks the games use (same ids as `DeckKind` in components): which ranks, which games. */
+    decks: AssetDeck[];
+}
+
+export interface AssetDeck {
+    id: string;
+    name: string;
+    ranks: string[];
+    /** Games played with it, for people. */
+    games: string;
 }
 
 export interface AssetPackManifest {
@@ -48,6 +58,11 @@ export function faceOfRole(role: string): { rank: string; suit: string } | null 
 export function describeRole(index: AssetPackIndex, role: string): string {
     const face = faceOfRole(role);
     return index.roles[role] ?? (face ? `Лице на карта ${face.rank}${SUIT_SYMBOL[face.suit]}` : '');
+}
+
+/** The face roles of a deck that the pack has (card7C, card8C…), suit by suit. */
+export function deckFaces(pack: AssetPackManifest, deck: AssetDeck): string[] {
+    return SUIT_ORDER.flatMap((suit) => deck.ranks.map((rank) => `card${rank}${suit}`)).filter((role) => role in pack.urls);
 }
 
 /** Sort order of face roles: by suit (♣ ♦ ♥ ♠), then by rank. */

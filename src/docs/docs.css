@@ -745,11 +745,42 @@ a.card:active {
     font-size: 14px;
 }
 
+.deck-section .chips {
+    margin-top: 8px;
+}
+
+.deck-section .chip {
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 11px;
+}
+
+.deck-section .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b1118;
+    font-weight: 700;
+}
+
+.deck-caption {
+    margin: 8px 0 4px;
+}
+
+.deck-suits {
+    display: grid;
+    gap: 10px;
+}
+
 .deck-grid {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
     gap: 4px;
-    margin-top: 8px;
+    max-width: 420px;
+}
+
+.deck-line {
+    margin-top: 6px;
 }
 
 .deck-card {
