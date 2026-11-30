@@ -116,7 +116,7 @@ src/
     base/Component.ts         make() създава елементи, tell() / listen() ги свързва
     RadioGroup, Stepper, VirtualKeyboard, Modal, Toaster, ChatPanel, Lobby,
     Hand, CardPile, CardTable, PlayerSeat, ChipStack, ScoreBoard, ConnectionStatus,
-    ActionBar, Banner, Backdrop, Talon
+    ActionBar, Banner, Backdrop, Talon, Picture, Portrait, TrickArea, TeamScore
   game/                       знае само за components
     base/
       Game.ts                 базов клас на игра: 3 слоя, start() → зарежда, сглобява, пуска
@@ -128,6 +128,13 @@ src/
       BlackjackFactory.ts     компоненти + асети на блекджека
       BlackjackLogic.ts       цялата логика на играта като state machine
       rules.ts, config.ts     точки, изходи, изплащане; текстове, правила, файлове
+    belot/
+      BelotGame.ts            свързване по дизайна: портрети, ръка, взятка в кръст, бутони за наддаване
+      BelotFactory.ts         компоненти от пакета belot-gold (бутони с картинки, 9-slice табелки)
+      BelotLogic.ts           state machine: раздаване 5 + 3, наддаване, анонси, взятки, точки до 151
+      moves.ts, rules.ts      ходове като чисти функции; бой, коз, качване, цакане
+      declarations.ts         терца, кварта, квинта, каре
+      scoring.ts, bot.ts      точки (вътре, висяща, капо, контра); стратегия на ботовете
     santase/
       SantaseGame.ts          свързване: двоен тап за изиграване, талон → ръце → маса → взятки
       SantaseFactory.ts       компоненти + асети на сантасето
@@ -249,6 +256,18 @@ game.output.on('roundEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose
 
 **Нова игра:** папка `src/game/<игра>/` с `<Игра>Logic` (машината), `<Игра>Factory` (компоненти + асети) и `<Игра>Game` (свързване). След това история в `core/showcase/stories/`.
 
+### Белот
+
+Белот за четирима: ти и партньор (бот) срещу двама ботове, по дизайна от GPT (пакет `belot-gold`).
+- 32 карти; раздават се по 3 и 2, наддава се, после още по 3. Играе се обратно на часовника.
+- Наддаване: ♣ < ♦ < ♥ < ♠ < Без коз < Всичко коз; Контра (×2) и Ре-контра (×4). Четири паса → ново раздаване.
+- Отговаряш на боя; в коза и във Всичко коз качваш. Нямаш боя: цакаш и надцакваш, освен ако партньорът държи ръката.
+- Анонси (автоматично): терца 20, кварта 50, квинта 100, каре 100 / 150 (деветки) / 200 (валета), белот 20. Поредиците се зачитат само на отбора с най-добрата.
+- Последна ръка +10, капо +90. Без коз: точките ×2. Който е наддал, трябва да има повече, иначе е „вътре“; при равенство е „висяща“.
+- Закръгляне: коз от 6 нагоре, Без коз от 5, Всичко коз от 4. Игра до 151.
+
+Картите се рисуват от кода в класически стил (`PlayingCard` с `style: 'classic'`), а гърбът е картинката от дизайна.
+
 ### Сантасе
 
 Сантасе (66) срещу бот, с 24 карти (9 – A):
@@ -267,6 +286,7 @@ game.output.on('roundEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose
 ```
 asset-packs/
   index.json              списък на пакетите + какво значи всяка роля
+  belot-gold/             дизайнът от GPT: маса, портрети, бутони, табелки (webp)
   green-classic/          pack.json + table.svg, card-back.svg, opponent.svg
   blue-night/
   burgundy-gold/

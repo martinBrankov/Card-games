@@ -3,7 +3,7 @@ import { GAMES } from '../../core/game/catalog';
 import { h } from '../dom';
 import { playUrl } from '../links';
 
-const ROLE_ORDER = ['table', 'cardBack', 'opponent'];
+const ROLE_ORDER = ['table', 'board', 'cardBack', 'opponent'];
 
 /** Asset packs: where they live, what roles they fill, and a preview of each. */
 export function assetsView(): HTMLElement {
@@ -68,7 +68,8 @@ function packCard(pack: AssetPackManifest): HTMLElement {
 
 /** The pack's pictures, side by side with their roles. */
 export function packPreview(pack: AssetPackManifest): HTMLElement {
-    const roles = Object.keys(pack.urls).sort((a, b) => ROLE_ORDER.indexOf(a) - ROLE_ORDER.indexOf(b));
+    const order = (role: string) => (ROLE_ORDER.includes(role) ? ROLE_ORDER.indexOf(role) : ROLE_ORDER.length);
+    const roles = Object.keys(pack.urls).sort((a, b) => order(a) - order(b));
     return h(
         'div',
         { class: 'pack-preview' },

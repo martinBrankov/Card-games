@@ -1,5 +1,5 @@
 import type { Container } from 'pixi.js';
-import { Label, Panel, ease, tween, type Settings, type SkinAsset } from '../elements';
+import { Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export type BannerTone = 'info' | 'success' | 'warning' | 'danger';
@@ -15,6 +15,8 @@ export interface BannerConfig {
     height: number;
     /** Background per tone (drawn or image). Missing tones use the theme colors. */
     assets: Partial<Record<BannerTone, SkinAsset>>;
+    textColor: number;
+    font: FontKind;
 }
 
 export interface BannerCommands {
@@ -28,7 +30,7 @@ export interface BannerOutput {
     hidden: void;
 }
 
-const DEFAULTS: BannerConfig = { width: 320, height: 92, assets: {} };
+const DEFAULTS: BannerConfig = { width: 320, height: 92, assets: {}, textColor: 0xffffff, font: 'ui' };
 
 const POP_MS = 260;
 const TEXT_PADDING = 18;
@@ -44,8 +46,9 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
     constructor(settings?: Settings<BannerConfig>, context?: ComponentContext) {
         super('Banner', DEFAULTS, settings, context);
         this.panel = this.make(Panel, { width: this.config.width, height: this.config.height });
-        this.title = this.make(Label, { size: 30, weight: '800', anchorX: 0.5, anchorY: 0.5, color: 0xffffff });
-        this.subtitle = this.make(Label, { size: 17, weight: '600', anchorX: 0.5, anchorY: 0.5, color: 0xffffff });
+        const { textColor: color, font } = this.config;
+        this.title = this.make(Label, { size: 30, weight: '800', anchorX: 0.5, anchorY: 0.5, color, font });
+        this.subtitle = this.make(Label, { size: 17, weight: '600', anchorX: 0.5, anchorY: 0.5, color, font });
         this.addChild(this.panel, this.title, this.subtitle);
         this.eventMode = 'none';
         this.visible = false;

@@ -83,7 +83,7 @@ const DEFAULTS: HandConfig = {
 const DRAG_START = 10;
 const LIFT = 0.18;
 /** Dimmed by tint, not alpha: overlapping cards must not show through each other. */
-const DISABLED_TINT = 0xc4c4c4;
+const DISABLED_TINT = 0xe2e2e2;
 const UNPLAYABLE_TINT = 0x7d7d7d;
 const NORMAL_TINT = 0xffffff;
 

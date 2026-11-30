@@ -4,7 +4,7 @@ import type { Settings } from './base/Element';
 import type { ElementContext } from './base/context';
 import { mergeConfig, type DeepPartial } from './base/config';
 import { SkinView, type DrawnSkin, type StateLook, type StateLooks } from './base/skin';
-import type { ControlState, Theme } from './base/theme';
+import { fontFamily, type ControlState, type FontKind, type Theme } from './base/theme';
 import { createIconView, type IconAsset } from './base/icons';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
@@ -31,6 +31,7 @@ export interface ButtonConfig extends ControlConfig {
     paddingX: number;
     fontSize: number;
     fontWeight: TextStyleFontWeight;
+    font: FontKind;
     radius: number;
     /** Built-in color set used for any state not given in `assets`. */
     variant: ButtonVariant;
@@ -75,6 +76,7 @@ const DEFAULTS: ButtonConfig = {
     paddingX: 20,
     fontSize: 18,
     fontWeight: '600',
+    font: 'ui',
     radius: 12,
     variant: 'primary',
     assets: {},
@@ -211,7 +213,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     private rebuildContent(): void {
         const c = this.config;
         this.labelText.text = c.texts.label;
-        this.labelText.style = { fontFamily: this.context.theme.font, fontSize: c.fontSize, fontWeight: c.fontWeight, fill: 0xffffff };
+        this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: c.fontSize, fontWeight: c.fontWeight, fill: 0xffffff };
         this.labelText.visible = c.texts.label.length > 0;
 
         this.iconView?.destroy();
@@ -222,14 +224,23 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         this.hitArea = new Rectangle(0, 0, this.contentWidth(), c.height);
     }
 
-    /** Icon left, label right, both centered on (0, 0). */
+    /** Icon left, label right, both centered on (0, 0). A label too long for a fixed width shrinks. */
     private arrangeContent(): void {
         const iconW = this.iconView ? this.config.iconSize : 0;
+        this.fitLabel(iconW);
         const labelW = this.labelText.visible ? this.labelText.width : 0;
         const gap = iconW && labelW ? ICON_GAP : 0;
         const total = iconW + gap + labelW;
         if (this.iconView) this.iconView.position.set(-total / 2 + iconW / 2, 0);
         this.labelText.position.set(-total / 2 + iconW + gap, 0);
+    }
+
+    private fitLabel(iconW: number): void {
+        this.labelText.scale.set(1);
+        const { width, paddingX } = this.config;
+        if (width === null || !this.labelText.visible) return;
+        const room = width - paddingX - iconW - (iconW ? ICON_GAP : 0);
+        if (this.labelText.width > room) this.labelText.scale.set(room / this.labelText.width);
     }
 
     private contentWidth(): number {

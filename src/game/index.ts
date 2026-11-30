@@ -9,3 +9,4 @@ export { GameLogic } from './base/GameLogic';
 export { packAsset, type GameHost, type GameScene, type AssetPackRequest, type SceneSize, type AnyComponent, type ComponentClass } from './base/GameHost';
 export * from './blackjack';
 export * from './santase';
+export * from './belot';

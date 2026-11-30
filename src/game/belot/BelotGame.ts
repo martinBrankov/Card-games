@@ -1,0 +1,413 @@
+import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
+import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { Game } from '../base/Game';
+import type { GameHost, SceneSize } from '../base/GameHost';
+import type { BelotLogic } from './BelotLogic';
+import { BelotFactory, type BelotComponents } from './BelotFactory';
+import { DEFAULT_BELOT_CONFIG, type BelotConfig } from './config';
+import { legalCalls, playableCards } from './moves';
+import { BELOT_RANKS, SEATS, teamOf, winningPlay, type Call, type Contract, type Seat, type Team } from './rules';
+import type { HandScore } from './scoring';
+import type { BelotEmitted, BelotPhase } from './types';
+
+export interface BelotCommands {
+    /** Start a new match. */
+    restart: void;
+}
+
+export interface BelotOutput {
+    phase: BelotPhase;
+    cardDealt: Seat;
+    called: { seat: Seat; call: Call };
+    cardPlayed: Seat;
+    trickTaken: Team;
+    handEnd: { win: boolean; score: HandScore };
+    matchEnd: { win: boolean };
+}
+
+type Snapshot = NonNullable<BelotLogic['snapshot']>;
+type Emitted<T extends BelotEmitted['type']> = Extract<BelotEmitted, { type: T }>;
+
+const SUIT_CALLS = ['C', 'D', 'H', 'S'] as const;
+const OTHER_CALLS = ['PASS', 'NT', 'AT', 'DOUBLE', 'REDOUBLE'] as const;
+const PHASES: BelotPhase[] = ['dealing', 'bidding', 'playing', 'handOver', 'matchOver'];
+
+/** The table is laid out on this design frame, scaled to fit the scene. */
+const FRAME = { width: 400, height: 750 };
+const TRICK_CENTER = { x: 200, y: 335 };
+const PORTRAIT_SPOTS: Record<Seat, { x: number; y: number }> = {
+    north: { x: 200, y: 126 },
+    west: { x: 56, y: 336 },
+    east: { x: 344, y: 336 },
+    south: { x: 200, y: 604 },
+};
+const FLASH_MS = 1300;
+const MATCH_BANNER_DELAY_MS = 2200;
+
+/** Hand order: suits alternate colours, ranks in natural order. */
+const SUIT_ORDER = ['S', 'H', 'C', 'D'];
+
+/**
+ * Belot for four: you and a bot partner against two bots, in the GPT design.
+ * The factory builds the components and the logic; this class connects them:
+ * - player input (suit / call buttons, two taps on a card, the menu) → logic events
+ * - logic announcements (dealt, called, played, trick taken…) → component commands
+ * - component output → other components (hand → trick, trick → portraits)
+ */
+export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
+    private readonly factory: BelotFactory;
+    private parts!: BelotComponents;
+    private logic!: BelotLogic;
+    private armedCard: string | null = null;
+    private bannerTimer: Subscription | null = null;
+    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
+    private menu: Modal | null = null;
+
+    constructor(settings: Settings<BelotConfig> | undefined, host: GameHost) {
+        super('Belot', DEFAULT_BELOT_CONFIG, settings, host);
+        this.factory = new BelotFactory(host, this.config);
+        this.onCommand('restart', () => this.restart());
+    }
+
+    protected get assetPack() {
+        return this.factory.assetPack;
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    protected build(): void {
+        this.parts = this.factory.createComponents();
+        this.logic = this.factory.createLogic();
+        this.host.scene.add(...this.sceneOrder());
+        this.bindPlayerInput();
+        this.bindTableFlow();
+        this.bindAnnouncements();
+        this.bindState();
+    }
+
+    protected run(): void {
+        this.logic.start({ rules: this.config.rules });
+    }
+
+    protected teardown(): void {
+        this.bannerTimer?.unsubscribe();
+        this.closeMenu();
+        this.logic?.destroy();
+        if (!this.parts) return;
+        const parts = this.sceneOrder();
+        this.host.scene.remove(...parts);
+        for (const part of parts) part.destroy({ children: true });
+    }
+
+    private restart(): void {
+        if (!this.isRunning) return;
+        this.clearTable();
+        this.run();
+    }
+
+    private sceneOrder() {
+        const p = this.parts;
+        return [p.backdrop, p.title, p.score, p.menu, p.portraits.north, p.portraits.west, p.portraits.east, p.trick, p.hand, p.portraits.south, p.suits, p.calls, p.banner];
+    }
+
+    // ---------------------------------------------------------------- player → logic
+
+    private bindPlayerInput(): void {
+        const p = this.parts;
+        for (const bar of [p.suits, p.calls]) this.listen(bar.output.on('action'), (id) => this.onAction(id));
+        this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.listen(p.hand.output.on('tap'), (card) => this.onCardTap(card));
+    }
+
+    private onAction(id: string): void {
+        if (id === 'NEXT_HAND' || id === 'NEW_MATCH') return this.logic.send({ type: id });
+        this.logic.send({ type: 'BID', call: id as Call });
+    }
+
+    /** First tap lifts a card, the second plays it. */
+    private onCardTap(card: CardData): void {
+        const code = cardCode(card);
+        if (this.armedCard !== code) {
+            this.armedCard = code;
+            return;
+        }
+        this.armedCard = null;
+        this.logic.send({ type: 'PLAY', card });
+    }
+
+    // ---------------------------------------------------------------- component → component
+
+    private bindTableFlow(): void {
+        const p = this.parts;
+        this.listen(p.hand.output.on('play'), ({ card, from }) => p.trick.commands.emit('place', { slot: 'south', card, from }));
+        this.listen(p.trick.output.on('placed'), () => this.highlightWinner());
+    }
+
+    private portraitPoint(seat: Seat) {
+        return this.parts.portraits[seat].getGlobalPosition();
+    }
+
+    private highlightWinner(): void {
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx?.contract || !ctx.trick.length) return;
+        this.parts.trick.commands.emit('highlight', winningPlay(ctx.trick, ctx.contract).seat);
+    }
+
+    // ---------------------------------------------------------------- logic announcements → components
+
+    private bindAnnouncements(): void {
+        const on = <T extends BelotEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        on('shuffled', () => this.clearTable());
+        on('cardDealt', (e) => this.onCardDealt(e));
+        on('called', (e) => this.onCalled(e));
+        on('allPassed', () => this.flash({ title: this.config.texts.allPassed }));
+        on('contractSet', (e) => this.flash({ title: this.contractText(e.contract), subtitle: this.config.names[e.contract.bidder] }));
+        on('declared', (e) => this.say(e.seat, e.declarations.map((d) => this.config.texts.declarations[d.kind]).join(' · ')));
+        on('belot', (e) => this.say(e.seat, this.config.texts.belot));
+        on('cardPlayed', (e) => this.onCardPlayed(e));
+        on('trickTaken', (e) => this.onTrickTaken(e));
+        on('handEnded', (e) => this.onHandEnded(e.score));
+        on('matchEnded', (e) => this.onMatchEnded(e.winner));
+        on('tableCleared', () => this.clearTable());
+    }
+
+    private onCardDealt({ to, card }: Emitted<'cardDealt'>): void {
+        const center = this.parts.trick.getGlobalPosition();
+        if (to === 'south') this.parts.hand.commands.emit('add', { card, from: center, flip: true, index: this.sortedIndex(card) });
+        else this.parts.trick.commands.emit('dealTo', { to: this.portraitPoint(to) });
+        this.notify('cardDealt', to);
+    }
+
+    private sortedIndex(card: CardData): number {
+        const key = (c: CardData) => SUIT_ORDER.indexOf(c.suit) * 10 + BELOT_RANKS.indexOf(c.rank);
+        const cards = this.parts.hand.cardData;
+        const i = cards.findIndex((c) => key(c) > key(card));
+        return i === -1 ? cards.length : i;
+    }
+
+    private onCalled({ seat, call }: Emitted<'called'>): void {
+        this.say(seat, this.config.texts.calls[call]);
+        this.notify('called', { seat, call });
+    }
+
+    private onCardPlayed({ seat, card }: Emitted<'cardPlayed'>): void {
+        this.armedCard = null;
+        if (seat === 'south') this.parts.hand.commands.emit('play', cardCode(card));
+        else this.parts.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat), flip: true });
+        this.notify('cardPlayed', seat);
+    }
+
+    private onTrickTaken({ winner, team }: Emitted<'trickTaken'>): void {
+        this.parts.trick.commands.emit('collect', { to: this.portraitPoint(winner) });
+        this.notify('trickTaken', team);
+    }
+
+    private onHandEnded(score: HandScore): void {
+        const t = this.config.texts;
+        const win = score.gamePoints.us > score.gamePoints.them;
+        const lines = [t.outcomes[score.outcome], `${t.us} +${score.gamePoints.us} · ${t.them} +${score.gamePoints.them}`];
+        if (score.capot) lines.unshift(t.capot);
+        this.showBanner({ title: win ? t.handWon : t.handLost, subtitle: lines.join(' · '), tone: win ? 'success' : 'danger' });
+        this.notify('handEnd', { win, score });
+    }
+
+    private onMatchEnded(winner: Team): void {
+        const t = this.config.texts;
+        const win = winner === 'us';
+        const points = this.logic.snapshot?.context.matchPoints;
+        const banner: BannerMessage = { title: win ? t.matchWon : t.matchLost, subtitle: points ? `${points.us} : ${points.them}` : '', tone: win ? 'success' : 'danger' };
+        this.bannerTimer = timer(MATCH_BANNER_DELAY_MS).subscribe(() => this.showBanner(banner));
+        this.notify('matchEnd', { win });
+    }
+
+    private say(seat: Seat, text: string): void {
+        this.parts.portraits[seat].commands.emit('say', { text });
+    }
+
+    private contractText(contract: Contract): string {
+        const call = this.config.texts.calls[contract.bid];
+        return contract.multiplier > 1 ? `${call} ×${contract.multiplier}` : call;
+    }
+
+    private clearTable(): void {
+        this.armedCard = null;
+        this.parts.hand.commands.emit('setCards', []);
+        this.parts.trick.commands.emit('clear');
+        this.hideBanner();
+    }
+
+    // ---------------------------------------------------------------- banner and menu
+
+    private flash(message: BannerMessage): void {
+        this.showBanner(message);
+        this.bannerTimer = timer(FLASH_MS).subscribe(() => this.hideBanner());
+    }
+
+    private showBanner(message: BannerMessage): void {
+        this.bannerTimer?.unsubscribe();
+        this.bannerTimer = null;
+        this.parts.banner.commands.emit('show', message);
+    }
+
+    private hideBanner(): void {
+        this.bannerTimer?.unsubscribe();
+        this.bannerTimer = null;
+        this.parts.banner.commands.emit('hide');
+    }
+
+    private openMenu(message = ''): void {
+        if (this.menu) return;
+        const m = this.config.texts.menu;
+        const look = this.factory.menuLook;
+        const menu = this.host.create(Modal, {
+            texts: { title: m.title, message },
+            buttons: [
+                { label: m.newGame, value: 'new', assets: look.gold },
+                { label: m.rules, value: 'rules', assets: look.dark },
+                { label: m.back, value: 'back', assets: look.dark },
+            ],
+            buttonLayout: 'column',
+            font: 'serif',
+            textColor: look.text,
+            dismissValue: 'back',
+            width: 320,
+            assets: { dialog: look.dialog, dim: 0.6 },
+        });
+        this.menu = menu;
+        this.host.scene.add(menu);
+        menu.commands.emit('setScreen', this.size);
+        menu.output.on('close').subscribe((value) => this.onMenuChoice(value));
+        menu.output.on('closed').subscribe(() => this.closeMenu(menu));
+    }
+
+    private onMenuChoice(value: string): void {
+        if (value === 'new') this.restart();
+        if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+    }
+
+    private closeMenu(menu: Modal | null = this.menu): void {
+        if (!menu) return;
+        if (this.menu === menu) this.menu = null;
+        this.host.scene.remove(menu);
+        menu.destroy({ children: true });
+    }
+
+    // ---------------------------------------------------------------- logic state → components
+
+    private bindState(): void {
+        const watch = <T>(read: (s: Snapshot) => T, apply: (value: T) => void, same: (a: T, b: T) => boolean = Object.is) =>
+            this.listen(this.logic.state$.pipe(map(read), distinctUntilChanged(same)), apply);
+        const sameList = (a: readonly string[], b: readonly string[]) => a.join() === b.join();
+
+        watch(phaseOf, (phase) => {
+            if (phase) this.notify('phase', phase);
+        });
+        watch((s) => this.visibleBars(s), ({ suits, calls }) => this.showBars(suits, calls), (a, b) => sameList(a.suits, b.suits) && sameList(a.calls, b.calls));
+        watch((s) => this.enabledCalls(s), (ids) => this.enableCalls(ids), sameList);
+        watch(playableKey, () => this.refreshHand());
+        watch((s) => (s.hasTag('bidding') || s.hasTag('playing') ? s.context.turn : null), (turn) => this.showTurn(turn));
+        watch((s) => s.context.dealer, (dealer) => SEATS.forEach((seat) => this.parts.portraits[seat].commands.emit('setMark', seat === dealer ? this.config.texts.dealer : null)));
+        watch((s) => `${s.context.matchPoints.us}:${s.context.matchPoints.them}`, () => this.showScore());
+        watch((s) => this.contractLine(s), (line) => this.parts.score.commands.emit('setDetail', line));
+    }
+
+    /** Suit buttons while bidding; call buttons while bidding, then “next hand” / “new game”. */
+    private visibleBars(snapshot: Snapshot): { suits: string[]; calls: string[] } {
+        if (snapshot.hasTag('handOver')) return { suits: [], calls: ['NEXT_HAND'] };
+        if (snapshot.hasTag('matchOver')) return { suits: [], calls: ['NEW_MATCH'] };
+        if (!snapshot.hasTag('bidding')) return { suits: [], calls: [] };
+        const legal = legalCalls({ ...snapshot.context, turn: 'south' }, 'south');
+        return { suits: [...SUIT_CALLS], calls: OTHER_CALLS.filter((call) => call === 'PASS' || legal.includes(call)) };
+    }
+
+    private showBars(suits: string[], calls: string[]): void {
+        this.parts.suits.commands.emit('showOnly', suits);
+        this.parts.calls.commands.emit('showOnly', calls);
+        this.parts.suits.visible = suits.length > 0;
+        this.parts.calls.visible = calls.length > 0;
+    }
+
+    /** Calls the player may make right now (others are faded). */
+    private enabledCalls(snapshot: Snapshot): string[] {
+        if (snapshot.hasTag('handOver')) return ['NEXT_HAND'];
+        if (snapshot.hasTag('matchOver')) return ['NEW_MATCH'];
+        if (!snapshot.matches({ hand: { bidding: 'playerCall' } })) return [];
+        return legalCalls(snapshot.context, 'south');
+    }
+
+    private enableCalls(enabled: string[]): void {
+        for (const id of SUIT_CALLS) this.parts.suits.commands.emit('setEnabled', { id, enabled: enabled.includes(id) });
+        for (const id of [...OTHER_CALLS, 'NEXT_HAND', 'NEW_MATCH']) this.parts.calls.commands.emit('setEnabled', { id, enabled: enabled.includes(id) });
+    }
+
+    /** Only legal cards can be tapped, and only on the player's move. */
+    private refreshHand(): void {
+        const snapshot = this.logic.snapshot;
+        if (!snapshot) return;
+        const myMove = snapshot.matches({ hand: 'playerMove' });
+        const hand = this.parts.hand.commands;
+        hand.emit('setDisabled', !myMove);
+        hand.emit('setPlayable', myMove ? playableCards(snapshot.context, 'south').map(cardCode) : null);
+        if (!myMove) {
+            this.armedCard = null;
+            hand.emit('clearSelection');
+        }
+    }
+
+    private showTurn(turn: Seat | null): void {
+        for (const seat of SEATS) this.parts.portraits[seat].commands.emit('setActive', seat === turn);
+    }
+
+    private showScore(): void {
+        const points = this.logic.snapshot?.context.matchPoints;
+        if (points) this.parts.score.commands.emit('setScore', { left: points.us, right: points.them });
+    }
+
+    private contractLine(snapshot: Snapshot): string {
+        const contract = snapshot.context.contract;
+        if (!contract || snapshot.hasTag('bidding')) return '';
+        const team = teamOf(contract.bidder) === 'us' ? this.config.texts.us : this.config.texts.them;
+        return `${this.contractText(contract)} · ${team}`;
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    /** The backdrop fills the scene; everything else sits on a design frame scaled to fit. */
+    protected layout(size: SceneSize): void {
+        this.size = size;
+        const { width, height } = size;
+        const p = this.parts;
+        p.backdrop.commands.emit('setSize', { width, height });
+        this.menu?.commands.emit('setScreen', size);
+
+        const scale = Math.min(width / FRAME.width, height / FRAME.height);
+        const left = (width - FRAME.width * scale) / 2;
+        const top = (height - FRAME.height * scale) / 2;
+        const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
+            part.position.set(left + x * scale, top + y * scale);
+            part.scale.set(scale);
+        };
+
+        place(p.menu, 10, 8);
+        place(p.title, 166, 30);
+        place(p.score, FRAME.width - p.score.layoutWidth - 8, 11);
+        for (const seat of SEATS) place(p.portraits[seat], PORTRAIT_SPOTS[seat].x, PORTRAIT_SPOTS[seat].y);
+        place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
+        place(p.banner, TRICK_CENTER.x, TRICK_CENTER.y);
+        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 448);
+        place(p.suits, (FRAME.width - p.suits.layoutWidth) / 2, 650);
+        place(p.calls, (FRAME.width - p.calls.layoutWidth) / 2, 702);
+    }
+}
+
+// ---------------------------------------------------------------- reading the snapshot
+
+function phaseOf(snapshot: Snapshot): BelotPhase | null {
+    return PHASES.find((phase) => snapshot.hasTag(phase)) ?? null;
+}
+
+function playableKey(snapshot: Snapshot): string {
+    const myMove = snapshot.matches({ hand: 'playerMove' });
+    return myMove ? `move:${playableCards(snapshot.context, 'south').map(cardCode).join()}` : 'wait';
+}
+

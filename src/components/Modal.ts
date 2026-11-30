@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { Button, Label, Panel, ease, sizeOf, tween, type ButtonVariant, type Settings, type SkinAsset } from '../elements';
+import { Button, Label, Panel, ease, sizeOf, tween, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface ModalButton {
@@ -9,6 +9,8 @@ export interface ModalButton {
     variant?: ButtonVariant;
     /** Outlined look (e.g. "Cancel"). */
     secondary?: boolean;
+    /** Own looks per state (e.g. images). */
+    assets?: DeepPartial<ButtonAssets>;
 }
 
 export interface ModalConfig {
@@ -22,6 +24,11 @@ export interface ModalConfig {
     width: number | null;
     /** 'top' leaves room for the on-screen keyboard. */
     position: 'center' | 'top';
+    /** Buttons side by side, or one under the other (menus). */
+    buttonLayout: 'row' | 'column';
+    font: FontKind;
+    /** Title and message color; null = theme colors. */
+    textColor: number | null;
     assets: { dialog: SkinAsset | null; dim: number };
 }
 
@@ -45,6 +52,9 @@ const DEFAULTS: ModalConfig = {
     dismissValue: null,
     width: null,
     position: 'center',
+    buttonLayout: 'row',
+    font: 'ui',
+    textColor: null,
     assets: { dialog: null, dim: 0.55 },
 };
 
@@ -113,8 +123,9 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         let y = PAD;
 
         const { title, message } = this.config.texts;
-        if (title) y = this.addText(parts, title, y, inner, { size: 20, weight: '700' }) + 10;
-        if (message) y = this.addText(parts, message, y, inner, { size: 16, color: 0xc8d3de }) + 14;
+        const color = this.config.textColor;
+        if (title) y = this.addText(parts, title, y, inner, { size: 20, weight: '700', color: color ?? undefined }) + 10;
+        if (message) y = this.addText(parts, message, y, inner, { size: 16, color: color ?? 0xc8d3de }) + 14;
         if (this.config.content) {
             this.config.content.position.set(PAD, y);
             parts.push(this.config.content);
@@ -131,23 +142,33 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     }
 
     private addText(parts: Container[], text: string, y: number, width: number, style: { size: number; weight?: '700'; color?: number }): number {
-        const label = this.make(Label, { texts: { text }, size: style.size, weight: style.weight ?? '400', color: style.color ?? null, wrapWidth: width });
+        const label = this.make(Label, { texts: { text }, size: style.size, weight: style.weight ?? '400', color: style.color ?? null, wrapWidth: width, font: this.config.font });
         label.position.set(PAD, y);
         parts.push(label);
         return y + label.layoutHeight;
     }
 
+    /** Returns the y of the last row of buttons. */
     private addButtons(parts: Container[], y: number, inner: number): number {
         const buttons = this.config.buttons;
         const gap = 10;
-        const bw = Math.floor((inner - gap * (buttons.length - 1)) / buttons.length);
+        const column = this.config.buttonLayout === 'column';
+        const bw = column ? inner : Math.floor((inner - gap * (buttons.length - 1)) / buttons.length);
         buttons.forEach((b, i) => {
-            const button = this.make(Button, { texts: { label: b.label }, width: bw, height: BUTTON_H, variant: b.variant ?? 'primary', active: !b.secondary });
+            const button = this.make(Button, {
+                texts: { label: b.label },
+                width: bw,
+                height: BUTTON_H,
+                variant: b.variant ?? 'primary',
+                active: !b.secondary,
+                assets: b.assets ?? {},
+                font: this.config.font,
+            });
             this.listen(button.output.on('press'), () => this.close(b.value));
-            button.position.set(PAD + i * (bw + gap), y);
+            button.position.set(column ? PAD : PAD + i * (bw + gap), column ? y + i * (BUTTON_H + gap) : y);
             parts.push(button);
         });
-        return y;
+        return column ? y + (buttons.length - 1) * (BUTTON_H + gap) : y;
     }
 
     private place(): void {

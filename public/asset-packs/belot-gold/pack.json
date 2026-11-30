@@ -1,0 +1,25 @@
+{
+  "id": "belot-gold",
+  "name": "Белот · злато",
+  "description": "Дизайнът от GPT: зелено сукно в дървена рамка, зелени бутони със златен кант, портрети в златни рамки.",
+  "assets": {
+    "table": "table.webp",
+    "cardBack": "card-back@2x.webp",
+    "opponent": "avatar-left@2x.webp",
+    "board": "board@2x.webp",
+    "surround": "surround.webp",
+    "avatarPlayer": "avatar-player@2x.webp",
+    "avatarPartner": "avatar-partner@2x.webp",
+    "avatarLeft": "avatar-left@2x.webp",
+    "avatarRight": "avatar-right@2x.webp",
+    "title": "title@2x.webp",
+    "menuButton": "menu@2x.webp",
+    "suitClubs": "suit-clubs@2x.webp",
+    "suitDiamonds": "suit-diamonds@2x.webp",
+    "suitHearts": "suit-hearts@2x.webp",
+    "suitSpades": "suit-spades@2x.webp",
+    "buttonDark": "button-dark@2x.webp",
+    "buttonGold": "button-gold@2x.webp",
+    "label": "label@2x.webp"
+  }
+}

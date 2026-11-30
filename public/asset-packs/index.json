@@ -1,8 +1,23 @@
 {
   "roles": {
-    "table": "Фон на масата (сукно)",
+    "table": "Фон на масата (сукно) за цял екран",
     "cardBack": "Гръб на картите",
-    "opponent": "Аватар на противника"
+    "opponent": "Аватар на противника",
+    "board": "Масата като отделна картинка (Белот)",
+    "surround": "Фон около масата (Белот)",
+    "avatarPlayer": "Портрет: ти",
+    "avatarPartner": "Портрет: партньор",
+    "avatarLeft": "Портрет: противник отляво",
+    "avatarRight": "Портрет: противник отдясно",
+    "title": "Заглавие",
+    "menuButton": "Бутон меню",
+    "suitClubs": "Бутон ♣",
+    "suitDiamonds": "Бутон ♦",
+    "suitHearts": "Бутон ♥",
+    "suitSpades": "Бутон ♠",
+    "buttonDark": "Тъмен бутон без текст (9-slice)",
+    "buttonGold": "Златен бутон без текст (9-slice)",
+    "label": "Табелка за имена и резултат (9-slice)"
   },
-  "packs": ["green-classic", "blue-night", "burgundy-gold"]
+  "packs": ["belot-gold", "green-classic", "blue-night", "burgundy-gold"]
 }

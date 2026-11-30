@@ -94,7 +94,13 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
         if (ring !== null) this.ringG.circle(0, 0, r + 4).stroke({ width: 3, color: ring });
         this.drawStatus(r, status);
         if (this.config.image !== this.loadedImage) void this.loadImage();
+        this.showPhotoOrInitials();
+    }
+
+    /** The colored circle with initials is only for when there's no picture (a framed picture may not fill the circle). */
+    private showPhotoOrInitials(): void {
         this.initials.visible = !this.photo;
+        this.circle.visible = !this.photo;
     }
 
     private drawStatus(r: number, status: AvatarConfig['status']): void {
@@ -125,7 +131,7 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
             sprite.mask = this.photoMask;
             this.addChildAt(sprite, this.getChildIndex(this.initials) + 1);
             this.photo = sprite;
-            this.initials.visible = false;
+            this.showPhotoOrInitials();
         } catch {
             /* keep initials */
         }

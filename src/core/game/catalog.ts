@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'santase' | 'blackjack';
+export type GameId = 'belot' | 'santase' | 'blackjack';
 
 export interface GameInfo {
     id: GameId;
@@ -19,6 +19,22 @@ export interface GameInfo {
 }
 
 export const GAMES: readonly GameInfo[] = [
+    {
+        id: 'belot',
+        name: 'Белот',
+        tagline: 'Двама срещу двама · игра до 151',
+        description: 'Българският белот за четирима: ти и партньор срещу двама противници. Наддаване, анонси, белот, контра. Дизайнът е от GPT.',
+        rules: [
+            '32 карти; раздават се 5, наддава се, после още по 3.',
+            'Наддаване: ♣ ♦ ♥ ♠, Без коз, Всичко коз; Контра и Ре-контра.',
+            'Отговаряш на боя; в коза качваш; нямаш боя → цакаш (освен ако партньорът държи).',
+            'Анонси: терца, кварта, квинта, каре, белот. Последна ръка +10, капо +90.',
+            'Който е наддал, трябва да има повече точки, иначе е „вътре“. Игра до 151.',
+            'Карта се играе с две докосвания.',
+        ],
+        defaultPack: 'belot-gold',
+        folder: 'game/belot',
+    },
     {
         id: 'santase',
         name: 'Сантасе',

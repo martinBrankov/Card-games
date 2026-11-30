@@ -1,4 +1,4 @@
-import { Button, type ButtonVariant, type IconAsset, type Settings } from '../elements';
+import { Button, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type IconAsset, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface ActionBarItem {
@@ -7,6 +7,8 @@ export interface ActionBarItem {
     label: string;
     icon?: IconAsset | null;
     variant?: ButtonVariant;
+    /** Own looks per state, e.g. images (anything missing comes from `variant`). */
+    assets?: DeepPartial<ButtonAssets>;
 }
 
 export interface ActionBarConfig {
@@ -15,6 +17,8 @@ export interface ActionBarConfig {
     maxWidth: number;
     buttonHeight: number;
     gap: number;
+    font: FontKind;
+    fontSize: number;
     /** Ids shown at the start; null = all. */
     visible: string[] | null;
 }
@@ -37,6 +41,8 @@ const DEFAULTS: ActionBarConfig = {
     maxWidth: 360,
     buttonHeight: 52,
     gap: 10,
+    font: 'ui',
+    fontSize: 18,
     visible: null,
 };
 
@@ -66,7 +72,10 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
             texts: { label: item.label },
             icon: item.icon ?? null,
             variant: item.variant ?? 'primary',
+            assets: item.assets ?? {},
             height: this.config.buttonHeight,
+            font: this.config.font,
+            fontSize: this.config.fontSize,
         });
         this.listen(button.output.on('press'), () => this.notify('action', item.id));
         this.buttons.set(item.id, button);

@@ -2,6 +2,8 @@
 export interface Theme {
     font: string;
     mono: string;
+    /** Classic look (card games, titles). */
+    serif: string;
 
     bg: number;
     panel: number;
@@ -37,6 +39,7 @@ export interface Theme {
 export const DEFAULT_THEME: Theme = {
     font: 'system-ui, -apple-system, Roboto, "Segoe UI", sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    serif: 'Georgia, "Times New Roman", "Noto Serif", serif',
 
     bg: 0x0f1720,
     panel: 0x17212c,
@@ -71,3 +74,9 @@ export const DEFAULT_THEME: Theme = {
 /** Interaction state shared by the interactive elements. */
 export type ControlState = 'normal' | 'hover' | 'pressed' | 'disabled';
 export const CONTROL_STATES: readonly ControlState[] = ['normal', 'hover', 'pressed', 'disabled'];
+
+export type FontKind = 'ui' | 'mono' | 'serif';
+
+export function fontFamily(theme: Theme, kind: FontKind): string {
+    return kind === 'mono' ? theme.mono : kind === 'serif' ? theme.serif : theme.font;
+}

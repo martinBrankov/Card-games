@@ -40,8 +40,8 @@ function section(title: string, text: string, svg: string): HTMLElement {
 function packagesDiagram(): string {
     const rows = [
         { id: 'core', lines: ['сглобява приложението, стартира игрите', 'DI · мрежа · услуги · showcase', 'знае за всички · npm: всичко'] },
-        { id: 'game', lines: ['фабрика + логика (XState) + свързване', 'Сантасе, Блекджек', 'знае за components · npm: rxjs, xstate'] },
-        { id: 'components', lines: ['сбор от елементи с обща логика', 'Hand, Talon, ChatPanel, ActionBar…', 'знае за elements · npm: pixi.js, rxjs'] },
+        { id: 'game', lines: ['фабрика + логика (XState) + свързване', 'Белот, Сантасе, Блекджек', 'знае за components · npm: rxjs, xstate'] },
+        { id: 'components', lines: ['сбор от елементи с обща логика', 'Hand, TrickArea, Portrait, Talon…', 'знае за elements · npm: pixi.js, rxjs'] },
         { id: 'elements', lines: ['най-малките градивни частици', 'Button, TextInput, PlayingCard…', 'не знае за никого · npm: pixi.js, rxjs'] },
     ];
     const top = 10;
@@ -94,7 +94,7 @@ function gameDiagram(): string {
 
 function assetsDiagram(): string {
     const body = [
-        box({ x: 20, y: 10, w: 320, h: 92, title: 'public/asset-packs/', lines: ['index.json → пакети + роли', '<пакет>/pack.json → роля → файл', 'green-classic · blue-night · burgundy-gold'], color: C.neutral }),
+        box({ x: 20, y: 10, w: 320, h: 92, title: 'public/asset-packs/', lines: ['index.json → пакети + роли', '<пакет>/pack.json → роля → файл', 'belot-gold · green-classic · blue-night…'], color: C.neutral }),
         arrow(180, 104, 180, 130),
         box({ x: 20, y: 132, w: 320, h: 76, title: 'Игра', lines: ["config.assetPack = 'blue-night'", 'factory.assetRoles = table, cardBack, opponent'], color: C.game, small: true }),
         arrow(180, 210, 180, 236),

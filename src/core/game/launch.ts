@@ -1,4 +1,4 @@
-import { BlackjackGame, SantaseGame, type Game } from '../../game';
+import { BelotGame, BlackjackGame, SantaseGame, type Game } from '../../game';
 import type { SignalBus } from '../../components';
 import type { Injector } from '../di/Injector';
 import { APP_BUS, SOUND } from '../di/tokens';
@@ -28,12 +28,32 @@ export function launchGame(id: GameId, injector: Injector, options: LaunchOption
     const host = new ContainerGameHost(injector);
     const sound = injector.get(SOUND);
     const settings = { id, assetPack: pack };
-    const game = id === 'santase' ? withSantaseSounds(new SantaseGame(settings, host), sound) : withBlackjackSounds(new BlackjackGame(settings, host), sound);
+    const game = createGame(id, settings, host, sound);
     if (injector.has(APP_BUS)) game.connect(injector.get(APP_BUS) as SignalBus);
-    return { host, game: game as unknown as AnyGame, pack };
+    return { host, game, pack };
+}
+
+function createGame(id: GameId, settings: { id: string; assetPack: string }, host: ContainerGameHost, sound: Sound): AnyGame {
+    switch (id) {
+        case 'belot':
+            return withBelotSounds(new BelotGame(settings, host), sound) as unknown as AnyGame;
+        case 'santase':
+            return withSantaseSounds(new SantaseGame(settings, host), sound) as unknown as AnyGame;
+        case 'blackjack':
+            return withBlackjackSounds(new BlackjackGame(settings, host), sound) as unknown as AnyGame;
+    }
 }
 
 /** Games only announce what happened; core decides how it sounds. */
+function withBelotSounds(game: BelotGame, sound: Sound): BelotGame {
+    game.output.on('cardDealt').subscribe(() => sound.play('deal'));
+    game.output.on('called').subscribe(() => sound.play('click'));
+    game.output.on('cardPlayed').subscribe(() => sound.play('flip'));
+    game.output.on('trickTaken').subscribe(() => sound.play('chip'));
+    game.output.on('handEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose'));
+    return game;
+}
+
 function withSantaseSounds(game: SantaseGame, sound: Sound): SantaseGame {
     game.output.on('cardDealt').subscribe(() => sound.play('deal'));
     game.output.on('cardPlayed').subscribe(() => sound.play('flip'));

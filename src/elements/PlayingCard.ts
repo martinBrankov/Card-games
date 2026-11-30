@@ -30,6 +30,12 @@ export interface PlayingCardAssets {
     black: number;
     paper: number;
     backColor: number;
+    /** 'simple': one big suit in the middle. 'classic': pips like a printed deck, framed court cards. */
+    style: 'simple' | 'classic';
+    /** Edge line around the card. */
+    border: number;
+    /** Panel color of J / Q / K in the classic style. */
+    court: number;
 }
 
 export interface PlayingCardConfig {
@@ -57,7 +63,32 @@ export interface PlayingCardOutput {
 
 const DEFAULTS: PlayingCardConfig = { card: { rank: 'A', suit: 'S' }, faceUp: true, width: 100, interactive: true, assets: {} };
 
-const DRAWN: PlayingCardAssets = { back: null, faces: {}, red: 0xc62828, black: 0x1b1f24, paper: 0xfdfdf8, backColor: 0x23447a };
+const DRAWN: PlayingCardAssets = {
+    back: null,
+    faces: {},
+    red: 0xc62828,
+    black: 0x1b1f24,
+    paper: 0xfdfdf8,
+    backColor: 0x23447a,
+    style: 'simple',
+    border: 0xc9ccd1,
+    court: 0xf1dfa8,
+};
+
+type CardTextStyle = { fontFamily: string; fontWeight: '700'; fill: number };
+
+/** Pip positions of the classic number cards, on a 100 × 140 card (origin = center). */
+const PIPS: Partial<Record<Rank, [number, number][]>> = {
+    '2': [[0, -40], [0, 40]],
+    '3': [[0, -40], [0, 0], [0, 40]],
+    '4': [[-18, -40], [18, -40], [-18, 40], [18, 40]],
+    '5': [[-18, -40], [18, -40], [0, 0], [-18, 40], [18, 40]],
+    '6': [[-18, -40], [18, -40], [-18, 0], [18, 0], [-18, 40], [18, 40]],
+    '7': [[-18, -40], [18, -40], [0, -20], [-18, 0], [18, 0], [-18, 40], [18, 40]],
+    '8': [[-18, -40], [18, -40], [0, -20], [-18, 0], [18, 0], [0, 20], [-18, 40], [18, 40]],
+    '9': [[-18, -42], [18, -42], [-18, -14], [18, -14], [0, 0], [-18, 14], [18, 14], [-18, 42], [18, 42]],
+    '10': [[-18, -42], [18, -42], [0, -28], [-18, -14], [18, -14], [-18, 14], [18, 14], [0, 28], [-18, 42], [18, 42]],
+};
 
 /**
  * A playing card. Origin = center, so it rotates / flips around the middle.
@@ -177,29 +208,79 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     }
 
     private drawCardFace(): void {
-        const s = this.cardWidth / 100;
         const a = this.assets();
         const { rank, suit } = this.config.card;
         const color = suit === 'H' || suit === 'D' ? a.red : a.black;
         const symbol = SUIT_SYMBOL[suit];
-        const isFace = rank === 'J' || rank === 'Q' || rank === 'K';
-
-        this.face.addChild(this.paper(a.paper));
         const style = { fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: '700' as const, fill: color };
-        this.face.addChild(this.corner(rank, symbol, style, false), this.corner(rank, symbol, style, true));
 
-        const center = new Text({ text: symbol, style: { ...style, fontSize: (isFace ? 40 : 52) * s } });
-        center.anchor.set(0.5);
-        this.face.addChild(center);
-        if (isFace) {
-            const big = new Text({ text: rank, style: { ...style, fontSize: 34 * s } });
-            big.anchor.set(0.5);
-            big.y = 34 * s;
-            this.face.addChild(big);
-        }
+        this.face.addChild(this.paper(a.paper, a.border));
+        this.face.addChild(this.corner(rank, symbol, style, false), this.corner(rank, symbol, style, true));
+        if (a.style === 'classic') this.drawClassicMiddle(rank, symbol, style, a);
+        else this.drawSimpleMiddle(rank, symbol, style);
     }
 
-    private paper(fill: number): Graphics {
+    /** One big suit; J / Q / K also get their letter. */
+    private drawSimpleMiddle(rank: Rank, symbol: string, style: CardTextStyle): void {
+        const s = this.cardWidth / 100;
+        const isCourt = rank === 'J' || rank === 'Q' || rank === 'K';
+        this.face.addChild(this.text(symbol, style, (isCourt ? 40 : 52) * s, 0, 0));
+        if (isCourt) this.face.addChild(this.text(rank, style, 34 * s, 0, 34 * s));
+    }
+
+    /** Pips like a printed deck; aces get one large suit; J / Q / K a framed, double-headed panel. */
+    private drawClassicMiddle(rank: Rank, symbol: string, style: CardTextStyle, a: PlayingCardAssets): void {
+        const s = this.cardWidth / 100;
+        if (rank === 'A') return void this.face.addChild(this.text(symbol, style, 64 * s, 0, 0));
+        const pips = PIPS[rank];
+        if (pips) {
+            for (const [x, y] of pips) this.face.addChild(this.text(symbol, style, 20 * s, x * s, y * s, y > 0));
+            return;
+        }
+        this.face.addChild(this.courtPanel(rank, symbol, style, a));
+    }
+
+    private courtPanel(rank: Rank, symbol: string, style: CardTextStyle, a: PlayingCardAssets): Container {
+        const s = this.cardWidth / 100;
+        const w = 58 * s;
+        const h = 104 * s;
+        const panel = new Container();
+        const frame = new Graphics()
+            .roundRect(-w / 2, -h / 2, w, h, 6 * s)
+            .fill(a.court)
+            .stroke({ width: Math.max(1, 1.6 * s), color: style.fill })
+            .moveTo(-w / 2, h / 2)
+            .lineTo(w / 2, -h / 2)
+            .stroke({ width: Math.max(1, s), color: style.fill, alpha: 0.35 });
+        panel.addChild(frame);
+        for (const flipped of [false, true]) {
+            const half = new Container();
+            half.addChild(this.crown(rank, style.fill, s), this.text(rank, style, 26 * s, -8 * s, -20 * s), this.text(symbol, style, 18 * s, 14 * s, -20 * s));
+            if (flipped) half.rotation = Math.PI;
+            panel.addChild(half);
+        }
+        return panel;
+    }
+
+    /** A small headpiece: crown (K), tiara (Q), cap (J). */
+    private crown(rank: Rank, color: number, s: number): Graphics {
+        const g = new Graphics();
+        const y = -40 * s;
+        if (rank === 'K') g.poly([-12 * s, y + 8 * s, -12 * s, y - 2 * s, -6 * s, y + 3 * s, 0, y - 5 * s, 6 * s, y + 3 * s, 12 * s, y - 2 * s, 12 * s, y + 8 * s]);
+        else if (rank === 'Q') g.poly([-11 * s, y + 8 * s, -8 * s, y, 0, y + 4 * s, 8 * s, y, 11 * s, y + 8 * s]).circle(0, y - 1 * s, 2.5 * s);
+        else g.ellipse(0, y + 4 * s, 11 * s, 5 * s).rect(-11 * s, y + 4 * s, 22 * s, 4 * s);
+        return g.fill({ color, alpha: 0.85 });
+    }
+
+    private text(value: string, style: CardTextStyle, size: number, x: number, y: number, upsideDown = false): Text {
+        const t = new Text({ text: value, style: { ...style, fontSize: size } });
+        t.anchor.set(0.5);
+        t.position.set(x, y);
+        if (upsideDown) t.rotation = Math.PI;
+        return t;
+    }
+
+    private paper(fill: number, border = DRAWN.border): Graphics {
         const w = this.cardWidth;
         const h = this.cardHeight;
         const s = w / 100;
@@ -208,10 +289,10 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
             .fill({ color: 0x000000, alpha: 0.25 })
             .roundRect(-w / 2, -h / 2, w, h, 8 * s)
             .fill(fill)
-            .stroke({ width: Math.max(1, 1.5 * s), color: 0xc9ccd1 });
+            .stroke({ width: Math.max(1, 1.5 * s), color: border });
     }
 
-    private corner(rank: string, symbol: string, style: { fontFamily: string; fontWeight: '700'; fill: number }, rotated: boolean): Container {
+    private corner(rank: string, symbol: string, style: CardTextStyle, rotated: boolean): Container {
         const w = this.cardWidth;
         const h = this.cardHeight;
         const s = w / 100;
@@ -244,7 +325,7 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
         const s = w / 100;
         const r = 8 * s;
         const inset = 7 * s;
-        const g = this.paper(a.paper);
+        const g = this.paper(a.paper, a.border);
         g.roundRect(-w / 2 + inset, -h / 2 + inset, w - inset * 2, h - inset * 2, r * 0.6).fill(a.backColor);
         const step = 12 * s;
         const cols = Math.floor((w - inset * 2) / step);

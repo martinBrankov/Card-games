@@ -605,9 +605,16 @@ a.card:active {
 
 .pack-preview {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     align-items: flex-end;
     margin: 12px 0 6px;
+}
+
+.pack-preview img {
+    max-width: 96px;
+    max-height: 96px;
+    object-fit: contain;
 }
 
 .pack-preview figure {
@@ -621,18 +628,21 @@ a.card:active {
     background: #0b1118;
 }
 
-.role-table img {
+.pack-preview .role-table img,
+.pack-preview .role-board img {
+    max-width: none;
+    max-height: none;
     width: 84px;
     height: 150px;
     object-fit: cover;
 }
 
-.role-cardBack img {
+.pack-preview .role-cardBack img {
     width: 64px;
     height: 90px;
 }
 
-.role-opponent img {
+.pack-preview .role-opponent img {
     width: 64px;
     height: 64px;
     border-radius: 50%;

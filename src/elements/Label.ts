@@ -1,6 +1,7 @@
 import { Text, type TextStyleAlign, type TextStyleFontWeight } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
+import { fontFamily, type FontKind } from './base/theme';
 
 export interface LabelConfig {
     texts: { text: string };
@@ -9,8 +10,8 @@ export interface LabelConfig {
     weight: TextStyleFontWeight;
     /** Color; null = theme text color. */
     color: number | null;
-    /** 'mono' for numbers / code. */
-    font: 'ui' | 'mono';
+    /** 'mono' for numbers / code, 'serif' for a classic look. */
+    font: FontKind;
     /** Wrap at this width (0 = no wrap). */
     wrapWidth: number;
     align: TextStyleAlign;
@@ -71,7 +72,7 @@ export class Label extends Element<LabelConfig, LabelCommands, LabelOutput> {
         const c = this.config;
         const theme = this.context.theme;
         this.text.style = {
-            fontFamily: c.font === 'mono' ? theme.mono : theme.font,
+            fontFamily: fontFamily(theme, c.font),
             fontSize: c.size,
             fontWeight: c.weight,
             fill: c.color ?? theme.text,

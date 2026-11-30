@@ -7,7 +7,7 @@ export { Component, defaultComponentContext, type ComponentContext, type Buildab
 // Base building blocks shared with the packages above. The game package uses these
 // instead of reaching into elements (it only ever creates components).
 export { SignalBus, mergeConfig, cardCode, RANKS, SUITS } from '../elements';
-export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset } from '../elements';
+export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset, ButtonAssets, StateLook, FontKind, PlayingCardAssets } from '../elements';
 
 export { RadioGroup, type RadioGroupConfig, type RadioGroupCommands, type RadioGroupOutput, type RadioOption } from './RadioGroup';
 export { Stepper, type StepperConfig, type StepperCommands, type StepperOutput } from './Stepper';
@@ -27,3 +27,7 @@ export { ActionBar, type ActionBarConfig, type ActionBarCommands, type ActionBar
 export { Banner, type BannerConfig, type BannerCommands, type BannerOutput, type BannerMessage, type BannerTone } from './Banner';
 export { Backdrop, type BackdropConfig, type BackdropCommands, type BackdropOutput } from './Backdrop';
 export { Talon, type TalonConfig, type TalonCommands, type TalonOutput } from './Talon';
+export { Picture, type PictureConfig, type PictureCommands, type PictureOutput } from './Picture';
+export { Portrait, type PortraitConfig, type PortraitCommands, type PortraitOutput, type BubbleSide } from './Portrait';
+export { TrickArea, type TrickAreaConfig, type TrickAreaCommands, type TrickAreaOutput, type TrickSlot } from './TrickArea';
+export { TeamScore, type TeamScoreConfig, type TeamScoreCommands, type TeamScoreOutput } from './TeamScore';
