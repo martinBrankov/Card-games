@@ -61,6 +61,8 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private armedCard: string | null = null;
     private bannerTimer: Subscription | null = null;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
+    /** Whole games (to the target score) won by each team since the page opened. */
+    private readonly gamesWon: Record<Team, number> = { us: 0, them: 0 };
     private menu: Modal | null = null;
 
     constructor(settings: Settings<BelotConfig> | undefined, host: GameHost) {
@@ -215,6 +217,8 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private onMatchEnded(winner: Team): void {
         const t = this.config.texts;
         const win = winner === 'us';
+        this.gamesWon[winner] += 1;
+        this.showScore();
         const points = this.logic.snapshot?.context.matchPoints;
         const banner: BannerMessage = { title: win ? t.matchWon : t.matchLost, subtitle: points ? `${points.us} : ${points.them}` : '', tone: win ? 'success' : 'danger' };
         this.bannerTimer = timer(MATCH_BANNER_DELAY_MS).subscribe(() => this.showBanner(banner));
@@ -359,11 +363,13 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         for (const seat of SEATS) this.parts.portraits[seat].commands.emit('setActive', seat === turn);
     }
 
+    /** The plate shows whole games won; its column the hands of the current game and their points. */
     private showScore(): void {
         const points = this.logic.snapshot?.context.matchPoints;
         if (!points) return;
-        this.parts.score.commands.emit('setScore', { left: points.us, right: points.them });
-        if (points.us === 0 && points.them === 0) this.parts.score.commands.emit('clearRounds'); // a new match
+        if (points.us === 0 && points.them === 0) this.parts.score.commands.emit('clearRounds'); // a new game
+        this.parts.score.commands.emit('setRoundsTotal', { left: points.us, right: points.them });
+        this.parts.score.commands.emit('setScore', { left: this.gamesWon.us, right: this.gamesWon.them });
     }
 
     private contractLine(snapshot: Snapshot): string {

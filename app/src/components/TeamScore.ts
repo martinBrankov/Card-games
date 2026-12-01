@@ -15,7 +15,10 @@ export interface TeamScoreConfig {
     layout: 'row' | 'stacked';
     /** Tap the plate to open a column with the points of every round (sent with `addRound`). */
     expandable: boolean;
-    /** `rounds`: line under the closed plate, `{n}` = number of rounds (e.g. „{n} игри“). */
+    /**
+     * `rounds`: line under the plate (tap it to open the column): `{n}` = number of rounds,
+     * `{left}` / `{right}` = the points of the rounds so far (`setRoundsTotal`, else their sum).
+     */
     texts: { left: string; right: string; detail: string; rounds: string };
     /** `list`: background of the open column (default: the plate's). */
     assets: { background: SkinAsset; list: SkinAsset | null };
@@ -36,6 +39,8 @@ export interface TeamScoreCommands {
     addRound: TeamRound;
     /** A new match: no rounds. */
     clearRounds: void;
+    /** Points of the rounds so far as the rules count them (default: the sum of the rounds). */
+    setRoundsTotal: TeamRound;
     /** Open / close the column. */
     setExpanded: boolean;
 }
@@ -99,6 +104,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
     private readonly rows: RoundRow[] = [];
     private score = { left: 0, right: 0 };
     private rounds: TeamRound[] = [];
+    private roundsTotal: TeamRound | null = null;
     private expanded = false;
 
     constructor(settings?: Settings<TeamScoreConfig>, context?: ComponentContext) {
@@ -122,6 +128,10 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.onCommand('setDetail', (detail) => this.configure({ texts: { detail } }));
         this.onCommand('addRound', (round) => this.addRound(round));
         this.onCommand('clearRounds', () => this.clearRounds());
+        this.onCommand('setRoundsTotal', (total) => {
+            this.roundsTotal = total;
+            this.render();
+        });
         this.onCommand('setExpanded', (open) => this.setExpanded(open, false));
         this.render();
     }
@@ -147,6 +157,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
 
     private clearRounds(): void {
         this.rounds = [];
+        this.roundsTotal = null;
         this.expanded = false;
         this.render();
     }
@@ -175,7 +186,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         const showLine = expandable && this.rounds.length > 0;
         this.toggle.visible = showLine;
         if (showLine) {
-            this.tell(this.toggle, 'setText', `${texts.rounds.replace('{n}', String(this.rounds.length))} ${this.expanded ? '▴' : '▾'}`);
+            this.tell(this.toggle, 'setText', `${this.roundsLine(texts.rounds)} ${this.expanded ? '▴' : '▾'}`);
             this.tell(this.toggle, 'setSize', LINE_SIZE);
             this.tell(this.toggle, 'setColor', labelColor);
             this.toggle.position.set(width / 2, y);
@@ -184,6 +195,12 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.tell(this.detail, 'setText', texts.detail);
         this.tell(this.detail, 'setSize', 12);
         this.detail.position.set(width / 2, y);
+    }
+
+    /** The line under the plate with `{n}`, `{left}`, `{right}` filled in. */
+    private roundsLine(template: string): string {
+        const total = this.roundsTotal ?? this.rounds.reduce((sum, r) => ({ left: sum.left + r.left, right: sum.right + r.right }), { left: 0, right: 0 });
+        return template.replace('{n}', String(this.rounds.length)).replace('{left}', String(total.left)).replace('{right}', String(total.right));
     }
 
     /** „НИЕ 72 : 58 ТЕ“ on one line; the score shrinks to the room between the names. */

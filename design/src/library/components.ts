@@ -70,14 +70,14 @@ export const COMPONENTS: LibraryEntry[] = [
         const samples: Sample[] = [{ caption: 'на един ред', part: plain }];
         const make = gold ? gold.create : create;
         const stacked = (open: boolean) => {
-            const score = make(TeamScore, { width: 100, height: 44, layout: 'stacked', expandable: true, texts: { rounds: '{n} игри' }, ...(gold ? { assets: { background: gold.skin.scorePlate() } } : {}) });
-            score.commands.emit('setScore', { left: 72, right: 58 });
+            const score = make(TeamScore, { width: 100, height: 44, layout: 'stacked', expandable: true, texts: { rounds: '{left} : {right}' }, ...(gold ? { assets: { background: gold.skin.scorePlate() } } : {}) });
+            score.commands.emit('setScore', { left: 2, right: 0 });
             for (const round of [{ left: 26, right: 0 }, { left: 0, right: 42 }, { left: 46, right: 16 }]) score.commands.emit('addRound', round);
             score.commands.emit('setExpanded', open);
             return score;
         };
-        samples.push({ caption: 'НИЕ / ТЕ горе · затворена (докосни в ▶)', part: fixed(stacked(false), 120, 70, 0.08, 0.05) });
-        samples.push({ caption: 'отворена: точките от всяка игра', part: fixed(stacked(true), 120, 140, 0.08, 0.03) });
+        samples.push({ caption: 'спечелени игри · под тях точките на текущата игра', part: fixed(stacked(false), 120, 70, 0.08, 0.05) });
+        samples.push({ caption: 'отворена: врътките на текущата игра', part: fixed(stacked(true), 120, 140, 0.08, 0.03) });
         return samples;
     }),
     component('ScoreBoard', ({ create }) => {
