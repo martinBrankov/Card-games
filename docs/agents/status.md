@@ -72,6 +72,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2s**: replies end with three links now: game, edit view and documentation (Martin's request); AGENTS.md / CLAUDE.md updated.
+
 - **2026-12-01 · session 2r**: new game **Табла** (`game/tabla`, id `tabla`, pack `tabla` from Martin's zip): standard backgammon (opening roll, max-dice rule, bar, bearing off, doubling cube, gammon / backgammon ×2 / ×3, match to 5), 1-ply bot with cube decisions, undo + „ХОД“ confirm; components `BackgammonBoard`, `Dice`; board = clean board without trays stretched to portrait; sim `tabla.sim.ts`; smoke page; design samples.
 
 - **2026-12-01 · session 2q**: new game **Шах** (`game/chess`, id `chess`, pack `chess` from Martin's zip): rules with perft-verified move generation, alpha-beta bot (depth 3 + captures), 5-minute clocks, draw offer / resign, end rules; new components `ChessBoard`, `TextPlate`, `CapturedTray`; asset clean-up scripts `app/scripts/chess/`; catalog `deck` may be null; design tool samples load the chess pack; sim `chess.sim.ts`; smoke page.

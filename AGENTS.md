@@ -35,7 +35,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 
 - He writes in **Bulgarian**, from a **phone**. Answer in Bulgarian, short, result first. No long recaps.
 - He reports problems with phone screenshots and short sentences (often with typos). Reproduce the exact screen at 390 × 844 before fixing.
-- He wants to see results live: **after every change, commit on `main`, push, wait for the deploy, and end the reply with two links – the game and the design tool (edit view) on the same frame / page** (Martin: „always give me the link to the edit view too“), both with a cache-buster: `https://martinbrankov.github.io/Card-games/play.html?game=<belot|santase|blackjack>&v=<short sha>` (docs pages: `https://martinbrankov.github.io/Card-games/?v=<sha>#/<route>`; design tool: `https://martinbrankov.github.io/Card-games/design/?v=<sha>&frame=<frame id>` or `&page=<elements|components|games/<id>>`).
+- He wants to see results live: **after every change, commit on `main`, push, wait for the deploy, and end the reply with three links – the game, the design tool (edit view) on the same frame / page, and the documentation** (Martin: „always give me the link to the edit view too“, „…and to the documentation“; docs: the guide chapter of the area, e.g. `#/guide/games`), all with a cache-buster: `https://martinbrankov.github.io/Card-games/play.html?game=<belot|santase|blackjack>&v=<short sha>` (docs pages: `https://martinbrankov.github.io/Card-games/?v=<sha>#/<route>`; design tool: `https://martinbrankov.github.io/Card-games/design/?v=<sha>&frame=<frame id>` or `&page=<elements|components|games/<id>>`).
 - He expects everything visual to be real files he can see under Assets (`#/assets`), not drawn-only code, and the look to match the GPT design (`app/public/asset-packs/gold/extras/reference.webp`).
 - He decides scope; when a request is ambiguous and expensive, ask one short question, otherwise act.
 
@@ -46,7 +46,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. Committed on `main` with a clear message and the attribution lines the session asks for, pushed, deploy green (`gh run list -R martinBrankov/Card-games -L 1`).
-6. Reply in Bulgarian with what changed and both `?v=` links: the game (`play.html?game=…`) and the edit view (`design/?page=games/<id>` or `&frame=…`).
+6. Reply in Bulgarian with what changed and the three `?v=` links: the game (`play.html?game=…`), the edit view (`design/?page=games/<id>` or `&frame=…`) and the documentation (`?v=<sha>#/guide/<chapter>`).
 
 ## Architecture rules of the app (enforced by `node app/scripts/check-architecture.mjs`)
 
