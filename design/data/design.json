@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T10:46:20.137Z",
+  "updatedAt": "2026-12-01T11:04:35.442Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -110,6 +110,24 @@
       "anchor": {
         "dx": 2,
         "dy": 22.5
+      }
+    },
+    {
+      "id": "cmx4l74ypnhud",
+      "status": "open",
+      "createdAt": "2026-12-01T11:01:36.864Z",
+      "updatedAt": "2026-12-01T11:03:22.258Z",
+      "replies": [],
+      "frame": "games/belot",
+      "target": "TeamScore[0]",
+      "targetLabel": "TeamScore:teamScore-1",
+      "x": 360.8,
+      "y": 58.2,
+      "text": "Тук винаги да е броя цели игри не точките от дадената игра например 2 - 0 при експанда на полето се вижда врътките от текущата игра",
+      "author": "Мартин",
+      "anchor": {
+        "dx": 74.1,
+        "dy": 20
       }
     }
   ],
