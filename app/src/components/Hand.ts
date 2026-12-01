@@ -56,6 +56,8 @@ export interface HandCommands {
     clearSelection: void;
     setDisabled: boolean;
     setMaxWidth: number;
+    /** Tap to pick one card, several (e.g. cards to lay down) or none. Clears the selection. */
+    setSelectMode: HandConfig['selectMode'];
 }
 
 export interface HandOutput {
@@ -150,6 +152,10 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.onCommand('clearSelection', () => this.clearSelection());
         this.onCommand('setDisabled', (v) => this.setDisabled(v));
         this.onCommand('setMaxWidth', (w) => this.configure({ maxWidth: w }));
+        this.onCommand('setSelectMode', (mode) => {
+            this.clearSelection();
+            this.configure({ selectMode: mode });
+        });
     }
 
     // ---------------------------------------------------------------- cards in / out

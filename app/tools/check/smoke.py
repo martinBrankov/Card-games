@@ -15,6 +15,7 @@ from browser import open_phone, serve, shot_path
 PAGES = [
     ('belot', 'play.html?game=belot', 4500),
     ('santase', 'play.html?game=santase', 4500),
+    ('358', 'play.html?game=358', 4500),
     ('blackjack', 'play.html?game=blackjack', 4500),
     ('santase-plain', 'play.html?game=santase&pack=blue-night', 3500),
     ('blackjack-plain', 'play.html?game=blackjack&pack=green-classic', 3500),

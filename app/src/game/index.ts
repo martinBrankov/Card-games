@@ -11,3 +11,4 @@ export { GoldSkin, GOLD, type GoldAvatar, type Slice } from './skins/GoldSkin';
 export * from './blackjack';
 export * from './santase';
 export * from './belot';
+export * from './threefiveeight';

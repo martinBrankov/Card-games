@@ -1,4 +1,4 @@
-import { BelotGame, BlackjackGame, SantaseGame, type Game } from '../../game';
+import { BelotGame, BlackjackGame, SantaseGame, ThreeFiveEightGame, type Game } from '../../game';
 import type { SignalBus } from '../../components';
 import type { Injector } from '../di/Injector';
 import { APP_BUS, SOUND } from '../di/tokens';
@@ -41,6 +41,8 @@ function createGame(id: GameId, settings: { id: string; assetPack: string }, hos
             return withBelotSounds(new BelotGame(settings, host), sound) as unknown as AnyGame;
         case 'santase':
             return withSantaseSounds(new SantaseGame(settings, host), sound) as unknown as AnyGame;
+        case '358':
+            return withThreeFiveEightSounds(new ThreeFiveEightGame(settings, host), sound) as unknown as AnyGame;
         case 'blackjack':
             return withBlackjackSounds(new BlackjackGame(settings, host), sound) as unknown as AnyGame;
     }
@@ -62,6 +64,15 @@ function withSantaseSounds(game: SantaseGame, sound: Sound): SantaseGame {
     game.output.on('trickTaken').subscribe(() => sound.play('chip'));
     game.output.on('marriage').subscribe(() => sound.play('notify'));
     game.output.on('handEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose'));
+    return game;
+}
+
+function withThreeFiveEightSounds(game: ThreeFiveEightGame, sound: Sound): ThreeFiveEightGame {
+    game.output.on('cardDealt').subscribe(() => sound.play('deal'));
+    game.output.on('cardPlayed').subscribe(() => sound.play('flip'));
+    game.output.on('trickTaken').subscribe(() => sound.play('chip'));
+    game.output.on('handEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose'));
+    game.output.on('matchEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose'));
     return game;
 }
 

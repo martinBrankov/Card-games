@@ -10,7 +10,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 | Design tool | `design/`: Figma-like canvas with every element (19), component (22) and game (3) rendered by the real `app/src` classes; select (drill-down), move parts and frames, edit any `config` value, comment pins with replies; saves `design/data/design.json` to `main` through the GitHub API (token in ⚙); live at `/Card-games/design/` |
 | Elements | 19 elements (button, label, input, slider, toggle, dropdown, tabs, avatar, playing card, chip, turn timer…), all with showcase stories |
 | Components | 22 components (hand, card pile, trick area, talon, player seat, portrait, team score, banner, backdrop, action bar, modal, chat, lobby…) |
-| Games | **Belot** (4 players, you + bot partner vs 2 bots, full bidding / declarations / scoring to 151), **Santase** (66 vs bot, match to 11), **Blackjack** (vs dealer, 3:2, double) – all playable at `play.html?game=<id>` |
+| Games | **3-5-8** (you vs 2 bots, quotas 8/5/3, 9 deals), **Belot** (4 players, you + bot partner vs 2 bots, full bidding / declarations / scoring to 151), **Santase** (66 vs bot, match to 11), **Blackjack** (vs dealer, 3:2, double) – all playable at `play.html?game=<id>` |
 | Skin | `gold` pack = gold skin (GPT design): default for all three games; Santase and Blackjack also keep a plain look with the other packs |
 | Cards | 52 gold card faces (2–A) as files; games load only their deck (`full`, `7-A`, `9-A`) |
 | Docs site | `index.html`: architecture diagrams, package → class → code explorer (generated from `src/`), games, every asset file, guide (`docs/*.md`) |
@@ -69,6 +69,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-12-01 · session 2n**: new game **3-5-8** (`game/threefiveeight`, id `358`): rules agreed with Martin (3 players, 52 cards, 16 each + 4 kitty, quotas 8/5/3 rotating, dealer picks trump or no trumps and swaps the kitty, follow suit, score = tricks − quota, exchanges over → under with the highest card of the suit back, 9 deals). Logic sim `threefiveeight.sim.ts` (12 full games), catalog, launch + sounds, smoke page, design tool page (automatic from the catalog). `Hand` got `setSelectMode`.
 
 - **2026-12-01 · session 2m**: comment #7: closed score plate shows the points of the hand being played under the games won (`TeamScore.setCurrent`, `texts.current`; Belot: game points of the tricks taken so far, then the hand's result); open plate unchanged (hands + game points).
 

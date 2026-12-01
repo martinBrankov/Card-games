@@ -5,7 +5,8 @@ import type { LibraryEntry } from './types';
 /** The game area of play.html on a 390 × 844 phone (the 48 px top bar is the page's, not the game's). */
 export const PHONE = { width: 390, height: 796 };
 
-const FOLDERS: Record<GameId, string> = { belot: 'Belot', santase: 'Santase', blackjack: 'Blackjack' };
+/** Class name prefix of each game (`<Prefix>Game.ts` in the game's folder). */
+const CLASSES: Record<GameId, string> = { belot: 'Belot', santase: 'Santase', '358': 'ThreeFiveEight', blackjack: 'Blackjack' };
 
 /**
  * Every game of the catalog, launched exactly like play.html does (`launchGame`), at phone size.
@@ -15,7 +16,7 @@ export const GAME_ENTRIES: LibraryEntry[] = GAMES.map((info) => ({
     id: `games/${info.id}`,
     level: 'games',
     name: info.name,
-    file: `app/src/game/${info.id}/${FOLDERS[info.id as GameId] ?? info.id}Game.ts`,
+    file: `app/src/${info.folder}/${CLASSES[info.id] ?? info.id}Game.ts`,
     build(ctx) {
         const launched = launchGame(info.id as GameId, ctx.injector);
         launched.host.resize(PHONE.width, PHONE.height);

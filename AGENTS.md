@@ -42,7 +42,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 ## Definition of done
 
 1. The change follows the architecture rules below.
-2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, 11-page browser smoke test; design: typecheck, build, smoke).
+2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, 12-page browser smoke test; design: typecheck, build, smoke).
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. Committed on `main` with a clear message and the attribution lines the session asks for, pushed, deploy green (`gh run list -R martinBrankov/Card-games -L 1`).

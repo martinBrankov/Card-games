@@ -1,0 +1,471 @@
+import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
+import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { Game } from '../base/Game';
+import type { GameHost, SceneSize } from '../base/GameHost';
+import type { ThreeFiveEightLogic } from './ThreeFiveEightLogic';
+import { ThreeFiveEightFactory, type ThreeFiveEightComponents } from './ThreeFiveEightFactory';
+import { DEFAULT_THREE_FIVE_EIGHT_CONFIG, type ThreeFiveEightConfig } from './config';
+import { giver, playableCards } from './moves';
+import { SEATS, rankValue, winningPlay, type Seat, type Trump } from './rules';
+import type { Swap, ThreeFiveEightEmitted, ThreeFiveEightPhase } from './types';
+
+export interface ThreeFiveEightCommands {
+    /** Start a new game. */
+    restart: void;
+}
+
+export interface ThreeFiveEightOutput {
+    phase: ThreeFiveEightPhase;
+    cardDealt: Seat | 'kitty';
+    cardPlayed: Seat;
+    trickTaken: Seat;
+    handEnd: { win: boolean; result: Record<Seat, number> };
+    matchEnd: { win: boolean };
+}
+
+type Snapshot = NonNullable<ThreeFiveEightLogic['snapshot']>;
+type Emitted<T extends ThreeFiveEightEmitted['type']> = Extract<ThreeFiveEightEmitted, { type: T }>;
+
+const PHASES: ThreeFiveEightPhase[] = ['dealing', 'exchanging', 'trumping', 'discarding', 'playing', 'handOver', 'matchOver'];
+const TRUMP_IDS = ['C', 'D', 'H', 'S', 'NT'] as const;
+
+/** The table is laid out on this design frame, scaled to fit the scene. */
+const FRAME = { width: 400, height: 750 };
+const TRICK_CENTER = { x: 200, y: 318 };
+const KITTY_SPOT = { x: 200, y: 150 };
+const PORTRAIT_SPOTS: Record<Seat, { x: number; y: number }> = {
+    west: { x: 66, y: 120 },
+    east: { x: 334, y: 120 },
+    south: { x: 200, y: 588 },
+};
+const FLASH_MS = 1400;
+const SWAP_MS = 2200;
+
+/** Hand order: suits alternate colours, ranks low → high. */
+const SUIT_ORDER = ['S', 'H', 'C', 'D'];
+
+/**
+ * 3-5-8 for three: you against two bots, in the GPT design.
+ * The factory builds the components and the logic; this class connects them:
+ * - player input (two taps on a card, the trump / action bars, the menu) → logic events
+ * - logic announcements (dealt, swapped, trump, kitty, played, trick taken…) → component commands
+ * - the logic's state → what is shown (bars, hints, playable cards, names with tricks / quota)
+ */
+export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEightCommands, ThreeFiveEightOutput> {
+    private readonly factory: ThreeFiveEightFactory;
+    private parts!: ThreeFiveEightComponents;
+    private logic!: ThreeFiveEightLogic;
+    private armedCard: string | null = null;
+    private selected: CardData[] = [];
+    private bannerTimer: Subscription | null = null;
+    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
+    private menu: Modal | null = null;
+
+    constructor(settings: Settings<ThreeFiveEightConfig> | undefined, host: GameHost) {
+        super('ThreeFiveEight', DEFAULT_THREE_FIVE_EIGHT_CONFIG, settings, host);
+        this.factory = new ThreeFiveEightFactory(host, this.config);
+        this.onCommand('restart', () => this.restart());
+    }
+
+    protected get assetPack() {
+        return this.factory.assetPack;
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    protected build(): void {
+        this.parts = this.factory.createComponents();
+        this.logic = this.factory.createLogic();
+        this.host.scene.add(...this.sceneOrder());
+        this.parts.scores.visible = false;
+        this.bindPlayerInput();
+        this.bindAnnouncements();
+        this.bindState();
+    }
+
+    protected run(): void {
+        this.logic.start({ rules: this.config.rules });
+    }
+
+    protected teardown(): void {
+        this.bannerTimer?.unsubscribe();
+        this.closeMenu();
+        this.logic?.destroy();
+        if (!this.parts) return;
+        const parts = this.sceneOrder();
+        this.host.scene.remove(...parts);
+        for (const part of parts) part.destroy({ children: true });
+    }
+
+    private restart(): void {
+        if (!this.isRunning) return;
+        this.clearTable();
+        this.parts.scores.commands.emit('reset');
+        this.run();
+    }
+
+    private sceneOrder() {
+        const p = this.parts;
+        return [p.backdrop, p.menu, p.kitty, p.portraits.west, p.portraits.east, p.trick, p.hand, p.portraits.south, p.trumps, p.actions, p.scores, p.banner];
+    }
+
+    // ---------------------------------------------------------------- player → logic
+
+    private bindPlayerInput(): void {
+        const p = this.parts;
+        this.listen(p.trumps.output.on('action'), (id) => this.logic.send({ type: 'TRUMP', trump: id === 'NT' ? null : (id as Trump) }));
+        this.listen(p.actions.output.on('action'), (id) => this.onAction(id));
+        this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.listen(p.hand.output.on('tap'), (card) => this.onCardTap(card));
+        this.listen(p.hand.output.on('select'), (cards) => this.onSelect(cards));
+        this.listen(p.hand.output.on('play'), ({ card, from }) => p.trick.commands.emit('place', { slot: 'south', card, from }));
+        this.listen(p.trick.output.on('placed'), () => this.highlightWinner());
+    }
+
+    private onAction(id: string): void {
+        if (id === 'DISCARD') return this.logic.send({ type: 'DISCARD', cards: this.selected });
+        if (id === 'NEXT_HAND' || id === 'NEW_MATCH') this.logic.send({ type: id });
+    }
+
+    /** Two taps on a card: give it (exchange) or play it. */
+    private onCardTap(card: CardData): void {
+        const snapshot = this.logic.snapshot;
+        if (!snapshot || snapshot.hasTag('discarding')) return;
+        const code = cardCode(card);
+        if (this.armedCard !== code) {
+            this.armedCard = code;
+            return;
+        }
+        this.armedCard = null;
+        if (snapshot.matches({ hand: 'playerGives' })) this.logic.send({ type: 'GIVE', card });
+        else this.logic.send({ type: 'PLAY', card });
+    }
+
+    /** Laying down: the button is on with exactly the right number of cards. */
+    private onSelect(cards: CardData[]): void {
+        this.selected = cards;
+        const ctx = this.logic.snapshot?.context;
+        if (ctx) this.parts.actions.commands.emit('setEnabled', { id: 'DISCARD', enabled: cards.length === ctx.rules.kitty });
+    }
+
+    private highlightWinner(): void {
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx?.trick.length || ctx.trump === undefined) return;
+        this.parts.trick.commands.emit('highlight', winningPlay(ctx.trick, ctx.trump).seat);
+    }
+
+    // ---------------------------------------------------------------- logic announcements → components
+
+    private bindAnnouncements(): void {
+        const on = <T extends ThreeFiveEightEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        on('shuffled', () => this.clearTable());
+        on('cardDealt', (e) => this.onCardDealt(e));
+        on('swapped', (e) => this.onSwapped(e.swap));
+        on('trumpChosen', (e) => this.onTrumpChosen(e.seat, e.trump));
+        on('kittyTaken', (e) => this.onKittyTaken(e));
+        on('discarded', (e) => this.onDiscarded(e));
+        on('cardPlayed', (e) => this.onCardPlayed(e));
+        on('trickTaken', (e) => this.onTrickTaken(e));
+        on('handEnded', (e) => this.onHandEnded(e.result));
+        on('matchEnded', (e) => this.onMatchEnded(e.winners));
+        on('tableCleared', () => this.clearTable());
+    }
+
+    private onCardDealt({ to, card }: Emitted<'cardDealt'>): void {
+        const center = this.parts.trick.getGlobalPosition();
+        if (to === 'south') this.parts.hand.commands.emit('add', { card, from: center, flip: true, index: this.sortedIndex(card) });
+        else if (to === 'kitty') this.parts.kitty.commands.emit('receive', { card, from: center });
+        else this.parts.trick.commands.emit('dealTo', { to: this.portraitPoint(to) });
+        this.notify('cardDealt', to);
+    }
+
+    private onSwapped(swap: Swap): void {
+        const t = this.config.texts;
+        const names = this.config.names;
+        const show = (c: CardData) => `${c.rank}${t.suits[c.suit]}`;
+        const fill = (text: string) => text.replace('{from}', names[swap.from]).replace('{to}', names[swap.to]).replace('{given}', show(swap.given)).replace('{returned}', show(swap.returned));
+        if (swap.from === 'south' || swap.to === 'south') {
+            this.syncHand();
+            this.flash({ title: fill(swap.from === 'south' ? t.youGave : t.youGot) }, SWAP_MS);
+        } else this.say(swap.from, t.gives);
+    }
+
+    private onTrumpChosen(seat: Seat, trump: Trump): void {
+        const text = this.trumpText(trump);
+        this.say(seat, text);
+        this.flash({ title: text, subtitle: this.config.names[seat] });
+    }
+
+    private onKittyTaken({ seat, cards }: Emitted<'kittyTaken'>): void {
+        const from = this.parts.kitty.getGlobalPosition();
+        this.parts.kitty.commands.emit('setCards', []);
+        if (seat === 'south') for (const card of cards) this.parts.hand.commands.emit('add', { card, from, flip: true, index: this.sortedIndex(card) });
+        else for (const [i] of cards.entries()) this.parts.trick.commands.emit('dealTo', { to: this.portraitPoint(seat), delay: i * 80 });
+    }
+
+    private onDiscarded({ seat }: Emitted<'discarded'>): void {
+        if (seat === 'south') {
+            this.selected = [];
+            this.syncHand();
+        } else this.say(seat, this.config.texts.laysDown);
+    }
+
+    private onCardPlayed({ seat, card }: Emitted<'cardPlayed'>): void {
+        this.armedCard = null;
+        if (seat === 'south') this.parts.hand.commands.emit('play', cardCode(card));
+        else this.parts.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat), flip: true });
+        this.notify('cardPlayed', seat);
+    }
+
+    private onTrickTaken({ winner }: Emitted<'trickTaken'>): void {
+        this.parts.trick.commands.emit('collect', { to: this.portraitPoint(winner) });
+        this.notify('trickTaken', winner);
+    }
+
+    private onHandEnded(result: Record<Seat, number>): void {
+        const t = this.config.texts;
+        const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
+        this.parts.scores.commands.emit('addRound', SEATS.map((s) => result[s]));
+        this.flash({ title: t.handOver, subtitle: SEATS.map((s) => `${this.config.names[s]} ${sign(result[s])}`).join(' · '), tone: result.south >= 0 ? 'success' : 'danger' }, FLASH_MS * 2);
+        this.notify('handEnd', { win: result.south >= 0, result });
+    }
+
+    private onMatchEnded(winners: Seat[]): void {
+        const t = this.config.texts;
+        const win = winners.includes('south');
+        this.showBanner({ title: win ? t.matchWon : t.matchLost.replace('{names}', winners.map((s) => this.config.names[s]).join(', ')), tone: win ? 'success' : 'danger' });
+        this.notify('matchEnd', { win });
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private portraitPoint(seat: Seat) {
+        return this.parts.portraits[seat].getGlobalPosition();
+    }
+
+    private say(seat: Seat, text: string): void {
+        this.parts.portraits[seat].commands.emit('say', { text });
+    }
+
+    private trumpText(trump: Trump): string {
+        const t = this.config.texts;
+        return trump ? `${t.trump} ${t.suits[trump]}` : t.noTrumps;
+    }
+
+    private sortedIndex(card: CardData): number {
+        const cards = this.parts.hand.cardData;
+        const i = cards.findIndex((c) => handKey(c) > handKey(card));
+        return i === -1 ? cards.length : i;
+    }
+
+    /** Put the player's hand as the logic has it (after a swap or laying down). */
+    private syncHand(): void {
+        const cards = this.logic.snapshot?.context.hands.south ?? [];
+        this.parts.hand.commands.emit('setCards', [...cards].sort((a, b) => handKey(a) - handKey(b)));
+    }
+
+    private clearTable(): void {
+        this.armedCard = null;
+        this.selected = [];
+        this.parts.hand.commands.emit('setCards', []);
+        this.parts.kitty.commands.emit('setCards', []);
+        this.parts.trick.commands.emit('clear');
+        this.hideBanner();
+    }
+
+    // ---------------------------------------------------------------- banner and menu
+
+    private flash(message: BannerMessage, ms = FLASH_MS): void {
+        this.showBanner(message);
+        this.bannerTimer = timer(ms).subscribe(() => this.hideBanner());
+    }
+
+    private showBanner(message: BannerMessage): void {
+        this.bannerTimer?.unsubscribe();
+        this.bannerTimer = null;
+        this.parts.banner.commands.emit('show', message);
+    }
+
+    private hideBanner(): void {
+        this.bannerTimer?.unsubscribe();
+        this.bannerTimer = null;
+        this.parts.banner.commands.emit('hide');
+    }
+
+    private openMenu(message = ''): void {
+        if (this.menu) return;
+        const m = this.config.texts.menu;
+        const look = this.factory.menuLook;
+        const menu = this.host.create(Modal, {
+            texts: { title: m.title, message },
+            buttons: [
+                { label: m.newGame, value: 'new', assets: look.gold },
+                { label: m.rules, value: 'rules', assets: look.dark },
+                { label: m.back, value: 'back', assets: look.dark },
+            ],
+            buttonLayout: 'column',
+            font: 'serif',
+            textColor: look.text,
+            dismissValue: 'back',
+            width: 330,
+            assets: { dialog: look.dialog, dim: 0.6 },
+        });
+        this.menu = menu;
+        this.host.scene.add(menu);
+        menu.commands.emit('setScreen', this.size);
+        menu.output.on('close').subscribe((value) => {
+            if (value === 'new') this.restart();
+            if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+        });
+        menu.output.on('closed').subscribe(() => this.closeMenu(menu));
+    }
+
+    private closeMenu(menu: Modal | null = this.menu): void {
+        if (!menu) return;
+        if (this.menu === menu) this.menu = null;
+        this.host.scene.remove(menu);
+        menu.destroy({ children: true });
+    }
+
+    // ---------------------------------------------------------------- logic state → components
+
+    private bindState(): void {
+        const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void, same: (a: T, b: T) => boolean = Object.is) =>
+            this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged(same)), apply);
+
+        watch(phaseOf, (phase) => phase && this.notify('phase', phase));
+        watch(barsOf, (bars) => this.showBars(bars), (a, b) => a.join() === b.join());
+        watch(hintOf, (hint) => this.showHint(hint));
+        watch((s) => (s.matches({ hand: 'playerDiscards' }) ? 'multi' : 'single'), (mode) => {
+            this.selected = [];
+            this.parts.hand.commands.emit('setSelectMode', mode);
+        });
+        watch(playableKey, () => this.refreshHand());
+        watch((s) => (s.hasTag('playing') ? s.context.turn : giverOrNull(s)), (turn) => SEATS.forEach((seat) => this.parts.portraits[seat].commands.emit('setActive', seat === turn)));
+        watch((s) => SEATS.map((seat) => `${s.context.tricks[seat]}/${s.context.quotas[seat]}`).join(), () => this.showNames());
+        watch((s) => `${s.context.dealer}:${String(s.context.trump)}`, () => this.showDealer());
+        watch((s) => s.context.kitty.length > 0 || s.hasTag('dealing'), (shown) => (this.parts.kitty.visible = shown));
+        watch((s) => s.hasTag('handOver') || s.hasTag('matchOver'), (over) => {
+            this.parts.scores.visible = over;
+            this.parts.trick.visible = !over;
+        });
+    }
+
+    private showBars(bars: string[]): void {
+        const p = this.parts;
+        const trumps = bars.filter((id) => (TRUMP_IDS as readonly string[]).includes(id));
+        const actions = bars.filter((id) => !trumps.includes(id));
+        p.trumps.commands.emit('showOnly', trumps);
+        p.actions.commands.emit('showOnly', actions);
+        p.trumps.visible = trumps.length > 0;
+        p.actions.visible = actions.length > 0;
+        p.actions.commands.emit('setEnabled', { id: 'DISCARD', enabled: false });
+        this.layout(this.size);
+    }
+
+    /** A short instruction while the player must act (a banner that stays). */
+    private showHint(hint: string | null): void {
+        if (!hint) return;
+        const ctx = this.logic.snapshot!.context;
+        const t = this.config.texts;
+        const text = hint.startsWith('give') ? t.giveHint.replace('{name}', this.config.names[ctx.exchanges[0]?.to ?? 'east']) : hint === 'trump' ? t.trumpHint : t.discardHint.replace('{n}', String(ctx.rules.kitty));
+        this.flash({ title: text }, SWAP_MS);
+    }
+
+    /** Only legal cards can be tapped, and only when it is the player's move or gift. */
+    private refreshHand(): void {
+        const snapshot = this.logic.snapshot;
+        if (!snapshot) return;
+        const hand = this.parts.hand.commands;
+        const myMove = snapshot.matches({ hand: 'playerMove' });
+        const myGift = snapshot.matches({ hand: 'playerGives' });
+        const discarding = snapshot.matches({ hand: 'playerDiscards' });
+        hand.emit('setDisabled', !(myMove || myGift || discarding));
+        hand.emit('setPlayable', myMove ? playableCards(snapshot.context, 'south').map(cardCode) : null);
+        if (!myMove && !myGift) this.armedCard = null;
+    }
+
+    /** Name plates: name and tricks taken / quota once the deal is set. */
+    private showNames(): void {
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx) return;
+        for (const seat of SEATS) {
+            const quota = ctx.quotas[seat];
+            this.parts.portraits[seat].commands.emit('setName', quota ? `${this.config.names[seat]} ${ctx.tricks[seat]}/${quota}` : this.config.names[seat]);
+        }
+    }
+
+    /** The dealer's mark: „Р“, then the trump suit once chosen. */
+    private showDealer(): void {
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx) return;
+        const t = this.config.texts;
+        const mark = ctx.trump === undefined ? t.dealer : ctx.trump ? t.suits[ctx.trump] : t.noTrumpsMark;
+        for (const seat of SEATS) this.parts.portraits[seat].commands.emit('setMark', seat === ctx.dealer ? mark : null);
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    protected layout(size: SceneSize): void {
+        this.size = size;
+        const { width, height } = size;
+        const p = this.parts;
+        p.backdrop.commands.emit('setSize', { width, height });
+        this.menu?.commands.emit('setScreen', size);
+
+        const scale = Math.min(width / FRAME.width, height / FRAME.height);
+        const left = (width - FRAME.width * scale) / 2;
+        const top = (height - FRAME.height * scale) / 2;
+        const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
+            part.position.set(left + x * scale, top + y * scale);
+            part.scale.set(scale);
+        };
+
+        place(p.menu, 10, 8);
+        for (const seat of SEATS) place(p.portraits[seat], PORTRAIT_SPOTS[seat].x, PORTRAIT_SPOTS[seat].y);
+        place(p.kitty, KITTY_SPOT.x, KITTY_SPOT.y);
+        place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
+        place(p.banner, TRICK_CENTER.x, TRICK_CENTER.y);
+        place(p.scores, (FRAME.width - 300) / 2, 190);
+        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 436);
+        place(p.trumps, (FRAME.width - p.trumps.layoutWidth) / 2, 652);
+        place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, 706);
+    }
+}
+
+// ---------------------------------------------------------------- reading the snapshot
+
+function handKey(card: CardData): number {
+    return SUIT_ORDER.indexOf(card.suit) * 20 + rankValue(card);
+}
+
+function phaseOf(snapshot: Snapshot): ThreeFiveEightPhase | null {
+    return PHASES.find((phase) => snapshot.hasTag(phase)) ?? null;
+}
+
+/** Buttons for now: trump choice, „lay down“, next deal / new game. */
+function barsOf(snapshot: Snapshot): string[] {
+    if (snapshot.matches({ hand: 'playerTrump' })) return [...TRUMP_IDS];
+    if (snapshot.matches({ hand: 'playerDiscards' })) return ['DISCARD'];
+    if (snapshot.hasTag('handOver')) return ['NEXT_HAND'];
+    if (snapshot.hasTag('matchOver')) return ['NEW_MATCH'];
+    return [];
+}
+
+function hintOf(snapshot: Snapshot): string | null {
+    if (snapshot.matches({ hand: 'playerGives' })) return `give:${snapshot.context.exchanges.length}`;
+    if (snapshot.matches({ hand: 'playerTrump' })) return 'trump';
+    if (snapshot.matches({ hand: 'playerDiscards' })) return 'discard';
+    return null;
+}
+
+function giverOrNull(snapshot: Snapshot): Seat | null {
+    return snapshot.hasTag('exchanging') ? giver(snapshot.context) : snapshot.hasTag('trumping') || snapshot.hasTag('discarding') ? snapshot.context.dealer : null;
+}
+
+function playableKey(snapshot: Snapshot): string {
+    if (snapshot.matches({ hand: 'playerMove' })) return `move:${playableCards(snapshot.context, 'south').map(cardCode).join()}`;
+    if (snapshot.matches({ hand: 'playerGives' })) return `give:${snapshot.context.exchanges.length}`;
+    if (snapshot.matches({ hand: 'playerDiscards' })) return 'discard';
+    return 'wait';
+}

@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'blackjack';
 
 export interface GameInfo {
     id: GameId;
@@ -54,6 +54,23 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'gold',
         deck: '9-A',
         folder: 'game/santase',
+    },
+    {
+        id: '358',
+        name: '3-5-8',
+        tagline: 'Трима · задачи 8, 5 и 3 ръце',
+        description: 'Игра за трима с 52 карти: раздаващият трябва да вземе 8 ръце, следващият 5, третият 3. Коз, талон, размяна на карти между раздаванията.',
+        rules: [
+            '52 карти, асото е най-силно; по 16 карти, 4 в талона.',
+            'Задачи: раздаващият 8 ръце, следващият 5, третият 3.',
+            'Раздаващият обявява коз или без коз, взима талона и сваля 4.',
+            'Отговаря се на боята; ако нямаш – каквото искаш.',
+            'Точки: взети ръце минус задачата. Който е бил над, дава карти на онзи, който е бил под; той връща най-силната си от боята.',
+            '9 раздавания; печели този с най-много точки. Карта се играе с две докосвания.',
+        ],
+        defaultPack: 'gold',
+        deck: 'full',
+        folder: 'game/threefiveeight',
     },
     {
         id: 'blackjack',
