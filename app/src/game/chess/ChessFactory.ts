@@ -28,8 +28,8 @@ const PIECES: Piece[] = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', '
 /** Piece code → its role in the pack (wK → pieceWK). */
 const pieceRole = (p: Piece) => `piece${p[0].toUpperCase()}${p[1]}`;
 
-/** The board's squares inside board@2x.webp (860 px: the frame is 48 px, the squares 774 px). */
-const BOARD_INNER = { x: 48 / 860, y: 48 / 860, size: 774 / 860 };
+/** The board's squares inside board@2x.webp (1254 px: they start at x 74, y 71 and take 1108 px). */
+const BOARD_INNER = { x: 74 / 1254, y: 71 / 1254, size: 1108 / 1254 };
 
 /** Plates, buttons, the menu button and the portraits are the gold skin's (Belot's) pictures – the chess pack carries copies. */
 const SKIN_ROLES = ['buttonDark', 'buttonGold', 'label', 'scorePlate'];

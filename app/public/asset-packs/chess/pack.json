@@ -2,7 +2,7 @@
   "id": "chess",
   "name": "Шах",
   "skin": "gold",
-  "description": "Шахът в дизайна от GPT: дървена дъска с рамка и букви / цифри, 12 фигури (от листа на Мартин), заглавие ШАХ, зелено сукно. Портретите, бутонът за меню, табелите и бутоните са от скина „Злато“ (като в Белот) (същият стил), текстът върху тях е истински.",
+  "description": "Шахът в дизайна от GPT: дървена дъска с рамка и букви / цифри (от Мартин), 12 фигури (от листа на Мартин), заглавие ШАХ, зелено сукно. Портретите, бутонът за меню, табелите и бутоните са от скина „Злато“ (като в Белот) (същият стил), текстът върху тях е истински.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -63,14 +63,6 @@
       "file": "extras/originals/board-with-pieces.webp",
       "note": "Оригиналната дъска с фигурите (демо позиция)"
     },
-    "boardWithFrame": {
-      "file": "extras/originals/board-with-frame.webp",
-      "note": "Дъската с рамка, както дойде (с дефекти в колона h и ред 1)"
-    },
-    "board8x8": {
-      "file": "extras/originals/board-8x8.webp",
-      "note": "Чистата решетка 8 × 8 – вмъкната в рамката → board@2x.webp"
-    },
     "hud-player-name": {
       "file": "extras/hud/player-name.webp",
       "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
@@ -118,6 +110,10 @@
     "piecesSheet": {
       "file": "extras/originals/pieces-sheet.webp",
       "note": "Листът с фигурите от Мартин → pieces/ (scripts/chess/sheet.py)"
+    },
+    "boardMartin": {
+      "file": "extras/originals/board-martin.webp",
+      "note": "Дъската от Мартин → board@2x.webp"
     }
   }
 }

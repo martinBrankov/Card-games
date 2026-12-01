@@ -145,7 +145,7 @@ export const COMPONENTS: LibraryEntry[] = [
     }, 340),
     component('ChessBoard', ({ create }) => {
         const pieces = Object.fromEntries(['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'].map((p) => [p, `chess/piece${p[0].toUpperCase()}${p[1]}`]));
-        const picture = create(ChessBoard, { size: 300, inner: { x: 48 / 860, y: 48 / 860, size: 774 / 860 }, assets: { board: 'chess/chessBoard', pieces } });
+        const picture = create(ChessBoard, { size: 300, inner: { x: 74 / 1254, y: 71 / 1254, size: 1108 / 1254 }, assets: { board: 'chess/chessBoard', pieces } });
         const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
         const start = Array.from({ length: 64 }, (_, sq) => (sq < 8 ? `w${back[sq]}` : sq < 16 ? 'wP' : sq >= 56 ? `b${back[sq - 56]}` : sq >= 48 ? 'bP' : null));
         picture.commands.emit('setPosition', start);

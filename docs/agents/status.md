@@ -72,6 +72,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2w**: chess board replaced by Martin's board (1254 px, squares at 74 / 71, 1108 px); the old composed board, its originals and `scripts/chess/board.py` removed.
+
 - **2026-12-01 · session 2v**: tabla uses Belot's (gold) portraits too (player + Георги = gold `avatarLeft`), like chess; the tabla zip's avatars removed.
 
 - **2026-12-01 · session 2u**: chess uses Belot's (gold) portraits and menu button – the chess zip's avatars, menu and settings buttons removed; no settings button any more (the menu has everything).
