@@ -54,7 +54,8 @@ async function playGame(seed: number) {
             logic.send({ type: 'NEXT_HAND' });
             continue;
         }
-        if (s.matches({ hand: 'playerGives' })) logic.send({ type: 'GIVE', card: ctx.hands.south[Math.floor(random() * ctx.hands.south.length)] });
+        if (s.matches({ hand: 'playerConfirms' })) logic.send({ type: 'CONFIRM' });
+        else if (s.matches({ hand: 'playerGives' })) logic.send({ type: 'GIVE', card: ctx.hands.south[Math.floor(random() * ctx.hands.south.length)] });
         else if (s.matches({ hand: 'playerTrump' })) logic.send({ type: 'TRUMP', trump: random() < 0.2 ? null : (['S', 'H', 'D', 'C'] as Suit[])[Math.floor(random() * 4)] });
         else if (s.matches({ hand: 'playerDiscards' })) {
             if (ctx.hands.south.length !== 20) handOk = false;

@@ -24,6 +24,8 @@ export interface ThreeFiveEightContext {
     /** Cards still to give this deal (over → under). */
     exchanges: Exchange[];
     lastSwap: Swap | null;
+    /** A swap with the player waits until the player confirms it (CONFIRM). */
+    awaitingConfirm: boolean;
     /** Tricks minus quota in the last deal (for the exchanges), null in the first. */
     last: Record<Seat, number> | null;
     /** undefined = not chosen yet. */
@@ -43,6 +45,7 @@ export type ThreeFiveEightEvent =
     | { type: 'GIVE'; card: CardData }
     | { type: 'TRUMP'; trump: Trump }
     | { type: 'DISCARD'; cards: CardData[] }
+    | { type: 'CONFIRM' }
     | { type: 'PLAY'; card: CardData }
     | { type: 'NEXT_HAND' }
     | { type: 'NEW_MATCH' };

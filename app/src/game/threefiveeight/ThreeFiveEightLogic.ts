@@ -11,6 +11,7 @@ import {
     canPlay,
     chooseTrumpStep,
     clearTable,
+    confirmSwap,
     createContext,
     dealNext,
     discard,
@@ -61,6 +62,7 @@ const machine = setup({
     guards: {
         dealDone: ({ context }) => context.dealQueue.length === 0,
         noExchange: ({ context }) => giver(context) === null,
+        playerMustConfirm: ({ context }) => context.awaitingConfirm,
         playerGives: ({ context }) => giver(context) === 'south',
         playerMayGive: ({ context, event }) => event.type === 'GIVE' && giver(context) === 'south' && has(context.hands.south, event.card),
         playerDeals: ({ context }) => context.dealer === 'south',
@@ -78,6 +80,7 @@ const machine = setup({
         dealNext: enqueueActions(({ context, enqueue }) => commit(enqueue, dealNext(context))),
         playerGives: enqueueActions(({ context, enqueue }, params: { card: CardData }) => commit(enqueue, give(context, params.card))),
         botGives: enqueueActions(({ context, enqueue }) => commit(enqueue, botGives(context))),
+        confirmSwap: assign(({ context }) => confirmSwap(context)),
         playerChoosesTrump: enqueueActions(({ context, enqueue }, params: { trump: Trump }) => commit(enqueue, chooseTrumpStep(context, params.trump))),
         botChoosesTrump: enqueueActions(({ context, enqueue }) => commit(enqueue, botChoosesTrump(context))),
         takeKitty: enqueueActions(({ context, enqueue }) => commit(enqueue, takeKitty(context))),
@@ -116,7 +119,12 @@ const machine = setup({
 
                 exchanging: {
                     tags: 'exchanging',
-                    always: [{ guard: 'noExchange', target: 'trumping' }, { guard: 'playerGives', target: 'playerGives' }, { target: 'botGives' }],
+                    always: [{ guard: 'playerMustConfirm', target: 'playerConfirms' }, { guard: 'noExchange', target: 'trumping' }, { guard: 'playerGives', target: 'playerGives' }, { target: 'botGives' }],
+                },
+
+                playerConfirms: {
+                    tags: 'exchanging',
+                    on: { CONFIRM: { target: 'exchanging', actions: 'confirmSwap' } },
                 },
 
                 playerGives: {
@@ -215,7 +223,7 @@ const machine = setup({
  *
  *   newMatch → hand: shuffling (the deal moves on, quotas 8 / 5 / 3) → dealing (16 each + 4 kitty)
  *     → exchanging (each trick over the quota last deal: one card to a player who was under,
- *       who returns the highest card of that suit) → trumping (the dealer; or no trumps)
+ *       who returns the highest card of that suit; a swap with the player waits for CONFIRM) → trumping (the dealer; or no trumps)
  *     → kitty (the dealer takes it) → discarding (the dealer lays down 4)
  *     → nextTurn → playerMove | botMove → cardPlayed → trickOnTable → trickTaken … 16 tricks
  *     → over (tricks − quota added to the score) → waiting ─NEXT_HAND→ shuffling

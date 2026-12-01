@@ -34,6 +34,7 @@ export function createContext(input: ThreeFiveEightInput = {}): ThreeFiveEightCo
         dealQueue: [],
         exchanges: [],
         lastSwap: null,
+        awaitingConfirm: false,
         last: null,
         trump: undefined,
         turn: 'south',
@@ -103,7 +104,13 @@ export function give(ctx: ThreeFiveEightContext, card: CardData): Step {
         [exchange.to]: without(takerHand, returned),
     };
     const swap = { from: exchange.from, to: exchange.to, given: card, returned };
-    return { context: { ...ctx, hands, exchanges: rest, lastSwap: swap }, events: [{ type: 'swapped', swap }] };
+    const awaitingConfirm = swap.from === 'south' || swap.to === 'south';
+    return { context: { ...ctx, hands, exchanges: rest, lastSwap: swap, awaitingConfirm }, events: [{ type: 'swapped', swap }] };
+}
+
+/** The player saw the swap (the cards sit above the hand until then). */
+export function confirmSwap(ctx: ThreeFiveEightContext): ThreeFiveEightContext {
+    return { ...ctx, awaitingConfirm: false };
 }
 
 export function botGives(ctx: ThreeFiveEightContext): Step {

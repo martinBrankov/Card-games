@@ -70,6 +70,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2p**: 3-5-8 staging (Martin): cards you get wait in a row above the hand (`stage` Hand) until „Потвърди“; the kitty is 4 face-down cards on the table (`kitty` Hand), opens only for you as dealer: tap a card above + a card in the hand to swap, confirm lays down the 4 above; exchanges with you wait for CONFIRM in the logic (`playerConfirms`, `awaitingConfirm`), the card you must give back (highest of the suit – the rule stays forced) is lit.
+
 - **2026-12-01 · session 2o**: comments #8, #9: Belot – no name plate under your own portrait; the partner is „Иван“ (a player name, not „Партньор“).
 
 - **2026-12-01 · session 2n**: new game **3-5-8** (`game/threefiveeight`, id `358`): rules agreed with Martin (3 players, 52 cards, 16 each + 4 kitty, quotas 8/5/3 rotating, dealer picks trump or no trumps and swaps the kitty, follow suit, score = tricks − quota, exchanges over → under with the highest card of the suit back, 9 deals). Logic sim `threefiveeight.sim.ts` (12 full games), catalog, launch + sounds, smoke page, design tool page (automatic from the catalog). `Hand` got `setSelectMode`.

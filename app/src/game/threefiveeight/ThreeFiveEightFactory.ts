@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, CardPile, Hand, Portrait, ScoreBoard, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
+import { ActionBar, Backdrop, Banner, Hand, Portrait, ScoreBoard, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
@@ -11,7 +11,10 @@ export interface ThreeFiveEightComponents {
     backdrop: Backdrop;
     menu: ActionBar;
     portraits: Record<Seat, Portrait>;
-    kitty: CardPile;
+    /** The kitty: four cards face down on the table, for everyone to see. */
+    kitty: Hand;
+    /** Cards waiting above your hand (the kitty, a card you got) until you confirm. */
+    stage: Hand;
     trick: TrickArea;
     hand: Hand;
     trumps: ActionBar;
@@ -52,7 +55,8 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
             backdrop: this.create(Backdrop, { ...this.gold.backdrop(), texts: { title: t.title, subtitle: t.subtitle }, textY: 0.36 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             portraits: this.createPortraits(),
-            kitty: this.create(CardPile, { cardWidth: 46, assets: this.cardAssets, showCount: false }),
+            kitty: this.create(Hand, { maxWidth: 4 * 50, cardWidth: 46, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),
+            stage: this.create(Hand, { maxWidth: 4 * 64, cardWidth: 58, fan: 0, arc: 0, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
             trick: this.create(TrickArea, { cardWidth: 58, slots: TRICK_SLOTS, assets: this.cardAssets }),
             hand: this.createHand(),
             trumps: this.createTrumpBar(),
@@ -122,7 +126,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
             font: 'serif',
             fontSize: 15,
             actions: [
-                { id: 'DISCARD', label: b.discard, assets: gold },
+                { id: 'CONFIRM', label: b.confirm, assets: gold },
                 { id: 'NEXT_HAND', label: b.nextHand, assets: gold },
                 { id: 'NEW_MATCH', label: b.newMatch, assets: gold },
             ],
