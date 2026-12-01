@@ -24,11 +24,25 @@
     "felt": "Сукно (фон за цял екран)",
     "settingsButton": "Бутон настройки",
     "avatarOpponent": "Портрет: противник",
-    "piece<цвят><фигура>": "Шахматна фигура: pieceWK, pieceBQ… (W бели, B черни; K цар, Q дама, R топ, B офицер, N кон, P пешак)"
+    "piece<цвят><фигура>": "Шахматна фигура: pieceWK, pieceBQ… (W бели, B черни; K цар, Q дама, R топ, B офицер, N кон, P пешак)",
+    "tablaBoard": "Дъска за табла (вертикална, без тавите)",
+    "plate": "Табела със златна рамка (9-slice)",
+    "yourTurn": "Надпис „Твой ход“",
+    "checkerWhite": "Пул: светъл (твоите)",
+    "checkerBlack": "Пул: черен (противника)",
+    "die<1–6>": "Лице на зар: die1 … die6",
+    "buttonRoll": "Бутон „Хвърли“",
+    "buttonDouble": "Бутон „Удвои“",
+    "buttonAccept": "Бутон „Приеми“",
+    "buttonDecline": "Бутон „Откажи“",
+    "buttonUndo": "Бутон „Върни хода“",
+    "buttonNewGame": "Бутон „Нова игра“",
+    "buttonRematch": "Бутон „Реванш“"
   },
   "packs": [
     "gold",
     "chess",
+    "tabla",
     "green-classic",
     "blue-night",
     "burgundy-gold"

@@ -1,6 +1,6 @@
 # AGENTS.md – start here
 
-You are continuing work on **Card Games**: mobile games (Belot, Santase, 3-5-8, Blackjack and chess) built with PixiJS 8, TypeScript, RxJS 7 and XState 5, plus a docs site and a component showcase, and a Figma-like **design tool** for them. The owner is **Martin**.
+You are continuing work on **Card Games**: mobile games (Belot, Santase, 3-5-8, Blackjack, chess and tabla) built with PixiJS 8, TypeScript, RxJS 7 and XState 5, plus a docs site and a component showcase, and a Figma-like **design tool** for them. The owner is **Martin**.
 
 The repo holds **two projects in two top-level folders**:
 
@@ -42,7 +42,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 ## Definition of done
 
 1. The change follows the architecture rules below.
-2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, 13-page browser smoke test; design: typecheck, build, smoke).
+2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, 14-page browser smoke test; design: typecheck, build, smoke).
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. Committed on `main` with a clear message and the attribution lines the session asks for, pushed, deploy green (`gh run list -R martinBrankov/Card-games -L 1`).

@@ -1,0 +1,101 @@
+{
+  "id": "tabla",
+  "name": "Табла",
+  "skin": "gold",
+  "description": "Таблата в дизайна от GPT: чистата дъска (без тавите, за да са широки полетата), пулове слонова кост и черни, 6 лица на зарове, бутони ХВЪРЛИ / УДВОИ / ПРИЕМИ / ОТКАЖИ / НОВА ИГРА / РЕВАНШ, табела, портрети, заглавие ТАБЛА.",
+  "theme": {
+    "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "mono": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "bg": "#0b1a12",
+    "panel": "#10241a",
+    "panelHover": "#173322",
+    "panelPressed": "#0b1a12",
+    "border": "#c9a24b",
+    "borderHover": "#e0bd63",
+    "text": "#f3e6c4",
+    "muted": "#b9aa86",
+    "accent": "#e2b85a",
+    "accentHover": "#f0c96e",
+    "accentPressed": "#b8913f",
+    "onAccent": "#2b1a0a",
+    "info": "#1d4a33",
+    "infoHover": "#245a3e",
+    "infoPressed": "#163a28",
+    "danger": "#9c2f28",
+    "dangerHover": "#b23a31",
+    "dangerPressed": "#7d241f",
+    "success": "#4f9a5a",
+    "warning": "#d9a43a",
+    "disabledFill": "#22301f",
+    "disabledText": "#8a8066"
+  },
+  "assets": {
+    "tablaBoard": "board.webp",
+    "felt": "felt.webp",
+    "title": "title@2x.webp",
+    "plate": "plate@2x.webp",
+    "yourTurn": "your-turn@2x.webp",
+    "checkerWhite": "checker-white@2x.webp",
+    "checkerBlack": "checker-black@2x.webp",
+    "die1": "dice/die-1@2x.webp",
+    "die2": "dice/die-2@2x.webp",
+    "die3": "dice/die-3@2x.webp",
+    "die4": "dice/die-4@2x.webp",
+    "die5": "dice/die-5@2x.webp",
+    "die6": "dice/die-6@2x.webp",
+    "buttonRoll": "buttons/roll@2x.webp",
+    "buttonDouble": "buttons/double@2x.webp",
+    "buttonAccept": "buttons/accept@2x.webp",
+    "buttonDecline": "buttons/decline@2x.webp",
+    "buttonUndo": "buttons/undo@2x.webp",
+    "buttonNewGame": "buttons/new-game@2x.webp",
+    "buttonRematch": "buttons/rematch@2x.webp",
+    "menuButton": "buttons/menu@2x.webp",
+    "settingsButton": "buttons/settings@2x.webp",
+    "avatarPlayer": "avatar-player@2x.webp",
+    "avatarOpponent": "avatar-opponent@2x.webp"
+  },
+  "extras": {
+    "reference": {
+      "file": "extras/reference.webp",
+      "note": "Оригиналният дизайн от GPT (вертикална дъска)"
+    },
+    "preview": {
+      "file": "extras/reference/preview.webp",
+      "note": "Преглед на пакета"
+    },
+    "sheet1": {
+      "file": "extras/reference/sheet-1.webp",
+      "note": "Допълнителен лист с асети 1"
+    },
+    "sheet2": {
+      "file": "extras/reference/sheet-2.webp",
+      "note": "Допълнителен лист с асети 2"
+    },
+    "boardWithCheckers": {
+      "file": "extras/originals/board-original-with-checkers.webp",
+      "note": "Дъската от дизайна с изрисувани пулове и зарове"
+    },
+    "boardClean": {
+      "file": "extras/originals/board-clean-alternative.webp",
+      "note": "Чистата дъска с тави → board.webp (без тавите)"
+    },
+    "boardWood": {
+      "file": "extras/originals/board-clean-vertical-divider.webp",
+      "note": "Дървена дъска (вариант)"
+    },
+    "moveDisabled": {
+      "file": "extras/ui/button-move-disabled.webp",
+      "note": "Бутон ХОД – има само изключен (сив); в играта ХОД е табелата с истински надпис"
+    },
+    "emptyButton": {
+      "file": "extras/ui/empty-button.webp",
+      "note": "Празни бутони (широкият е отрязан отдолу)"
+    },
+    "score": {
+      "file": "extras/ui/score.webp",
+      "note": "Табела резултат с вградени числа"
+    }
+  }
+}

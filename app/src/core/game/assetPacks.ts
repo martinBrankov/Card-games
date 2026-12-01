@@ -70,6 +70,8 @@ export function describeRole(index: AssetPackIndex, role: string): string {
     const piece = PIECE_ROLE.exec(role);
     if (index.roles[role]) return index.roles[role];
     if (face) return `Лице на карта ${face.rank}${SUIT_SYMBOL[face.suit]}`;
+    const die = /^die([1-6])$/.exec(role);
+    if (die) return `Лице на зар: ${die[1]}`;
     return piece ? `Фигура: ${piece[1] === 'W' ? 'бял' : 'черен'} ${PIECE_NAMES[piece[2]]}` : '';
 }
 

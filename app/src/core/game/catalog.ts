@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'tabla' | 'blackjack';
 
 export interface GameInfo {
     id: GameId;
@@ -87,6 +87,22 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'chess',
         deck: null,
         folder: 'game/chess',
+    },
+    {
+        id: 'tabla',
+        name: 'Табла',
+        tagline: 'Срещу Георги · мач до 5',
+        description: 'Табла (класическата) срещу бота Георги в дизайна от GPT: зарове, вземане и бар, изнасяне, удвояване, марс.',
+        rules: [
+            'Ти си със светлите пулове и местиш от 24 към 1; Георги обратно. Мачът е до 5 точки.',
+            'Хвърляш два зара; чифт се играе четири пъти. Трябва да изиграеш колкото може повече зарове.',
+            'Самотен чужд пул се взима и влиза отново от бара; на поле с 2+ чужди пула не може.',
+            'Всички в дома (1 – 6) → изнасяш. Победа 1 т., марс 2 т., двоен марс 3 т. – по залога.',
+            '„Удвои“ преди хвърляне: приема се (залогът ×2) или се отказва (губи се текущият залог).',
+        ],
+        defaultPack: 'tabla',
+        deck: null,
+        folder: 'game/tabla',
     },
     {
         id: 'blackjack',

@@ -68,4 +68,5 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 ## Chess assets
 
 - The GPT chess pieces were cut automatically: dark-wood residue goes by colour (`clean.py`), but light-square residue has the white pieces' own colour – the white queen's silhouette is traced by hand (`queen.py`); colour thresholds that work for black pieces eat the cream pieces' shading (keep `v < 0.62` for „brown“).
-- A component field called `label` clashes with Pixi's `Container.label` (TextPlate uses `caption`), like `name` before.
+- A component field called `label` clashes with Pixi's `Container.label` (TextPlate uses `caption`), like `name` before – and `position` (BackgammonBoard keeps its data in `checkers`).
+- An `ActionBar` with `visible: []` shows no button at all: pass the ids that should show.

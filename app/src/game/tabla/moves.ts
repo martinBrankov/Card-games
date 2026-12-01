@@ -1,0 +1,161 @@
+import { choosePlay, takesDouble, wantsToDouble } from './bot';
+import { applyStep, diceToPlay, initialPosition, nextSteps, other, playComplete, winKind, winner, type Side } from './rules';
+import type { GameResult, TablaContext, TablaEmitted, TablaRules } from './types';
+
+/**
+ * Every change to a tabla match as a pure function (dice come from `random`, which tests fix):
+ * context in → next context + announcements out.
+ */
+export interface Change {
+    context: TablaContext;
+    events: TablaEmitted[];
+}
+
+export interface TablaInput {
+    rules?: Partial<TablaRules>;
+    random?: () => number;
+}
+
+export const DEFAULT_TABLA_RULES: TablaRules = { target: 5, doubling: true, botDelay: 700, stepDelay: 450 };
+
+const die = (random: () => number) => 1 + Math.floor(random() * 6);
+
+export function createContext(input: TablaInput = {}): TablaContext {
+    const position = initialPosition();
+    return {
+        rules: { ...DEFAULT_TABLA_RULES, ...input.rules },
+        random: input.random ?? Math.random,
+        position,
+        turnStart: position,
+        turn: 'w',
+        dice: null,
+        done: [],
+        botPlan: [],
+        cube: { value: 1, owner: null },
+        score: { w: 0, b: 0 },
+        games: 0,
+        result: null,
+    };
+}
+
+export function newMatch(ctx: TablaContext): TablaContext {
+    return createContext({ rules: ctx.rules, random: ctx.random });
+}
+
+/** A new game: checkers back, cube at 1. */
+export function newGame(ctx: TablaContext): Change {
+    const position = initialPosition();
+    const context = { ...ctx, position, turnStart: position, dice: null, done: [], botPlan: [], cube: { value: 1, owner: null }, games: ctx.games + 1, result: null };
+    return { context, events: [{ type: 'started', position, score: ctx.score }] };
+}
+
+/** Each side throws one die; the higher starts and plays both. Equal: throw again. */
+export function openingRoll(ctx: TablaContext): Change {
+    const dice = { w: die(ctx.random), b: die(ctx.random) };
+    const starts: Side | null = dice.w === dice.b ? null : dice.w > dice.b ? 'w' : 'b';
+    const context = starts ? { ...ctx, turn: starts, dice: [dice.w, dice.b] as [number, number], done: [], turnStart: ctx.position } : ctx;
+    return { context, events: [{ type: 'opening', dice, starts }] };
+}
+
+export function roll(ctx: TablaContext): Change {
+    const dice: [number, number] = [die(ctx.random), die(ctx.random)];
+    return { context: { ...ctx, dice, done: [], turnStart: ctx.position }, events: [{ type: 'rolled', side: ctx.turn, dice }] };
+}
+
+/** Steps the side to move may take now. */
+export function movesNow(ctx: TablaContext) {
+    return ctx.dice ? nextSteps(ctx.turnStart, ctx.turn, diceToPlay(ctx.dice), ctx.done) : [];
+}
+
+export function canStep(ctx: TablaContext, from: number | 'bar', to: number | 'off'): boolean {
+    return movesNow(ctx).some((s) => s.from === from && s.to === to);
+}
+
+/** One checker of the side to move. */
+export function step(ctx: TablaContext, from: number | 'bar', to: number | 'off'): Change {
+    const s = movesNow(ctx).find((m) => m.from === from && m.to === to);
+    if (!s) return { context: ctx, events: [] };
+    const position = applyStep(ctx.position, ctx.turn, s);
+    return { context: { ...ctx, position, done: [...ctx.done, s] }, events: [{ type: 'moved', side: ctx.turn, step: s, position }] };
+}
+
+export function undo(ctx: TablaContext): Change {
+    return { context: { ...ctx, position: ctx.turnStart, done: [] }, events: [{ type: 'undone', position: ctx.turnStart }] };
+}
+
+/** The roll is fully played (or nothing more can be moved). */
+export function turnComplete(ctx: TablaContext): boolean {
+    return ctx.dice !== null && playComplete(ctx.turnStart, ctx.turn, diceToPlay(ctx.dice), ctx.done);
+}
+
+export function noMoves(ctx: TablaContext): boolean {
+    return ctx.dice !== null && ctx.done.length === 0 && movesNow(ctx).length === 0;
+}
+
+export function announceNoMove(ctx: TablaContext): Change {
+    return { context: ctx, events: [{ type: 'noMove', side: ctx.turn }] };
+}
+
+/** The turn passes (or the game ends). */
+export function endTurn(ctx: TablaContext): Change {
+    const win = winner(ctx.position);
+    if (win) return finishGame(ctx, { winner: win, kind: winKind(ctx.position, win), points: ctx.cube.value * winKind(ctx.position, win), dropped: false });
+    return { context: { ...ctx, turn: other(ctx.turn), dice: null, done: [], botPlan: [], turnStart: ctx.position }, events: [] };
+}
+
+export function finishGame(ctx: TablaContext, result: GameResult): Change {
+    const score = { ...ctx.score, [result.winner]: ctx.score[result.winner] + result.points };
+    const events: TablaEmitted[] = [{ type: 'gameOver', result, score }];
+    const champion = (['w', 'b'] as Side[]).find((s) => score[s] >= ctx.rules.target);
+    if (champion) events.push({ type: 'matchOver', winner: champion, score });
+    return { context: { ...ctx, score, result, dice: null, done: [] }, events };
+}
+
+export function matchOver(ctx: TablaContext): boolean {
+    return ctx.score.w >= ctx.rules.target || ctx.score.b >= ctx.rules.target;
+}
+
+// ---------------------------------------------------------------- doubling
+
+/** The side to move may double before its roll: cube in the middle or its own. */
+export function canDouble(ctx: TablaContext): boolean {
+    return ctx.rules.doubling && ctx.dice === null && ctx.cube.value < 64 && (ctx.cube.owner === null || ctx.cube.owner === ctx.turn);
+}
+
+export function offerDouble(ctx: TablaContext): Change {
+    return { context: ctx, events: [{ type: 'doubled', by: ctx.turn, value: ctx.cube.value * 2 }] };
+}
+
+/** The double is taken: the cube doubles and goes to the taker. */
+export function takeDouble(ctx: TablaContext): Change {
+    const taker = other(ctx.turn);
+    const value = ctx.cube.value * 2;
+    return { context: { ...ctx, cube: { value, owner: taker } }, events: [{ type: 'taken', by: taker, value }] };
+}
+
+/** The double is refused: the doubler wins the cube's value. */
+export function dropDouble(ctx: TablaContext): Change {
+    return finishGame(ctx, { winner: ctx.turn, kind: 1, points: ctx.cube.value, dropped: true });
+}
+
+export function botWantsToDouble(ctx: TablaContext): boolean {
+    return canDouble(ctx) && wantsToDouble(ctx.position, ctx.turn);
+}
+
+export function botTakes(ctx: TablaContext): boolean {
+    return takesDouble(ctx.position, other(ctx.turn));
+}
+
+// ---------------------------------------------------------------- the bot's checkers
+
+/** The bot decides its whole play; it is then shown one checker at a time. */
+export function planBot(ctx: TablaContext): TablaContext {
+    return { ...ctx, botPlan: ctx.dice ? choosePlay(ctx.position, ctx.turn, diceToPlay(ctx.dice), ctx.random) : [] };
+}
+
+export function botStep(ctx: TablaContext): Change {
+    const [next, ...rest] = ctx.botPlan;
+    if (!next) return { context: ctx, events: [] };
+    const change = step({ ...ctx, botPlan: rest }, next.from, next.to);
+    return change.events.length ? change : { context: { ...ctx, botPlan: [] }, events: [] };
+}

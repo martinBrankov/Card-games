@@ -10,7 +10,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 | Design tool | `design/`: Figma-like canvas with every element (19), component (22) and game (3) rendered by the real `app/src` classes; select (drill-down), move parts and frames, edit any `config` value, comment pins with replies; saves `design/data/design.json` to `main` through the GitHub API (token in ⚙); live at `/Card-games/design/` |
 | Elements | 19 elements (button, label, input, slider, toggle, dropdown, tabs, avatar, playing card, chip, turn timer…), all with showcase stories |
 | Components | 22 components (hand, card pile, trick area, talon, player seat, portrait, team score, banner, backdrop, action bar, modal, chat, lobby…) |
-| Games | **Шах** (vs bot Георги, 5 min), **3-5-8** (you vs 2 bots, quotas 8/5/3, 9 deals), **Belot** (4 players, you + bot partner vs 2 bots, full bidding / declarations / scoring to 151), **Santase** (66 vs bot, match to 11), **Blackjack** (vs dealer, 3:2, double) – all playable at `play.html?game=<id>` |
+| Games | **Табла** (vs Георги, match to 5), **Шах** (vs bot Георги, 5 min), **3-5-8** (you vs 2 bots, quotas 8/5/3, 9 deals), **Belot** (4 players, you + bot partner vs 2 bots, full bidding / declarations / scoring to 151), **Santase** (66 vs bot, match to 11), **Blackjack** (vs dealer, 3:2, double) – all playable at `play.html?game=<id>` |
 | Skin | `gold` pack = gold skin (GPT design): default for all three games; Santase and Blackjack also keep a plain look with the other packs |
 | Cards | 52 gold card faces (2–A) as files; games load only their deck (`full`, `7-A`, `9-A`) |
 | Docs site | `index.html`: architecture diagrams, package → class → code explorer (generated from `src/`), games, every asset file, guide (`docs/*.md`) |
@@ -55,6 +55,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Blackjack: one deck, no split / insurance / surrender.
 - No real backend: the WebSocket protocol exists (`core/net/protocol.ts`), only the mock server answers; games are single-player against bots.
 - Design tool: game-level settings (texts / rules in a game's config) are not editable yet, only its parts; edits to a part inside a game can be undone by the game itself (e.g. labels it sets on each phase); the tool's GitHub save was tested with a mocked API only (no token in the session) – Martin's first real save is the real test.
+- Tabla: no Crawford rule; the bot is 1-ply (no lookahead on the opponent's dice); borne-off checkers show as a count by the name, not on the board.
 - Chess: promotion is always to a queen; the bot never runs out of time; HUD cutouts from the design are not used (baked text) – gold plates instead.
 - Belot: games won are not remembered after a reload (no storage yet).
 - Design tool: a scene can't be played on or edited part by part later (it is a picture); edits are only possible during the pause that made it. Undo of a config change on a live game rebuilds the game (new deal).
@@ -70,6 +71,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-12-01 · session 2r**: new game **Табла** (`game/tabla`, id `tabla`, pack `tabla` from Martin's zip): standard backgammon (opening roll, max-dice rule, bar, bearing off, doubling cube, gammon / backgammon ×2 / ×3, match to 5), 1-ply bot with cube decisions, undo + „ХОД“ confirm; components `BackgammonBoard`, `Dice`; board = clean board without trays stretched to portrait; sim `tabla.sim.ts`; smoke page; design samples.
 
 - **2026-12-01 · session 2q**: new game **Шах** (`game/chess`, id `chess`, pack `chess` from Martin's zip): rules with perft-verified move generation, alpha-beta bot (depth 3 + captures), 5-minute clocks, draw offer / resign, end rules; new components `ChessBoard`, `TextPlate`, `CapturedTray`; asset clean-up scripts `app/scripts/chess/`; catalog `deck` may be null; design tool samples load the chess pack; sim `chess.sim.ts`; smoke page.
 

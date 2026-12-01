@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, Banner, CapturedTray, CardPile, ChessBoard, TextPlate, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    ActionBar, Backdrop, BackgammonBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, TextPlate, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
     deckCards, type CardData,
 } from '@app/components';
 import { column, fixed, row, type Sample } from './samples';
@@ -158,6 +158,35 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'без картинки: само полетата (фигурите идват от пакета)', part: drawn },
         ];
     }, 340),
+    component('BackgammonBoard', ({ create }) => {
+        const start = Array(26).fill(0);
+        for (const [p, n] of [[24, 2], [13, 5], [8, 3], [6, 5]]) {
+            start[p] = n;
+            start[25 - p] = -n;
+        }
+        const board = create(BackgammonBoard, {
+            width: 300,
+            height: 430,
+            geometry: { left: [43 / 747, 351 / 747], right: [416 / 747, 709 / 747], bar: 384 / 747, top: 30 / 567, bottom: 537 / 567 },
+            assets: { board: 'tabla/tablaBoard', checkers: { w: 'tabla/checkerWhite', b: 'tabla/checkerBlack' } },
+        });
+        board.commands.emit('setPosition', { points: start, bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } });
+        board.commands.emit('setSelected', 13);
+        board.commands.emit('setTargets', [9, 7]);
+        return [{ caption: 'дъската от дизайна · избран пул и къде може да отиде', part: board }];
+    }, 340),
+    component('Dice', ({ create }) => {
+        const faces = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, `tabla/die${n}`]));
+        const two = create(Dice, { size: 44, assets: { faces } });
+        two.commands.emit('show', { values: [6, 3] });
+        const double = create(Dice, { size: 36, assets: { faces } });
+        double.commands.emit('show', { values: [5, 5, 5, 5] });
+        double.commands.emit('setUsed', [true, true, false, false]);
+        return [
+            { caption: 'хвърлени 6 и 3', part: fixed(two, 120, 60, 0.5, 0.5) },
+            { caption: 'чифт: изиграни два', part: fixed(double, 200, 50, 0.5, 0.5) },
+        ];
+    }),
     component('TextPlate', ({ create, gold }) => [
         { caption: 'име · часовник', part: row([create(TextPlate, { width: 160, texts: { text: 'Георги' }, ...(gold ? { color: gold.skin.cream, assets: { background: gold.skin.namePlate() } } : {}) }), create(TextPlate, { width: 100, texts: { text: '04:32' }, ...(gold ? { color: gold.skin.cream, assets: { background: gold.skin.plate('buttonDark') } } : {}) })]) },
         { caption: 'с картинка', part: create(TextPlate, { width: 230, height: 46, texts: { text: 'ТВОЙ ХОД' }, assets: { icon: 'chess/pieceWN', ...(gold ? { background: gold.skin.plate('buttonDark') } : {}) }, ...(gold ? { color: gold.skin.cream } : {}) }) },
