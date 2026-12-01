@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T12:37:35.751Z",
+  "updatedAt": "2026-12-01T12:38:59.628Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -158,6 +158,42 @@
       "anchor": {
         "dx": 57.1,
         "dy": 32.1
+      }
+    },
+    {
+      "id": "cmx4omsgmwr57",
+      "status": "open",
+      "createdAt": "2026-12-01T12:37:46.006Z",
+      "updatedAt": "2026-12-01T12:38:02.917Z",
+      "replies": [],
+      "frame": "games/belot",
+      "target": "Portrait[3]/Panel[0]",
+      "targetLabel": "Panel:panel-4",
+      "x": 171,
+      "y": 639.4,
+      "text": "Махни надписа вие",
+      "author": "Мартин",
+      "anchor": {
+        "dx": 26.7,
+        "dy": 12.4
+      }
+    },
+    {
+      "id": "cmx4onj9lb7qj",
+      "status": "open",
+      "createdAt": "2026-12-01T12:38:20.745Z",
+      "updatedAt": "2026-12-01T12:38:42.918Z",
+      "replies": [],
+      "frame": "games/belot",
+      "target": "Portrait[0]/Panel[0]",
+      "targetLabel": "Panel:panel-8",
+      "x": 177.9,
+      "y": 200.3,
+      "text": "Тук трябва да пише името на потребителя не партньор",
+      "author": "Мартин",
+      "anchor": {
+        "dx": 33.6,
+        "dy": 15.1
       }
     }
   ],
