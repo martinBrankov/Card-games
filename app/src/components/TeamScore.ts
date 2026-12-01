@@ -1,62 +1,128 @@
+import { Container } from 'pixi.js';
 import { Label, Panel, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+
+/** Points of the two teams in one round (one hand of Belot). */
+export interface TeamRound {
+    left: number;
+    right: number;
+}
 
 export interface TeamScoreConfig {
     width: number;
     height: number;
-    texts: { left: string; right: string; detail: string };
-    assets: { background: SkinAsset };
+    /** 'row': „НИЕ 72 : 58 ТЕ“ on one line; 'stacked': НИЕ and ТЕ on top, each team's score under its name. */
+    layout: 'row' | 'stacked';
+    /** Tap the plate to open a column with the points of every round (sent with `addRound`). */
+    expandable: boolean;
+    /** `rounds`: line under the closed plate, `{n}` = number of rounds (e.g. „{n} игри“). */
+    texts: { left: string; right: string; detail: string; rounds: string };
+    /** `list`: background of the open column (default: the plate's). */
+    assets: { background: SkinAsset; list: SkinAsset | null };
     font: FontKind;
     labelColor: number;
     valueColor: number;
+    /** Height of one round in the open column. */
+    rowHeight: number;
+    /** Most rounds shown in the column (the newest). */
+    maxRows: number;
 }
 
 export interface TeamScoreCommands {
     setScore: { left: number; right: number };
     /** Small line under the plate (e.g. the contract). */
     setDetail: string;
+    /** One more round in the column. */
+    addRound: TeamRound;
+    /** A new match: no rounds. */
+    clearRounds: void;
+    /** Open / close the column. */
+    setExpanded: boolean;
 }
 
-export type TeamScoreOutput = object;
+export interface TeamScoreOutput {
+    /** The column was opened (true) or closed by a tap. */
+    expanded: boolean;
+}
 
-/** Label and score text size as a part of the plate's height. */
+/** Label and score text size as a part of the plate's height (13 / 21 pt on a 40 pt plate). */
 const LABEL_RATIO = 13 / 40;
 const VALUE_RATIO = 21 / 40;
+/** Stacked: names and scores as a part of the plate's height. */
+const STACKED_LABEL_RATIO = 0.24;
+const STACKED_VALUE_RATIO = 0.36;
+/** Where the two columns are, as a part of the width (stacked plate and round list). */
+const COLUMN = 0.27;
 /** Room kept between the score and НИЕ / ТЕ. */
 const VALUE_GAP = 4;
+const LINE_SIZE = 11;
+const LINE_GAP = 3;
+const LIST_PAD = 6;
 
 const DEFAULTS: TeamScoreConfig = {
     width: 150,
     height: 40,
-    texts: { left: 'НИЕ', right: 'ТЕ', detail: '' },
-    assets: { background: { fill: 0x10241a, border: 0xc9a24b, borderWidth: 2, radius: 12 } },
+    layout: 'row',
+    expandable: false,
+    texts: { left: 'НИЕ', right: 'ТЕ', detail: '', rounds: '{n}' },
+    assets: { background: { fill: 0x10241a, border: 0xc9a24b, borderWidth: 2, radius: 12 }, list: null },
     font: 'serif',
     labelColor: 0xe9dcc0,
     valueColor: 0xf0c060,
+    rowHeight: 17,
+    maxRows: 12,
 };
 
-/** Two-team score plate: “НИЕ 72 : 58 ТЕ”, with an optional line under it. Origin = top-left. */
+interface RoundRow {
+    number: Label;
+    left: Label;
+    right: Label;
+}
+
+/**
+ * Two-team score plate, with an optional line under it. Origin = top-left.
+ * - 'row': „НИЕ 72 : 58 ТЕ“; 'stacked': НИЕ / ТЕ on top, the scores under them.
+ * - expandable: closed it shows the totals and „{n} игри ▾“; a tap opens a column with every
+ *   round's points of the current match (`addRound`, `clearRounds`).
+ */
 export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, TeamScoreOutput> {
     private readonly plate: Panel;
     private readonly left: Label;
     private readonly right: Label;
     private readonly value: Label;
+    private readonly leftValue: Label;
+    private readonly rightValue: Label;
+    private readonly toggle: Label;
     private readonly detail: Label;
+    private readonly list = new Container({ label: 'rounds' });
+    private readonly listPlate: Panel;
+    private readonly rows: RoundRow[] = [];
     private score = { left: 0, right: 0 };
+    private rounds: TeamRound[] = [];
+    private expanded = false;
 
     constructor(settings?: Settings<TeamScoreConfig>, context?: ComponentContext) {
         super('TeamScore', DEFAULTS, settings, context);
         const { font, labelColor, valueColor } = this.config;
+        const label = (color: number, anchorX: number, anchorY = 0.5) => this.make(Label, { size: 13, weight: '700', font, color, anchorX, anchorY });
         this.plate = this.make(Panel, { background: this.config.assets.background, width: this.config.width, height: this.config.height });
-        this.left = this.make(Label, { size: 13, weight: '700', font, color: labelColor, anchorX: 0, anchorY: 0.5 });
-        this.right = this.make(Label, { size: 13, weight: '700', font, color: labelColor, anchorX: 1, anchorY: 0.5 });
-        this.value = this.make(Label, { size: 21, weight: '700', font, color: valueColor, anchorX: 0.5, anchorY: 0.5 });
-        this.detail = this.make(Label, { size: 12, weight: '700', font, color: labelColor, anchorX: 0.5, anchorY: 0 });
-        this.addChild(this.plate, this.left, this.right, this.value, this.detail);
-        this.eventMode = 'none';
+        this.left = label(labelColor, 0);
+        this.right = label(labelColor, 1);
+        this.value = label(valueColor, 0.5);
+        this.leftValue = label(valueColor, 0.5);
+        this.rightValue = label(valueColor, 0.5);
+        this.toggle = label(labelColor, 0.5, 0);
+        this.detail = label(labelColor, 0.5, 0);
+        this.listPlate = this.make(Panel, { background: this.config.assets.list ?? this.config.assets.background, width: this.config.width, height: 10 });
+        this.list.addChild(this.listPlate);
+        this.addChild(this.plate, this.left, this.right, this.value, this.leftValue, this.rightValue, this.list, this.toggle, this.detail);
+        this.on('pointertap', () => this.setExpanded(!this.expanded, true));
 
         this.onCommand('setScore', (score) => this.setScore(score));
         this.onCommand('setDetail', (detail) => this.configure({ texts: { detail } }));
+        this.onCommand('addRound', (round) => this.addRound(round));
+        this.onCommand('clearRounds', () => this.clearRounds());
+        this.onCommand('setExpanded', (open) => this.setExpanded(open, false));
         this.render();
     }
 
@@ -64,6 +130,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         return this.config.width;
     }
 
+    /** The plate only: the line and the open column hang below it. */
     get layoutHeight(): number {
         return this.config.height;
     }
@@ -73,29 +140,122 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.render();
     }
 
-    /** A long score („151 : 148“) on a small plate shrinks to the room between НИЕ and ТЕ. */
-    private fitValue(room: number): void {
-        this.value.scale.set(1);
-        if (room > 0 && this.value.width > room) this.value.scale.set(room / this.value.width);
+    private addRound(round: TeamRound): void {
+        this.rounds.push(round);
+        this.render();
+    }
+
+    private clearRounds(): void {
+        this.rounds = [];
+        this.expanded = false;
+        this.render();
+    }
+
+    private setExpanded(open: boolean, byTap: boolean): void {
+        const next = open && this.config.expandable && this.rounds.length > 0;
+        if (next === this.expanded) return;
+        this.expanded = next;
+        this.render();
+        if (byTap) this.notify('expanded', next);
     }
 
     protected render(): void {
-        const { width, height, texts } = this.config;
-        const middle = height / 2;
-        const pad = Math.round(height * 0.38);
+        const { width, height, texts, layout, expandable, labelColor } = this.config;
         this.tell(this.plate, 'setSize', { width, height });
         this.tell(this.left, 'setText', texts.left);
         this.tell(this.right, 'setText', texts.right);
-        this.tell(this.value, 'setText', `${this.score.left} : ${this.score.right}`);
+        if (layout === 'stacked') this.renderStacked();
+        else this.renderRow();
+
+        this.eventMode = expandable ? 'static' : 'none';
+        this.cursor = expandable ? 'pointer' : 'default';
+        let y = height + LINE_GAP;
+        this.list.visible = this.expanded;
+        if (this.expanded) y = this.renderList(y);
+        const showLine = expandable && this.rounds.length > 0;
+        this.toggle.visible = showLine;
+        if (showLine) {
+            this.tell(this.toggle, 'setText', `${texts.rounds.replace('{n}', String(this.rounds.length))} ${this.expanded ? '▴' : '▾'}`);
+            this.tell(this.toggle, 'setSize', LINE_SIZE);
+            this.tell(this.toggle, 'setColor', labelColor);
+            this.toggle.position.set(width / 2, y);
+            y += LINE_SIZE + LINE_GAP + 2;
+        }
         this.tell(this.detail, 'setText', texts.detail);
-        // text follows the plate's height (13 / 21 pt on the default 40 pt plate)
+        this.tell(this.detail, 'setSize', 12);
+        this.detail.position.set(width / 2, y);
+    }
+
+    /** „НИЕ 72 : 58 ТЕ“ on one line; the score shrinks to the room between the names. */
+    private renderRow(): void {
+        const { width, height } = this.config;
+        const middle = height / 2;
+        const pad = Math.round(height * 0.38);
+        this.leftValue.visible = this.rightValue.visible = false;
+        this.value.visible = true;
+        this.tell(this.value, 'setText', `${this.score.left} : ${this.score.right}`);
         this.tell(this.left, 'setSize', Math.round(height * LABEL_RATIO));
         this.tell(this.right, 'setSize', Math.round(height * LABEL_RATIO));
         this.tell(this.value, 'setSize', Math.round(height * VALUE_RATIO));
         this.left.position.set(pad, middle);
         this.right.position.set(width - pad, middle);
         this.value.position.set(width / 2, middle);
-        this.fitValue(width - 2 * pad - this.left.width - this.right.width - VALUE_GAP * 2);
-        this.detail.position.set(width / 2, height + 3);
+        fit(this.value, width - 2 * pad - this.left.width - this.right.width - VALUE_GAP * 2);
     }
+
+    /** НИЕ and ТЕ on top, each team's score under its name, a colon between. */
+    private renderStacked(): void {
+        const { width, height } = this.config;
+        const top = height * 0.3;
+        const bottom = height * 0.68;
+        const columns = [width * COLUMN, width * (1 - COLUMN)];
+        this.leftValue.visible = this.rightValue.visible = this.value.visible = true;
+        for (const name of [this.left, this.right]) this.tell(name, 'setSize', Math.round(height * STACKED_LABEL_RATIO));
+        for (const score of [this.leftValue, this.rightValue, this.value]) this.tell(score, 'setSize', Math.round(height * STACKED_VALUE_RATIO));
+        this.tell(this.leftValue, 'setText', String(this.score.left));
+        this.tell(this.rightValue, 'setText', String(this.score.right));
+        this.tell(this.value, 'setText', ':');
+        this.left.position.set(columns[0] - this.left.width / 2, top);
+        this.right.position.set(columns[1] + this.right.width / 2, top);
+        this.leftValue.position.set(columns[0], bottom);
+        this.rightValue.position.set(columns[1], bottom);
+        this.value.position.set(width / 2, bottom);
+        for (const score of [this.leftValue, this.rightValue]) fit(score, width * (0.5 - COLUMN) * 1.6);
+    }
+
+    /** The open column: one line per round (newest last), under the plate. Returns the y under it. */
+    private renderList(top: number): number {
+        const { width, rowHeight, maxRows, font, labelColor, valueColor } = this.config;
+        const shown = this.rounds.slice(-maxRows);
+        const first = this.rounds.length - shown.length;
+        while (this.rows.length < shown.length) {
+            const label = (color: number, anchorX: number) => this.make(Label, { size: 13, weight: '700', font, color, anchorX, anchorY: 0.5 });
+            const row = { number: label(labelColor, 0), left: label(valueColor, 0.5), right: label(valueColor, 0.5) };
+            this.list.addChild(row.number, row.left, row.right);
+            this.rows.push(row);
+        }
+        const height = shown.length * rowHeight + LIST_PAD * 2;
+        this.list.position.set(0, top);
+        this.tell(this.listPlate, 'setSize', { width, height });
+        this.rows.forEach((row, i) => {
+            const round = shown[i];
+            for (const label of [row.number, row.left, row.right]) label.visible = !!round;
+            if (!round) return;
+            const y = LIST_PAD + rowHeight * (i + 0.5);
+            this.tell(row.number, 'setText', `${first + i + 1}.`);
+            this.tell(row.number, 'setSize', LINE_SIZE);
+            this.tell(row.left, 'setText', String(round.left));
+            this.tell(row.right, 'setText', String(round.right));
+            row.number.position.set(LIST_PAD, y);
+            row.left.position.set(width * COLUMN, y);
+            row.right.position.set(width * (1 - COLUMN), y);
+        });
+        return top + height + LINE_GAP;
+    }
+}
+
+/** Scale a label down until it is at most `room` wide. */
+function fit(label: Label, room: number): void {
+    label.scale.set(1);
+    if (room > 0 && label.width > room) label.scale.set(room / label.width);
 }

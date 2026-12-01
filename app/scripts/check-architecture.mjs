@@ -11,8 +11,10 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SRC = resolve('src');
+// app/src, wherever the script is started from (repo root or app/)
+const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
 
 const PACKAGES = {
     elements: { imports: [], npm: ['pixi.js', 'rxjs'] },

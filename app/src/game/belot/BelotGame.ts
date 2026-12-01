@@ -205,6 +205,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private onHandEnded(score: HandScore): void {
         const t = this.config.texts;
         const win = score.gamePoints.us > score.gamePoints.them;
+        this.parts.score.commands.emit('addRound', { left: score.gamePoints.us, right: score.gamePoints.them });
         const lines = [t.outcomes[score.outcome], `${t.us} +${score.gamePoints.us} · ${t.them} +${score.gamePoints.them}`];
         if (score.capot) lines.unshift(t.capot);
         this.showBanner({ title: win ? t.handWon : t.handLost, subtitle: lines.join(' · '), tone: win ? 'success' : 'danger' });
@@ -360,7 +361,9 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
     private showScore(): void {
         const points = this.logic.snapshot?.context.matchPoints;
-        if (points) this.parts.score.commands.emit('setScore', { left: points.us, right: points.them });
+        if (!points) return;
+        this.parts.score.commands.emit('setScore', { left: points.us, right: points.them });
+        if (points.us === 0 && points.them === 0) this.parts.score.commands.emit('clearRounds'); // a new match
     }
 
     private contractLine(snapshot: Snapshot): string {

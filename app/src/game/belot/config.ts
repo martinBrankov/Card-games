@@ -20,6 +20,8 @@ export interface BelotConfig {
         belot: string;
         /** Mark on the dealer's portrait. */
         dealer: string;
+        /** Under the score plate: how many hands were played (`{n}`); tap to see each one. */
+        rounds: string;
         allPassed: string;
         outcomes: Record<HandOutcome, string>;
         capot: string;
@@ -46,6 +48,7 @@ export const DEFAULT_BELOT_CONFIG: BelotConfig = {
         declarations: { tierce: 'Терца', quarte: 'Кварта', quint: 'Квинта', carre: 'Каре' },
         belot: 'Белот!',
         dealer: 'Р',
+        rounds: '{n} игри',
         allPassed: 'Всички пас',
         outcomes: { made: 'Изкарана', inside: 'Вътре!', hanging: 'Висяща', doubledWon: 'Контрата мина', doubledLost: 'Контрата ги бие' },
         capot: 'Капо!',
