@@ -69,6 +69,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2j**: Martin wants every reply to end with the game link **and** the design tool (edit view) link; written into AGENTS.md / CLAUDE.md.
+
 - **2026-12-01 · session 2i**: comments #4, #5 (via MCP): Belot score plate stacked (НИЕ / ТЕ on top, scores under), `{n} игри ▾` under it, tap opens a column with every hand's points of the match (`TeamScore` `layout`, `expandable`, `addRound`, `clearRounds`, `setExpanded`, output `expanded`; Belot adds a round on `handEnded`, clears on 0 : 0); plate 100 × 44 so it no longer touches the title. `check-architecture.mjs` now works from any folder.
 
 - **2026-12-01 · session 2h**: first real save from Martin (3 comments + an accidental card move). Done: Belot title centered and bigger (width 170), score plate smaller in the top-right corner (112 × 30; `TeamScore` text now scales with the plate height and the score shrinks to fit; `Label` got `setSize`), south portrait / hand moved up and suit / call bars down so the name plate no longer touches the suits. Comment #3 (pins move when adding a new one) not reproduced; pins are now anchored to their part (follow it as the game moves) and the comment is answered and left open. New **MCP server** `mcp/` (+ `.mcp.json`): comments / changes / scenes, live `inspect_frame` and `screenshot`, `list_assets`; `node mcp/check.mjs` in `./check.sh`.
