@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T20:08:05.725Z",
+  "updatedAt": "2026-12-01T20:11:04.574Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -260,6 +260,24 @@
       "anchor": {
         "dx": 120.6,
         "dy": 0.8
+      }
+    },
+    {
+      "id": "cmx54t4g7vlks",
+      "status": "open",
+      "createdAt": "2026-12-01T20:10:35.331Z",
+      "updatedAt": "2026-12-01T20:11:01.986Z",
+      "replies": [],
+      "frame": "games/chess",
+      "target": "CapturedTray[0]",
+      "targetLabel": "CapturedTray:capturedTray-1",
+      "x": 78.7,
+      "y": 646.6,
+      "text": "Искам графична репрезентация вместо текст за 2 те полета с пленени фигури",
+      "author": "Мартин",
+      "anchor": {
+        "dx": 73.5,
+        "dy": 32.6
       }
     }
   ],
