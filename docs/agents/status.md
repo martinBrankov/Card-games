@@ -68,6 +68,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2g**: Martin said he saved, but no save reached the repo (no commit, design.json empty). The tool now saves by itself right after a token is entered, asks to save leftover unsaved edits on start, and shows save / token errors in an alert instead of a short toast.
+
 - **2026-12-01 · session 2f**: Martin asked to fix his comments, but none reached the repo (no save; likely no token). Added „📋 Копирай всичко за агента“ in the Comments tab: copies the comments + changes as text / JSON to paste in the chat. If he pastes it, put the JSON into `design/data/design.json` (keep `version`), then follow „Apply design changes“.
 
 - **2026-11-30 · session 2e**: design tool – undo / redo (↶ ↷, ctrl+z); ⏸ pause of the game (timers + animations); edits or comments while paused branch into a **scene** (picture + state of that moment, `games/<id>@<scene>`, for later implementation); ⏵ resumes and puts the live parts back.

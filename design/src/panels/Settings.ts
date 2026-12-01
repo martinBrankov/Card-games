@@ -42,7 +42,15 @@ export function openSettings(store: DesignStore, reason?: string): void {
                             setToken(token.value.trim() || null);
                             setAuthor(name.value);
                             close();
-                            if (changed) location.reload();
+                            if (changed) {
+                                // after the reload the tool connects and saves what is waiting (main.ts)
+                                try {
+                                    sessionStorage.setItem('design.saveAfterReload', '1');
+                                } catch {
+                                    /* then the user presses „Запази“ */
+                                }
+                                location.reload();
+                            }
                         },
                     },
                     'Запази',

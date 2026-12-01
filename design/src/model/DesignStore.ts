@@ -50,6 +50,8 @@ export class DesignStore {
     readonly save$: Observable<SaveState> = this.saveState.asObservable();
     /** Where the doc came from: 'github' (fresh) or 'site' (the deployed copy, may be minutes old). */
     source: 'github' | 'site' | 'none' = 'none';
+    /** Why GitHub could not be read with the token (shown to the user), or null. */
+    loadError: string | null = null;
 
     get current(): Readonly<DesignDoc> {
         return this.doc;
@@ -70,6 +72,7 @@ export class DesignStore {
                 this.source = 'github';
             } catch (error) {
                 console.warn('GitHub read failed, using the site copy', error);
+                this.loadError = (error as Error).message;
             }
         }
         if (!loaded) {

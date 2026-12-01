@@ -240,7 +240,8 @@ async function main(): Promise<void> {
             await store.save(store.summary());
             toast('Записано в репото ✓');
         } catch (error) {
-            toast(`Не успях да запиша: ${(error as Error).message}`, 'error');
+            // a toast is too easy to miss: say it until it is closed
+            alert(`Не успях да запиша в репото:\n${(error as Error).message}`);
         }
     }
 
@@ -259,6 +260,20 @@ async function main(): Promise<void> {
     const target = params.get('frame');
     if (target && pageOfId(target)) await goTo(target);
     else await openPage(params.get('page') ?? readPage() ?? PAGES[0].id);
+
+    // ---------------------------------------------------------------- GitHub connection
+    if (getToken() && store.loadError) alert(`GitHub токенът не работи:\n${store.loadError}\n\nПровери го в ⚙.`);
+    let saveNow = false;
+    try {
+        saveNow = sessionStorage.getItem('design.saveAfterReload') === '1';
+        sessionStorage.removeItem('design.saveAfterReload');
+    } catch {
+        /* no session storage */
+    }
+    if (getToken() && !store.loadError) {
+        if (saveNow && !store.isDirty) toast('Свързан с GitHub ✓');
+        else if (store.isDirty && (saveNow || confirm('Има незаписани промени от предишния път. Да ги запиша ли в репото сега?'))) await save();
+    }
 }
 
 /** Load the gold pack once: its pictures, card faces and theme, for the gold-skin samples. */
