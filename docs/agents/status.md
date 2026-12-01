@@ -2,16 +2,17 @@
 
 Keep this file current: at the end of every session add a line to the **Log**, and move items between **Known issues** and **Done** as they change. Newest entries go first.
 
-## Where things stand (2026-11-30, session 2)
+## Where things stand (2026-12-01, end of session 2)
 
 | area | state |
 |---|---|
 | Repo | **two projects**: `app/` (the game, everything below) and `design/` (the design tool); agent docs at the root |
-| Design tool | `design/`: Figma-like canvas with every element (19), component (22) and game (3) rendered by the real `app/src` classes; select (drill-down), move parts and frames, edit any `config` value, comment pins with replies; saves `design/data/design.json` to `main` through the GitHub API (token in ⚙); live at `/Card-games/design/` |
+| Design tool | `design/`: Figma-like canvas with every element (19), component (27) and game (6), one page per package / game, undo / redo, pause + scenes, rendered by the real `app/src` classes; select (drill-down), move parts and frames, edit any `config` value, comment pins with replies; saves `design/data/design.json` to `main` through the GitHub API (token in ⚙); live at `/Card-games/design/` |
 | Elements | 19 elements (button, label, input, slider, toggle, dropdown, tabs, avatar, playing card, chip, turn timer…), all with showcase stories |
-| Components | 22 components (hand, card pile, trick area, talon, player seat, portrait, team score, banner, backdrop, action bar, modal, chat, lobby…) |
+| Components | 27 components (hand, card pile, trick area, talon, player seat, portrait, team score, banner, backdrop, action bar, modal, chat, lobby, chess board, text plate, captured tray, backgammon board, dice…) |
+| MCP server | `mcp/` (`.mcp.json`): comments, changes, scenes, live `inspect_frame`, `screenshot`, assets; CLI `node mcp/check.mjs <tool> '<json>'` |
 | Games | **Табла** (vs Георги, match to 5), **Шах** (vs bot Георги, 5 min), **3-5-8** (you vs 2 bots, quotas 8/5/3, 9 deals), **Belot** (4 players, you + bot partner vs 2 bots, full bidding / declarations / scoring to 151), **Santase** (66 vs bot, match to 11), **Blackjack** (vs dealer, 3:2, double) – all playable at `play.html?game=<id>` |
-| Skin | `gold` pack = gold skin (GPT design): default for all three games; Santase and Blackjack also keep a plain look with the other packs |
+| Skin | `gold` pack = gold skin (GPT design): Belot, Santase, Blackjack, 3-5-8; chess and tabla have their own packs (Martin's pictures) and borrow the gold portraits, plates and buttons; Santase and Blackjack also keep a plain look with the other packs |
 | Cards | 52 gold card faces (2–A) as files; games load only their deck (`full`, `7-A`, `9-A`) |
 | Docs site | `index.html`: architecture diagrams, package → class → code explorer (generated from `src/`), games, every asset file, guide (`docs/*.md`) |
 | Network | `NetworkClient` + mock server (chat, lobby, rooms) used only in the showcase; no real backend yet |
@@ -45,6 +46,12 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - **Moving needs the move tool** (Martin: „parts move too easily“): ➤ select (default) only selects and pans; ✥ move drags the selected part or a frame by its title.
 - **Design tool built with esbuild** (`design/build.mjs`), the same script locally and in CI, so what is checked here is what deploys.
 
+- **Martin's pictures replace generated ones** (session 2): when he sends an asset (chess pieces sheet, board, background; tabla zip), use it and delete the old files and scripts that made them – he doesn't want two versions. Clean-up scripts live in `app/scripts/<game>/`.
+- **One look across games**: chess and tabla use Belot's gold portraits (`avatarPlayer` / `avatarOpponent`), menu button, plates and buttons (Martin: „use the avatars and buttons from Belot“).
+- **Belot to 151** with the standard rules (equal → another hand, never ends on a capot hand); games won shown on top of the score plate, current hand under it.
+- **Design drafts keep their base** (`{ doc, base }` in localStorage): merging a stale draft against the newest repo doc undid agent replies.
+- **Reply format** (Martin, end of session 2): Заявка / Какво направих (Claude) / Какво трябва да направиш ти (Martin) + three links – see `AGENTS.md`.
+
 ## Known issues and limits
 
 - Belot works only with the `gold` pack (it requires the skin's roles); the docs games page still offers other packs for it, which fail to load.
@@ -62,6 +69,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Design tool: the default grid is computed after every frame is built, so on a slow phone the frames jump once at the end of loading.
 - No unit-test framework; logic is covered by the simulations in `tools/check/logic`, UI by the smoke test and screenshots.
 
+- Open comment **#10** (tabla, `BackgammonBoard[0]`) has no text; asked Martin to write it or delete it.
+
 ## Ideas Martin may ask for next
 
 - Design tool: editable game settings (texts, rules), states of a part (hover / pressed / disabled side by side), undo, frames for whole screens (menus, dialogs of a game), a „ready for the agent“ flag per comment.
@@ -71,6 +80,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-12-01 · session 2 – summary for the next agent**: the repo became two projects (`app/` + `design/` tool) plus the `mcp/` server. Design tool: pages per package / game, select vs move tool, undo / redo, pause + scenes, comments with pins anchored to parts, copy-for-agent, GitHub save with Martin's token (auto-save after the token; drafts merged against their own base). Martin's comments #1–#13 carried into the app (Belot layout and score plate, chess trays) – all closed except #10 (empty). Games added: **3-5-8** (with staging rows and the kitty), **Шах**, **Табла**; Belot rules to 151 with capot. Chess and tabla run on Martin's pictures (pieces sheet, board, background) with Belot's portraits and buttons. New reply format and the three-links instructions written into `AGENTS.md` / `CLAUDE.md` / recipes („Release“).
 
 - **2026-12-01 · session 2z**: chess background = Martin's picture (`chess/background@2x.webp`, role `background`; old `felt.webp` removed). `Backdrop` got `boardFit: 'cover'` (the picture fills the frame, keeps its shape, edges cut, masked to the frame).
 
