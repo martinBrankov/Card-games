@@ -1,4 +1,4 @@
-import { Sprite } from 'pixi.js';
+import { Graphics, Sprite } from 'pixi.js';
 import { Label, Panel, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -12,11 +12,13 @@ export interface BackdropConfig {
     textAlpha: number;
     assets: {
         background: SkinAsset;
-        /** A table picture centered on the background, scaled to fit (keeps its shape). */
+        /** A table picture centered on the background, scaled to fit or to cover (`boardFit`, keeps its shape). */
         board: string | null;
     };
     /** Space around the board. */
     boardPadding: number;
+    /** 'contain': the whole board is seen; 'cover': it fills the whole backdrop (edges may be cut, never stretched). */
+    boardFit: 'contain' | 'cover';
 }
 
 export interface BackdropCommands {
@@ -34,6 +36,7 @@ const DEFAULTS: BackdropConfig = {
     textAlpha: 0.35,
     assets: { background: { fill: 0x0d5c3a, radius: 0 }, board: null },
     boardPadding: 6,
+    boardFit: 'contain',
 };
 
 /** Full-screen background (table felt, or a table picture on a surround) with text printed on it. Origin = top-left. */
@@ -42,13 +45,15 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
     private readonly title: Label;
     private readonly subtitle: Label;
     private readonly board = new Sprite();
+    private readonly boardMask = new Graphics();
 
     constructor(settings?: Settings<BackdropConfig>, context?: ComponentContext) {
         super('Backdrop', DEFAULTS, settings, context);
         this.panel = this.make(Panel, { background: this.config.assets.background, width: this.config.width, height: this.config.height });
         this.title = this.make(Label, { size: 22, weight: '800', anchorX: 0.5, anchorY: 0.5, color: 0xffffff });
         this.subtitle = this.make(Label, { size: 14, weight: '600', anchorX: 0.5, anchorY: 0.5, color: 0xffffff });
-        this.addChild(this.panel, this.board, this.title, this.subtitle);
+        this.addChild(this.panel, this.board, this.boardMask, this.title, this.subtitle);
+        this.board.mask = this.boardMask;
 
         this.onCommand('setSize', (size) => this.configure(size));
         this.onCommand('setTexts', (texts) => this.configure({ texts }));
@@ -82,8 +87,11 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         const texture = board ? this.context.assets.texture(board) : null;
         this.board.visible = Boolean(texture);
         if (!texture) return;
-        const { width, height, boardPadding } = this.config;
-        const scale = Math.min((width - boardPadding * 2) / texture.width, (height - boardPadding * 2) / texture.height);
+        const { width, height, boardPadding, boardFit } = this.config;
+        this.boardMask.clear().rect(0, 0, width, height).fill(0xffffff);
+        const pick = boardFit === 'cover' ? Math.max : Math.min;
+        const pad = boardFit === 'cover' ? 0 : boardPadding;
+        const scale = pick((width - pad * 2) / texture.width, (height - pad * 2) / texture.height);
         this.board.texture = texture;
         this.board.scale.set(scale);
         this.board.position.set((width - texture.width * scale) / 2, (height - texture.height * scale) / 2);
