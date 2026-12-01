@@ -72,6 +72,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2t**: chess pieces replaced by Martin's sheet (12 pieces, speckles removed, same scale, `scripts/chess/sheet.py`); old pieces and their clean-up scripts removed.
+
 - **2026-12-01 · session 2s**: replies end with three links now: game, edit view and documentation (Martin's request); AGENTS.md / CLAUDE.md updated.
 
 - **2026-12-01 · session 2r**: new game **Табла** (`game/tabla`, id `tabla`, pack `tabla` from Martin's zip): standard backgammon (opening roll, max-dice rule, bar, bearing off, doubling cube, gammon / backgammon ×2 / ×3, match to 5), 1-ply bot with cube decisions, undo + „ХОД“ confirm; components `BackgammonBoard`, `Dice`; board = clean board without trays stretched to portrait; sim `tabla.sim.ts`; smoke page; design samples.

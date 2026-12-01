@@ -137,7 +137,7 @@ python3 scripts/flatten-plate.py <картинка> <отстъп px> <ради�
 От архива на Мартин (`chess_game_assets.zip`, оригиналите са в `extras/`):
 
 - `board@2x.webp` – дъската с рамка; в нея е вмъкната чистата решетка 8 × 8 (рамката идва с дефекти в колона h и ред 1): `scripts/chess/board.py`, полетата са на 48 px от ръба, 774 px общо.
-- `pieces/<w|b><K|Q|R|B|N|P>@2x.webp` (роли `pieceWK` … `pieceBP`) – фигурите, изчистени от остатъците от дъската (`scripts/chess/clean.py`; бялата дама с ръчно очертан силует `queen.py`), в еднакъв размер, стъпили на една линия (`pieces.py`).
+- `pieces/<w|b><K|Q|R|B|N|P>@2x.webp` (роли `pieceWK` … `pieceBP`) – фигурите от листа на Мартин (`extras/originals/pieces-sheet.webp`): изрязани, без цветните петна около тях, в еднакъв размер, стъпили на една линия (`scripts/chess/sheet.py`). Първите фигури от архива с дизайна са махнати.
 - `felt.webp` (чистата част на сукното), `title@2x.webp` (ШАХ с избледнели краища, `hud.py`), `menu@2x`, `settings@2x`, `avatar-player@2x`, `avatar-opponent@2x`.
 - Табелите и бутоните са копия от „Злато“ (`label`, `scorePlate`, `buttonDark`, `buttonGold`): изрезите с имена, часовници и пленени фигури от дизайна са с вграден текст (в `extras/hud/`), в играта текстът е истински.
 
