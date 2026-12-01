@@ -89,7 +89,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.title, p.menu, p.settings, p.botName, p.botClock, p.botPortrait, p.board, p.playerName, p.playerClock, p.playerPortrait, p.playerCaptures, p.botCaptures, p.turn, p.buttons, p.banner];
+        return [p.backdrop, p.title, p.menu, p.botName, p.botClock, p.botPortrait, p.board, p.playerName, p.playerClock, p.playerPortrait, p.playerCaptures, p.botCaptures, p.turn, p.buttons, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -99,7 +99,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.listen(p.board.output.on('tap'), (square) => this.onSquare(square));
         this.listen(p.buttons.output.on('action'), (id) => this.onButton(id));
         this.listen(p.menu.output.on('action'), () => this.openMenu());
-        this.listen(p.settings.output.on('action'), () => this.openMenu());
     }
 
     /** Tap: pick one of your pieces (its moves show), tap a target to move, tap elsewhere to drop it. */
@@ -288,8 +287,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             part.scale.set(scale);
         };
 
-        place(p.menu, 8, 8);
-        place(p.settings, FRAME.width - 50, 8);
+        place(p.menu, 10, 8);
         place(p.title, FRAME.width / 2, 32);
         // opponent row, board, your row
         place(p.botPortrait, 46, 112);

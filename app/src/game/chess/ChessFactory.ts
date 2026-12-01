@@ -10,7 +10,6 @@ export interface ChessComponents {
     backdrop: Backdrop;
     title: Picture;
     menu: ActionBar;
-    settings: ActionBar;
     botPortrait: Portrait;
     botName: TextPlate;
     botClock: TextPlate;
@@ -32,12 +31,12 @@ const pieceRole = (p: Piece) => `piece${p[0].toUpperCase()}${p[1]}`;
 /** The board's squares inside board@2x.webp (860 px: the frame is 48 px, the squares 774 px). */
 const BOARD_INNER = { x: 48 / 860, y: 48 / 860, size: 774 / 860 };
 
-/** Plates and buttons share the gold skin's pictures (the chess pack carries copies). */
+/** Plates, buttons, the menu button and the portraits are the gold skin's (Belot's) pictures – the chess pack carries copies. */
 const SKIN_ROLES = ['buttonDark', 'buttonGold', 'label', 'scorePlate'];
 
 /** Creates the chess components (the GPT chess design) and its logic. */
 export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, ChessLogic> {
-    protected readonly assetRoles = ['chessBoard', 'felt', 'title', 'menuButton', 'settingsButton', 'avatarPlayer', 'avatarOpponent', ...SKIN_ROLES, ...PIECES.map(pieceRole)];
+    protected readonly assetRoles = ['chessBoard', 'felt', 'title', 'menuButton', 'avatarPlayer', 'avatarOpponent', ...SKIN_ROLES, ...PIECES.map(pieceRole)];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): ChessLogic {
@@ -54,8 +53,7 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
         return {
             backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('felt') } } }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
-            menu: this.create(ActionBar, { maxWidth: 42, buttonHeight: 42, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
-            settings: this.create(ActionBar, { maxWidth: 42, buttonHeight: 42, actions: [{ id: 'SETTINGS', label: '', assets: this.gold.pictureButton('settingsButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName),
             botClock: clock(),

@@ -72,6 +72,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2u**: chess uses Belot's (gold) portraits and menu button – the chess zip's avatars, menu and settings buttons removed; no settings button any more (the menu has everything).
+
 - **2026-12-01 · session 2t**: chess pieces replaced by Martin's sheet (12 pieces, speckles removed, same scale, `scripts/chess/sheet.py`); old pieces and their clean-up scripts removed.
 
 - **2026-12-01 · session 2s**: replies end with three links now: game, edit view and documentation (Martin's request); AGENTS.md / CLAUDE.md updated.
