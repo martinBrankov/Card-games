@@ -12,6 +12,7 @@ import { DesignStore } from './model/DesignStore';
 import { getToken } from './model/github';
 import { LIBRARY, PAGES, pageOfId, type GoldKit } from './library';
 import { install as installClock } from './canvas/clock';
+import { installAutomation } from './automation';
 import { Workspace, type Mode } from './canvas/Workspace';
 import type { Frame } from './canvas/Frame';
 import { pathOf, type Part } from './canvas/parts';
@@ -166,7 +167,7 @@ async function main(): Promise<void> {
             y = local.y;
         }
         const key = workspace.editTarget(frame, null);
-        const comment = store.addComment({ frame: key, target: part ? pathOf(part, frame.root) : '', targetLabel: part ? String(part.label) : '', x, y, text: '', author: author() });
+        const comment = store.addComment({ frame: key, target: part ? pathOf(part, frame.root) : '', targetLabel: part ? String(part.label) : '', x, y, anchor: workspace.anchorFor(frame, part, x, y), text: '', author: author() });
         showTab('comments');
         comments.open(comment.id);
         workspace.setMode('select');
@@ -254,6 +255,7 @@ async function main(): Promise<void> {
     if (collapsed) setCollapsed(true);
     workspace.setMode('select');
     Object.assign(globalThis, { workspace, store, stage, __PIXI_APP__: stage.app });
+    installAutomation(workspace, goTo);
 
     // ---------------------------------------------------------------- first page
     const params = new URLSearchParams(location.search);

@@ -41,6 +41,11 @@ export interface DesignComment {
     /** Pin position in frame coordinates (px from the frame's top-left). */
     x: number;
     y: number;
+    /**
+     * The pin relative to the target part's top-left corner (frame px), so it follows the part
+     * when the game moves it (cards in a hand, a banner…). `x, y` = where it was when written.
+     */
+    anchor?: { dx: number; dy: number };
     text: string;
     status: CommentStatus;
     author: string;

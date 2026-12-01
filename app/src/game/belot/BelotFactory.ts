@@ -45,7 +45,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     createComponents(): BelotComponents {
         return {
             backdrop: this.create(Backdrop, this.gold.backdrop()),
-            title: this.create(Picture, { image: this.asset('title'), width: 142 }),
+            title: this.create(Picture, { image: this.asset('title'), width: 170 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             score: this.createScore(),
             portraits: this.createPortraits(),
@@ -70,7 +70,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
 
     private createScore(): TeamScore {
         const { us, them } = this.config.texts;
-        return this.create(TeamScore, { width: 146, height: 38, texts: { left: us, right: them }, assets: { background: this.gold.scorePlate() } });
+        return this.create(TeamScore, { width: 112, height: 30, texts: { left: us, right: them }, assets: { background: this.gold.scorePlate() } });
     }
 
     private createPortraits(): Record<Seat, Portrait> {

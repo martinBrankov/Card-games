@@ -6,12 +6,13 @@ Step-by-step for the tasks that come up. App paths (`src/…`, `public/…`, `to
 
 Martin works in the design tool (`design/`, live at `…/Card-games/design/`) and saves `design/data/design.json`. Each `changes[frame][path]` and each open comment is a request to change the app.
 
-1. `git pull`; read `design/data/design.json`. Frames `games/<id>@<scene>` are **scenes**: a paused moment of the game (picture `design/data/scenes/<scene>.webp` – look at it; `scenes[].state` = the machine state / phase). Their changes and comments apply only in that state (e.g. buttons during bidding): implement them for that phase (in the game's wiring / layout per phase), not for the whole game. List the open comments and the changes (frame, path, `label`, config / position). For a comment, `target` is the part it is about and `x, y` the pin in frame px.
-2. See what he sees: `node design/build.mjs && python3 design/shot.py --name before --js "workspace.focusFrame(workspace.frame('<frame>'))"` (the tool applies his changes), and the current app (`app/tools/check/shot.py`).
+1. MCP `design_overview {pull: true}`, then `list_comments`, `list_changes`, `get_scene` (or `node mcp/check.mjs <tool> '<json>'`); the raw data is `design/data/design.json`. Frames `games/<id>@<scene>` are **scenes**: a paused moment of the game (picture `design/data/scenes/<scene>.webp` – look at it; `scenes[].state` = the machine state / phase). Their changes and comments apply only in that state (e.g. buttons during bidding): implement them for that phase (in the game's wiring / layout per phase), not for the whole game. List the open comments and the changes (frame, path, `label`, config / position). For a comment, `target` is the part it is about and `x, y` the pin in frame px.
+2. See what he sees: MCP `screenshot {frame, path?}` and `inspect_frame {frame, path?}` (live parts with his changes applied: positions, bounds in frame px, config), and the current app (`app/tools/check/shot.py`).
 3. Carry each change into the code where it belongs, not as a one-off: a component's look / size → its `DEFAULTS` or the skin (`app/src/game/skins/GoldSkin.ts`); a part inside a game → the game's factory (settings) or `layout()` (`place(part, x, y)` in `FRAME` units: `frameX = (x - left) / scale`, with `scale = min(390 / FRAME.width, 796 / FRAME.height)`, `left = (390 - FRAME.width · scale) / 2`, same for y with `top`); texts → the game config / catalog. Ask Martin one short question when a comment is ambiguous.
-4. Edit `design/data/design.json` (keep it valid JSON, 2-space indent): remove each carried-over entry from `changes` (and an empty frame key); for each handled comment add a reply `{ "author": "агент", "text": "<what was done, in Bulgarian>", "at": "<ISO time>" }` and set `"status": "done"`; leave the ones you did not do open with a reply saying why.
-5. Rebuild, take the same screenshots of the tool (now without changes it must look like Martin's edit) and of the game; look at them. `./check.sh`.
-6. Release; link the game and the tool frame: `…/Card-games/design/?v=<sha>&frame=<frame>` (opens its page).
+4. MCP `clear_changes {frame, path?}` for each carried-over change; `reply_comment {id: "#n", text: "<what was done, in Bulgarian>"}` closes a handled comment (`close: false` to leave it open with a question). These write `design/data/design.json` – commit it with the code.
+5. After code changes, MCP `reload_design` (rebuild) before inspecting / screenshotting again.
+6. Take the same screenshots of the tool (now without changes it must look like Martin's edit) and of the game; look at them. `./check.sh`.
+7. Release; link the game and the tool frame: `…/Card-games/design/?v=<sha>&frame=<frame>` (opens its page).
 
 ## Fix a visual bug from a phone screenshot
 

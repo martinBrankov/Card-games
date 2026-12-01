@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "card-games": {
+      "command": "node",
+      "args": ["mcp/server.mjs"]
+    }
+  }
+}

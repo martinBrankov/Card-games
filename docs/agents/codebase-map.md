@@ -14,6 +14,7 @@ app/                                    THE GAME (its own project; paths in the 
   tools/check/                          offline checks (no npm): setup, typecheck, logic sims, bundle, smoke, shot
   docs/                                 human docs (Bulgarian; shown on the site under #/guide)
 design/                                 THE DESIGN TOOL (own project, see the last section)
+mcp/                                    MCP server for agents (server.mjs, check.mjs = smoke test + CLI), registered in .mcp.json
 docs/agents/                            agent docs (this folder)
 AGENTS.md, CLAUDE.md, README.md         entry points
 check.sh                                every check of both projects
@@ -93,3 +94,9 @@ Own project; imports the app through the alias `@app/*` → `app/src/*` (esbuild
 - `src/model/` – `types.ts` (`DesignDoc {frames, changes[frame][path] = PartChange {label, config, position}, comments: DesignComment[], scenes: DesignScene[]}`, `sceneFrameId`), undo / redo stacks in `DesignStore` (`undo`, `redo`, `history$`; a snapshot per change), scene pictures uploaded on save (`writeBinary`), `DesignStore.ts` (load from GitHub with token else `data/design.json` of the site, localStorage draft, mutations, `save()` = read → three-way `merge(base, mine, theirs)` → PUT, retries on 409), `github.ts` (contents API, token in localStorage).
 - `src/panels/` – `Inspector.ts` (position + generic config tree editor; arrays are replaced whole: `partialFor`), `Layers.ts`, `Comments.ts`, `Settings.ts` (token, author), `dom.ts` (`h`, `toast`).
 - `data/design.json` – the document (format in `design/README.md`).
+
+## mcp (`mcp/`) – MCP server
+
+- `server.mjs` – stdio JSON-RPC 2.0, no dependencies; tools in the `TOOLS` object (`description`, `input` = JSON-schema properties, `required`, `run(args)` → `{content}`). File tools read / write `design/data/design.json`; live tools build `design/.site` if missing, serve it on a local port (`/data/` straight from the repo), open it in headless Chrome with Node Playwright and call `globalThis.design` (`design/src/automation.ts`: `frames()`, `inspect(id)`, `capture(id, path?)`).
+- `check.mjs` – smoke test (in `./check.sh`) and CLI: `node mcp/check.mjs <tool> '<json>'`.
+- Comments keep `anchor {dx, dy}` (pin relative to the target part's top-left) so pins follow parts that the live game moves.

@@ -25,6 +25,8 @@ export interface LabelConfig {
 export interface LabelCommands {
     setText: string;
     setColor: number | null;
+    /** Font size in points. */
+    setSize: number;
 }
 
 export type LabelOutput = object;
@@ -52,6 +54,7 @@ export class Label extends Element<LabelConfig, LabelCommands, LabelOutput> {
         this.addChild(this.text);
 
         this.onCommand('setText', (t) => this.configure({ texts: { text: t } }));
+        this.onCommand('setSize', (size) => this.configure({ size }));
         this.onCommand('setColor', (c) => this.configure({ color: c }));
         this.render();
     }

@@ -7,6 +7,7 @@ The repo holds **two projects in two top-level folders**:
 | folder | project | live |
 |---|---|---|
 | `app/` | the game: `src/` (elements → components → game → core, docs site), `public/asset-packs`, `scripts/`, `tools/check/`, human docs `app/docs/*.md` | `…/Card-games/` |
+| `mcp/` | MCP server for agents (`.mcp.json`): design comments / changes / scenes, live inspection of every frame (parts, positions, config), screenshots, asset packs | – |
 | `design/` | the design tool: renders the real `app/src` classes on a canvas; Martin moves / edits / comments; saves `design/data/design.json`; **you carry those changes into `app/`** | `…/Card-games/design/` |
 
 Paths below are relative to the repo root. Nothing from earlier sessions is in your context: this file and `docs/agents/` are the memory of the project for agents. Read them before you change anything.
@@ -28,7 +29,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 2. `git log --oneline -15` and `docs/agents/status.md` → what happened last.
 3. `app/tools/check/setup.sh` (≈ 5 s: clones the library sources). If npm works in the session, `cd app && npm install` instead/as well (the checks then use `app/node_modules`).
 4. `./check.sh` once, to know the baseline is green (≈ 2 min: the app checks, then the design tool's typecheck, build and smoke screenshot).
-5. Open design work: read `design/data/design.json` – open comments and `changes` are requests from Martin (recipe „Apply design changes“).
+5. Open design work: MCP `design_overview` with `pull: true` (or `node mcp/check.mjs design_overview`) – open comments and `changes` are requests from Martin (recipe „Apply design changes“).
 
 ## Talking to Martin
 
@@ -67,6 +68,7 @@ docs        → core data modules only         npm: virtual:docs-model, virtual:
 
 - It is a consumer of the app, like `core`: it imports `@app/…` (alias of `app/src`) and builds parts with the same `Injector` and services, games with `launchGame`. It never copies app code; the app never imports the tool.
 - Its library (`design/src/library/elements.ts`, `components.ts`, `games.ts`) mirrors the app's packages: one entry per element / component class and per game. **When you add an element, component or game to the app, add its entry there** (samples with the plain look and, where it has one, the gold skin).
+- **Use the MCP server** (`mcp/server.mjs`, tools listed in `mcp/README.md`) to read his comments / changes / scenes, to inspect parts live (`inspect_frame`: paths, positions, bounds, full config) and to see them (`screenshot`); answer and close comments with `reply_comment`, remove carried-over changes with `clear_changes`. If the MCP tools are not loaded in your session, the same calls work as `node mcp/check.mjs <tool> '<json>'`.
 - Martin's edits are data, not code: `design/data/design.json` (`changes` per frame and part path, `comments`). Carry them into the app, then remove them from `changes` and answer / close the comments – see `docs/agents/recipes.md`.
 
 ## Conventions

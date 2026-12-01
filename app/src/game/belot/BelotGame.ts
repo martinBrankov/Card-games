@@ -39,7 +39,7 @@ const PORTRAIT_SPOTS: Record<Seat, { x: number; y: number }> = {
     north: { x: 200, y: 126 },
     west: { x: 56, y: 336 },
     east: { x: 344, y: 336 },
-    south: { x: 200, y: 604 },
+    south: { x: 200, y: 588 },
 };
 const FLASH_MS = 1300;
 const MATCH_BANNER_DELAY_MS = 2200;
@@ -389,14 +389,14 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         };
 
         place(p.menu, 10, 8);
-        place(p.title, 166, 30);
-        place(p.score, FRAME.width - p.score.layoutWidth - 8, 11);
+        place(p.title, FRAME.width / 2, 30);
+        place(p.score, FRAME.width - p.score.layoutWidth - 6, 6);
         for (const seat of SEATS) place(p.portraits[seat], PORTRAIT_SPOTS[seat].x, PORTRAIT_SPOTS[seat].y);
         place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
         place(p.banner, TRICK_CENTER.x, TRICK_CENTER.y);
-        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 448);
-        place(p.suits, (FRAME.width - p.suits.layoutWidth) / 2, 650);
-        place(p.calls, (FRAME.width - p.calls.layoutWidth) / 2, 702);
+        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 436);
+        place(p.suits, (FRAME.width - p.suits.layoutWidth) / 2, 652);
+        place(p.calls, (FRAME.width - p.calls.layoutWidth) / 2, 706);
     }
 }
 

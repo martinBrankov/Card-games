@@ -41,6 +41,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - **Pages like Figma** (Martin's request): one per app package (elements, components) and one per game (`PAGES`, `pageOf()` in `design/src/library/index.ts`). Leaving a page disposes its frames, so only one game runs at a time.
 - **Scenes** (Martin: „when paused, a comment or a move branches into a separate scene to implement later“): the first edit on a paused game creates a scene with a picture and the machine state; that pause's edits are keyed `games/<id>@<scene>`; on resume the live parts go back. A scene is a picture, not a live game (a game's state can't be rebuilt from data yet).
 - **Undo** works on the design doc (snapshot per change, 100 steps); the canvas follows: positions in place, other config changes by rebuilding the frame.
+- **MCP server instead of reading files by hand** (Martin asked for it): no npm dependency (hand-written JSON-RPC), live data from the real code through the design tool in headless Chrome, writes only design.json.
 - **Moving needs the move tool** (Martin: „parts move too easily“): ➤ select (default) only selects and pans; ✥ move drags the selected part or a frame by its title.
 - **Design tool built with esbuild** (`design/build.mjs`), the same script locally and in CI, so what is checked here is what deploys.
 
@@ -67,6 +68,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-12-01 · session 2h**: first real save from Martin (3 comments + an accidental card move). Done: Belot title centered and bigger (width 170), score plate smaller in the top-right corner (112 × 30; `TeamScore` text now scales with the plate height and the score shrinks to fit; `Label` got `setSize`), south portrait / hand moved up and suit / call bars down so the name plate no longer touches the suits. Comment #3 (pins move when adding a new one) not reproduced; pins are now anchored to their part (follow it as the game moves) and the comment is answered and left open. New **MCP server** `mcp/` (+ `.mcp.json`): comments / changes / scenes, live `inspect_frame` and `screenshot`, `list_assets`; `node mcp/check.mjs` in `./check.sh`.
 
 - **2026-12-01 · session 2g**: Martin said he saved, but no save reached the repo (no commit, design.json empty). The tool now saves by itself right after a token is entered, asks to save leftover unsaved edits on start, and shows save / token errors in an alert instead of a short toast.
 

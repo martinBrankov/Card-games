@@ -19,6 +19,12 @@ export interface TeamScoreCommands {
 
 export type TeamScoreOutput = object;
 
+/** Label and score text size as a part of the plate's height. */
+const LABEL_RATIO = 13 / 40;
+const VALUE_RATIO = 21 / 40;
+/** Room kept between the score and НИЕ / ТЕ. */
+const VALUE_GAP = 4;
+
 const DEFAULTS: TeamScoreConfig = {
     width: 150,
     height: 40,
@@ -67,6 +73,12 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.render();
     }
 
+    /** A long score („151 : 148“) on a small plate shrinks to the room between НИЕ and ТЕ. */
+    private fitValue(room: number): void {
+        this.value.scale.set(1);
+        if (room > 0 && this.value.width > room) this.value.scale.set(room / this.value.width);
+    }
+
     protected render(): void {
         const { width, height, texts } = this.config;
         const middle = height / 2;
@@ -76,9 +88,14 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.tell(this.right, 'setText', texts.right);
         this.tell(this.value, 'setText', `${this.score.left} : ${this.score.right}`);
         this.tell(this.detail, 'setText', texts.detail);
+        // text follows the plate's height (13 / 21 pt on the default 40 pt plate)
+        this.tell(this.left, 'setSize', Math.round(height * LABEL_RATIO));
+        this.tell(this.right, 'setSize', Math.round(height * LABEL_RATIO));
+        this.tell(this.value, 'setSize', Math.round(height * VALUE_RATIO));
         this.left.position.set(pad, middle);
         this.right.position.set(width - pad, middle);
         this.value.position.set(width / 2, middle);
+        this.fitValue(width - 2 * pad - this.left.width - this.right.width - VALUE_GAP * 2);
         this.detail.position.set(width / 2, height + 3);
     }
 }

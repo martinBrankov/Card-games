@@ -148,9 +148,11 @@ export class DesignStore {
         return this.doc.comments.find((c) => c.id === id) ?? null;
     }
 
-    addComment(input: Pick<DesignComment, 'frame' | 'target' | 'targetLabel' | 'x' | 'y' | 'text'> & { author: string }): DesignComment {
+    addComment(input: Pick<DesignComment, 'frame' | 'target' | 'targetLabel' | 'x' | 'y' | 'text' | 'anchor'> & { author: string }): DesignComment {
         const at = now();
-        const comment: DesignComment = { id: newId(), status: 'open', createdAt: at, updatedAt: at, replies: [], ...input, x: round(input.x), y: round(input.y) };
+        const { anchor, ...rest } = input;
+        const comment: DesignComment = { id: newId(), status: 'open', createdAt: at, updatedAt: at, replies: [], ...rest, x: round(input.x), y: round(input.y) };
+        if (anchor) comment.anchor = { dx: round(anchor.dx), dy: round(anchor.dy) };
         this.doc.comments.push(comment);
         this.touch({ kind: 'comments' });
         return comment;

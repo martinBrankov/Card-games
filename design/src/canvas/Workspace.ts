@@ -645,6 +645,24 @@ export class Workspace {
         this.drawPins();
     }
 
+    /** Where a comment's pin is in its frame: on its part (it follows the part as the game moves it), else where it was put. */
+    private pinSpot(frame: Frame, c: DesignComment): { x: number; y: number } {
+        if (!c.anchor || !c.target || frame.isScene) return c;
+        const part = frame.part(c.target);
+        if (!part || part.destroyed || !part.visible) return c;
+        const b = part.getBounds();
+        const corner = frame.view.toLocal({ x: b.x, y: b.y });
+        return { x: corner.x + c.anchor.dx, y: corner.y + c.anchor.dy };
+    }
+
+    /** The anchor of a new comment on `part`: the spot relative to the part's top-left corner. */
+    anchorFor(frame: Frame, part: Part | null, x: number, y: number): { dx: number; dy: number } | undefined {
+        if (!part || frame.isScene) return undefined;
+        const b = part.getBounds();
+        const corner = frame.view.toLocal({ x: b.x, y: b.y });
+        return { dx: x - corner.x, dy: y - corner.y };
+    }
+
     private drawPins(): void {
         const shown = new Set(this.pageFrames.map((f) => f.entry.id));
         const comments = this.store.current.comments.filter((c) => shown.has(c.frame) && (this.showDone || c.status === 'open' || c.id === this.activeComment));
@@ -655,8 +673,9 @@ export class Workspace {
             const frame = c && this.frame(c.frame);
             pin.visible = !!frame;
             if (!c || !frame) return;
-            const x = this.world.x + (frame.view.x + c.x) * this.zoom;
-            const y = this.world.y + (frame.view.y + c.y) * this.zoom;
+            const spot = this.pinSpot(frame, c);
+            const x = this.world.x + (frame.view.x + spot.x) * this.zoom;
+            const y = this.world.y + (frame.view.y + spot.y) * this.zoom;
             pin.position.set(x, y);
             const label = pin.children[1] as Text;
             const number = String(this.store.current.comments.indexOf(c) + 1);
