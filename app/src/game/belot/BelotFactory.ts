@@ -86,6 +86,8 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
                 size: PORTRAITS[seat].size,
                 image: this.gold.avatar(PORTRAITS[seat].avatar),
                 texts: { name: this.config.names[seat] },
+                // your own portrait has no name plate (Martin's design comment)
+                showLabel: seat !== 'south',
                 labelWidth: 104,
                 labelHeight: 28,
                 bubbleSide: PORTRAITS[seat].bubbleSide,

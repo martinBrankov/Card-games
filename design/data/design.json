@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T12:38:59.628Z",
+  "updatedAt": "2026-12-01T12:53:13.516Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -162,10 +162,16 @@
     },
     {
       "id": "cmx4omsgmwr57",
-      "status": "open",
+      "status": "done",
       "createdAt": "2026-12-01T12:37:46.006Z",
-      "updatedAt": "2026-12-01T12:38:02.917Z",
-      "replies": [],
+      "updatedAt": "2026-12-01T12:53:13.499Z",
+      "replies": [
+        {
+          "author": "агент",
+          "text": "Готово: под твоя портрет вече няма табела „Вие“.",
+          "at": "2026-12-01T12:53:13.499Z"
+        }
+      ],
       "frame": "games/belot",
       "target": "Portrait[3]/Panel[0]",
       "targetLabel": "Panel:panel-4",
@@ -180,10 +186,16 @@
     },
     {
       "id": "cmx4onj9lb7qj",
-      "status": "open",
+      "status": "done",
       "createdAt": "2026-12-01T12:38:20.745Z",
-      "updatedAt": "2026-12-01T12:38:42.918Z",
-      "replies": [],
+      "updatedAt": "2026-12-01T12:53:13.516Z",
+      "replies": [
+        {
+          "author": "агент",
+          "text": "Готово: партньорът вече е с име – „Иван“ (като Георги и Елена). Като има истински играчи, тук ще стои името на потребителя; ако искаш друго име, кажи.",
+          "at": "2026-12-01T12:53:13.516Z"
+        }
+      ],
       "frame": "games/belot",
       "target": "Portrait[0]/Panel[0]",
       "targetLabel": "Panel:panel-8",

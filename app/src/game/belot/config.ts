@@ -41,7 +41,7 @@ export interface BelotConfig {
 export const DEFAULT_BELOT_CONFIG: BelotConfig = {
     rules: {},
     assetPack: 'gold',
-    names: { south: 'Вие', north: 'Партньор', west: 'Георги', east: 'Елена' },
+    names: { south: 'Вие', north: 'Иван', west: 'Георги', east: 'Елена' },
     texts: {
         us: 'НИЕ',
         them: 'ТЕ',
