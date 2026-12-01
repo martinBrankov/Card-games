@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T12:53:13.516Z",
+  "updatedAt": "2026-12-01T15:57:59.528Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -206,6 +206,24 @@
       "anchor": {
         "dx": 33.6,
         "dy": 15.1
+      }
+    },
+    {
+      "id": "cmx4vrv8pb28t",
+      "status": "open",
+      "createdAt": "2026-12-01T15:57:40.201Z",
+      "updatedAt": "2026-12-01T15:57:40.201Z",
+      "replies": [],
+      "frame": "games/tabla",
+      "target": "BackgammonBoard[0]",
+      "targetLabel": "BackgammonBoard:backgammonBoard-1",
+      "x": 248.6,
+      "y": 217.8,
+      "text": "",
+      "author": "Мартин",
+      "anchor": {
+        "dx": 241.5,
+        "dy": 91.2
       }
     }
   ],
