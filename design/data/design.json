@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T11:22:58.930Z",
+  "updatedAt": "2026-12-01T12:37:35.751Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -46,9 +46,9 @@
     },
     {
       "id": "cmx48qetvaa5d",
-      "status": "open",
+      "status": "done",
       "createdAt": "2026-12-01T05:12:41.107Z",
-      "updatedAt": "2026-12-01T09:46:29.962Z",
+      "updatedAt": "2026-12-01T12:37:07.469Z",
       "replies": [
         {
           "author": "агент",
