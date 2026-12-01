@@ -10,8 +10,6 @@ export interface ChessConfig {
         yourTurn: string;
         botTurn: string;
         check: string;
-        yourCaptures: string;
-        botCaptures: string;
         draw: string;
         resign: string;
         confirmResign: string;
@@ -36,8 +34,6 @@ export const DEFAULT_CHESS_CONFIG: ChessConfig = {
         yourTurn: 'ТВОЙ ХОД',
         botTurn: 'Георги мисли…',
         check: 'Шах!',
-        yourCaptures: 'Твоите пленени фигури',
-        botCaptures: 'Пленени от противника фигури',
         draw: 'РЕМИ',
         resign: 'ПРЕДАВАНЕ',
         confirmResign: 'Да се предадеш ли?',

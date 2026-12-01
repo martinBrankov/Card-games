@@ -58,6 +58,8 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 
 ## Design tool
 
+- **A draft must be merged against the version it started from.** Merging an old browser draft against the newest repo doc as its base made every agent reply / close look like the user's own „change“ and reverted it on the next save. The draft stores `{ doc, base }`; drafts without a base are dropped.
+
 - Two Pixi copies break everything (`instanceof Element`, renderer extensions): the tool and the app code must resolve `pixi.js` / `rxjs` to the same files. `design/build.mjs` uses `nodePaths: [app/node_modules]` (or the `.vendor` aliases); never give `design/` its own `node_modules`.
 - Part addresses are `Kind[i]` paths, not ids (`button-32` is a global counter that changes with creation order). Adding / reordering parts in a component or a game shifts indexes: when you change the app's structure, check `design/data/design.json` for changes and comments on that frame and fix their paths.
 - Parts that animate in (Banner, Hand, Talon, TrickArea…) have wrong bounds right after creation: wrap the sample in `fixed()` with a known size.

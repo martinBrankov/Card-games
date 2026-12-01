@@ -25,7 +25,7 @@ type Emitted<T extends ChessEmitted['type']> = Extract<ChessEmitted, { type: T }
 
 const PHASES: ChessPhase[] = ['playerTurn', 'botTurn', 'over'];
 /** The screen is laid out on this frame (the GPT design), scaled to fit. */
-const FRAME = { width: 400, height: 822 };
+const FRAME = { width: 400, height: 808 };
 const CLOCK_TICK_MS = 250;
 const FLASH_MS = 1500;
 
@@ -299,8 +299,8 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         place(p.playerClock, 280, 572);
         place(p.playerCaptures, 4, 634);
         place(p.botCaptures, FRAME.width - 4 - p.botCaptures.layoutWidth, 634);
-        place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 718);
-        place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 772);
+        place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 704);
+        place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 758);
         place(p.banner, FRAME.width / 2, 350);
     }
 }

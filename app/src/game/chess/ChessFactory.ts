@@ -48,7 +48,8 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
         const pieces = this.pieceAssets;
         const plate = (text: string, extra: object = {}) => this.create(TextPlate, { width: 170, height: 40, texts: { text }, color: this.gold.cream, assets: { background: this.gold.namePlate(), icon: null }, ...extra });
         const clock = () => this.create(TextPlate, { width: 112, height: 40, texts: { text: '05:00' }, color: this.gold.cream, fontScale: 0.55, assets: { background: this.gold.plate('buttonDark'), icon: null } });
-        const tray = (title: string) => this.create(CapturedTray, { width: 192, height: 76, texts: { title }, color: this.gold.cream, assets: { background: this.gold.plate('buttonDark'), pieces } });
+        // pictures only: whose they are (a small portrait) and every piece taken
+        const tray = (owner: string) => this.create(CapturedTray, { width: 192, height: 60, show: 'pieces', color: this.gold.cream, assets: { background: this.gold.plate('buttonDark'), pieces, icon: this.asset(owner) } });
         const portrait = (role: string) => this.create(Portrait, { size: 70, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('felt') } } }),
@@ -61,8 +62,8 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
             playerClock: clock(),
-            playerCaptures: tray(t.yourCaptures),
-            botCaptures: tray(t.botCaptures),
+            playerCaptures: tray('avatarPlayer'),
+            botCaptures: tray('avatarOpponent'),
             turn: this.create(TextPlate, { width: 230, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wN } }),
             buttons: this.create(ActionBar, {
                 maxWidth: 380,

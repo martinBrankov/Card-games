@@ -72,6 +72,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2y**: comment #13: chess captured trays are pictures only (`CapturedTray` `show: 'pieces'` + owner portrait `assets.icon`, no text). Design tool bug fixed: an unsaved draft was laid over the newest repo doc as a whole, so Martin's next save undid the agent's replies (#10–#12) – the draft now keeps the version it started from and only its own edits are merged (`readDraft` / `writeDraft`). Replies re-posted.
+
 - **2026-12-01 · session 2x**: comments #11, #12: chess captured-pieces titles readable – 14 px, wrapped within 80 % of the plate (two lines), pieces under them, trays 76 px high (layout moved down, FRAME 822). #10 (tabla) is empty – answered, left open.
 
 - **2026-12-01 · session 2w**: chess board replaced by Martin's board (1254 px, squares at 74 / 71, 1108 px); the old composed board, its originals and `scripts/chess/board.py` removed.

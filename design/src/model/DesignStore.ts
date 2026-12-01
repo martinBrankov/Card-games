@@ -82,8 +82,10 @@ export class DesignStore {
         }
         this.base = clone(loaded);
         this.doc = clone(loaded);
+        // unsaved edits go on top of what is in the repo now: only what was changed since the
+        // version the draft started from (an agent's replies made meanwhile stay)
         const draft = readDraft();
-        if (draft) this.doc = merge(this.base, draft.doc, this.base);
+        if (draft) this.doc = merge(draft.base, draft.doc, this.base);
         this.lastSnapshot = clone(this.doc);
         this.updateDirty();
         this.changed.next({ kind: 'all' });
@@ -204,7 +206,7 @@ export class DesignStore {
         scene.imageData = imageData;
         const snap = this.lastSnapshot.scenes.find((s) => s.id === id);
         if (snap) snap.imageData = imageData;
-        writeDraft(this.doc);
+        writeDraft(this.doc, this.base);
         this.updateDirty();
         this.changed.next({ kind: 'scenes' });
     }
@@ -249,7 +251,7 @@ export class DesignStore {
         for (const scene of target.scenes) scene.imageData = this.scene(scene.id)?.imageData ?? scene.imageData;
         this.doc = target;
         this.lastSnapshot = clone(target);
-        writeDraft(this.doc);
+        writeDraft(this.doc, this.base);
         this.updateDirty();
         this.updateHistory();
         this.changed.next({ kind: 'history', before, after: clone(target) });
@@ -340,7 +342,7 @@ export class DesignStore {
         this.lastSnapshot = clone(this.doc);
         this.updateHistory();
         this.doc.updatedAt = now();
-        writeDraft(this.doc);
+        writeDraft(this.doc, this.base);
         this.updateDirty();
         this.changed.next(change);
     }
@@ -435,19 +437,21 @@ function newId(): string {
     return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-function readDraft(): { doc: DesignDoc } | null {
+/** The unsaved doc and the repo version it started from (a draft without one is from an old tool and is dropped). */
+function readDraft(): { doc: DesignDoc; base: DesignDoc } | null {
     try {
         for (const key of OLD_DRAFT_KEYS) localStorage.removeItem(key);
         const text = localStorage.getItem(DRAFT_KEY);
-        return text ? { doc: normalizeDoc(JSON.parse(text)) } : null;
+        const saved = text ? (JSON.parse(text) as { doc?: unknown; base?: unknown }) : null;
+        return saved?.doc && saved.base ? { doc: normalizeDoc(saved.doc), base: normalizeDoc(saved.base) } : null;
     } catch {
         return null;
     }
 }
 
-function writeDraft(doc: DesignDoc): void {
+function writeDraft(doc: DesignDoc, base: DesignDoc): void {
     try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(doc));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ doc, base }));
     } catch {
         /* no storage: edits live until the page closes */
     }
