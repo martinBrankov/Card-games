@@ -3,7 +3,7 @@ import { toolTimeout } from '../canvas/clock';
 import type { DesignComment } from '../model/types';
 import type { Workspace } from '../canvas/Workspace';
 import { entry } from '../library';
-import { fill, h, when } from './dom';
+import { fill, h, toast, when } from './dom';
 
 const AUTHOR_KEY = 'design.author';
 
@@ -63,6 +63,9 @@ export class Comments {
                 h('button', { class: this.filter === 'open' ? 'on' : '', onclick: () => this.setFilter('open') }, `Отворени (${open})`),
                 h('button', { class: this.filter === 'all' ? 'on' : '', onclick: () => this.setFilter('all') }, `Всички (${all.length})`),
             ),
+            all.length || Object.keys(this.store.current.changes).length
+                ? h('div', { class: 'pad-x' }, h('button', { class: 'wide', onclick: () => void this.copyForAgent() }, '📋 Копирай всичко за агента (за чата)'))
+                : null,
             shown.length ? null : h('p', { class: 'muted pad' }, 'Няма коментари. Включи 💬 горе и докосни място на платното.'),
             ...shown.map((c) =>
                 h(
@@ -112,6 +115,32 @@ export class Comments {
         );
         if (!c.text) toolTimeout(() => text.focus(), 50);
         return box;
+    }
+
+    /**
+     * Everything unsaved or saved – comments, changes, scenes (without pictures) – as text to paste
+     * in the chat with the agent: a way to hand the work over without a GitHub token.
+     */
+    private async copyForAgent(): Promise<void> {
+        const doc = this.store.current;
+        const scenes = doc.scenes.map(({ imageData: _picture, ...scene }) => scene);
+        const lines = doc.comments.map((c, i) => `#${i + 1} [${c.status}] ${this.frameName(c.frame)}${c.targetLabel ? ` › ${c.targetLabel}` : ''}: ${c.text}`);
+        const text = [
+            'Коментари от дизайн тула:',
+            ...lines,
+            '',
+            'design.json:',
+            JSON.stringify({ version: 1, frames: doc.frames, changes: doc.changes, comments: doc.comments, scenes }),
+        ].join('\n');
+        try {
+            await navigator.clipboard.writeText(text);
+            toast('Копирано. Постави го в чата с агента.');
+        } catch {
+            const area = h('textarea', { rows: 8, readonly: true });
+            area.value = text;
+            this.el.prepend(h('p', { class: 'small pad-x' }, 'Копирай текста ръчно (задръж → Избери всичко → Копирай):'), area);
+            area.select();
+        }
     }
 
     /** „Белот“, or „Белот · сцена 1“ for a comment on a scene. */

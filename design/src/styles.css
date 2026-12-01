@@ -122,3 +122,4 @@ label.block input { background: var(--bg); border: 1px solid var(--line); border
 .zoom button:disabled { opacity: .35; }
 .zoom .pause.on { background: var(--changed); border-color: var(--changed); color: #1a1200; }
 .stage.paused::after { content: 'ПАУЗА · промените стават сцена'; position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: var(--changed); color: #1a1200; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; pointer-events: none; }
+button.wide { width: 100%; margin-top: 8px; }
