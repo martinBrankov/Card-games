@@ -85,10 +85,10 @@ After adding it to the app: an entry in `design/src/library/elements.ts`, `compo
 ```bash
 ./check.sh                                            # must be green (app + design)
 git add -A && git commit -m "<summary>" -m "<bullets>" # plus the attribution lines the session gives you
-git push origin main
-sleep 60; gh run list -R martinBrankov/Card-games -L 1  # wait for "completed success"
+git pull -q --no-rebase --no-edit origin main          # Martin's tool saves add commits
+git push origin HEAD:main
+gh api "repos/martinBrankov/Card-games/actions/runs?per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:7]) \(.status) \(.conclusion)"'  # repeat until your sha: completed success
 git log --oneline -1                                   # short sha for the link
 ```
 
-Reply to Martin (Bulgarian, short): what changed in his words, anything he should decide, then the link, e.g.
-`https://martinbrankov.github.io/Card-games/play.html?game=belot&v=<sha>`. Add a line to the Log in `docs/agents/status.md` (in the same commit when possible).
+Reply to Martin in the reply format of `AGENTS.md` (Заявка / Какво направих (Claude) / Какво трябва да направиш ти (Martin)) and the three links with the deployed sha (`AGENTS.md` → „The three links“). Add a line to the Log in `docs/agents/status.md` (in the same commit when possible).

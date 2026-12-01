@@ -38,9 +38,47 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 
 - He writes in **Bulgarian**, from a **phone**. Answer in Bulgarian, short, result first. No long recaps.
 - He reports problems with phone screenshots and short sentences (often with typos). Reproduce the exact screen at 390 × 844 before fixing.
-- He wants to see results live: **after every change, commit on `main`, push, wait for the deploy, and end the reply with three links – the game, the design tool (edit view) on the same frame / page, and the documentation** (Martin: „always give me the link to the edit view too“, „…and to the documentation“; docs: the guide chapter of the area, e.g. `#/guide/games`), all with a cache-buster: `https://martinbrankov.github.io/Card-games/play.html?game=<belot|santase|blackjack>&v=<short sha>` (docs pages: `https://martinbrankov.github.io/Card-games/?v=<sha>#/<route>`; design tool: `https://martinbrankov.github.io/Card-games/design/?v=<sha>&frame=<frame id>` or `&page=<elements|components|games/<id>>`).
+- He wants to see results live: after every change, commit on `main`, push, wait for the deploy, then reply in the **reply format** below, which ends with **three links** (see „The three links“).
 - He expects everything visual to be real files he can see under Assets (`#/assets`), not drawn-only code, and the look to match the GPT design (`app/public/asset-packs/gold/extras/reference.webp`).
 - He decides scope; when a request is ambiguous and expensive, ask one short question, otherwise act.
+
+## Reply format (Martin, session 2 – every reply, every prompt)
+
+End **every** reply in Bulgarian with exactly this shape (headings in Bulgarian, bold, short lines):
+
+```
+**Заявка:** <one sentence: what Martin asked in this prompt>
+
+**Какво направих (Claude):**
+- <done item, in his words, result first>
+- …
+
+**Какво трябва да направиш ти (Martin):**
+- <concrete action for him: check X on the link, answer a question, write the text of comment #N, save in the tool…>
+- or „Нищо – само погледни.“ when nothing is needed
+
+🎮 Игра: <link> · ✏️ Едит: <link> · 📖 Документация: <link>
+```
+
+- Keep it short: no recaps of earlier prompts, no technical detail he didn't ask for (file names only if he must act on them).
+- Questions you need answered go under „Какво трябва да направиш ти“, not hidden in the text.
+- The links line is required whenever something was committed; a reply that changed nothing (a question, an explanation) still has the three sections, without links.
+
+## The three links
+
+Every reply that changed something ends with three live links, **all with the same cache-buster `v=<short sha>`** of the commit that is deployed (Martin: „always give me the link to the edit view too“, „…and to the documentation“):
+
+| link | URL | which one |
+|---|---|---|
+| game | `https://martinbrankov.github.io/Card-games/play.html?game=<id>&v=<sha>` | the game you changed; ids: `belot`, `santase`, `358`, `chess`, `tabla`, `blackjack` (catalog `app/src/core/game/catalog.ts`). Change outside one game (component, element, tool) → the game where it shows best |
+| edit view | `https://martinbrankov.github.io/Card-games/design/?v=<sha>&page=games/<id>` | same game's page in the design tool; for a part on its own: `&page=elements` / `&page=components`, or `&frame=<frame id>` to open one frame (`list_frames` gives ids) |
+| documentation | `https://martinbrankov.github.io/Card-games/?v=<sha>#/guide/<chapter>` | the guide chapter of the area: `games`, `elements-and-components`, `assets-and-skins`, `architecture`, `app`, `development` (files `app/docs/<chapter>.md`); other pages: `#/assets`, `#/games` |
+
+How to get them right:
+1. `./check.sh` green → commit → `git pull -q --no-rebase --no-edit origin main` (Martin's saves from the tool add „Design: …“ commits) → `git push origin HEAD:main` (and the session branch, if the session names one).
+2. `git log --oneline -1` → the short sha (7 chars) **after** the pull/merge – that is the commit being deployed.
+3. Wait for the deploy: `gh api "repos/martinBrankov/Card-games/actions/runs?per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:7]) \(.status) \(.conclusion)"'` until it shows your sha `completed success` (≈ 1–2 min). Never send links before that – he opens them right away.
+4. Put the sha in all three links. If the deploy failed, say so and fix it before replying with links.
 
 ## Definition of done
 
@@ -49,7 +87,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. Committed on `main` with a clear message and the attribution lines the session asks for, pushed, deploy green (`gh run list -R martinBrankov/Card-games -L 1`).
-6. Reply in Bulgarian with what changed and the three `?v=` links: the game (`play.html?game=…`), the edit view (`design/?page=games/<id>` or `&frame=…`) and the documentation (`?v=<sha>#/guide/<chapter>`).
+6. Reply in Bulgarian in the **reply format** (Заявка / Какво направих (Claude) / Какво трябва да направиш ти (Martin)) ending with the three `?v=` links (see „The three links“).
 
 ## Architecture rules of the app (enforced by `node app/scripts/check-architecture.mjs`)
 
