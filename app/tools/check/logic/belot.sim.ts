@@ -1,6 +1,6 @@
 /** Belot logic: rules, declarations and scoring checks, then many full games of four bots. Run with `node tools/check/logic.mjs`. */
 import { BelotLogic } from '../../../src/game/belot/BelotLogic';
-import { legalCalls, playableCards } from '../../../src/game/belot/moves';
+import { legalCalls, matchWinner, playableCards } from '../../../src/game/belot/moves';
 import { chooseCall, chooseCard } from '../../../src/game/belot/bot';
 import { legalCards, winningPlay, type Contract } from '../../../src/game/belot/rules';
 import { findDeclarations, declarationPoints } from '../../../src/game/belot/declarations';
@@ -19,6 +19,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const hearts: Contract = { bid: 'H', bidder: 'south', multiplier: 1 };
 const at: Contract = { bid: 'AT', bidder: 'south', multiplier: 1 };
 const nt: Contract = { bid: 'NT', bidder: 'south', multiplier: 1 };
+// end of the game (to 151): ahead at the target wins; equal → one more hand; never on a capot hand
+{
+    const game = (us: number, them: number, capot: 'us' | 'them' | null = null) =>
+        matchWinner({ matchPoints: { us, them }, rules: { target: 151 }, score: capot ? { capot } : null } as unknown as Parameters<typeof matchWinner>[0]);
+    check('game: 151 ahead wins', game(151, 120) === 'us');
+    check('game: both over, more wins', game(160, 155) === 'us' && game(152, 170) === 'them');
+    check('game: under 151 goes on', game(150, 100) === null);
+    check('game: equal over 151 → one more hand', game(160, 160) === null);
+    check('game: capot hand never ends it', game(200, 100, 'us') === null && game(100, 200, 'us') === null);
+}
 check('trump led: must go higher', codes(legalCards(cs('7H 9H KS'), [{ seat: 'east', card: c('AH') }], hearts, 'north')) === '9H');
 check('trump led: cannot go higher → any trump', codes(legalCards(cs('7H 8H KS'), [{ seat: 'east', card: c('AH') }], hearts, 'north')) === '7H 8H');
 check('plain led: follow, no need to go higher', codes(legalCards(cs('7S AS KH'), [{ seat: 'east', card: c('10S') }], hearts, 'north')) === '7S AS');

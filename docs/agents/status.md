@@ -55,7 +55,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Blackjack: one deck, no split / insurance / surrender.
 - No real backend: the WebSocket protocol exists (`core/net/protocol.ts`), only the mock server answers; games are single-player against bots.
 - Design tool: game-level settings (texts / rules in a game's config) are not editable yet, only its parts; edits to a part inside a game can be undone by the game itself (e.g. labels it sets on each phase); the tool's GitHub save was tested with a mocked API only (no token in the session) – Martin's first real save is the real test.
-- Belot: games won are not remembered after a reload (no storage yet). Target 151 vs Martin's „250“ – waiting for his answer.
+- Belot: games won are not remembered after a reload (no storage yet).
 - Design tool: a scene can't be played on or edited part by part later (it is a picture); edits are only possible during the pause that made it. Undo of a config change on a live game rebuilds the game (new deal).
 - Design tool: the default grid is computed after every frame is built, so on a slow phone the frames jump once at the end of loading.
 - No unit-test framework; logic is covered by the simulations in `tools/check/logic`, UI by the smoke test and screenshots.
@@ -69,6 +69,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-12-01 · session 2l**: Martin confirmed the game goes to **151** (standard rules: first to reach 151 ahead wins; equal → one more hand; never ends on a capot hand; other target by agreement = `rules.target`). Added the capot rule to `matchWinner` + sim checks; rules texts updated.
 
 - **2026-12-01 · session 2k**: comment #6: the Belot plate shows **whole games won** (counted in `BelotGame.gamesWon`, per page visit); the line under it the current game's points (`setRoundsTotal` = matchPoints, template `{left} : {right}`); the column the hands („врътки“) of the current game. Martin wrote „a game = hands up to 250“; the rules say 151 – asked him, not changed.
 

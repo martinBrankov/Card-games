@@ -120,10 +120,14 @@ export function handsEmpty(ctx: BelotContext): boolean {
     return SEATS.every((seat) => ctx.hands[seat].length === 0);
 }
 
-/** A team wins the match when it reaches the target ahead of the other. */
+/**
+ * A team wins the game when it reaches the target (151) ahead of the other. Equal at or over the
+ * target: one more hand. A hand that ended in capot never ends the game: one more hand.
+ */
 export function matchWinner(ctx: BelotContext): Team | null {
     const { us, them } = ctx.matchPoints;
     if (Math.max(us, them) < ctx.rules.target || us === them) return null;
+    if (ctx.score?.capot) return null;
     return us > them ? 'us' : 'them';
 }
 
