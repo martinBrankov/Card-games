@@ -37,7 +37,8 @@ check.sh                                every check of both projects
 
 - `base/Component.ts` – `Component` extends `Element`; protected `make(Type, settings)` (child with same context), `tell(target, command, payload)`, `listen(observable, fn)` (auto-unsubscribed). Context adds `create()`.
 - `base/decks.ts` – `DeckKind` `'full' | '7-A' | '9-A'`, `DECK_RANKS`, `deckCards(kind)`, `shuffle(cards, random?)`.
-- Table parts: `Backdrop` (background + optional `board` picture fit to size + texts), `Hand` (fan; `selectMode`, `setPlayable`, tap / drag to play, dim tints), `CardPile` (deck / discard, `shuffledDeck(kind)`), `CardTable`, `TrickArea` (slots per seat), `Talon`, `PlayerSeat` (avatar, timer ring, name with optional `assets.namePlate`, `assets.glow`, score, status), `Portrait` (framed picture, plate, glow, `say` bubbles, `setMark`), `TeamScore`, `ChipStack`, `Stepper`, `ScoreBoard`, `Picture`.
+- Table parts: `Backdrop` (background + optional `board` picture fit to size + texts), `Hand` (fan; `selectMode`, `setPlayable`, tap / drag to play, dim tints), `CardPile` (deck / discard, `shuffledDeck(kind)`), `CardTable`, `TrickArea` (slots per seat), `Talon`, `PlayerSeat` (avatar, timer ring, name with optional `assets.namePlate`, `assets.glow`, score, status), `Portrait` (framed picture, plate, glow, `say` bubbles, `setMark`), `TeamScore` (stacked / expandable rounds), `ChipStack`, `Stepper`, `ScoreBoard`, `Picture`.
+- Chess: `ChessBoard` (squares a1 = 0 … h8 = 63, `inner` = squares inside the picture, `setPosition`, `move` with rook / en passant, `setSelected`, `setTargets`, `setLastMove`, `setCheck`, output `tap`), `TextPlate`, `CapturedTray`.
 - UI: `ActionBar` (equal-width buttons; `showOnly`, `setEnabled`, `setLabel`; per-action `assets`, `font`, `fontSize`, `buttonHeight`), `Banner` (`show {title, subtitle?, tone?}`, `hide`; per-tone `assets`, `font`, `textColor`), `Modal`, `Toaster`, `ChatPanel`, `Lobby`, `ConnectionStatus`, `RadioGroup`, `VirtualKeyboard`.
 - `index.ts` re-exports the element types games need (`CardData`, `cardCode`, `SUITS`, `RANKS`, `ButtonAssets`, `StateLook`, `SkinAsset`, `DeepPartial`, `PlayingCardAssets`, `FontKind`…), so `game` never imports `elements`.
 
@@ -50,6 +51,8 @@ check.sh                                every check of both projects
 - `skins/GoldSkin.ts` – `GOLD`, `GoldSkin.roles`, `backdrop()`, `button('dark'|'gold')`, `pictureButton(role, slice?, content?)`, `plate()`, `namePlate()`, `scorePlate()`, `banner()`, `dialog()`, `avatar('player'|'partner'|'left'|'right')`, colors `cream`, `darkBrown`, `glow`.
 - Each game folder: `types.ts` (context, events, emitted, phases), `rules.ts` (pure card math), `moves.ts` (pure steps → `Step {context, events}`), `bot.ts`, `<Game>Logic.ts` (machine: `setup({types, delays, guards, actions})`, actions `enqueueActions(… commit(enqueue, step))`), `config.ts` (texts, rules, `assetPack`), `<Game>Factory.ts`, `<Game>Game.ts` (wiring; `FRAME` + `place()` in `layout`), `index.ts`.
   - `belot/` also `declarations.ts`, `scoring.ts`; seats `south/east/north/west`, counter-clockwise; exports renamed (`BelotSeat`, `BelotTeam`) to avoid clashes.
+  - `chess/` – `rules.ts` (0x88-free 64-square board, perft-tested), `bot.ts` (alpha-beta), clocks in context (`clocks`, `turnStartedAt`, delay `clock`); pack `chess`.
+  - `threefiveeight/` – 3 players, quotas, exchanges (`playerConfirms`), kitty / stage rows.
   - `santase/` – double-tap to play, talon / trump / close / exchange.
   - `blackjack/` – `rules.ts` hand values and payouts; `newShoe(decks)`.
 - `index.ts` – exports base, skin and the three games.

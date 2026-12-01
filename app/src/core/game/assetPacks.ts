@@ -61,10 +61,16 @@ export function faceOfRole(role: string): { rank: string; suit: string } | null 
     return match ? { rank: match[1], suit: match[2] } : null;
 }
 
-/** What a role is, for people: from index.json, or “Карта 10♥” for card faces. */
+const PIECE_ROLE = /^piece([WB])([KQRBNP])$/;
+const PIECE_NAMES: Record<string, string> = { K: 'цар', Q: 'дама', R: 'топ', B: 'офицер', N: 'кон', P: 'пешак' };
+
+/** What a role is, for people: from index.json, „Карта 10♥“ for card faces, „Фигура: бял цар“ for chess pieces. */
 export function describeRole(index: AssetPackIndex, role: string): string {
     const face = faceOfRole(role);
-    return index.roles[role] ?? (face ? `Лице на карта ${face.rank}${SUIT_SYMBOL[face.suit]}` : '');
+    const piece = PIECE_ROLE.exec(role);
+    if (index.roles[role]) return index.roles[role];
+    if (face) return `Лице на карта ${face.rank}${SUIT_SYMBOL[face.suit]}`;
+    return piece ? `Фигура: ${piece[1] === 'W' ? 'бял' : 'черен'} ${PIECE_NAMES[piece[2]]}` : '';
 }
 
 /** The face roles of a deck that the pack has (card7C, card8C…), suit by suit. */

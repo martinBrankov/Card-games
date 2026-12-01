@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, Banner, CardPile, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    ActionBar, Backdrop, Banner, CapturedTray, CardPile, ChessBoard, TextPlate, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
     deckCards, type CardData,
 } from '@app/components';
 import { column, fixed, row, type Sample } from './samples';
@@ -143,5 +143,29 @@ export const COMPONENTS: LibraryEntry[] = [
         ]);
         return [{ caption: 'стаи', part: fixed(lobby, 320, 360) }];
     }, 340),
+    component('ChessBoard', ({ create }) => {
+        const pieces = Object.fromEntries(['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'].map((p) => [p, `chess/piece${p[0].toUpperCase()}${p[1]}`]));
+        const picture = create(ChessBoard, { size: 300, inner: { x: 48 / 860, y: 48 / 860, size: 774 / 860 }, assets: { board: 'chess/chessBoard', pieces } });
+        const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+        const start = Array.from({ length: 64 }, (_, sq) => (sq < 8 ? `w${back[sq]}` : sq < 16 ? 'wP' : sq >= 56 ? `b${back[sq - 56]}` : sq >= 48 ? 'bP' : null));
+        picture.commands.emit('setPosition', start);
+        picture.commands.emit('setSelected', 6);
+        picture.commands.emit('setTargets', [21, 23]);
+        const drawn = create(ChessBoard, { size: 200 });
+        drawn.commands.emit('setPosition', start);
+        return [
+            { caption: 'дъската от дизайна · избран кон и ходовете му', part: picture },
+            { caption: 'без картинки: само полетата (фигурите идват от пакета)', part: drawn },
+        ];
+    }, 340),
+    component('TextPlate', ({ create, gold }) => [
+        { caption: 'име · часовник', part: row([create(TextPlate, { width: 160, texts: { text: 'Георги' }, ...(gold ? { color: gold.skin.cream, assets: { background: gold.skin.namePlate() } } : {}) }), create(TextPlate, { width: 100, texts: { text: '04:32' }, ...(gold ? { color: gold.skin.cream, assets: { background: gold.skin.plate('buttonDark') } } : {}) })]) },
+        { caption: 'с картинка', part: create(TextPlate, { width: 230, height: 46, texts: { text: 'ТВОЙ ХОД' }, assets: { icon: 'chess/pieceWN', ...(gold ? { background: gold.skin.plate('buttonDark') } : {}) }, ...(gold ? { color: gold.skin.cream } : {}) }) },
+    ]),
+    component('CapturedTray', ({ create, gold }) => {
+        const tray = create(CapturedTray, { width: 200, height: 60, texts: { title: 'Твоите пленени фигури' }, assets: { pieces: { bN: 'chess/pieceBN', bP: 'chess/pieceBP' }, ...(gold ? { background: gold.skin.plate('buttonDark') } : {}) }, ...(gold ? { color: gold.skin.cream } : {}) });
+        tray.commands.emit('setPieces', [{ piece: 'bN', count: 1 }, { piece: 'bP', count: 2 }]);
+        return [{ caption: 'пленени фигури', part: tray }];
+    }),
     component('ConnectionStatus', ({ create }) => [{ caption: 'тестов сървър', part: create(ConnectionStatus, { kind: 'mock' }) }]),
 ];

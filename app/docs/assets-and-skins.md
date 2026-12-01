@@ -131,3 +131,12 @@ python3 scripts/flatten-plate.py <картинка> <отстъп px> <ради�
 3. Картинки за 9-slice: рамката трябва да е еднаква от край до край; ако не е, `flatten-plate.py`. Ъглите на slice трябва да хващат целия заоблен ъгъл.
 4. Нов скин: `"skin"` и `"theme"` в `pack.json` и клас в `src/game/skins/` като `GoldSkin`; фабриките го ползват, когато `hasSkin(...)`.
 5. Провери в сайта (`#/assets/<пакет>`) и в игрите (`play.html?game=…&pack=<пакет>`).
+
+## Пакет „Шах“ (`chess`)
+
+От архива на Мартин (`chess_game_assets.zip`, оригиналите са в `extras/`):
+
+- `board@2x.webp` – дъската с рамка; в нея е вмъкната чистата решетка 8 × 8 (рамката идва с дефекти в колона h и ред 1): `scripts/chess/board.py`, полетата са на 48 px от ръба, 774 px общо.
+- `pieces/<w|b><K|Q|R|B|N|P>@2x.webp` (роли `pieceWK` … `pieceBP`) – фигурите, изчистени от остатъците от дъската (`scripts/chess/clean.py`; бялата дама с ръчно очертан силует `queen.py`), в еднакъв размер, стъпили на една линия (`pieces.py`).
+- `felt.webp` (чистата част на сукното), `title@2x.webp` (ШАХ с избледнели краища, `hud.py`), `menu@2x`, `settings@2x`, `avatar-player@2x`, `avatar-opponent@2x`.
+- Табелите и бутоните са копия от „Злато“ (`label`, `scorePlate`, `buttonDark`, `buttonGold`): изрезите с имена, часовници и пленени фигури от дизайна са с вграден текст (в `extras/hud/`), в играта текстът е истински.

@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'blackjack';
 
 export interface GameInfo {
     id: GameId;
@@ -14,8 +14,8 @@ export interface GameInfo {
     rules: string[];
     /** Asset pack used when none is chosen. */
     defaultPack: string;
-    /** The deck it is played with (`decks` in asset-packs/index.json, `DeckKind` in components). */
-    deck: 'full' | '7-A' | '9-A';
+    /** The deck it is played with (`decks` in asset-packs/index.json, `DeckKind` in components); null = no cards (chess). */
+    deck: 'full' | '7-A' | '9-A' | null;
     /** Folder in the game package. */
     folder: string;
 }
@@ -71,6 +71,22 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'gold',
         deck: 'full',
         folder: 'game/threefiveeight',
+    },
+    {
+        id: 'chess',
+        name: 'Шах',
+        tagline: 'Срещу Георги · 5 минути',
+        description: 'Шах срещу бота Георги в дизайна от GPT: дървена дъска, фигури, часовници, пленени фигури, реми и предаване.',
+        rules: [
+            'Ти си с белите; всеки има 5 минути за цялата игра.',
+            'Докосни фигура – точките са ходовете ѝ; докосни точка, за да я преместиш.',
+            'Рокада, ан пасан, произвеждане (в дама); мат печели.',
+            'Пат, 50 хода, три пъти една позиция и липса на фигури за мат са реми.',
+            '„Реми“ предлага реми, „Предаване“ – губиш.',
+        ],
+        defaultPack: 'chess',
+        deck: null,
+        folder: 'game/chess',
     },
     {
         id: 'blackjack',

@@ -71,9 +71,9 @@ writeFileSync(join(OUT, 'version.json'), JSON.stringify({ version }));
 mkdirSync(join(OUT, 'data'), { recursive: true });
 cpSync(join(DESIGN, 'data'), join(OUT, 'data'), { recursive: true });
 
+// always the app's current packs (a copy left from an earlier build would miss new packs)
 const packs = join(OUT, 'asset-packs');
-if (!existsSync(packs)) {
-    if (fromNpm) cpSync(join(APP, 'public/asset-packs'), packs, { recursive: true });
-    else symlinkSync(join(APP, 'public/asset-packs'), packs, 'dir');
-}
+rmSync(packs, { recursive: true, force: true });
+if (fromNpm) cpSync(join(APP, 'public/asset-packs'), packs, { recursive: true });
+else symlinkSync(join(APP, 'public/asset-packs'), packs, 'dir');
 console.log(`✓ design tool built → ${OUT} (libraries from ${fromNpm ? 'node_modules' : 'sources'})`);

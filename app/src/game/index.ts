@@ -12,3 +12,4 @@ export * from './blackjack';
 export * from './santase';
 export * from './belot';
 export * from './threefiveeight';
+export * from './chess';

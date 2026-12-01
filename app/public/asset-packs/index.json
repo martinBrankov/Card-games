@@ -19,10 +19,16 @@
     "buttonGold": "Златен бутон без текст (9-slice)",
     "label": "Табелка за имената на играчите (9-slice)",
     "scorePlate": "Табелка за резултата (НИЕ 0 : 0 ТЕ), 9-slice",
-    "card<код>": "Лице на карта: card7C, card10H, cardQS, cardAD… (ранг 2 – 10, J, Q, K, A + боя C ♣ D ♦ H ♥ S ♠). Ако пакетът няма лицата, картите се рисуват."
+    "card<код>": "Лице на карта: card7C, card10H, cardQS, cardAD… (ранг 2 – 10, J, Q, K, A + боя C ♣ D ♦ H ♥ S ♠). Ако пакетът няма лицата, картите се рисуват.",
+    "chessBoard": "Шахматна дъска с рамка, букви и цифри",
+    "felt": "Сукно (фон за цял екран)",
+    "settingsButton": "Бутон настройки",
+    "avatarOpponent": "Портрет: противник",
+    "piece<цвят><фигура>": "Шахматна фигура: pieceWK, pieceBQ… (W бели, B черни; K цар, Q дама, R топ, B офицер, N кон, P пешак)"
   },
   "packs": [
     "gold",
+    "chess",
     "green-classic",
     "blue-night",
     "burgundy-gold"

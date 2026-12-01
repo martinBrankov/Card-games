@@ -279,10 +279,14 @@ async function main(): Promise<void> {
 }
 
 /** Load the gold pack once: its pictures, card faces and theme, for the gold-skin samples. */
+const CHESS_PIECES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
+
 async function loadGold(injector: Injector): Promise<GoldKit> {
     const host = new ContainerGameHost(injector);
     const deck = deckCards('full');
     await host.loadPack({ pack: 'gold', roles: [...GoldSkin.roles], optional: ['cardBack', ...deck.map(cardFaceRole)] });
+    // the chess pack's board and pieces, for the chess components' samples (aliases chess/<role>)
+    await new ContainerGameHost(injector).loadPack({ pack: 'chess', roles: [], optional: ['chessBoard', 'title', ...CHESS_PIECES.map((p) => `piece${p[0].toUpperCase()}${p[1]}`)] }).catch((e) => console.warn('chess pack', e));
     const asset = (role: string) => packAsset('gold', role);
     return {
         skin: new GoldSkin(asset),

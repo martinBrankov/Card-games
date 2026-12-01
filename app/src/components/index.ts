@@ -32,3 +32,6 @@ export { Picture, type PictureConfig, type PictureCommands, type PictureOutput }
 export { Portrait, type PortraitConfig, type PortraitCommands, type PortraitOutput, type BubbleSide } from './Portrait';
 export { TrickArea, type TrickAreaConfig, type TrickAreaCommands, type TrickAreaOutput, type TrickSlot } from './TrickArea';
 export { TeamScore, type TeamScoreConfig, type TeamScoreCommands, type TeamScoreOutput } from './TeamScore';
+export { ChessBoard, type ChessBoardConfig, type ChessBoardCommands, type ChessBoardOutput, type BoardPieces, type BoardMove } from './ChessBoard';
+export { TextPlate, type TextPlateConfig, type TextPlateCommands, type TextPlateOutput } from './TextPlate';
+export { CapturedTray, type CapturedTrayConfig, type CapturedTrayCommands, type CapturedTrayOutput, type CapturedEntry } from './CapturedTray';

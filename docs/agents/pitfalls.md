@@ -64,3 +64,8 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - A part's position can be overwritten by its parent's `render()` / `layout()` (cards in a Hand, buttons in an ActionBar after `setMaxWidth`). The tool applies saved positions once after build; when carrying such a move into the app, change the parent's layout code.
 - ⏸ in the design tool replaces the page's `setTimeout` / `clearTimeout` (`design/src/canvas/clock.ts`) and stops `Ticker.shared`: while paused **no `setTimeout` fires**, including in Playwright `page.evaluate` code (wait with `requestAnimationFrame` there). The tool's own timers use `toolTimeout()`.
 - Scene pictures are taken with `renderer.extract.base64({ target: frame.view, frame: Rectangle(0, 0, w, h) })` after one animation frame (so a just-moved part is drawn).
+
+## Chess assets
+
+- The GPT chess pieces were cut automatically: dark-wood residue goes by colour (`clean.py`), but light-square residue has the white pieces' own colour – the white queen's silhouette is traced by hand (`queen.py`); colour thresholds that work for black pieces eat the cream pieces' shading (keep `v < 0.62` for „brown“).
+- A component field called `label` clashes with Pixi's `Container.label` (TextPlate uses `caption`), like `name` before.

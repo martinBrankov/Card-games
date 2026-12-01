@@ -1,0 +1,120 @@
+{
+  "id": "chess",
+  "name": "Шах",
+  "skin": "gold",
+  "description": "Шахът в дизайна от GPT: дървена дъска с рамка и букви / цифри, 12 фигури (изрязани и изчистени), портрети, заглавие ШАХ, бутони меню и настройки, зелено сукно. Табелите и бутоните са от скина „Злато“ (същият стил), текстът върху тях е истински.",
+  "theme": {
+    "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "mono": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "bg": "#0b1a12",
+    "panel": "#10241a",
+    "panelHover": "#173322",
+    "panelPressed": "#0b1a12",
+    "border": "#c9a24b",
+    "borderHover": "#e0bd63",
+    "text": "#f3e6c4",
+    "muted": "#b9aa86",
+    "accent": "#e2b85a",
+    "accentHover": "#f0c96e",
+    "accentPressed": "#b8913f",
+    "onAccent": "#2b1a0a",
+    "info": "#1d4a33",
+    "infoHover": "#245a3e",
+    "infoPressed": "#163a28",
+    "danger": "#9c2f28",
+    "dangerHover": "#b23a31",
+    "dangerPressed": "#7d241f",
+    "success": "#4f9a5a",
+    "warning": "#d9a43a",
+    "disabledFill": "#22301f",
+    "disabledText": "#8a8066"
+  },
+  "assets": {
+    "chessBoard": "board@2x.webp",
+    "felt": "felt.webp",
+    "title": "title@2x.webp",
+    "menuButton": "menu@2x.webp",
+    "settingsButton": "settings@2x.webp",
+    "avatarPlayer": "avatar-player@2x.webp",
+    "avatarOpponent": "avatar-opponent@2x.webp",
+    "buttonDark": "button-dark@2x.webp",
+    "buttonGold": "button-gold@2x.webp",
+    "label": "label@2x.webp",
+    "scorePlate": "scoreboard@2x.webp",
+    "pieceWK": "pieces/wK@2x.webp",
+    "pieceWQ": "pieces/wQ@2x.webp",
+    "pieceWR": "pieces/wR@2x.webp",
+    "pieceWB": "pieces/wB@2x.webp",
+    "pieceWN": "pieces/wN@2x.webp",
+    "pieceWP": "pieces/wP@2x.webp",
+    "pieceBK": "pieces/bK@2x.webp",
+    "pieceBQ": "pieces/bQ@2x.webp",
+    "pieceBR": "pieces/bR@2x.webp",
+    "pieceBB": "pieces/bB@2x.webp",
+    "pieceBN": "pieces/bN@2x.webp",
+    "pieceBP": "pieces/bP@2x.webp"
+  },
+  "extras": {
+    "reference": {
+      "file": "extras/reference.webp",
+      "note": "Оригиналният дизайн от GPT"
+    },
+    "boardWithPieces": {
+      "file": "extras/originals/board-with-pieces.webp",
+      "note": "Оригиналната дъска с фигурите (демо позиция)"
+    },
+    "boardWithFrame": {
+      "file": "extras/originals/board-with-frame.webp",
+      "note": "Дъската с рамка, както дойде (с дефекти в колона h и ред 1)"
+    },
+    "board8x8": {
+      "file": "extras/originals/board-8x8.webp",
+      "note": "Чистата решетка 8 × 8 – вмъкната в рамката → board@2x.webp"
+    },
+    "hud-player-name": {
+      "file": "extras/hud/player-name.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-opponent-name": {
+      "file": "extras/hud/opponent-name.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-player-clock": {
+      "file": "extras/hud/player-clock.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-opponent-clock": {
+      "file": "extras/hud/opponent-clock.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-captured-player": {
+      "file": "extras/hud/captured-player.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-captured-opponent": {
+      "file": "extras/hud/captured-opponent.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-your-turn": {
+      "file": "extras/hud/your-turn.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-chess-title-on-background": {
+      "file": "extras/hud/chess-title-on-background.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-draw": {
+      "file": "extras/hud/draw.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-resign": {
+      "file": "extras/hud/resign.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    },
+    "hud-selection-reference": {
+      "file": "extras/hud/selection-reference.webp",
+      "note": "Изрез от дизайна с вграден текст (не се ползва: текстът в играта е истински)"
+    }
+  }
+}
