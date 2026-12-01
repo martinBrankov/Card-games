@@ -1,0 +1,205 @@
+/** Views: team chat, files, settings (roles, labels, workflow, projects, language), first-run setup. */
+import { h, toast, confirmSheet, busy, section, select, errorText } from '../ui.js';
+import { t, getLang } from '../i18n.js';
+import { LABEL, ROLES, allLabels } from '../model.js';
+import { message, uploadFiles, WORKFLOW } from './tasks.js';
+
+// ---------------------------------------------------------------- chat
+
+async function findChat(app) {
+    const issues = await app.gh.issues(LABEL.chat, 'open');
+    return issues.find((i) => !i.pull_request) ?? null;
+}
+
+export async function chatView(app) {
+    const { gh } = app;
+    const chat = await findChat(app);
+    if (!chat) {
+        return h('div.view', section(t('chat.title'),
+            h('p.muted', t('chat.empty')),
+            h('button.btn.primary', {
+                onclick: (e) => busy(e.currentTarget, async () => {
+                    await gh.createIssue({ title: app.config?.chatIssueTitle ?? 'AI Team · чат', labels: [LABEL.chat], body: 'Общ чат на AI Team Manager. Всеки коментар тук е съобщение; `@claude` и `@codex` викат агентите.' });
+                    app.refresh();
+                }),
+            }, t('chat.create'))));
+    }
+    const comments = await gh.comments(chat.number);
+    const input = h('textarea', { rows: 2, placeholder: t('chat.placeholder') });
+    let mention = 'none';
+    const attach = h('input', { type: 'file', multiple: true, accept: 'image/*,*/*' });
+    const send = h('button.btn.primary', {
+        onclick: (e) => busy(e.currentTarget, async () => {
+            let text = input.value.trim();
+            const files = [...attach.files];
+            if (!text && !files.length) return;
+            if (mention !== 'none' && !(await confirmSheet(t('chat.mentionNote')))) return;
+            if (files.length) {
+                const paths = await uploadFiles(app, files, 'shared');
+                const links = paths.map((p) => {
+                    const url = `https://github.com/${gh.repo}/blob/${app.config?.defaultBranch ?? 'main'}/${p}?raw=true`;
+                    return /\.(png|jpe?g|gif|webp|svg)$/i.test(p) ? `![${p.split('/').pop()}](${url})` : `[${p.split('/').pop()}](${url})`;
+                });
+                text = [text, ...links].filter(Boolean).join('\n');
+            }
+            await gh.comment(chat.number, mention === 'none' ? text : `${mention === 'gpt' ? '@codex' : '@claude'} ${text}`);
+            input.value = '';
+            attach.value = '';
+            app.refresh();
+        }),
+    }, t('common.send'));
+
+    const view = h('div.view.chat-view',
+        h('div.timeline.chat', comments.length ? comments.map((c) => message(app, c)) : h('p.muted', t('chat.empty'))),
+        h('div.composer',
+            input,
+            h('div.row',
+                select([['none', t('task.mentionNone')], ['claude', '@claude'], ['gpt', '@codex']], mention, (v) => { mention = v; }),
+                h('label.btn.ghost.small.file', '📎', attach),
+                send),
+            h('small.muted', t('chat.mentionNote'), ' · ', h('a', { href: chat.html_url, target: '_blank', rel: 'noopener' }, t('common.github')))));
+    requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
+    return view;
+}
+
+// ---------------------------------------------------------------- files
+
+export async function filesView(app, params) {
+    const { gh } = app;
+    const base = app.config?.paths?.assets ?? 'ai-team/data/assets';
+    const path = params.get('path') ?? base;
+    const entry = await gh.maybe(gh.contents(path));
+    if (entry && !Array.isArray(entry)) return fileView(app, entry);
+
+    const items = (entry ?? []).filter((x) => x.name !== '.gitkeep').sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1));
+    const folderInput = h('input', { value: path === base ? 'shared' : path.slice(base.length + 1), placeholder: t('files.folder') });
+    const upload = h('input', {
+        type: 'file', multiple: true,
+        onchange: (e) => busy(null, async () => {
+            const folder = folderInput.value.trim().replace(/^\/+|\/+$/g, '') || 'shared';
+            await uploadFiles(app, [...e.target.files], folder);
+            toast(t('files.uploaded'));
+            app.go(`#/files?path=${encodeURIComponent(`${base}/${folder}`)}`);
+        }),
+    });
+    const up = path !== base ? path.split('/').slice(0, -1).join('/') : null;
+    return h('div.view',
+        section(t('files.title'),
+            h('small.muted', path),
+            h('ul.list',
+                up ? h('li', { onclick: () => app.go(`#/files?path=${encodeURIComponent(up)}`) }, '⬆ ..') : null,
+                items.length ? items.map((x) => h('li', { onclick: () => app.go(`#/files?path=${encodeURIComponent(x.path)}`) },
+                    x.type === 'dir' ? `📁 ${x.name}` : `${/\.(png|jpe?g|gif|webp|svg)$/i.test(x.name) ? '🖼' : '📄'} ${x.name}`,
+                    x.type === 'file' ? h('small', `${Math.ceil(x.size / 1024)} KB`) : null)) : h('li.muted', t('files.empty')))),
+        section(t('files.upload'), h('label', t('files.folder')), folderInput, h('label.btn.primary.file', t('files.upload'), upload)));
+}
+
+async function fileView(app, file) {
+    const isImage = /\.(png|jpe?g|gif|webp|svg)$/i.test(file.name);
+    const isText = /\.(md|txt|json|js|ts|css|html|ya?ml|py|sh|csv)$/i.test(file.name);
+    let preview = null;
+    if (isImage || isText) {
+        const blob = await app.gh.rawFile(file.path).catch(() => null);
+        if (blob && isImage) preview = h('img.preview', { src: URL.createObjectURL(blob), alt: file.name });
+        if (blob && isText) preview = h('pre.diff', await blob.text());
+    }
+    const dir = file.path.split('/').slice(0, -1).join('/');
+    return h('div.view', section(file.name,
+        h('small.muted', `${file.path} · ${Math.ceil(file.size / 1024)} KB`),
+        preview,
+        h('div.row',
+            h('button.btn.ghost.small', { onclick: () => app.go(`#/files?path=${encodeURIComponent(dir)}`) }, t('common.back')),
+            h('a.btn.small', { href: file.html_url, target: '_blank', rel: 'noopener' }, t('common.github')))));
+}
+
+// ---------------------------------------------------------------- settings
+
+export async function settingsView(app) {
+    const { gh } = app;
+    const [wf, repos, cfg] = await Promise.all([gh.maybe(gh.workflow(WORKFLOW), true), gh.myRepos().catch(() => []), gh.config().catch(() => null)]);
+    const config = cfg?.config ? structuredClone(cfg.config) : null;
+
+    const lang = section(t('settings.language'), select([['bg', 'Български'], ['en', 'English']], getLang(), (v) => app.setLang(v)));
+
+    const repoSel = section(t('settings.projects'),
+        h('ul.list', repos.slice(0, 30).map((r) => h(`li${r.full_name === gh.repo ? '.on' : ''}`, { onclick: () => app.setRepo(r.full_name) },
+            h('b', r.full_name), h('small', `${r.open_issues_count} open · ${r.private ? 'private' : 'public'} · ${new Date(r.pushed_at).toLocaleDateString()}`)))));
+
+    const roles = config ? section(t('settings.roles'),
+        ['gpt', 'claude'].map((agent) => h('div.roles',
+            h('b', t(`agent.${agent}`)),
+            h('div.chips', ROLES.map((r) => {
+                const on = config.agents[agent].roles.includes(r);
+                return h(`button.chip${on ? '.on' : ''}`, {
+                    type: 'button',
+                    onclick: (e) => {
+                        const list = config.agents[agent].roles;
+                        const i = list.indexOf(r);
+                        if (i >= 0) list.splice(i, 1); else list.push(r);
+                        e.currentTarget.classList.toggle('on');
+                    },
+                }, t(`role.${r}`));
+            })))),
+        h('label', t('settings.maxRevisions')),
+        h('input', { type: 'number', min: 0, max: 10, value: String(config.maxRevisions ?? 3), oninput: (e) => { config.maxRevisions = Math.max(0, Math.min(10, Number(e.target.value) || 0)); } }),
+        h('button.btn.primary', {
+            onclick: (e) => busy(e.currentTarget, async () => {
+                await gh.saveConfig(config, cfg.sha, 'AI Team: roles / settings from the panel');
+                toast(t('common.done'));
+                await app.loadConfig();
+                app.refresh();
+            }),
+        }, t('settings.saveConfig'))) : section(t('settings.roles'), h('p.warn', t('settings.noConfig')));
+
+    const workflow = section(t('settings.workflow'),
+        h('p', wf ? `${wf.path} · ${wf.state}` : t('err.notFound')),
+        wf ? h('button.btn', {
+            onclick: (e) => busy(e.currentTarget, async () => {
+                if (wf.state === 'active') await gh.disableWorkflow(WORKFLOW); else await gh.enableWorkflow(WORKFLOW);
+                app.refresh();
+            }),
+        }, wf.state === 'active' ? t('settings.disable') : t('settings.enable')) : null);
+
+    const labels = section(t('settings.labelsDone'),
+        h('button.btn', {
+            onclick: (e) => busy(e.currentTarget, async () => {
+                const have = new Set((await gh.labels()).map((l) => l.name));
+                const missing = allLabels().filter((l) => !have.has(l.name));
+                for (const l of missing) await gh.createLabel(l);
+                toast(`${t('settings.labelsDone')}: +${missing.length}`);
+            }),
+        }, t('settings.labels')));
+
+    const account = section('GitHub',
+        h('p', `@${app.user?.login ?? '?'} · ${gh.repo}`),
+        h('a.btn.ghost.small', { href: `https://github.com/${gh.repo}/blob/main/ai-team/README.md`, target: '_blank', rel: 'noopener' }, t('settings.guide')),
+        h('button.btn.danger.small', {
+            onclick: async () => { if (await confirmSheet(t('settings.logout'), t('settings.logout'), true)) app.logout(); },
+        }, t('settings.logout')));
+
+    return h('div.view', lang, roles, workflow, labels, repoSel, account);
+}
+
+// ---------------------------------------------------------------- first run
+
+export function setupView(app, error = null) {
+    const token = h('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' });
+    const repo = h('input', { value: app.repo || 'martinBrankov/Card-games' });
+    return h('div.view.setup',
+        h('div.card.form',
+            h('h1', t('app')),
+            h('h2', t('setup.title')),
+            h('p', t('setup.text')),
+            error ? h('p.warn', errorText(error)) : null,
+            h('label', t('setup.token')), token,
+            h('label', t('setup.repo')), repo,
+            h('small.muted', t('setup.perms')),
+            h('a.small', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, `${t('setup.how')} ↗`),
+            h('button.btn.primary.wide', {
+                onclick: () => {
+                    if (!token.value.trim() || !/^[\w.-]+\/[\w.-]+$/.test(repo.value.trim())) return;
+                    app.login(token.value.trim(), repo.value.trim());
+                },
+            }, t('setup.connect')),
+            select([['bg', 'Български'], ['en', 'English']], getLang(), (v) => app.setLang(v))));
+}

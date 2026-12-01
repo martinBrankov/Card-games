@@ -1,0 +1,27 @@
+{
+  "name": "AI Team Manager",
+  "version": 1,
+  "stopped": false,
+  "maxRevisions": 3,
+  "defaultBranch": "main",
+  "chatIssueTitle": "AI Team · чат",
+  "agents": {
+    "gpt": {
+      "label": "GPT / Codex",
+      "mention": "@codex",
+      "botLogins": ["chatgpt-codex-connector[bot]", "chatgpt-codex-connector"],
+      "roles": ["project-manager", "architect", "ui-ux", "specs", "review"]
+    },
+    "claude": {
+      "label": "Claude",
+      "mention": "@claude",
+      "botLogins": ["claude[bot]", "claude"],
+      "roles": ["lead-developer", "implementation", "assets", "optimization", "bugfix", "testing"]
+    }
+  },
+  "paths": {
+    "assets": "ai-team/data/assets",
+    "reports": "ai-team/data/reports",
+    "specs": "ai-team/data/specs"
+  }
+}
