@@ -73,11 +73,12 @@ export const COMPONENTS: LibraryEntry[] = [
             const score = make(TeamScore, { width: 100, height: 44, layout: 'stacked', expandable: true, texts: { rounds: '{left} : {right}' }, ...(gold ? { assets: { background: gold.skin.scorePlate() } } : {}) });
             score.commands.emit('setScore', { left: 2, right: 0 });
             for (const round of [{ left: 26, right: 0 }, { left: 0, right: 42 }, { left: 46, right: 16 }]) score.commands.emit('addRound', round);
+            score.commands.emit('setCurrent', { left: 9, right: 4 });
             score.commands.emit('setExpanded', open);
             return score;
         };
-        samples.push({ caption: 'спечелени игри · под тях точките на текущата игра', part: fixed(stacked(false), 120, 70, 0.08, 0.05) });
-        samples.push({ caption: 'отворена: врътките на текущата игра', part: fixed(stacked(true), 120, 140, 0.08, 0.03) });
+        samples.push({ caption: 'затворена: игри, под тях раздаването', part: fixed(stacked(false), 120, 70, 0.08, 0.05) });
+        samples.push({ caption: 'отворена: врътките и точките на текущата игра', part: fixed(stacked(true), 120, 140, 0.08, 0.03) });
         return samples;
     }),
     component('ScoreBoard', ({ create }) => {

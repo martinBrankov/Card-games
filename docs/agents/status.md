@@ -70,6 +70,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2m**: comment #7: closed score plate shows the points of the hand being played under the games won (`TeamScore.setCurrent`, `texts.current`; Belot: game points of the tricks taken so far, then the hand's result); open plate unchanged (hands + game points).
+
 - **2026-12-01 · session 2l**: Martin confirmed the game goes to **151** (standard rules: first to reach 151 ahead wins; equal → one more hand; never ends on a capot hand; other target by agreement = `rules.target`). Added the capot rule to `matchWinner` + sim checks; rules texts updated.
 
 - **2026-12-01 · session 2k**: comment #6: the Belot plate shows **whole games won** (counted in `BelotGame.gamesWon`, per page visit); the line under it the current game's points (`setRoundsTotal` = matchPoints, template `{left} : {right}`); the column the hands („врътки“) of the current game. Martin wrote „a game = hands up to 250“; the rules say 151 – asked him, not changed.

@@ -20,8 +20,10 @@ export interface BelotConfig {
         belot: string;
         /** Mark on the dealer's portrait. */
         dealer: string;
-        /** Under the score plate (games won): the current game's points (`{left}`, `{right}`); tap to see each hand. */
+        /** Under the open score plate: the current game's points (`{left}`, `{right}`). */
         rounds: string;
+        /** Under the closed score plate: the points of the hand being played (`{left}`, `{right}`). */
+        current: string;
         allPassed: string;
         outcomes: Record<HandOutcome, string>;
         capot: string;
@@ -49,6 +51,7 @@ export const DEFAULT_BELOT_CONFIG: BelotConfig = {
         belot: 'Белот!',
         dealer: 'Р',
         rounds: '{left} : {right}',
+        current: '{left} : {right}',
         allPassed: 'Всички пас',
         outcomes: { made: 'Изкарана', inside: 'Вътре!', hanging: 'Висяща', doubledWon: 'Контрата мина', doubledLost: 'Контрата ги бие' },
         capot: 'Капо!',

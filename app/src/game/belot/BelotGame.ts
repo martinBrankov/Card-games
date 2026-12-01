@@ -6,8 +6,8 @@ import type { BelotLogic } from './BelotLogic';
 import { BelotFactory, type BelotComponents } from './BelotFactory';
 import { DEFAULT_BELOT_CONFIG, type BelotConfig } from './config';
 import { legalCalls, playableCards } from './moves';
-import { BELOT_RANKS, SEATS, teamOf, winningPlay, type Call, type Contract, type Seat, type Team } from './rules';
-import type { HandScore } from './scoring';
+import { BELOT_RANKS, SEATS, teamOf, trickPoints, winningPlay, type Call, type Contract, type Seat, type Team } from './rules';
+import { toGamePoints, type HandScore } from './scoring';
 import type { BelotEmitted, BelotPhase } from './types';
 
 export interface BelotCommands {
@@ -314,6 +314,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         watch((s) => s.context.dealer, (dealer) => SEATS.forEach((seat) => this.parts.portraits[seat].commands.emit('setMark', seat === dealer ? this.config.texts.dealer : null)));
         watch((s) => `${s.context.matchPoints.us}:${s.context.matchPoints.them}`, () => this.showScore());
         watch((s) => this.contractLine(s), (line) => this.parts.score.commands.emit('setDetail', line));
+        watch((s) => this.handPoints(s), (points) => this.parts.score.commands.emit('setCurrent', points), (a, b) => a.left === b.left && a.right === b.right);
     }
 
     /** Suit buttons while bidding; call buttons while bidding, then “next hand” / “new game”. */
@@ -370,6 +371,14 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         if (points.us === 0 && points.them === 0) this.parts.score.commands.emit('clearRounds'); // a new game
         this.parts.score.commands.emit('setRoundsTotal', { left: points.us, right: points.them });
         this.parts.score.commands.emit('setScore', { left: this.gamesWon.us, right: this.gamesWon.them });
+    }
+
+    /** Points of the hand being played (game points of the tricks taken so far); its result once it is over. */
+    private handPoints(snapshot: Snapshot): { left: number; right: number } {
+        const { score, contract, won } = snapshot.context;
+        if (score) return { left: score.gamePoints.us, right: score.gamePoints.them };
+        if (!contract) return { left: 0, right: 0 };
+        return { left: toGamePoints(trickPoints(won.us, contract), contract), right: toGamePoints(trickPoints(won.them, contract), contract) };
     }
 
     private contractLine(snapshot: Snapshot): string {

@@ -19,7 +19,8 @@ export interface TeamScoreConfig {
      * `rounds`: line under the plate (tap it to open the column): `{n}` = number of rounds,
      * `{left}` / `{right}` = the points of the rounds so far (`setRoundsTotal`, else their sum).
      */
-    texts: { left: string; right: string; detail: string; rounds: string };
+    /** `current`: line under the closed plate while `setCurrent` has a value (`{left}`, `{right}`). */
+    texts: { left: string; right: string; detail: string; rounds: string; current: string };
     /** `list`: background of the open column (default: the plate's). */
     assets: { background: SkinAsset; list: SkinAsset | null };
     font: FontKind;
@@ -41,6 +42,8 @@ export interface TeamScoreCommands {
     clearRounds: void;
     /** Points of the rounds so far as the rules count them (default: the sum of the rounds). */
     setRoundsTotal: TeamRound;
+    /** The round being played now (shown under the closed plate); null = none. */
+    setCurrent: TeamRound | null;
     /** Open / close the column. */
     setExpanded: boolean;
 }
@@ -69,7 +72,7 @@ const DEFAULTS: TeamScoreConfig = {
     height: 40,
     layout: 'row',
     expandable: false,
-    texts: { left: 'НИЕ', right: 'ТЕ', detail: '', rounds: '{n}' },
+    texts: { left: 'НИЕ', right: 'ТЕ', detail: '', rounds: '{n}', current: '{left} : {right}' },
     assets: { background: { fill: 0x10241a, border: 0xc9a24b, borderWidth: 2, radius: 12 }, list: null },
     font: 'serif',
     labelColor: 0xe9dcc0,
@@ -105,6 +108,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
     private score = { left: 0, right: 0 };
     private rounds: TeamRound[] = [];
     private roundsTotal: TeamRound | null = null;
+    private current: TeamRound | null = null;
     private expanded = false;
 
     constructor(settings?: Settings<TeamScoreConfig>, context?: ComponentContext) {
@@ -130,6 +134,10 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.onCommand('clearRounds', () => this.clearRounds());
         this.onCommand('setRoundsTotal', (total) => {
             this.roundsTotal = total;
+            this.render();
+        });
+        this.onCommand('setCurrent', (current) => {
+            this.current = current;
             this.render();
         });
         this.onCommand('setExpanded', (open) => this.setExpanded(open, false));
@@ -183,10 +191,14 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         let y = height + LINE_GAP;
         this.list.visible = this.expanded;
         if (this.expanded) y = this.renderList(y);
-        const showLine = expandable && this.rounds.length > 0;
+        // closed: the round being played; open: the rounds so far (and ▴ to close)
+        const showCurrent = !this.expanded && this.current !== null;
+        const showLine = expandable && (this.rounds.length > 0 || showCurrent);
         this.toggle.visible = showLine;
         if (showLine) {
-            this.tell(this.toggle, 'setText', `${this.roundsLine(texts.rounds)} ${this.expanded ? '▴' : '▾'}`);
+            const line = showCurrent ? fill(texts.current, this.current!) : this.roundsLine(texts.rounds);
+            const arrow = this.rounds.length ? (this.expanded ? ' ▴' : ' ▾') : '';
+            this.tell(this.toggle, 'setText', `${line}${arrow}`);
             this.tell(this.toggle, 'setSize', LINE_SIZE);
             this.tell(this.toggle, 'setColor', labelColor);
             this.toggle.position.set(width / 2, y);
@@ -200,7 +212,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
     /** The line under the plate with `{n}`, `{left}`, `{right}` filled in. */
     private roundsLine(template: string): string {
         const total = this.roundsTotal ?? this.rounds.reduce((sum, r) => ({ left: sum.left + r.left, right: sum.right + r.right }), { left: 0, right: 0 });
-        return template.replace('{n}', String(this.rounds.length)).replace('{left}', String(total.left)).replace('{right}', String(total.right));
+        return fill(template.replace('{n}', String(this.rounds.length)), total);
     }
 
     /** „НИЕ 72 : 58 ТЕ“ on one line; the score shrinks to the room between the names. */
@@ -269,6 +281,11 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         });
         return top + height + LINE_GAP;
     }
+}
+
+/** `{left}` / `{right}` of a text template. */
+function fill(template: string, round: TeamRound): string {
+    return template.replace('{left}', String(round.left)).replace('{right}', String(round.right));
 }
 
 /** Scale a label down until it is at most `room` wide. */

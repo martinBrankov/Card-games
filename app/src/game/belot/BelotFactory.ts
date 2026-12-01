@@ -69,13 +69,13 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     }
 
     private createScore(): TeamScore {
-        const { us, them, rounds } = this.config.texts;
+        const { us, them, rounds, current } = this.config.texts;
         return this.create(TeamScore, {
             width: 100,
             height: 44,
             layout: 'stacked',
             expandable: true,
-            texts: { left: us, right: them, rounds },
+            texts: { left: us, right: them, rounds, current },
             assets: { background: this.gold.scorePlate() },
         });
     }
