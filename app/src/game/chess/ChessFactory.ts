@@ -48,7 +48,7 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
         const pieces = this.pieceAssets;
         const plate = (text: string, extra: object = {}) => this.create(TextPlate, { width: 170, height: 40, texts: { text }, color: this.gold.cream, assets: { background: this.gold.namePlate(), icon: null }, ...extra });
         const clock = () => this.create(TextPlate, { width: 112, height: 40, texts: { text: '05:00' }, color: this.gold.cream, fontScale: 0.55, assets: { background: this.gold.plate('buttonDark'), icon: null } });
-        const tray = (title: string) => this.create(CapturedTray, { width: 192, height: 60, texts: { title }, color: this.gold.cream, assets: { background: this.gold.plate('buttonDark'), pieces } });
+        const tray = (title: string) => this.create(CapturedTray, { width: 192, height: 76, texts: { title }, color: this.gold.cream, assets: { background: this.gold.plate('buttonDark'), pieces } });
         const portrait = (role: string) => this.create(Portrait, { size: 70, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('felt') } } }),

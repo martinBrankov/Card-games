@@ -72,6 +72,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-01 · session 2x**: comments #11, #12: chess captured-pieces titles readable – 14 px, wrapped within 80 % of the plate (two lines), pieces under them, trays 76 px high (layout moved down, FRAME 822). #10 (tabla) is empty – answered, left open.
+
 - **2026-12-01 · session 2w**: chess board replaced by Martin's board (1254 px, squares at 74 / 71, 1108 px); the old composed board, its originals and `scripts/chess/board.py` removed.
 
 - **2026-12-01 · session 2v**: tabla uses Belot's (gold) portraits too (player + Георги = gold `avatarLeft`), like chess; the tabla zip's avatars removed.

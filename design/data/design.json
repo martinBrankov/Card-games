@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T19:42:49.838Z",
+  "updatedAt": "2026-12-01T19:55:17.062Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -212,8 +212,14 @@
       "id": "cmx4vrv8pb28t",
       "status": "open",
       "createdAt": "2026-12-01T15:57:40.201Z",
-      "updatedAt": "2026-12-01T15:57:40.201Z",
-      "replies": [],
+      "updatedAt": "2026-12-01T19:55:17.062Z",
+      "replies": [
+        {
+          "author": "агент",
+          "text": "Този коментар е празен (без текст) – напиши какво да променя на дъската тук или го изтрий.",
+          "at": "2026-12-01T19:55:17.062Z"
+        }
+      ],
       "frame": "games/tabla",
       "target": "BackgammonBoard[0]",
       "targetLabel": "BackgammonBoard:backgammonBoard-1",
@@ -228,10 +234,16 @@
     },
     {
       "id": "cmx53q63960y6",
-      "status": "open",
+      "status": "done",
       "createdAt": "2026-12-01T19:40:17.877Z",
-      "updatedAt": "2026-12-01T19:41:26.289Z",
-      "replies": [],
+      "updatedAt": "2026-12-01T19:55:17.032Z",
+      "replies": [
+        {
+          "author": "агент",
+          "text": "Готово: надписите на табелите с пленените фигури са по-едри (14 вместо ~11), на до два реда и по-далеч от ръбовете; табелите са малко по-високи.",
+          "at": "2026-12-01T19:55:17.032Z"
+        }
+      ],
       "frame": "games/chess",
       "target": "CapturedTray[0]",
       "targetLabel": "CapturedTray:capturedTray-1",
@@ -246,10 +258,16 @@
     },
     {
       "id": "cmx53rqrfeoo3",
-      "status": "open",
+      "status": "done",
       "createdAt": "2026-12-01T19:41:31.323Z",
-      "updatedAt": "2026-12-01T19:42:02.877Z",
-      "replies": [],
+      "updatedAt": "2026-12-01T19:55:17.049Z",
+      "replies": [
+        {
+          "author": "агент",
+          "text": "Готово: „Пленени от противника фигури“ вече се пренася на два реда, по-едро е и стои на разстояние от левия и десния край на табелката.",
+          "at": "2026-12-01T19:55:17.049Z"
+        }
+      ],
       "frame": "games/chess",
       "target": "CapturedTray[1]/Label[0]",
       "targetLabel": "Label:label-14",
