@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T20:13:28.959Z",
+  "updatedAt": "2026-12-02T07:54:42.368Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -302,6 +302,24 @@
       "anchor": {
         "dx": 73.5,
         "dy": 32.6
+      }
+    },
+    {
+      "id": "cmx5txuqri5xn",
+      "status": "open",
+      "createdAt": "2026-12-02T07:54:06.435Z",
+      "updatedAt": "2026-12-02T07:54:39.603Z",
+      "replies": [],
+      "frame": "games/ludo",
+      "target": "Backdrop[0]",
+      "targetLabel": "Backdrop:backdrop-1",
+      "x": 68.5,
+      "y": 652.1,
+      "text": "Бекграунда да не е този от шаха а да си е специфичен за не се сърди човечето",
+      "author": "Мартин",
+      "anchor": {
+        "dx": 68.5,
+        "dy": 652.1
       }
     }
   ],
