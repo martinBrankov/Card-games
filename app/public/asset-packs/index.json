@@ -44,13 +44,16 @@
     "pawn<цвят>": "Пул за „Не се сърди, човече“: pawnRed, pawnBlue, pawnGreen, pawnYellow",
     "morrisBoard": "Дъска за „Дама“ (мелница): три квадрата, 24 точки",
     "pieceWhite": "Пул: светъл (Дама)",
-    "pieceBlack": "Пул: тъмен (Дама)"
+    "pieceBlack": "Пул: тъмен (Дама)",
+    "tile": "Празна плочка за маджонг (лице + страна), лицата се рисуват върху нея",
+    "tile<лице>": "Лице на плочка за маджонг: tileD1–tileD9 (точки), tileB1–tileB9 (бамбук), tileC1–tileC9 (знаци), tileWE/WS/WW/WN (ветрове), tileRR/RG/RW (дракони), tileF1–F4 (цветя), tileS1–S4 (сезони)"
   },
   "packs": [
     "gold",
     "chess",
     "dama",
     "morris",
+    "mahjong",
     "ludo",
     "tabla",
     "green-classic",

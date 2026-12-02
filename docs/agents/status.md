@@ -11,7 +11,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 | Elements | 19 elements (button, label, input, slider, toggle, dropdown, tabs, avatar, playing card, chip, turn timer…), all with showcase stories |
 | Components | 27 components (hand, card pile, trick area, talon, player seat, portrait, team score, banner, backdrop, action bar, modal, chat, lobby, chess board, text plate, captured tray, backgammon board, dice…) |
 | MCP server | `mcp/` (`.mcp.json`): comments, changes, scenes, live `inspect_frame`, `screenshot`, assets; CLI `node mcp/check.mjs <tool> '<json>'` |
-| Games | **Табла** (vs Георги, match to 5), **Шах** (vs bot Георги, 5 min), **3-5-8** (you vs 2 bots, quotas 8/5/3, 9 deals), **Belot** (4 players, you + bot partner vs 2 bots, full bidding / declarations / scoring to 151), **Santase** (66 vs bot, match to 11), **Blackjack** (vs dealer, 3:2, double) – all playable at `play.html?game=<id>` |
+| Games | **Табла** (vs Георги, match to 5), **Шах** (vs bot Георги, 5 min), **3-5-8** (you vs 2 bots, quotas 8/5/3, 9 deals), **Belot** (4 players, you + bot partner vs 2 bots, full bidding / declarations / scoring to 151), **Santase** (66 vs bot, match to 11), **Blackjack** (vs dealer, 3:2, double), **Маджонг** (solitaire, 118 tiles), Дама, Шашки, Не се сърди – all playable at `play.html?game=<id>` |
 | Skin | `gold` pack = gold skin (GPT design): Belot, Santase, Blackjack, 3-5-8; chess and tabla have their own packs (Martin's pictures) and borrow the gold portraits, plates and buttons; Santase and Blackjack also keep a plain look with the other packs |
 | Cards | 52 gold card faces (2–A) as files; games load only their deck (`full`, `7-A`, `9-A`) |
 | Docs site | `index.html`: architecture diagrams, package → class → code explorer (generated from `src/`), games, every asset file, guide (`docs/*.md`) |
@@ -80,6 +80,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- **2026-12-02 · session 3f**: Martin asked for a new game **Маджонг**, made like the existing ones → mahjong **solitaire** (one player; the four-player game would need bots for a very long ruleset – not asked). `game/mahjong` (id `mahjong`): rules / layouts / moves / XState machine (`playing` → `stuck` / `won`), hint, shuffle (keeps the rest solvable), undo, clock; every deal can be cleared (backwards deal on empty spots, checked on 40 seeds + 5 whole games in `mahjong.sim.ts`). New component **`TileBoard`** (also in the design tool's components page). Pack `mahjong` drawn by `scripts/mahjong/build.py` (ivory tile with jade back, 42 faces, title МАДЖОНГ; chess background / buttons). GPT can replace the pictures later (same roles).
 
 - **2026-12-02 · session 3e**: comment #14 – „Не се сърди, човече“ got its own background (felt with faint dice, pawns and yards, drawn in `scripts/ludo/build.py`, placed where the board does not cover it); #14 answered and closed. GPT has not delivered designs yet (#5–#7 untouched; Codex is not connected).
 

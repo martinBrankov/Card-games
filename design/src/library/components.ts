@@ -1,7 +1,8 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, TextPlate, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    ActionBar, Backdrop, BackgammonBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
     deckCards, type CardData,
 } from '@app/components';
+import { faceRole } from '@app/game';
 import { column, fixed, row, type Sample } from './samples';
 import type { BuildContext, LibraryEntry } from './types';
 
@@ -17,6 +18,9 @@ const HAND: CardData[] = [
 ];
 
 /** Every component of `app/src/components`, plain look and (when loaded) the gold skin. */
+/** Mahjong faces the TileBoard samples show (main.ts loads them from the `mahjong` pack). */
+export const MAHJONG_SAMPLE_FACES = ['d1', 'b5', 'c3', 'c7', 'wE', 'rR', 'f2'];
+
 export const COMPONENTS: LibraryEntry[] = [
     component('Backdrop', ({ create, gold }) => [
         { caption: 'обикновен', part: create(Backdrop, { width: 300, height: 180, texts: { title: 'Блекджек плаща 3 към 2', subtitle: 'Текст на масата' } }) },
@@ -185,6 +189,24 @@ export const COMPONENTS: LibraryEntry[] = [
         return [
             { caption: 'хвърлени 6 и 3', part: fixed(two, 120, 60, 0.5, 0.5) },
             { caption: 'чифт: изиграни два', part: fixed(double, 200, 50, 0.5, 0.5) },
+        ];
+    }),
+    component('TileBoard', ({ create }) => {
+        const faces = Object.fromEntries(MAHJONG_SAMPLE_FACES.map((f) => [f, `mahjong/${faceRole(f)}`]));
+        const tiles = [
+            ...['d1', 'b5', 'c3', 'wE', 'rR', 'f2'].map((face, i) => ({ id: `a${i}`, x: (i % 3) * 2, y: Math.floor(i / 3) * 2, z: 0, face })),
+            { id: 'top', x: 1, y: 1, z: 1, face: 'd1' },
+        ];
+        const board = create(TileBoard, { tileWidth: 46, tileHeight: 62, columns: 6, rows: 4, layers: 2, assets: { tile: 'mahjong/tile', faces } });
+        board.commands.emit('setTiles', tiles);
+        board.commands.emit('setFree', ['a0', 'a2', 'a3', 'a5', 'top']);
+        board.commands.emit('setSelected', 'top');
+        const drawn = create(TileBoard, { tileWidth: 40, tileHeight: 54, columns: 4, rows: 2, layers: 1, assets: { faces } });
+        drawn.commands.emit('setTiles', [{ id: 'x', x: 0, y: 0, z: 0, face: 'c7' }, { id: 'y', x: 2, y: 0, z: 0, face: 'c7' }]);
+        drawn.commands.emit('setHint', ['x', 'y']);
+        return [
+            { caption: 'плочки на 2 етажа · избрана горната, затворените са по-тъмни', part: board },
+            { caption: 'нарисувана плочка (без картинка) · подсказка', part: drawn },
         ];
     }),
     component('TextPlate', ({ create, gold }) => [

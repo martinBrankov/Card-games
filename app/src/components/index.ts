@@ -33,6 +33,7 @@ export { Portrait, type PortraitConfig, type PortraitCommands, type PortraitOutp
 export { TrickArea, type TrickAreaConfig, type TrickAreaCommands, type TrickAreaOutput, type TrickSlot } from './TrickArea';
 export { TeamScore, type TeamScoreConfig, type TeamScoreCommands, type TeamScoreOutput } from './TeamScore';
 export { PathBoard, type PathBoardConfig, type PathBoardCommands, type PathBoardOutput, type PathPiece, type PathMove } from './PathBoard';
+export { TileBoard, type TileBoardConfig, type TileBoardCommands, type TileBoardOutput, type BoardTile } from './TileBoard';
 export { ChessBoard, type ChessBoardConfig, type ChessBoardCommands, type ChessBoardOutput, type BoardPieces, type BoardMove } from './ChessBoard';
 export { TextPlate, type TextPlateConfig, type TextPlateCommands, type TextPlateOutput } from './TextPlate';
 export { CapturedTray, type CapturedTrayConfig, type CapturedTrayCommands, type CapturedTrayOutput, type CapturedEntry } from './CapturedTray';

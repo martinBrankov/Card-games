@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'ludo' | 'tabla' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack';
 
 export interface GameInfo {
     id: GameId;
@@ -119,6 +119,22 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'morris',
         deck: null,
         folder: 'game/morris',
+    },
+    {
+        id: 'mahjong',
+        name: 'Маджонг',
+        tagline: 'Пасианс · 118 плочки на 5 етажа',
+        description: 'Маджонг пасианс: махни всички плочки от пирамидата по двойки. Подсказка, разбъркване и връщане на ход; всяка подредба може да се изчисти.',
+        rules: [
+            'Докосни две еднакви свободни плочки – те изчезват.',
+            'Свободна е плочка без друга върху нея и с открита лява или дясна страна.',
+            'Цветята вървят с всяко цвете, сезоните – с всеки сезон.',
+            '„Подсказка“ показва двойка, „Разбъркай“ размесва плочките, „Върни“ връща последната двойка.',
+            'Печелиш, когато масата е празна.',
+        ],
+        defaultPack: 'mahjong',
+        deck: null,
+        folder: 'game/mahjong',
     },
     {
         id: 'ludo',

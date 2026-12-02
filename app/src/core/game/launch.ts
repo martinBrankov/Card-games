@@ -1,4 +1,4 @@
-import { BelotGame, BlackjackGame, ChessGame, DamaGame, LudoGame, MorrisGame, SantaseGame, TablaGame, ThreeFiveEightGame, type Game } from '../../game';
+import { BelotGame, BlackjackGame, ChessGame, DamaGame, LudoGame, MahjongGame, MorrisGame, SantaseGame, TablaGame, ThreeFiveEightGame, type Game } from '../../game';
 import type { SignalBus } from '../../components';
 import type { Injector } from '../di/Injector';
 import { APP_BUS, SOUND } from '../di/tokens';
@@ -49,6 +49,8 @@ function createGame(id: GameId, settings: { id: string; assetPack: string }, hos
             return withDamaSounds(new DamaGame(settings, host), sound) as unknown as AnyGame;
         case 'morris':
             return withMorrisSounds(new MorrisGame(settings, host), sound) as unknown as AnyGame;
+        case 'mahjong':
+            return withMahjongSounds(new MahjongGame(settings, host), sound) as unknown as AnyGame;
         case 'ludo':
             return withLudoSounds(new LudoGame(settings, host), sound) as unknown as AnyGame;
         case 'tabla':
@@ -102,6 +104,15 @@ function withMorrisSounds(game: MorrisGame, sound: Sound): MorrisGame {
     game.output.on('moved').subscribe(({ mill }) => sound.play(mill ? 'notify' : 'flip'));
     game.output.on('removed').subscribe(() => sound.play('chip'));
     game.output.on('gameOver').subscribe(({ win, draw }) => sound.play(win ? 'win' : draw ? 'notify' : 'lose'));
+    return game;
+}
+
+function withMahjongSounds(game: MahjongGame, sound: Sound): MahjongGame {
+    game.output.on('selected').subscribe(() => sound.play('click'));
+    game.output.on('matched').subscribe(() => sound.play('chip'));
+    game.output.on('blocked').subscribe(() => sound.play('error'));
+    game.output.on('shuffled').subscribe(() => sound.play('deal'));
+    game.output.on('won').subscribe(() => sound.play('win'));
     return game;
 }
 

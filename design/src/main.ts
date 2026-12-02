@@ -1,6 +1,6 @@
 import { Button, DEFAULT_THEME, SignalBus, cardCode, pixiAssets } from '@app/elements';
 import { deckCards, type Buildable } from '@app/components';
-import { GoldSkin, cardFaceRole, packAsset } from '@app/game';
+import { GoldSkin, cardFaceRole, faceRole, packAsset } from '@app/game';
 import { Injector } from '@app/core/di/Injector';
 import { APP_BUS, ASSETS, KEYBOARD, MODALS, NETWORK, OVERLAY, SCREEN, SOUND, STAGE, THEME, TOASTS } from '@app/core/di/tokens';
 import { Stage } from '@app/core/Stage';
@@ -11,6 +11,7 @@ import { ContainerGameHost } from '@app/core/game/ContainerGameHost';
 import { DesignStore } from './model/DesignStore';
 import { getToken } from './model/github';
 import { LIBRARY, PAGES, pageOfId, type GoldKit } from './library';
+import { MAHJONG_SAMPLE_FACES } from './library/components';
 import { install as installClock } from './canvas/clock';
 import { installAutomation } from './automation';
 import { Workspace, type Mode } from './canvas/Workspace';
@@ -287,6 +288,7 @@ async function loadGold(injector: Injector): Promise<GoldKit> {
     await host.loadPack({ pack: 'gold', roles: [...GoldSkin.roles], optional: ['cardBack', ...deck.map(cardFaceRole)] });
     // the chess pack's board and pieces, for the chess components' samples (aliases chess/<role>)
     await new ContainerGameHost(injector).loadPack({ pack: 'chess', roles: [], optional: ['chessBoard', 'title', ...CHESS_PIECES.map((p) => `piece${p[0].toUpperCase()}${p[1]}`)] }).catch((e) => console.warn('chess pack', e));
+    await new ContainerGameHost(injector).loadPack({ pack: 'mahjong', roles: [], optional: ['tile', ...MAHJONG_SAMPLE_FACES.map(faceRole)] }).catch((e) => console.warn('mahjong pack', e));
     await new ContainerGameHost(injector).loadPack({ pack: 'tabla', roles: [], optional: ['tablaBoard', 'checkerWhite', 'checkerBlack', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6'] }).catch((e) => console.warn('tabla pack', e));
     const asset = (role: string) => packAsset('gold', role);
     return {
