@@ -3,7 +3,7 @@ import { h, toast, confirmSheet, copy, busy, statusPill, pill, agentDot, select,
 import { t, getLang } from '../i18n.js';
 import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
-    authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines,
+    authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, latestHandoff,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -108,6 +108,7 @@ function taskCard(app, task) {
     return h(`div.task-card.prio-${task.priority}`, { onclick: () => app.go(`#/task/${task.number}`) },
         h('div.row.between', h('small.key', task.key), task.executor ? h('span.exec', agentDot(task.executor === 'both' ? 'both' : task.executor), t(`exec.${task.executor}`)) : null),
         h('div.title', task.title),
+        task.next ? h(`small.next.n-${task.next}`, `➡️ ${nextName(task.next)}`) : null,
         h('small.muted', `${t(`prio.${task.priority}`)} · ${ago(task.updatedAt, getLang())}${task.comments ? ` · 💬 ${task.comments}` : ''}${task.stopped ? ' · ⛔' : ''}`));
 }
 
@@ -307,12 +308,48 @@ export async function taskView(app, number) {
                 h('label', t('task.executor'), select(EXECUTORS.map((x) => [x, t(`exec.${x}`)]), task.executor ?? '', setLabel('agent:'))),
                 h('label', t('task.priority'), select(PRIORITIES.map((x) => [x, t(`prio.${x}`)]), task.priority, setLabel('prio:'))),
                 h('small.muted', `${t('task.author')}: @${task.author} · `, h('a', { href: task.url, target: '_blank', rel: 'noopener' }, t('common.github'))))),
+        nextSection(app, task, comments),
         task.description ? section(t('task.description'), h('div.md', { html: markdownLite(task.description) })) : null,
         task.criteria.length ? section(t('task.criteria'), h('ul.plain', task.criteria.map((c) => h('li', `☐ ${c}`)))) : null,
         task.files.length ? section(t('task.files'), h('ul.plain', task.files.map((f) => h('li', h('code', f))))) : null,
         conflicts.length ? h('p.warn', `${t('task.conflicts')}: `, conflicts.map((x) => `${x.path} → ${x.task.key}`).join(', ')) : null,
         task.attachments.length ? section(t('task.attachments'), h('ul.plain', task.attachments.map((p) => h('li', h('a', { href: `#/files?path=${encodeURIComponent(p)}` }, p.split('/').pop()))))) : null,
         actions, prSection, history);
+}
+
+/** Name of who acts next (label / handoff value). */
+function nextName(next) {
+    return next === 'martin' ? t('next.martin.who') : t(`next.${next}`);
+}
+
+/**
+ * „Следващ ход“: from the latest handoff comment (who is next, more work, what Martin must do, assets, the prompt with
+ * buttons to send it), or – before any handoff – what the status implies.
+ */
+function nextSection(app, task, comments) {
+    const hand = latestHandoff(comments);
+    if (!hand) return section(t('next.title'), h('p.muted.small', t('next.noHandoff')), h('p.next-guess', t(`next.guess.${task.status}`)));
+    const yesNo = hand.more === null ? t('next.unknown') : t(hand.more ? 'next.yes' : 'next.no');
+    const buttons = hand.prompt ? h('div.actions',
+        h('button.btn.small', { onclick: () => copy(hand.prompt) }, t('common.copy')),
+        hand.next === 'claude' ? h('button.btn.claude.small', {
+            disabled: task.stopped || app.stopped,
+            onclick: async (e) => {
+                if (await confirmSheet(t('task.startClaudeConfirm'))) {
+                    await busy(e.currentTarget, async () => { await app.gh.comment(task.number, mentionComment('claude', hand.prompt, 'start')); app.refresh(); });
+                }
+            },
+        }, t('next.sendClaude')) : null,
+        hand.next === 'claude' ? h('button.btn.ghost.claude-line.small', { onclick: () => openWith(hand.prompt, CLAUDE_URL) }, t('next.openClaude')) : null,
+        hand.next === 'gpt' ? h('button.btn.gpt.small', { onclick: () => openWith(hand.prompt, CODEX_URL) }, t('next.openCodex')) : null) : null;
+    return section(t('next.title'),
+        h('dl.next-box',
+            h('dt', t('next.who')), h(`dd.next.n-${hand.next ?? 'unknown'}`, hand.next ? nextName(hand.next) : t('next.unknown')),
+            h('dt', t('next.more')), h('dd', yesNo),
+            h('dt', t('next.martin')), h(`dd${hand.martin ? '.martin-todo' : ''}`, hand.martin || t('next.nothing')),
+            hand.assets.length ? [h('dt', t('next.assets')), h('dd', hand.assets.map((p) => h('div', h('a', { href: `#/files?path=${encodeURIComponent(p)}` }, p))))] : null),
+        hand.prompt ? [h('label.small', t('next.prompt')), h('pre.prompt', hand.prompt), buttons] : null,
+        h('small.muted', `${t('next.from')} ${hand.comment.user?.login ?? '?'} · ${ago(hand.comment.created_at, getLang())}`));
 }
 
 function openWith(prompt, url) {

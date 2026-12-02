@@ -13,6 +13,8 @@ export const STATUSES = ['pending', 'assigned', 'in-progress', 'review', 'revisi
 export const EXECUTORS = ['gpt', 'claude', 'both'];
 export const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 export const OPEN_STATUSES = STATUSES.filter((s) => s !== 'completed' && s !== 'failed');
+/** Who acts next on a task (label `next:*`, set from the latest handoff): an agent, Martin, or nobody (done). */
+export const NEXT = ['gpt', 'claude', 'martin', 'none'];
 
 /** Role ids an agent can have (texts in i18n). */
 export const ROLES = ['project-manager', 'architect', 'ui-ux', 'specs', 'review', 'lead-developer', 'implementation', 'assets', 'optimization', 'bugfix', 'testing'];
@@ -21,6 +23,8 @@ const STATUS_COLORS = {
     pending: '6e7681', assigned: '1f6feb', 'in-progress': 'd29922', review: 'a371f7',
     'revision-required': 'db6d28', 'awaiting-approval': 'f778ba', completed: '2ea043', failed: 'da3633',
 };
+
+const NEXT_COLORS = { gpt: '19c37d', claude: 'd97a4a', martin: 'f778ba', none: 'cccccc' };
 
 /** Every label AI Team uses, with colours – created by Settings → "Create labels". */
 export function allLabels() {
@@ -34,6 +38,7 @@ export function allLabels() {
         { name: 'agent:both', color: 'c5a46d', description: 'Executor: GPT spec + Claude code' },
         ...PRIORITIES.map((p, i) => ({ name: `prio:${p}`, color: ['c2e0c6', 'bfd4f2', 'fbca04', 'b60205'][i], description: `Priority: ${p}` })),
         ...STATUSES.map((s) => ({ name: `status:${s}`, color: STATUS_COLORS[s], description: `Status: ${s}` })),
+        ...NEXT.map((n) => ({ name: `next:${n}`, color: NEXT_COLORS[n], description: `Next step: ${n}` })),
     ];
 }
 
@@ -106,6 +111,7 @@ export function taskFromIssue(issue) {
         executor: pick(names, 'agent:', EXECUTORS, null),
         priority: pick(names, 'prio:', PRIORITIES, 'normal'),
         status,
+        next: pick(names, 'next:', NEXT, null),
         labels: names,
         stopped: names.includes(LABEL.stop),
         open: !closed,
@@ -170,6 +176,81 @@ export function commentKind(body = '') {
     return m ? m[1] : null;
 }
 
+export const HANDOFF_MARK = '<!-- ai-team:handoff -->';
+
+const NEXT_WORDS = {
+    gpt: ['gpt', 'codex', 'gpt/codex', 'gpt / codex'], claude: ['claude'],
+    martin: ['martin', 'мартин', 'човек', 'human'], none: ['none', 'никой', 'няма', '—', '-', 'готово'],
+};
+const YES = ['да', 'yes', 'true'];
+const NO = ['не', 'no', 'false'];
+
+/**
+ * The handoff block every agent ends its comment with (see ai-team/AGENTS.md → „Предаване“):
+ * who is next, whether more work is expected, what Martin must do, where the assets are, and the prompt for the next agent.
+ */
+export function formatHandoff({ next = 'none', more = false, martin = '', assets = [], prompt = '' }) {
+    const who = { gpt: 'GPT', claude: 'Claude', martin: 'Мартин', none: 'никой' }[next] ?? next;
+    return [
+        HANDOFF_MARK,
+        '### ➡️ Следващ ход',
+        `- **Следващ:** ${who}`,
+        `- **Още работа:** ${more ? 'да' : 'не'}`,
+        `- **От Мартин:** ${martin.trim() || 'нищо'}`,
+        `- **Асети:** ${assets.length ? assets.map((a) => `\`${a}\``).join(', ') : '—'}`,
+        '',
+        '**Промпт за следващия:**',
+        '```text',
+        prompt.trim() || '—',
+        '```',
+    ].join('\n');
+}
+
+/** The handoff in a comment body (anywhere in it, usually at the end), or null. */
+export function parseHandoff(body = '') {
+    const text = String(body ?? '').replace(/\r/g, '');
+    const at = text.indexOf(HANDOFF_MARK);
+    if (at < 0) return null;
+    const block = text.slice(at + HANDOFF_MARK.length);
+    const field = (...names) => {
+        for (const n of names) {
+            const m = new RegExp(`^\\s*[-*]?\\s*\\**${n}\\**\\s*:?\\s*\\**\\s*:?\\s*(.+)$`, 'im').exec(block);
+            if (m) return m[1].trim();
+        }
+        return '';
+    };
+    const nextRaw = field('Следващ(?: агент)?', 'Next(?: agent)?').toLowerCase().replace(/[*_`.]/g, '').trim();
+    const next = Object.keys(NEXT_WORDS).find((k) => NEXT_WORDS[k].some((w) => nextRaw === w || nextRaw.startsWith(`${w} `) || nextRaw.startsWith(`${w}(`))) ?? null;
+    const moreRaw = field('Още работа', 'Очаква се още работа', 'More work').toLowerCase();
+    const more = YES.some((w) => moreRaw.startsWith(w)) ? true : NO.some((w) => moreRaw.startsWith(w)) ? false : null;
+    const martinRaw = field('От Мартин', 'Действие от Мартин', 'Martin');
+    const martin = /^(нищо|няма|—|-|none|nothing)\.?$/i.test(martinRaw) ? '' : martinRaw;
+    const assetsRaw = field('Асети', 'Assets');
+    const assets = [...assetsRaw.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const code = /```[a-z]*\n([\s\S]*?)```/.exec(block);
+    const prompt = code && code[1].trim() !== '—' ? code[1].trim() : '';
+    return { next, more, martin, assets, prompt };
+}
+
+/** The latest handoff of a task: { ...handoff, comment } from its comments (oldest first), or null. */
+export function latestHandoff(comments = []) {
+    for (let i = comments.length - 1; i >= 0; i--) {
+        const h = parseHandoff(comments[i].body);
+        if (h) return { ...h, comment: comments[i] };
+    }
+    return null;
+}
+
+/** Folder where the assets of a task are published, e.g. ai-team/data/assets/AT-5. */
+export const assetFolder = (task, config) => `${config?.paths?.assets ?? 'ai-team/data/assets'}/${task.key}`;
+
+const HANDOFF_RULE = (task, config) => [
+    `Publish every file you produce for the next agent (pictures, sheets, specs) in ${assetFolder(task, config)}/ on your branch and list the paths.`,
+    'End your comment with the handoff block (ai-team/AGENTS.md → „Предаване“): it starts with <!-- ai-team:handoff -->,',
+    'says who is next (GPT, Claude, Мартин or никой), whether more work is expected (да / не), what Martin must do to continue (or „нищо“), the asset paths,',
+    'and gives the full prompt for the next agent in a ```text block. Do not write @claude or @codex in it (that would start an agent); the panel sends it.',
+].join(' ');
+
 const ROLE_EN = {
     'project-manager': 'project manager', architect: 'software architect', 'ui-ux': 'UI/UX designer', specs: 'author of concepts and specs',
     review: 'reviewer of results', 'lead-developer': 'lead developer', implementation: 'implementer of features', assets: 'integrator of graphic assets',
@@ -209,7 +290,7 @@ export function buildPrompt(kind, { task, repo, config, agent, pr = null, feedba
         ],
     }[kind];
     if (!tail) throw new Error(`unknown prompt kind: ${kind}`);
-    return [...head, ...tail].filter(Boolean).join('\n');
+    return [...head, ...tail, HANDOFF_RULE(task, config)].filter(Boolean).join('\n');
 }
 
 /** A comment that starts an agent through GitHub: "@claude …" (Claude workflow) or "@codex …" (Codex GitHub app). */

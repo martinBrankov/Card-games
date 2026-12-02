@@ -207,3 +207,13 @@ pre.diff .hunk { color: #a5b4fc; }
     .counts { grid-template-columns: repeat(4, 1fr); }
     .board { grid-auto-columns: 300px; }
 }
+
+/* „Следващ ход“ (handoff) */
+.next-box { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 10px; }
+.next-box dt { color: var(--muted); font-size: 13px; }
+.next-box dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.next-box dd.martin-todo { color: var(--warn); }
+.next.n-claude { color: #d97a4a; } .next.n-gpt { color: #19c37d; } .next.n-martin { color: #f778ba; } .next.n-none { color: var(--muted); }
+small.next { font-weight: 600; }
+pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+.next-guess { font-weight: 600; margin: 4px 0 0; }

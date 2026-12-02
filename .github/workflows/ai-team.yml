@@ -4,6 +4,7 @@ name: AI Team
 #   claude         – "@claude …" in an issue / PR comment (written by a person, e.g. from the panel) → Claude works.
 #   claude-revise  – a Codex review with findings on an `ai-team` PR → Claude fixes them (max `maxRevisions`).
 #   sync           – PR opened / merged → the linked task's status label (review / completed).
+#   handoff        – a comment with the handoff block (<!-- ai-team:handoff -->) → the task's `next:*` label (who acts next).
 # Stop switch: `"stopped": true` in ai-team/config.json, the `ai-stop` label, or disabling this workflow.
 # Claude runs on Martin's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN), never on a paid API key.
 
@@ -197,3 +198,25 @@ jobs:
               bash ai-team/scripts/set-status.sh "$n" review
             fi
           done
+
+  handoff:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      contains(github.event.comment.body, 'ai-team:handoff') &&
+      contains(github.event.issue.labels.*.name, 'ai-task')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUM: ${{ github.event.issue.number }}
+      BODY: ${{ github.event.comment.body }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: ai-team
+      - name: Task → next
+        run: bash ai-team/scripts/set-next.sh "$NUM"

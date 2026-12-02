@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
     formatBody, parseBody, taskFromIssue, labelsFor, withLabel, fileConflicts, linkedIssues, authorKind, commentKind,
     buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
+    formatHandoff, parseHandoff, latestHandoff, NEXT,
 } from '../web/src/model.js';
 import { TEXTS } from '../web/src/i18n.js';
 
@@ -126,4 +127,32 @@ test('safe file names', () => {
 test('ago', () => {
     assert.equal(ago('2026-01-01T00:00:00Z', 'en', Date.parse('2026-01-01T00:05:00Z')), '5 min');
     assert.equal(ago('2026-01-01T00:00:00Z', 'bg', Date.parse('2026-01-03T00:00:00Z')), '2 д');
+});
+
+test('handoff round-trips and is found at the end of a result comment', () => {
+    const data = { next: 'claude', more: true, martin: 'Одобри PR #8', assets: ['ai-team/data/assets/AT-5/wM.png'], prompt: 'Направи X.\nПосле Y.' };
+    const body = `<!-- ai-team:result -->\nГотово.\n\n${formatHandoff(data)}`;
+    assert.deepEqual(parseHandoff(body), data);
+    assert.equal(commentKind(body), 'result');
+    assert.equal(parseHandoff('без предаване'), null);
+});
+
+test('handoff written by hand: other words, nothing for Martin, no prompt', () => {
+    const body = '<!-- ai-team:handoff -->\n- Следващ агент: GPT / Codex\n- Очаква се още работа: Не\n- От Мартин: нищо\n- Асети: —';
+    assert.deepEqual(parseHandoff(body), { next: 'gpt', more: false, martin: '', assets: [], prompt: '' });
+    assert.equal(parseHandoff('<!-- ai-team:handoff -->\n**Следващ:** Мартин').next, 'martin');
+});
+
+test('latest handoff wins; next labels exist; prompts ask for a handoff', () => {
+    const c = (next, id) => ({ id, body: formatHandoff({ next }) });
+    assert.equal(latestHandoff([c('gpt', 1), { id: 2, body: 'x' }, c('martin', 3), { id: 4, body: 'y' }]).comment.id, 3);
+    assert.equal(latestHandoff([]), null);
+    const names = allLabels().map((l) => l.name);
+    for (const n of NEXT) assert.ok(names.includes(`next:${n}`));
+    assert.equal(taskFromIssue({ number: 3, title: 't', labels: ['ai-task', 'next:martin'], state: 'open' }).next, 'martin');
+    for (const kind of ['spec', 'implement', 'review', 'revise']) {
+        const p = buildPrompt(kind, { task: { key: 'AT-5', number: 5, title: 'x' }, repo: 'o/r', config, agent: 'claude', pr: 8, feedback: 'f' });
+        assert.match(p, /ai-team:handoff/);
+        assert.match(p, /ai-team\/data\/assets\/AT-5\//);
+    }
 });

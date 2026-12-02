@@ -40,11 +40,11 @@ class FakeGitHub:
         self.labels = [{'name': 'bug'}]
         self.issues = {
             1: self.issue(1, 'AI Team · чат', ['ai-chat'], 'chat'),
-            2: self.issue(2, 'Поправи бутона „Пас“', ['ai-task', 'agent:claude', 'prio:high', 'status:review'],
+            2: self.issue(2, 'Поправи бутона „Пас“', ['ai-task', 'agent:claude', 'prio:high', 'status:review', 'next:claude'],
                           '<!-- ai-team:task v1 -->\n### Описание\nБутонът е изрязан.\n\n### Критерии за приемане\n- [ ] вижда се целият\n\n### Засегнати файлове\n- `app/src/components/action/ActionBar.ts`\n\n### Прикачени\n—\n'),
         }
         self.comments = {1: [self.comment('martinBrankov', 'User', 'Здравейте, екип!'), self.comment('claude[bot]', 'Bot', '<!-- ai-team:result -->\nГотово: PR #5.')],
-                         2: [self.comment('chatgpt-codex-connector[bot]', 'Bot', '<!-- ai-team:spec -->\n## Техническо задание\n- увеличи ширината')],
+                         2: [self.comment('chatgpt-codex-connector[bot]', 'Bot', '<!-- ai-team:spec -->\n## Техническо задание\n- увеличи ширината\n\n<!-- ai-team:handoff -->\n### ➡️ Следващ ход\n- **Следващ:** Claude\n- **Още работа:** да\n- **От Мартин:** Натисни „Изпрати промпта на Claude“\n- **Асети:** `ai-team/data/assets/AT-2/skica.png`\n\n**Промпт за следващия:**\n```text\nУвеличи ширината на бутона „Пас“ в ActionBar.\n```')],
                          5: []}
         self.next = 6
         self.config = dict(CONFIG)
@@ -248,6 +248,7 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_selector('.board')
         await shot('03-board')
         check('AT-2' in await page.inner_text('.board'), 'board: task AT-2 in its column')
+        check('➡️ Claude' in await page.inner_text('.board'), 'board: next step (next:claude) on the card')
 
         # New task with an attachment, executor Claude, started right away.
         await page.click('nav.bottom a[href="#/new"]')
@@ -281,9 +282,20 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_timeout(600)
         check(any(c['body'].startswith('<!-- ai-team:spec -->') for c in gh.comments[6]), 'spec: pasted GPT answer saved as spec comment')
 
-        # Task AT-2 → its PR, approve and merge.
+        # Task AT-2: the handoff card (next agent, Martin's action, prompt) and sending the prompt to Claude.
         await page.goto(base + '#/task/2')
         await page.wait_for_selector('text=#5')
+        nxt = await page.inner_text('dl.next-box')
+        check('Claude' in nxt and 'Изпрати промпта на Claude' in nxt and 'AT-2/skica.png' in nxt, 'handoff: next agent, Martin action and assets shown')
+        await shot('05b-handoff')
+        await page.click('text=Изпрати промпта на Claude (Actions)')
+        await page.click('.sheet .btn.primary')
+        await page.wait_for_timeout(600)
+        check(any(c['body'].startswith('<!-- ai-team:start -->\n@claude Увеличи ширината') for c in gh.comments[2]), 'handoff: prompt sent to Claude as @claude comment')
+        await page.goto(base + '#/task/2')
+        await page.wait_for_selector('text=#5')
+
+        # Task AT-2 → its PR, approve and merge.
         await page.click('li:has-text("#5")')
         await page.wait_for_selector('pre.diff', state='attached')
         await page.click('details.file summary')
@@ -309,7 +321,7 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_selector('text=Роли на агентите')
         await page.click('text=Създай етикетите в repository')
         await page.wait_for_timeout(800)
-        check(len(gh.did('POST', r'/repos/[^/]+/[^/]+/labels$')) == 19, 'settings: missing labels created')
+        check(len(gh.did('POST', r'/repos/[^/]+/[^/]+/labels$')) == 23, 'settings: missing labels created (incl. next:*)')
         await page.click('.roles >> nth=0 >> .chip:has-text("тестване")')
         await page.click('text=Запиши в ai-team/config.json')
         await page.wait_for_timeout(600)
