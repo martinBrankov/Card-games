@@ -146,7 +146,8 @@ export async function newTaskView(app) {
             if (!f.title.value.trim()) return;
             const big = [...f.attach.files].find((x) => x.size > MAX_FILE);
             if (big) { toast(`${big.name}: ${t('files.tooBig')}`, 'error'); return; }
-            if (f.start.checked && !(await confirmStart(executor))) return;
+            const autoStart = f.start.checked && executor === 'claude';
+            if (autoStart && !(await confirmStart('claude'))) return;
             await busy(create, async () => {
                 const data = { description: f.description.value, criteria: lines(f.criteria.value), files: lines(f.files.value), attachments: [] };
                 const issue = await app.gh.createIssue({ title: f.title.value.trim(), body: formatBody(data), labels: labelsFor({ executor, priority }) });
@@ -155,7 +156,7 @@ export async function newTaskView(app) {
                     await app.gh.updateIssue(issue.number, { body: formatBody(data) });
                 }
                 const task = taskFromIssue({ ...issue, body: formatBody(data) });
-                if (f.start.checked) await startAgent(app, task, executor === 'gpt' || executor === 'both' ? 'gpt' : 'claude');
+                if (autoStart) await startAgent(app, task, 'claude');
                 toast(`${t('new.created')}: ${task.key}`);
                 app.go(`#/task/${issue.number}`);
             });
@@ -229,7 +230,8 @@ export async function taskView(app, number) {
         review: (pr) => buildPrompt('review', { task, repo: gh.repo, config: app.config, agent: 'gpt', pr }),
         implement: () => buildPrompt('implement', { task, repo: gh.repo, config: app.config, agent: 'claude' }),
     };
-    const latestPr = prs.find((p) => p.state === 'open') ?? prs[0];
+    const openPr = prs.find((p) => p.state === 'open') ?? null;
+    const latestPr = openPr ?? prs[0];
 
     const specBox = h('textarea', { rows: 4, placeholder: t('task.pasteSpec') });
     const specToClaude = h('input', { type: 'checkbox', checked: true });
@@ -244,10 +246,7 @@ export async function taskView(app, number) {
             }, t('task.startClaude')),
             h('button.btn.ghost.claude-line', { onclick: () => openWith(prompts.implement(), CLAUDE_URL) }, t('task.openClaude')),
             h('button.btn.gpt', { onclick: () => openWith(latestPr ? prompts.review(latestPr.number) : prompts.spec(), CODEX_URL) }, latestPr ? `${t('task.openCodex')} (PR #${latestPr.number})` : `${t('task.gptSpec')} – ${t('task.openCodex')}`),
-            h('button.btn.ghost.gpt-line', {
-                disabled: task.stopped || app.stopped,
-                onclick: async (e) => { if (await confirmSheet(t('task.gptMentionConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'gpt'); app.refresh(); }); },
-            }, t('task.gptMention'))),
+        ),
         h('p.muted.small', t('task.semiNote')),
         specBox,
         h('div.row',
@@ -294,13 +293,14 @@ export async function taskView(app, number) {
         commentBox,
         h('div.row',
             h('span.small', t('task.mention')),
-            select([['none', t('task.mentionNone')], ['claude', '@claude'], ['gpt', '@codex']], mention, (v) => { mention = v; }),
+            select([['none', t('task.mentionNone')], ['claude', '@claude'], ...(openPr ? [['review', `${t('chat.codexReview')} #${openPr.number}`]] : [])], mention, (v) => { mention = v; }),
             h('button.btn.primary.small', {
                 onclick: (e) => busy(e.currentTarget, async () => {
                     const text = commentBox.value.trim();
-                    if (!text) return;
-                    if (mention !== 'none' && !(await confirmStart(mention))) return;
-                    await gh.comment(number, mention === 'none' ? text : `${mention === 'gpt' ? '@codex' : '@claude'} ${text}`);
+                    if (!text && mention !== 'review') return;
+                    if (mention !== 'none' && !(await confirmStart(mention === 'review' ? 'gpt' : 'claude'))) return;
+                    if (mention === 'review' && openPr) await gh.comment(openPr.number, `@codex review ${text}`.trim());
+                    else await gh.comment(number, mention === 'none' ? text : `@claude ${text}`);
                     commentBox.value = '';
                     app.refresh();
                 }),

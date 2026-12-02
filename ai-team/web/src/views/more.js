@@ -41,7 +41,8 @@ export async function chatView(app) {
                 }),
             }, t('chat.create'))));
     }
-    const comments = await gh.comments(chat.number);
+    const [comments, pulls] = await Promise.all([gh.comments(chat.number), gh.pulls().catch(() => [])]);
+    const reviewable = pulls.filter((p) => p.number !== chat.number && !(p.labels ?? []).some((l) => l.name === LABEL.chat));
     const input = h('textarea', { rows: 2, placeholder: t('chat.placeholder') });
     let mention = 'none';
     const attach = h('input', { type: 'file', multiple: true, accept: 'image/*,*/*' });
@@ -49,7 +50,7 @@ export async function chatView(app) {
         onclick: (e) => busy(e.currentTarget, async () => {
             let text = input.value.trim();
             const files = [...attach.files];
-            if (!text && !files.length) return;
+            if (!text && !files.length && !mention.startsWith('review:')) return;
             if (mention !== 'none' && !(await confirmSheet(t('chat.mentionNote')))) return;
             if (files.length) {
                 const paths = await uploadFiles(app, files, 'shared');
@@ -59,7 +60,14 @@ export async function chatView(app) {
                 });
                 text = [text, ...links].filter(Boolean).join('\n');
             }
-            await gh.comment(chat.number, mention === 'none' ? text : `${mention === 'gpt' ? '@codex' : '@claude'} ${text}`);
+            if (mention.startsWith('review:')) {
+                // Codex answers only „@codex review“ in pull requests: ask on that PR, leave a note here
+                const pr = Number(mention.slice(7));
+                await gh.comment(pr, `@codex review ${text}`.trim());
+                await gh.comment(chat.number, `${t('chat.reviewAsked')} #${pr}${text ? `: ${text}` : ''}`);
+            } else {
+                await gh.comment(chat.number, mention === 'none' ? text : `@claude ${text}`);
+            }
             input.value = '';
             attach.value = '';
             app.refresh();
@@ -71,7 +79,7 @@ export async function chatView(app) {
         h('div.composer',
             input,
             h('div.row',
-                select([['none', t('task.mentionNone')], ['claude', '@claude'], ['gpt', '@codex']], mention, (v) => { mention = v; }),
+                select([['none', t('task.mentionNone')], ['claude', '@claude'], ...reviewable.map((p) => [`review:${p.number}`, `${t('chat.codexReview')} #${p.number}`])], mention, (v) => { mention = v; }),
                 h('label.btn.ghost.small.file', '📎', attach),
                 send),
             h('small.muted', t('chat.mentionNote'), ' · ', h('a', { href: chat.html_url, target: '_blank', rel: 'noopener' }, t('common.github')))));
