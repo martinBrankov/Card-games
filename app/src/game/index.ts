@@ -15,4 +15,5 @@ export * from './threefiveeight';
 export * from './chess';
 export * from './dama';
 export * from './ludo';
+export * from './morris';
 export * from './tabla';

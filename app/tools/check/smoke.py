@@ -18,6 +18,7 @@ PAGES = [
     ('358', 'play.html?game=358', 4500),
     ('chess', 'play.html?game=chess', 4000),
     ('dama', 'play.html?game=dama', 4000),
+    ('morris', 'play.html?game=morris', 4000),
     ('ludo', 'play.html?game=ludo', 4000),
     ('tabla', 'play.html?game=tabla', 4000),
     ('blackjack', 'play.html?game=blackjack', 4500),

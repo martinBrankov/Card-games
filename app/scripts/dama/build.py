@@ -1,5 +1,5 @@
 """
-Builds the `dama` asset pack (Дама / checkers) from the pictures the other games already have,
+Builds the `dama` asset pack (Шашки – Russian draughts, „руска дама“) from the pictures the other games already have,
 so Дама looks like Шах and Табла until GPT's own design for it arrives:
 
 - board: the chess board with light and dark squares swapped (the chess picture has a light a1;
@@ -116,7 +116,7 @@ def title(lines=('ДАМА',)) -> Image.Image:
     mask = Image.new('L', (w, h), 0)
     size = h * (0.50 if len(lines) == 1 else 0.27)
     font = ImageFont.truetype(FONT, int(size))
-    while len(lines) > 1 and max(font.getbbox(t)[2] - font.getbbox(t)[0] for t in lines) > w * 0.46:  # stay between the laurels
+    while max(font.getbbox(t)[2] - font.getbbox(t)[0] for t in lines) > w * (0.48 if len(lines) == 1 else 0.46):  # stay between the laurels
         size *= 0.95
         font = ImageFont.truetype(FONT, int(size))
     centres = [0.56] if len(lines) == 1 else [0.41, 0.72]
@@ -144,14 +144,14 @@ def main():
     for color, src in (('w', 'checker-white@2x.webp'), ('b', 'checker-black@2x.webp')):
         piece(TABLA / src, False).save(OUT / 'pieces' / f'{color}M@2x.webp', quality=92)
         piece(TABLA / src, True).save(OUT / 'pieces' / f'{color}K@2x.webp', quality=92)
-    title().save(OUT / 'title@2x.webp', quality=92)
+    title(('ШАШКИ',)).save(OUT / 'title@2x.webp', quality=92)
     board().save(OUT / 'board@2x.webp', quality=92)
     chess = json.loads((CHESS / 'pack.json').read_text())
     pack = {
         'id': 'dama',
-        'name': 'Дама',
+        'name': 'Шашки',
         'skin': 'gold',
-        'description': 'Временният вид на Дама, сглобен от Шах и Табла (scripts/dama/build.py): дъската, фонът, портретите, бутоните и табелите от „Шах“, пуловете от „Табла“, дамите – същите пулове със златна корона, заглавие ДАМА в рамката на шахматното. Заменя се с дизайна от GPT, когато пристигне.',
+        'description': 'Временният вид на Шашки (руска дама), сглобен от Шах и Табла (scripts/dama/build.py): дъската, фонът, портретите, бутоните и табелите от „Шах“, пуловете от „Табла“, дамите – същите пулове със златна корона, заглавие ШАШКИ в рамката на шахматното. Заменя се с дизайна от GPT, когато пристигне.',
         'theme': chess['theme'],
         'assets': {
             'chessBoard': 'board@2x.webp',

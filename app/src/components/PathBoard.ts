@@ -47,6 +47,8 @@ export interface PathBoardCommands {
     setMovable: string[];
     /** Fields to mark with a dot (where the chosen piece would go). */
     setDestinations: number[];
+    /** A piece leaves the board (fades out). */
+    remove: string;
 }
 
 export interface PathBoardOutput {
@@ -94,6 +96,7 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
             this.movable = [...ids];
             this.drawMarks();
         });
+        this.onCommand('remove', (id) => this.fadeOut(id));
         this.onCommand('setDestinations', (fields) => {
             this.destinations = [...fields];
             this.drawMarks();
@@ -168,6 +171,15 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
             await tween(knocked.sprite, { x: c.x, y: c.y }, FLY_MS, ease.inOutQuad).done;
         }
         this.drawMarks();
+    }
+
+    private fadeOut(id: string): void {
+        const entry = this.sprites.get(id);
+        if (!entry) return;
+        this.sprites.delete(id);
+        this.movable = this.movable.filter((x) => x !== id);
+        this.drawMarks();
+        void tween(entry.sprite, { alpha: 0 }, FLY_MS, ease.inOutQuad).done.then(() => entry.sprite.destroy());
     }
 
     // ---------------------------------------------------------------- marks

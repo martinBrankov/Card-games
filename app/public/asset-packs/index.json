@@ -41,12 +41,16 @@
     "buttonRematch": "Бутон „Реванш“",
     "piece<цвят><M|K>": "Пул за дама: pieceWM, pieceBM (пул), pieceWK, pieceBK (дама с корона)",
     "ludoBoard": "Дъска „Не се сърди, човече“ (кръст 11 × 11 полета)",
-    "pawn<цвят>": "Пул за „Не се сърди, човече“: pawnRed, pawnBlue, pawnGreen, pawnYellow"
+    "pawn<цвят>": "Пул за „Не се сърди, човече“: pawnRed, pawnBlue, pawnGreen, pawnYellow",
+    "morrisBoard": "Дъска за „Дама“ (мелница): три квадрата, 24 точки",
+    "pieceWhite": "Пул: светъл (Дама)",
+    "pieceBlack": "Пул: тъмен (Дама)"
   },
   "packs": [
     "gold",
     "chess",
     "dama",
+    "morris",
     "ludo",
     "tabla",
     "green-classic",
