@@ -81,6 +81,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-02 · session 3k**: task page redesigned (Martin: „unclear“): on top a card „Последно действие“ (who – GPT / Claude / you / system –, when, what kind, one-line summary, from the task's and its open PR's comments) and „Следва“ (who acts next, one button that does it, the prompt for the next agent with Copy); details and extra actions folded below. Logic is pure `taskProgress` / `classify` / `summarize` in `model.js` (unit-tested).
+
 - **2026-12-02 · session 3j**: chat „🧹 Нов чат“ – closes the chat PR (kept on GitHub for reference) and opens a new draft PR on the same branch.
 
 - **2026-12-02 · session 3i**: panel Files tab has two roots – task assets (`ai-team/data/assets`) and the games' packs (`app/public/asset-packs`); pictures show as thumbnails straight from raw.githubusercontent.com (no API request each).

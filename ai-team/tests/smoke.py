@@ -280,7 +280,7 @@ async def flow(page, base, gh, check, shot):
         await shot('04-new-task')
         await page.click('text=Създай задачата')
         await page.click('.sheet .btn.primary')
-        await page.wait_for_selector('.task-head')
+        await page.wait_for_selector('.task-title')
         await shot('05-task')
         created = gh.issues[6]
         labels = {l['name'] for l in created['labels']}
@@ -292,6 +292,9 @@ async def flow(page, base, gh, check, shot):
         check(bool(start) and 'ai-team/AGENTS.md' in start[0]['body'] and 'Closes #6' in start[0]['body'], 'start: @claude comment with the protocol prompt')
 
         # GPT spec pasted back and handed to Claude.
+        now = await page.inner_text('.now')
+        check('последно действие' in now.lower() and 'claude работи' in now.lower(), 'task: top card shows the last action and the next step: ' + now.replace('\n', ' | ')[:90])
+        await page.click('summary:has-text("Още действия")')
         await page.fill('textarea[placeholder^="Постави"]', '1. Увеличи бутоните\n2. Тествай на 390 px')
         await page.click('text=Запиши като задание')
         await page.wait_for_timeout(600)
@@ -300,6 +303,8 @@ async def flow(page, base, gh, check, shot):
         # Task AT-2 → its PR, approve and merge.
         await page.goto(base + '#/task/2')
         await page.wait_for_selector('text=#5')
+        await shot('05b-task-next')
+        check('PR-а' in await page.inner_text('.now'), 'task with an open PR: next step is about the PR')
         await page.click('li:has-text("#5")')
         await page.wait_for_selector('pre.diff', state='attached')
         await page.click('details.file summary')

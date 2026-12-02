@@ -3,7 +3,7 @@ import { h, toast, confirmSheet, copy, busy, statusPill, pill, agentDot, select,
 import { t, getLang } from '../i18n.js';
 import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
-    authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines,
+    authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -232,13 +232,17 @@ export async function taskView(app, number) {
     };
     const openPr = prs.find((p) => p.state === 'open') ?? null;
     const latestPr = openPr ?? prs[0];
+    const prComments = openPr ? await gh.comments(openPr.number).catch(() => []) : [];
+    const progress = taskProgress({ task, comments: [...comments, ...prComments], openPr, config: app.config });
 
     const specBox = h('textarea', { rows: 4, placeholder: t('task.pasteSpec') });
     const specToClaude = h('input', { type: 'checkbox', checked: true });
     const commentBox = h('textarea', { rows: 3, placeholder: t('task.comment') });
     let mention = 'none';
 
-    const actions = section(t('task.actions'),
+    const nowCard = progressCard(app, task, progress, prompts, { specBox, specToClaude, commentBox });
+
+    const actions = h('details.card.more', h('summary', t('task.more')),
         h('div.actions',
             h('button.btn.claude', {
                 disabled: task.stopped || app.stopped,
@@ -248,6 +252,7 @@ export async function taskView(app, number) {
             h('button.btn.gpt', { onclick: () => openWith(latestPr ? prompts.review(latestPr.number) : prompts.spec(), CODEX_URL) }, latestPr ? `${t('task.openCodex')} (PR #${latestPr.number})` : `${t('task.gptSpec')} – ${t('task.openCodex')}`),
         ),
         h('p.muted.small', t('task.semiNote')),
+        progress.next.action === 'spec' ? null : [
         specBox,
         h('div.row',
             h('label.check', specToClaude, t('task.specToClaude')),
@@ -260,6 +265,7 @@ export async function taskView(app, number) {
                     app.refresh();
                 }),
             }, t('task.postSpec'))),
+        ],
         h('div.row',
             h('label.btn.ghost.small.file', t('task.attachMore'), h('input', {
                 type: 'file', multiple: true,
@@ -306,21 +312,119 @@ export async function taskView(app, number) {
                 }),
             }, t('common.send'))));
 
+    const details = h('details.card.more',
+        h('summary', t('task.details')),
+        h('div.meta',
+            h('label', t('task.status'), select(STATUSES.map((s) => [s, t(`status.${s}`)]), task.status, setLabel('status:'))),
+            h('label', t('task.executor'), select(EXECUTORS.map((x) => [x, t(`exec.${x}`)]), task.executor ?? '', setLabel('agent:'))),
+            h('label', t('task.priority'), select(PRIORITIES.map((x) => [x, t(`prio.${x}`)]), task.priority, setLabel('prio:'))),
+            h('small.muted', `${t('task.author')}: @${task.author} · `, h('a', { href: task.url, target: '_blank', rel: 'noopener' }, t('common.github')))),
+        task.description ? [h('h2', t('task.description')), h('div.md', { html: markdownLite(task.description) })] : null,
+        task.criteria.length ? [h('h2', t('task.criteria')), h('ul.plain', task.criteria.map((c) => h('li', `☐ ${c}`)))] : null,
+        task.files.length ? [h('h2', t('task.files')), h('ul.plain', task.files.map((f) => h('li', h('code', f))))] : null,
+        task.attachments.length ? [h('h2', t('task.attachments')), h('ul.plain', task.attachments.map((p) => h('li', h('a', { href: `#/files?path=${encodeURIComponent(p)}` }, p.split('/').pop()))))] : null);
+
     return h('div.view',
-        h('div.card.task-head',
+        h('div.card.task-title',
             h('div.row.between', h('small.key', task.key), statusPill(task.status)),
             h('h1', task.title),
-            h('div.meta',
-                h('label', t('task.status'), select(STATUSES.map((s) => [s, t(`status.${s}`)]), task.status, setLabel('status:'))),
-                h('label', t('task.executor'), select(EXECUTORS.map((x) => [x, t(`exec.${x}`)]), task.executor ?? '', setLabel('agent:'))),
-                h('label', t('task.priority'), select(PRIORITIES.map((x) => [x, t(`prio.${x}`)]), task.priority, setLabel('prio:'))),
-                h('small.muted', `${t('task.author')}: @${task.author} · `, h('a', { href: task.url, target: '_blank', rel: 'noopener' }, t('common.github'))))),
-        task.description ? section(t('task.description'), h('div.md', { html: markdownLite(task.description) })) : null,
-        task.criteria.length ? section(t('task.criteria'), h('ul.plain', task.criteria.map((c) => h('li', `☐ ${c}`)))) : null,
-        task.files.length ? section(t('task.files'), h('ul.plain', task.files.map((f) => h('li', h('code', f))))) : null,
+            h('small.muted', `${task.executor ? t(`exec.${task.executor}`) : t('exec.none')} · ${t(`prio.${task.priority}`)}`)),
+        nowCard,
         conflicts.length ? h('p.warn', `${t('task.conflicts')}: `, conflicts.map((x) => `${x.path} → ${x.task.key}`).join(', ')) : null,
-        task.attachments.length ? section(t('task.attachments'), h('ul.plain', task.attachments.map((p) => h('li', h('a', { href: `#/files?path=${encodeURIComponent(p)}` }, p.split('/').pop()))))) : null,
-        actions, prSection, history);
+        details, actions, prSection, history);
+}
+
+const WHO_DOT = { gpt: 'gpt', claude: 'claude', human: 'human', bot: 'bot', done: 'gpt' };
+const who = (w) => h(`span.who.${w}`, h(`span.dot.${WHO_DOT[w] ?? 'bot'}`), t(`who.${w}`));
+
+/**
+ * The top of a task: what happened last (who, what, when) and what comes next – who acts, a button
+ * that does it, and the prompt for the next agent.
+ */
+function progressCard(app, task, { last, next }, prompts, boxes) {
+    const { gh } = app;
+    const blocked = task.stopped || app.stopped;
+    const promptBox = (agent, prompt) => h('div.prompt',
+        h('div.row.between', h('small', `${t('now.promptFor')} ${t(`who.${agent}`)}`), h('button.btn.ghost.small', { onclick: () => copy(prompt) }, t('common.copy'))),
+        h('pre.prompt-text', prompt));
+    const revisePrompt = () => buildPrompt('revise', { task, repo: gh.repo, config: app.config, agent: 'claude', pr: next.pr, feedback: t('now.reviseFeedback') });
+
+    let body = [];
+    switch (next.action) {
+        case 'spec':
+            body = [
+                h('button.btn.gpt.wide', { onclick: () => openWith(prompts.spec(), CODEX_URL) }, t('task.openCodex')),
+                promptBox('gpt', prompts.spec()),
+                h('small.muted', t('now.pasteHint')),
+                boxes.specBox,
+                h('div.row', h('label.check', boxes.specToClaude, t('task.specToClaude')), h('button.btn.small', {
+                    onclick: (e) => busy(e.currentTarget, async () => {
+                        const text = boxes.specBox.value.trim();
+                        if (!text) return;
+                        await gh.comment(task.number, `<!-- ai-team:spec -->\n## Техническо задание\n_(GPT, поставено от ${app.user?.login ?? 'човек'})_\n\n${text}`);
+                        if (boxes.specToClaude.checked && !blocked) await startAgent(app, task, 'claude');
+                        app.refresh();
+                    }),
+                }, t('task.postSpec'))),
+            ];
+            break;
+        case 'implement':
+            body = [
+                h('button.btn.claude.wide', {
+                    disabled: blocked,
+                    onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'claude'); app.refresh(); }); },
+                }, t('task.startClaude')),
+                promptBox('claude', prompts.implement()),
+            ];
+            break;
+        case 'working':
+            body = [h('a.btn.ghost.wide', { href: `https://github.com/${gh.repo}/actions/workflows/ai-team.yml`, target: '_blank', rel: 'noopener' }, t('now.watchRun'))];
+            break;
+        case 'review':
+            body = [
+                h('button.btn.gpt.wide', {
+                    disabled: blocked,
+                    onclick: async (e) => { if (await confirmSheet(t('task.gptMentionConfirm'))) await busy(e.currentTarget, async () => { await gh.comment(next.pr, '@codex review'); app.refresh(); }); },
+                }, `${t('pr.askReview')} · PR #${next.pr}`),
+                promptBox('gpt', prompts.review(next.pr)),
+            ];
+            break;
+        case 'revise':
+            body = [
+                h('button.btn.claude.wide', {
+                    disabled: blocked,
+                    onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await gh.comment(next.pr, `<!-- ai-team:revision -->\n@claude ${revisePrompt()}`); app.refresh(); }); },
+                }, t('pr.revise')),
+                promptBox('claude', revisePrompt()),
+            ];
+            break;
+        case 'approve':
+            body = [h('button.btn.primary.wide', { onclick: () => app.go(`#/pr/${next.pr}`) }, `${t('now.openPr')} #${next.pr}`)];
+            break;
+        case 'answer':
+            body = [h('button.btn.primary.wide', { onclick: () => { boxes.commentBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); boxes.commentBox.focus(); } }, t('now.answerBtn'))];
+            break;
+        case 'fixSetup':
+            body = [h('a.btn.ghost.wide', { href: `https://github.com/${gh.repo}/blob/main/ai-team/README.md`, target: '_blank', rel: 'noopener' }, t('settings.guide'))];
+            break;
+        case 'unstop':
+            body = [h('button.btn.primary.wide', { onclick: () => busy(null, async () => { await gh.setLabels(task.number, task.labels.filter((l) => l !== LABEL.stop)); app.refresh(); }) }, t('task.unstopTask'))];
+            break;
+        default:
+            body = [];
+    }
+
+    return h('section.card.now',
+        h('h2', t('now.last')),
+        last
+            ? h('div.last',
+                h('div.row', who(last.who), h('small.muted', `${ago(last.at, getLang())} · ${t(`kind.${last.kind}`)}`)),
+                last.summary ? h('p.summary', last.summary) : null)
+            : h('p.muted', t('now.nothingYet')),
+        h('div.divider'),
+        h('h2', t('now.next')),
+        h('div.row', next.action === 'done' ? h('span.who.done', '✓') : who(next.who), h('b', t(`next.${next.action}`))),
+        body);
 }
 
 function openWith(prompt, url) {

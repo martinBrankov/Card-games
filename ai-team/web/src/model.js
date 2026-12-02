@@ -268,3 +268,61 @@ export function ago(iso, lang = 'bg', now = Date.now()) {
     if (s < 86400) return `${Math.round(s / 3600)} ${u[2]}`;
     return `${Math.round(s / 86400)} ${u[3]}`;
 }
+
+// ---------------------------------------------------------------- where a task stands: last action, next step
+
+const GPT_MARKS = /codex-review-receipt|codex-pull-request-review-summary|_\(GPT|_\(отговор на GPT/;
+
+/** Who did a comment's action (GPT pasted by Martin still counts as GPT) and what kind of action it was. */
+export function classify(c, config) {
+    const body = c.body ?? '';
+    let kind = commentKind(body);
+    if (/codex-review-receipt|codex-pull-request-review-summary/.test(body)) kind = 'review';
+    let who = authorKind(c.user, config);
+    if (kind === 'spec' || kind === 'review' || kind === 'assets' || GPT_MARKS.test(body)) who = 'gpt';
+    else if (kind === 'start') who = 'human';
+    else if (kind === 'error' || kind === 'limit') who = 'bot';
+    return { who, kind: kind ?? 'comment' };
+}
+
+/** The first line of a comment that says something (no markers, headings, links to the job, code). */
+export function summarize(body = '', max = 170) {
+    const lines = String(body).replace(/<!--[\s\S]*?-->/g, '').replace(/```[\s\S]*?```/g, '').split('\n')
+        .map((l) => l.replace(/^#+\s*/, '').replace(/^[-*]\s+/, '').replace(/\*\*|__|`/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim())
+        .filter((l) => l && !/^Claude finished|^—+$|^-{3,}$|^_\(|^<details|^<summary|^Reviewed commit|^ℹ️/.test(l));
+    const text = lines.slice(0, 2).join(' · ');
+    return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/**
+ * Where a task stands: the last thing an agent (or Martin) did, and the next step – who acts and what.
+ * `comments` = the task's comments and those of its open PR (any order); `openPr` = that PR or null.
+ * next.action: spec | implement | working | review | revise | approve | answer | fixSetup | unstop | done
+ */
+export function taskProgress({ task, comments, openPr, config }) {
+    const sorted = [...comments].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    const events = sorted.map((c) => {
+        const kind = classify(c, config);
+        // a start is the prompt itself: its label says enough
+        return { ...kind, at: c.created_at, url: c.html_url, summary: kind.kind === 'start' ? '' : summarize(c.body), user: c.user?.login ?? '' };
+    });
+    const meaningful = events.filter((e) => e.kind !== 'comment' || e.who === 'claude' || e.who === 'gpt');
+    const last = meaningful[meaningful.length - 1] ?? null;
+    const pr = openPr ? openPr.number : null;
+    const next = (who, action) => ({ who, action, pr });
+
+    let step;
+    if (task.status === 'completed' || !task.open) step = next('done', 'done');
+    else if (task.stopped) step = next('human', 'unstop');
+    else if (last?.kind === 'error') step = next('human', 'fixSetup');
+    else if (last?.kind === 'question') step = next('human', 'answer');
+    else if (openPr) {
+        if (task.status === 'awaiting-approval' || last?.kind === 'limit' || (last?.who === 'gpt' && last.kind === 'review' && /didn.t find any major issues|приемам|no major issues/i.test(sorted[sorted.length - 1]?.body ?? last.summary))) step = next('human', 'approve');
+        else if (last?.kind === 'revision' || task.status === 'revision-required') step = next('claude', 'working');
+        else if (last?.who === 'gpt' && last.kind === 'review') step = next('claude', 'revise');
+        else step = next('gpt', 'review');
+    } else if (task.status === 'in-progress' || last?.kind === 'start') step = next('claude', 'working');
+    else if (last?.kind === 'spec' || last?.kind === 'assets' || task.executor === 'claude') step = next('claude', 'implement');
+    else step = next('gpt', 'spec');
+    return { last, next: step };
+}

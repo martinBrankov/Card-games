@@ -127,3 +127,37 @@ test('ago', () => {
     assert.equal(ago('2026-01-01T00:00:00Z', 'en', Date.parse('2026-01-01T00:05:00Z')), '5 min');
     assert.equal(ago('2026-01-01T00:00:00Z', 'bg', Date.parse('2026-01-03T00:00:00Z')), '2 д');
 });
+
+test('task progress: last action and next step', async () => {
+    const { taskProgress, summarize } = await import('../web/src/model.js');
+    const task = { key: 'AT-9', number: 9, title: 'x', status: 'assigned', executor: 'both', open: true, stopped: false };
+    const at = (m) => `2026-12-02T10:${String(m).padStart(2, '0')}:00Z`;
+    const human = { login: 'martinBrankov', type: 'User' };
+    const claudeBot = { login: 'claude[bot]', type: 'Bot' };
+    const codexBot = { login: 'chatgpt-codex-connector[bot]', type: 'Bot' };
+    let p = taskProgress({ task, comments: [], openPr: null, config });
+    assert.equal(p.last, null);
+    assert.deepEqual([p.next.who, p.next.action], ['gpt', 'spec']);
+    const spec = { user: human, created_at: at(1), body: '<!-- ai-team:spec -->\n## Техническо задание\n_(GPT, поставено от martin)_\n\nНаправи бутон.' };
+    p = taskProgress({ task, comments: [spec], openPr: null, config });
+    assert.deepEqual([p.last.who, p.last.kind, p.next.who, p.next.action], ['gpt', 'spec', 'claude', 'implement']);
+    assert.equal(p.last.summary, 'Техническо задание · Направи бутон.');
+    const started = { user: human, created_at: at(2), body: '<!-- ai-team:start -->\n@claude You are Claude…' };
+    p = taskProgress({ task, comments: [spec, started], openPr: null, config });
+    assert.deepEqual([p.last.who, p.next.who, p.next.action], ['human', 'claude', 'working']);
+    const result = { user: claudeBot, created_at: at(3), body: '**Claude finished @martin\'s task in 2m** —— [View job](x)\n\n---\nГотово: PR #12' };
+    const pr = { number: 12 };
+    p = taskProgress({ task: { ...task, status: 'review' }, comments: [spec, started, result], openPr: pr, config });
+    assert.deepEqual([p.last.who, p.next.who, p.next.action, p.next.pr], ['claude', 'gpt', 'review', 12]);
+    assert.equal(p.last.summary, 'Готово: PR #12');
+    const ok = { user: codexBot, created_at: at(4), body: "<!-- codex-review-receipt:v1 -->\n\nCodex Review: Didn't find any major issues. Chef's kiss." };
+    p = taskProgress({ task: { ...task, status: 'review' }, comments: [spec, result, ok], openPr: pr, config });
+    assert.deepEqual([p.last.who, p.next.who, p.next.action], ['gpt', 'human', 'approve']);
+    const findings = { user: codexBot, created_at: at(4), body: '<!-- codex-pull-request-review-summary -->\nP1: the button is cut' };
+    p = taskProgress({ task: { ...task, status: 'review' }, comments: [result, findings], openPr: pr, config });
+    assert.deepEqual([p.next.who, p.next.action], ['claude', 'revise']);
+    const error = { user: { login: 'github-actions[bot]', type: 'Bot' }, created_at: at(5), body: '<!-- ai-team:error -->\n⚠️ Claude не е свързан' };
+    assert.equal(taskProgress({ task, comments: [spec, error], openPr: null, config }).next.action, 'fixSetup');
+    assert.equal(taskProgress({ task: { ...task, status: 'completed' }, comments: [], openPr: null, config }).next.action, 'done');
+    assert.equal(summarize('<!-- x -->\n```js\ncode\n```\n**Bold** [link](http://a)'), 'Bold link');
+});
