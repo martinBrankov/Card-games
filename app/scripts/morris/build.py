@@ -1,11 +1,7 @@
 """
-Builds the `morris` asset pack („Дама“ / мелница) in the look of the other games, until GPT's design arrives:
-
-- board: drawn here – light wood with a gold frame, three squares joined at their middles in dark wood,
-  gold-rimmed points (the grid must match app/src/game/morris: 7 × 7 with BOARD_MARGIN around it);
-- pieces: the light and dark men of the `dama` pack (the checkers of Табла);
-- title: „ДАМА“ on the chess title plate (scripts/dama/build.py → title());
-- background, portraits, menu, plates and buttons: copies from the chess pack.
+Builds the AT-7 „Дама“ asset pack using the shared gold skin.
+The 24 inlaid points must match the game’s 7 × 7 grid and BOARD_MARGIN.
+The full-screen reference is kept in extras.
 
     python3 app/scripts/morris/build.py
 """
@@ -14,7 +10,7 @@ import json
 import shutil
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] / 'public' / 'asset-packs'
@@ -31,6 +27,8 @@ def load(name):
 
 
 dama = load('dama')
+if not Path(dama.FONT).is_file():
+    dama.FONT = 'LiberationSerif-Bold.ttf'
 ludo = load('ludo')
 
 POINTS = ['a1', 'd1', 'g1', 'b2', 'd2', 'f2', 'c3', 'd3', 'e3', 'a4', 'b4', 'c4', 'e4', 'f4', 'g4', 'c5', 'd5', 'e5', 'b6', 'd6', 'f6', 'a7', 'd7', 'g7']
@@ -43,39 +41,60 @@ def xy(col, row):
 
 
 def board():
-    img = ludo.wood(SIZE, base=(214, 184, 134), seed=11)
-    d = ImageDraw.Draw(img)
-    band = int(SIZE * 0.022)
-    d.rectangle([0, 0, SIZE - 1, SIZE - 1], outline=(70, 40, 16), width=band)
-    d.rectangle([band, band, SIZE - 1 - band, SIZE - 1 - band], outline=(214, 170, 80), width=5)
-    lines = Image.new('RGBA', img.size, (0, 0, 0, 0))
-    ld = ImageDraw.Draw(lines)
-    width = 14
-    for k in range(3):  # the three squares
-        a, b = xy(k, 6 - k), xy(6 - k, k)
-        ld.rectangle([a[0], a[1], b[0], b[1]], outline=(78, 46, 18, 255), width=width)
-    for (c1, r1), (c2, r2) in [((3, 0), (3, 2)), ((3, 4), (3, 6)), ((0, 3), (2, 3)), ((4, 3), (6, 3))]:  # the middles
-        ld.line([xy(c1, r1), xy(c2, r2)], fill=(78, 46, 18, 255), width=width)
-    shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))
-    shadow.putalpha(lines.getchannel('A').filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(v * 0.45)))
-    img.alpha_composite(shadow, (3, 5))
-    img.alpha_composite(lines)
-    gold = dama.gold_gradient(img.size)
-    mask = Image.new('L', img.size, 0)
-    md = ImageDraw.Draw(mask)
-    for p in POINTS:
-        x, y = xy('abcdefg'.index(p[0]), int(p[1]) - 1)
-        r = SIZE * 0.028
-        d.ellipse([x - r - 5, y - r - 5, x + r + 5, y + r + 5], fill=(60, 36, 12))
-        md.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    frame = ludo.wood(SIZE, base=(92, 48, 27), seed=13)
+    face = ludo.wood(SIZE, base=(203, 164, 111), seed=11)
+    draw = ImageDraw.Draw(frame)
+    draw.rounded_rectangle((7, 7, 1192, 1192), radius=42, outline=(42, 24, 16), width=14)
+    draw.rounded_rectangle((21, 21, 1178, 1178), radius=32, outline=(209, 157, 69), width=5)
+    draw.rounded_rectangle((30, 30, 1169, 1169), radius=27, outline=(105, 62, 33), width=6)
+    inset = Image.new('L', frame.size)
+    ImageDraw.Draw(inset).rounded_rectangle((39, 39, 1160, 1160), radius=19, fill=255)
+    frame.paste(face, mask=inset)
+    draw.rounded_rectangle((39, 39, 1160, 1160), radius=19, outline=(239, 191, 107), width=4)
+
+    tracks = []
+    for ring in range(3):
+        corners = [(ring, ring), (ring, 6 - ring), (6 - ring, 6 - ring), (6 - ring, ring)]
+        tracks.append([xy(*point) for point in corners + corners[:1]])
+    for start, end in [((3, 0), (3, 2)), ((3, 4), (3, 6)), ((0, 3), (2, 3)), ((4, 3), (6, 3))]:
+        tracks.append([xy(*start), xy(*end)])
+    for width, color in [(20, (228, 185, 122)), (15, (78, 42, 22)), (5, (116, 65, 36))]:
+        for track in tracks:
+            draw.line(track, fill=color, width=width, joint='curve')
+
+    points = [xy('abcdefg'.index(p[0]), int(p[1]) - 1) for p in POINTS]
+    mask = Image.new('L', frame.size)
+    mask_draw = ImageDraw.Draw(mask)
+    for x, y in points:
+        draw.ellipse((x - 30, y - 30, x + 30, y + 30), fill=(71, 37, 22))
+        mask_draw.ellipse((x - 25, y - 25, x + 25, y + 25), fill=255)
+    gold = dama.gold_gradient(frame.size)
     gold.putalpha(mask)
-    img.alpha_composite(gold)
-    d = ImageDraw.Draw(img)
-    for p in POINTS:
-        x, y = xy('abcdefg'.index(p[0]), int(p[1]) - 1)
-        r = SIZE * 0.012
-        d.ellipse([x - r, y - r, x + r, y + r], fill=(120, 78, 24))
-    return img
+    frame.alpha_composite(gold)
+    for x, y in points:
+        draw.ellipse((x - 15, y - 15, x + 15, y + 15), fill=(104, 57, 28))
+        draw.ellipse((x - 7, y - 7, x + 7, y + 7), fill=(247, 215, 146))
+
+    silhouette = Image.new('L', frame.size)
+    ImageDraw.Draw(silhouette).rounded_rectangle((0, 0, SIZE - 1, SIZE - 1), radius=50, fill=255)
+    frame.putalpha(silhouette)
+    return frame
+
+
+def counter(side):
+    """Reuse the turned ivory/ebony disc and engrave the three-square motif."""
+    style = ROOT / 'dama' / 'pieces' / f'{side}M@2x.png'
+    piece = Image.open(style).convert('RGBA')
+    engraving = Image.new('RGBA', (400, 400))
+    draw = ImageDraw.Draw(engraving)
+    ink = (141, 98, 49, 225) if side == 'w' else (223, 173, 90, 235)
+    for extent in (72, 49, 26):
+        draw.rectangle((200 - extent, 200 - extent, 200 + extent, 200 + extent), outline=ink, width=5)
+    for anchor, inner in [((128, 200), (174, 200)), ((226, 200), (272, 200)),
+                          ((200, 128), (200, 174)), ((200, 226), (200, 272))]:
+        draw.line((anchor, inner), fill=ink, width=5)
+    piece.alpha_composite(engraving.resize(piece.size, Image.Resampling.LANCZOS))
+    return piece
 
 
 def main():
@@ -83,31 +102,33 @@ def main():
     (OUT / 'pieces').mkdir(exist_ok=True)
     for dst, src in COPIES.items():
         shutil.copyfile(ROOT / 'chess' / src, OUT / dst)
-    for src, dst in (('wM', 'white'), ('bM', 'black')):  # the Шашки men (PNG since AT-5)
-        Image.open(ROOT / 'dama' / 'pieces' / f'{src}@2x.png').save(OUT / 'pieces' / f'{dst}@2x.webp', quality=92)
-    board().save(OUT / 'board@2x.webp', quality=92)
-    dama.title(('ДАМА',)).save(OUT / 'title@2x.webp', quality=92)
+    for side, name in (('w', 'white'), ('b', 'black')):
+        counter(side).save(OUT / 'pieces' / f'{name}@2x.png', optimize=True)
+    board().save(OUT / 'board@2x.png', optimize=True)
+    dama.title(('ДАМА',)).save(OUT / 'title@2x.png', optimize=True)
     theme = json.loads((ROOT / 'chess' / 'pack.json').read_text())['theme']
     pack = {
         'id': 'morris',
         'name': 'Дама',
         'skin': 'gold',
-        'description': 'Временният вид на „Дама“ (мелница) от scripts/morris/build.py: дъската е нарисувана от скрипта (три квадрата, златни точки), пуловете са от „Шашки“ (Табла), фонът, портретите, бутоните и табелите – от „Шах“, заглавието – в рамката на Шах. Заменя се с дизайна от GPT, когато пристигне.',
+        'description': 'Дизайн на „Дама“ (AT-7): орехова рамка, светла дървена дъска с месингови точки, гравирани пулове от слонова кост и абанос и общи елементи от „Шах“.',
         'theme': theme,
         'assets': {
-            'morrisBoard': 'board@2x.webp',
+            'morrisBoard': 'board@2x.png',
             'background': 'background@2x.webp',
-            'title': 'title@2x.webp',
+            'title': 'title@2x.png',
             'menuButton': 'menu@2x.webp',
             'avatarPlayer': 'avatar-player@2x.webp',
             'avatarOpponent': 'avatar-opponent@2x.webp',
             'buttonDark': 'button-dark@2x.webp',
             'buttonGold': 'button-gold@2x.webp',
             'label': 'label@2x.webp',
-            'pieceWhite': 'pieces/white@2x.webp',
-            'pieceBlack': 'pieces/black@2x.webp',
+            'pieceWhite': 'pieces/white@2x.png',
+            'pieceBlack': 'pieces/black@2x.png',
         },
-        'extras': {},
+        'extras': {
+            'reference': {'file': 'extras/reference.png', 'note': 'Референция на началния екран, 390 × 844 @2x'},
+        },
     }
     (OUT / 'pack.json').write_text(json.dumps(pack, ensure_ascii=False, indent=2) + '\n')
     print('morris pack →', OUT)
