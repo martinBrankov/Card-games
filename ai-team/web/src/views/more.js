@@ -89,34 +89,60 @@ export async function chatView(app) {
 
 // ---------------------------------------------------------------- files
 
+const IMAGE = /\.(png|jpe?g|gif|webp|svg)$/i;
+/** The two roots of the Files tab: the tasks' assets (uploads, GPT's pictures) and the games' asset packs. */
+const GAME_PACKS = 'app/public/asset-packs';
+
+/** A picture straight from GitHub (public repository: no API request per thumbnail). */
+const rawUrl = (app, path) => `https://raw.githubusercontent.com/${app.gh.repo}/${app.config?.defaultBranch ?? 'main'}/${path.split('/').map(encodeURIComponent).join('/')}`;
+
 export async function filesView(app, params) {
     const { gh } = app;
     const base = app.config?.paths?.assets ?? 'ai-team/data/assets';
-    const path = params.get('path') ?? base;
-    const entry = await gh.maybe(gh.contents(path));
-    if (entry && !Array.isArray(entry)) return fileView(app, entry);
+    const path = params.get('path');
+    const go = (p) => app.go(p ? `#/files?path=${encodeURIComponent(p)}` : '#/files');
 
-    const items = (entry ?? []).filter((x) => x.name !== '.gitkeep').sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1));
-    const folderInput = h('input', { value: path === base ? 'shared' : path.slice(base.length + 1), placeholder: t('files.folder') });
+    const folderInput = h('input', { value: path?.startsWith(`${base}/`) ? path.slice(base.length + 1) : 'shared', placeholder: t('files.folder') });
     const upload = h('input', {
         type: 'file', multiple: true,
         onchange: (e) => busy(null, async () => {
             const folder = folderInput.value.trim().replace(/^\/+|\/+$/g, '') || 'shared';
             await uploadFiles(app, [...e.target.files], folder);
             toast(t('files.uploaded'));
-            app.go(`#/files?path=${encodeURIComponent(`${base}/${folder}`)}`);
+            go(`${base}/${folder}`);
         }),
     });
-    const up = path !== base ? path.split('/').slice(0, -1).join('/') : null;
+    const uploadSection = section(t('files.upload'), h('label', t('files.folder')), folderInput, h('label.btn.primary.file', t('files.upload'), upload));
+
+    if (!path) {
+        return h('div.view',
+            section(t('files.title'),
+                h('ul.list',
+                    h('li', { onclick: () => go(base) }, h('b', `📁 ${t('files.taskAssets')}`), h('small', base)),
+                    h('li', { onclick: () => go(GAME_PACKS) }, h('b', `🎮 ${t('files.gameAssets')}`), h('small', GAME_PACKS)))),
+            uploadSection);
+    }
+
+    const entry = await gh.maybe(gh.contents(path));
+    if (entry && !Array.isArray(entry)) return fileView(app, entry);
+    const items = (entry ?? []).filter((x) => x.name !== '.gitkeep').sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1));
+    const dirs = items.filter((x) => x.type === 'dir');
+    const images = items.filter((x) => x.type === 'file' && IMAGE.test(x.name));
+    const others = items.filter((x) => x.type === 'file' && !IMAGE.test(x.name));
+    const up = path === base || path === GAME_PACKS ? null : path.split('/').slice(0, -1).join('/');
+
     return h('div.view',
         section(t('files.title'),
             h('small.muted', path),
             h('ul.list',
-                up ? h('li', { onclick: () => app.go(`#/files?path=${encodeURIComponent(up)}`) }, '⬆ ..') : null,
-                items.length ? items.map((x) => h('li', { onclick: () => app.go(`#/files?path=${encodeURIComponent(x.path)}`) },
-                    x.type === 'dir' ? `📁 ${x.name}` : `${/\.(png|jpe?g|gif|webp|svg)$/i.test(x.name) ? '🖼' : '📄'} ${x.name}`,
-                    x.type === 'file' ? h('small', `${Math.ceil(x.size / 1024)} KB`) : null)) : h('li.muted', t('files.empty')))),
-        section(t('files.upload'), h('label', t('files.folder')), folderInput, h('label.btn.primary.file', t('files.upload'), upload)));
+                h('li', { onclick: () => go(up) }, up ? '⬆ ..' : `⬆ ${t('files.title')}`),
+                dirs.map((x) => h('li', { onclick: () => go(x.path) }, `📁 ${x.name}`)),
+                others.map((x) => h('li', { onclick: () => go(x.path) }, `📄 ${x.name}`, h('small', `${Math.ceil(x.size / 1024)} KB`))),
+                items.length ? null : h('li.muted', t('files.empty'))),
+            images.length ? h('div.thumbs', images.map((x) => h('button.thumb', { onclick: () => go(x.path) },
+                h('img', { src: rawUrl(app, x.path), alt: x.name, loading: 'lazy' }),
+                h('small', x.name)))) : null),
+        path.startsWith(base) ? uploadSection : null);
 }
 
 async function fileView(app, file) {

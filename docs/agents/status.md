@@ -81,6 +81,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-02 · session 3i**: panel Files tab has two roots – task assets (`ai-team/data/assets`) and the games' packs (`app/public/asset-packs`); pictures show as thumbnails straight from raw.githubusercontent.com (no API request each).
+
 - **2026-12-02 · session 3h**: GPT publishes assets itself: the GPT spec prompt tells Codex to commit pictures to `ai-team/data/assets/AT-<n>/` on `codex/AT-<n>-assets` with a PR („Refs #n“); new workflow job `assets` merges a codex/* PR that only touches `ai-team/data/assets/` and comments the file list on the task; `sync` ignores `*-assets` branches; PR events now include synchronize / ready_for_review. Protocol in `ai-team/AGENTS.md`.
 
 - **2026-12-02 · session 3g**: Codex in GitHub answers only `@codex review` (free-form `@codex` needs the retired Legacy environments). Martin: drop the old option, keep code review → the chat and task comment boxes offer „Codex: преглед на PR #N“ (posts `@codex review` on that PR, a note in the chat without `@codex`); the „@codex comment“ button and GPT auto-start of new tasks are gone (GPT works through copy-prompt / reviews); the Claude card counts Claude's replies as proof of connection.

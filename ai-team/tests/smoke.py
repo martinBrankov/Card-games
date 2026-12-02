@@ -49,7 +49,7 @@ class FakeGitHub:
         self.next = 6
         self.config = dict(CONFIG)
         self.workflow_state = 'active'
-        self.files = {'ai-team/data/assets/shared/.gitkeep': b''}
+        self.files = {'ai-team/data/assets/shared/.gitkeep': b'', 'app/public/asset-packs/dama/title@2x.webp': b'x', 'app/public/asset-packs/dama/pack.json': b'{}'}
         self.merged = False
 
     @staticmethod
@@ -212,6 +212,8 @@ async def main():
             await route.fulfill(status=status, headers={'access-control-allow-origin': '*', 'content-type': 'application/json', 'x-ratelimit-remaining': '4990', 'x-ratelimit-limit': '5000'},
                                 body='' if data is None else json.dumps(data))
         await page.route('https://api.github.com/**', api)
+        icon = (WEB / 'icons' / 'icon-192.png').read_bytes()
+        await page.route('https://raw.githubusercontent.com/**', lambda route: route.fulfill(status=200, headers={'content-type': 'image/png', 'access-control-allow-origin': '*'}, body=icon))
 
         async def shot(name):
             await page.wait_for_timeout(350)
@@ -302,6 +304,13 @@ async def flow(page, base, gh, check, shot):
         check(any(c['body'] == 'Здравей, Claude!' for c in gh.comments[1]), 'chat: message posted to the chat issue')
 
         await page.click('nav.bottom a[href="#/files"]')
+        await page.click('text=Асети на игрите')
+        await page.click('text=dama')
+        await page.wait_for_selector('.thumb img')
+        await shot('08-files-games')
+        check(await page.locator('.thumb').count() == 1, 'files: game pack pictures as thumbnails')
+        await page.click('nav.bottom a[href="#/files"]')
+        await page.click('text=Асети от задачите')
         await page.wait_for_selector('text=AT-6')
         await shot('08-files')
 

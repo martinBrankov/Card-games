@@ -207,3 +207,9 @@ pre.diff .hunk { color: #a5b4fc; }
     .counts { grid-template-columns: repeat(4, 1fr); }
     .board { grid-auto-columns: 300px; }
 }
+
+/* files: thumbnails of the pictures in a folder */
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.thumb { background: repeating-conic-gradient(#1b2230 0% 25%, #141922 0% 50%) 50% / 16px 16px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; align-items: center; color: var(--muted); font: inherit; }
+.thumb img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.thumb small { font-size: 10.5px; overflow-wrap: anywhere; text-align: center; }
