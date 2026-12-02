@@ -96,8 +96,8 @@ def board() -> Image.Image:
     return out
 
 
-def title() -> Image.Image:
-    """The chess title plate with „ДАМА“ instead of „ШАХ“ (and without the small chess king on top)."""
+def title(lines=('ДАМА',)) -> Image.Image:
+    """The chess title plate with other words instead of „ШАХ“ (and without the small chess king on top); one or two lines."""
     im = Image.open(CHESS / 'title@2x.webp').convert('RGBA')
     w, h = im.size
     rgb = cv2.cvtColor(np.array(im)[:, :, :3], cv2.COLOR_RGB2BGR)
@@ -113,13 +113,18 @@ def title() -> Image.Image:
     base = Image.fromarray(cv2.cvtColor(filled, cv2.COLOR_BGR2RGB)).convert('RGBA')
     base.putalpha(im.getchannel('A'))
     # the word in gold with a dark edge and a shadow
-    font = ImageFont.truetype(FONT, int(h * 0.50))
-    text = 'ДАМА'
-    box = font.getbbox(text)
-    tw, th = box[2] - box[0], box[3] - box[1]
-    x, y = (w - tw) / 2 - box[0], h * 0.56 - th / 2 - box[1]
     mask = Image.new('L', (w, h), 0)
-    ImageDraw.Draw(mask).text((x, y), text, font=font, fill=255)
+    size = h * (0.50 if len(lines) == 1 else 0.27)
+    font = ImageFont.truetype(FONT, int(size))
+    while len(lines) > 1 and max(font.getbbox(t)[2] - font.getbbox(t)[0] for t in lines) > w * 0.46:  # stay between the laurels
+        size *= 0.95
+        font = ImageFont.truetype(FONT, int(size))
+    centres = [0.56] if len(lines) == 1 else [0.41, 0.72]
+    for text, cy in zip(lines, centres):
+        box = font.getbbox(text)
+        tw, th = box[2] - box[0], box[3] - box[1]
+        x, y = (w - tw) / 2 - box[0], h * cy - th / 2 - box[1]
+        ImageDraw.Draw(mask).text((x, y), text, font=font, fill=255)
     shadow = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     shadow.putalpha(mask.filter(ImageFilter.GaussianBlur(3)).point(lambda v: int(v * 0.7)))
     base.alpha_composite(shadow, (2, 3))

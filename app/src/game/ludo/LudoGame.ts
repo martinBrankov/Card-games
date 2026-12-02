@@ -1,0 +1,270 @@
+import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
+import type { Modal, Settings } from '../../components';
+import { Game } from '../base/Game';
+import type { GameHost, SceneSize } from '../base/GameHost';
+import { KINDS, LudoFactory, type LudoComponents } from './LudoFactory';
+import type { LudoLogic } from './LudoLogic';
+import { DEFAULT_LUDO_CONFIG, type LudoConfig } from './config';
+import { boardPieces, fieldOf, pieceId } from './geometry';
+import { movesNow } from './moves';
+import { YARD, stepsOf } from './rules';
+import type { LudoEmitted, LudoPhase } from './types';
+
+export interface LudoCommands {
+    /** Start a new game. */
+    restart: void;
+}
+
+export interface LudoOutput {
+    phase: LudoPhase;
+    rolled: { value: number };
+    moved: { mine: boolean; knocked: boolean };
+    gameOver: { win: boolean };
+}
+
+type Snapshot = NonNullable<LudoLogic['snapshot']>;
+type Emitted<T extends LudoEmitted['type']> = Extract<LudoEmitted, { type: T }>;
+
+const PHASES: LudoPhase[] = ['playerRoll', 'playerMove', 'botTurn', 'over'];
+/** The screen is laid out on this frame (like the other board games), scaled to fit. */
+const FRAME = { width: 400, height: 808 };
+const FLASH_MS = 1300;
+
+/**
+ * „Не се сърди, човече“: you (red, bottom-left) against Георги, Иван and Елена.
+ * Tap „ХВЪРЛИ“, then tap one of the glowing pawns. The factory builds the components and the logic;
+ * this class connects them:
+ * - button / board taps → ROLL / MOVE; menu
+ * - logic announcements (started, rolled, moved, passed, game over) → dice, board, banner
+ * - the logic's state → whose turn (portrait glow, the plate), the roll button, the pawns you may move
+ */
+export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
+    private readonly factory: LudoFactory;
+    private parts!: LudoComponents;
+    private logic!: LudoLogic;
+    private bannerTimer: Subscription | null = null;
+    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
+    private dialog: Modal | null = null;
+
+    constructor(settings: Settings<LudoConfig> | undefined, host: GameHost) {
+        super('Ludo', DEFAULT_LUDO_CONFIG, settings, host);
+        this.factory = new LudoFactory(host, this.config);
+        this.onCommand('restart', () => this.restart());
+    }
+
+    protected get assetPack() {
+        return this.factory.assetPack;
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    protected build(): void {
+        this.parts = this.factory.createComponents();
+        this.logic = this.factory.createLogic();
+        this.host.scene.add(...this.sceneOrder());
+        this.bindInput();
+        this.bindAnnouncements();
+        this.bindState();
+    }
+
+    protected run(): void {
+        this.logic.start({ rules: this.config.rules });
+    }
+
+    protected teardown(): void {
+        this.bannerTimer?.unsubscribe();
+        this.closeDialog();
+        this.logic?.destroy();
+        if (!this.parts) return;
+        const parts = this.sceneOrder();
+        this.host.scene.remove(...parts);
+        for (const part of parts) part.destroy({ children: true });
+    }
+
+    private restart(): void {
+        if (!this.isRunning) return;
+        this.run();
+    }
+
+    private sceneOrder() {
+        const p = this.parts;
+        return [p.backdrop, p.title, p.menu, ...p.names, ...p.portraits, p.board, p.dice, p.turn, p.buttons, p.banner];
+    }
+
+    private get human(): number {
+        return this.logic.snapshot?.context.rules.humanSeat ?? 0;
+    }
+
+    // ---------------------------------------------------------------- player → logic
+
+    private bindInput(): void {
+        const p = this.parts;
+        this.listen(p.board.output.on('tapPiece'), (id) => this.onPiece(id));
+        this.listen(p.buttons.output.on('action'), (id) => {
+            if (id === 'ROLL') this.logic.send({ type: 'ROLL' });
+            if (id === 'NEW_GAME') this.logic.send({ type: 'NEW_GAME' });
+        });
+        this.listen(p.menu.output.on('action'), () => this.openMenu());
+    }
+
+    /** A tap on one of your pawns that may move plays it. */
+    private onPiece(id: string): void {
+        const s = this.logic.snapshot;
+        if (!s?.hasTag('playerMove')) return;
+        const [seat, piece] = id.split('-').map(Number);
+        if (seat !== this.human) return;
+        this.logic.send({ type: 'MOVE', piece });
+    }
+
+    // ---------------------------------------------------------------- logic → components
+
+    private bindAnnouncements(): void {
+        const on = <T extends LudoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        on('started', (e) => this.onStarted(e));
+        on('rolled', (e) => this.onRolled(e));
+        on('moved', (e) => this.onMoved(e));
+        on('passed', (e) => {
+            if (e.player === this.human) this.flash({ title: this.config.texts.noMove });
+        });
+        on('gameOver', (e) => this.onGameOver(e));
+    }
+
+    private onStarted({ pieces }: Emitted<'started'>): void {
+        this.hideBanner();
+        this.parts.board.commands.emit('setPieces', boardPieces(pieces, KINDS));
+        this.parts.board.commands.emit('setMovable', []);
+        this.parts.board.commands.emit('setDestinations', []);
+        this.parts.dice.commands.emit('hide');
+    }
+
+    private onRolled({ player, value, moves }: Emitted<'rolled'>): void {
+        this.parts.dice.commands.emit('show', { values: [value], roll: true });
+        if (player === this.human && !moves && value === 6) this.flash({ title: this.config.texts.again });
+        this.notify('rolled', { value });
+    }
+
+    private onMoved({ move }: Emitted<'moved'>): void {
+        const board = this.parts.board.commands;
+        board.emit('setMovable', []);
+        board.emit('setDestinations', []);
+        board.emit('move', {
+            id: pieceId(move.player, move.piece),
+            path: stepsOf(move).map((progress) => fieldOf(move.player, move.piece, progress)),
+            knocked: move.captures ? { id: pieceId(move.captures.player, move.captures.piece), field: fieldOf(move.captures.player, move.captures.piece, YARD) } : undefined,
+        });
+        if (move.captures) {
+            const name = this.config.names[move.captures.player];
+            timer(500).subscribe(() => this.flash({ title: this.config.texts.knocked, subtitle: name }));
+        }
+        this.notify('moved', { mine: move.player === this.human, knocked: move.captures?.player === this.human });
+    }
+
+    private onGameOver({ winner, humanSeat }: Emitted<'gameOver'>): void {
+        const t = this.config.texts;
+        const win = winner === humanSeat;
+        this.showBanner({ title: win ? t.won : `${this.config.names[winner]} ${t.lost}`, tone: win ? 'success' : 'danger' });
+        this.notify('gameOver', { win });
+    }
+
+    private bindState(): void {
+        const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void) => this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged()), apply);
+        watch((s) => `${PHASES.find((p) => s.hasTag(p)) ?? ''}:${s.context.turn}:${s.context.dice ?? ''}`, () => this.showTurn());
+    }
+
+    /** Whose turn (portrait glow, the plate text), the roll button, and your pawns that may move. */
+    private showTurn(): void {
+        const s = this.logic.snapshot;
+        if (!s) return;
+        const t = this.config.texts;
+        const p = this.parts;
+        const phase = PHASES.find((x) => s.hasTag(x)) ?? null;
+        if (phase) this.notify('phase', phase);
+        const turn = s.context.turn;
+        p.portraits.forEach((portrait, seat) => portrait.commands.emit('setActive', phase !== 'over' && seat === turn));
+        p.turn.visible = phase !== 'over';
+        p.turn.commands.emit('setText', phase === 'playerRoll' ? t.yourRoll : phase === 'playerMove' ? t.yourMove : `${this.config.names[turn]} ${t.thinks}`);
+        p.turn.alpha = phase === 'botTurn' ? 0.7 : 1;
+        p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : phase === 'playerRoll' ? ['ROLL'] : []);
+        const moves = phase === 'playerMove' ? movesNow(s.context) : [];
+        p.board.commands.emit('setMovable', moves.map((m) => pieceId(m.player, m.piece)));
+        p.board.commands.emit('setDestinations', moves.map((m) => fieldOf(m.player, m.piece, m.to)));
+        this.layout(this.size);
+    }
+
+    // ---------------------------------------------------------------- banner and dialogs
+
+    private flash(message: { title: string; subtitle?: string }): void {
+        this.showBanner(message);
+        this.bannerTimer = timer(FLASH_MS).subscribe(() => this.hideBanner());
+    }
+
+    private showBanner(message: { title: string; subtitle?: string; tone?: 'info' | 'success' | 'warning' | 'danger' }): void {
+        this.bannerTimer?.unsubscribe();
+        this.bannerTimer = null;
+        this.parts.banner.commands.emit('show', message);
+    }
+
+    private hideBanner(): void {
+        this.bannerTimer?.unsubscribe();
+        this.bannerTimer = null;
+        this.parts.banner.commands.emit('hide');
+    }
+
+    private openMenu(message = ''): void {
+        const m = this.config.texts.menu;
+        if (this.dialog) return;
+        const dialog = this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] });
+        this.dialog = dialog;
+        this.host.scene.add(dialog);
+        dialog.commands.emit('setScreen', this.size);
+        dialog.output.on('close').subscribe((value) => {
+            if (value === 'new') this.restart();
+            if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+        });
+        dialog.output.on('closed').subscribe(() => this.closeDialog(dialog));
+    }
+
+    private closeDialog(dialog: Modal | null = this.dialog): void {
+        if (!dialog) return;
+        if (this.dialog === dialog) this.dialog = null;
+        this.host.scene.remove(dialog);
+        dialog.destroy({ children: true });
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    protected layout(size: SceneSize): void {
+        this.size = size;
+        const { width, height } = size;
+        const p = this.parts;
+        p.backdrop.commands.emit('setSize', { width, height });
+        this.dialog?.commands.emit('setScreen', size);
+
+        const scale = Math.min(width / FRAME.width, height / FRAME.height);
+        const left = (width - FRAME.width * scale) / 2;
+        const top = (height - FRAME.height * scale) / 2;
+        const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
+            part.position.set(left + x * scale, top + y * scale);
+            part.scale.set(scale);
+        };
+
+        place(p.menu, 10, 8);
+        place(p.title, FRAME.width / 2, 34);
+        // the players around the board: 1 top-left, 2 top-right, 0 (you) bottom-left, 3 bottom-right
+        const seats: [number, number, number, number][] = [
+            [40, 604, 76, 587], // portrait x, y, name x, y
+            [40, 126, 76, 109],
+            [360, 126, 212, 109],
+            [360, 604, 212, 587],
+        ];
+        seats.forEach(([px, py, nx, ny], seat) => {
+            place(p.portraits[seat], px, py);
+            place(p.names[seat], nx, ny);
+        });
+        place(p.board, (FRAME.width - p.board.layoutWidth) / 2, 166);
+        place(p.dice, FRAME.width / 2, 668);
+        place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 704);
+        place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 752);
+        place(p.banner, FRAME.width / 2, 360);
+    }
+}

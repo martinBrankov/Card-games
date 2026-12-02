@@ -14,4 +14,5 @@ export * from './belot';
 export * from './threefiveeight';
 export * from './chess';
 export * from './dama';
+export * from './ludo';
 export * from './tabla';

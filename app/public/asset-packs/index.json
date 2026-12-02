@@ -39,12 +39,15 @@
     "buttonUndo": "Бутон „Върни хода“",
     "buttonNewGame": "Бутон „Нова игра“",
     "buttonRematch": "Бутон „Реванш“",
-    "piece<цвят><M|K>": "Пул за дама: pieceWM, pieceBM (пул), pieceWK, pieceBK (дама с корона)"
+    "piece<цвят><M|K>": "Пул за дама: pieceWM, pieceBM (пул), pieceWK, pieceBK (дама с корона)",
+    "ludoBoard": "Дъска „Не се сърди, човече“ (кръст 11 × 11 полета)",
+    "pawn<цвят>": "Пул за „Не се сърди, човече“: pawnRed, pawnBlue, pawnGreen, pawnYellow"
   },
   "packs": [
     "gold",
     "chess",
     "dama",
+    "ludo",
     "tabla",
     "green-classic",
     "blue-night",

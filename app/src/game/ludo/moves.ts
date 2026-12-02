@@ -1,0 +1,78 @@
+import { chooseMove } from './bot';
+import { PLAYERS, applyMove, finished, initialPieces, legalMoves, onlySixHelps, type LudoMove } from './rules';
+import type { LudoContext, LudoEmitted, LudoRules } from './types';
+
+/** Every change to a game as a pure function: context in → next context + announcements out. */
+export interface Step {
+    context: LudoContext;
+    events: LudoEmitted[];
+}
+
+export interface LudoInput {
+    rules?: Partial<LudoRules>;
+}
+
+export const DEFAULT_LUDO_RULES: LudoRules = { humanSeat: 0, botDelay: 650, tries: 3 };
+
+export function createContext(input: LudoInput = {}): LudoContext {
+    return { rules: { ...DEFAULT_LUDO_RULES, ...input.rules }, pieces: initialPieces(), turn: 0, dice: null, tries: 0, lastMove: null, winner: null };
+}
+
+export function newGame(ctx: LudoContext): Step {
+    const context = createContext({ rules: ctx.rules });
+    return { context, events: [{ type: 'started', pieces: context.pieces, humanSeat: ctx.rules.humanSeat }] };
+}
+
+export const humansTurn = (ctx: LudoContext) => ctx.turn === ctx.rules.humanSeat;
+export const movesNow = (ctx: LudoContext): LudoMove[] => (ctx.dice === null ? [] : legalMoves(ctx.pieces, ctx.turn, ctx.dice));
+
+/** The next player who has not finished. */
+function nextTurn(ctx: LudoContext): LudoContext {
+    let turn = ctx.turn;
+    for (let k = 0; k < PLAYERS; k++) {
+        turn = (turn + 1) % PLAYERS;
+        if (!finished(ctx.pieces, turn)) break;
+    }
+    return { ...ctx, turn, dice: null, tries: 0 };
+}
+
+/**
+ * A roll of `value`. With a move to make, the roll waits for it. Without one: another try if only a 6
+ * can help (up to `tries` rolls), another roll after a 6, otherwise the turn passes.
+ */
+export function roll(ctx: LudoContext, value: number): Step {
+    const moves = legalMoves(ctx.pieces, ctx.turn, value);
+    const events: LudoEmitted[] = [{ type: 'rolled', player: ctx.turn, value, moves: moves.length }];
+    if (moves.length) return { context: { ...ctx, dice: value }, events };
+    const tries = ctx.tries + 1;
+    if (onlySixHelps(ctx.pieces, ctx.turn) && tries < ctx.rules.tries) return { context: { ...ctx, dice: null, tries }, events };
+    if (value === 6) return { context: { ...ctx, dice: null, tries: 0 }, events };
+    events.push({ type: 'passed', player: ctx.turn });
+    return { context: nextTurn(ctx), events };
+}
+
+/** Play the roll with one piece; a 6 rolls again, a finished player wins. */
+export function move(ctx: LudoContext, piece: number): Step {
+    const m = movesNow(ctx).find((x) => x.piece === piece);
+    if (!m || ctx.dice === null) return { context: ctx, events: [] };
+    const pieces = applyMove(ctx.pieces, m);
+    const events: LudoEmitted[] = [{ type: 'moved', move: m, pieces }];
+    const after: LudoContext = { ...ctx, pieces, lastMove: m };
+    if (finished(pieces, ctx.turn)) {
+        events.push({ type: 'gameOver', winner: ctx.turn, humanSeat: ctx.rules.humanSeat });
+        return { context: { ...after, dice: null, winner: ctx.turn }, events };
+    }
+    const context = ctx.dice === 6 ? { ...after, dice: null, tries: 0 } : nextTurn(after);
+    return { context, events };
+}
+
+export function canMove(ctx: LudoContext, piece: number): boolean {
+    return humansTurn(ctx) && movesNow(ctx).some((m) => m.piece === piece);
+}
+
+export function botMove(ctx: LudoContext, random: () => number = Math.random): Step {
+    const m = ctx.dice === null ? null : chooseMove(ctx.pieces, ctx.turn, ctx.dice, random);
+    return m ? move(ctx, m.piece) : { context: ctx, events: [] };
+}
+
+export const rollDie = (random: () => number = Math.random) => 1 + Math.floor(random() * 6);

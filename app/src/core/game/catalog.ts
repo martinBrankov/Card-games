@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'tabla' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'ludo' | 'tabla' | 'blackjack';
 
 export interface GameInfo {
     id: GameId;
@@ -103,6 +103,22 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'dama',
         deck: null,
         folder: 'game/dama',
+    },
+    {
+        id: 'ludo',
+        name: 'Не се сърди, човече',
+        tagline: 'Четирима · срещу Георги, Иван и Елена',
+        description: 'Класическата игра със зар за четирима: изкарай пуловете с шестица, обиколи дъската, събаряй чуждите и прибери и четирите вкъщи пръв.',
+        rules: [
+            'Ти си с червените (долу вляво); Георги, Иван и Елена играят след теб по часовниковата стрелка.',
+            'С шестица изкарваш пул; шестицата дава още едно хвърляне. Без пул в игра – до 3 опита за шестица.',
+            'Пулът върви точно толкова полета, колкото показва зарът. Докосни светещ пул.',
+            'Стъпиш ли на чужд пул, той се връща вкъщи. На свой не може.',
+            'Пуловете влизат в цветните полета с точното число. Печели първият с 4 пула вътре.',
+        ],
+        defaultPack: 'ludo',
+        deck: null,
+        folder: 'game/ludo',
     },
     {
         id: 'tabla',
