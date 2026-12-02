@@ -72,3 +72,4 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - Chess pieces now come from Martin's own sheet (`scripts/chess/sheet.py`): solid blobs = pieces, red / yellow speckles dropped by colour. The first pieces (from the design zip) were cut from board squares and needed hand work – replaced.
 - A component field called `label` clashes with Pixi's `Container.label` (TextPlate uses `caption`), like `name` before – and `position` (BackgammonBoard keeps its data in `checkers`).
 - An `ActionBar` with `visible: []` shows no button at all: pass the ids that should show.
+- **Check the colour of a1 by pixel, not by memory.** The chess board picture (`chess/board@2x.webp`) has a **dark** a1. The interim Шашки pack swapped its columns "to make a1 dark" and so made it light – the men stood on light squares for a whole session. Sample `(74 + 69, 71 + 7.5 × 138.5)` before changing a board.
