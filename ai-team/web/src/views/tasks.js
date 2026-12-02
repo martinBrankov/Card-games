@@ -33,9 +33,11 @@ export async function homeView(app) {
     const secretOk = secret.ok ? true : secret.error?.status === 404 ? false : null;
     const wfOk = wf.ok ? wf.value.state === 'active' : wf.error?.status === 404 ? false : null;
     const lastRun = runs.ok ? runs.value.workflow_runs?.[0] : null;
-    const codexWrites = [...(comments.ok ? comments.value : []), ...(reviewComments.ok ? reviewComments.value : [])]
-        .filter((c) => authorKind(c.user, app.config) === 'gpt')
+    const recent = [...(comments.ok ? comments.value : []), ...(reviewComments.ok ? reviewComments.value : [])]
         .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+    const codexWrites = recent.filter((c) => authorKind(c.user, app.config) === 'gpt');
+    // Claude writing here proves the token works, even when the panel may not read secrets
+    const claudeWrites = recent.filter((c) => authorKind(c.user, app.config) === 'claude');
 
     const cards = [
         agentCard('github', 'github', integrationState([
@@ -44,8 +46,13 @@ export async function homeView(app) {
         ]), [gh.rate ? `${t('check.rate')}: ${gh.rate.remaining}/${gh.rate.limit}` : null, user.ok ? `@${user.value.login}` : null]),
         agentCard('claude', 'claude', integrationState([
             { id: t('check.workflow'), ok: wfOk },
-            { id: t('check.secret'), ok: secretOk, note: secretOk === null ? t('check.secretUnknown') : null },
-        ]), [lastRun ? `${t('check.lastRun')}: ${runLabel(lastRun)} · ${ago(lastRun.created_at, getLang())}` : null]),
+            // the secret is checked only when the token may read secrets; otherwise Claude's own replies count
+            ...(secretOk === null ? [] : [{ id: t('check.secret'), ok: secretOk }]),
+            { id: t('check.claudeSeen'), ok: claudeWrites.length ? true : secretOk === false ? false : null },
+        ]), [
+            claudeWrites[0] ? `${ago(claudeWrites[0].updated_at, getLang())} · ${claudeWrites[0].user.login}` : null,
+            lastRun ? `${t('check.lastRun')}: ${runLabel(lastRun)} · ${ago(lastRun.created_at, getLang())}` : null,
+        ]),
         agentCard('gpt', 'gpt', integrationState([
             { id: t('check.codexSeen'), ok: codexWrites.length ? true : null },
         ]), [codexWrites[0] ? `${ago(codexWrites[0].updated_at, getLang())} · ${codexWrites[0].user.login}` : null, t('check.codexNote')], 'state.seen'),

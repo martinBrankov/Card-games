@@ -241,7 +241,7 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_selector('.agents')
         await shot('02-home')
         text = await page.inner_text('.agents')
-        check('свързан' in text and 'CLAUDE_CODE_OAUTH_TOKEN' in text, 'home: real integration checks shown')
+        check('свързан' in text and 'Claude е отговарял' in text, 'home: real integration checks shown')
         check('Codex е писал' in text, 'home: Codex activity detected from its comments')
 
         await page.click('nav.bottom a[href="#/board"]')
