@@ -9,14 +9,33 @@
     "gpt": {
       "label": "GPT / Codex",
       "mention": "@codex",
-      "botLogins": ["chatgpt-codex-connector[bot]", "chatgpt-codex-connector"],
-      "roles": ["project-manager", "architect", "ui-ux", "specs", "review"]
+      "botLogins": [
+        "chatgpt-codex-connector[bot]",
+        "chatgpt-codex-connector"
+      ],
+      "roles": [
+        "ui-ux"
+      ]
     },
     "claude": {
       "label": "Claude",
       "mention": "@claude",
-      "botLogins": ["claude[bot]", "claude"],
-      "roles": ["lead-developer", "implementation", "assets", "optimization", "bugfix", "testing"]
+      "botLogins": [
+        "claude[bot]",
+        "claude"
+      ],
+      "roles": [
+        "lead-developer",
+        "implementation",
+        "assets",
+        "optimization",
+        "bugfix",
+        "testing",
+        "project-manager",
+        "architect",
+        "specs",
+        "review"
+      ]
     }
   },
   "paths": {
