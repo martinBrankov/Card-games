@@ -83,8 +83,8 @@ def main():
     (OUT / 'pieces').mkdir(exist_ok=True)
     for dst, src in COPIES.items():
         shutil.copyfile(ROOT / 'chess' / src, OUT / dst)
-    shutil.copyfile(ROOT / 'dama' / 'pieces' / 'wM@2x.webp', OUT / 'pieces' / 'white@2x.webp')
-    shutil.copyfile(ROOT / 'dama' / 'pieces' / 'bM@2x.webp', OUT / 'pieces' / 'black@2x.webp')
+    for src, dst in (('wM', 'white'), ('bM', 'black')):  # the Шашки men (PNG since AT-5)
+        Image.open(ROOT / 'dama' / 'pieces' / f'{src}@2x.png').save(OUT / 'pieces' / f'{dst}@2x.webp', quality=92)
     board().save(OUT / 'board@2x.webp', quality=92)
     dama.title(('ДАМА',)).save(OUT / 'title@2x.webp', quality=92)
     theme = json.loads((ROOT / 'chess' / 'pack.json').read_text())['theme']

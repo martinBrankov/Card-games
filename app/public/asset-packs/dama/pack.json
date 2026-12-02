@@ -2,7 +2,7 @@
   "id": "dama",
   "name": "Шашки",
   "skin": "gold",
-  "description": "Временният вид на Шашки (руска дама), сглобен от Шах и Табла (scripts/dama/build.py): дъската, фонът, портретите, бутоните и табелите от „Шах“, пуловете от „Табла“, дамите – същите пулове със златна корона, заглавие ШАШКИ в рамката на шахматното. Заменя се с дизайна от GPT, когато пристигне.",
+  "description": "Видът на Шашки (руска дама, задача AT-5), в стила на Шах и Табла (scripts/dama/build.py + pieces.py): дъската на Шах с тъмно a1 (1254 px, полетата започват от x 74, y 71, решетка 1108 px, поле 138,5 px), фонът, портретите, бутоните и табелите от „Шах“; четири нарисувани пула 200 × 200 (слонова кост и абанос със златна линия, дамите – с голяма златна корона и златен пръстен); заглавие ШАШКИ в рамката на шахматното.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -33,7 +33,7 @@
   "assets": {
     "chessBoard": "board@2x.webp",
     "background": "background@2x.webp",
-    "title": "title@2x.webp",
+    "title": "title@2x.png",
     "menuButton": "menu@2x.webp",
     "avatarPlayer": "avatar-player@2x.webp",
     "avatarOpponent": "avatar-opponent@2x.webp",
@@ -41,10 +41,19 @@
     "buttonGold": "button-gold@2x.webp",
     "label": "label@2x.webp",
     "scorePlate": "scoreboard@2x.webp",
-    "pieceWM": "pieces/wM@2x.webp",
-    "pieceWK": "pieces/wK@2x.webp",
-    "pieceBM": "pieces/bM@2x.webp",
-    "pieceBK": "pieces/bK@2x.webp"
+    "pieceWM": "pieces/wM@2x.png",
+    "pieceWK": "pieces/wK@2x.png",
+    "pieceBM": "pieces/bM@2x.png",
+    "pieceBK": "pieces/bK@2x.png"
   },
-  "extras": {}
+  "extras": {
+    "reference": {
+      "file": "extras/reference.webp",
+      "note": "Целият екран в игра, 390 × 844 @2x (снимка на играта с тези картинки)"
+    },
+    "boardWithPieces": {
+      "file": "extras/board-with-pieces.webp",
+      "note": "Дъската с четирите вида пулове (демо позиция с две дами)"
+    }
+  }
 }

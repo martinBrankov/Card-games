@@ -34,7 +34,7 @@ const BOARD_INNER = { x: 74 / 1254, y: 71 / 1254, size: 1108 / 1254 };
 /** Plates, buttons, the menu button and the portraits are the gold skin's (Belot's) pictures – the dama pack carries copies. */
 const SKIN_ROLES = ['buttonDark', 'buttonGold', 'label', 'scorePlate'];
 
-/** Creates the Дама components (the chess look with draughts pieces, until GPT designs Дама) and its logic. */
+/** Creates the Шашки components (the chess screen with the drawn draughts pieces of the `dama` pack, AT-5) and its logic. */
 export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLogic> {
     protected readonly assetRoles = ['chessBoard', 'background', 'title', 'menuButton', 'avatarPlayer', 'avatarOpponent', ...SKIN_ROLES, ...PIECES.map(pieceRole)];
     private readonly gold = new GoldSkin((role) => this.asset(role));
