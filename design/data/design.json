@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T07:54:42.368Z",
+  "updatedAt": "2026-12-02T08:35:05.834Z",
   "frames": {},
   "changes": {},
   "comments": [
@@ -306,10 +306,16 @@
     },
     {
       "id": "cmx5txuqri5xn",
-      "status": "open",
+      "status": "done",
       "createdAt": "2026-12-02T07:54:06.435Z",
-      "updatedAt": "2026-12-02T07:54:39.603Z",
-      "replies": [],
+      "updatedAt": "2026-12-02T08:35:05.828Z",
+      "replies": [
+        {
+          "author": "агент",
+          "text": "Готово: „Не се сърди, човече“ вече има свой фон – зелено сукно с бледи зарове, пулове и къщички (вместо коня и шахматните ъгли). Временен е, докато GPT направи дизайна (задача #6).",
+          "at": "2026-12-02T08:35:05.828Z"
+        }
+      ],
       "frame": "games/ludo",
       "target": "Backdrop[0]",
       "targetLabel": "Backdrop:backdrop-1",

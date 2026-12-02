@@ -5,7 +5,8 @@ Builds the `ludo` asset pack („Не се сърди, човече“) in the l
   start fields and home rows (the field cells must match app/src/game/ludo/geometry.ts);
 - pawns: four glossy pieces (red, blue, green, yellow), seen from above;
 - title: the chess title plate with „НЕ СЕ СЪРДИ, ЧОВЕЧЕ“ (scripts/dama/build.py → title());
-- background, portraits, menu, plates and buttons: copies from the chess and gold packs; dice from tabla.
+- background: its own – green felt with faint dice, pawns and four-field yards (Martin: not the chess one);
+- portraits, menu, plates and buttons: copies from the chess and gold packs; dice from tabla.
 
     python3 app/scripts/ludo/build.py
 """
@@ -45,7 +46,6 @@ YARDS = [[(0, 9), (1, 9), (0, 10), (1, 10)], [(0, 0), (1, 0), (0, 1), (1, 1)], [
 HOMES = [[(5, 9), (5, 8), (5, 7), (5, 6)], [(1, 5), (2, 5), (3, 5), (4, 5)], [(5, 1), (5, 2), (5, 3), (5, 4)], [(9, 5), (8, 5), (7, 5), (6, 5)]]
 
 COPIES = {  # ludo file ← (pack, file)
-    'background@2x.webp': ('chess', 'background@2x.webp'),
     'menu@2x.webp': ('chess', 'menu@2x.webp'),
     'button-dark@2x.webp': ('gold', 'button-dark@2x.webp'),
     'button-gold@2x.webp': ('gold', 'button-gold@2x.webp'),
@@ -135,6 +135,53 @@ def board():
     return img
 
 
+def background(w=941, h=1672):
+    """Green felt with a soft light in the middle and faint ornaments of the game: dice, pawns, yards."""
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.hypot((xx - w / 2) / w, (yy - h * 0.45) / h * 0.9)
+    t = np.clip(d / 0.75, 0, 1)[:, :, None]
+    inner, outer = np.array([34, 118, 58]), np.array([4, 26, 12])
+    rgb = inner * (1 - t) + outer * t
+    rng = np.random.default_rng(5)
+    rgb += rng.normal(0, 3.5, (h, w, 1))
+    img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
+    orn = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    o = ImageDraw.Draw(orn)
+    line = (120, 200, 140, 46)
+
+    def die(cx, cy, size, pips, angle):
+        layer = Image.new('RGBA', (size * 2, size * 2), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(layer)
+        dd.rounded_rectangle([size / 2, size / 2, size * 1.5, size * 1.5], radius=size * 0.18, outline=line, width=4)
+        spots = {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, -1), (-1, 1), (1, 1)], 5: [(-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)], 6: [(-1, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (1, 1)]}[pips]
+        for sx, sy in spots:
+            x, y = size + sx * size * 0.27, size + sy * size * 0.27
+            dd.ellipse([x - size * 0.08, y - size * 0.08, x + size * 0.08, y + size * 0.08], fill=line)
+        layer = layer.rotate(angle, resample=Image.BICUBIC)
+        orn.alpha_composite(layer, (int(cx - size), int(cy - size)))
+
+    def pawn_shape(cx, cy, size):
+        o.ellipse([cx - size * 0.22, cy - size * 0.62, cx + size * 0.22, cy - size * 0.18], outline=line, width=4)
+        o.polygon([(cx - size * 0.16, cy - size * 0.2), (cx + size * 0.16, cy - size * 0.2), (cx + size * 0.36, cy + size * 0.42), (cx - size * 0.36, cy + size * 0.42)], outline=line, width=4)
+        o.rounded_rectangle([cx - size * 0.46, cy + size * 0.4, cx + size * 0.46, cy + size * 0.56], radius=6, outline=line, width=4)
+
+    def yard(cx, cy, r):
+        for dx in (-1, 1):
+            for dy in (-1, 1):
+                x, y = cx + dx * r * 1.25, cy + dy * r * 1.25
+                o.ellipse([x - r, y - r, x + r, y + r], outline=line, width=4)
+
+    # where the screen shows the felt: beside the dice and under the buttons (the board covers the middle)
+    die(200, h * 0.815, 80, 5, 14)
+    die(w - 200, h * 0.815, 80, 6, -12)
+    pawn_shape(150, h * 0.93, 90)
+    pawn_shape(w - 150, h * 0.93, 90)
+    for cx, cy in [(130, 110), (w - 130, 110)]:
+        yard(cx, cy, 26)
+    img.alpha_composite(orn.filter(ImageFilter.GaussianBlur(0.8)))
+    return img.convert('RGB')
+
+
 def pawn(main):
     """A glossy pawn seen from above: dark rim, coloured body, a head with a highlight."""
     s = 160 * 4
@@ -172,6 +219,7 @@ def main():
     for dst, (pack, src) in COPIES.items():
         shutil.copyfile(ROOT / pack / src, OUT / dst)
     board().save(OUT / 'board@2x.webp', quality=92)
+    background().save(OUT / 'background@2x.webp', quality=90)
     for seat, (name, main, _) in COLORS.items():
         pawn(main).save(OUT / 'pieces' / f'{name}@2x.webp', quality=92)
     dama.title(('НЕ СЕ СЪРДИ,', 'ЧОВЕЧЕ')).save(OUT / 'title@2x.webp', quality=92)
@@ -180,7 +228,7 @@ def main():
         'id': 'ludo',
         'name': 'Не се сърди, човече',
         'skin': 'gold',
-        'description': 'Временният вид на „Не се сърди, човече“ (scripts/ludo/build.py): дъската и пуловете са нарисувани от скрипта, фонът и заглавната рамка – от „Шах“, портретите, бутоните и табелите – от „Злато“, заровете – от „Табла“. Заменя се с дизайна от GPT, когато пристигне.',
+        'description': 'Временният вид на „Не се сърди, човече“ (scripts/ludo/build.py): дъската и пуловете са нарисувани от скрипта, фонът е собствен (сукно с бледи зарове, пулове и къщички), заглавната рамка – от „Шах“, портретите, бутоните и табелите – от „Злато“, заровете – от „Табла“. Заменя се с дизайна от GPT, когато пристигне.',
         'theme': theme,
         'assets': {
             'ludoBoard': 'board@2x.webp',

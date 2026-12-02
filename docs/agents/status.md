@@ -81,6 +81,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-02 · session 3e**: comment #14 – „Не се сърди, човече“ got its own background (felt with faint dice, pawns and yards, drawn in `scripts/ludo/build.py`, placed where the board does not cover it); #14 answered and closed. GPT has not delivered designs yet (#5–#7 untouched; Codex is not connected).
+
 - **2026-12-02 · session 3d**: Martin's „Дама“ is nine men's morris → new game **Дама** (`game/morris`, id `morris`): placing / moving / flying, mills take a piece (not from a mill unless all are), loss under 3 pieces or blocked, draws; alpha-beta bot depth 4; reuses `PathBoard` (new command `remove`; hand places outside the picture). The draughts game keeps id `dama` but is now called **Шашки** (catalog, menu, title ШАШКИ). `scripts/dama/build.py → title()` keeps words between the laurels. Pack `morris` interim (`scripts/morris/build.py`). GPT: design task #7 (also asked to review the rules); #5 renamed to Шашки.
 
 - **2026-12-02 · session 3c**: new game **Не се сърди, човече** (`game/ludo`, id `ludo`): you (red, bottom-left) vs Георги / Иван / Елена (gold portraits); rules: 6 to come out and roll again, 3 tries when only a 6 helps, exact count into the home row without jumping own pieces, knocking back to the yard; bots score each move. New component **`PathBoard`** (board picture + field points, walking pieces, pulsing rings for movable pieces, destination dots); dice = `Dice`. Pack `ludo` is interim, drawn by `app/scripts/ludo/build.py` (board and pawns drawn, title plate from chess via `scripts/dama/build.py → title()`, which now takes one or two lines). Sim `ludo.sim.ts`, smoke page, design tool class. GPT asked for the design: AI Team task #6.
