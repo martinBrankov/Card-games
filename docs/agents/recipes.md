@@ -63,6 +63,7 @@ Follow `docs/games.md` → „Нова игра“. In short:
 3. Simulation `tools/check/logic/<id>.sim.ts` (scripted scenarios + many bot games; print `✓`/`✗`, exit 1 on failure; extend `components-stub.ts` if the logic imports more from components).
 4. Add `play.html?game=<id>` to `tools/check/smoke.py`; the design tool picks the game up from the catalog (add its class folder to `FOLDERS` in `design/src/library/games.ts`).
 5. Docs: `docs/games.md` (rules + files), `docs/agents/status.md`.
+6. **AI Team task for GPT's design** (Martin expects it for every new game, like #6 / #7 / #11): an issue with labels `ai-task`, `prio:normal`, `agent:gpt`, `status:assigned`, body in the `<!-- ai-team:task v1 -->` format (Описание with the live link and the exact pictures / sizes needed, Критерии за приемане, Засегнати файлове = the pack folder). Copy the shape of issue #11.
 
 ## Add a skin
 
