@@ -9,6 +9,7 @@ The repo holds **two projects in two top-level folders**:
 | `app/` | the game: `src/` (elements → components → game → core, docs site), `public/asset-packs`, `scripts/`, `tools/check/`, human docs `app/docs/*.md` | `…/Card-games/` |
 | `mcp/` | MCP server for agents (`.mcp.json`): design comments / changes / scenes, live inspection of every frame (parts, positions, config), screenshots, asset packs | – |
 | `design/` | the design tool: renders the real `app/src` classes on a canvas; Martin moves / edits / comments; saves `design/data/design.json`; **you carry those changes into `app/`** | `…/Card-games/design/` |
+| `ai-team/` | **AI Team Manager**: GPT/Codex + Claude working through GitHub issues / PRs / Actions; protocol `ai-team/AGENTS.md`, panel (static PWA) `ai-team/web/`, workflow `.github/workflows/ai-team.yml` | `…/Card-games/team/` |
 
 Paths below are relative to the repo root. Nothing from earlier sessions is in your context: this file and `docs/agents/` are the memory of the project for agents. Read them before you change anything.
 
@@ -22,6 +23,8 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 | `app/docs/*.md` | the human documentation of the game (Bulgarian), shown on the site under „Ръководство“; keep it true |
 | `design/README.md` | the design tool: how it is used, the `design.json` format, structure (Bulgarian) |
 | `app/tools/check/README.md` | how to check your work without npm |
+
+**Working on an AI Team task** (an issue labelled `ai-task`, or a request that starts with `@claude` in an issue / PR): read `ai-team/AGENTS.md` first – it decides branch / PR / status rules for that task (agents never push such work to `main`; Martin approves the PR).
 
 ## Session bootstrap (cloud session)
 

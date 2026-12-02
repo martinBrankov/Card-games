@@ -1,0 +1,7 @@
+{
+  "name": "ai-team-manager",
+  "private": true,
+  "type": "module",
+  "description": "AI Team Manager – static PWA (web/), no dependencies, no build step",
+  "scripts": { "test": "node ai-team/check.mjs" }
+}

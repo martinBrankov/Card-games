@@ -12,3 +12,6 @@ design/.site/
 design/.shots/
 __pycache__/
 app/package-lock.json
+
+# AI Team Manager test screenshots
+ai-team/tests/.shots/

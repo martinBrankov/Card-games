@@ -1,6 +1,6 @@
 name: Build & deploy to GitHub Pages
 
-# One site, two projects: the app (app/) at the root, the design tool (design/) under /design/.
+# One site: the app (app/) at the root, the design tool (design/) under /design/, the AI Team panel (ai-team/web) under /team/.
 
 on:
   push:
@@ -37,6 +37,14 @@ jobs:
 
       - name: Build the design tool
         run: node design/build.mjs app/dist/design
+
+      - name: Test the AI Team model
+        run: node --test ai-team/tests/model.test.mjs
+
+      - name: Add the AI Team panel (static PWA, no build)
+        run: |
+          cp -r ai-team/web app/dist/team
+          sed -i "s/__VERSION__/${GITHUB_SHA::12}/" app/dist/team/sw.js
 
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main'

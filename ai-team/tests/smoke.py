@@ -1,0 +1,337 @@
+"""
+End-to-end check of the AI Team panel in headless Chrome at phone size (390 × 844).
+
+The GitHub API is replaced by an in-memory fake (FakeGitHub below) – TEST FIXTURE ONLY, never shipped.
+It checks that the panel makes the right GitHub calls for the whole flow:
+  connect → home (real integration checks) → create a task (issue + labels + attachment upload)
+  → start Claude (@claude comment + status label) → paste GPT spec → PR view (diff, approve = merge)
+  → chat → files → settings (labels, roles) → emergency stop (config, workflow disabled, runs cancelled).
+Screenshots: ai-team/tests/.shots/*.png
+
+    python3 ai-team/tests/smoke.py
+"""
+import asyncio
+import base64
+import functools
+import http.server
+import json
+import re
+import shutil
+import sys
+import threading
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs, unquote
+
+from playwright.async_api import async_playwright
+
+HERE = Path(__file__).resolve().parent
+WEB = HERE.parent / 'web'
+SHOTS = HERE / '.shots'
+CONFIG = json.loads((HERE.parent / 'config.json').read_text())
+REPO = 'martinBrankov/Card-games'
+NOW = '2026-12-01T20:00:00Z'
+
+
+class FakeGitHub:
+    """A tiny stateful stand-in for the endpoints the panel uses."""
+
+    def __init__(self):
+        self.calls = []
+        self.labels = [{'name': 'bug'}]
+        self.issues = {
+            1: self.issue(1, 'AI Team · чат', ['ai-chat'], 'chat'),
+            2: self.issue(2, 'Поправи бутона „Пас“', ['ai-task', 'agent:claude', 'prio:high', 'status:review'],
+                          '<!-- ai-team:task v1 -->\n### Описание\nБутонът е изрязан.\n\n### Критерии за приемане\n- [ ] вижда се целият\n\n### Засегнати файлове\n- `app/src/components/action/ActionBar.ts`\n\n### Прикачени\n—\n'),
+        }
+        self.comments = {1: [self.comment('martinBrankov', 'User', 'Здравейте, екип!'), self.comment('claude[bot]', 'Bot', '<!-- ai-team:result -->\nГотово: PR #5.')],
+                         2: [self.comment('chatgpt-codex-connector[bot]', 'Bot', '<!-- ai-team:spec -->\n## Техническо задание\n- увеличи ширината')],
+                         5: []}
+        self.next = 6
+        self.config = dict(CONFIG)
+        self.workflow_state = 'active'
+        self.files = {'ai-team/data/assets/shared/.gitkeep': b''}
+        self.merged = False
+
+    @staticmethod
+    def issue(n, title, labels, body):
+        return {'number': n, 'title': title, 'state': 'open', 'labels': [{'name': x} for x in labels], 'body': body,
+                'user': {'login': 'martinBrankov', 'type': 'User'}, 'html_url': f'https://github.com/{REPO}/issues/{n}',
+                'updated_at': NOW, 'created_at': NOW, 'comments': 0}
+
+    @staticmethod
+    def comment(login, kind, body):
+        return {'id': 1, 'user': {'login': login, 'type': kind}, 'body': body, 'created_at': NOW, 'updated_at': NOW}
+
+    def pr(self):
+        return {'number': 5, 'title': 'AT-2: Поправи бутона „Пас“', 'state': 'closed' if self.merged else 'open', 'merged': self.merged, 'merged_at': NOW if self.merged else None,
+                'draft': False, 'body': 'Closes #2', 'head': {'ref': 'claude/issue-2-20261201', 'sha': 'abc123'}, 'base': {'ref': 'main'},
+                'additions': 3, 'deletions': 1, 'mergeable': True, 'html_url': f'https://github.com/{REPO}/pull/5', 'updated_at': NOW, 'user': {'login': 'claude[bot]'}}
+
+    def handle(self, method, url, body):
+        u = urlparse(url)
+        path, q = unquote(u.path), parse_qs(u.query)
+        data = json.loads(body) if body else None
+        self.calls.append((method, path, data))
+        r = f'/repos/{REPO}'
+        if path == '/user':
+            return 200, {'login': 'martinBrankov', 'type': 'User'}
+        if path == '/user/repos':
+            return 200, [{'full_name': REPO, 'open_issues_count': 3, 'private': False, 'pushed_at': NOW}]
+        if path == r:
+            return 200, {'full_name': REPO, 'permissions': {'push': True}}
+        if path == f'{r}/issues' and method == 'GET':
+            want = set(q.get('labels', [''])[0].split(',')) - {''}
+            items = [i for i in self.issues.values() if want <= {l['name'] for l in i['labels']}]
+            return 200, items
+        if path == f'{r}/issues' and method == 'POST':
+            n = self.next; self.next += 1
+            self.issues[n] = self.issue(n, data['title'], data.get('labels', []), data.get('body', ''))
+            self.comments[n] = []
+            return 201, self.issues[n]
+        m = re.fullmatch(rf'{r}/issues/(\d+)', path)
+        if m:
+            n = int(m.group(1))
+            if method == 'PATCH':
+                self.issues[n].update({k: v for k, v in data.items() if k != 'labels'})
+            return 200, self.issues[n]
+        m = re.fullmatch(rf'{r}/issues/(\d+)/labels', path)
+        if m:
+            self.issues[int(m.group(1))]['labels'] = [{'name': x} for x in data['labels']]
+            return 200, self.issues[int(m.group(1))]['labels']
+        m = re.fullmatch(rf'{r}/issues/(\d+)/comments', path)
+        if m:
+            n = int(m.group(1))
+            if method == 'POST':
+                c = self.comment('martinBrankov', 'User', data['body'])
+                self.comments.setdefault(n, []).append(c)
+                return 201, c
+            return 200, self.comments.get(n, [])
+        if path in (f'{r}/issues/comments', f'{r}/pulls/comments'):
+            return 200, [c for cs in self.comments.values() for c in cs]
+        if path == f'{r}/labels':
+            if method == 'POST':
+                self.labels.append({'name': data['name']})
+                return 201, data
+            return 200, self.labels
+        if path == f'{r}/pulls':
+            return 200, [self.pr()] if not self.merged or q.get('state') == ['all'] else []
+        if path == f'{r}/pulls/5':
+            return 200, self.pr()
+        if path == f'{r}/pulls/5/files':
+            return 200, [{'filename': 'app/src/components/action/ActionBar.ts', 'status': 'modified', 'additions': 3, 'deletions': 1,
+                          'patch': '@@ -10,7 +10,9 @@\n const W = 120;\n-const PAD = 4;\n+const PAD = 12;\n+// wider so the label fits\n'}]
+        if path == f'{r}/pulls/5/reviews':
+            return 200, [{'user': {'login': 'chatgpt-codex-connector[bot]', 'type': 'Bot'}, 'state': 'COMMENTED', 'body': 'Приемам.', 'submitted_at': NOW}]
+        if path == f'{r}/pulls/5/merge':
+            self.merged = True
+            return 200, {'merged': True}
+        if path.startswith(f'{r}/commits/abc123/check-runs'):
+            return 200, {'check_runs': [{'name': 'build', 'status': 'completed', 'conclusion': 'success', 'html_url': 'https://github.com'}]}
+        if path.startswith(f'{r}/git/matching-refs/heads/claude/issue-'):
+            return 200, [{'ref': f'refs/heads/{path.split("heads/")[1]}20261201'}]
+        if path == f'{r}/actions/workflows/ai-team.yml':
+            return 200, {'path': '.github/workflows/ai-team.yml', 'state': self.workflow_state}
+        if path == f'{r}/actions/workflows/ai-team.yml/disable':
+            self.workflow_state = 'disabled_manually'
+            return 204, None
+        if path == f'{r}/actions/workflows/ai-team.yml/enable':
+            self.workflow_state = 'active'
+            return 204, None
+        if path == f'{r}/actions/workflows/ai-team.yml/runs':
+            status = q.get('status', [None])[0]
+            runs = [{'id': 99, 'status': 'in_progress', 'conclusion': None, 'display_title': 'AT-2: @claude', 'event': 'issue_comment', 'created_at': NOW, 'html_url': 'https://github.com'},
+                    {'id': 98, 'status': 'completed', 'conclusion': 'success', 'display_title': 'PR #5', 'event': 'pull_request', 'created_at': NOW, 'html_url': 'https://github.com'}]
+            return 200, {'workflow_runs': [x for x in runs if not status or x['status'] == status]}
+        if re.fullmatch(rf'{r}/actions/runs/\d+/cancel', path):
+            return 202, {}
+        if path == f'{r}/actions/secrets/CLAUDE_CODE_OAUTH_TOKEN':
+            return 200, {'name': 'CLAUDE_CODE_OAUTH_TOKEN'}
+        m = re.fullmatch(rf'{r}/contents/(.+)', path)
+        if m:
+            p = m.group(1)
+            if p == 'ai-team/config.json':
+                if method == 'PUT':
+                    self.config = json.loads(base64.b64decode(data['content']))
+                    return 200, {'content': {'sha': 'sha2'}}
+                return 200, {'content': base64.b64encode(json.dumps(self.config).encode()).decode(), 'sha': 'sha1', 'type': 'file'}
+            if method == 'PUT':
+                self.files[p] = base64.b64decode(data['content'])
+                return 201, {'content': {'path': p}}
+            kids = sorted({k[len(p) + 1:].split('/')[0] for k in self.files if k.startswith(p + '/')})
+            if kids:
+                return 200, [{'name': k, 'path': f'{p}/{k}', 'type': 'file' if f'{p}/{k}' in self.files else 'dir', 'size': len(self.files.get(f'{p}/{k}', b''))} for k in kids]
+            if p in self.files:
+                return 200, {'name': p.split('/')[-1], 'path': p, 'type': 'file', 'size': len(self.files[p]), 'html_url': 'https://github.com'}
+            return 404, {'message': 'Not Found'}
+        return 404, {'message': f'fake: no route {method} {path}'}
+
+    def did(self, method, pattern):
+        return [c for c in self.calls if c[0] == method and re.search(pattern, c[1])]
+
+
+def serve():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(WEB)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{server.server_address[1]}/'
+
+
+def chrome():
+    for p in ('/usr/bin/google-chrome', shutil.which('google-chrome'), shutil.which('chromium')):
+        if p and Path(p).exists():
+            return p
+    return None
+
+
+async def main():
+    SHOTS.mkdir(exist_ok=True)
+    gh = FakeGitHub()
+    base = serve()
+    failures, errors = [], []
+
+    def check(ok, what):
+        print(('  ✓ ' if ok else '  ✗ ') + what)
+        if not ok:
+            failures.append(what)
+
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(executable_path=chrome())
+        ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        page = await ctx.new_page()
+        page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
+        page.on('console', lambda m: errors.append(f'console: {m.text}') if m.type == 'error' else None)
+
+        async def api(route):
+            req = route.request
+            if req.method == 'OPTIONS':
+                await route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'})
+                return
+            status, data = gh.handle(req.method, req.url, req.post_data)
+            await route.fulfill(status=status, headers={'access-control-allow-origin': '*', 'content-type': 'application/json', 'x-ratelimit-remaining': '4990', 'x-ratelimit-limit': '5000'},
+                                body='' if data is None else json.dumps(data))
+        await page.route('https://api.github.com/**', api)
+
+        async def shot(name):
+            await page.wait_for_timeout(350)
+            await page.screenshot(path=str(SHOTS / f'{name}.png'))
+
+        page.set_default_timeout(8000)
+        try:
+            await flow(page, base, gh, check, shot)
+        except Exception as e:  # show what the page looked like
+            await page.screenshot(path=str(SHOTS / 'error.png'))
+            print('ERROR', type(e).__name__, str(e).splitlines()[0], errors[:5], gh.calls[-5:])
+            failures.append('flow')
+        await browser.close()
+
+    real_errors = [e for e in errors if 'favicon' not in e]
+    check(not real_errors, 'no page errors' + (f': {real_errors[:3]}' if real_errors else ''))
+    print(f'screenshots: {SHOTS}')
+    return 1 if failures else 0
+
+
+async def flow(page, base, gh, check, shot):
+        await page.goto(base)
+        await page.wait_for_selector('.setup')
+        await shot('01-setup')
+        await page.fill('input[type=password]', 'github_pat_TEST')
+        await page.click('button:has-text("Свържи")')
+        await page.wait_for_selector('.agents')
+        await shot('02-home')
+        text = await page.inner_text('.agents')
+        check('свързан' in text and 'CLAUDE_CODE_OAUTH_TOKEN' in text, 'home: real integration checks shown')
+        check('Codex е писал' in text, 'home: Codex activity detected from its comments')
+
+        await page.click('nav.bottom a[href="#/board"]')
+        await page.wait_for_selector('.board')
+        await shot('03-board')
+        check('AT-2' in await page.inner_text('.board'), 'board: task AT-2 in its column')
+
+        # New task with an attachment, executor Claude, started right away.
+        await page.click('nav.bottom a[href="#/new"]')
+        await page.wait_for_selector('form.form')
+        await page.fill('form input:not([type])', 'Нов екран за Сантасе')
+        await page.fill('form textarea >> nth=0', 'Направи началния екран по-ясен.')
+        await page.fill('form textarea >> nth=1', 'бутоните са големи\nтекстът се чете')
+        await page.fill('form textarea >> nth=2', 'app/src/components/action/ActionBar.ts')
+        await page.wait_for_selector('.warn')
+        check('AT-2' in await page.inner_text('.warn'), 'new task: file conflict with AT-2 is shown')
+        await page.click('.chip:has-text("Claude")')
+        await page.set_input_files('form input[type=file]', files=[{'name': 'скица 1.png', 'mimeType': 'image/png', 'buffer': (HERE.parent / 'web/icons/icon-192.png').read_bytes()}])
+        await page.check('form label.check input')
+        await shot('04-new-task')
+        await page.click('text=Създай задачата')
+        await page.click('.sheet .btn.primary')
+        await page.wait_for_selector('.task-head')
+        await shot('05-task')
+        created = gh.issues[6]
+        labels = {l['name'] for l in created['labels']}
+        check({'ai-task', 'agent:claude', 'prio:normal'} <= labels, 'create: issue labels ai-task / agent:claude / prio:normal')
+        check('status:assigned' in labels, 'start: status → assigned')
+        check(any(k.startswith('ai-team/data/assets/AT-6/') and k.endswith('скица-1.png') for k in gh.files), 'create: attachment uploaded to assets/AT-6')
+        check('ai-team/data/assets/AT-6/' in created['body'] and 'Засегнати файлове' in created['body'], 'create: body lists attachment and files')
+        start = [c for c in gh.comments[6] if '@claude' in c['body']]
+        check(bool(start) and 'ai-team/AGENTS.md' in start[0]['body'] and 'Closes #6' in start[0]['body'], 'start: @claude comment with the protocol prompt')
+
+        # GPT spec pasted back and handed to Claude.
+        await page.fill('textarea[placeholder^="Постави"]', '1. Увеличи бутоните\n2. Тествай на 390 px')
+        await page.click('text=Запиши като задание')
+        await page.wait_for_timeout(600)
+        check(any(c['body'].startswith('<!-- ai-team:spec -->') for c in gh.comments[6]), 'spec: pasted GPT answer saved as spec comment')
+
+        # Task AT-2 → its PR, approve and merge.
+        await page.goto(base + '#/task/2')
+        await page.wait_for_selector('text=#5')
+        await page.click('li:has-text("#5")')
+        await page.wait_for_selector('pre.diff', state='attached')
+        await page.click('details.file summary')
+        await shot('06-pr')
+        await page.click('text=Одобри и слей в main')
+        await page.click('.sheet .btn.primary')
+        await page.wait_for_timeout(600)
+        check(gh.merged and gh.did('PUT', r'/pulls/5/merge'), 'approve: PR merged through the API (squash)')
+
+        await page.click('nav.bottom a[href="#/chat"]')
+        await page.wait_for_selector('.composer')
+        await page.fill('.composer textarea', 'Здравей, Claude!')
+        await page.click('.composer .btn.primary')
+        await page.wait_for_timeout(600)
+        await shot('07-chat')
+        check(any(c['body'] == 'Здравей, Claude!' for c in gh.comments[1]), 'chat: message posted to the chat issue')
+
+        await page.click('nav.bottom a[href="#/files"]')
+        await page.wait_for_selector('text=AT-6')
+        await shot('08-files')
+
+        await page.goto(base + '#/settings')
+        await page.wait_for_selector('text=Роли на агентите')
+        await page.click('text=Създай етикетите в repository')
+        await page.wait_for_timeout(800)
+        check(len(gh.did('POST', r'/repos/[^/]+/[^/]+/labels$')) == 19, 'settings: missing labels created')
+        await page.click('.roles >> nth=0 >> .chip:has-text("тестване")')
+        await page.click('text=Запиши в ai-team/config.json')
+        await page.wait_for_timeout(600)
+        check('testing' in gh.config['agents']['gpt']['roles'], 'settings: GPT role added and saved to config.json')
+        await shot('09-settings')
+
+        await page.click('button.stop')
+        await page.click('.sheet .btn.danger')
+        await page.wait_for_selector('.banner')
+        await shot('10-stopped')
+        check(gh.config['stopped'] is True, 'stop: config.json stopped = true')
+        check(gh.workflow_state == 'disabled_manually', 'stop: workflow disabled')
+        check(bool(gh.did('POST', r'/actions/runs/99/cancel')), 'stop: running run cancelled')
+        await page.click('button.stop.resume')
+        await page.click('.sheet .btn.primary')
+        await page.wait_for_timeout(600)
+        check(gh.config['stopped'] is False and gh.workflow_state == 'active', 'resume: config and workflow back on')
+
+        await page.click('button.lang')
+        await page.wait_for_timeout(300)
+        check('Tasks' in await page.inner_text('nav.bottom'), 'language: English')
+
+
+if __name__ == '__main__':
+    sys.exit(asyncio.run(main()))

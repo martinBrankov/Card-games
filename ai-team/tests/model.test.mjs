@@ -1,0 +1,129 @@
+// Unit tests of the task model and texts:  node --test ai-team/tests
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+    formatBody, parseBody, taskFromIssue, labelsFor, withLabel, fileConflicts, linkedIssues, authorKind, commentKind,
+    buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
+} from '../web/src/model.js';
+import { TEXTS } from '../web/src/i18n.js';
+
+const config = JSON.parse(readFileSync(new URL('../config.json', import.meta.url)));
+
+test('body round-trips through format and parse', () => {
+    const data = { description: 'Направи бутон.\n\nВтори ред.', criteria: ['вижда се', 'работи'], files: ['app/src/a.ts'], attachments: ['ai-team/data/assets/AT-1/x.png'] };
+    assert.deepEqual(parseBody(formatBody(data)), data);
+});
+
+test('empty sections parse as empty', () => {
+    assert.deepEqual(parseBody(formatBody({})), { description: '', criteria: [], files: [], attachments: [] });
+});
+
+test('a plain issue body is all description', () => {
+    assert.equal(parseBody('just text').description, 'just text');
+    assert.equal(parseBody(null).description, '');
+});
+
+test('task from issue: labels → executor, priority, status', () => {
+    const t = taskFromIssue({ number: 7, title: 'X', state: 'open', user: { login: 'martin' }, labels: [{ name: 'ai-task' }, { name: 'agent:claude' }, { name: 'prio:high' }, { name: 'status:review' }], body: formatBody({ description: 'd' }) });
+    assert.equal(t.key, 'AT-7');
+    assert.equal(t.executor, 'claude');
+    assert.equal(t.priority, 'high');
+    assert.equal(t.status, 'review');
+    assert.equal(t.author, 'martin');
+    assert.equal(t.description, 'd');
+});
+
+test('closed issue without a status label counts as completed', () => {
+    assert.equal(taskFromIssue({ number: 1, title: 'x', state: 'closed', labels: [] }).status, 'completed');
+    assert.equal(taskFromIssue({ number: 1, title: 'x', state: 'closed', state_reason: 'not_planned', labels: [] }).status, 'failed');
+});
+
+test('labels for a new task and swapping one label', () => {
+    assert.deepEqual(labelsFor({ executor: 'both' }), ['ai-task', 'status:pending', 'prio:normal', 'agent:both']);
+    assert.deepEqual(withLabel(['ai-task', 'status:pending', 'prio:low'], 'status:', 'review'), ['ai-task', 'prio:low', 'status:review']);
+});
+
+test('every status has a label and texts', () => {
+    const names = allLabels().map((l) => l.name);
+    for (const s of STATUSES) {
+        assert.ok(names.includes(`status:${s}`));
+        assert.ok(TEXTS.bg[`status.${s}`] && TEXTS.en[`status.${s}`]);
+    }
+    assert.equal(new Set(names).size, names.length);
+    for (const l of allLabels()) assert.match(l.color, /^[0-9a-f]{6}$/);
+});
+
+test('bg and en have the same keys', () => {
+    assert.deepEqual(Object.keys(TEXTS.en).sort(), Object.keys(TEXTS.bg).sort());
+});
+
+test('file conflicts: same file, folder containing it, closed tasks ignored', () => {
+    const tasks = [
+        { number: 1, open: true, status: 'in-progress', files: ['app/src/game/'] },
+        { number: 2, open: true, status: 'completed', files: ['app/src/x.ts'] },
+        { number: 3, open: false, status: 'review', files: ['app/src/x.ts'] },
+        { number: 4, open: true, status: 'pending', files: ['./README.md'] },
+    ];
+    const hits = fileConflicts(['app/src/game/Belot.ts', 'app/src/x.ts', 'README.md'], tasks);
+    assert.deepEqual(hits.map((h) => [h.path, h.task.number]), [['app/src/game/Belot.ts', 1], ['README.md', 4]]);
+    assert.equal(fileConflicts(['README.md'], tasks, 4).length, 0);
+});
+
+test('linked issues match the shell script rules', () => {
+    assert.deepEqual(linkedIssues({ body: 'Closes #12, fixes #3', branch: 'claude/issue-7-x', title: 'AT-12: y' }), [3, 7, 12]);
+    assert.deepEqual(linkedIssues({ body: null }), []);
+});
+
+test('author kinds come from config bot logins', () => {
+    assert.equal(authorKind({ login: 'chatgpt-codex-connector[bot]', type: 'Bot' }, config), 'gpt');
+    assert.equal(authorKind({ login: 'claude[bot]', type: 'Bot' }, config), 'claude');
+    assert.equal(authorKind({ login: 'github-actions[bot]', type: 'Bot' }, config), 'bot');
+    assert.equal(authorKind({ login: 'martinBrankov', type: 'User' }, config), 'human');
+});
+
+test('comment kinds', () => {
+    assert.equal(commentKind('<!-- ai-team:spec -->\n## x'), 'spec');
+    assert.equal(commentKind('hello <!-- ai-team:spec -->'), null);
+});
+
+test('prompts name the task, the protocol and the roles', () => {
+    const task = { key: 'AT-5', number: 5, title: 'Бутон' };
+    const p = buildPrompt('implement', { task, repo: 'o/r', config, agent: 'claude' });
+    assert.match(p, /ai-team\/AGENTS\.md/);
+    assert.match(p, /Closes #5/);
+    assert.match(p, /lead developer/);
+    assert.match(buildPrompt('spec', { task, repo: 'o/r', config, agent: 'gpt' }), /<!-- ai-team:spec -->/);
+    assert.match(buildPrompt('revise', { task, repo: 'o/r', config, agent: 'claude', pr: 9, feedback: 'поправи X' }), /поправи X/);
+    assert.throws(() => buildPrompt('nope', { task, repo: 'o/r', config, agent: 'gpt' }));
+    assert.equal(mentionComment('claude', 'do', 'start'), '<!-- ai-team:start -->\n@claude do');
+    assert.equal(mentionComment('gpt', 'do'), '@codex do');
+});
+
+test('integration state is honest about unknowns', () => {
+    assert.equal(integrationState([{ ok: true }, { ok: true }]).state, 'ok');
+    assert.equal(integrationState([{ ok: true }, { ok: null }]).state, 'partial');
+    assert.equal(integrationState([{ ok: false }]).state, 'off');
+    assert.equal(integrationState([{ ok: null }]).state, 'unknown');
+});
+
+test('markdownLite escapes HTML and keeps safe links only', () => {
+    const html = markdownLite('<script>x</script> **b** `c` [l](javascript:alert(1)) [ok](https://a.b) <!-- ai-team:spec -->');
+    assert.ok(!html.includes('<script>'));
+    assert.ok(!html.includes('href="javascript'));
+    assert.match(html, /<b>b<\/b>/);
+    assert.match(html, /<a href="https:\/\/a\.b"/);
+    assert.ok(!html.includes('ai-team:spec'));
+});
+
+test('safe file names', () => {
+    assert.equal(safeFileName('Снимка от екрана 1.PNG'), 'Снимка-от-екрана-1.png');
+    assert.equal(safeFileName('a b.png'), 'a-b.png');
+    assert.ok(!safeFileName('../../x.js').includes('/'));
+    assert.equal(safeFileName('???'), 'file');
+});
+
+test('ago', () => {
+    assert.equal(ago('2026-01-01T00:00:00Z', 'en', Date.parse('2026-01-01T00:05:00Z')), '5 min');
+    assert.equal(ago('2026-01-01T00:00:00Z', 'bg', Date.parse('2026-01-03T00:00:00Z')), '2 д');
+});
