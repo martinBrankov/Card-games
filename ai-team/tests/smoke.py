@@ -81,7 +81,7 @@ class FakeGitHub:
             return 200, {'full_name': REPO, 'permissions': {'push': True}}
         if path == f'{r}/issues' and method == 'GET':
             want = set(q.get('labels', [''])[0].split(',')) - {''}
-            items = [i for i in self.issues.values() if want <= {l['name'] for l in i['labels']}]
+            items = [i for i in self.issues.values() if want <= {l['name'] for l in i['labels']} and (q.get('state') == ['all'] or i['state'] == 'open')]
             return 200, items
         if path == f'{r}/issues' and method == 'POST':
             n = self.next; self.next += 1
@@ -113,6 +113,19 @@ class FakeGitHub:
                 self.labels.append({'name': data['name']})
                 return 201, data
             return 200, self.labels
+        if path == f'{r}/git/ref/heads/main':
+            return 200, {'object': {'sha': 'abc'}}
+        if path == f'{r}/git/refs' and method == 'POST':
+            return 422, {'message': 'Reference already exists'}
+        m = re.fullmatch(rf'{r}/pulls/(\d+)', path)
+        if m and method == 'PATCH' and int(m.group(1)) in self.issues:
+            self.issues[int(m.group(1))]['state'] = data.get('state', 'open')
+            return 200, self.issues[int(m.group(1))]
+        if path == f'{r}/pulls' and method == 'POST':
+            n = self.next; self.next += 1
+            self.issues[n] = {**self.issue(n, data['title'], [], data.get('body', '')), 'pull_request': {'url': 'x'}}
+            self.comments[n] = []
+            return 201, {'number': n}
         if path == f'{r}/pulls':
             return 200, [self.pr()] if not self.merged or q.get('state') == ['all'] else []
         if path == f'{r}/pulls/5':
@@ -228,7 +241,8 @@ async def main():
             failures.append('flow')
         await browser.close()
 
-    real_errors = [e for e in errors if 'favicon' not in e]
+    # HTTP 404 / 422 answers the panel expects (a missing file, an existing branch) are logged by Chrome too
+    real_errors = [e for e in errors if 'favicon' not in e and 'Failed to load resource' not in e]
     check(not real_errors, 'no page errors' + (f': {real_errors[:3]}' if real_errors else ''))
     print(f'screenshots: {SHOTS}')
     return 1 if failures else 0
@@ -302,6 +316,11 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_timeout(600)
         await shot('07-chat')
         check(any(c['body'] == 'Здравей, Claude!' for c in gh.comments[1]), 'chat: message posted to the chat issue')
+        await page.click('button:has-text("Нов чат")')
+        await page.click('.sheet .btn.primary')
+        await page.wait_for_timeout(900)
+        new_chat = [i for i in gh.issues.values() if i.get('pull_request') and i['state'] == 'open' and any(l['name'] == 'ai-chat' for l in i['labels'])]
+        check(gh.issues[1]['state'] == 'closed' and len(new_chat) == 1 and new_chat[0]['number'] != 1, 'chat: „Нов чат“ closes the old PR and opens a new one')
 
         await page.click('nav.bottom a[href="#/files"]')
         await page.click('text=Асети на игрите')

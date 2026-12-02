@@ -74,7 +74,18 @@ export async function chatView(app) {
         }),
     }, t('common.send'));
 
+    const reset = h('button.btn.ghost.small', {
+        onclick: async (e) => {
+            if (!(await confirmSheet(`${t('chat.resetConfirm')} #${chat.number}.`, t('chat.reset')))) return;
+            await busy(e.currentTarget, async () => {
+                await gh.closePull(chat.number);
+                await createChat(app);
+                app.refresh();
+            });
+        },
+    }, `🧹 ${t('chat.reset')}`);
     const view = h('div.view.chat-view',
+        h('div.row.between', h('small.muted', `${t('chat.title')} · PR #${chat.number}`), reset),
         h('div.timeline.chat', comments.length ? comments.map((c) => message(app, c)) : h('p.muted', t('chat.empty'))),
         h('div.composer',
             input,
