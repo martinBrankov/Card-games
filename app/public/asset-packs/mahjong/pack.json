@@ -2,7 +2,7 @@
   "id": "mahjong",
   "name": "Маджонг",
   "skin": "gold",
-  "description": "Маджонг пасианс: плочки от слонова кост с нефритен гръб, 42 лица (точки, бамбук, знаци, ветрове, дракони, цветя, сезони), рисувани от scripts/mahjong/build.py; фон, бутони и табели от „Шах“.",
+  "description": "Маджонг пасианс: плочки от слонова кост с нефритен гръб, 42 лица (точки, бамбук, знаци, ветрове, дракони, цветя, сезони), рисувани от scripts/mahjong/build.py (8 бамбук като M/W, 9 бамбук в три цветни колони, златен шев между лицето и гърба); фон, бутони и табели от „Шах“.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -85,6 +85,10 @@
     "tiles": {
       "file": "extras/tiles.webp",
       "note": "Всички 42 лица върху плочки"
+    },
+    "reference": {
+      "file": "extras/screen-reference@2x.png",
+      "note": "Референция: играта в ход, 390 × 844 @2x (scripts/mahjong/reference.py)"
     }
   }
 }
