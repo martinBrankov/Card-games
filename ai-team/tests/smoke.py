@@ -39,7 +39,7 @@ class FakeGitHub:
         self.calls = []
         self.labels = [{'name': 'bug'}]
         self.issues = {
-            1: self.issue(1, 'AI Team · чат', ['ai-chat'], 'chat'),
+            1: {**self.issue(1, 'AI Team · чат', ['ai-chat'], 'chat'), 'pull_request': {'url': 'x'}},  # the chat is a draft PR
             2: self.issue(2, 'Поправи бутона „Пас“', ['ai-task', 'agent:claude', 'prio:high', 'status:review'],
                           '<!-- ai-team:task v1 -->\n### Описание\nБутонът е изрязан.\n\n### Критерии за приемане\n- [ ] вижда се целият\n\n### Засегнати файлове\n- `app/src/components/action/ActionBar.ts`\n\n### Прикачени\n—\n'),
         }

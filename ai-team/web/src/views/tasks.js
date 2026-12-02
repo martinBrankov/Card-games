@@ -61,8 +61,9 @@ export async function homeView(app) {
             h('small', `${runLabel(r)} · ${r.event} · ${ago(r.created_at, getLang())}`))))
         : h('p.muted', runs.ok || runs.error?.status === 404 ? t('home.noRuns') : errorText(runs.error));
 
-    const prList = prs.ok && prs.value.length
-        ? h('ul.list', prs.value.slice(0, 8).map((p) => h('li', { onclick: () => app.go(`#/pr/${p.number}`) },
+    const openPrs = prs.ok ? prs.value.filter((p) => !(p.labels ?? []).some((l) => l.name === LABEL.chat)) : [];
+    const prList = prs.ok && openPrs.length
+        ? h('ul.list', openPrs.slice(0, 8).map((p) => h('li', { onclick: () => app.go(`#/pr/${p.number}`) },
             h('b', `#${p.number} `), p.title,
             h('small', `${p.head.ref}${p.draft ? ` · ${t('pr.draft')}` : ''} · ${ago(p.updated_at, getLang())}`))))
         : h('p.muted', prs.ok ? t('home.noPrs') : errorText(prs.error));

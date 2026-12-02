@@ -93,6 +93,8 @@ export class GitHub {
     pullFiles(n) { return this.get(this.r(`/pulls/${n}/files?per_page=100`)); }
     reviews(n) { return this.get(this.r(`/pulls/${n}/reviews?per_page=100`)); }
     createPull(data) { return this.post(this.r('/pulls'), data); }
+    branchRef(branch) { return this.get(this.r(`/git/ref/heads/${encodePath(branch)}`)); }
+    createBranch(branch, sha) { return this.post(this.r('/git/refs'), { ref: `refs/heads/${branch}`, sha }); }
     merge(n, title) { return this.put(this.r(`/pulls/${n}/merge`), { merge_method: 'squash', commit_title: title }); }
     closePull(n) { return this.patch(this.r(`/pulls/${n}`), { state: 'closed' }); }
     checkRuns(sha) { return this.get(this.r(`/commits/${sha}/check-runs?per_page=50`)); }
@@ -107,8 +109,8 @@ export class GitHub {
 
     contents(path, ref) { return this.get(this.r(`/contents/${encodePath(path)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`)); }
     rawFile(path) { return this.get(this.r(`/contents/${encodePath(path)}`), { accept: 'application/vnd.github.raw', raw: true }); }
-    putFile(path, base64, message, sha) {
-        return this.put(this.r(`/contents/${encodePath(path)}`), { message, content: base64, ...(sha ? { sha } : {}) });
+    putFile(path, base64, message, sha, branch) {
+        return this.put(this.r(`/contents/${encodePath(path)}`), { message, content: base64, ...(sha ? { sha } : {}), ...(branch ? { branch } : {}) });
     }
 
     /** ai-team/config.json → { config, sha } (null when missing). */

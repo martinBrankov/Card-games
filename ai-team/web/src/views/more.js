@@ -3,12 +3,29 @@ import { h, toast, confirmSheet, busy, section, select, errorText } from '../ui.
 import { t, getLang } from '../i18n.js';
 import { LABEL, ROLES, allLabels } from '../model.js';
 import { message, uploadFiles, WORKFLOW } from './tasks.js';
+import { encodeBase64 } from '../github.js';
 
 // ---------------------------------------------------------------- chat
 
+/** The chat lives in a draft pull request (labelled ai-chat): @codex answers in pull requests, not in issues. */
+const CHAT_BRANCH = 'ai-team/chat';
+
 async function findChat(app) {
-    const issues = await app.gh.issues(LABEL.chat, 'open');
-    return issues.find((i) => !i.pull_request) ?? null;
+    const items = await app.gh.issues(LABEL.chat, 'open');
+    return items.find((i) => i.pull_request) ?? null;
+}
+
+/** A never-merged draft PR on its own branch, with one small file, as the team's chat thread. */
+async function createChat(app) {
+    const { gh } = app;
+    const base = app.config?.defaultBranch ?? 'main';
+    const head = await gh.branchRef(base);
+    await gh.createBranch(CHAT_BRANCH, head.object.sha).catch((e) => { if (e.status !== 422) throw e; }); // 422: already there
+    const note = '# AI Team · чат\n\nТози файл държи отворен PR-а на общия чат. PR-ът не се слива.\n';
+    const existing = await gh.maybe(gh.contents('ai-team/data/chat.md', CHAT_BRANCH));
+    if (!existing) await gh.putFile('ai-team/data/chat.md', encodeBase64(note), 'AI Team: chat thread', undefined, CHAT_BRANCH);
+    const pr = await gh.createPull({ title: app.config?.chatIssueTitle ?? 'AI Team · чат', head: CHAT_BRANCH, base, draft: true, body: 'Общ чат на AI Team Manager. Всеки коментар тук е съобщение; `@claude` и `@codex` викат агентите.\n\n**Не се слива** – PR-ът е само място за разговор.' });
+    await gh.addLabels(pr.number, [LABEL.chat]);
 }
 
 export async function chatView(app) {
@@ -19,7 +36,7 @@ export async function chatView(app) {
             h('p.muted', t('chat.empty')),
             h('button.btn.primary', {
                 onclick: (e) => busy(e.currentTarget, async () => {
-                    await gh.createIssue({ title: app.config?.chatIssueTitle ?? 'AI Team · чат', labels: [LABEL.chat], body: 'Общ чат на AI Team Manager. Всеки коментар тук е съобщение; `@claude` и `@codex` викат агентите.' });
+                    await createChat(app);
                     app.refresh();
                 }),
             }, t('chat.create'))));
