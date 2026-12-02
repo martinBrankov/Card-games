@@ -2,10 +2,13 @@ import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } fr
 import { ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
-/** What stands on each of the 64 squares (a1 = 0 … h8 = 63): a piece code like „wK“, or null. */
+/** What stands on each of the 64 squares (a1 = 0 … h8 = 63): a piece code like „wK“ (or „wM“ for a draughts man), or null. */
 export type BoardPieces = readonly (string | null)[];
 
-/** A move to show: the piece slides; a castling rook or an en-passant pawn moves / goes too. */
+/**
+ * A move to show: the piece slides (through `via` first, for a chain of jumps in draughts);
+ * a castling rook or an en-passant pawn moves / goes too; `captured` pieces go after the slide.
+ */
 export interface BoardMove {
     from: number;
     to: number;
@@ -15,6 +18,10 @@ export interface BoardMove {
     rook?: { from: number; to: number };
     /** A pawn taken en passant stands here. */
     removed?: number;
+    /** Squares the piece lands on before `to` (draughts: every jump of a capture). */
+    via?: number[];
+    /** Pieces taken on these squares disappear after the slide (draughts). */
+    captured?: number[];
 }
 
 export interface ChessBoardConfig {
@@ -175,11 +182,22 @@ export class ChessBoard extends Component<ChessBoardConfig, ChessBoardCommands, 
             this.sprites.set(move.to, this.makePiece(move.piece, move.to));
             return;
         }
+        const gone = (move.captured ?? []).map((sq) => {
+            const piece = this.sprites.get(sq);
+            this.sprites.delete(sq);
+            return piece;
+        });
         this.sprites.set(move.to, sprite);
         this.piecesLayer.addChild(sprite); // on top while it slides
-        const c = this.squareCenter(move.to);
-        await tween(sprite, { x: c.x, y: c.y }, MOVE_MS, ease.inOutQuad).done;
+        for (const stop of [...(move.via ?? []), move.to]) {
+            const c = this.squareCenter(stop);
+            await tween(sprite, { x: c.x, y: c.y }, MOVE_MS, ease.inOutQuad).done;
+            if (sprite.destroyed) return;
+        }
         if (taken && taken !== sprite) taken.destroy();
+        for (const piece of gone) {
+            if (piece && !piece.destroyed) void tween(piece, { alpha: 0 }, MOVE_MS, ease.inOutQuad).done.then(() => piece.destroy());
+        }
         const alias = this.config.assets.pieces[move.piece];
         const texture = alias ? this.context.assets.texture(alias) : null;
         if (texture && !sprite.destroyed) {

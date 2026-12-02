@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'tabla' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'tabla' | 'blackjack';
 
 export interface GameInfo {
     id: GameId;
@@ -87,6 +87,22 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'chess',
         deck: null,
         folder: 'game/chess',
+    },
+    {
+        id: 'dama',
+        name: 'Дама',
+        tagline: 'Срещу Георги · 5 минути',
+        description: 'Дама (руски правила) срещу бота Георги: пулове по тъмните полета, задължително вземане по веригата, дами през цялата диагонал, часовници, реми и предаване.',
+        rules: [
+            'Ти си с белите и започваш; всеки има 5 минути за цялата игра.',
+            'Пулът върви напред по диагонал; взима напред и назад, като прескача чужд пул.',
+            'Вземането е задължително и продължава, докато може.',
+            'Пул на последния ред става дама – върви и взима през колкото полета иска.',
+            'Който остане без пулове или без ход, губи. „Реми“ предлага реми, „Предаване“ – губиш.',
+        ],
+        defaultPack: 'dama',
+        deck: null,
+        folder: 'game/dama',
     },
     {
         id: 'tabla',

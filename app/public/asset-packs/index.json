@@ -38,11 +38,13 @@
     "buttonDecline": "Бутон „Откажи“",
     "buttonUndo": "Бутон „Върни хода“",
     "buttonNewGame": "Бутон „Нова игра“",
-    "buttonRematch": "Бутон „Реванш“"
+    "buttonRematch": "Бутон „Реванш“",
+    "piece<цвят><M|K>": "Пул за дама: pieceWM, pieceBM (пул), pieceWK, pieceBK (дама с корона)"
   },
   "packs": [
     "gold",
     "chess",
+    "dama",
     "tabla",
     "green-classic",
     "blue-night",

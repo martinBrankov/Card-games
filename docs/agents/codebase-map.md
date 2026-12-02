@@ -54,6 +54,7 @@ check.sh                                every check of both projects
   - `belot/` also `declarations.ts`, `scoring.ts`; seats `south/east/north/west`, counter-clockwise; exports renamed (`BelotSeat`, `BelotTeam`) to avoid clashes.
   - `tabla/` – `rules.ts` (points 1–24 from the player's side, + white / − black, `legalPlays` / `nextSteps` for the max-dice rule), `bot.ts`, doubling in `moves.ts`; pack `tabla`.
   - `chess/` – `rules.ts` (0x88-free 64-square board, perft-tested), `bot.ts` (alpha-beta), clocks in context (`clocks`, `turnStartedAt`, delay `clock`); pack `chess`.
+  - `dama/` – Russian draughts on the same 64-square numbering (`rules.ts`: men / flying kings, capture chains with the Turkish-strike rule, crowning mid-capture), `bot.ts` (alpha-beta + capture extension); machine and screen copied from chess (same components, `ChessBoard` with `via` / `captured`); pack `dama` built by `app/scripts/dama/build.py` (interim look until GPT's design).
   - `threefiveeight/` – 3 players, quotas, exchanges (`playerConfirms`), kitty / stage rows.
   - `santase/` – double-tap to play, talon / trump / close / exchange.
   - `blackjack/` – `rules.ts` hand values and payouts; `newShoe(decks)`.

@@ -61,8 +61,8 @@ export function faceOfRole(role: string): { rank: string; suit: string } | null 
     return match ? { rank: match[1], suit: match[2] } : null;
 }
 
-const PIECE_ROLE = /^piece([WB])([KQRBNP])$/;
-const PIECE_NAMES: Record<string, string> = { K: 'цар', Q: 'дама', R: 'топ', B: 'офицер', N: 'кон', P: 'пешак' };
+const PIECE_ROLE = /^piece([WB])([KQRBNPM])$/;
+const PIECE_NAMES: Record<string, string> = { K: 'цар', Q: 'дама', R: 'топ', B: 'офицер', N: 'кон', P: 'пешак', M: 'пул (дама)' };
 
 /** What a role is, for people: from index.json, „Карта 10♥“ for card faces, „Фигура: бял цар“ for chess pieces. */
 export function describeRole(index: AssetPackIndex, role: string): string {
