@@ -81,6 +81,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-02 · session 3h**: GPT publishes assets itself: the GPT spec prompt tells Codex to commit pictures to `ai-team/data/assets/AT-<n>/` on `codex/AT-<n>-assets` with a PR („Refs #n“); new workflow job `assets` merges a codex/* PR that only touches `ai-team/data/assets/` and comments the file list on the task; `sync` ignores `*-assets` branches; PR events now include synchronize / ready_for_review. Protocol in `ai-team/AGENTS.md`.
+
 - **2026-12-02 · session 3g**: Codex in GitHub answers only `@codex review` (free-form `@codex` needs the retired Legacy environments). Martin: drop the old option, keep code review → the chat and task comment boxes offer „Codex: преглед на PR #N“ (posts `@codex review` on that PR, a note in the chat without `@codex`); the „@codex comment“ button and GPT auto-start of new tasks are gone (GPT works through copy-prompt / reviews); the Claude card counts Claude's replies as proof of connection.
 
 - **2026-12-02 · session 3f**: Claude answers through GitHub Actions now (token set by Martin). Codex answers `@codex` in pull requests but not in issues (it replies „create an environment“ even with a published environment), so the team chat moved from issue #4 to a never-merged **draft PR** on branch `ai-team/chat` (label `ai-chat`, file `ai-team/data/chat.md`); the panel finds / creates it (`createChat` in `views/more.js`) and hides it from the home PR list.

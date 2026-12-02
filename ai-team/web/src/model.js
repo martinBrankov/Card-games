@@ -191,6 +191,7 @@ export function buildPrompt(kind, { task, repo, config, agent, pr = null, feedba
     const tail = {
         spec: [
             'Write the technical specification for this task: goal, steps, affected files, testable acceptance criteria, how to test.',
+            `If the task needs pictures (design, assets), make them yourself as files – PNG with a transparent background, plus a short README.md listing each file and its size – and commit them to ai-team/data/assets/${task.key}/ on a new branch named codex/${task.key}-assets. Open a pull request titled "${task.key}: assets" with "Refs #${task.number}" in its description. Change nothing outside that folder in that pull request: it is merged automatically, so Martin never uploads anything by hand.`,
             `Post it as a comment on issue #${task.number} that starts with <!-- ai-team:spec --> and the heading "## Техническо задание". Write in Bulgarian.`,
             'If something essential is unclear, ask Martin with a comment that starts with <!-- ai-team:question --> instead.',
         ],

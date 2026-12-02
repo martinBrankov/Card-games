@@ -33,6 +33,7 @@
 - **Връщане за корекция**: коментар с `<!-- ai-team:revision -->` и точен списък какво да се поправи; етикет `status:revision-required`.
 - Дълги отчети → файл `ai-team/data/reports/AT-<номер>-<агент>.md` в същия branch, линк в коментара.
 - Файлове и картинки от Мартин са в `ai-team/data/assets/` (пътищата са в секция „Прикачени“).
+- **Асети от GPT/Codex:** GPT сам прави картинките като файлове (PNG, прозрачен фон) и ги качва в `ai-team/data/assets/AT-<номер>/` (+ кратък `README.md` със списък) в branch `codex/AT-<номер>-assets`, с PR `AT-<номер>: assets` и `Refs #<номер>`. PR, който променя **само** `ai-team/data/assets/`, се слива автоматично (workflow `AI Team` → `assets`); Claude после ги пренася в пакета на играта.
 
 ## Branch и PR
 

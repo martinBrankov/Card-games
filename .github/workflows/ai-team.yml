@@ -3,6 +3,7 @@ name: AI Team
 # AI Team Manager (ai-team/): GitHub is the channel between Martin, GPT/Codex and Claude.
 #   claude         – "@claude …" in an issue / PR comment (written by a person, e.g. from the panel) → Claude works.
 #   claude-revise  – a Codex review with findings on an `ai-team` PR → Claude fixes them (max `maxRevisions`).
+#   assets         – a codex/* PR that only adds files under ai-team/data/assets/ → merged at once (GPT publishes pictures itself).
 #   sync           – PR opened / merged → the linked task's status label (review / completed).
 # Stop switch: `"stopped": true` in ai-team/config.json, the `ai-stop` label, or disabling this workflow.
 # Claude runs on Martin's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN), never on a paid API key.
@@ -13,7 +14,7 @@ on:
   pull_request_review:
     types: [submitted]
   pull_request:
-    types: [opened, reopened, closed]
+    types: [opened, reopened, synchronize, ready_for_review, closed]
 
 permissions:
   contents: read
@@ -162,9 +163,51 @@ jobs:
             --max-turns 60
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(node:*),Bash(python3:*),Bash(bash:*),Bash(./check.sh),Bash(gh api:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh pr diff:*)"
 
+  assets:
+    # GPT/Codex publishes pictures by itself: a codex/* PR that touches only ai-team/data/assets/ is merged
+    # right away (no code, nothing else can change), and the task gets a note for Claude.
+    needs: guard
+    if: >-
+      github.event_name == 'pull_request' && github.event.action != 'closed' &&
+      startsWith(github.event.pull_request.head.ref, 'codex/') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.guard.outputs.stopped != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: ai-team/scripts
+      - name: Only assets? → merge and tell the task
+        run: |
+          files=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          if [ -z "$files" ] || grep -qv '^ai-team/data/assets/' <<<"$files"; then
+            echo "PR #$PR changes more than ai-team/data/assets/ – it waits for Martin"; exit 0
+          fi
+          gh pr ready "$PR" >/dev/null 2>&1 || true
+          gh pr merge "$PR" --squash --delete-branch
+          list=$(sed 's/^/- `/; s/$/`/' <<<"$files")
+          for n in $( { bash ai-team/scripts/linked-issues.sh; grep -oE 'Refs #[0-9]+' <<<"$PR_BODY" | grep -oE '[0-9]+' || true; } | sort -un ); do
+            gh issue comment "$n" --body "<!-- ai-team:assets -->
+          🖼 GPT публикува асетите (PR #$PR, слят автоматично):
+          $list" || true
+          done
+
   sync:
     needs: guard
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # an assets PR is not the task's result: it does not move the task to review / completed
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !endsWith(github.event.pull_request.head.ref, '-assets')
     runs-on: ubuntu-latest
     permissions:
       contents: read
