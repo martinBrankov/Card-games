@@ -1,4 +1,4 @@
-import { BattleshipGame, BelotGame, BlackjackGame, ChessGame, DamaGame, LudoGame, MahjongGame, MorrisGame, PokerGame, SantaseGame, TablaGame, ThreeFiveEightGame, type Game } from '../../game';
+import { BaccaratGame, BattleshipGame, BelotGame, BlackjackGame, ChessGame, DamaGame, LudoGame, MahjongGame, MorrisGame, PokerGame, SantaseGame, TablaGame, ThreeFiveEightGame, type Game } from '../../game';
 import type { SignalBus } from '../../components';
 import type { Injector } from '../di/Injector';
 import { APP_BUS, SOUND } from '../di/tokens';
@@ -59,6 +59,8 @@ function createGame(id: GameId, settings: { id: string; assetPack: string }, hos
             return withTablaSounds(new TablaGame(settings, host), sound) as unknown as AnyGame;
         case 'blackjack':
             return withBlackjackSounds(new BlackjackGame(settings, host), sound) as unknown as AnyGame;
+        case 'baccarat':
+            return withBaccaratSounds(new BaccaratGame(settings, host), sound) as unknown as AnyGame;
         case 'poker':
             return withPokerSounds(new PokerGame(settings, host), sound) as unknown as AnyGame;
     }
@@ -146,6 +148,14 @@ function withBlackjackSounds(game: BlackjackGame, sound: Sound): BlackjackGame {
     game.output.on('cardRevealed').subscribe(() => sound.play('flip'));
     game.output.on('betPlaced').subscribe(() => sound.play('chip'));
     game.output.on('roundEnd').subscribe(({ win, payout, bet }) => sound.play(win ? 'win' : payout === bet ? 'notify' : 'lose'));
+    game.output.on('gameOver').subscribe(() => sound.play('lose'));
+    return game;
+}
+
+function withBaccaratSounds(game: BaccaratGame, sound: Sound): BaccaratGame {
+    game.output.on('cardDealt').subscribe(() => sound.play('deal'));
+    game.output.on('betPlaced').subscribe(() => sound.play('chip'));
+    game.output.on('roundEnd').subscribe(({ win, payout }) => sound.play(win ? 'win' : payout > 0 ? 'notify' : 'lose'));
     game.output.on('gameOver').subscribe(() => sound.play('lose'));
     return game;
 }

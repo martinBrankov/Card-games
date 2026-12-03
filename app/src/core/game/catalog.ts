@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack' | 'poker';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack' | 'poker' | 'baccarat';
 
 export interface GameInfo {
     id: GameId;
@@ -214,6 +214,21 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'gold',
         deck: 'full',
         folder: 'game/poker',
+    },
+    {
+        id: 'baccarat',
+        name: 'Бакара',
+        tagline: 'Punto Banco · Играч, Банкер, Равенство',
+        description: 'Бакара срещу автоматичен дилър с виртуални чипове: залагаш на Играч, Банкер или Равенство и гледаш как се раздават картите.',
+        rules: [
+            'Залагаш на една от трите категории: Играч (1:1), Банкер (0,95:1) или Равенство (8:1). Начален баланс 200 чипа, залог 10 – 100.',
+            'Дилърът раздава Играч, Банкер, Играч, Банкер. Асото е 1, 2 – 9 са с номинала си, 10 и фигурите са 0; сборът е последната цифра.',
+            'При 8 или 9 в начална ръка тегленето спира. Иначе Играч тегли при 0 – 5; Банкер тегли по таблицата според третата карта на Играч.',
+            'По-високият сбор печели. При равенство залогът на Играч или Банкер се връща изцяло.',
+        ],
+        defaultPack: 'gold',
+        deck: 'full',
+        folder: 'game/baccarat',
     },
 ];
 
