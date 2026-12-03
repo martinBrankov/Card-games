@@ -4,7 +4,7 @@ import { t, getLang } from '../i18n.js';
 import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
     authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress, latestLinks,
-    gamesFromCatalog, gameLinks, siteLinks,
+    gamesFromJson, siteBase, gameLinks, siteLinks,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -13,7 +13,6 @@ const CLAUDE_URL = 'https://claude.ai/code';
 export const WORKFLOW = 'ai-team.yml';
 const MAX_FILE = 20 * 1024 * 1024;
 
-const CATALOG = 'app/src/core/game/catalog.ts';
 const CATALOG_TTL = 5 * 60 * 1000;
 let catalogCache = null; // { repo, at, games } – the board polls every 20 s, the catalog rarely changes
 
@@ -27,11 +26,13 @@ export async function loadTasks(gh, state = 'open') {
 
 // ---------------------------------------------------------------- home
 
-/** The games of the catalog in the repository (cached for a few minutes). */
+/** The games of the live site (cached for a few minutes). */
 async function loadGames(gh) {
     if (catalogCache?.repo === gh.repo && Date.now() - catalogCache.at < CATALOG_TTL) return catalogCache.games;
-    const blob = await gh.rawFile(CATALOG);
-    const games = gamesFromCatalog(await blob.text());
+    // the deployed site lists its games (games.json, made by the app's build from the game folders)
+    const res = await fetch(`${siteBase(gh.repo)}games.json`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`games.json: ${res.status}`);
+    const games = gamesFromJson(await res.text());
     catalogCache = { repo: gh.repo, at: Date.now(), games };
     return games;
 }

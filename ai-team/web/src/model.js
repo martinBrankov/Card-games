@@ -239,15 +239,21 @@ export function siteBase(repo = '') {
 }
 
 /**
- * The games of the catalog (app/src/core/game/catalog.ts, read as text from the repository), in its order:
- * [{ id, name }]. Every `id: '…'` of GameId with the `name: '…'` after it – so a game added to the
- * catalog shows up in the panel without touching the panel.
+ * The games of the site, from its `games.json` (written by the app's build from every game folder
+ * `app/src/game/<folder>/game.json`), in menu order: [{ id, name }]. A game an agent adds shows up
+ * in the panel after its deploy, without touching the panel.
  */
-export function gamesFromCatalog(source = '') {
+export function gamesFromJson(text = '') {
+    let list;
+    try {
+        list = JSON.parse(String(text));
+    } catch {
+        return [];
+    }
+    if (!Array.isArray(list)) return [];
     const games = [];
-    const body = String(source).split(/GAMES\s*:[^=]*=/)[1] ?? '';
-    for (const m of body.matchAll(/\bid:\s*['"]([\w-]+)['"]\s*,[\s\S]*?\bname:\s*['"]([^'"]+)['"]/g)) {
-        if (!games.some((g) => g.id === m[1])) games.push({ id: m[1], name: m[2] });
+    for (const g of list) {
+        if (g && typeof g.id === 'string' && typeof g.name === 'string' && !games.some((x) => x.id === g.id)) games.push({ id: g.id, name: g.name });
     }
     return games;
 }

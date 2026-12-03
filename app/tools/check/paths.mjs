@@ -8,6 +8,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeGameRegistry } from '../../scripts/games.mjs';
 
 export const CHECK = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(CHECK, '../..');
@@ -54,7 +55,9 @@ export function requireTool(path, name) {
     return path;
 }
 
+/** Library sources present? Also (re)writes the generated game registry (scripts/games.mjs), which every check builds on. */
 export function requireSources() {
+    writeGameRegistry();
     const missing = Object.entries(SOURCES).filter(([, path]) => !existsSync(path));
     if (missing.length) throw new Error(`Missing library sources: ${missing.map(([name]) => name).join(', ')}. Run tools/check/setup.sh first.`);
 }

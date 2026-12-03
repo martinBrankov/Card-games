@@ -27,9 +27,16 @@ from playwright.async_api import async_playwright
 HERE = Path(__file__).resolve().parent
 WEB = HERE.parent / 'web'
 SHOTS = HERE / '.shots'
-CATALOG = HERE.parent.parent / 'app/src/core/game/catalog.ts'
+GAME_DIRS = HERE.parent.parent / 'app/src/game'
 CONFIG = json.loads((HERE.parent / 'config.json').read_text())
 REPO = 'martinBrankov/Card-games'
+
+
+def site_games():
+    """games.json as the app's build writes it: every app/src/game/<folder>/game.json, in menu order."""
+    games = [json.loads(f.read_text(encoding='utf-8')) for f in GAME_DIRS.glob('*/game.json')]
+    games.sort(key=lambda g: (g.get('order', 1000), g['id']))
+    return json.dumps([{'id': g['id'], 'name': g['name']} for g in games], ensure_ascii=False)
 NOW = '2026-12-01T20:00:00Z'
 
 
@@ -222,13 +229,12 @@ async def main():
             if req.method == 'OPTIONS':
                 await route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'})
                 return
-            if req.url.endswith('/contents/app/src/core/game/catalog.ts'):  # the panel reads the games from the real catalog
-                await route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'content-type': 'text/plain'}, body=CATALOG.read_text())
-                return
             status, data = gh.handle(req.method, req.url, req.post_data)
             await route.fulfill(status=status, headers={'access-control-allow-origin': '*', 'content-type': 'application/json', 'x-ratelimit-remaining': '4990', 'x-ratelimit-limit': '5000'},
                                 body='' if data is None else json.dumps(data))
         await page.route('https://api.github.com/**', api)
+        await page.route('https://martinbrankov.github.io/Card-games/games.json', lambda route: route.fulfill(  # the site's games: the real game folders
+            status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=site_games()))
         icon = (WEB / 'icons' / 'icon-192.png').read_bytes()
         await page.route('https://raw.githubusercontent.com/**', lambda route: route.fulfill(status=200, headers={'content-type': 'image/png', 'access-control-allow-origin': '*'}, body=icon))
 

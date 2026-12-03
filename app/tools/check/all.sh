@@ -3,6 +3,7 @@
 #   tools/check/all.sh            (run tools/check/setup.sh once before)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+node scripts/games.mjs
 node scripts/check-architecture.mjs
 node tools/check/typecheck.mjs
 node tools/check/logic.mjs

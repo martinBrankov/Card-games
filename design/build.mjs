@@ -23,7 +23,8 @@ const fromNpm = existsSync(join(MODULES, 'pixi.js'));
 const check = await import(pathToFileURL(join(APP, 'tools/check/paths.mjs')).href);
 const esbuildPath = fromNpm && existsSync(join(MODULES, 'esbuild/lib/main.js')) ? join(MODULES, 'esbuild/lib/main.js') : check.requireTool(check.ESBUILD, 'esbuild');
 const esbuild = await import(pathToFileURL(esbuildPath).href);
-if (!fromNpm) check.requireSources();
+if (fromNpm) (await import(pathToFileURL(join(APP, 'scripts/games.mjs')).href)).writeGameRegistry();
+else check.requireSources(); // also writes the game registry
 
 const version = (process.env.GITHUB_SHA ?? `local-${Date.now()}`).slice(0, 12);
 

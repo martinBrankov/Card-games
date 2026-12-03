@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     formatBody, parseBody, taskFromIssue, labelsFor, withLabel, fileConflicts, linkedIssues, authorKind, commentKind,
-    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromCatalog, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
+    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromJson, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
 } from '../web/src/model.js';
 import { TEXTS } from '../web/src/i18n.js';
 
@@ -176,14 +176,15 @@ test('latest links: newest game / edit / docs link of the site, other hosts igno
     assert.deepEqual(latestLinks([{ body: 'no links' }], 'martinBrankov/Card-games'), { game: null, edit: null, docs: null });
 });
 
-test('games: every game of the real catalog, in order, with play / edit links', () => {
-    const src = readFileSync(new URL('../../app/src/core/game/catalog.ts', import.meta.url), 'utf8');
-    const games = gamesFromCatalog(src);
-    const ids = [...src.match(/export type GameId =([^;]+);/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-    assert.deepEqual(games.map((g) => g.id).sort(), [...ids].sort());
+test('games: every game folder of the app (games.json of the site), in order, with play / edit links', async () => {
+    const { readGames, gamesJson } = await import('../../app/scripts/games.mjs');
+    const folders = readGames();
+    const games = gamesFromJson(gamesJson(folders));
+    assert.deepEqual(games.map((g) => g.id), folders.map((g) => g.id));
     assert.deepEqual(games[0], { id: 'belot', name: 'Белот' });
     const B = 'https://martinbrankov.github.io/Card-games/';
     assert.deepEqual(gameLinks('martinBrankov/Card-games', '358'), { play: `${B}play.html?game=358`, edit: `${B}design/?page=games/358` });
     assert.equal(siteLinks('martinBrankov/Card-games').edit, `${B}design/`);
-    assert.deepEqual(gamesFromCatalog(''), []);
+    assert.deepEqual(gamesFromJson(''), []);
+    assert.deepEqual(gamesFromJson('{"id":"x"}'), []);
 });
