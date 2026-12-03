@@ -3,7 +3,7 @@ import { h, toast, confirmSheet, copy, busy, statusPill, pill, agentDot, select,
 import { t, getLang } from '../i18n.js';
 import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
-    authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress,
+    authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress, latestLinks,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -234,6 +234,8 @@ export async function taskView(app, number) {
     const latestPr = openPr ?? prs[0];
     const prComments = openPr ? await gh.comments(openPr.number).catch(() => []) : [];
     const progress = taskProgress({ task, comments: [...comments, ...prComments], openPr, config: app.config });
+    const linkPrComments = latestPr && latestPr !== openPr ? await gh.comments(latestPr.number).catch(() => []) : prComments;
+    const links = linksCard(latestLinks([...comments, ...linkPrComments, ...prs], gh.repo));
 
     const specBox = h('textarea', { rows: 4, placeholder: t('task.pasteSpec') });
     const specToClaude = h('input', { type: 'checkbox', checked: true });
@@ -329,9 +331,20 @@ export async function taskView(app, number) {
             h('div.row.between', h('small.key', task.key), statusPill(task.status)),
             h('h1', task.title),
             h('small.muted', `${task.executor ? t(`exec.${task.executor}`) : t('exec.none')} · ${t(`prio.${task.priority}`)}`)),
+        links,
         nowCard,
         conflicts.length ? h('p.warn', `${t('task.conflicts')}: `, conflicts.map((x) => `${x.path} → ${x.task.key}`).join(', ')) : null,
         details, actions, prSection, history);
+}
+
+/** The newest game / edit view / documentation links of a task, as buttons that open a new tab. */
+function linksCard(links) {
+    const kinds = [['game', '🎮'], ['edit', '✏️'], ['docs', '📖']].filter(([k]) => links[k]);
+    if (!kinds.length) return null;
+    const newest = kinds.map(([k]) => links[k].at).filter(Boolean).sort().pop();
+    return h('div.card.links',
+        h('div.row.between', h('h2', t('task.links')), newest ? h('small.muted', ago(newest, getLang())) : null),
+        h('div.actions', kinds.map(([k, icon]) => h('a.btn.ghost', { href: links[k].url, target: '_blank', rel: 'noopener' }, `${icon} ${t(`task.link.${k}`)}`))));
 }
 
 const WHO_DOT = { gpt: 'gpt', claude: 'claude', human: 'human', bot: 'bot', done: 'gpt' };

@@ -235,3 +235,6 @@ details.more .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; ma
 details.more .meta label { display: flex; flex-direction: column; gap: 4px; }
 details.more .meta small { grid-column: 1 / -1; }
 details.more h2 { margin-top: 12px; }
+.links .actions { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); margin: 8px 0 0; }
+.links .actions .btn { text-align: center; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.links h2 { margin: 0; }
