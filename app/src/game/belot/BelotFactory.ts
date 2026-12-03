@@ -34,7 +34,7 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
 /** Creates and configures the Belot components (the GPT design, gold skin) and its logic. */
 export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, BelotLogic> {
     /** Belot is made for the gold skin: it needs the skin's pictures plus its own. */
-    protected readonly assetRoles = [...GoldSkin.roles, 'cardBack', 'title', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
+    protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'title', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
     protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
@@ -44,7 +44,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
 
     createComponents(): BelotComponents {
         return {
-            backdrop: this.create(Backdrop, this.gold.backdrop()),
+            backdrop: this.create(Backdrop, this.gold.backdrop({ wide: true })),
             title: this.create(Picture, { image: this.asset('title'), width: 170 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             score: this.createScore(),

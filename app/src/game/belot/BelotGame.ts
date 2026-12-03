@@ -32,15 +32,54 @@ const SUIT_CALLS = ['C', 'D', 'H', 'S'] as const;
 const OTHER_CALLS = ['PASS', 'NT', 'AT', 'DOUBLE', 'REDOUBLE'] as const;
 const PHASES: BelotPhase[] = ['dealing', 'bidding', 'playing', 'handOver', 'matchOver'];
 
-/** The table is laid out on this design frame, scaled to fit the scene. */
-const FRAME = { width: 400, height: 750 };
-const TRICK_CENTER = { x: 200, y: 335 };
-const PORTRAIT_SPOTS: Record<Seat, { x: number; y: number }> = {
-    north: { x: 200, y: 126 },
-    west: { x: 56, y: 336 },
-    east: { x: 344, y: 336 },
-    south: { x: 200, y: 588 },
+/** Where the parts sit on a design frame that is scaled to fit the scene (points of the frame). */
+interface TableLayout {
+    frame: { width: number; height: number };
+    menu: Spot;
+    title: Spot;
+    /** Top right corner of the score plate. */
+    score: Spot;
+    trick: Spot;
+    portraits: Record<Seat, Spot>;
+    /** Top centers of the hand and the two button rows. */
+    hand: Spot;
+    suits: Spot;
+    calls: Spot;
+}
+interface Spot { x: number; y: number }
+
+/** Phone (portrait): the GPT design. */
+const TALL: TableLayout = {
+    frame: { width: 400, height: 750 },
+    menu: { x: 10, y: 8 },
+    title: { x: 200, y: 30 },
+    score: { x: 394, y: 6 },
+    trick: { x: 200, y: 335 },
+    portraits: { north: { x: 200, y: 126 }, west: { x: 56, y: 336 }, east: { x: 344, y: 336 }, south: { x: 200, y: 588 } },
+    hand: { x: 200, y: 436 },
+    suits: { x: 200, y: 652 },
+    calls: { x: 200, y: 706 },
 };
+
+/**
+ * Desktop (landscape): the table turned on its side (board-wide@2x, same 16 : 9 shape as the frame, so the
+ * frame and the picture cover the same area); menu and score in the corners outside the oval,
+ * players around the felt, your hand and the buttons along the bottom.
+ */
+const WIDE: TableLayout = {
+    frame: { width: 1200, height: 675 },
+    menu: { x: 18, y: 14 },
+    title: { x: 600, y: 34 },
+    score: { x: 1184, y: 12 },
+    trick: { x: 600, y: 252 },
+    portraits: { north: { x: 600, y: 104 }, west: { x: 240, y: 270 }, east: { x: 960, y: 270 }, south: { x: 330, y: 462 } },
+    hand: { x: 600, y: 350 },
+    suits: { x: 600, y: 506 },
+    calls: { x: 600, y: 560 },
+};
+
+/** From this width / height up the scene gets the wide layout (same as the backdrop's switch to the wide table). */
+const WIDE_RATIO = 1.15;
 const FLASH_MS = 1300;
 const MATCH_BANNER_DELAY_MS = 2200;
 
@@ -60,7 +99,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private logic!: BelotLogic;
     private armedCard: string | null = null;
     private bannerTimer: Subscription | null = null;
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
+    private size: SceneSize = { ...TALL.frame };
     /** Whole games (to the target score) won by each team since the page opened. */
     private readonly gamesWon: Record<Team, number> = { us: 0, them: 0 };
     private menu: Modal | null = null;
@@ -390,7 +429,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
     // ---------------------------------------------------------------- layout
 
-    /** The backdrop fills the scene; everything else sits on a design frame scaled to fit. */
+    /** The backdrop fills the scene; everything else sits on a design frame scaled to fit (wide one on desktop). */
     protected layout(size: SceneSize): void {
         this.size = size;
         const { width, height } = size;
@@ -398,23 +437,26 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         p.backdrop.commands.emit('setSize', { width, height });
         this.menu?.commands.emit('setScreen', size);
 
-        const scale = Math.min(width / FRAME.width, height / FRAME.height);
-        const left = (width - FRAME.width * scale) / 2;
-        const top = (height - FRAME.height * scale) / 2;
+        const L = width >= height * WIDE_RATIO ? WIDE : TALL;
+        const { frame } = L;
+        const scale = Math.min(width / frame.width, height / frame.height);
+        const left = (width - frame.width * scale) / 2;
+        const top = (height - frame.height * scale) / 2;
         const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
             part.position.set(left + x * scale, top + y * scale);
             part.scale.set(scale);
         };
+        const centered = (part: Parameters<typeof place>[0] & { layoutWidth: number }, spot: Spot) => place(part, spot.x - part.layoutWidth / 2, spot.y);
 
-        place(p.menu, 10, 8);
-        place(p.title, FRAME.width / 2, 30);
-        place(p.score, FRAME.width - p.score.layoutWidth - 6, 6);
-        for (const seat of SEATS) place(p.portraits[seat], PORTRAIT_SPOTS[seat].x, PORTRAIT_SPOTS[seat].y);
-        place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
-        place(p.banner, TRICK_CENTER.x, TRICK_CENTER.y);
-        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 436);
-        place(p.suits, (FRAME.width - p.suits.layoutWidth) / 2, 652);
-        place(p.calls, (FRAME.width - p.calls.layoutWidth) / 2, 706);
+        place(p.menu, L.menu.x, L.menu.y);
+        place(p.title, L.title.x, L.title.y);
+        place(p.score, L.score.x - p.score.layoutWidth, L.score.y);
+        for (const seat of SEATS) place(p.portraits[seat], L.portraits[seat].x, L.portraits[seat].y);
+        place(p.trick, L.trick.x, L.trick.y);
+        place(p.banner, L.trick.x, L.trick.y);
+        centered(p.hand, L.hand);
+        centered(p.suits, L.suits);
+        centered(p.calls, L.calls);
     }
 }
 

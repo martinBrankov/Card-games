@@ -30,6 +30,9 @@ export class GoldSkin {
     /** Roles the skin takes from the pack (games add their own: cardBack, faces, title…). */
     static readonly roles: readonly string[] = ['surround', 'board', 'buttonDark', 'buttonGold', 'label', 'scorePlate', ...Object.values(AVATAR_ROLES)];
 
+    /** Landscape table pictures, for games with a wide (desktop) layout: `backdrop({ wide: true })`. */
+    static readonly wideRoles: readonly string[] = ['boardWide', 'surroundWide'];
+
     /** Text on dark plates and buttons. */
     readonly cream = 0xf3e6c4;
     /** Text on gold buttons. */
@@ -40,8 +43,18 @@ export class GoldSkin {
     constructor(private readonly asset: (role: string) => string) {}
 
     /** Wooden surround with the green table centered on it. */
-    backdrop(): Pick<BackdropConfig, 'boardPadding'> & { assets: BackdropConfig['assets'] } {
-        return { assets: { background: { texture: this.asset('surround') }, board: this.asset('board') }, boardPadding: 2 };
+    backdrop(options: { wide?: boolean } = {}): Pick<BackdropConfig, 'boardPadding'> & { assets: BackdropConfig['assets'] } {
+        const wide = options.wide ?? false;
+        return {
+            assets: {
+                background: { texture: this.asset('surround') },
+                board: this.asset('board'),
+                // landscape table for desktop, only for games that have a wide layout
+                boardWide: wide ? this.asset('boardWide') : null,
+                backgroundWide: wide ? { texture: this.asset('surroundWide') } : null,
+            },
+            boardPadding: 2,
+        };
     }
 
     /** A framed picture button: 'dark' for ordinary actions, 'gold' for the main one. */
