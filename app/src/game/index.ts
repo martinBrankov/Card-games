@@ -19,3 +19,4 @@ export * from './morris';
 export * from './battleship';
 export * from './mahjong';
 export * from './tabla';
+export * from './poker';

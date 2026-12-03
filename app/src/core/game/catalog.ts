@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack' | 'poker';
 
 export interface GameInfo {
     id: GameId;
@@ -198,6 +198,22 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'gold',
         deck: 'full',
         folder: 'game/blackjack',
+    },
+    {
+        id: 'poker',
+        name: 'Покер',
+        tagline: 'Пет карти · една смяна',
+        description: 'Класически покер с пет карти и една смяна срещу Георги и Елена, с виртуални чипове: анте, две залагания, смяна на до три карти и разкриване.',
+        rules: [
+            'Всеки започва с 200 чипа и плаща анте 10 на ръка; получаваш пет карти.',
+            'Първо залагане → смяна на до три карти → второ залагане → разкриване.',
+            'Залогът е винаги 10, след първия залог има най-много едно вдигане. Не можеш да заложиш повече, отколкото има най-слабият на масата.',
+            'Най-силна е ръката по реда: стрейт флъш, каре, фул, флъш, стрейт, тройка, две двойки, чифт, висока карта. A-2-3-4-5 е стрейт до петица.',
+            'Равните ръце делят пота. Който остане без 10 чипа, отпада; печели последният на масата.',
+        ],
+        defaultPack: 'gold',
+        deck: 'full',
+        folder: 'game/poker',
     },
 ];
 
