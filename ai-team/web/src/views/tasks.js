@@ -1,10 +1,11 @@
 /** Views about work: home (agents, runs, PRs), Kanban board, new task, task detail, pull request. */
-import { h, toast, confirmSheet, copy, busy, statusPill, pill, agentDot, select, section, errorText } from '../ui.js';
+import { h, toast, confirmSheet, copy, busy, statusPill, pill, agentDot, activityMark, select, section, errorText } from '../ui.js';
 import { t, getLang } from '../i18n.js';
 import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
     authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress, latestLinks,
     gamesFromJson, gameLinks, siteLinks,
+    activityOf,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -142,14 +143,15 @@ export async function boardView(app, params) {
             h('button.btn.primary.small', { onclick: () => app.go('#/new') }, `+ ${t('nav.new')}`)),
         h('div.board', cols.map((s) => {
             const items = tasks.filter((x) => x.status === s);
-            return h('div.col', h('div.col-head', statusPill(s), h('small', items.length)),
+            return h('div.col', h('div.col-head', h('span.row', activityMark(activityOf(s)), statusPill(s)), h('small', items.length)),
                 items.length ? items.map((task) => taskCard(app, task)) : h('p.muted.small', t('board.empty')));
         })));
 }
 
 function taskCard(app, task) {
-    return h(`div.task-card.prio-${task.priority}`, { onclick: () => app.go(`#/task/${task.number}`) },
-        h('div.row.between', h('small.key', task.key), task.executor ? h('span.exec', agentDot(task.executor === 'both' ? 'both' : task.executor), t(`exec.${task.executor}`)) : null),
+    const act = activityOf(task.status);
+    return h(`div.task-card.prio-${task.priority}${act ? `.is-${act}` : ''}`, { onclick: () => app.go(`#/task/${task.number}`) },
+        h('div.row.between', h('span.row', activityMark(act, true), h('small.key', task.key)), task.executor ? h('span.exec', agentDot(task.executor === 'both' ? 'both' : task.executor), t(`exec.${task.executor}`)) : null),
         h('div.title', task.title),
         h('small.muted', `${t(`prio.${task.priority}`)} · ${ago(task.updatedAt, getLang())}${task.comments ? ` · 💬 ${task.comments}` : ''}${task.stopped ? ' · ⛔' : ''}`));
 }

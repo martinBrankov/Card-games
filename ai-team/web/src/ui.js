@@ -88,6 +88,10 @@ export function errorText(e) {
 
 export const pill = (cls, text) => h(`span.pill.${cls}`, text);
 export const statusPill = (status) => pill(`st-${status}`, t(`status.${status}`));
+/** ⚙ (being worked on, spins) or ⏳ (waiting) – null for closed statuses. */
+export const activityMark = (activity, withText = false) => activity
+    ? h(`span.act.act-${activity}`, { title: t(`act.${activity}`) }, h('i', activity === 'active' ? '⚙' : '⏳'), withText ? ` ${t(`act.${activity}`)}` : null)
+    : null;
 export const agentDot = (agent) => h(`span.dot.${agent}`);
 
 export function select(options, value, onchange) {
