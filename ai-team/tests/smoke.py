@@ -45,7 +45,7 @@ class FakeGitHub:
         }
         self.comments = {1: [self.comment('martinBrankov', 'User', 'Здравейте, екип!'), self.comment('claude[bot]', 'Bot', '<!-- ai-team:result -->\nГотово: PR #5.')],
                          2: [self.comment('chatgpt-codex-connector[bot]', 'Bot', '<!-- ai-team:spec -->\n## Техническо задание\n- увеличи ширината')],
-                         5: []}
+                         5: [self.comment('claude[bot]', 'Bot', '<!-- ai-team:result -->\nГотово.\n🎮 https://martinbrankov.github.io/Card-games/play.html?game=belot&v=abc1234 · ✏️ https://martinbrankov.github.io/Card-games/design/?v=abc1234&page=games/belot · 📖 https://martinbrankov.github.io/Card-games/?v=abc1234#/guide/games')]}
         self.next = 6
         self.config = dict(CONFIG)
         self.workflow_state = 'active'
@@ -305,6 +305,9 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_selector('text=#5')
         await shot('05b-task-next')
         check('PR-а' in await page.inner_text('.now'), 'task with an open PR: next step is about the PR')
+        hrefs = await page.eval_on_selector_all('.links a', 'as => as.map(a => [a.href, a.target])')
+        check(len(hrefs) == 3 and all(t == '_blank' for _, t in hrefs) and 'game=belot' in hrefs[0][0] and '/design/' in hrefs[1][0] and '#/guide/games' in hrefs[2][0],
+              f'task: latest game / edit / docs links open in a new tab: {hrefs}')
         await page.click('li:has-text("#5")')
         await page.wait_for_selector('pre.diff', state='attached')
         await page.click('details.file summary')

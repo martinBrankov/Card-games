@@ -81,6 +81,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-03 · session 4a**: AI Team task page – card „Последни линкове“ under the title: the newest game / edit view / documentation links found in the task's comments, its PR's comments and PR bodies (pure `latestLinks` / `siteBase` in `model.js`, unit-tested), as buttons that open a new tab (`target=_blank`). Hidden when no link exists yet. The implement / revise prompts and `ai-team/agents/CLAUDE.md` now ask Claude to end its result with the three links.
+
 - **2026-12-02 · session 3k**: task page redesigned (Martin: „unclear“): on top a card „Последно действие“ (who – GPT / Claude / you / system –, when, what kind, one-line summary, from the task's and its open PR's comments) and „Следва“ (who acts next, one button that does it, the prompt for the next agent with Copy); details and extra actions folded below. Logic is pure `taskProgress` / `classify` / `summarize` in `model.js` (unit-tested).
 
 - **2026-12-02 · session 3j**: chat „🧹 Нов чат“ – closes the chat PR (kept on GitHub for reference) and opens a new draft PR on the same branch.

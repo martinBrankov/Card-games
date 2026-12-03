@@ -199,13 +199,14 @@ export function buildPrompt(kind, { task, repo, config, agent, pr = null, feedba
             'Implement it following the latest <!-- ai-team:spec --> comment (if any) and the acceptance criteria.',
             `Work on a new branch (never on main), run the checks the repository allows, open a pull request titled "${task.key}: …" with "Closes #${task.number}" in its description (or give the link to create it).`,
             'Finish with a comment that starts with <!-- ai-team:result -->, in Bulgarian: what changed, how you checked it, what is left.',
+            `End that comment with the three live links (valid once merged and deployed): game ${siteBase(repo)}play.html?game=<id>&v=<short sha>, edit view ${siteBase(repo)}design/?v=<short sha>&page=games/<id>, documentation ${siteBase(repo)}?v=<short sha>#/guide/<chapter>.`,
         ],
         review: [
             `Review pull request #${pr} against the acceptance criteria and the spec. Report only real problems (with file and line).`,
             'If it is acceptable say so clearly ("Приемам"); otherwise list exactly what must be fixed. Write in Bulgarian.',
         ],
         revise: [
-            `Fix this feedback on the branch of pull request #${pr ?? '(see the issue)'} (never on main), push, and answer with <!-- ai-team:result -->:`,
+            `Fix this feedback on the branch of pull request #${pr ?? '(see the issue)'} (never on main), push, and answer with <!-- ai-team:result --> ending with the game / edit view / documentation links (${siteBase(repo)}play.html?game=<id>&v=<sha>, …design/?v=<sha>&page=games/<id>, …?v=<sha>#/guide/<chapter>):`,
             feedback.trim(),
         ],
     }[kind];
@@ -229,6 +230,37 @@ export function integrationState(checks) {
     if (known.every((c) => c.ok) && known.length === checks.length) return { state: 'ok', checks };
     if (known.some((c) => c.ok)) return { state: 'partial', checks };
     return { state: 'off', checks };
+}
+
+/** Base URL of the GitHub Pages site of a repository: "owner/Name" → "https://owner.github.io/Name/". */
+export function siteBase(repo = '') {
+    const [owner = '', name = ''] = String(repo).split('/');
+    return `https://${owner.toLowerCase()}.github.io/${name}/`;
+}
+
+/**
+ * The newest links to the live game, the design tool (edit view) and the documentation found in
+ * comments ({ body, created_at }), e.g. the three links of a Claude result.
+ * Returns { game, edit, docs } – each { url, at } or null.
+ */
+export function latestLinks(comments = [], repo = '') {
+    const base = siteBase(repo).toLowerCase();
+    const found = { game: null, edit: null, docs: null };
+    const sorted = [...comments].filter((c) => c?.body).sort((a, b) => Date.parse(b.created_at ?? 0) - Date.parse(a.created_at ?? 0));
+    for (const c of sorted) {
+        for (const m of String(c.body).matchAll(/https:\/\/[^\s<>"'()\]\[`]+/g)) {
+            const url = m[0].replace(/[.,;:!?*_]+$/, '');
+            const low = url.toLowerCase();
+            if (!low.startsWith(base)) continue;
+            const rest = low.slice(base.length);
+            const kind = /^play\.html\?(.*&)?game=/.test(rest) ? 'game'
+                : /^design\//.test(rest) ? 'edit'
+                : /^(index\.html)?\?[^#]*#\/(guide|assets|games)/.test(rest) || /^(index\.html)?#\/(guide|assets|games)/.test(rest) ? 'docs' : null;
+            if (kind && !found[kind]) found[kind] = { url, at: c.created_at ?? null };
+        }
+        if (found.game && found.edit && found.docs) break;
+    }
+    return found;
 }
 
 /** Safe HTML for comment text: escapes everything, then a few markdown bits (code, bold, links, images, lists). */
