@@ -9,6 +9,7 @@ export { GameLogic } from './base/GameLogic';
 export { packAsset, cardFaceRole, type GameHost, type GameScene, type AssetPackRequest, type LoadedPack, type SceneSize, type AnyComponent, type ComponentClass } from './base/GameHost';
 export { GoldSkin, GOLD, type GoldAvatar, type Slice } from './skins/GoldSkin';
 export * from './blackjack';
+export * from './black-peter';
 export * from './santase';
 export * from './belot';
 export * from './threefiveeight';
