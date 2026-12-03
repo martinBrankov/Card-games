@@ -5,6 +5,7 @@ Builds the `mahjong` asset pack (Маджонг – mahjong solitaire):
   the face pictures on it; its size must keep the proportions of MahjongFactory: face 45 × 61, side 7);
 - faces/<face>@2x.png: the 42 faces on a transparent background – dots d1–d9, bamboo b1–b9, characters c1–c9,
   winds wE wS wW wN, dragons rR rG rW, flowers f1–f4, seasons s1–s4 (drawn here; Chinese signs with WenQuanYi);
+- extras/tiles.webp: every face on a tile; extras/screen-reference@2x.png comes from reference.py (a real game);
 - title: the chess title plate with „МАДЖОНГ“ (scripts/dama/build.py → title());
 - background, menu button, plates and buttons: copies from the `chess` pack (the gold skin).
 
@@ -78,13 +79,14 @@ class Face:
 # ---------------------------------------------------------------- dots
 
 def coin(f, x, y, r, color):
+    """A dot: a thick ring and a full centre with six petals – reads as one solid coin at 45 pt."""
     f.circle(x, y, r, fill=color)
-    f.circle(x, y, r * 0.78, fill=IVORY)
-    f.circle(x, y, r * 0.62, fill=color)
-    for i in range(8):  # the coin's petals
-        a = i * math.pi / 4
-        f.circle(x + math.cos(a) * r * 0.40, y + math.sin(a) * r * 0.40, r * 0.13, fill=IVORY)
-    f.circle(x, y, r * 0.16, fill=IVORY)
+    f.circle(x, y, r * 0.74, fill=IVORY)
+    f.circle(x, y, r * 0.58, fill=color)
+    for i in range(6):  # the coin's petals
+        a = i * math.pi / 3
+        f.circle(x + math.cos(a) * r * 0.34, y + math.sin(a) * r * 0.34, r * 0.11, fill=IVORY)
+    f.circle(x, y, r * 0.14, fill=IVORY)
 
 
 def dots(n):
@@ -110,7 +112,7 @@ def dots(n):
         8: [(76, y, B) for y in (46, 122, 198, 274)] + [(164, y, B) for y in (46, 122, 198, 274)],
         9: [(x, y, c) for y, c in ((62, B), (cy, R), (258, G)) for x in (50, cx, 190)],
     }
-    r = {2: 54, 3: 46, 4: 46, 5: 40, 6: 40, 7: 34, 8: 34, 9: 36}[n]
+    r = {2: 56, 3: 48, 4: 48, 5: 42, 6: 42, 7: 36, 8: 36, 9: 38}[n]
     for x, y, c in layouts[n]:
         coin(f, x, y, r, c)
     return f.done()
@@ -118,13 +120,29 @@ def dots(n):
 
 # ---------------------------------------------------------------- bamboo
 
-def stick(f, x, y, h, color, w=26):
+def stick(f, x, y, h, color, w=26, tilt=0.0):
+    """A bamboo stick centred at (x, y), h long; tilt (radians) leans it, as on the 8 of bamboo."""
+    if tilt:
+        layer = Face()
+        stick(layer, FACE[0] / 2, FACE[1] / 2, h, color, w)
+        turned = layer.im.rotate(math.degrees(-tilt), resample=Image.Resampling.BICUBIC, center=(f.s(FACE[0] / 2), f.s(FACE[1] / 2)))
+        _paste(f, turned, x, y)
+        return
     dark = tuple(int(v * 0.62) for v in color)
     top, bottom = y - h / 2, y + h / 2
     f.rect((x - w / 2, top, x + w / 2, bottom), fill=color, outline=dark, width=3, radius=w / 2.4)
     f.line([(x, top + 10), (x, bottom - 10)], fill=tuple(min(255, int(v * 1.35) + 40) for v in color), width=3.5)
     for ny in (top + 6, y, bottom - 6):  # the nodes
         f.rect((x - w / 2 - 3, ny - 4.5, x + w / 2 + 3, ny + 4.5), fill=dark, radius=4)
+
+
+def _paste(f, layer, x, y):
+    """Composites a full-face layer drawn around the face centre so that its centre lands on (x, y)."""
+    dx, dy = int(f.s(x - FACE[0] / 2)), int(f.s(y - FACE[1] / 2))
+    src = (max(0, -dx), max(0, -dy))
+    dst = (max(0, dx), max(0, dy))
+    crop = layer.crop((src[0], src[1], layer.width - max(0, dx), layer.height - max(0, dy)))
+    f.im.alpha_composite(crop, dst)
 
 
 def bird(f):
@@ -157,13 +175,18 @@ def bamboo(n):
         5: [(64, 86, G), (176, 86, B), (cx, 160, R), (64, 234, B), (176, 234, G)],
         6: [(x, y, G if y < 160 else B) for y in (86, 234) for x in (52, cx, 188)],
         7: [(cx, 52, R)] + [(x, y, G) for y in (150, 262) for x in (52, cx, 188)],
-        8: [(x, y, G if x in (40, 200) else R) for y in (86, 234) for x in (40, 93, 147, 200)],
-        9: [(x, y, R if x == cx else (G if y != 160 else B)) for y in (54, 160, 266) for x in (52, cx, 188)],
+        # 9: three coloured columns (green / red / blue), so it never reads as the 7 (one red on top of six green)
+        9: [(x, y, c) for y in (54, 160, 266) for x, c in ((52, G), (cx, R), (188, B))],
     }
-    h = {2: 118, 3: 118, 4: 118, 5: 118, 6: 118, 7: 92, 8: 118, 9: 84}[n]
-    w = 22 if n == 8 else 26
+    if n == 8:  # the classic 8: an „M“ on top and a „W“ below, leaning sticks – a shape no other tile has
+        lean = 0.34
+        for y, sign, color in ((86, 1, G), (234, -1, B)):
+            for i, x in enumerate((44, 96, 144, 196)):
+                stick(f, x, y, 124, color, 24, tilt=sign * (lean if i % 2 == 0 else -lean))
+        return f.done()
+    h = {2: 118, 3: 118, 4: 118, 5: 118, 6: 118, 7: 92, 9: 84}[n]
     for x, y, c in layouts[n]:
-        stick(f, x, y, h, c, w)
+        stick(f, x, y, h, c, 26)
     return f.done()
 
 
@@ -200,7 +223,8 @@ def dragon(kind):
 # ---------------------------------------------------------------- flowers and seasons
 
 def corner(f, n, color):
-    f.text(str(n), 34, 40, 46, color, font=SERIF)
+    """The number 1–4 in the top-left corner, big enough to read on a 45 pt tile (≈ 11 pt)."""
+    f.text(str(n), 36, 44, 66, color, font=SERIF, stroke=1)
 
 
 def flower(n):
@@ -273,6 +297,7 @@ def tile():
     r = w * 0.13
     d.rounded_rectangle((t, t, w + t - 1, h + t - 1), radius=r, fill=(22, 92, 60))  # jade back
     d.rounded_rectangle((t * 0.92, t * 0.92, w + t * 0.92 - 1, h + t * 0.92 - 1), radius=r, fill=(18, 74, 48))
+    d.rounded_rectangle((t * 0.62, t * 0.62, w + t * 0.62, h + t * 0.62), radius=r, fill=(201, 162, 75))  # gold seam (theme border)
     d.rounded_rectangle((t * 0.5, t * 0.5, w + t * 0.5, h + t * 0.5), radius=r, fill=(214, 198, 160))  # ivory edge
     d.rounded_rectangle((t * 0.42, t * 0.42, w + t * 0.42, h + t * 0.42), radius=r, fill=(228, 214, 180))
     # the face: a soft gradient from the top-left light
@@ -356,11 +381,12 @@ def main():
         'id': 'mahjong',
         'name': 'Маджонг',
         'skin': 'gold',
-        'description': 'Маджонг пасианс: плочки от слонова кост с нефритен гръб, 42 лица (точки, бамбук, знаци, ветрове, дракони, цветя, сезони), рисувани от scripts/mahjong/build.py; фон, бутони и табели от „Шах“.',
+        'description': 'Маджонг пасианс: плочки от слонова кост с нефритен гръб, 42 лица (точки, бамбук, знаци, ветрове, дракони, цветя, сезони), рисувани от scripts/mahjong/build.py (8 бамбук като M/W, 9 бамбук в три цветни колони, златен шев между лицето и гърба); фон, бутони и табели от „Шах“.',
         'theme': theme,
         'assets': assets,
         'extras': {
             'tiles': {'file': 'extras/tiles.webp', 'note': 'Всички 42 лица върху плочки'},
+            'reference': {'file': 'extras/screen-reference@2x.png', 'note': 'Референция: играта в ход, 390 × 844 @2x (scripts/mahjong/reference.py)'},
         },
     }
     (OUT / 'pack.json').write_text(json.dumps(pack, ensure_ascii=False, indent=2) + '\n')
