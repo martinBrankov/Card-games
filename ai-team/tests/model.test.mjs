@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     formatBody, parseBody, taskFromIssue, labelsFor, withLabel, fileConflicts, linkedIssues, authorKind, commentKind,
-    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromJson, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
+    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromJson, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago, activityOf,
 } from '../web/src/model.js';
 import { TEXTS } from '../web/src/i18n.js';
 
@@ -187,4 +187,15 @@ test('games: every game folder of the app (games.json of the site), in order, wi
     assert.equal(siteLinks('martinBrankov/Card-games').edit, `${B}design/`);
     assert.deepEqual(gamesFromJson(''), []);
     assert.deepEqual(gamesFromJson('{"id":"x"}'), []);
+});
+
+test('activity marks: every open status is either worked on or waiting', () => {
+    assert.equal(activityOf('in-progress'), 'active');
+    assert.equal(activityOf('review'), 'active');
+    assert.equal(activityOf('revision-required'), 'active');
+    assert.equal(activityOf('pending'), 'waiting');
+    assert.equal(activityOf('awaiting-approval'), 'waiting');
+    assert.equal(activityOf('completed'), null);
+    for (const s of STATUSES) assert.equal(activityOf(s) === null, s === 'completed' || s === 'failed', s);
+    for (const lang of Object.keys(TEXTS)) for (const a of ['active', 'waiting']) assert.ok(TEXTS[lang][`act.${a}`], `${lang} act.${a}`);
 });

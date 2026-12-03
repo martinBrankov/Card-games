@@ -282,6 +282,10 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_selector('.board')
         await shot('03-board')
         check('AT-2' in await page.inner_text('.board'), 'board: task AT-2 in its column')
+        check(await page.locator('.task-card.is-active .act-active').count() >= 1, 'board: task in review is marked ⚙ (worked on now)')
+        check(await page.locator('.col-head .act-waiting').count() >= 1, 'board: waiting columns are marked ⏳')
+        await page.locator('.task-card.is-active').scroll_into_view_if_needed()
+        await shot('03b-board-active')
 
         # New task with an attachment, executor Claude, started right away.
         await page.click('nav.bottom a[href="#/new"]')

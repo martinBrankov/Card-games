@@ -14,6 +14,15 @@ export const EXECUTORS = ['gpt', 'claude', 'both'];
 export const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 export const OPEN_STATUSES = STATUSES.filter((s) => s !== 'completed' && s !== 'failed');
 
+/** Statuses in which an agent is working on the task right now / in which it waits for someone. */
+export const ACTIVE_STATUSES = ['in-progress', 'review', 'revision-required'];
+export const WAITING_STATUSES = ['pending', 'assigned', 'awaiting-approval'];
+
+/** 'active' | 'waiting' | null (closed) – drives the ⚙ / ⏳ marks on the board. */
+export function activityOf(status) {
+    return ACTIVE_STATUSES.includes(status) ? 'active' : WAITING_STATUSES.includes(status) ? 'waiting' : null;
+}
+
 /** Role ids an agent can have (texts in i18n). */
 export const ROLES = ['project-manager', 'architect', 'ui-ux', 'specs', 'review', 'lead-developer', 'implementation', 'assets', 'optimization', 'bugfix', 'testing'];
 
