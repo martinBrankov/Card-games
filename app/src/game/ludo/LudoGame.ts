@@ -2,6 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { fitFrame, isWide } from '../base/FrameLayout';
 import { KINDS, LudoFactory, type LudoComponents } from './LudoFactory';
 import type { LudoLogic } from './LudoLogic';
 import { DEFAULT_LUDO_CONFIG, type LudoConfig } from './config';
@@ -239,6 +240,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -266,5 +268,32 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 704);
         place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 752);
         place(p.banner, FRAME.width / 2, 360);
+    }
+
+    /** Desktop: the board in the middle, two players on each side, dice, turn and buttons on the right. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { layoutWidth: bw, layoutHeight: bh } = p.board;
+        const H = Math.max(bh + 60, 560);
+        const W = bw + 600;
+        const { place, center } = fitFrame(size, { width: W, height: H });
+        const bx = 290;
+        const by = (H - bh) / 2;
+        place(p.board, bx, by);
+        place(p.banner, bx + bw / 2, by + bh / 2);
+        place(p.menu, 14, 12);
+        place(p.title, bx + bw / 2, 36);
+        const left = 60;
+        const right = bx + bw + 60;
+        // 1 top-left, 0 (you) bottom-left, 2 top-right, 3 bottom-right – the corners of their colours
+        const seats: [number, number][] = [[left, H - by - 60], [left, by + 40], [right, by + 40], [right, H - by - 60]];
+        seats.forEach(([x, y], seat) => {
+            place(p.portraits[seat], x, y + 17);
+            place(p.names[seat], x + 36, y);
+        });
+        const pc = right + 110;
+        place(p.dice, pc, H / 2 - 56);
+        center(p.turn, pc, H / 2 - 10);
+        center(p.buttons, pc, H / 2 + 38);
     }
 }

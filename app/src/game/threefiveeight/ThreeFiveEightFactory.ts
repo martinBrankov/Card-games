@@ -41,7 +41,7 @@ const TRICK_SLOTS = {
 
 /** Creates the 3-5-8 components in the gold skin (the GPT design) and its logic. */
 export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, ThreeFiveEightComponents, ThreeFiveEightLogic> {
-    protected readonly assetRoles = [...GoldSkin.roles, 'cardBack', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
+    protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
     protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
@@ -52,7 +52,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
     createComponents(): ThreeFiveEightComponents {
         const t = this.config.texts;
         return {
-            backdrop: this.create(Backdrop, { ...this.gold.backdrop(), texts: { title: t.title, subtitle: t.subtitle }, textY: 0.36 }),
+            backdrop: this.create(Backdrop, { ...this.gold.backdrop({ wide: true }), texts: { title: t.title, subtitle: t.subtitle }, textY: 0.36 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             portraits: this.createPortraits(),
             kitty: this.create(Hand, { maxWidth: 4 * 50, cardWidth: 46, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),

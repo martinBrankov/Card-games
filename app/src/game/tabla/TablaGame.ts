@@ -2,6 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import type { BannerMessage, BoardSpot, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { fitFrame, isWide } from '../base/FrameLayout';
 import { TablaFactory, type TablaComponents } from './TablaFactory';
 import type { TablaLogic } from './TablaLogic';
 import { DEFAULT_TABLA_CONFIG, type TablaConfig } from './config';
@@ -310,6 +311,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -338,5 +340,33 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         place(p.undoBar, FRAME.width / 2 - 100, 768);
         place(p.commitBar, FRAME.width / 2 - 40, 772);
         place(p.endBar, center(p.endBar), 770);
+    }
+
+    /** Desktop: the board on the left, score, players and buttons in a column on the right. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { layoutWidth: bw, layoutHeight: bh } = p.board;
+        const H = bh + 40;
+        const { place, center } = fitFrame(size, { width: bw + 440, height: H });
+        const by = 20;
+        const x0 = bw + 60;
+        const pc = x0 + 180;
+        place(p.board, 20, by);
+        place(p.dice, 20 + bw * 0.73, by + bh / 2);
+        place(p.banner, 20 + bw / 2, by + bh * 0.36);
+        place(p.menu, x0, 12);
+        place(p.settings, x0 + 300, 12);
+        place(p.title, pc, 30);
+        center(p.score, pc, 70);
+        place(p.botPortrait, x0 + 34, 160);
+        place(p.botName, x0 + 72, 142);
+        place(p.playerPortrait, x0 + 34, H - 160);
+        place(p.playerName, x0 + 72, H - 178);
+        place(p.yourTurn, x0 + 290, H - 160);
+        center(p.rollBar, pc, H - 110);
+        center(p.answerBar, pc, H - 110);
+        place(p.undoBar, pc - 100, H - 108);
+        place(p.commitBar, pc - 40, H - 104);
+        center(p.endBar, pc, H - 106);
     }
 }

@@ -2,6 +2,7 @@ import { timer, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { fitFrame, isWide, type Placeable } from '../base/FrameLayout';
 import { HAND_FIELD, MorrisFactory, type MorrisComponents } from './MorrisFactory';
 import type { MorrisLogic } from './MorrisLogic';
 import { DEFAULT_MORRIS_CONFIG, type MorrisConfig } from './config';
@@ -302,6 +303,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -323,5 +325,29 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 700);
         place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 756);
         place(p.banner, FRAME.width / 2, 376);
+    }
+
+    /** Desktop: the board on the left, the players, the turn and the buttons in a column on the right. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { layoutWidth: bw, layoutHeight: bh } = p.board;
+        const H = Math.max(bh + 60, 560);
+        const { place, center } = fitFrame(size, { width: bw + 480, height: H });
+        const by = (H - bh) / 2;
+        const x0 = bw + 70;
+        const pc = x0 + 190;
+        place(p.board, 30, by);
+        place(p.banner, 30 + bw / 2, by + bh / 2);
+        place(p.menu, x0, 12);
+        place(p.title, pc + 30, 36);
+        const row = (portrait: Placeable, name: Placeable, captures: Placeable, y: number) => {
+            place(portrait, x0 + 36, y + 20);
+            place(name, x0 + 78, y);
+            place(captures, x0 + 234, y - 3);
+        };
+        row(p.botPortrait, p.botName, p.botCaptures, by + 60);
+        center(p.turn, pc, H / 2 - 22);
+        row(p.playerPortrait, p.playerName, p.playerCaptures, H / 2 + 60);
+        center(p.buttons, pc, H - by - 50);
     }
 }

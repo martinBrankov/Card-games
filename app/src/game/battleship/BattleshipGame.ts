@@ -2,6 +2,7 @@ import { timer, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { fitFrame, isWide } from '../base/FrameLayout';
 import { BattleshipFactory, shipButtonId, type BattleshipComponents } from './BattleshipFactory';
 import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
@@ -243,6 +244,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -270,5 +272,32 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         place(p.ships, 10, bottom + 2);
         place(p.tools, 10, bottom + 48);
         place(p.banner, FRAME.width / 2, 400);
+    }
+
+    /** Desktop: the two boards side by side (enemy left, your fleet right), players above, tools below. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { layoutWidth: bw, layoutHeight: bh } = p.enemyBoard;
+        const W = 2 * bw + 100;
+        const H = bh + 220;
+        const { place, center } = fitFrame(size, { width: W, height: H });
+        const lx = 30;
+        const rx = W - 30 - bw;
+        place(p.menu, 8, 6);
+        center(p.title, W / 2, 6);
+        place(p.botPortrait, lx + 26, 74);
+        place(p.botName, lx + 54, 58);
+        place(p.status, rx, 54);
+        place(p.enemyBoard, lx, 112);
+        center(p.enemyHeading, lx + bw / 2, 100);
+        place(p.fleetBoard, rx, 112);
+        center(p.fleetHeading, rx + bw / 2, 100);
+        const bottom = 112 + bh + 14;
+        place(p.playerPortrait, lx + 26, bottom + 27);
+        place(p.turn, lx + 54, bottom + 8);
+        place(p.ships, rx, bottom + 2);
+        place(p.tools, rx, bottom + 48);
+        place(p.fire, W - 30 - p.fire.layoutWidth, bottom + 48);
+        place(p.banner, W / 2, 112 + bh / 2);
     }
 }

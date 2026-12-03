@@ -2,6 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { ThreeFiveEightLogic } from './ThreeFiveEightLogic';
 import { ThreeFiveEightFactory, type ThreeFiveEightComponents } from './ThreeFiveEightFactory';
 import { DEFAULT_THREE_FIVE_EIGHT_CONFIG, type ThreeFiveEightConfig } from './config';
@@ -476,6 +477,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.menu?.commands.emit('setScreen', size);
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -495,6 +497,23 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 436);
         place(p.trumps, (FRAME.width - p.trumps.layoutWidth) / 2, 652);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, 706);
+    }
+
+    /** Desktop: the table on its side – the two bots left and right, the kitty at the top, you at the bottom. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { place, center } = fitFrame(size, WIDE_FRAME);
+        place(p.menu, 18, 14);
+        const portraits: Record<Seat, { x: number; y: number }> = { west: { x: 250, y: 200 }, east: { x: 950, y: 200 }, south: { x: 330, y: 462 } };
+        for (const seat of SEATS) place(p.portraits[seat], portraits[seat].x, portraits[seat].y);
+        center(p.kitty, 600, 60);
+        center(p.stage, 600, 262);
+        place(p.trick, 600, 250);
+        place(p.banner, 600, 200);
+        place(p.scores, 450, 150);
+        center(p.hand, 600, 350);
+        center(p.trumps, 600, 506);
+        center(p.actions, 600, 560);
     }
 }
 
