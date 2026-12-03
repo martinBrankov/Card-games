@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack';
 
 export interface GameInfo {
     id: GameId;
@@ -119,6 +119,22 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'morris',
         deck: null,
         folder: 'game/morris',
+    },
+    {
+        id: 'battleship',
+        name: 'Морска битка',
+        tagline: 'Два флота · срещу Георги',
+        description: 'Морска битка срещу бота Георги: подреди флот от 5 кораба на поле 10 × 10, целиш с мерник и стреляш с „Стреляй“; печели този, който пръв потопи чуждия флот.',
+        rules: [
+            'Флотът е от 5 кораба: 5, 4, 3, 3 и 2 клетки; корабите са прави и не се допират, дори по диагонал.',
+            'Подреди ги ръчно (избери кораб, „Завърти“, докосни клетка) или с „Случайно подреждане“; „Започни“ тръгва играта.',
+            'Докосни клетка на „Противник“ – появява се мерник; друго докосване го мести; „Стреляй“ потвърждава изстрела.',
+            'Бяла точка е пропуск, червен кръст – попадение; потопеният кораб се показва цял. Всеки изстрел сменя хода.',
+            'Печели този, който пръв потопи всички кораби на другия.',
+        ],
+        defaultPack: 'battleship',
+        deck: null,
+        folder: 'game/battleship',
     },
     {
         id: 'mahjong',
