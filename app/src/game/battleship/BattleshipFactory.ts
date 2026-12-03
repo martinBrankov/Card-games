@@ -1,0 +1,115 @@
+import { ActionBar, Backdrop, Banner, BattleshipBoard, Modal, Portrait, TextPlate } from '../../components';
+import { GameFactory } from '../base/GameFactory';
+import { GoldSkin } from '../skins/GoldSkin';
+import { BattleshipLogic } from './BattleshipLogic';
+import type { BattleshipConfig } from './config';
+import { COLUMNS, FLEET } from './rules';
+
+/** Everything on the „Морска битка“ screen. */
+export interface BattleshipComponents {
+    backdrop: Backdrop;
+    title: TextPlate;
+    menu: ActionBar;
+    botPortrait: Portrait;
+    botName: TextPlate;
+    status: TextPlate;
+    enemyHeading: TextPlate;
+    enemyBoard: BattleshipBoard;
+    fleetHeading: TextPlate;
+    fleetBoard: BattleshipBoard;
+    playerPortrait: Portrait;
+    turn: TextPlate;
+    fire: ActionBar;
+    ships: ActionBar;
+    tools: ActionBar;
+    banner: Banner;
+}
+
+/** Id of the button that picks the ship in FLEET slot `slot`. */
+export const shipButtonId = (slot: number) => `SHIP_${slot}`;
+
+/** Creates the components (the gold skin plus the sea pictures of the pack) and the logic. */
+export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipComponents, BattleshipLogic> {
+    protected readonly assetRoles = ['background', 'menuButton', 'avatarPlayer', 'avatarOpponent', 'buttonDark', 'buttonGold', 'label', 'ocean', 'boardFrame', 'fireButton', 'hit', 'miss', 'target', 'ship2', 'ship3', 'ship4', 'ship5'];
+    private readonly gold = new GoldSkin((role) => this.asset(role));
+
+    createLogic(): BattleshipLogic {
+        return new BattleshipLogic();
+    }
+
+    createComponents(): BattleshipComponents {
+        const t = this.config.texts;
+        const gold = this.gold;
+        const plate = (text: string, width: number, height = 34, fontScale = 0.5) => this.create(TextPlate, { width, height, texts: { text }, color: gold.cream, fontScale, assets: { background: gold.namePlate(), icon: null } });
+        const darkPlate = (text: string, width: number, height: number, fontScale = 0.4) => this.create(TextPlate, { width, height, texts: { text }, color: gold.cream, fontScale, assets: { background: gold.plate('buttonDark'), icon: null } });
+        const portrait = (role: string) => this.create(Portrait, { size: 46, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: gold.glow } });
+        const board = () => this.create(BattleshipBoard, { texts: { columns: [...COLUMNS] }, assets: this.boardAssets() });
+        const button = (id: string, label: string, kind: 'dark' | 'gold') => ({ id, label, assets: gold.button(kind) });
+        return {
+            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
+            title: plate(t.title, 250, 40, 0.55),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
+            botPortrait: portrait('avatarOpponent'),
+            botName: plate(this.config.botName, 110, 30),
+            status: darkPlate(t.enemyWaits, 200, 40),
+            enemyHeading: darkPlate(t.enemy, 150, 24, 0.5),
+            enemyBoard: board(),
+            fleetHeading: darkPlate(t.fleet, 150, 24, 0.5),
+            fleetBoard: board(),
+            playerPortrait: portrait('avatarPlayer'),
+            turn: darkPlate(t.yourTurn, 150, 38, 0.44),
+            fire: this.create(ActionBar, {
+                maxWidth: 170,
+                buttonHeight: 48,
+                font: 'serif',
+                fontSize: 20,
+                actions: [{ id: 'FIRE', label: t.fire, assets: gold.pictureButton('fireButton', [24, 24, 24, 24], gold.cream) }],
+            }),
+            ships: this.create(ActionBar, {
+                maxWidth: 380,
+                buttonHeight: 38,
+                gap: 8,
+                font: 'serif',
+                fontSize: 18,
+                actions: FLEET.map((size, slot) => button(shipButtonId(slot), String(size), 'dark')),
+            }),
+            tools: this.create(ActionBar, {
+                maxWidth: 380,
+                buttonHeight: 42,
+                gap: 8,
+                font: 'serif',
+                fontSize: 14,
+                actions: [button('ROTATE', t.rotate, 'dark'), button('RANDOM', t.random, 'dark'), button('START', t.start, 'gold'), button('NEW_GAME', t.newGame, 'gold')],
+                visible: ['ROTATE', 'RANDOM', 'START'],
+            }),
+            banner: this.create(Banner, { width: 300, height: 90, ...gold.banner() }),
+        };
+    }
+
+    /** The pictures of one sea chart. */
+    private boardAssets() {
+        return {
+            ocean: this.asset('ocean'),
+            frame: { texture: this.asset('boardFrame'), slice: [28, 28, 28, 28] as [number, number, number, number] },
+            ships: { 2: this.asset('ship2'), 3: this.asset('ship3'), 4: this.asset('ship4'), 5: this.asset('ship5') },
+            hit: this.asset('hit'),
+            miss: this.asset('miss'),
+            target: this.asset('target'),
+        };
+    }
+
+    /** A dialog in the gold look (menu, rules). */
+    dialog(settings: { title: string; message?: string; buttons: { label: string; value: string; gold?: boolean }[] }): Modal {
+        const look = this.gold.dialog();
+        return this.create(Modal, {
+            texts: { title: settings.title, message: settings.message ?? '' },
+            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
+            buttonLayout: 'column',
+            font: 'serif',
+            textColor: look.text,
+            dismissValue: 'back',
+            width: 320,
+            assets: { dialog: look.dialog, dim: 0.6 },
+        });
+    }
+}

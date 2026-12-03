@@ -1,0 +1,58 @@
+{
+  "id": "battleship",
+  "name": "Морска битка",
+  "skin": "gold",
+  "description": "Дизайн на „Морска битка“ (AT-16): морска карта със златна рамка върху зелено сукно, сиви бойни кораби, червени кръстове и бели точки, зелен бутон „Стреляй“; сукното, портретите и табелките са от златния скин.",
+  "theme": {
+    "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "mono": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "bg": "#0b1a12",
+    "panel": "#10241a",
+    "panelHover": "#173322",
+    "panelPressed": "#0b1a12",
+    "border": "#c9a24b",
+    "borderHover": "#e0bd63",
+    "text": "#f3e6c4",
+    "muted": "#b9aa86",
+    "accent": "#e2b85a",
+    "accentHover": "#f0c96e",
+    "accentPressed": "#b8913f",
+    "onAccent": "#2b1a0a",
+    "info": "#1d4a33",
+    "infoHover": "#245a3e",
+    "infoPressed": "#163a28",
+    "danger": "#9c2f28",
+    "dangerHover": "#b23a31",
+    "dangerPressed": "#7d241f",
+    "success": "#4f9a5a",
+    "warning": "#d9a43a",
+    "disabledFill": "#22301f",
+    "disabledText": "#8a8066"
+  },
+  "assets": {
+    "background": "background@2x.webp",
+    "menuButton": "menu@2x.webp",
+    "avatarPlayer": "avatar-player@2x.webp",
+    "avatarOpponent": "avatar-opponent@2x.webp",
+    "buttonDark": "button-dark@2x.webp",
+    "buttonGold": "button-gold@2x.webp",
+    "label": "label@2x.webp",
+    "ocean": "ocean-chart.png",
+    "boardFrame": "board-frame.png",
+    "fireButton": "fire-button.png",
+    "hit": "hit.png",
+    "miss": "miss.png",
+    "target": "target.png",
+    "ship2": "ships/ship-2.png",
+    "ship3": "ships/ship-3.png",
+    "ship4": "ships/ship-4.png",
+    "ship5": "ships/ship-5.png"
+  },
+  "extras": {
+    "reference": {
+      "file": "extras/reference.png",
+      "note": "Визията от GPT (задача AT-16): екран с две морски карти и бутон „Стреляй“"
+    }
+  }
+}
