@@ -39,3 +39,4 @@ export { TextPlate, type TextPlateConfig, type TextPlateCommands, type TextPlate
 export { CapturedTray, type CapturedTrayConfig, type CapturedTrayCommands, type CapturedTrayOutput, type CapturedEntry } from './CapturedTray';
 export { BackgammonBoard, type BackgammonBoardConfig, type BackgammonBoardCommands, type BackgammonBoardOutput, type BackgammonPosition, type BoardSpot } from './BackgammonBoard';
 export { Dice, type DiceConfig, type DiceCommands, type DiceOutput } from './Dice';
+export { BattleshipBoard, type BattleshipBoardConfig, type BattleshipBoardCommands, type BattleshipBoardOutput, type BoardShip, type BoardShot } from './BattleshipBoard';

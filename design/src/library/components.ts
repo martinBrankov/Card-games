@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
     deckCards, type CardData,
 } from '@app/components';
 import { faceRole } from '@app/game';
@@ -207,6 +207,24 @@ export const COMPONENTS: LibraryEntry[] = [
         return [
             { caption: 'плочки на 2 етажа · избрана горната, затворените са по-тъмни', part: board },
             { caption: 'нарисувана плочка (без картинка) · подсказка', part: drawn },
+        ];
+    }),
+    component('BattleshipBoard', ({ create }) => {
+        const look = { ocean: 'battleship/ocean', frame: { texture: 'battleship/boardFrame', slice: [28, 28, 28, 28] as [number, number, number, number] }, ships: { 2: 'battleship/ship2', 3: 'battleship/ship3', 4: 'battleship/ship4', 5: 'battleship/ship5' }, hit: 'battleship/hit', miss: 'battleship/miss', target: 'battleship/target' };
+        const mine = create(BattleshipBoard, { assets: look });
+        mine.commands.emit('setShips', [{ size: 5, row: 0, col: 1, horizontal: true }, { size: 3, row: 3, col: 4, horizontal: true }, { size: 4, row: 6, col: 9, horizontal: false, sunk: true }]);
+        mine.commands.emit('setShots', [{ cell: 34, hit: true }, { cell: 14, hit: false }, { cell: 69, hit: true }, { cell: 79, hit: true }]);
+        const enemy = create(BattleshipBoard, { assets: look });
+        enemy.commands.emit('setShots', [{ cell: 33, hit: true }, { cell: 36, hit: false }, { cell: 77, hit: false }]);
+        enemy.commands.emit('setTarget', 54);
+        const drawn = create(BattleshipBoard, { cell: 18 });
+        drawn.commands.emit('setShips', [{ size: 3, row: 2, col: 2, horizontal: true }]);
+        drawn.commands.emit('setShots', [{ cell: 23, hit: true }, { cell: 60, hit: false }]);
+        drawn.commands.emit('setTarget', 45);
+        return [
+            { caption: 'твоят флот · кораби, попадения, пропуски, потопен кораб', part: mine },
+            { caption: 'противник · само изстрелите и златният мерник', part: enemy },
+            { caption: 'нарисувана карта (без картинки)', part: drawn },
         ];
     }),
     component('TextPlate', ({ create, gold }) => [

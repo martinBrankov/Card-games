@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     formatBody, parseBody, taskFromIssue, labelsFor, withLabel, fileConflicts, linkedIssues, authorKind, commentKind,
-    buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
+    buildPrompt, mentionComment, latestLinks, siteBase, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
 } from '../web/src/model.js';
 import { TEXTS } from '../web/src/i18n.js';
 
@@ -160,4 +160,18 @@ test('task progress: last action and next step', async () => {
     assert.equal(taskProgress({ task, comments: [spec, error], openPr: null, config }).next.action, 'fixSetup');
     assert.equal(taskProgress({ task: { ...task, status: 'completed' }, comments: [], openPr: null, config }).next.action, 'done');
     assert.equal(summarize('<!-- x -->\n```js\ncode\n```\n**Bold** [link](http://a)'), 'Bold link');
+});
+
+test('latest links: newest game / edit / docs link of the site, other hosts ignored', () => {
+    const B = 'https://martinbrankov.github.io/Card-games/';
+    const comments = [
+        { created_at: '2026-12-01T10:00:00Z', body: `old ${B}play.html?game=belot&v=aaa1111 and ${B}?v=aaa1111#/guide/games.` },
+        { created_at: '2026-12-02T10:00:00Z', body: `🎮 ${B}play.html?game=dama&v=bbb2222 · ✏️ [Едит](${B}design/?v=bbb2222&page=games/dama) https://example.com/play.html?game=x` },
+    ];
+    assert.equal(siteBase('martinBrankov/Card-games'), B);
+    const l = latestLinks(comments, 'martinBrankov/Card-games');
+    assert.equal(l.game.url, `${B}play.html?game=dama&v=bbb2222`);
+    assert.equal(l.edit.url, `${B}design/?v=bbb2222&page=games/dama`);
+    assert.equal(l.docs.url, `${B}?v=aaa1111#/guide/games`);
+    assert.deepEqual(latestLinks([{ body: 'no links' }], 'martinBrankov/Card-games'), { game: null, edit: null, docs: null });
 });
