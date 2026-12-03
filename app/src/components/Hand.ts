@@ -26,6 +26,8 @@ export interface HandConfig {
     /** Width available for the fan. */
     maxWidth: number;
     cardWidth: number;
+    /** Distance between neighbouring cards as a fraction of the card width (< 1 overlaps them). */
+    spread: number;
     /** Total fan angle in degrees. */
     fan: number;
     /** How much the outer cards drop (px). */
@@ -71,6 +73,7 @@ export interface HandOutput {
 
 const DEFAULTS: HandConfig = {
     maxWidth: 360,
+    spread: 0.62,
     cardWidth: 84,
     fan: 22,
     arc: 14,
@@ -242,9 +245,9 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
 
     /** Where card `i` of `n` sits (local coordinates). */
     private slot(i: number, n: number): { x: number; y: number; rotation: number } {
-        const { maxWidth, cardWidth, arc } = this.config;
+        const { maxWidth, cardWidth, arc, spread } = this.config;
         const half = (n - 1) / 2;
-        const spacing = n > 1 ? Math.min(cardWidth * 0.62, (maxWidth - cardWidth) / (n - 1)) : 0;
+        const spacing = n > 1 ? Math.min(cardWidth * spread, (maxWidth - cardWidth) / (n - 1)) : 0;
         const t = half > 0 ? (i - half) / half : 0; // -1 … 1
         const fan = Math.min((this.config.fan * Math.PI) / 180, n * 0.035);
         return {
