@@ -1,4 +1,5 @@
 """
+LEGACY (replaced by the GPT design, AT-6: PNG board, pawns and title; do not run – it would overwrite pack.json).
 Builds the `ludo` asset pack („Не се сърди, човече“) in the look of the other games, until GPT's own design arrives:
 
 - board: drawn here – an 11 × 11 cross of fields on light wood with a gold frame, four coloured yards,

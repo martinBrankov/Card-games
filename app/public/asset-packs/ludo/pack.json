@@ -2,7 +2,7 @@
   "id": "ludo",
   "name": "Не се сърди, човече",
   "skin": "gold",
-  "description": "Временният вид на „Не се сърди, човече“ (scripts/ludo/build.py): дъската и пуловете са нарисувани от скрипта, фонът е собствен (сукно с бледи зарове, пулове и къщички), заглавната рамка – от „Шах“, портретите, бутоните и табелите – от „Злато“, заровете – от „Табла“. Заменя се с дизайна от GPT, когато пристигне.",
+  "description": "Дизайн на „Не се сърди, човече“ от GPT (AT-6): дървена дъска със златни кантове (решетка 11 × 11, отстъп 4,5 %), четири релефни пула с различни знаци (кръг, ромб, триъгълник, квадрат) и заглавие в рамката от „Шах“. Фонът е сукно, портретите, бутоните и табелите – от „Злато“, заровете – от „Табла“.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -31,9 +31,9 @@
     "disabledText": "#8a8066"
   },
   "assets": {
-    "ludoBoard": "board@2x.webp",
+    "ludoBoard": "board@2x.png",
     "background": "background@2x.webp",
-    "title": "title@2x.webp",
+    "title": "title@2x.png",
     "menuButton": "menu@2x.webp",
     "buttonDark": "button-dark@2x.webp",
     "buttonGold": "button-gold@2x.webp",
@@ -42,10 +42,10 @@
     "avatarLeft": "avatar-left@2x.webp",
     "avatarPartner": "avatar-partner@2x.webp",
     "avatarRight": "avatar-right@2x.webp",
-    "pawnRed": "pieces/red@2x.webp",
-    "pawnBlue": "pieces/blue@2x.webp",
-    "pawnGreen": "pieces/green@2x.webp",
-    "pawnYellow": "pieces/yellow@2x.webp",
+    "pawnRed": "pieces/red@2x.png",
+    "pawnBlue": "pieces/blue@2x.png",
+    "pawnGreen": "pieces/green@2x.png",
+    "pawnYellow": "pieces/yellow@2x.png",
     "die1": "dice/die-1@2x.webp",
     "die2": "dice/die-2@2x.webp",
     "die3": "dice/die-3@2x.webp",
@@ -53,5 +53,10 @@
     "die5": "dice/die-5@2x.webp",
     "die6": "dice/die-6@2x.webp"
   },
-  "extras": {}
+  "extras": {
+    "reference": {
+      "file": "extras/reference@2x.png",
+      "note": "Референция от GPT: позиция между две хвърляния"
+    }
+  }
 }
