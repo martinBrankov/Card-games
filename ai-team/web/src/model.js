@@ -239,6 +239,32 @@ export function siteBase(repo = '') {
 }
 
 /**
+ * The games of the catalog (app/src/core/game/catalog.ts, read as text from the repository), in its order:
+ * [{ id, name }]. Every `id: '…'` of GameId with the `name: '…'` after it – so a game added to the
+ * catalog shows up in the panel without touching the panel.
+ */
+export function gamesFromCatalog(source = '') {
+    const games = [];
+    const body = String(source).split(/GAMES\s*:[^=]*=/)[1] ?? '';
+    for (const m of body.matchAll(/\bid:\s*['"]([\w-]+)['"]\s*,[\s\S]*?\bname:\s*['"]([^'"]+)['"]/g)) {
+        if (!games.some((g) => g.id === m[1])) games.push({ id: m[1], name: m[2] });
+    }
+    return games;
+}
+
+/** Live links of a game on the site: { play, edit } (the game and its page in the design tool). */
+export function gameLinks(repo, id) {
+    const base = siteBase(repo);
+    return { play: `${base}play.html?game=${encodeURIComponent(id)}`, edit: `${base}design/?page=games/${encodeURIComponent(id)}` };
+}
+
+/** Links of the whole site: the edit view (design tool) and the documentation. */
+export function siteLinks(repo) {
+    const base = siteBase(repo);
+    return { edit: `${base}design/`, docs: `${base}#/games` };
+}
+
+/**
  * The newest links to the live game, the design tool (edit view) and the documentation found in
  * comments ({ body, created_at }), e.g. the three links of a Claude result.
  * Returns { game, edit, docs } – each { url, at } or null.

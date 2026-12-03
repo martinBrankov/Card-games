@@ -4,6 +4,7 @@ import { t, getLang } from '../i18n.js';
 import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
     authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress, latestLinks,
+    gamesFromCatalog, gameLinks, siteLinks,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -11,6 +12,10 @@ const CODEX_URL = 'https://chatgpt.com/codex';
 const CLAUDE_URL = 'https://claude.ai/code';
 export const WORKFLOW = 'ai-team.yml';
 const MAX_FILE = 20 * 1024 * 1024;
+
+const CATALOG = 'app/src/core/game/catalog.ts';
+const CATALOG_TTL = 5 * 60 * 1000;
+let catalogCache = null; // { repo, at, games } – the board polls every 20 s, the catalog rarely changes
 
 const settle = (p) => p.then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }));
 
@@ -22,12 +27,40 @@ export async function loadTasks(gh, state = 'open') {
 
 // ---------------------------------------------------------------- home
 
+/** The games of the catalog in the repository (cached for a few minutes). */
+async function loadGames(gh) {
+    if (catalogCache?.repo === gh.repo && Date.now() - catalogCache.at < CATALOG_TTL) return catalogCache.games;
+    const blob = await gh.rawFile(CATALOG);
+    const games = gamesFromCatalog(await blob.text());
+    catalogCache = { repo: gh.repo, at: Date.now(), games };
+    return games;
+}
+
+/** Links to every game (play + its edit view), plus the edit view and the documentation of the whole site. */
+function gamesCard(app, games) {
+    const site = siteLinks(app.repo);
+    const open = { target: '_blank', rel: 'noopener' };
+    const list = games.ok && games.value.length
+        ? h('ul.games', games.value.map((g) => {
+            const l = gameLinks(app.repo, g.id);
+            return h('li', h('span.game-name', g.name),
+                h('a.btn.ghost.small', { href: l.play, ...open }, `🎮 ${t('games.play')}`),
+                h('a.btn.ghost.small', { href: l.edit, ...open }, `✏️ ${t('games.edit')}`));
+        }))
+        : h('p.muted', games.ok ? t('games.none') : errorText(games.error));
+    return section(t('home.games'),
+        h('div.actions.site-links',
+            h('a.btn', { href: site.edit, ...open }, `✏️ ${t('games.editView')}`),
+            h('a.btn.ghost', { href: site.docs, ...open }, `📖 ${t('games.docs')}`)),
+        list);
+}
+
 export async function homeView(app) {
     const { gh } = app;
-    const [user, repo, tasks, prs, wf, runs, secret, comments, reviewComments] = await Promise.all([
+    const [user, repo, tasks, prs, wf, runs, secret, comments, reviewComments, games] = await Promise.all([
         settle(gh.user()), settle(gh.repoInfo()), settle(loadTasks(gh)), settle(gh.pulls()),
         settle(gh.workflow(WORKFLOW)), settle(gh.runs(WORKFLOW)), settle(gh.secret('CLAUDE_CODE_OAUTH_TOKEN')),
-        settle(gh.recentComments()), settle(gh.recentReviewComments()),
+        settle(gh.recentComments()), settle(gh.recentReviewComments()), settle(loadGames(gh)),
     ]);
 
     const secretOk = secret.ok ? true : secret.error?.status === 404 ? false : null;
@@ -77,6 +110,7 @@ export async function homeView(app) {
 
     return h('div.view',
         section(t('home.agents'), h('div.agents', cards)),
+        gamesCard(app, games),
         section(t('home.counts'), h('div.counts', STATUSES.map((s) => h('button.count', { onclick: () => app.go('#/board') },
             h('b', counts[s] ?? 0), statusPill(s))))),
         section(t('home.runs'), runList),

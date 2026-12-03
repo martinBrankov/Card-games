@@ -27,6 +27,7 @@ from playwright.async_api import async_playwright
 HERE = Path(__file__).resolve().parent
 WEB = HERE.parent / 'web'
 SHOTS = HERE / '.shots'
+CATALOG = HERE.parent.parent / 'app/src/core/game/catalog.ts'
 CONFIG = json.loads((HERE.parent / 'config.json').read_text())
 REPO = 'martinBrankov/Card-games'
 NOW = '2026-12-01T20:00:00Z'
@@ -221,6 +222,9 @@ async def main():
             if req.method == 'OPTIONS':
                 await route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'})
                 return
+            if req.url.endswith('/contents/app/src/core/game/catalog.ts'):  # the panel reads the games from the real catalog
+                await route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'content-type': 'text/plain'}, body=CATALOG.read_text())
+                return
             status, data = gh.handle(req.method, req.url, req.post_data)
             await route.fulfill(status=status, headers={'access-control-allow-origin': '*', 'content-type': 'application/json', 'x-ratelimit-remaining': '4990', 'x-ratelimit-limit': '5000'},
                                 body='' if data is None else json.dumps(data))
@@ -259,6 +263,14 @@ async def flow(page, base, gh, check, shot):
         text = await page.inner_text('.agents')
         check('свързан' in text and 'Claude е отговарял' in text, 'home: real integration checks shown')
         check('Codex е писал' in text, 'home: Codex activity detected from its comments')
+        await page.wait_for_selector('.games li')
+        names = await page.locator('.games .game-name').all_inner_texts()
+        hrefs = await page.locator('.games a, .site-links a').evaluate_all('els => els.map(e => e.href)')
+        check(len(names) >= 6 and 'Белот' in names and 'Шах' in names, f'home: every game of the catalog listed ({len(names)})')
+        check(any(u.endswith('play.html?game=belot') for u in hrefs) and any(u.endswith('design/?page=games/belot') for u in hrefs)
+              and any(u.endswith('/design/') for u in hrefs), 'home: play / edit links per game and the edit view')
+        await page.locator('.games').scroll_into_view_if_needed()
+        await shot('02b-home-games')
 
         await page.click('nav.bottom a[href="#/board"]')
         await page.wait_for_selector('.board')

@@ -238,3 +238,11 @@ details.more h2 { margin-top: 12px; }
 .links .actions { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); margin: 8px 0 0; }
 .links .actions .btn { text-align: center; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 .links h2 { margin: 0; }
+
+.site-links { grid-template-columns: 1fr 1fr; }
+.site-links .btn { text-align: center; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.games { list-style: none; margin: 0; padding: 0; }
+.games li { display: flex; align-items: center; gap: 6px; padding: 8px 2px; border-top: 1px solid var(--line); }
+.games li:first-child { border-top: 0; }
+.games .game-name { flex: 1; font-weight: 600; }
+.games .btn { white-space: nowrap; }

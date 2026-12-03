@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     formatBody, parseBody, taskFromIssue, labelsFor, withLabel, fileConflicts, linkedIssues, authorKind, commentKind,
-    buildPrompt, mentionComment, latestLinks, siteBase, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
+    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromCatalog, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
 } from '../web/src/model.js';
 import { TEXTS } from '../web/src/i18n.js';
 
@@ -174,4 +174,16 @@ test('latest links: newest game / edit / docs link of the site, other hosts igno
     assert.equal(l.edit.url, `${B}design/?v=bbb2222&page=games/dama`);
     assert.equal(l.docs.url, `${B}?v=aaa1111#/guide/games`);
     assert.deepEqual(latestLinks([{ body: 'no links' }], 'martinBrankov/Card-games'), { game: null, edit: null, docs: null });
+});
+
+test('games: every game of the real catalog, in order, with play / edit links', () => {
+    const src = readFileSync(new URL('../../app/src/core/game/catalog.ts', import.meta.url), 'utf8');
+    const games = gamesFromCatalog(src);
+    const ids = [...src.match(/export type GameId =([^;]+);/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    assert.deepEqual(games.map((g) => g.id).sort(), [...ids].sort());
+    assert.deepEqual(games[0], { id: 'belot', name: 'Белот' });
+    const B = 'https://martinbrankov.github.io/Card-games/';
+    assert.deepEqual(gameLinks('martinBrankov/Card-games', '358'), { play: `${B}play.html?game=358`, edit: `${B}design/?page=games/358` });
+    assert.equal(siteLinks('martinBrankov/Card-games').edit, `${B}design/`);
+    assert.deepEqual(gamesFromCatalog(''), []);
 });
