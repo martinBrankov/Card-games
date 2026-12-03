@@ -14,7 +14,12 @@ export interface BackdropConfig {
         background: SkinAsset;
         /** A table picture centered on the background, scaled to fit or to cover (`boardFit`, keeps its shape). */
         board: string | null;
+        /** Landscape versions (desktop): used instead when the backdrop is at least `wideRatio` times wider than tall. */
+        boardWide: string | null;
+        backgroundWide: SkinAsset | null;
     };
+    /** Width / height from which the wide pictures are used. */
+    wideRatio: number;
     /** Space around the board. */
     boardPadding: number;
     /** 'contain': the whole board is seen; 'cover': it fills the whole backdrop (edges may be cut, never stretched). */
@@ -34,7 +39,8 @@ const DEFAULTS: BackdropConfig = {
     texts: { title: '', subtitle: '' },
     textY: 0.5,
     textAlpha: 0.35,
-    assets: { background: { fill: 0x0d5c3a, radius: 0 }, board: null },
+    assets: { background: { fill: 0x0d5c3a, radius: 0 }, board: null, boardWide: null, backgroundWide: null },
+    wideRatio: 1.15,
     boardPadding: 6,
     boardFit: 'contain',
 };
@@ -69,8 +75,9 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
     }
 
     protected render(): void {
-        const { width, height, texts, textY, textAlpha } = this.config;
+        const { width, height, texts, textY, textAlpha, assets } = this.config;
         this.tell(this.panel, 'setSize', { width, height });
+        this.tell(this.panel, 'setBackground', (this.wide && assets.backgroundWide) || assets.background);
 
         const y = Math.round(height * textY);
         this.tell(this.title, 'setText', texts.title.toUpperCase());
@@ -82,8 +89,14 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         this.placeBoard();
     }
 
+    /** True when the backdrop is landscape enough for the wide pictures. */
+    get wide(): boolean {
+        return this.config.width >= this.config.height * this.config.wideRatio;
+    }
+
     private placeBoard(): void {
-        const { board } = this.config.assets;
+        const { board: tall, boardWide } = this.config.assets;
+        const board = (this.wide && boardWide) || tall;
         const texture = board ? this.context.assets.texture(board) : null;
         this.board.visible = Boolean(texture);
         if (!texture) return;

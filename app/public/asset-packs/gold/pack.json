@@ -36,6 +36,8 @@
     "opponent": "avatar-left@2x.webp",
     "board": "board@2x.webp",
     "surround": "surround.webp",
+    "boardWide": "board-wide@2x.webp",
+    "surroundWide": "surround-wide.webp",
     "avatarPlayer": "avatar-player@2x.webp",
     "avatarPartner": "avatar-partner@2x.webp",
     "avatarLeft": "avatar-left@2x.webp",
