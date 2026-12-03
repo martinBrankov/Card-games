@@ -20,3 +20,4 @@ export * from './battleship';
 export * from './mahjong';
 export * from './tabla';
 export * from './poker';
+export * from './war';
