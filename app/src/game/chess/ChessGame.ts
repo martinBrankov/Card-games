@@ -2,6 +2,7 @@ import { distinctUntilChanged, interval, map, timer, type Subscription } from 'r
 import type { BoardMove, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { fitFrame, isWide, type Placeable } from '../base/FrameLayout';
 import { ChessFactory, type ChessComponents } from './ChessFactory';
 import type { ChessLogic } from './ChessLogic';
 import { DEFAULT_CHESS_CONFIG, type ChessConfig } from './config';
@@ -278,6 +279,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -302,6 +304,31 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 704);
         place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 758);
         place(p.banner, FRAME.width / 2, 350);
+    }
+
+    /** Desktop: the board on the left, the players, the turn and the buttons in a column on the right. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { layoutWidth: bw, layoutHeight: bh } = p.board;
+        const H = Math.max(bh + 60, 600);
+        const { place, center } = fitFrame(size, { width: bw + 480, height: H });
+        const by = (H - bh) / 2;
+        const x0 = bw + 70;
+        const pc = x0 + 190;
+        place(p.board, 30, by);
+        place(p.banner, 30 + bw / 2, by + bh / 2);
+        place(p.menu, x0, 12);
+        place(p.title, pc + 30, 36);
+        const row = (portrait: Placeable, name: Placeable, clock: Placeable, captures: Placeable, y: number) => {
+            place(portrait, x0 + 36, y + 20);
+            place(name, x0 + 80, y);
+            place(clock, x0 + 270, y);
+            place(captures, x0, y + 52);
+        };
+        row(p.botPortrait, p.botName, p.botClock, p.botCaptures, by + 10);
+        center(p.turn, pc, by + bh / 2 - 34);
+        row(p.playerPortrait, p.playerName, p.playerClock, p.playerCaptures, by + bh / 2 + 34);
+        center(p.buttons, pc, by + bh - 44);
     }
 }
 

@@ -2,6 +2,7 @@ import { interval, timer, type Subscription } from 'rxjs';
 import type { BoardTile, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { fitFrame, isWide } from '../base/FrameLayout';
 import { MahjongFactory, type MahjongComponents } from './MahjongFactory';
 import type { MahjongLogic } from './MahjongLogic';
 import { DEFAULT_MAHJONG_CONFIG, type MahjongConfig } from './config';
@@ -253,6 +254,7 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -270,5 +272,21 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         place(p.board, (FRAME.width - p.board.layoutWidth) / 2, boardTop);
         place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, boardTop + p.board.layoutHeight + 28);
         place(p.banner, FRAME.width / 2, boardTop + p.board.layoutHeight / 2);
+    }
+
+    /** Desktop: the tiles on the left, the counters and the buttons in a column on the right. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { layoutWidth: bw, layoutHeight: bh } = p.board;
+        const H = Math.max(bh + 60, 520);
+        const { place, center } = fitFrame(size, { width: bw + 380, height: H });
+        const by = (H - bh) / 2;
+        const pc = bw + 60 + 140;
+        place(p.board, 30, by);
+        place(p.banner, 30 + bw / 2, by + bh / 2);
+        place(p.menu, bw + 60, 12);
+        place(p.title, pc + 20, 38);
+        [p.tilesLeft, p.pairs, p.time].forEach((plate, i) => center(plate, pc, 130 + i * 56));
+        center(p.buttons, pc, H - by - 50);
     }
 }

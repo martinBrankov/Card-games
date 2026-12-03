@@ -2,6 +2,7 @@ import { distinctUntilChanged, map, timer } from 'rxjs';
 import type { CardData, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { BlackjackEvent, BlackjackEmitted, BlackjackLogic, BlackjackPhase } from './BlackjackLogic';
 import { BlackjackFactory, type BlackjackComponents } from './BlackjackFactory';
 import { DEFAULT_BLACKJACK_CONFIG, type BlackjackConfig } from './config';
@@ -282,9 +283,11 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
     // ---------------------------------------------------------------- layout
 
     /** The backdrop fills the scene; everything else sits on a design frame scaled to fit. */
-    protected layout({ width, height }: SceneSize): void {
+    protected layout(size: SceneSize): void {
+        const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -305,6 +308,23 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
         place(p.playerSeat, 14, 494);
         place(p.bank, FRAME.width - 80, 566);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, FRAME.height - p.actions.layoutHeight - 8);
+    }
+
+    /** Desktop: the table on its side – dealer, discard pile and shoe along the top, you along the bottom. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { place, center } = fitFrame(size, WIDE_FRAME);
+        place(p.discard, 330, 100);
+        place(p.shoe, 870, 100);
+        place(p.dealerSeat, 600 - 52, 34);
+        center(p.dealerHand, 600, 150);
+        place(p.banner, 600, 300);
+        place(p.betChips, 880, 360);
+        center(p.playerHand, 600, 360);
+        center(p.betStepper, 600, 430);
+        place(p.playerSeat, 230, 450);
+        place(p.bank, 860, 500);
+        center(p.actions, 600, 560);
     }
 }
 

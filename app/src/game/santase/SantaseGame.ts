@@ -2,6 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { cardCode, type CardData, type Hand, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { SantaseLogic } from './SantaseLogic';
 import { SantaseFactory, type SantaseComponents } from './SantaseFactory';
 import { DEFAULT_SANTASE_CONFIG, type SantaseConfig } from './config';
@@ -334,9 +335,11 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
     // ---------------------------------------------------------------- layout
 
     /** The backdrop fills the scene; everything else sits on a design frame scaled to fit. */
-    protected layout({ width, height }: SceneSize): void {
+    protected layout(size: SceneSize): void {
+        const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
+        if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
         const left = (width - FRAME.width * scale) / 2;
@@ -356,6 +359,22 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         place(p.playerSeat, 14, 494);
         place(p.playerTricks, FRAME.width - 46, 538);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, FRAME.height - p.actions.layoutHeight - 8);
+    }
+
+    /** Desktop: the table on its side – the bot at the top, talon left, table right, you at the bottom. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const { place, center } = fitFrame(size, WIDE_FRAME);
+        place(p.botSeat, 300, 36);
+        center(p.botHand, 600, 40);
+        place(p.botTricks, 900, 96);
+        place(p.talon, 330, 262);
+        place(p.table, 720, 262);
+        place(p.banner, 600, 262);
+        center(p.playerHand, 600, 372);
+        place(p.playerSeat, 210, 450);
+        place(p.playerTricks, 900, 500);
+        center(p.actions, 600, 560);
     }
 }
 

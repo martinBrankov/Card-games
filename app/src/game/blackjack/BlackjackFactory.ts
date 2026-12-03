@@ -36,7 +36,7 @@ const CHIP_SIZE = 30;
  */
 export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComponents, BlackjackLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles];
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles];
 
     /** The gold skin, when the pack is of it (known once the pack is loaded). */
     private get gold(): GoldSkin | null {
@@ -76,7 +76,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
         return this.create(Backdrop, {
             texts: { title, subtitle },
             textY: 0.47,
-            ...(gold ? { textAlpha: 0.22, ...gold.backdrop() } : { assets: { background: { texture: this.asset('table') } } }),
+            ...(gold ? { textAlpha: 0.22, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles) }) } : { assets: { background: { texture: this.asset('table') } } }),
         });
     }
 

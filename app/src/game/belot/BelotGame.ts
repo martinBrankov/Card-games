@@ -2,6 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { WIDE_FRAME, isWide } from '../base/FrameLayout';
 import type { BelotLogic } from './BelotLogic';
 import { BelotFactory, type BelotComponents } from './BelotFactory';
 import { DEFAULT_BELOT_CONFIG, type BelotConfig } from './config';
@@ -67,7 +68,7 @@ const TALL: TableLayout = {
  * players around the felt, your hand and the buttons along the bottom.
  */
 const WIDE: TableLayout = {
-    frame: { width: 1200, height: 675 },
+    frame: WIDE_FRAME,
     menu: { x: 18, y: 14 },
     title: { x: 600, y: 34 },
     score: { x: 1184, y: 12 },
@@ -78,8 +79,6 @@ const WIDE: TableLayout = {
     calls: { x: 600, y: 560 },
 };
 
-/** From this width / height up the scene gets the wide layout (same as the backdrop's switch to the wide table). */
-const WIDE_RATIO = 1.15;
 const FLASH_MS = 1300;
 const MATCH_BANNER_DELAY_MS = 2200;
 
@@ -437,7 +436,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         p.backdrop.commands.emit('setSize', { width, height });
         this.menu?.commands.emit('setScreen', size);
 
-        const L = width >= height * WIDE_RATIO ? WIDE : TALL;
+        const L = isWide(size) ? WIDE : TALL;
         const { frame } = L;
         const scale = Math.min(width / frame.width, height / frame.height);
         const left = (width - frame.width * scale) / 2;
