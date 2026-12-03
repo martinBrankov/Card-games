@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack' | 'poker';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack' | 'black-peter' | 'poker';
 
 export interface GameInfo {
     id: GameId;
@@ -198,6 +198,21 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'gold',
         deck: 'full',
         folder: 'game/blackjack',
+    },
+    {
+        id: 'black-peter',
+        name: 'Черен Петър',
+        tagline: 'Срещу трима · не остани с котката',
+        description: 'Теглиш скрита карта от съседа си и сваляш двойките. Който остане с „Черен Петър“, губи.',
+        rules: [
+            'Тестето е 24 карти от 9 до асо плюс „Черен Петър“, който няма двойка.',
+            'Двойка са две карти с еднаква стойност и цвят на боята (9♥ + 9♦, 9♣ + 9♠); двойките се свалят сами.',
+            'На твой ред теглиш една скрита карта от следващия играч по часовниковата стрелка.',
+            'Играчите без карти излизат; губи този, който остане с „Черен Петър“.',
+        ],
+        defaultPack: 'gold',
+        deck: '9-A',
+        folder: 'game/black-peter',
     },
     {
         id: 'poker',
