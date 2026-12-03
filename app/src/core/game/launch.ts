@@ -1,4 +1,4 @@
-import { BattleshipGame, BelotGame, BlackjackGame, BlackPeterGame, ChessGame, DamaGame, LudoGame, MahjongGame, MorrisGame, SantaseGame, TablaGame, ThreeFiveEightGame, type Game } from '../../game';
+import { BattleshipGame, BelotGame, BlackjackGame, BlackPeterGame, ChessGame, DamaGame, LudoGame, MahjongGame, MorrisGame, PokerGame, SantaseGame, TablaGame, ThreeFiveEightGame, type Game } from '../../game';
 import type { SignalBus } from '../../components';
 import type { Injector } from '../di/Injector';
 import { APP_BUS, SOUND } from '../di/tokens';
@@ -61,6 +61,8 @@ function createGame(id: GameId, settings: { id: string; assetPack: string }, hos
             return withBlackPeterSounds(new BlackPeterGame(settings, host), sound) as unknown as AnyGame;
         case 'blackjack':
             return withBlackjackSounds(new BlackjackGame(settings, host), sound) as unknown as AnyGame;
+        case 'poker':
+            return withPokerSounds(new PokerGame(settings, host), sound) as unknown as AnyGame;
     }
 }
 
@@ -154,6 +156,13 @@ function withBlackPeterSounds(game: BlackPeterGame, sound: Sound): BlackPeterGam
     game.output.on('dealt').subscribe(() => sound.play('deal'));
     game.output.on('drew').subscribe(() => sound.play('flip'));
     game.output.on('pairLaid').subscribe(() => sound.play('chip'));
+    return game;
+}
+
+function withPokerSounds(game: PokerGame, sound: Sound): PokerGame {
+    game.output.on('handStarted').subscribe(() => sound.play('deal'));
+    game.output.on('chipsBet').subscribe(() => sound.play('chip'));
+    game.output.on('handEnd').subscribe(({ win }) => sound.play(win ? 'win' : 'lose'));
     game.output.on('gameOver').subscribe(({ win }) => sound.play(win ? 'win' : 'lose'));
     return game;
 }
