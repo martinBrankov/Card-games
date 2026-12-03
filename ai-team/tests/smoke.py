@@ -233,7 +233,7 @@ async def main():
             await route.fulfill(status=status, headers={'access-control-allow-origin': '*', 'content-type': 'application/json', 'x-ratelimit-remaining': '4990', 'x-ratelimit-limit': '5000'},
                                 body='' if data is None else json.dumps(data))
         await page.route('https://api.github.com/**', api)
-        await page.route('https://martinbrankov.github.io/Card-games/games.json', lambda route: route.fulfill(  # the site's games: the real game folders
+        await page.route('**/games.json', lambda route: route.fulfill(  # the site's games: the real game folders
             status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=site_games()))
         icon = (WEB / 'icons' / 'icon-192.png').read_bytes()
         await page.route('https://raw.githubusercontent.com/**', lambda route: route.fulfill(status=200, headers={'content-type': 'image/png', 'access-control-allow-origin': '*'}, body=icon))

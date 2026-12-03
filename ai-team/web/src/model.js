@@ -241,7 +241,7 @@ export function siteBase(repo = '') {
 /**
  * The games of the site, from its `games.json` (written by the app's build from every game folder
  * `app/src/game/<folder>/game.json`), in menu order: [{ id, name }]. A game an agent adds shows up
- * in the panel after its deploy, without touching the panel.
+ * in the panel (deployed at /team/ of the same site) after its deploy, without touching the panel.
  */
 export function gamesFromJson(text = '') {
     let list;

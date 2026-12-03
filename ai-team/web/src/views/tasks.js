@@ -4,7 +4,7 @@ import { t, getLang } from '../i18n.js';
 import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
     authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress, latestLinks,
-    gamesFromJson, siteBase, gameLinks, siteLinks,
+    gamesFromJson, gameLinks, siteLinks,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -26,11 +26,11 @@ export async function loadTasks(gh, state = 'open') {
 
 // ---------------------------------------------------------------- home
 
-/** The games of the live site (cached for a few minutes). */
+/** The games of the site the panel is deployed with (cached for a few minutes). */
 async function loadGames(gh) {
     if (catalogCache?.repo === gh.repo && Date.now() - catalogCache.at < CATALOG_TTL) return catalogCache.games;
-    // the deployed site lists its games (games.json, made by the app's build from the game folders)
-    const res = await fetch(`${siteBase(gh.repo)}games.json`, { cache: 'no-cache' });
+    // the site the panel is part of (/team/) lists its games: games.json, made by the app's build from the game folders
+    const res = await fetch(new URL('../games.json', location.href), { cache: 'no-cache' });
     if (!res.ok) throw new Error(`games.json: ${res.status}`);
     const games = gamesFromJson(await res.text());
     catalogCache = { repo: gh.repo, at: Date.now(), games };

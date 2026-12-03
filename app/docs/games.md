@@ -68,7 +68,7 @@ this.listen(this.logic.state$.pipe(map(phaseOf), distinctUntilChanged()), (phase
 
 **Подреждане.** Всяка игра има рамка за дизайна (`FRAME`, 400 точки широка): частите се слагат на координати в рамката, а тя се мащабира, за да се побере на екрана. `Backdrop` винаги покрива целия екран.
 
-**Изходи и звуци.** Играта само обявява какво е станало (`cardDealt`, `cardPlayed`, `trickTaken`, `handEnd`…). Как звучи решава `core` (`core/game/launch.ts`).
+**Изходи и звуци.** Играта само обявява какво е станало (`cardDealt`, `cardPlayed`, `trickTaken`, `handEnd`…). Кой звук върви с кое обявление пише в `entry.ts` на играта; `core` (`core/game/launch.ts`) само го пуска.
 
 **Живот:** `start()` → `host.loadPack()` → `build()` → `layout()` при всяка промяна на размера → `run()`. `destroy()` спира всичко. Командата `restart` започва отначало.
 
@@ -177,8 +177,11 @@ await game.start();
 2. Тестето: `deckCards('full' | '7-A' | '9-A')` от `components`, разбъркване с `shuffle()`. Лицата на картите: `optionalAssetRoles = DECK.map(cardFaceRole)` и `faces: this.cardFaces(DECK)`.
 3. Скин: добави `...GoldSkin.roles` в незадължителните роли и строй частите от `GoldSkin`, когато `hasSkin(GOLD, GoldSkin.roles)`.
 4. Липсва част на сцената? Направи компонент.
-5. Експорт в `game/index.ts`, запис в `core/game/catalog.ts` (име, правила, пакет, тесте) и в `createGame()` в `core/game/launch.ts` (и звуците ѝ).
-6. Сайтът (`#/games`) и showcase я показват сами от каталога.
+5. **Регистрация – само в папката на играта, нищо общо не се пипа:**
+   - `game.json` – данните за каталога: `id`, `order` (място в менюто; 10, 20… – нова игра без `order` отива накрая), `name`, `tagline`, `description`, `rules`, `defaultPack`, `deck` (`full` / `7-A` / `9-A` / `null`);
+   - `entry.ts` – `export const entry = defineGame({ create: (settings, host) => new <Игра>Game(settings, host), sounds(game, play) { … } })`.
+   `app/scripts/games.mjs` чете папките и генерира регистъра (`core/game/games.generated.ts`, `entries.generated.ts`, `game/games.generated.ts` – не се commit-ват). Пуска се сам от `npm run build` / `dev`, от проверките и от design tool-а. Затова двама агенти, които правят две игри едновременно, не се застъпват във файловете.
+6. Сайтът (`#/games`), showcase, design tool-ът, димният тест и панелът на AI Team (`games.json` на сайта) я показват сами.
 7. Провери: `node scripts/check-architecture.mjs`, typecheck, симулации на логиката и снимки в браузъра (вж. [Разработка](development.md)).
 
 ## 3-5-8

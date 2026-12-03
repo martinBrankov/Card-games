@@ -58,10 +58,10 @@ Martin works in the design tool (`design/`, live at `…/Card-games/design/`) an
 ## Add a game
 
 Follow `docs/games.md` → „Нова игра“. In short:
-1. `src/game/<id>/`: `types.ts`, `rules.ts`, `moves.ts` (pure → `Step`), `bot.ts`, `<Game>Logic.ts`, `config.ts` (`assetPack: 'gold'`), `<Game>Factory.ts` (gold skin when `hasSkin(GOLD, GoldSkin.roles)`), `<Game>Game.ts` (FRAME layout), `index.ts`; export from `src/game/index.ts` (rename clashing type names).
-2. `src/core/game/catalog.ts` entry (texts in Bulgarian, `defaultPack`, `deck`), `createGame()` case and sounds in `src/core/game/launch.ts`.
+1. `src/game/<id>/`: `types.ts`, `rules.ts`, `moves.ts` (pure → `Step`), `bot.ts`, `<Game>Logic.ts`, `config.ts` (`assetPack: 'gold'`), `<Game>Factory.ts` (gold skin when `hasSkin(GOLD, GoldSkin.roles)`), `<Game>Game.ts` (FRAME layout), `index.ts` (rename type names that would clash with other games – every folder is re-exported from the package).
+2. **Register it in its own folder only** – never in a shared list (there is none any more; parallel agents used to conflict there): `game.json` (catalog data: `id`, `order`, texts in Bulgarian, `defaultPack`, `deck`) and `entry.ts` (`export const entry = defineGame({ create, sounds })`). `app/scripts/games.mjs` generates the registry; catalog, `launchGame`, `src/game/index.ts`, the design tool, the smoke test and the AI Team panel pick the game up by themselves.
 3. Simulation `tools/check/logic/<id>.sim.ts` (scripted scenarios + many bot games; print `✓`/`✗`, exit 1 on failure; extend `components-stub.ts` if the logic imports more from components).
-4. Add `play.html?game=<id>` to `tools/check/smoke.py`; the design tool picks the game up from the catalog (add its class folder to `FOLDERS` in `design/src/library/games.ts`).
+4. Nothing to add for the smoke test or the design tool (both read the game folders / catalog). Look at your own screenshots: `python3 tools/check/shot.py "play.html?game=<id>" --name <id>`.
 5. Docs: `docs/games.md` (rules + files), `docs/agents/status.md`.
 6. **AI Team task for GPT's design** (Martin expects it for every new game, like #6 / #7 / #11): an issue with labels `ai-task`, `prio:normal`, `agent:gpt`, `status:assigned`, body in the `<!-- ai-team:task v1 -->` format (Описание with the live link and the exact pictures / sizes needed, Критерии за приемане, Засегнати файлове = the pack folder). Copy the shape of issue #11.
 
