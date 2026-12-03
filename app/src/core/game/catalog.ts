@@ -3,7 +3,7 @@
  * `launch.ts` turns an id into a running game.
  */
 
-export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack';
+export type GameId = 'belot' | 'santase' | '358' | 'chess' | 'dama' | 'morris' | 'battleship' | 'mahjong' | 'ludo' | 'tabla' | 'blackjack' | 'holdem';
 
 export interface GameInfo {
     id: GameId;
@@ -198,6 +198,22 @@ export const GAMES: readonly GameInfo[] = [
         defaultPack: 'gold',
         deck: 'full',
         folder: 'game/blackjack',
+    },
+    {
+        id: 'holdem',
+        name: 'Тексас холдем',
+        tagline: 'Ти и 3 бота · без лимит',
+        description: 'Покер за четирима с виртуални чипове: две карти в ръка, пет общи на масата. Пас, изравняване или вдигане – печели най-добрата петорка.',
+        rules: [
+            'Всеки получава 2 карти; на масата се отварят 3 (флоп), 1 (търн) и 1 (ривър).',
+            'Блайндове 10 и 20; кръгове на залагане: преди флопа, флоп, търн, ривър.',
+            'Пас, чек / изравни или вдигни (без лимит); „ол-ин“ – всичките ти чипове.',
+            'Печели най-добрата петорка от 7-те карти; при равенство потът се дели.',
+            'Игра до края: печелиш, когато ботовете останат без чипове.',
+        ],
+        defaultPack: 'gold',
+        deck: 'full',
+        folder: 'game/holdem',
     },
 ];
 
