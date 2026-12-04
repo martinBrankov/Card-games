@@ -467,13 +467,10 @@ function progressCard(app, task, { last, next }, prompts, boxes) {
         case 'stalled':
             body = [
                 h('p.summary', t(`stalled.${next.reason}`)),
-                next.busy.length
-                    ? [h('button.btn.claude.wide', { disabled: true }, `${t('stalled.wait')}: ${next.busy.map((x) => `„${x}“`).join(', ')}`),
-                        h('small.muted', t('stalled.waitHint'))]
-                    : h('button.btn.claude.wide', {
-                        disabled: blocked,
-                        onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'claude'); app.refresh(); }); },
-                    }, t('stalled.restart')),
+                h('button.btn.claude.wide', {
+                    disabled: blocked,
+                    onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'claude'); app.refresh(); }); },
+                }, t('stalled.restart')),
                 next.run ? h('a.btn.ghost.wide', { href: next.run, target: '_blank', rel: 'noopener' }, t('stalled.seeRun')) : null,
             ];
             break;

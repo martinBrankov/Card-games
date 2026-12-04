@@ -332,14 +332,14 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_timeout(600)
         check(any(c['body'].startswith('<!-- ai-team:spec -->') for c in gh.comments[6]), 'spec: pasted GPT answer saved as spec comment')
 
-        # Task AT-3: started, but GitHub cancelled the run while it waited → not „Claude работи“, a reason and a wait.
+        # Task AT-3: started, but GitHub cancelled the run while it waited → not „Claude работи“, a reason and „start again“ (other tasks' runs never block it).
         await page.goto(base + '#/task/3')
         await page.wait_for_selector('.now')
         await page.wait_for_timeout(400)
         await shot('05c-task-stalled')
         now3 = await page.inner_text('.now')
-        check('отменено' in now3 and 'Изчакай' in now3 and 'claude работи…' not in now3.lower(), 'task: a cancelled start shows its reason and waits for the other Claude: ' + now3.replace('\n', ' | ')[:120])
-        check(await page.is_disabled('.now button.btn.claude'), 'task: „start again“ is locked while another Claude runs')
+        check('отменено' in now3 and 'Изчакай' not in now3 and 'claude работи…' not in now3.lower(), 'task: a cancelled start shows its reason: ' + now3.replace('\n', ' | ')[:120])
+        check(not await page.is_disabled('.now button.btn.claude'), 'task: „start again“ is free while another task\'s Claude runs')
 
         # Task AT-4 failed: the reason and „Поправи и поднови“ → a fix prompt that keeps the earlier branch.
         await page.goto(base + '#/task/4')

@@ -429,8 +429,8 @@ function lastStartAt(events) {
 /**
  * Is a started Claude run really going? Finds the run of the last `@claude` start (an `issue_comment` run
  * of the task's issue – its display title is the issue title – created at or after the start) and returns
- * null while it runs, else `{ reason, run, busy }`: reason `cancelled` | `failed` | `ended` | `notStarted`,
- * `busy` = titles of other Claude runs going now (Martin waits for them before starting this one again).
+ * null while it runs, else `{ reason, run }`: reason `cancelled` | `failed` | `ended` | `notStarted`.
+ * Other tasks' Claude runs do not matter: each task has its own concurrency group, so tasks run side by side.
  */
 export function stalledRun({ task, runs, startAt, now = Date.now() }) {
     const claudeRuns = runs.filter((r) => r.event === 'issue_comment' || (r.event === 'workflow_dispatch' && / retry$/.test(r.display_title ?? '')));
@@ -442,8 +442,7 @@ export function stalledRun({ task, runs, startAt, now = Date.now() }) {
     const run = mine.find((r) => r.conclusion !== 'skipped') ?? mine[0] ?? null;
     if (!run && startAt && now - Date.parse(startAt) < START_GRACE_MS) return null;
     const reason = !run ? 'notStarted' : run.conclusion === 'cancelled' ? 'cancelled' : run.conclusion === 'failure' ? 'failed' : 'ended';
-    const busy = [...new Set(claudeRuns.filter((r) => ACTIVE.has(r.status) && !own(r)).map((r) => r.display_title))];
-    return { reason, run: run ? run.html_url : null, busy };
+    return { reason, run: run ? run.html_url : null };
 }
 
 /** The reason line of an error comment („Причина: …“), else its first line without markers. */
