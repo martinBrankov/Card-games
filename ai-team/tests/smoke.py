@@ -50,10 +50,12 @@ class FakeGitHub:
             1: {**self.issue(1, 'AI Team · чат', ['ai-chat'], 'chat'), 'pull_request': {'url': 'x'}},  # the chat is a draft PR
             2: self.issue(2, 'Поправи бутона „Пас“', ['ai-task', 'agent:claude', 'prio:high', 'status:review'],
                           '<!-- ai-team:task v1 -->\n### Описание\nБутонът е изрязан.\n\n### Критерии за приемане\n- [ ] вижда се целият\n\n### Засегнати файлове\n- `app/src/components/action/ActionBar.ts`\n\n### Прикачени\n—\n'),
+            4: self.issue(4, 'Направи нова игра Бакара', ['ai-task', 'agent:both', 'prio:normal', 'status:failed'], '<!-- ai-team:task v1 -->\n### Описание\nБакара.\n'),
             3: self.issue(3, 'Направи покер омаха', ['ai-task', 'agent:both', 'prio:normal', 'status:assigned'], '<!-- ai-team:task v1 -->\n### Описание\nОмаха.\n'),
         }
         self.comments = {1: [self.comment('martinBrankov', 'User', 'Здравейте, екип!'), self.comment('claude[bot]', 'Bot', '<!-- ai-team:result -->\nГотово: PR #5.')],
                          2: [self.comment('chatgpt-codex-connector[bot]', 'Bot', '<!-- ai-team:spec -->\n## Техническо задание\n- увеличи ширината')],
+                         4: [self.comment('github-actions[bot]', 'Bot', '<!-- ai-team:error -->\n❌ Неуспешна след 3 опита.\nПричина: Claude стигна лимита от ходове, преди да завърши.\nhttps://github.com/martinBrankov/Card-games/actions/runs/12\nНатисни „Поправи и поднови“.')],
                          3: [self.comment('martinBrankov', 'User', '<!-- ai-team:start -->\n@claude You are Claude…')],
                          5: [self.comment('claude[bot]', 'Bot', '<!-- ai-team:result -->\nГотово.\n🎮 https://martinbrankov.github.io/Card-games/play.html?game=belot&v=abc1234 · ✏️ https://martinbrankov.github.io/Card-games/design/?v=abc1234&page=games/belot · 📖 https://martinbrankov.github.io/Card-games/?v=abc1234#/guide/games')]}
         self.next = 6
@@ -338,6 +340,17 @@ async def flow(page, base, gh, check, shot):
         now3 = await page.inner_text('.now')
         check('отменено' in now3 and 'Изчакай' in now3 and 'claude работи…' not in now3.lower(), 'task: a cancelled start shows its reason and waits for the other Claude: ' + now3.replace('\n', ' | ')[:120])
         check(await page.is_disabled('.now button.btn.claude'), 'task: „start again“ is locked while another Claude runs')
+
+        # Task AT-4 failed: the reason and „Поправи и поднови“ → a fix prompt that keeps the earlier branch.
+        await page.goto(base + '#/task/4')
+        await page.wait_for_selector('text=Поправи и поднови')
+        await shot('05d-task-failed')
+        check('лимита от ходове' in await page.inner_text('.now'), 'task: a failed task shows its reason')
+        await page.click('.now button.btn.claude')
+        await page.click('.sheet .btn.primary')
+        await page.wait_for_timeout(600)
+        fix = [c for c in gh.comments[4] if c['body'].startswith('<!-- ai-team:start -->')]
+        check(bool(fix) and 'Reason: Claude стигна лимита' in fix[-1]['body'] and 'claude/issue-4-' in fix[-1]['body'], 'task: „Поправи и поднови“ starts Claude with the reason and the earlier branch')
 
         # Task AT-2 → its PR, approve and merge.
         await page.goto(base + '#/task/2')

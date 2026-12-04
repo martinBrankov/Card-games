@@ -210,6 +210,13 @@ export function buildPrompt(kind, { task, repo, config, agent, pr = null, feedba
             'Finish with a comment that starts with <!-- ai-team:result -->, in Bulgarian: what changed, how you checked it, what is left.',
             `End that comment with the three live links (valid once merged and deployed): game ${siteBase(repo)}play.html?game=<id>&v=<short sha>, edit view ${siteBase(repo)}design/?v=<short sha>&page=games/<id>, documentation ${siteBase(repo)}?v=<short sha>#/guide/<chapter>.`,
         ],
+        fix: [
+            `The previous attempt on this task failed. Reason: ${feedback.trim() || 'see the last error comment on the issue'}.`,
+            `Keep the earlier work: if a branch claude/issue-${task.number}-* or claude/AT-${task.number}-* exists, merge the newest one into your branch first (git fetch origin <branch> && git merge FETCH_HEAD) and continue from it.`,
+            'Fix the cause of the failure first (for example: work in smaller steps, commit and push often), then finish the task by the latest <!-- ai-team:spec --> comment and the acceptance criteria.',
+            `Run the checks the repository allows, open a pull request titled "${task.key}: …" with "Closes #${task.number}" in its description (or give the link to create it).`,
+            'Finish with a comment that starts with <!-- ai-team:result -->, in Bulgarian: what changed, how you checked it, what is left, and the game / edit view / documentation links.',
+        ],
         review: [
             `Review pull request #${pr} against the acceptance criteria and the spec. Report only real problems (with file and line).`,
             'If it is acceptable say so clearly ("Приемам"); otherwise list exactly what must be fixed. Write in Bulgarian.',
@@ -354,7 +361,7 @@ export function classify(c, config) {
     let who = authorKind(c.user, config);
     if (kind === 'spec' || kind === 'review' || kind === 'assets' || GPT_MARKS.test(body)) who = 'gpt';
     else if (kind === 'start') who = 'human';
-    else if (kind === 'error' || kind === 'limit') who = 'bot';
+    else if (kind === 'error' || kind === 'limit' || kind === 'retry') who = 'bot';
     return { who, kind: kind ?? 'comment' };
 }
 
@@ -372,7 +379,8 @@ export function summarize(body = '', max = 170) {
  * `comments` = the task's comments and those of its open PR (any order); `openPr` = that PR or null.
  * `runs` (optional) = recent "AI Team" workflow runs: with them a start that never became a run (cancelled,
  * failed, never queued) is `stalled` instead of `working`, with its reason and the other Claude runs going now.
- * next.action: spec | implement | working | stalled | review | revise | approve | answer | fixSetup | unstop | done
+ * A failed task (an error comment or status failed) → `failed` with the `reason` from that comment and its run link.
+ * next.action: spec | implement | working | stalled | failed | review | revise | approve | answer | fixSetup | unstop | done
  */
 export function taskProgress({ task, comments, openPr, config, runs, now = Date.now() }) {
     const sorted = [...comments].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
@@ -389,14 +397,18 @@ export function taskProgress({ task, comments, openPr, config, runs, now = Date.
     let step;
     if (task.status === 'completed' || !task.open) step = next('done', 'done');
     else if (task.stopped) step = next('human', 'unstop');
-    else if (last?.kind === 'error') step = next('human', 'fixSetup');
+    else if (last?.kind === 'error' && /не е свързан|not connected/i.test(last.summary)) step = next('human', 'fixSetup');
+    else if (last?.kind === 'error' || (task.status === 'failed' && last?.kind !== 'start')) {
+        const error = [...events].reverse().find((e) => e.kind === 'error');
+        step = { ...next('human', 'failed'), reason: error ? failureReason(sorted.find((c) => c.created_at === error.at)?.body ?? '') : '', run: error ? runLink(sorted.find((c) => c.created_at === error.at)?.body ?? '') : null };
+    }
     else if (last?.kind === 'question') step = next('human', 'answer');
     else if (openPr) {
         if (task.status === 'awaiting-approval' || last?.kind === 'limit' || (last?.who === 'gpt' && last.kind === 'review' && /didn.t find any major issues|приемам|no major issues/i.test(sorted[sorted.length - 1]?.body ?? last.summary))) step = next('human', 'approve');
         else if (last?.kind === 'revision' || task.status === 'revision-required') step = next('claude', 'working');
         else if (last?.who === 'gpt' && last.kind === 'review') step = next('claude', 'revise');
         else step = next('gpt', 'review');
-    } else if (task.status === 'in-progress' || last?.kind === 'start') {
+    } else if (task.status === 'in-progress' || last?.kind === 'start' || last?.kind === 'retry') {
         const stalled = runs ? stalledRun({ task, runs, startAt: lastStartAt(events), now }) : null;
         step = stalled ? { ...next('human', 'stalled'), ...stalled } : next('claude', 'working');
     }
@@ -410,7 +422,7 @@ const ACTIVE = new Set(['queued', 'in_progress', 'waiting', 'pending', 'requeste
 const START_GRACE_MS = 3 * 60 * 1000;
 
 function lastStartAt(events) {
-    const starts = events.filter((e) => e.kind === 'start');
+    const starts = events.filter((e) => e.kind === 'start' || e.kind === 'retry');
     return starts.length ? starts[starts.length - 1].at : null;
 }
 
@@ -421,14 +433,26 @@ function lastStartAt(events) {
  * `busy` = titles of other Claude runs going now (Martin waits for them before starting this one again).
  */
 export function stalledRun({ task, runs, startAt, now = Date.now() }) {
-    const claudeRuns = runs.filter((r) => r.event === 'issue_comment');
+    const claudeRuns = runs.filter((r) => r.event === 'issue_comment' || (r.event === 'workflow_dispatch' && / retry$/.test(r.display_title ?? '')));
     const since = startAt ? Date.parse(startAt) - 60_000 : 0;
-    const mine = claudeRuns.filter((r) => r.display_title === task.title && Date.parse(r.created_at) >= since)
+    const own = (r) => r.display_title === task.title || r.display_title === `${task.key}: retry`;
+    const mine = claudeRuns.filter((r) => own(r) && Date.parse(r.created_at) >= since)
         .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     if (mine.some((r) => ACTIVE.has(r.status))) return null;
     const run = mine.find((r) => r.conclusion !== 'skipped') ?? mine[0] ?? null;
     if (!run && startAt && now - Date.parse(startAt) < START_GRACE_MS) return null;
     const reason = !run ? 'notStarted' : run.conclusion === 'cancelled' ? 'cancelled' : run.conclusion === 'failure' ? 'failed' : 'ended';
-    const busy = [...new Set(claudeRuns.filter((r) => ACTIVE.has(r.status) && r.display_title !== task.title).map((r) => r.display_title))];
+    const busy = [...new Set(claudeRuns.filter((r) => ACTIVE.has(r.status) && !own(r)).map((r) => r.display_title))];
     return { reason, run: run ? run.html_url : null, busy };
+}
+
+/** The reason line of an error comment („Причина: …“), else its first line without markers. */
+export function failureReason(body = '') {
+    const m = /Причина(?: за спирането)?:\s*(.+)/.exec(body);
+    return m ? m[1].trim() : summarize(body.replace(/https?:\/\/\S+/g, ''));
+}
+
+/** The GitHub Actions run link in a comment, if any. */
+export function runLink(body = '') {
+    return /(https:\/\/github\.com\/[^\s)]+\/actions\/runs\/\d+)/.exec(body)?.[1] ?? null;
 }

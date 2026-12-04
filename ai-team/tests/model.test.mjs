@@ -225,3 +225,25 @@ test('stalled start: a cancelled / missing run is not „Claude работи“'
     // without runs (not loaded) the old answer stays
     assert.equal(taskProgress({ task, comments: [started], openPr: null, config }).next.action, 'working');
 });
+
+test('failed task: reason + „fix and resume“, retries count as work', async () => {
+    const { taskProgress, failureReason, runLink, buildPrompt } = await import('../web/src/model.js');
+    const task = { key: 'AT-7', number: 7, title: 'Бакара', status: 'failed', executor: 'both', open: true, stopped: false };
+    const bot = { login: 'github-actions[bot]', type: 'Bot' };
+    const human = { login: 'martinBrankov', type: 'User' };
+    const at = (m) => `2026-12-04T10:${String(m).padStart(2, '0')}:00Z`;
+    const start = { user: human, created_at: at(1), body: '<!-- ai-team:start -->\n@claude …' };
+    const retry = { user: bot, created_at: at(2), body: '<!-- ai-team:retry -->\n🔁 Опит 2\nПричина за спирането: Claude стигна лимита от ходове, преди да завърши.\nhttps://github.com/o/r/actions/runs/11' };
+    const error = { user: bot, created_at: at(3), body: '<!-- ai-team:error -->\n❌ Неуспешна след 3 опита.\nПричина: Стъпка „x“ се провали.\nhttps://github.com/o/r/actions/runs/12\nНатисни …' };
+    let p = taskProgress({ task: { ...task, status: 'in-progress' }, comments: [start, retry], openPr: null, config });
+    assert.deepEqual([p.last.kind, p.last.who, p.next.action], ['retry', 'bot', 'working']);
+    p = taskProgress({ task, comments: [start, retry, error], openPr: null, config });
+    assert.deepEqual([p.next.who, p.next.action, p.next.reason, p.next.run], ['human', 'failed', 'Стъпка „x“ се провали.', 'https://github.com/o/r/actions/runs/12']);
+    // status failed without an error comment (set by hand / sweep) still offers the fix
+    assert.equal(taskProgress({ task, comments: [], openPr: null, config }).next.action, 'failed');
+    // old error format
+    assert.equal(failureReason('<!-- ai-team:error -->\n❌ Claude спря с грешка: https://github.com/o/r/actions/runs/9'), '❌ Claude спря с грешка:');
+    assert.equal(runLink('x https://github.com/o/r/actions/runs/9 y'), 'https://github.com/o/r/actions/runs/9');
+    const prompt = buildPrompt('fix', { task, repo: 'o/r', config, agent: 'claude', feedback: 'лимит' });
+    assert.match(prompt, /Reason: лимит/); assert.match(prompt, /claude\/issue-7-/); assert.match(prompt, /Closes #7/);
+});

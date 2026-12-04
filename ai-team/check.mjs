@@ -29,6 +29,7 @@ run('python3', ['-c', 'import sys, yaml\nfor f in sys.argv[1:]: yaml.safe_load(o
 run('bash', ['-n', 'ai-team/scripts/set-status.sh']);
 run('bash', ['-n', 'ai-team/scripts/open-pr.sh']);
 run('bash', ['-n', 'ai-team/scripts/sweep.sh']);
+run('bash', ['-n', 'ai-team/scripts/fail.sh']);
 run('bash', ['-c', 'out=$(PR_BODY="Closes #12" PR_BRANCH="claude/issue-7-x" PR_TITLE="AT-3: y" bash ai-team/scripts/linked-issues.sh | tr "\\n" " "); [ "$out" = "3 7 12 " ] && echo "  ✓ linked-issues.sh" || { echo "linked-issues.sh gave: $out"; exit 1; }']);
 
 console.log('▸ ai-team: browser flow (fake GitHub API)');

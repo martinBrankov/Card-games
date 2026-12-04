@@ -254,7 +254,7 @@ export async function taskView(app, number) {
     const [issue, comments, open, pulls, branches, runs] = await Promise.all([
         gh.issue(number), gh.comments(number), loadTasks(gh).catch(() => []),
         gh.pulls('all').catch(() => []), gh.maybe(gh.branchesMatching(`claude/issue-${number}-`)).then((x) => x ?? []).catch(() => []),
-        gh.runs(WORKFLOW, '&event=issue_comment', 50).then((x) => x.workflow_runs ?? []).catch(() => undefined),
+        gh.runs(WORKFLOW, '', 50).then((x) => x.workflow_runs ?? []).catch(() => undefined),
     ]);
     const task = taskFromIssue(issue);
     const prs = pulls.filter((p) => linkedIssues({ body: p.body, branch: p.head.ref, title: p.title }).includes(number));
@@ -474,6 +474,16 @@ function progressCard(app, task, { last, next }, prompts, boxes) {
                         disabled: blocked,
                         onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'claude'); app.refresh(); }); },
                     }, t('stalled.restart')),
+                next.run ? h('a.btn.ghost.wide', { href: next.run, target: '_blank', rel: 'noopener' }, t('stalled.seeRun')) : null,
+            ];
+            break;
+        case 'failed':
+            body = [
+                h('p.summary', `${t('failed.reason')}: ${next.reason || t('failed.unknown')}`),
+                h('button.btn.claude.wide', {
+                    disabled: blocked,
+                    onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'claude', 'fix', { feedback: next.reason }); app.refresh(); }); },
+                }, t('failed.fix')),
                 next.run ? h('a.btn.ghost.wide', { href: next.run, target: '_blank', rel: 'noopener' }, t('stalled.seeRun')) : null,
             ];
             break;

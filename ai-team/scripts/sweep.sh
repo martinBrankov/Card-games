@@ -21,6 +21,8 @@ while IFS=$'\t' read -r n title; do
   if [ "$still" = true ]; then
     bash "$here/set-status.sh" "$n" failed
     gh issue comment "$n" --body "<!-- ai-team:error -->
-⚠️ Claude не работи по задачата и няма branch с промени за PR. Напиши \`@claude …\`, за да я пусне отново." >/dev/null || true
+⚠️ Задачата висеше „В работа“, без Claude да работи.
+Причина: изпълнението свърши, без да остави branch с промени.
+Натисни „Поправи и поднови“ в задачата." >/dev/null || true
   fi
 done
