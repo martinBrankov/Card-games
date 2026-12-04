@@ -11,6 +11,8 @@ export type GameSound = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'e
 export interface GameSettings {
     id: string;
     assetPack: string;
+    /** Extra settings of one game (e.g. an online session), passed through as they are. */
+    extras?: object;
 }
 
 /**

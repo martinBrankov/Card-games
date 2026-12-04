@@ -19,6 +19,8 @@ export interface LaunchedGame {
 export interface LaunchOptions {
     /** Asset pack; default: the game's own. */
     pack?: string | null;
+    /** Extra settings for the game (an online session, an invite…), passed through to its `entry`. */
+    extras?: object;
 }
 
 /**
@@ -33,7 +35,7 @@ export function launchGame(id: GameId, injector: Injector, options: LaunchOption
     const pack = RENAMED_PACKS[asked] ?? asked;
     const host = new ContainerGameHost(injector);
     const sound = injector.get(SOUND);
-    const game = entry.create({ id, assetPack: pack }, host);
+    const game = entry.create({ id, assetPack: pack, extras: options.extras }, host);
     // Games only announce what happened; core plays the sound their entry asks for.
     entry.sounds?.(game, (name) => sound.play(name));
     if (injector.has(APP_BUS)) game.connect(injector.get(APP_BUS) as SignalBus);

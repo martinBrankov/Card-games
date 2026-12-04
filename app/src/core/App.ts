@@ -30,6 +30,8 @@ export interface PlayOptions {
     game: string | null;
     /** Asset pack; null = the game's default. */
     pack: string | null;
+    /** Extra settings for the game (e.g. `session` and `room` for the online game). */
+    extras?: object;
 }
 
 /**
@@ -53,12 +55,12 @@ export class App {
         return { app, game };
     }
 
-    private async bootGame({ stageHost, game, pack }: PlayOptions): Promise<AnyGame> {
+    private async bootGame({ stageHost, game, pack, extras }: PlayOptions): Promise<AnyGame> {
         this.stage = await Stage.create(stageHost);
         this.registerServices(null);
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
-        const launched = launchGame(info.id, this.injector.child(), { pack });
+        const launched = launchGame(info.id, this.injector.child(), { pack, extras });
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h));
         this.startUpdateChecker();

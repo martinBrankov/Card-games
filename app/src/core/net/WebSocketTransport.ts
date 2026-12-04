@@ -1,6 +1,24 @@
 import { Transport } from './Transport';
 import { decode, encode, type Message } from './protocol';
 
+/**
+ * Checks a server address before it is used: only `ws:` / `wss:`, and a page served over HTTPS may only use
+ * `wss:` (a browser blocks `ws:` there anyway) – except for localhost, where plain `ws:` is fine for development.
+ * Returns the cleaned URL; throws an Error with a message for the player otherwise.
+ */
+export function resolveSocketUrl(input: string, pageProtocol: string = typeof location === 'undefined' ? 'http:' : location.protocol): string {
+    let url: URL;
+    try {
+        url = new URL(input);
+    } catch {
+        throw new Error('Невалиден адрес на сървъра.');
+    }
+    if (url.protocol !== 'ws:' && url.protocol !== 'wss:') throw new Error('Адресът на сървъра трябва да започва с wss://.');
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
+    if (url.protocol === 'ws:' && pageProtocol === 'https:' && !local) throw new Error('От HTTPS страница се ползва само wss:// (защитена връзка).');
+    return url.toString();
+}
+
 /** Real WebSocket connection to the backend. */
 export class WebSocketTransport extends Transport {
     readonly kind = 'websocket' as const;
@@ -11,7 +29,7 @@ export class WebSocketTransport extends Transport {
         private readonly protocols?: string | string[],
     ) {
         super();
-            }
+    }
 
     get isOpen(): boolean {
         return this.ws?.readyState === WebSocket.OPEN;
