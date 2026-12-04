@@ -41,3 +41,5 @@ export { CapturedTray, type CapturedTrayConfig, type CapturedTrayCommands, type 
 export { BackgammonBoard, type BackgammonBoardConfig, type BackgammonBoardCommands, type BackgammonBoardOutput, type BackgammonPosition, type BoardSpot } from './BackgammonBoard';
 export { Dice, type DiceConfig, type DiceCommands, type DiceOutput } from './Dice';
 export { BattleshipBoard, type BattleshipBoardConfig, type BattleshipBoardCommands, type BattleshipBoardOutput, type BoardShip, type BoardShot } from './BattleshipBoard';
+export { AssociationGrid, type AssociationGridConfig, type AssociationGridCommands, type AssociationGridOutput, type CardMark, type CardMarkTone } from './AssociationGrid';
+export { InputForm, type InputFormConfig, type InputFormCommands, type InputFormOutput, type FormField, type FieldCharset } from './InputForm';
