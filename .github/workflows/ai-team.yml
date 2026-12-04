@@ -5,6 +5,7 @@ name: AI Team
 #   claude-revise  – a Codex review with findings on an `ai-team` PR → Claude fixes them (max `maxRevisions`).
 #   assets         – a codex/* PR that only adds files under ai-team/data/assets/ → merged at once (GPT publishes pictures itself).
 #   sync           – PR opened / merged → the linked task's status label (review / completed).
+#   sweep          – hourly (and by hand): a task left „В работа“ with no Claude run → its PR, or „Неуспешна“.
 #   (claude also opens the PR of the task's branch when Claude finished without one: scripts/open-pr.sh.)
 # Stop switch: `"stopped": true` in ai-team/config.json, the `ai-stop` label, or disabling this workflow.
 # Claude runs on Martin's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN), never on a paid API key.
@@ -16,6 +17,9 @@ on:
     types: [submitted]
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, closed]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -89,19 +93,26 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: --max-turns 60
-      - name: Open the PR (Claude can only leave a "Create PR" link)
-        # a task's result must reach Martin as a PR; a new game in it is registered by its folder alone
-        if: success() && github.event.issue.pull_request == null
-        env:
-          BASE: ${{ github.event.repository.default_branch }}
-          TITLE: ${{ github.event.issue.title }}
-        run: bash ai-team/scripts/open-pr.sh "$NUM"
       - name: Task → failed
         if: failure() && needs.guard.outputs.claude_ready == 'true'
         run: |
           bash ai-team/scripts/set-status.sh "$NUM" failed
           gh issue comment "$NUM" --body "<!-- ai-team:error -->
           ❌ Claude спря с грешка: $RUN_URL"
+      - name: Task → stopped (timeout / cancel)
+        if: cancelled()
+        run: |
+          bash ai-team/scripts/set-status.sh "$NUM" failed
+          gh issue comment "$NUM" --body "<!-- ai-team:error -->
+          ⏹ Изпълнението на Claude беше прекъснато (лимит 60 мин или отказ): $RUN_URL"
+      - name: Open the PR (Claude can only leave a "Create PR" link)
+        # a task's result must reach Martin as a PR – also after an error / timeout / max turns, when
+        # Claude already pushed commits; a new game in it is registered by its folder alone
+        if: always() && github.event.issue.pull_request == null && needs.guard.outputs.claude_ready == 'true'
+        env:
+          BASE: ${{ github.event.repository.default_branch }}
+          TITLE: ${{ github.event.issue.title }}
+        run: bash ai-team/scripts/open-pr.sh "$NUM"
 
   claude-revise:
     needs: guard
@@ -248,3 +259,29 @@ jobs:
               bash ai-team/scripts/set-status.sh "$n" review
             fi
           done
+
+  sweep:
+    # tasks stuck in „В работа“: a run that ended without the PR step (older workflow, timeout, cancel)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BASE: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ai-team/scripts
+            ai-team/config.json
+      - name: Stopped?
+        id: cfg
+        run: echo "stopped=$(jq -r '.stopped // false' ai-team/config.json)" >> "$GITHUB_OUTPUT"
+      - name: Stuck tasks → PR or failed
+        if: steps.cfg.outputs.stopped != 'true'
+        run: bash ai-team/scripts/sweep.sh
