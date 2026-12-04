@@ -103,7 +103,7 @@ export class GitHub {
     workflow(file) { return this.get(this.r(`/actions/workflows/${file}`)); }
     enableWorkflow(file) { return this.put(this.r(`/actions/workflows/${file}/enable`)); }
     disableWorkflow(file) { return this.put(this.r(`/actions/workflows/${file}/disable`)); }
-    runs(file, extra = '') { return this.get(this.r(`/actions/workflows/${file}/runs?per_page=10${extra}`)); }
+    runs(file, extra = '', per = 10) { return this.get(this.r(`/actions/workflows/${file}/runs?per_page=${per}${extra}`)); }
     cancelRun(id) { return this.post(this.r(`/actions/runs/${id}/cancel`)); }
     secret(name) { return this.get(this.r(`/actions/secrets/${name}`)); }
 

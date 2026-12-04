@@ -5,6 +5,10 @@ name: AI Team
 #   claude-revise  – a Codex review with findings on an `ai-team` PR → Claude fixes them (max `maxRevisions`).
 #   assets         – a codex/* PR that only adds files under ai-team/data/assets/ → merged at once (GPT publishes pictures itself).
 #   sync           – PR opened / merged → the linked task's status label (review / completed).
+#   claude-retry   – a Claude run failed / was cut off → the reason on the task and Claude continues by itself
+#                    (workflow_dispatch with `issue`, ≤ `maxRetries`), then „Неуспешна“ + „Поправи и поднови“ in the panel.
+#   sweep          – hourly (and by hand, without `issue`): a task left „В работа“ with no Claude run → its PR, or „Неуспешна“.
+#   (claude also opens the PR of the task's branch when Claude finished without one: scripts/open-pr.sh.)
 # Stop switch: `"stopped": true` in ai-team/config.json, the `ai-stop` label, or disabling this workflow.
 # Claude runs on Martin's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN), never on a paid API key.
 
@@ -15,6 +19,21 @@ on:
     types: [submitted]
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, closed]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: 'Task (issue number) for Claude to continue; empty = sweep'
+        required: false
+        default: ''
+      reason:
+        description: 'Why the previous run stopped'
+        required: false
+        default: ''
+
+# a retry shows its task in the run list (the panel matches runs to tasks by this title)
+run-name: "${{ inputs.issue && format('AT-{0}: retry', inputs.issue) || github.event.issue.title || github.event.pull_request.title || github.workflow }}"
 
 permissions:
   contents: read
@@ -22,6 +41,7 @@ permissions:
 jobs:
   guard:
     if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.issue != '') ||
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && github.event.review.user.type == 'Bot') ||
       github.event_name == 'pull_request'
@@ -56,17 +76,19 @@ jobs:
       needs.guard.outputs.stopped != 'true' &&
       !contains(github.event.issue.labels.*.name, 'ai-stop')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # One Claude run at a time in the whole repo: no two runs edit the same files at once.
+    timeout-minutes: 120
+    # One Claude run at a time per task. NOT one group for the whole repo: GitHub keeps only ONE pending
+    # run per group and cancels the older pending one, so starting 3 tasks at once silently dropped 2.
+    # Every run works in its own branch, so tasks can run side by side.
     concurrency:
-      group: ai-team-claude
+      group: ai-team-claude-${{ github.event.issue.number }}
       cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
       issues: write
       id-token: write
-      actions: read
+      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -85,15 +107,91 @@ jobs:
       - name: Task → in progress
         run: bash ai-team/scripts/set-status.sh "$NUM" in-progress
       - uses: anthropics/claude-code-action@v1
+        id: claude
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          claude_args: --max-turns 60
-      - name: Task → failed
-        if: failure() && needs.guard.outputs.claude_ready == 'true'
+          claude_args: --max-turns 150
+      - name: Open the PR (Claude can only leave a "Create PR" link)
+        # a task's result must reach Martin as a PR; a new game in it is registered by its folder alone
+        if: success() && github.event.issue.pull_request == null
+        env:
+          BASE: ${{ github.event.repository.default_branch }}
+          TITLE: ${{ github.event.issue.title }}
+        run: bash ai-team/scripts/open-pr.sh "$NUM"
+      - name: Failed → reason, Claude continues by itself (or „Неуспешна“)
+        if: (failure() || cancelled()) && needs.guard.outputs.claude_ready == 'true' && github.event.issue.pull_request == null
+        env:
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: bash ai-team/scripts/fail.sh "$NUM" ${{ cancelled() && 'cancelled' || 'failure' }}
+      - name: Failed on a PR comment → reason
+        if: (failure() || cancelled()) && needs.guard.outputs.claude_ready == 'true' && github.event.issue.pull_request != null
         run: |
-          bash ai-team/scripts/set-status.sh "$NUM" failed
           gh issue comment "$NUM" --body "<!-- ai-team:error -->
-          ❌ Claude спря с грешка: $RUN_URL"
+          ❌ Claude спря, преди да завърши: $RUN_URL"
+
+  claude-retry:
+    # Claude continues a task whose run failed / was cut off (started by scripts/fail.sh, never by people's text)
+    needs: guard
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.issue != '' &&
+      needs.guard.outputs.stopped != 'true' && needs.guard.outputs.claude_ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: ai-team-claude-${{ inputs.issue }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUM: ${{ inputs.issue }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Task still open, not stopped? → the branch to continue
+        id: task
+        run: |
+          read -r state stop title < <(gh api "repos/$GH_REPO/issues/$NUM" --jq '[.state, ([.labels[].name] | index("ai-stop") != null), .title] | @tsv')
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          [ "$state" = open ] && [ "$stop" = false ] && echo "go=true" >> "$GITHUB_OUTPUT" || echo "go=false" >> "$GITHUB_OUTPUT"
+          prev=$(git branch -r --format='%(refname:short)' | sed 's#^origin/##' | grep -E "^claude/(issue|AT)-$NUM-" | sort | tail -1 || true)
+          if [ -n "$prev" ]; then git checkout -q "$prev"; echo "branch=$prev" >> "$GITHUB_OUTPUT"
+          else b="claude/issue-$NUM-$(date -u +%Y%m%d-%H%M)"; git checkout -q -b "$b"; echo "branch=$b" >> "$GITHUB_OUTPUT"; fi
+      - uses: anthropics/claude-code-action@v1
+        id: claude
+        if: steps.task.outputs.go == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            You are Claude in the AI Team of this repository. First read ai-team/AGENTS.md and ai-team/agents/CLAUDE.md.
+            Task AT-${{ inputs.issue }} (issue #${{ inputs.issue }}). Read it with all comments: `gh issue view ${{ inputs.issue }} --comments`.
+            The previous Claude run on it stopped before finishing. Reason: ${{ inputs.reason }}
+            You are on branch ${{ steps.task.outputs.branch }}, which holds the earlier work (if any). Continue from it:
+            first fix the cause of the stop (e.g. work in smaller steps, commit and push often), then finish the task by its spec
+            and acceptance criteria, run the checks the repo allows, commit and `git push origin HEAD` (this branch, never main).
+            Then comment on the issue (gh issue comment ${{ inputs.issue }}) starting with `<!-- ai-team:result -->`, in Bulgarian:
+            what you did, how you checked it, what is left, and the game / edit view / documentation links.
+          claude_args: >-
+            --max-turns 150
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(node:*),Bash(npm:*),Bash(npx:*),Bash(python3:*),Bash(bash:*),Bash(./check.sh),Bash(gh api:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*)"
+      - name: Open the PR
+        if: success() && steps.task.outputs.go == 'true'
+        env:
+          BASE: ${{ github.event.repository.default_branch }}
+          TITLE: ${{ steps.task.outputs.title }}
+        run: bash ai-team/scripts/open-pr.sh "$NUM"
+      - name: Failed again → reason, next try (or „Неуспешна“)
+        if: failure() || cancelled()
+        env:
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: bash ai-team/scripts/fail.sh "$NUM" ${{ cancelled() && 'cancelled' || 'failure' }}
 
   claude-revise:
     needs: guard
@@ -108,7 +206,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:
-      group: ai-team-claude
+      group: ai-team-claude-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     permissions:
       contents: write
@@ -240,3 +338,29 @@ jobs:
               bash ai-team/scripts/set-status.sh "$n" review
             fi
           done
+
+  sweep:
+    # tasks stuck in „В работа“: a run that ended without the PR step (older workflow, timeout, cancel)
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.issue == '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BASE: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ai-team/scripts
+            ai-team/config.json
+      - name: Stopped?
+        id: cfg
+        run: echo "stopped=$(jq -r '.stopped // false' ai-team/config.json)" >> "$GITHUB_OUTPUT"
+      - name: Stuck tasks → PR or failed
+        if: steps.cfg.outputs.stopped != 'true'
+        run: bash ai-team/scripts/sweep.sh

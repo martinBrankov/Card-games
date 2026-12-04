@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     formatBody, parseBody, taskFromIssue, labelsFor, withLabel, fileConflicts, linkedIssues, authorKind, commentKind,
-    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromCatalog, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago,
+    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromJson, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago, activityOf,
 } from '../web/src/model.js';
 import { TEXTS } from '../web/src/i18n.js';
 
@@ -176,14 +176,74 @@ test('latest links: newest game / edit / docs link of the site, other hosts igno
     assert.deepEqual(latestLinks([{ body: 'no links' }], 'martinBrankov/Card-games'), { game: null, edit: null, docs: null });
 });
 
-test('games: every game of the real catalog, in order, with play / edit links', () => {
-    const src = readFileSync(new URL('../../app/src/core/game/catalog.ts', import.meta.url), 'utf8');
-    const games = gamesFromCatalog(src);
-    const ids = [...src.match(/export type GameId =([^;]+);/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-    assert.deepEqual(games.map((g) => g.id).sort(), [...ids].sort());
+test('games: every game folder of the app (games.json of the site), in order, with play / edit links', async () => {
+    const { readGames, gamesJson } = await import('../../app/scripts/games.mjs');
+    const folders = readGames();
+    const games = gamesFromJson(gamesJson(folders));
+    assert.deepEqual(games.map((g) => g.id), folders.map((g) => g.id));
     assert.deepEqual(games[0], { id: 'belot', name: 'Белот' });
     const B = 'https://martinbrankov.github.io/Card-games/';
     assert.deepEqual(gameLinks('martinBrankov/Card-games', '358'), { play: `${B}play.html?game=358`, edit: `${B}design/?page=games/358` });
     assert.equal(siteLinks('martinBrankov/Card-games').edit, `${B}design/`);
-    assert.deepEqual(gamesFromCatalog(''), []);
+    assert.deepEqual(gamesFromJson(''), []);
+    assert.deepEqual(gamesFromJson('{"id":"x"}'), []);
+});
+
+test('activity marks: every open status is either worked on or waiting', () => {
+    assert.equal(activityOf('in-progress'), 'active');
+    assert.equal(activityOf('review'), 'active');
+    assert.equal(activityOf('revision-required'), 'active');
+    assert.equal(activityOf('pending'), 'waiting');
+    assert.equal(activityOf('awaiting-approval'), 'waiting');
+    assert.equal(activityOf('completed'), null);
+    for (const s of STATUSES) assert.equal(activityOf(s) === null, s === 'completed' || s === 'failed', s);
+    for (const lang of Object.keys(TEXTS)) for (const a of ['active', 'waiting']) assert.ok(TEXTS[lang][`act.${a}`], `${lang} act.${a}`);
+});
+
+test('stalled start: a cancelled / missing run is not „Claude работи“', async () => {
+    const { taskProgress, stalledRun } = await import('../web/src/model.js');
+    const task = { key: 'AT-25', number: 25, title: 'Омаха', status: 'assigned', executor: 'both', open: true, stopped: false };
+    const human = { login: 'martinBrankov', type: 'User' };
+    const started = { user: human, created_at: '2026-12-03T19:39:27Z', body: '<!-- ai-team:start -->\n@claude …' };
+    const run = (o) => ({ event: 'issue_comment', display_title: 'Омаха', created_at: '2026-12-03T19:39:31Z', status: 'completed', conclusion: 'skipped', html_url: 'u', ...o });
+    const later = Date.parse('2026-12-04T12:00:00Z');
+    // the run of the start was cancelled while it waited; another task's Claude is going now
+    const runs = [run({ conclusion: 'skipped' }), run({ created_at: '2026-12-03T19:39:32Z', conclusion: 'cancelled', html_url: 'c' }),
+        run({ display_title: 'Уно', status: 'in_progress', conclusion: null })];
+    let p = taskProgress({ task, comments: [started], openPr: null, config, runs, now: later });
+    assert.deepEqual([p.next.who, p.next.action, p.next.reason, p.next.run, p.next.busy], ['human', 'stalled', 'cancelled', 'c', ['Уно']]);
+    // nothing else runs → free to start again
+    p = taskProgress({ task, comments: [started], openPr: null, config, runs: runs.slice(0, 2), now: later });
+    assert.deepEqual([p.next.action, p.next.busy], ['stalled', []]);
+    // its own run is going → working
+    p = taskProgress({ task, comments: [started], openPr: null, config, runs: [run({ status: 'queued', conclusion: null })], now: later });
+    assert.equal(p.next.action, 'working');
+    // no run yet, just started → working; long ago → notStarted
+    assert.equal(stalledRun({ task, runs: [], startAt: started.created_at, now: Date.parse(started.created_at) + 30_000 }), null);
+    assert.equal(stalledRun({ task, runs: [], startAt: started.created_at, now: later }).reason, 'notStarted');
+    assert.equal(stalledRun({ task, runs: [run({ conclusion: 'failure' })], startAt: started.created_at, now: later }).reason, 'failed');
+    // without runs (not loaded) the old answer stays
+    assert.equal(taskProgress({ task, comments: [started], openPr: null, config }).next.action, 'working');
+});
+
+test('failed task: reason + „fix and resume“, retries count as work', async () => {
+    const { taskProgress, failureReason, runLink, buildPrompt } = await import('../web/src/model.js');
+    const task = { key: 'AT-7', number: 7, title: 'Бакара', status: 'failed', executor: 'both', open: true, stopped: false };
+    const bot = { login: 'github-actions[bot]', type: 'Bot' };
+    const human = { login: 'martinBrankov', type: 'User' };
+    const at = (m) => `2026-12-04T10:${String(m).padStart(2, '0')}:00Z`;
+    const start = { user: human, created_at: at(1), body: '<!-- ai-team:start -->\n@claude …' };
+    const retry = { user: bot, created_at: at(2), body: '<!-- ai-team:retry -->\n🔁 Опит 2\nПричина за спирането: Claude стигна лимита от ходове, преди да завърши.\nhttps://github.com/o/r/actions/runs/11' };
+    const error = { user: bot, created_at: at(3), body: '<!-- ai-team:error -->\n❌ Неуспешна след 3 опита.\nПричина: Стъпка „x“ се провали.\nhttps://github.com/o/r/actions/runs/12\nНатисни …' };
+    let p = taskProgress({ task: { ...task, status: 'in-progress' }, comments: [start, retry], openPr: null, config });
+    assert.deepEqual([p.last.kind, p.last.who, p.next.action], ['retry', 'bot', 'working']);
+    p = taskProgress({ task, comments: [start, retry, error], openPr: null, config });
+    assert.deepEqual([p.next.who, p.next.action, p.next.reason, p.next.run], ['human', 'failed', 'Стъпка „x“ се провали.', 'https://github.com/o/r/actions/runs/12']);
+    // status failed without an error comment (set by hand / sweep) still offers the fix
+    assert.equal(taskProgress({ task, comments: [], openPr: null, config }).next.action, 'failed');
+    // old error format
+    assert.equal(failureReason('<!-- ai-team:error -->\n❌ Claude спря с грешка: https://github.com/o/r/actions/runs/9'), '❌ Claude спря с грешка:');
+    assert.equal(runLink('x https://github.com/o/r/actions/runs/9 y'), 'https://github.com/o/r/actions/runs/9');
+    const prompt = buildPrompt('fix', { task, repo: 'o/r', config, agent: 'claude', feedback: 'лимит' });
+    assert.match(prompt, /Reason: лимит/); assert.match(prompt, /claude\/issue-7-/); assert.match(prompt, /Closes #7/);
 });

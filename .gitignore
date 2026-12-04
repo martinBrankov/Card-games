@@ -15,3 +15,6 @@ app/package-lock.json
 
 # AI Team Manager test screenshots
 ai-team/tests/.shots/
+
+# generated game registry (app/scripts/games.mjs)
+*.generated.ts

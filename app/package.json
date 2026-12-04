@@ -4,11 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
-    "build": "node scripts/check-architecture.mjs && tsc --noEmit && vite build",
+    "dev": "node scripts/games.mjs && vite --host",
+    "build": "node scripts/games.mjs && node scripts/check-architecture.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "typecheck": "tsc --noEmit",
-    "check": "node scripts/check-architecture.mjs"
+    "typecheck": "node scripts/games.mjs && tsc --noEmit",
+    "check": "node scripts/check-architecture.mjs",
+    "games": "node scripts/games.mjs"
   },
   "dependencies": {
     "pixi.js": "^8.22.0",

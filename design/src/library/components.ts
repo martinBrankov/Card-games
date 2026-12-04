@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
     deckCards, type CardData,
 } from '@app/components';
 import { faceRole } from '@app/game';
@@ -225,6 +225,15 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'твоят флот · кораби, попадения, пропуски, потопен кораб', part: mine },
             { caption: 'противник · само изстрелите и златният мерник', part: enemy },
             { caption: 'нарисувана карта (без картинки)', part: drawn },
+        ];
+    }),
+    component('DrawRow', ({ create, gold }) => {
+        const back = gold ? 'gold/cardBack' : undefined;
+        const assets = back ? { back } : {};
+        return [
+            { caption: 'ред за теглене · 5 гърба, активен (върни индекса)', part: create(DrawRow, { count: 5, active: true, assets }) },
+            { caption: 'заключен · 3 гърба', part: create(DrawRow, { count: 3, active: false, assets }) },
+            { caption: '7 гърба, застъпени (зоната е поне 44 px)', part: create(DrawRow, { count: 7, active: true, assets }) },
         ];
     }),
     component('TextPlate', ({ create, gold }) => [
