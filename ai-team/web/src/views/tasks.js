@@ -5,7 +5,7 @@ import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
     authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress, latestLinks,
     gamesFromJson, gameLinks, siteLinks,
-    activityOf,
+    activityOf, agentModel,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -431,8 +431,10 @@ const who = (w) => h(`span.who.${w}`, h(`span.dot.${WHO_DOT[w] ?? 'bot'}`), t(`w
 function progressCard(app, task, { last, next }, prompts, boxes) {
     const { gh } = app;
     const blocked = task.stopped || app.stopped;
+    const gm = agentModel(app.config, 'gpt');
     const promptBox = (agent, prompt) => h('div.prompt',
         h('div.row.between', h('small', `${t('now.promptFor')} ${t(`who.${agent}`)}`), h('button.btn.ghost.small', { onclick: () => copy(prompt) }, t('common.copy'))),
+        agent === 'gpt' && (gm.model || gm.effort) ? h('small.muted.codex-model', `${t('models.pickInCodex')}: ${gm.model || t('models.default')} · ${gm.effort || t('models.default')}`) : null,
         h('pre.prompt-text', prompt));
     const revisePrompt = () => buildPrompt('revise', { task, repo: gh.repo, config: app.config, agent: 'claude', pr: next.pr, feedback: t('now.reviseFeedback') });
 

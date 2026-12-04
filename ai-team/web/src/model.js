@@ -185,6 +185,24 @@ const ROLE_EN = {
     optimization: 'code optimizer', bugfix: 'bug hunter and fixer', testing: 'tester',
 };
 
+/** Models the panel offers per agent (Настройки → Модели и ефорт); stored in ai-team/config.json → agents.<agent>.model / effort. */
+export const CLAUDE_MODELS = [
+    ['claude-opus-5-5', 'Claude Opus 5.5'], ['claude-sonnet-5-5', 'Claude Sonnet 5.5'],
+    ['claude-haiku-5-5', 'Claude Haiku 5.5'], ['claude-fable-5-2', 'Claude Fable 5.2'],
+];
+/** Effort levels: Claude Code reads them from CLAUDE_CODE_EFFORT_LEVEL / effortLevel (the workflow sets both). */
+export const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+/** GPT's reasoning effort as Codex names it; '' = Codex's own default. */
+export const GPT_EFFORTS = ['', 'low', 'medium', 'high', 'xhigh'];
+export const DEFAULT_MODEL = { claude: { model: 'claude-opus-5-5', effort: 'high' }, gpt: { model: '', effort: '' } };
+
+/** The model and effort chosen for an agent, with the defaults filled in. */
+export function agentModel(config, agent) {
+    const a = config?.agents?.[agent] ?? {};
+    const d = DEFAULT_MODEL[agent] ?? { model: '', effort: '' };
+    return { model: a.model ?? d.model, effort: a.effort ?? d.effort };
+}
+
 /**
  * The text sent to an agent. kind: 'spec' (GPT writes the technical spec), 'implement' (Claude codes it),
  * 'review' (GPT reviews a PR), 'revise' (Claude fixes feedback).
@@ -197,6 +215,9 @@ export function buildPrompt(kind, { task, repo, config, agent, pr = null, feedba
         'First read ai-team/AGENTS.md, ai-team/RULES.md, ai-team/PROJECT_CONTEXT.md and your role file in ai-team/agents/. If ai-team/config.json has "stopped": true, do nothing.',
         `Task ${ref}: "${task.title}". Read the issue with all its comments and attachments.`,
     ];
+    // Codex picks its model in its own UI: the choice from the panel goes into the prompt, so it is visible there too
+    const gm = agent === 'gpt' ? agentModel(config, 'gpt') : null;
+    if (gm && (gm.model || gm.effort)) head.push(`Martin chose for GPT: model ${gm.model || 'Codex default'}, reasoning effort ${gm.effort || 'default'}.`);
     const tail = {
         spec: [
             'Write the technical specification for this task: goal, steps, affected files, testable acceptance criteria, how to test.',

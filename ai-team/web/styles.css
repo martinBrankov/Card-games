@@ -257,3 +257,8 @@ details.more h2 { margin-top: 12px; }
 .games li:first-child { border-top: 0; }
 .games .game-name { flex: 1; font-weight: 600; }
 .games .btn { white-space: nowrap; }
+
+/* Settings → models and effort: one column per agent */
+.model-agent { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.model-agent select, .model-agent input { width: 100%; }
+.codex-model { display: block; margin: 4px 0; }

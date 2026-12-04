@@ -1,7 +1,7 @@
 /** Views: team chat, files, settings (roles, labels, workflow, projects, language), first-run setup. */
 import { h, toast, confirmSheet, busy, section, select, errorText } from '../ui.js';
 import { t, getLang } from '../i18n.js';
-import { LABEL, ROLES, allLabels } from '../model.js';
+import { LABEL, ROLES, allLabels, CLAUDE_MODELS, CLAUDE_EFFORTS, GPT_EFFORTS, agentModel } from '../model.js';
 import { message, uploadFiles, WORKFLOW } from './tasks.js';
 import { encodeBase64 } from '../github.js';
 
@@ -176,6 +176,40 @@ async function fileView(app, file) {
 
 // ---------------------------------------------------------------- settings
 
+/**
+ * Model and effort per agent. Claude: the workflow reads them from config.json on every run (--model,
+ * CLAUDE_CODE_EFFORT_LEVEL). GPT/Codex: Codex chooses its model in its own UI, so the choice is shown
+ * next to its prompts and written into them.
+ */
+function modelsSection(app, config, sha) {
+    const pick = { claude: agentModel(config, 'claude'), gpt: agentModel(config, 'gpt') };
+    const effortLabel = (e) => (e ? t(`effort.${e}`) : t('models.default'));
+    return section(t('models.title'),
+        h('div.model-agent',
+            h('b', t('agent.claude')),
+            h('label', t('models.model')),
+            select(CLAUDE_MODELS, pick.claude.model, (v) => { pick.claude.model = v; }),
+            h('label', t('models.effort')),
+            select(CLAUDE_EFFORTS.map((e) => [e, effortLabel(e)]), pick.claude.effort, (v) => { pick.claude.effort = v; }),
+            h('small.muted', t('models.claudeNote'))),
+        h('div.model-agent',
+            h('b', t('agent.gpt')),
+            h('label', t('models.model')),
+            h('input', { value: pick.gpt.model, placeholder: t('models.default'), oninput: (e) => { pick.gpt.model = e.target.value.trim(); } }),
+            h('label', t('models.effort')),
+            select(GPT_EFFORTS.map((e) => [e, effortLabel(e)]), pick.gpt.effort, (v) => { pick.gpt.effort = v; }),
+            h('small.muted', t('models.gptNote'))),
+        h('button.btn.primary', {
+            onclick: (e) => busy(e.currentTarget, async () => {
+                for (const agent of ['claude', 'gpt']) Object.assign(config.agents[agent], pick[agent]);
+                await app.gh.saveConfig(config, sha, `AI Team: models – Claude ${pick.claude.model} / ${pick.claude.effort}, GPT ${pick.gpt.model || 'default'} / ${pick.gpt.effort || 'default'}`);
+                toast(t('common.done'));
+                await app.loadConfig();
+                app.refresh();
+            }),
+        }, t('settings.saveConfig')));
+}
+
 export async function settingsView(app) {
     const { gh } = app;
     const [wf, repos, cfg] = await Promise.all([gh.maybe(gh.workflow(WORKFLOW), true), gh.myRepos().catch(() => []), gh.config().catch(() => null)]);
@@ -213,6 +247,8 @@ export async function settingsView(app) {
             }),
         }, t('settings.saveConfig'))) : section(t('settings.roles'), h('p.warn', t('settings.noConfig')));
 
+    const models = config ? modelsSection(app, config, cfg.sha) : null;
+
     const workflow = section(t('settings.workflow'),
         h('p', wf ? `${wf.path} · ${wf.state}` : t('err.notFound')),
         wf ? h('button.btn', {
@@ -239,7 +275,7 @@ export async function settingsView(app) {
             onclick: async () => { if (await confirmSheet(t('settings.logout'), t('settings.logout'), true)) app.logout(); },
         }, t('settings.logout')));
 
-    return h('div.view', lang, roles, workflow, labels, repoSel, account);
+    return h('div.view', lang, models, roles, workflow, labels, repoSel, account);
 }
 
 // ---------------------------------------------------------------- first run

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     formatBody, parseBody, taskFromIssue, labelsFor, withLabel, fileConflicts, linkedIssues, authorKind, commentKind,
-    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromJson, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago, activityOf,
+    buildPrompt, mentionComment, latestLinks, siteBase, gamesFromJson, gameLinks, siteLinks, integrationState, markdownLite, safeFileName, allLabels, STATUSES, ago, activityOf, agentModel,
 } from '../web/src/model.js';
 import { TEXTS } from '../web/src/i18n.js';
 
@@ -243,4 +243,16 @@ test('failed task: reason + „fix and resume“, retries count as work', async 
     assert.equal(runLink('x https://github.com/o/r/actions/runs/9 y'), 'https://github.com/o/r/actions/runs/9');
     const prompt = buildPrompt('fix', { task, repo: 'o/r', config, agent: 'claude', feedback: 'лимит' });
     assert.match(prompt, /Reason: лимит/); assert.match(prompt, /claude\/issue-7-/); assert.match(prompt, /Closes #7/);
+});
+
+test('models: defaults, the config choice, and GPT\'s choice written into its prompt', () => {
+    assert.deepEqual(agentModel({}, 'claude'), { model: 'claude-opus-5-5', effort: 'high' });
+    assert.deepEqual(agentModel({}, 'gpt'), { model: '', effort: '' });
+    const config = { agents: { claude: { roles: [], model: 'claude-sonnet-5-5', effort: 'medium' }, gpt: { roles: [], model: 'gpt-5-codex', effort: 'high' } } };
+    assert.deepEqual(agentModel(config, 'claude'), { model: 'claude-sonnet-5-5', effort: 'medium' });
+    const task = { key: 'AT-1', number: 1, title: 'x' };
+    assert.match(buildPrompt('spec', { task, repo: 'a/b', config, agent: 'gpt' }), /model gpt-5-codex, reasoning effort high/);
+    assert.doesNotMatch(buildPrompt('implement', { task, repo: 'a/b', config, agent: 'claude' }), /Martin chose/);
+    const repoConfig = JSON.parse(readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
+    assert.deepEqual(agentModel(repoConfig, 'claude'), { model: 'claude-opus-5-5', effort: 'high' });
 });

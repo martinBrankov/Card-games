@@ -51,6 +51,8 @@ jobs:
       max: ${{ steps.cfg.outputs.max }}
       gpt_bots: ${{ steps.cfg.outputs.gpt_bots }}
       claude_ready: ${{ steps.secret.outputs.ready }}
+      claude_model: ${{ steps.cfg.outputs.claude_model }}
+      claude_effort: ${{ steps.cfg.outputs.claude_effort }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,6 +65,13 @@ jobs:
           echo "stopped=$(jq -r '.stopped // false' "$f")" >> "$GITHUB_OUTPUT"
           echo "max=$(jq -r '.maxRevisions // 3' "$f")" >> "$GITHUB_OUTPUT"
           echo "gpt_bots=$(jq -c '.agents.gpt.botLogins // []' "$f")" >> "$GITHUB_OUTPUT"
+          # Claude's model and effort, chosen in the panel (Настройки → Модели); only safe values reach the CLI
+          model=$(jq -r '.agents.claude.model // "claude-opus-5-5"' "$f")
+          [[ "$model" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || model=claude-opus-5-5
+          effort=$(jq -r '.agents.claude.effort // "high"' "$f")
+          case "$effort" in low|medium|high|xhigh|max) ;; *) effort=high ;; esac
+          echo "claude_model=$model" >> "$GITHUB_OUTPUT"
+          echo "claude_effort=$effort" >> "$GITHUB_OUTPUT"
       - id: secret
         env:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -108,9 +117,12 @@ jobs:
         run: bash ai-team/scripts/set-status.sh "$NUM" in-progress
       - uses: anthropics/claude-code-action@v1
         id: claude
+        env:
+          CLAUDE_CODE_EFFORT_LEVEL: ${{ needs.guard.outputs.claude_effort }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          claude_args: --max-turns 150
+          settings: '{"effortLevel": "${{ needs.guard.outputs.claude_effort }}"}'
+          claude_args: --model ${{ needs.guard.outputs.claude_model }} --max-turns 150
       - name: Open the PR (Claude can only leave a "Create PR" link)
         # a task's result must reach Martin as a PR; a new game in it is registered by its folder alone
         if: success() && github.event.issue.pull_request == null
@@ -168,8 +180,11 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         id: claude
         if: steps.task.outputs.go == 'true'
+        env:
+          CLAUDE_CODE_EFFORT_LEVEL: ${{ needs.guard.outputs.claude_effort }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          settings: '{"effortLevel": "${{ needs.guard.outputs.claude_effort }}"}'
           prompt: |
             You are Claude in the AI Team of this repository. First read ai-team/AGENTS.md and ai-team/agents/CLAUDE.md.
             Task AT-${{ inputs.issue }} (issue #${{ inputs.issue }}). Read it with all comments: `gh issue view ${{ inputs.issue }} --comments`.
@@ -180,6 +195,7 @@ jobs:
             Then comment on the issue (gh issue comment ${{ inputs.issue }}) starting with `<!-- ai-team:result -->`, in Bulgarian:
             what you did, how you checked it, what is left, and the game / edit view / documentation links.
           claude_args: >-
+            --model ${{ needs.guard.outputs.claude_model }}
             --max-turns 150
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(node:*),Bash(npm:*),Bash(npx:*),Bash(python3:*),Bash(bash:*),Bash(./check.sh),Bash(gh api:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*)"
       - name: Open the PR
@@ -249,8 +265,11 @@ jobs:
           fetch-depth: 20
       - uses: anthropics/claude-code-action@v1
         if: steps.count.outputs.run == 'true'
+        env:
+          CLAUDE_CODE_EFFORT_LEVEL: ${{ needs.guard.outputs.claude_effort }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          settings: '{"effortLevel": "${{ needs.guard.outputs.claude_effort }}"}'
           allowed_bots: ${{ join(fromJSON(needs.guard.outputs.gpt_bots), ',') }}
           prompt: |
             You are Claude in the AI Team of this repository. First read ai-team/AGENTS.md and ai-team/agents/CLAUDE.md.
@@ -260,6 +279,7 @@ jobs:
             commit and `git push origin HEAD`. Then comment on the PR (gh pr comment) starting with `<!-- ai-team:result -->`,
             in Bulgarian: what you fixed for each finding and how you checked it. Never push to main.
           claude_args: >-
+            --model ${{ needs.guard.outputs.claude_model }}
             --max-turns 60
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(node:*),Bash(python3:*),Bash(bash:*),Bash(./check.sh),Bash(gh api:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh pr diff:*)"
 

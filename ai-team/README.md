@@ -45,6 +45,13 @@ GPT/Codex и Claude като един екип, който работи през
 | **Изисква еднократна настройка** | token `CLAUDE_CODE_OAUTH_TOKEN` (вж. по-долу) · Claude GitHub App · Codex: свързан GitHub + Code review в chatgpt.com/codex |
 | **Ще изисква платен API** (не е направено) | GPT, който сам пише задания в GitHub Actions (`openai/codex-action` иска OpenAI API ключ) · Claude с `ANTHROPIC_API_KEY` вместо абонамента. Нищо от това не е включено. |
 
+## Модели и ефорт
+
+Панел → ⚙ → **Модели и ефорт** (записва се в `ai-team/config.json` → `agents.<агент>.model` / `effort`):
+
+- **Claude**: модел (Opus 5.5 по подразбиране, Sonnet 5.5, Haiku 5.5, Fable 5.2) и ефорт (`low` … `max`, по подразбиране `high`). Workflow-ът ги чете при всяко пускане (`--model`, `CLAUDE_CODE_EFFORT_LEVEL` / `effortLevel`) – задачи, повторни опити и поправки.
+- **GPT / Codex**: Codex избира модела в своя екран (chatgpt.com/codex) и GitHub не може да го зададе. Изборът от панела се показва до подсказките за GPT („В Codex избери: …“) и се пише в тях.
+
 ## Настройка само от телефона
 
 ### 1. Слей PR-а

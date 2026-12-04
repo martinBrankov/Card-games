@@ -16,7 +16,9 @@
       ],
       "roles": [
         "ui-ux"
-      ]
+      ],
+      "model": "",
+      "effort": ""
     },
     "claude": {
       "label": "Claude",
@@ -36,7 +38,9 @@
         "architect",
         "specs",
         "review"
-      ]
+      ],
+      "model": "claude-opus-5-5",
+      "effort": "high"
     }
   },
   "paths": {

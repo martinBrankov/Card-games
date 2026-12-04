@@ -401,9 +401,20 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_timeout(800)
         check(len(gh.did('POST', r'/repos/[^/]+/[^/]+/labels$')) == 19, 'settings: missing labels created')
         await page.click('.roles >> nth=0 >> .chip:has-text("тестване")')
-        await page.click('text=Запиши в ai-team/config.json')
+        await page.click('section.card:has(.roles) >> text=Запиши в ai-team/config.json')
         await page.wait_for_timeout(600)
         check('testing' in gh.config['agents']['gpt']['roles'], 'settings: GPT role added and saved to config.json')
+        # models: Claude Opus 5.5 / high by default; change Claude's effort and GPT's model, save
+        models = page.locator('section.card:has(h2:has-text("Модели и ефорт"))')
+        check(await models.locator('select >> nth=0').input_value() == 'claude-opus-5-5' and await models.locator('select >> nth=1').input_value() == 'high', 'settings: Claude is Opus 5.5 on high by default')
+        await models.locator('select >> nth=1').select_option('max')
+        await models.locator('input').fill('gpt-5-codex')
+        await models.locator('select >> nth=2').select_option('high')
+        await models.locator('text=Запиши в ai-team/config.json').click()
+        await page.wait_for_timeout(600)
+        a = gh.config['agents']
+        check((a['claude'].get('model'), a['claude'].get('effort'), a['gpt'].get('model'), a['gpt'].get('effort')) == ('claude-opus-5-5', 'max', 'gpt-5-codex', 'high') and 'testing' in a['gpt']['roles'], 'settings: models and effort saved to config.json: ' + str(a['claude'].get('effort')) + ' ' + str(a['gpt'].get('model')))
+        await models.scroll_into_view_if_needed()
         await shot('09-settings')
 
         await page.click('button.stop')
