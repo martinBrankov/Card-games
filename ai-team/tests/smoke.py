@@ -50,9 +50,11 @@ class FakeGitHub:
             1: {**self.issue(1, 'AI Team · чат', ['ai-chat'], 'chat'), 'pull_request': {'url': 'x'}},  # the chat is a draft PR
             2: self.issue(2, 'Поправи бутона „Пас“', ['ai-task', 'agent:claude', 'prio:high', 'status:review'],
                           '<!-- ai-team:task v1 -->\n### Описание\nБутонът е изрязан.\n\n### Критерии за приемане\n- [ ] вижда се целият\n\n### Засегнати файлове\n- `app/src/components/action/ActionBar.ts`\n\n### Прикачени\n—\n'),
+            3: self.issue(3, 'Направи покер омаха', ['ai-task', 'agent:both', 'prio:normal', 'status:assigned'], '<!-- ai-team:task v1 -->\n### Описание\nОмаха.\n'),
         }
         self.comments = {1: [self.comment('martinBrankov', 'User', 'Здравейте, екип!'), self.comment('claude[bot]', 'Bot', '<!-- ai-team:result -->\nГотово: PR #5.')],
                          2: [self.comment('chatgpt-codex-connector[bot]', 'Bot', '<!-- ai-team:spec -->\n## Техническо задание\n- увеличи ширината')],
+                         3: [self.comment('martinBrankov', 'User', '<!-- ai-team:start -->\n@claude You are Claude…')],
                          5: [self.comment('claude[bot]', 'Bot', '<!-- ai-team:result -->\nГотово.\n🎮 https://martinbrankov.github.io/Card-games/play.html?game=belot&v=abc1234 · ✏️ https://martinbrankov.github.io/Card-games/design/?v=abc1234&page=games/belot · 📖 https://martinbrankov.github.io/Card-games/?v=abc1234#/guide/games')]}
         self.next = 6
         self.config = dict(CONFIG)
@@ -162,7 +164,13 @@ class FakeGitHub:
             status = q.get('status', [None])[0]
             runs = [{'id': 99, 'status': 'in_progress', 'conclusion': None, 'display_title': 'AT-2: @claude', 'event': 'issue_comment', 'created_at': NOW, 'html_url': 'https://github.com'},
                     {'id': 98, 'status': 'completed', 'conclusion': 'success', 'display_title': 'PR #5', 'event': 'pull_request', 'created_at': NOW, 'html_url': 'https://github.com'}]
-            return 200, {'workflow_runs': [x for x in runs if not status or x['status'] == status]}
+            # the start of AT-3 was cancelled while it waited; a task started in the test runs at once
+            runs.append({'id': 97, 'status': 'completed', 'conclusion': 'cancelled', 'display_title': 'Направи покер омаха', 'event': 'issue_comment', 'created_at': NOW, 'html_url': 'https://github.com/run/97'})
+            for n, cs in self.comments.items():
+                if n > 5 and any(c['body'].startswith('<!-- ai-team:start -->') for c in cs):
+                    runs.append({'id': 90 + n, 'status': 'in_progress', 'conclusion': None, 'display_title': self.issues[n]['title'], 'event': 'issue_comment', 'created_at': NOW, 'html_url': 'https://github.com'})
+            event = q.get('event', [None])[0]
+            return 200, {'workflow_runs': [x for x in runs if (not status or x['status'] == status) and (not event or x['event'] == event)]}
         if re.fullmatch(rf'{r}/actions/runs/\d+/cancel', path):
             return 202, {}
         if path == f'{r}/actions/secrets/CLAUDE_CODE_OAUTH_TOKEN':
@@ -322,11 +330,22 @@ async def flow(page, base, gh, check, shot):
         await page.wait_for_timeout(600)
         check(any(c['body'].startswith('<!-- ai-team:spec -->') for c in gh.comments[6]), 'spec: pasted GPT answer saved as spec comment')
 
+        # Task AT-3: started, but GitHub cancelled the run while it waited → not „Claude работи“, a reason and a wait.
+        await page.goto(base + '#/task/3')
+        await page.wait_for_selector('.now')
+        await page.wait_for_timeout(400)
+        await shot('05c-task-stalled')
+        now3 = await page.inner_text('.now')
+        check('отменено' in now3 and 'Изчакай' in now3 and 'claude работи…' not in now3.lower(), 'task: a cancelled start shows its reason and waits for the other Claude: ' + now3.replace('\n', ' | ')[:120])
+        check(await page.is_disabled('.now button.btn.claude'), 'task: „start again“ is locked while another Claude runs')
+
         # Task AT-2 → its PR, approve and merge.
         await page.goto(base + '#/task/2')
         await page.wait_for_selector('text=#5')
         await shot('05b-task-next')
         check('PR-а' in await page.inner_text('.now'), 'task with an open PR: next step is about the PR')
+        prcard = await page.inner_text('.pr-card')
+        check('#5' in prcard and 'Одобри' in prcard and 'проверките минаха' in prcard, 'task: open PR card with checks and approve: ' + prcard.replace('\n', ' | ')[:120])
         hrefs = await page.eval_on_selector_all('.links a', 'as => as.map(a => [a.href, a.target])')
         check(len(hrefs) == 3 and all(t == '_blank' for _, t in hrefs) and 'game=belot' in hrefs[0][0] and '/design/' in hrefs[1][0] and '#/guide/games' in hrefs[2][0],
               f'task: latest game / edit / docs links open in a new tab: {hrefs}')

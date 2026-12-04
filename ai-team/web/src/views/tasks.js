@@ -251,9 +251,10 @@ export async function startAgent(app, task, agent, kind = agent === 'gpt' ? 'spe
 
 export async function taskView(app, number) {
     const { gh } = app;
-    const [issue, comments, open, pulls, branches] = await Promise.all([
+    const [issue, comments, open, pulls, branches, runs] = await Promise.all([
         gh.issue(number), gh.comments(number), loadTasks(gh).catch(() => []),
         gh.pulls('all').catch(() => []), gh.maybe(gh.branchesMatching(`claude/issue-${number}-`)).then((x) => x ?? []).catch(() => []),
+        gh.runs(WORKFLOW, '&event=issue_comment', 50).then((x) => x.workflow_runs ?? []).catch(() => undefined),
     ]);
     const task = taskFromIssue(issue);
     const prs = pulls.filter((p) => linkedIssues({ body: p.body, branch: p.head.ref, title: p.title }).includes(number));
@@ -270,7 +271,7 @@ export async function taskView(app, number) {
     const openPr = prs.find((p) => p.state === 'open') ?? null;
     const latestPr = openPr ?? prs[0];
     const prComments = openPr ? await gh.comments(openPr.number).catch(() => []) : [];
-    const progress = taskProgress({ task, comments: [...comments, ...prComments], openPr, config: app.config });
+    const progress = taskProgress({ task, comments: [...comments, ...prComments], openPr, config: app.config, runs });
     const linkPrComments = latestPr && latestPr !== openPr ? await gh.comments(latestPr.number).catch(() => []) : prComments;
     const links = linksCard(latestLinks([...comments, ...linkPrComments, ...prs], gh.repo));
 
@@ -369,9 +370,45 @@ export async function taskView(app, number) {
             h('h1', task.title),
             h('small.muted', `${task.executor ? t(`exec.${task.executor}`) : t('exec.none')} · ${t(`prio.${task.priority}`)}`)),
         links,
+        openPr ? await openPrCard(app, openPr.number) : null,
         nowCard,
         conflicts.length ? h('p.warn', `${t('task.conflicts')}: `, conflicts.map((x) => `${x.path} → ${x.task.key}`).join(', ')) : null,
         details, actions, prSection, history);
+}
+
+/**
+ * The task's open pull request inside the task: title, branch, size, checks, and the decision buttons
+ * (approve = squash-merge into main, see the changes, reject) – Martin decides without leaving the task.
+ */
+async function openPrCard(app, number) {
+    const { gh } = app;
+    const pr = await gh.maybe(gh.pull(number)).catch(() => null);
+    if (!pr || pr.state !== 'open') return null;
+    const checks = await gh.checkRuns(pr.head.sha).catch(() => ({ check_runs: [] }));
+    const runs = checks.check_runs ?? [];
+    const failed = runs.filter((c) => c.status === 'completed' && !['success', 'skipped', 'neutral'].includes(c.conclusion)).length;
+    const pending = runs.filter((c) => c.status !== 'completed').length;
+    const checkText = !runs.length ? t('pr.noChecks') : failed ? `✗ ${failed} ${t('prCard.failed')}` : pending ? `… ${pending} ${t('prCard.pending')}` : `✓ ${t('prCard.green')}`;
+    return h('section.card.pr-card',
+        h('div.row.between', h('h2', `${t('prCard.title')} #${pr.number}`), h('a', { href: pr.html_url, target: '_blank', rel: 'noopener' }, t('common.github'))),
+        h('p.summary', pr.title),
+        h('div', h('small.muted', `${pr.head.ref} → ${pr.base.ref} · +${pr.additions} −${pr.deletions}${pr.changed_files ? ` · ${pr.changed_files} ${t('prCard.files')}` : ''}`)),
+        h('div', h('small', `${checkText}${pr.mergeable === false ? ` · ⚠ ${t('pr.notMergeable')}` : ''}`)),
+        h('div.actions',
+            h('button.btn.primary', {
+                disabled: pr.mergeable === false,
+                onclick: async (e) => {
+                    if (!(await confirmSheet(t('pr.approveConfirm')))) return;
+                    await busy(e.currentTarget, async () => { await gh.merge(pr.number, `${pr.title} (#${pr.number})`); toast(t('pr.merged')); app.refresh(); });
+                },
+            }, t('pr.approve')),
+            h('button.btn.ghost', { onclick: () => app.go(`#/pr/${pr.number}`) }, t('prCard.changes')),
+            h('button.btn.danger', {
+                onclick: async (e) => {
+                    if (!(await confirmSheet(t('pr.rejectConfirm'), t('pr.reject'), true))) return;
+                    await busy(e.currentTarget, async () => { await gh.closePull(pr.number); app.refresh(); });
+                },
+            }, t('pr.reject'))));
 }
 
 /** The newest game / edit view / documentation links of a task, as buttons that open a new tab. */
@@ -425,6 +462,19 @@ function progressCard(app, task, { last, next }, prompts, boxes) {
                     onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'claude'); app.refresh(); }); },
                 }, t('task.startClaude')),
                 promptBox('claude', prompts.implement()),
+            ];
+            break;
+        case 'stalled':
+            body = [
+                h('p.summary', t(`stalled.${next.reason}`)),
+                next.busy.length
+                    ? [h('button.btn.claude.wide', { disabled: true }, `${t('stalled.wait')}: ${next.busy.map((x) => `„${x}“`).join(', ')}`),
+                        h('small.muted', t('stalled.waitHint'))]
+                    : h('button.btn.claude.wide', {
+                        disabled: blocked,
+                        onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'claude'); app.refresh(); }); },
+                    }, t('stalled.restart')),
+                next.run ? h('a.btn.ghost.wide', { href: next.run, target: '_blank', rel: 'noopener' }, t('stalled.seeRun')) : null,
             ];
             break;
         case 'working':

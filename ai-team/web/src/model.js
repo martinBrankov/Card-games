@@ -370,9 +370,11 @@ export function summarize(body = '', max = 170) {
 /**
  * Where a task stands: the last thing an agent (or Martin) did, and the next step – who acts and what.
  * `comments` = the task's comments and those of its open PR (any order); `openPr` = that PR or null.
- * next.action: spec | implement | working | review | revise | approve | answer | fixSetup | unstop | done
+ * `runs` (optional) = recent "AI Team" workflow runs: with them a start that never became a run (cancelled,
+ * failed, never queued) is `stalled` instead of `working`, with its reason and the other Claude runs going now.
+ * next.action: spec | implement | working | stalled | review | revise | approve | answer | fixSetup | unstop | done
  */
-export function taskProgress({ task, comments, openPr, config }) {
+export function taskProgress({ task, comments, openPr, config, runs, now = Date.now() }) {
     const sorted = [...comments].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     const events = sorted.map((c) => {
         const kind = classify(c, config);
@@ -394,8 +396,39 @@ export function taskProgress({ task, comments, openPr, config }) {
         else if (last?.kind === 'revision' || task.status === 'revision-required') step = next('claude', 'working');
         else if (last?.who === 'gpt' && last.kind === 'review') step = next('claude', 'revise');
         else step = next('gpt', 'review');
-    } else if (task.status === 'in-progress' || last?.kind === 'start') step = next('claude', 'working');
+    } else if (task.status === 'in-progress' || last?.kind === 'start') {
+        const stalled = runs ? stalledRun({ task, runs, startAt: lastStartAt(events), now }) : null;
+        step = stalled ? { ...next('human', 'stalled'), ...stalled } : next('claude', 'working');
+    }
     else if (last?.kind === 'spec' || last?.kind === 'assets' || task.executor === 'claude') step = next('claude', 'implement');
     else step = next('gpt', 'spec');
     return { last, next: step };
+}
+
+const ACTIVE = new Set(['queued', 'in_progress', 'waiting', 'pending', 'requested']);
+/** A Claude start is still on its way to a run for this long (GitHub lists a new run after a few seconds). */
+const START_GRACE_MS = 3 * 60 * 1000;
+
+function lastStartAt(events) {
+    const starts = events.filter((e) => e.kind === 'start');
+    return starts.length ? starts[starts.length - 1].at : null;
+}
+
+/**
+ * Is a started Claude run really going? Finds the run of the last `@claude` start (an `issue_comment` run
+ * of the task's issue – its display title is the issue title – created at or after the start) and returns
+ * null while it runs, else `{ reason, run, busy }`: reason `cancelled` | `failed` | `ended` | `notStarted`,
+ * `busy` = titles of other Claude runs going now (Martin waits for them before starting this one again).
+ */
+export function stalledRun({ task, runs, startAt, now = Date.now() }) {
+    const claudeRuns = runs.filter((r) => r.event === 'issue_comment');
+    const since = startAt ? Date.parse(startAt) - 60_000 : 0;
+    const mine = claudeRuns.filter((r) => r.display_title === task.title && Date.parse(r.created_at) >= since)
+        .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    if (mine.some((r) => ACTIVE.has(r.status))) return null;
+    const run = mine.find((r) => r.conclusion !== 'skipped') ?? mine[0] ?? null;
+    if (!run && startAt && now - Date.parse(startAt) < START_GRACE_MS) return null;
+    const reason = !run ? 'notStarted' : run.conclusion === 'cancelled' ? 'cancelled' : run.conclusion === 'failure' ? 'failed' : 'ended';
+    const busy = [...new Set(claudeRuns.filter((r) => ACTIVE.has(r.status) && r.display_title !== task.title).map((r) => r.display_title))];
+    return { reason, run: run ? run.html_url : null, busy };
 }

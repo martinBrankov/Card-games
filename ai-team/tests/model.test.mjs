@@ -199,3 +199,29 @@ test('activity marks: every open status is either worked on or waiting', () => {
     for (const s of STATUSES) assert.equal(activityOf(s) === null, s === 'completed' || s === 'failed', s);
     for (const lang of Object.keys(TEXTS)) for (const a of ['active', 'waiting']) assert.ok(TEXTS[lang][`act.${a}`], `${lang} act.${a}`);
 });
+
+test('stalled start: a cancelled / missing run is not „Claude работи“', async () => {
+    const { taskProgress, stalledRun } = await import('../web/src/model.js');
+    const task = { key: 'AT-25', number: 25, title: 'Омаха', status: 'assigned', executor: 'both', open: true, stopped: false };
+    const human = { login: 'martinBrankov', type: 'User' };
+    const started = { user: human, created_at: '2026-12-03T19:39:27Z', body: '<!-- ai-team:start -->\n@claude …' };
+    const run = (o) => ({ event: 'issue_comment', display_title: 'Омаха', created_at: '2026-12-03T19:39:31Z', status: 'completed', conclusion: 'skipped', html_url: 'u', ...o });
+    const later = Date.parse('2026-12-04T12:00:00Z');
+    // the run of the start was cancelled while it waited; another task's Claude is going now
+    const runs = [run({ conclusion: 'skipped' }), run({ created_at: '2026-12-03T19:39:32Z', conclusion: 'cancelled', html_url: 'c' }),
+        run({ display_title: 'Уно', status: 'in_progress', conclusion: null })];
+    let p = taskProgress({ task, comments: [started], openPr: null, config, runs, now: later });
+    assert.deepEqual([p.next.who, p.next.action, p.next.reason, p.next.run, p.next.busy], ['human', 'stalled', 'cancelled', 'c', ['Уно']]);
+    // nothing else runs → free to start again
+    p = taskProgress({ task, comments: [started], openPr: null, config, runs: runs.slice(0, 2), now: later });
+    assert.deepEqual([p.next.action, p.next.busy], ['stalled', []]);
+    // its own run is going → working
+    p = taskProgress({ task, comments: [started], openPr: null, config, runs: [run({ status: 'queued', conclusion: null })], now: later });
+    assert.equal(p.next.action, 'working');
+    // no run yet, just started → working; long ago → notStarted
+    assert.equal(stalledRun({ task, runs: [], startAt: started.created_at, now: Date.parse(started.created_at) + 30_000 }), null);
+    assert.equal(stalledRun({ task, runs: [], startAt: started.created_at, now: later }).reason, 'notStarted');
+    assert.equal(stalledRun({ task, runs: [run({ conclusion: 'failure' })], startAt: started.created_at, now: later }).reason, 'failed');
+    // without runs (not loaded) the old answer stays
+    assert.equal(taskProgress({ task, comments: [started], openPr: null, config }).next.action, 'working');
+});
