@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
     deckCards, type CardData,
 } from '@app/components';
 import { faceRole } from '@app/game';
@@ -51,6 +51,12 @@ export const COMPONENTS: LibraryEntry[] = [
         const cards: [string, CardData][] = [['south', { rank: 'A', suit: 'H' }], ['east', { rank: '10', suit: 'H' }], ['north', { rank: 'K', suit: 'H' }], ['west', { rank: '7', suit: 'S' }]];
         for (const [slot, card] of cards) trick.commands.emit('place', { slot, card });
         return [{ caption: 'взятка · 4 места', part: fixed(trick, 260, 230, 0.5, 0.5) }];
+    }),
+    component('CommunityCards', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const board = make(CommunityCards, { cardWidth: 52, assets: gold?.cards ?? {} });
+        board.commands.emit('setCards', [{ rank: 'A', suit: 'S' }, { rank: '8', suit: 'D' }, { rank: '3', suit: 'C' }]);
+        return [{ caption: 'флоп · 5 места', part: fixed(board, 320, 100, 0.5, 0.5) }];
     }),
     component('Talon', ({ create, gold }) => {
         const make = gold ? gold.create : create;

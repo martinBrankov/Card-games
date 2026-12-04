@@ -18,6 +18,7 @@ import { modalToastStory } from './modal-toast.story';
 import { handStory } from './hand.story';
 import { seatsStory } from './seats.story';
 import { chipsStory } from './chips.story';
+import { communityCardsStory } from './community-cards.story';
 import { scoreBoardStory } from './scoreboard.story';
 import { playingCardStory } from './playing-card.story';
 import { lobbyStory } from './lobby.story';
@@ -32,7 +33,7 @@ export const stories: Story[] = [
     avatarBadgeStory, progressStory,
     layoutStory, scrollStory,
     modalToastStory,
-    handStory, seatsStory, chipsStory, scoreBoardStory, playingCardStory,
+    handStory, seatsStory, chipsStory, communityCardsStory, scoreBoardStory, playingCardStory,
     lobbyStory, chatStory, connectionStory,
     effectsStory,
 ];
