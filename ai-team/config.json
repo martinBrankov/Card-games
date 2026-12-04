@@ -3,6 +3,7 @@
   "version": 1,
   "stopped": false,
   "maxRevisions": 3,
+  "maxRetries": 2,
   "defaultBranch": "main",
   "chatIssueTitle": "AI Team · чат",
   "agents": {

@@ -29,7 +29,7 @@ Vite ги строи като три отделни страници (`vite.conf
 | `ModalService` | `const choice = await modals.open({ texts: { title: 'Изход?' }, buttons: [...] })` |
 | `Sound` | кратки звуци, синтезирани с Web Audio (без файлове): `click`, `deal`, `flip`, `chip`, `win`, `lose`, `error`, `tick`, `notify`; `muted` се помни; звук има само след докосване |
 
-Звуците на игрите се връзват в `core/game/launch.ts`: играта обявява (`cardDealt`, `handEnd`…), а core решава какво да звучи.
+Звуците на игрите: играта обявява (`cardDealt`, `handEnd`…), `entry.ts` в папката ѝ казва кой звук върви с кое, а `core/game/launch.ts` го пуска.
 
 ## Мрежа
 

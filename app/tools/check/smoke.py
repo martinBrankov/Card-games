@@ -1,31 +1,31 @@
 """
 Opens every page the way a phone would and fails on any page error:
-the three games (default pack and a plain pack), the docs site (several routes, guide included)
+every game (found from src/game/*/game.json; a plain pack for two), the docs site (several routes, guide included)
 and the showcase. Screenshots go to tools/check/.shots/smoke-*.png – look at them.
 
     python3 tools/check/smoke.py            (after `node tools/check/build.mjs`)
 """
 import asyncio
+import json
 import sys
+from pathlib import Path
 
 from playwright.async_api import async_playwright
 
 from browser import open_phone, serve, shot_path
 
-PAGES = [
-    ('belot', 'play.html?game=belot', 4500),
-    ('santase', 'play.html?game=santase', 4500),
-    ('358', 'play.html?game=358', 4500),
-    ('chess', 'play.html?game=chess', 4000),
-    ('dama', 'play.html?game=dama', 4000),
-    ('morris', 'play.html?game=morris', 4000),
-    ('battleship', 'play.html?game=battleship', 4000),
-    ('mahjong', 'play.html?game=mahjong', 4000),
-    ('ludo', 'play.html?game=ludo', 4000),
-    ('tabla', 'play.html?game=tabla', 4000),
-    ('blackjack', 'play.html?game=blackjack', 4500),
-    ('poker', 'play.html?game=poker', 4500),
-    ('baccarat', 'play.html?game=baccarat', 4500),
+
+def game_pages():
+    """Every game folder with a game.json (the same list the app's registry is generated from)."""
+    root = Path(__file__).resolve().parents[2] / 'src' / 'game'
+    games = []
+    for file in root.glob('*/game.json'):
+        data = json.loads(file.read_text(encoding='utf-8'))
+        games.append((data.get('order', 1000), data['id']))
+    return [(gid, f'play.html?game={gid}', 4500) for _, gid in sorted(games)]
+
+
+PAGES = game_pages() + [
     ('santase-plain', 'play.html?game=santase&pack=blue-night', 3500),
     ('blackjack-plain', 'play.html?game=blackjack&pack=green-classic', 3500),
     ('docs', 'index.html#/', 2000),
