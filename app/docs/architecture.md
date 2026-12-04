@@ -125,7 +125,7 @@ src/
     di/                       Injector, Token, tokens
     game/                     каталог на игрите, launchGame, ContainerGameHost, пакети с асети
     services/                 KeyboardService, ToastService, ModalService
-    net/                      NetworkClient, транспорти, протокол, mock сървър
+    net/                      NetworkClient, транспорти, протокол, mock сървър; GameNetworkClient = мрежата за онлайн игри (`GameHost.network`)
     showcase/                 лабораторията и историите
 public/asset-packs/           пакетите с асети (вж. „Асети и скинове“)
 scripts/                      проверка на архитектурата, модел за документацията, скриптове за картинки

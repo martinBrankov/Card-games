@@ -1,4 +1,5 @@
 import type { Observable } from 'rxjs';
+import type { GameNetwork, GameNetworkOptions } from './GameNetwork';
 import { cardCode, type CardData, type Component } from '../../components';
 
 /** Any component. The game puts only components on the scene, never elements. */
@@ -67,4 +68,9 @@ export interface GameHost {
     /** What was loaded from a pack, or null before `loadPack`. */
     loadedPack(pack: string): LoadedPack | null;
     readonly scene: GameScene;
+    /**
+     * A connection to a game server (online games). Core gives a real WebSocket for `url`, or runs
+     * `localServer` inside the page. Closed with the game. Hosts without a network leave it out.
+     */
+    network?(options: GameNetworkOptions): GameNetwork;
 }

@@ -209,6 +209,15 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 8. The gold skin for all games.
 9. Skills / docs so work can continue in other sessions; then **documentation for subsequent agents** (this).
 
+## AT-30 · Съзвучия (Claude, branch `claude/AT-30-associations`)
+
+- Online game `associations` for 3–6: server-authoritative. `app/src/game/associations/server/` (`AssociationsServer` routes messages over any connection, `Room` = phases / deadlines / points / per-player views, bots) is pure TS: the page runs it through `MockTransport({ server })` when no `?server=` is given (demo, rooms only on this device, bots), and `server/associations/` runs it behind a hand-written WebSocket (`ws.ts`, no npm) for real play.
+- New in core/game: `GameHost.network?()` / `GameNetwork` (game/base) implemented by `GameNetworkClient` (core/net); `Transport.drop()`; wss upgrade on HTTPS. Games still never import core.
+- New components: `AssociationGrid` (3 × 2 table, pick 1/2 with number + outline, lens = enlarged view separate from choosing, reveal with right cards + who chose what), `TextFields` (labelled inputs; name, two clues).
+- Pack `associations`: the 12 GPT illustrations (`art<Name>` roles) + generated indigo background + theme (indigo / light text / amber).
+- Checks: `associations.sim.ts` (72 checks: scoring example 1/2/1, 3 and 6 players, tie, both timeouts, refused / repeated / stale moves, nothing hidden leaks before the reveal, resume with token, room expiry, bots, client selection) and `server/associations/test.mjs` (in `./check.sh`: real WebSocket, 3 clients, full game, reconnect).
+- Open: **public hosting of the server is not set up** (needs Martin's choice – README lists options); until then the live link is the demo with bots. Wide layout and phone screenshots checked; the on-screen keyboard covers „Потвърди“ while typing clues (↵ closes it).
+
 ## AI Team workflow invalid (fixed 2026-12-04)
 
 - Since 1d238bc `ai-team.yml` used `cancelled()` inside `run:` → GitHub rejected the whole workflow; `@claude` comments (AT-30 „Продължи имплементацията“) started nothing. Now `job.status`; checked with actionlint (pitfalls).

@@ -1,17 +1,28 @@
 import { Transport } from './Transport';
 import { decode, encode, type Message } from './protocol';
 
+/**
+ * The address to connect to: a page served over HTTPS may only open `wss://` (the browser blocks `ws://`
+ * as mixed content), so `ws://` becomes `wss://` there – except for a server on this machine.
+ */
+export function secureSocketUrl(url: string, pageProtocol = globalThis.location?.protocol ?? ''): string {
+    const local = /^ws:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(url);
+    return pageProtocol === 'https:' && url.startsWith('ws://') && !local ? `wss://${url.slice(5)}` : url;
+}
+
 /** Real WebSocket connection to the backend. */
 export class WebSocketTransport extends Transport {
     readonly kind = 'websocket' as const;
+    readonly url: string;
     private ws: WebSocket | null = null;
 
     constructor(
-        readonly url: string,
+        url: string,
         private readonly protocols?: string | string[],
     ) {
         super();
-            }
+        this.url = secureSocketUrl(url);
+    }
 
     get isOpen(): boolean {
         return this.ws?.readyState === WebSocket.OPEN;
@@ -60,6 +71,12 @@ export class WebSocketTransport extends Transport {
 
     close(code = 1000, reason = 'Client closed'): void {
         this.ws?.close(code, reason);
+    }
+
+    drop(): void {
+        if (!this.ws) return;
+        this.detach();
+        this.events.emit('close', { code: 4000, reason: 'Connection dropped', wasClean: false });
     }
 
     /** Drop the current socket silently (no events), used before reconnecting. */

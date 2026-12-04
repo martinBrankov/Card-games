@@ -179,6 +179,11 @@ export class NetworkClient {
         }
     }
 
+    /** Lose the connection as a network failure would; it reconnects by itself (for tests and the demo). */
+    drop(): void {
+        this.transport.drop();
+    }
+
     /** Disconnect and release everything. The instance can't be used afterwards. */
     destroy(): void {
         if (this.destroyed) return;

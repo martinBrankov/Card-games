@@ -1,3 +1,4 @@
+import type { LocalServer, ServerSession } from '../../game';
 import { Transport } from './Transport';
 import { decode, encode, type Message } from './protocol';
 
@@ -21,6 +22,11 @@ export interface MockOptions {
     connectDelay?: number;
     /** Make every connect attempt fail (to test reconnecting). */
     failConnect?: boolean;
+    /**
+     * A whole game server run in the page: every frame goes to it instead of the handlers
+     * (a new session per connection, closed when the connection closes or drops).
+     */
+    server?: LocalServer | null;
 }
 
 /**
@@ -37,6 +43,7 @@ export class MockTransport extends Transport {
     readonly options: Required<MockOptions>;
 
     private open = false;
+    private session: ServerSession | null = null;
     private readonly handlers = new Map<string, MockHandler>();
     private readonly timers = new Set<ReturnType<typeof setTimeout>>();
     private sessionCounter = 0;
@@ -47,6 +54,7 @@ export class MockTransport extends Transport {
             latency: options.latency ?? [20, 80],
             connectDelay: options.connectDelay ?? 300,
             failConnect: options.failConnect ?? false,
+            server: options.server ?? null,
         };
         this.installDefaultHandlers();
     }
@@ -71,6 +79,10 @@ export class MockTransport extends Transport {
             }
             this.open = true;
             this.events.emit('open');
+            if (this.options.server) {
+                this.session = this.options.server.connect({ send: (msg) => this.deliver(msg) });
+                return;
+            }
             this.push('welcome', { sessionId: `mock-${++this.sessionCounter}`, serverTime: Date.now() });
         });
     }
@@ -80,13 +92,16 @@ export class MockTransport extends Transport {
         // JSON round-trip, exactly like a real socket would do
         const received = decode(encode(msg));
         if (!received) return;
-        this.later(this.latency(), () => void this.serve(received));
+        const session = this.session;
+        if (session) this.later(this.latency(), () => this.open && session === this.session && session.receive(received));
+        else this.later(this.latency(), () => void this.serve(received));
     }
 
     close(code = 1000, reason = 'Client closed'): void {
         if (!this.open) return;
         this.open = false;
         this.clearTimers();
+        this.endSession();
         this.later(0, () => this.events.emit('close', { code, reason, wasClean: true }));
     }
 
@@ -101,7 +116,14 @@ export class MockTransport extends Transport {
         if (!this.open) return;
         this.open = false;
         this.clearTimers();
+        this.endSession();
         this.events.emit('close', { code: 1006, reason: 'Mock: connection lost', wasClean: false });
+    }
+
+    private endSession(): void {
+        const session = this.session;
+        this.session = null;
+        session?.close();
     }
 
     // ------------------------------------------------------------------

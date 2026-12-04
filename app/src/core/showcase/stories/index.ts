@@ -24,6 +24,7 @@ import { lobbyStory } from './lobby.story';
 import { chatStory } from './chat.story';
 import { connectionStory } from './connection.story';
 import { effectsStory } from './effects.story';
+import { associationGridStory } from './association-grid.story';
 
 /** Every story in menu order (grouped by `group`). Add new stories here. */
 export const stories: Story[] = [
@@ -32,7 +33,7 @@ export const stories: Story[] = [
     avatarBadgeStory, progressStory,
     layoutStory, scrollStory,
     modalToastStory,
-    handStory, seatsStory, chipsStory, scoreBoardStory, playingCardStory,
+    handStory, seatsStory, chipsStory, scoreBoardStory, playingCardStory, associationGridStory,
     lobbyStory, chatStory, connectionStory,
     effectsStory,
 ];
