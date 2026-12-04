@@ -56,7 +56,8 @@
     "miss": "Пропуск (бяла точка)",
     "target": "Мерник на избраната клетка",
     "ship<2-5>": "Кораб от 2 – 5 клетки, хоризонтален (ship2 … ship5), завърта се за вертикално",
-    "blackPeterFace": "Лице на картата „Черен Петър“ (единствената без двойка)"
+    "blackPeterFace": "Лице на картата „Черен Петър“ (единствената без двойка)",
+    "art<Име>": "Илюстрация на картата за „Съзвучия“: artMoonDoor, artPaperTide, artCloudStairs, artSunKey, artLanternRain, artOrbitGarden, artMirrorMountain, artHourglassTree, artKiteWindow, artFishMoon, artThreadIsland, artCometCup (240 × 336 px)"
   },
   "packs": [
     "gold",
@@ -68,6 +69,7 @@
     "ludo",
     "tabla",
     "black-peter",
+    "associations",
     "green-classic",
     "blue-night",
     "burgundy-gold"
