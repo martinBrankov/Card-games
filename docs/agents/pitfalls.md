@@ -78,3 +78,6 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 
 ## GitHub Actions `concurrency` drops queued runs
 A concurrency group keeps **one running + one pending** run; a newer run cancels the older *pending* one (no steps run, nothing is reported). With one group for the whole repo, starting several AI Team tasks at once silently lost all but the last (AT-25, AT-29, AT-43). Use a group per issue / PR, never one global queue.
+
+## xstate `assign({ …context })` calls functions in the context
+Object-form `assign(partial)` treats every function-valued property as an assigner and *calls* it (`ctx.shuffle is not a function`). When a step returns a whole context that holds functions (`shuffle`, `random`), use `assign(() => step.context)`. (Baccarat, AT-42.)
