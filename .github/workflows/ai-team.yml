@@ -122,7 +122,8 @@ jobs:
         if: (failure() || cancelled()) && needs.guard.outputs.claude_ready == 'true' && github.event.issue.pull_request == null
         env:
           EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
-        run: bash ai-team/scripts/fail.sh "$NUM" ${{ cancelled() && 'cancelled' || 'failure' }}
+        # status functions (cancelled()) are only valid in `if:` – in `run:` they make the whole workflow invalid
+        run: bash ai-team/scripts/fail.sh "$NUM" "${{ job.status == 'cancelled' && 'cancelled' || 'failure' }}"
       - name: Failed on a PR comment → reason
         if: (failure() || cancelled()) && needs.guard.outputs.claude_ready == 'true' && github.event.issue.pull_request != null
         run: |
@@ -191,7 +192,8 @@ jobs:
         if: failure() || cancelled()
         env:
           EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
-        run: bash ai-team/scripts/fail.sh "$NUM" ${{ cancelled() && 'cancelled' || 'failure' }}
+        # status functions (cancelled()) are only valid in `if:` – in `run:` they make the whole workflow invalid
+        run: bash ai-team/scripts/fail.sh "$NUM" "${{ job.status == 'cancelled' && 'cancelled' || 'failure' }}"
 
   claude-revise:
     needs: guard

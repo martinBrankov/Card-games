@@ -81,3 +81,6 @@ A concurrency group keeps **one running + one pending** run; a newer run cancels
 
 ## xstate `assign({ …context })` calls functions in the context
 Object-form `assign(partial)` treats every function-valued property as an assigner and *calls* it (`ctx.shuffle is not a function`). When a step returns a whole context that holds functions (`shuffle`, `random`), use `assign(() => step.context)`. (Baccarat, AT-42.)
+
+## Status functions in a workflow `run:` make the whole file invalid
+`${{ cancelled() && 'a' || 'b' }}` inside `run:` (or `env:`) is a validation error: `cancelled()`, `failure()`, `success()`, `always()` exist only in `if:`. GitHub then rejects the **whole** workflow – every push shows a failed run with 0 jobs named after the file path, and no `@claude` comment starts anything (AT-30 „Продължи“ went unanswered for a day). Use `${{ job.status == 'cancelled' && … }}`. Lint before pushing a workflow: `pip install --break-system-packages actionlint-py && actionlint .github/workflows/*.yml`.

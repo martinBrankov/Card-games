@@ -209,6 +209,10 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 8. The gold skin for all games.
 9. Skills / docs so work can continue in other sessions; then **documentation for subsequent agents** (this).
 
+## AI Team workflow invalid (fixed 2026-12-04)
+
+- Since 1d238bc `ai-team.yml` used `cancelled()` inside `run:` → GitHub rejected the whole workflow; `@claude` comments (AT-30 „Продължи имплементацията“) started nothing. Now `job.status`; checked with actionlint (pitfalls).
+
 ## AT-28 · Война (Claude)
 
 - Нова игра `war` (`app/src/game/war/`): само съществуващи компоненти, без нов компонент – залогът се показва в `TextPlate` („На масата: N карти“), броячите в `CardPile` + плочки.
