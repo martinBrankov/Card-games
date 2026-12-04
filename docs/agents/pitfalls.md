@@ -75,3 +75,6 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - **Don't let `showOnly` put a destructive button where another one was** (Маджонг first showed РАЗБЪРКАЙ / ВЪРНИ / НОВА ИГРА when stuck – „undo“ became „new game“ under the finger). Keep the same buttons in place and disable instead. Hidden ActionBar buttons also keep their old position (text lookups in tests can find them).
 - Browser tap tests on the game run in SwiftShader and are slow: a script that taps hint + two tiles drifts out of sync; trust `tools/check/logic` for whole games and use the browser for a few taps.
 - **Check the colour of a1 by pixel, not by memory.** The chess board picture (`chess/board@2x.webp`) has a **dark** a1. The interim Шашки pack swapped its columns "to make a1 dark" and so made it light – the men stood on light squares for a whole session. Sample `(74 + 69, 71 + 7.5 × 138.5)` before changing a board.
+
+## GitHub Actions `concurrency` drops queued runs
+A concurrency group keeps **one running + one pending** run; a newer run cancels the older *pending* one (no steps run, nothing is reported). With one group for the whole repo, starting several AI Team tasks at once silently lost all but the last (AT-25, AT-29, AT-43). Use a group per issue / PR, never one global queue.
