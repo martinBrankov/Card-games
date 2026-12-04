@@ -202,3 +202,10 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 7. Fix the 9-slice of the buttons, then of the name badges and the НИЕ / ТЕ plate.
 8. The gold skin for all games.
 9. Skills / docs so work can continue in other sessions; then **documentation for subsequent agents** (this).
+
+## AT-28 · Война (Claude)
+
+- Нова игра `war` (`app/src/game/war/`): само съществуващи компоненти, без нов компонент – залогът се показва в `TextPlate` („На масата: N карти“), броячите в `CardPile` + плочки.
+- Решения: състояния `ready` / `tie` / `busy` / `over` (тагове) – FLIP / WAR се приемат само в `ready` / `tie`, така двойното докосване е безопасно; рестартът (`logic.start`) спира висящите таймери. Лимит 1000 сравнения (и war reveals); победа по правилата > лимит; недостиг при война се проверява преди теглене.
+- Тестове: `war.sim.ts` (ред на прибиране, война 2→10→18, недостиг, лимит, рестарт, 30 случайни партии с 52 уникални карти). Снимки 390 × 844 и 1200 × 675 прегледани (ход); войната е покрита само от симулацията – не е правен кадър с война.
+- Известно: `TrickArea` няма закрити карти, затова скритите карти от войната не се рисуват на масата (само текстът „3 скрити и 1 открита“ и размерът на залога).
