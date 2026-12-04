@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 app/tools/check/all.sh
+node server/associations/test.mjs | tail -3
 node design/typecheck.mjs
 node design/build.mjs
 python3 design/shot.py --name smoke

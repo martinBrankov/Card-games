@@ -111,7 +111,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.round, p.timer, p.hint1, p.hint2, p.form, p.grid, p.status, ...p.players, p.banner, p.actions, p.link];
+        return [p.backdrop, p.round, p.timer, p.hint1, p.hint2, p.form, p.status, ...p.players, p.banner, p.actions, p.link, p.grid];
     }
 
     private connectSession(): void {

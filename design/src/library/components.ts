@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    ActionBar, AssociationGrid, InputForm, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
     deckCards, type CardData,
 } from '@app/components';
 import { faceRole } from '@app/game';
@@ -110,6 +110,25 @@ export const COMPONENTS: LibraryEntry[] = [
         }
         return samples;
     }),
+    component('AssociationGrid', ({ create, gold }) => {
+        const roles = ['avatarPlayer', 'avatarPartner', 'avatarLeft', 'avatarRight', 'avatarOpponent', 'avatarPlayer'];
+        const cards = Object.fromEntries(roles.map((role, i) => [String(i), `gold/${role}`]));
+        const keys = roles.map((_, i) => String(i));
+        const grid = (marks: Record<string, { tone: 'pick' | 'correct' | 'wrong' | 'dim'; badge: string }>) => {
+            const part = create(AssociationGrid, gold ? { assets: { cards, back: null } } : {});
+            part.commands.emit('setCards', keys);
+            part.commands.emit('setMarks', marks);
+            return part;
+        };
+        return [
+            { caption: 'избор: контур и номер 1 / 2', part: grid({ '0': { tone: 'pick', badge: '1' }, '3': { tone: 'pick', badge: '2' } }) },
+            { caption: 'разкриване: верни, грешен, затъмнени', part: grid({ '0': { tone: 'correct', badge: '1' }, '1': { tone: 'wrong', badge: '2' }, '2': { tone: 'dim', badge: '' }, '3': { tone: 'correct', badge: '2' }, '4': { tone: 'dim', badge: '' }, '5': { tone: 'dim', badge: '' } }) },
+        ];
+    }),
+    component('InputForm', ({ create }) => [
+        { caption: 'име и код', part: create(InputForm, { fields: [{ id: 'name', placeholder: 'Твоето име', maxLength: 20, charset: 'all' }, { id: 'code', placeholder: 'Код на стая', maxLength: 6, charset: 'code' }] }) },
+        { caption: 'две подсказки', part: create(InputForm, { fields: [{ id: 'h1', placeholder: 'Подсказка 1', maxLength: 60, charset: 'all', value: 'тиха нощ' }, { id: 'h2', placeholder: 'Подсказка 2', maxLength: 60, charset: 'all' }] }) },
+    ]),
     component('Picture', ({ create, gold }) => [{ caption: gold ? 'картинка от пакета' : 'без картинка', part: create(Picture, { image: gold ? 'gold/avatarPlayer' : null, width: 120 }) }]),
     component('RadioGroup', ({ create }) => [
         { caption: 'вертикално', part: create(RadioGroup, { value: 'normal', options: [{ value: 'easy', label: 'Лесно' }, { value: 'normal', label: 'Нормално' }, { value: 'hard', label: 'Трудно' }] }) },

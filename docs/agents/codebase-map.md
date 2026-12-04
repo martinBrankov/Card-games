@@ -60,6 +60,7 @@ check.sh                                every check of both projects
   - `ludo/` – „Не се сърди, човече“ for 4 (you + 3 bots): `rules.ts` (progress per piece −1 / 0–39 / 40–43), `geometry.ts` (11 × 11 cells → `PathBoard` field points; fields 0–39 track, 40–55 yards, 56–71 home rows), `bot.ts` (move scoring); new component `PathBoard`; dice = `Dice`; pack `ludo` built by `app/scripts/ludo/build.py` (interim).
   - `dama/` – Russian draughts on the same 64-square numbering (`rules.ts`: men / flying kings, capture chains with the Turkish-strike rule, crowning mid-capture), `bot.ts` (alpha-beta + capture extension); machine and screen copied from chess (same components, `ChessBoard` with `via` / `captured`); pack `dama` built by `app/scripts/dama/build.py` (chess board as is – a1 dark –, chess HUD, title ШАШКИ) + `pieces.py` (the four drawn pieces, AT-5).
   - `threefiveeight/` – 3 players, quotas, exchanges (`playerConfirms`), kitty / stage rows.
+  - `associations/` – „Съзвучия“ online (3–6): `engine.ts` (shared pure rules + views by role, loaded by `server/associations` too), `session.ts` (`AssociationsSession`, offline `LocalSession`), `moves.ts` + `AssociationsLogic` (client machine), `AssociationsGame`; components `AssociationGrid`, `InputForm`; `core/net/NetworkSession`; server in `server/associations/`; pack `associations`.
   - `santase/` – double-tap to play, talon / trump / close / exchange.
   - `blackjack/` – `rules.ts` hand values and payouts; `newShoe(decks)`.
 - `index.ts` – exports base, skin and the three games.
