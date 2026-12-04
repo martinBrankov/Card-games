@@ -1,0 +1,15 @@
+import { defineGame } from '../base/GameEntry';
+import { LaurelPassGame } from './LaurelPassGame';
+
+/** How core starts LaurelPassGame and which sounds go with its output (the registry is generated from game.json + this file). */
+export const entry = defineGame({
+    create: (settings, host) => new LaurelPassGame(settings, host),
+    sounds(game: LaurelPassGame, play) {
+        game.output.on('built').subscribe(() => play('chip'));
+        game.output.on('denied').subscribe(() => play('error'));
+        game.output.on('waveStarted').subscribe(() => play('deal'));
+        game.output.on('killed').subscribe(() => play('flip'));
+        game.output.on('leaked').subscribe(() => play('lose'));
+        game.output.on('gameOver').subscribe(({ win }) => play(win ? 'win' : 'lose'));
+    },
+});
