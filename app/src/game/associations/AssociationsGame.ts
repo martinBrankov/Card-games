@@ -50,7 +50,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
     private parts!: AssociationsComponents;
     private logic!: AssociationsLogic;
     private session!: AssociationsSession;
-    private readonly sessionLinks = new Subscription();
+    private sessionLinks = new Subscription();
     private name = '';
     private code = '';
     private formMode: 'none' | 'entry' | 'hints' = 'none';
@@ -60,6 +60,9 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
     private noticeTimer: ReturnType<typeof setTimeout> | null = null;
     private revealedKey = '';
     private lastLayout: SceneSize | null = null;
+    /** Players as a list (lobby, final) or as a row under the table; and how many plates are shown. */
+    private listMode = false;
+    private shown = 0;
 
     constructor(settings: Settings<AssociationsConfig> | undefined, host: GameHost) {
         super('Associations', DEFAULT_ASSOCIATIONS_CONFIG, settings, host);
@@ -113,6 +116,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
 
     private connectSession(): void {
         this.sessionLinks.unsubscribe();
+        this.sessionLinks = new Subscription();
         this.session?.destroy();
         this.session = this.config.session ? this.config.session() : new LocalSession();
         const s = new Subscription();
@@ -294,6 +298,13 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
 
         // plates
         this.showPlayers(view, phase);
+        const list = phase === 'lobby' || phase === 'final';
+        const count = view?.players.length ?? 0;
+        if ((list !== this.listMode || count !== this.shown) && this.lastLayout) {
+            this.listMode = list;
+            this.shown = count;
+            this.layout(this.lastLayout);
+        }
 
         // status line
         p.status.commands.emit('setText', this.statusText(phase, ctx, leader));
@@ -437,8 +448,8 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
     private arrange({ place, center }: FramePlacer, at: Spots, wide: boolean): void {
         const p = this.parts;
         const entry = this.formMode === 'entry';
-        place(p.round, at.cx - 188, at.headY);
-        place(p.timer, at.cx + 78, at.headY);
+        place(p.round, at.cx - 175, at.headY);
+        place(p.timer, at.cx + 65, at.headY);
         center(p.hint1, at.cx, at.hint1Y);
         center(p.hint2, at.cx, at.hint2Y);
         center(p.form, at.cx, entry ? at.entryY : at.hint1Y);
@@ -447,11 +458,14 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
         place(p.banner, at.cx, at.bannerY);
         center(p.actions, at.cx, at.actionsY);
         place(p.link, at.cx, at.linkY);
-        const count = p.players.filter((plate) => plate.visible).length || p.players.length;
+        const count = this.shown || p.players.length;
         p.players.forEach((plate, i) => {
             if (wide) {
                 plate.configure({ width: 230, height: 42, fontScale: 0.42 });
                 place(plate, 880, 130 + i * 52);
+            } else if (this.listMode) {
+                plate.configure({ width: 300, height: 40, fontScale: 0.45 });
+                place(plate, at.cx - 150, 150 + i * 50);
             } else {
                 plate.configure({ width: 62, height: 30, fontScale: 0.38 });
                 place(plate, at.cx - (count * 64 - 2) / 2 + i * 64, at.playersY);
@@ -475,7 +489,7 @@ interface Spots {
 }
 
 /** Phone: round and timer on top, two hints, the 3 × 2 table, the status, the players, the main button. */
-const TALL: Spots = { cx: 200, headY: 8, hint1Y: 52, hint2Y: 94, entryY: 200, gridY: 142, statusY: 462, playersY: 496, bannerY: 580, actionsY: 636, linkY: 30 };
+const TALL: Spots = { cx: 200, headY: 8, hint1Y: 52, hint2Y: 98, entryY: 200, gridY: 160, statusY: 476, playersY: 510, bannerY: 592, actionsY: 636, linkY: 30 };
 
 /** Wide: the table in the middle, the players and the scores in a column beside it. */
 const WIDE: Spots = { cx: 420, headY: 16, hint1Y: 62, hint2Y: 106, entryY: 200, gridY: 160, statusY: 492, playersY: 0, bannerY: 570, actionsY: 618, linkY: 30 };

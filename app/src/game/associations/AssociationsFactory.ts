@@ -42,7 +42,7 @@ export class AssociationsFactory extends GameFactory<AssociationsConfig, Associa
         const plate = (width: number, height: number, fontScale: number, background: SkinAsset = PLATE) =>
             this.create(TextPlate, { width, height, fontScale, assets: { background, icon: null } });
         return {
-            backdrop: this.create(Backdrop, { texts: { title: t.title, subtitle: t.subtitle }, textY: 0.92, textAlpha: 0.1, assets: { background: { fill: 0x0a0c24, radius: 0 }, board: this.asset('table') }, boardFit: 'cover' }),
+            backdrop: this.create(Backdrop, { texts: { title: t.title, subtitle: t.subtitle }, textY: 0.6, textAlpha: 0.07, assets: { background: { fill: 0x0a0c24, radius: 0 }, board: this.asset('table') }, boardFit: 'cover' }),
             round: plate(236, 34, 0.42),
             timer: plate(110, 34, 0.5, DEEP),
             hint1: plate(360, 38, 0.4, DEEP),
