@@ -13,6 +13,8 @@ export interface PictureConfig {
     anchorY: number;
     /** Mirrored left ↔ right (a figure that points the other way); it keeps its place. */
     mirror: boolean;
+    /** Takes taps (`tap` output), e.g. a character who talks on a tap. */
+    tappable: boolean;
 }
 
 export interface PictureCommands {
@@ -20,9 +22,12 @@ export interface PictureCommands {
     setSize: { width: number; height?: number | null };
 }
 
-export type PictureOutput = object;
+export interface PictureOutput {
+    /** The picture was tapped (only with `tappable`). */
+    tap: void;
+}
 
-const DEFAULTS: PictureConfig = { image: null, width: 100, height: null, anchorX: 0.5, anchorY: 0.5, mirror: false };
+const DEFAULTS: PictureConfig = { image: null, width: 100, height: null, anchorX: 0.5, anchorY: 0.5, mirror: false, tappable: false };
 
 /** A picture from the assets (a title, an emblem…), so a game can show one without touching elements. */
 export class Picture extends Component<PictureConfig, PictureCommands, PictureOutput> {
@@ -31,7 +36,7 @@ export class Picture extends Component<PictureConfig, PictureCommands, PictureOu
     constructor(settings?: Settings<PictureConfig>, context?: ComponentContext) {
         super('Picture', DEFAULTS, settings, context);
         this.addChild(this.sprite);
-        this.eventMode = 'none';
+        this.sprite.on('pointertap', () => this.notify('tap'));
         this.onCommand('setImage', (image) => this.configure({ image }));
         this.onCommand('setSize', (size) => this.configure(size));
         this.render();
@@ -46,7 +51,10 @@ export class Picture extends Component<PictureConfig, PictureCommands, PictureOu
     }
 
     protected render(): void {
-        const { image, width, height, anchorX, anchorY, mirror } = this.config;
+        const { image, width, height, anchorX, anchorY, mirror, tappable } = this.config;
+        this.eventMode = tappable ? 'passive' : 'none';
+        this.sprite.eventMode = tappable ? 'static' : 'none';
+        this.sprite.cursor = tappable ? 'pointer' : 'default';
         const texture = image ? this.context.assets.texture(image) : null;
         this.sprite.visible = Boolean(texture);
         if (!texture) return;

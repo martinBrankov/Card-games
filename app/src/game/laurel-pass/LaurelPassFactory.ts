@@ -9,9 +9,9 @@ export interface LaurelPassComponents {
     /** The map with the road, the glowing pads, the towers and the Celts. */
     field: DefenseField;
     hud: DefenseHud;
-    /** The Roman commander who points at the hint. */
+    /** The Roman commander who points at the hint; a tap goes on to his next bubble or hides him. */
     advisor: Picture;
-    /** His speech bubble: what to do now. */
+    /** His speech bubble: the story, the words before a wave, what to do now (tappable like him). */
     hint: TextPlate;
     /** The tower cards (picture, name, price). */
     shop: DefenseShop;
@@ -47,7 +47,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x241a12, radius: 0 }, board: null } }),
             field: this.createField(),
             hud: this.create(DefenseHud, { width: 384, height: 52, baseMax: rules.startBase, texts: { base: t.base, supplies: t.supplies, wave: t.wave, pause: t.pause } }),
-            advisor: this.create(Picture, { image: this.asset('advisor'), width: 118, anchorX: 0, anchorY: 0, mirror: true }),
+            advisor: this.create(Picture, { image: this.asset('advisor'), width: 118, anchorX: 0, anchorY: 0, mirror: true, tappable: true }),
             hint: this.create(TextPlate, {
                 width: 196,
                 height: 64,
@@ -55,6 +55,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 wrap: true,
                 padding: 8,
                 fontScale: 0.2,
+                tappable: true,
                 color: 0x3a2410,
                 texts: { text: t.hintPick },
                 assets: { background: BUBBLE, icon: null },

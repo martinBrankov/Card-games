@@ -19,6 +19,8 @@ export interface TextPlateConfig {
     wrap: boolean;
     /** Space at the left / right (px); multiline plates also start the text twice this far from the top. null = a part of the height (one line) or of the font size (multiline). */
     padding: number | null;
+    /** Takes taps on the whole plate (`tap` output), e.g. a speech bubble that goes on to the next sentence. */
+    tappable: boolean;
     assets: {
         background: SkinAsset | null;
         /** A picture before the text (asset alias), e.g. a clock or a chess piece. */
@@ -32,7 +34,10 @@ export interface TextPlateCommands {
     setWidth: number;
 }
 
-export type TextPlateOutput = object;
+export interface TextPlateOutput {
+    /** The plate was tapped (only with `tappable`). */
+    tap: void;
+}
 
 const PAD = 0.32;
 /** The smallest font a wrapping plate shrinks to. */
@@ -51,6 +56,7 @@ const DEFAULTS: TextPlateConfig = {
     multiline: false,
     wrap: false,
     padding: null,
+    tappable: false,
     assets: { background: null, icon: null },
 };
 
@@ -66,7 +72,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.caption = this.make(Label, { font: this.config.font, weight: '700', anchorX: 0.5 });
         this.icon.anchor.set(0.5);
         this.addChild(this.plate, this.icon, this.caption);
-        this.eventMode = 'none';
+        this.on('pointertap', () => this.notify('tap'));
         this.onCommand('setText', (text) => this.configure({ texts: { text } }));
         this.onCommand('setColor', (color) => this.configure({ color }));
         this.onCommand('setWidth', (width) => this.configure({ width }));
@@ -82,7 +88,9 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     }
 
     protected render(): void {
-        const { width, height, texts, fontScale, color, align, assets, multiline, wrap, padding } = this.config;
+        const { width, height, texts, fontScale, color, align, assets, multiline, wrap, padding, tappable } = this.config;
+        this.eventMode = tappable ? 'static' : 'none';
+        this.cursor = tappable ? 'pointer' : 'default';
         const fontSize = Math.round(height * fontScale);
         const pad = padding ?? (multiline ? fontSize * MULTILINE_PAD : height * PAD);
         this.tell(this.plate, 'setSize', { width, height });

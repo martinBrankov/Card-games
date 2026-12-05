@@ -45,6 +45,9 @@ const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
  * - a fixed 50 ms clock sends TICK; the machine ignores it when it is not in a wave, so pause stops everything
  *   (a hidden tab pauses too)
  * - the logic's state and announcements → field (pads, towers, enemies, reach, flashes), HUD, cards, the commander's bubble, dialogs
+ * - the commander tells the story when the game starts (the Celts attack, defend Rome, what to build) and says a
+ *   few words before each wave; a tap on him or his bubble goes on to the next bubble or, after the last, hides him
+ *   until he has something new to say (a new wave, a refused build)
  * - keyboard: 1 / 2 choose a tower, arrows move the cursor over the pads, Enter / Space builds or starts the
  *   wave, P pauses, Escape cancels the choice (or pauses)
  */
@@ -57,6 +60,12 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private bannerTimer: Subscription | null = null;
     private noteTimer: Subscription | null = null;
     private note: string | null = null;
+    /** What the commander still has to say, one bubble per tap (the story, the words before a wave). */
+    private speech: string[] = [];
+    /** The commander and his bubble are on screen (a tap on the last bubble hides them until he has news). */
+    private advisorShown = true;
+    /** The story was told once; a restart only repeats the words before the first wave. */
+    private storyTold = false;
     private hover: number | null = null;
     private cursor: number | null = null;
     private inspected: number | null = null;
@@ -139,6 +148,19 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.listen(p.shop.output.on('pick'), (id) => this.logic.send({ type: 'SELECT', kind: id }));
         this.listen(p.start.output.on('action'), () => this.logic.send({ type: 'START_WAVE' }));
         this.listen(p.hud.output.on('pause'), () => this.logic.send({ type: 'PAUSE' }));
+        this.listen(p.advisor.output.on('tap'), () => this.onAdvisorTap());
+        this.listen(p.hint.output.on('tap'), () => this.onAdvisorTap());
+    }
+
+    /** A tap on the commander or his bubble: drop the passing note, go on to his next bubble, or (after the last) hide him. */
+    private onAdvisorTap(): void {
+        if (this.note) this.setNote(null);
+        else if (this.speech.length > 1 && this.context?.selected === null) this.speech.shift();
+        else {
+            this.speech = [];
+            this.advisorShown = false;
+        }
+        this.refresh();
     }
 
     /** A tap on a pad: build there with the chosen tower; with nothing chosen, show what stands there. */
@@ -207,6 +229,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.inspected = null;
             this.cursor = null;
             this.setNote(null);
+            this.say([...(this.storyTold ? [] : t.story), ...this.waveTalk(1)]);
+            this.storyTold = true;
         });
         on('built', ({ pad, kind }) => {
             this.inspected = null;
@@ -221,11 +245,14 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.notify('denied', { reason });
         });
         on('waveStarted', ({ wave }) => {
+            this.speech = [];
             this.flash(`${t.waveStarted} ${wave}`, 'info');
             this.notify('waveStarted', { wave });
         });
         on('waveCleared', ({ wave }) => {
-            if (wave < this.config.rules.waves.length) this.flash(t.waveCleared, 'success');
+            if (wave >= this.config.rules.waves.length) return;
+            this.flash(t.waveCleared, 'success');
+            this.say(this.waveTalk(wave + 1));
         });
         on('shot', ({ from, to, kind }) => this.parts.field.commands.emit('shoot', { from, to, kind }));
         on('killed', ({ reward }) => this.notify('killed', { reward }));
@@ -290,9 +317,30 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         );
         this.push('cursor', this.cursor, (v) => p.field.commands.emit('setCursor', v));
         this.showRange();
-        this.push('hint', this.note ?? this.hintFor(ctx, phase), (v) => p.hint.commands.emit('setText', v));
+        this.push('hint', this.bubbleText(ctx, phase), (v) => p.hint.commands.emit('setText', v));
+        p.advisor.visible = this.advisorShown;
+        p.hint.visible = this.advisorShown;
 
         if (phase === 'paused') this.openPause();
+    }
+
+    /** The bubble: a passing note, the chosen tower's hint, what the commander still has to say, or the hint for now. */
+    private bubbleText(ctx: TowerDefenseContext, phase: TowerDefensePhase): string {
+        if (this.note) return this.note;
+        if (ctx.selected === null && this.speech.length) return this.speech.length > 1 ? `${this.speech[0]} ${this.config.texts.more}` : this.speech[0];
+        return this.hintFor(ctx, phase);
+    }
+
+    /** The commander's words before wave `wave` (1-based); none if the config has none for it. */
+    private waveTalk(wave: number): string[] {
+        const line = this.config.texts.waveTalk[wave - 1];
+        return line ? [line] : [];
+    }
+
+    /** The commander has something to say: he comes back and starts with these bubbles. */
+    private say(lines: string[]): void {
+        this.speech = [...lines];
+        if (lines.length) this.advisorShown = true;
     }
 
     private hintFor(ctx: TowerDefenseContext, phase: TowerDefensePhase): string {
@@ -325,6 +373,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.noteTimer = null;
         this.note = text;
         if (text) {
+            this.advisorShown = true;
             this.noteTimer = timer(NOTE_MS).subscribe(() => {
                 this.note = null;
                 this.refresh();
