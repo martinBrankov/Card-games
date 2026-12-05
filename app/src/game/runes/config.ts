@@ -15,6 +15,8 @@ export interface RunesConfig {
         echo: string;
         /** You may not play: draw. */
         noMove: string;
+        /** Added after the „Печат“ line when you have to draw. */
+        drawHint: string;
         /** Nothing left to draw: the turn is skipped. */
         skip: string;
         lastCard: string;
@@ -53,6 +55,7 @@ export const DEFAULT_RUNES_CONFIG: RunesConfig = {
         seal: 'Печат · само {color}',
         echo: 'Ехо · избери още една карта',
         noMove: 'Няма подходяща карта · тегли',
+        drawHint: 'тегли',
         skip: '{name} пропуска',
         lastCard: 'Последна карта',
         winner: '{name} печели рунда',

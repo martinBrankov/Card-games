@@ -289,7 +289,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         let text = '';
         if (phase === 'roundOver') text = ctx.tie ? t.tie : ctx.winner === HUMAN ? t.winnerYou : fill(t.winner, { name: this.config.names[ctx.winner ?? 1] });
         else if (phase === 'humanEcho') text = t.echo;
-        else if (ctx.seal) text = fill(t.seal, { color: this.config.colors[ctx.seal] });
+        else if (ctx.seal) text = fill(t.seal, { color: this.config.colors[ctx.seal] }) + (phase === 'humanTurn' && canDraw(ctx, HUMAN) ? ` · ${t.drawHint}` : '');
         else if (phase === 'humanTurn') text = canDraw(ctx, HUMAN) ? t.noMove : ctx.hands[HUMAN].length === 1 ? `${t.yourTurn} · ${t.lastCard}` : t.yourTurn;
         else text = fill(t.botTurn, { name: this.config.names[ctx.turn] });
         this.parts.status.commands.emit('setText', text);
