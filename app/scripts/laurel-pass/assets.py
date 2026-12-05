@@ -15,6 +15,8 @@ The originals (ChatGPT pictures, Dec 2026) are matched by name:
   Celtic Warrior Walking Cycle…     → celt-walk.webp        12 frames, walking to the right (flipped for left)
   ChatGPT Image …                   → celt-heavy.webp       the heavy warrior (one picture)
   Medieval Advisor and … Build Pads → advisor.webp, build-pad.webp
+  (made here)                       → water-mask.webp (where the stream on the left is), water-flow.webp
+                                      (a tileable displacement map that makes it flow)
 
 What it cleans: the walk sheet's fake half-transparent white ground, the advisor sheet's painted checkerboard,
 the red halo some pictures have around their figures. Sheets are cut into equal cells, every frame is cropped to
@@ -186,12 +188,49 @@ def trace_route(path: Path) -> None:
     print([{'x': round(x * k), 'y': round(y * k)} for x, y in simplify(line, 4)])
 
 
+def water(board: np.ndarray, out: Path, region=(540, 1420, 0, 360)) -> None:
+    """The stream on the left of the map: its blue (and the foam beside it) inside `region` (y0, y1, x0, x1 in
+    picture pixels), feathered, cropped and saved as white with that alpha; prints its box in map units for
+    `config.ts`. Also writes the flow map: two channels of smooth noise that wrap around, stretched along the
+    stream (down), so a scrolling displacement reads as running water."""
+    r, g, b = board[..., 0], board[..., 1], board[..., 2]
+    blue = (b > r + 30) & (g > r) & (b > 70)
+    foam = (r > 200) & (g > 215) & (b > 225) & ndi.binary_dilation(blue, iterations=6)
+    inside = np.zeros_like(blue)
+    y0, y1, x0, x1 = region
+    inside[y0:y1, x0:x1] = True
+    mask = ndi.binary_closing(ndi.binary_opening((blue | foam) & inside, iterations=1), iterations=4)
+    lab, count = ndi.label(mask)
+    sizes = ndi.sum(mask, lab, range(1, count + 1))
+    mask = np.isin(lab, [i + 1 for i, size in enumerate(sizes) if size > 400])
+    alpha = ndi.gaussian_filter(mask.astype(np.float32), 1.5)
+    ys, xs = np.nonzero(alpha > 0.02)
+    top, bottom, left, right = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    crop = alpha[top:bottom, left:right]
+    white = np.full(crop.shape + (3,), 255, np.float32)
+    save(np.dstack([white, crop * 255]), out / 'water-mask.webp', quality=90)
+    k = 600 / board.shape[1]
+    print(f'water area (map units): x {left * k:.1f}, y {top * k:.1f}, width {(right - left) * k:.1f}, height {(bottom - top) * k:.1f}')
+
+    rng = np.random.default_rng(7)
+    size = 256
+    channels = []
+    for _ in range(2):
+        noise = ndi.gaussian_filter(rng.standard_normal((size, size)), sigma=(10, 4), mode='wrap')
+        noise = (noise - noise.mean()) / (noise.std() * 3)
+        channels.append(np.clip(128 + noise * 127, 0, 255))
+    flow = np.dstack([channels[0], channels[1], np.full((size, size), 128.0), np.full((size, size), 255.0)])
+    Image.fromarray(flow.astype(np.uint8), 'RGBA').save(out / 'water-flow.webp', 'WEBP', lossless=True)
+    print('water-flow.webp: 256 x 256 (lossless)')
+
+
 def main(src: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     board = Image.open(find(src, 'Fantasy Valley Path')).convert('RGB')
     board.save(out / 'board.webp', 'WEBP', quality=82, method=6)
     print(f'board.webp: {board.width} x {board.height}, {(out / "board.webp").stat().st_size // 1024} KB')
+    water(np.array(board).astype(np.int32), out)
 
     for name, start in (('tower-archer', 'Armoured Archer'), ('tower-ballista', 'Golden Ballista')):
         save(resize(crop_alpha(drop_red_halo(rgba(find(src, start)))), TOWER_HEIGHT), out / f'{name}.webp')

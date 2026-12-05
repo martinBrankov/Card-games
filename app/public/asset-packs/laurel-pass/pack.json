@@ -37,7 +37,9 @@
     "enemyScoutSide": "celt-walk.webp",
     "enemyHeavy": "celt-heavy.webp",
     "buildPad": "build-pad.webp",
-    "advisor": "advisor.webp"
+    "advisor": "advisor.webp",
+    "waterMask": "water-mask.webp",
+    "waterFlow": "water-flow.webp"
   },
   "extras": {}
 }

@@ -1,7 +1,7 @@
 import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { TowerDefenseLogic } from '../tower-defense';
-import { LAUREL_MAP, LAUREL_MARKS, TOWER_KINDS, type LaurelPassConfig } from './config';
+import { LAUREL_MAP, LAUREL_MARKS, LAUREL_WATER, TOWER_KINDS, type LaurelPassConfig } from './config';
 
 /** Everything on the „Лавровият проход“ screen. */
 export interface LaurelPassComponents {
@@ -34,7 +34,7 @@ const TOWER_ROLES: Record<(typeof TOWER_KINDS)[number], string> = { bolt: 'tower
 
 /** Creates the components and the logic of „Лавровият проход“. */
 export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassComponents, TowerDefenseLogic> {
-    protected readonly assetRoles = ['defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'buildPad', 'advisor'];
+    protected readonly assetRoles = ['defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'buildPad', 'advisor', 'waterMask', 'waterFlow'];
 
     createLogic(): TowerDefenseLogic {
         return new TowerDefenseLogic();
@@ -72,7 +72,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         };
     }
 
-    /** The map: pictures stand on their points (towers on the pads, the Celts' feet on the road); the gate and the road's end are in the picture, so no drawn marks. */
+    /** The map: pictures stand on their points (towers on the pads, the Celts' feet on the road); the gate and the road's end are in the picture, so no drawn marks; the stream on the left runs. */
     private createField(): DefenseField {
         const t = this.config.texts;
         return this.create(DefenseField, {
@@ -88,6 +88,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             enemyScale: { heavy: 1.22 },
             standing: true,
             marks: false,
+            water: { area: LAUREL_WATER, speed: 36, strength: 7 },
             texts: { entry: t.entry, base: t.baseMark },
             assets: {
                 board: this.asset('defenseBoard'),
@@ -101,6 +102,8 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                     },
                 },
                 pad: this.asset('buildPad'),
+                water: this.asset('waterMask'),
+                flow: this.asset('waterFlow'),
             },
         });
     }

@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
+import { Container, DisplacementFilter, Graphics, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
 import { BuildPad, DurabilityMeter, Label, type BuildPadStatus, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -59,6 +59,12 @@ export interface DefenseFieldConfig {
     standing: boolean;
     /** Draw the entrance arrows, the base ring and their captions (off when the map picture shows them). */
     marks: boolean;
+    /**
+     * Running water: inside `area` (map units) the map picture ripples where `assets.water` (a mask over that area)
+     * is white, by `assets.flow` (a tileable displacement map) scrolling down at `speed` map units a second;
+     * `strength` = how far the picture moves, px. Off without an area or the two pictures.
+     */
+    water: { area: { x: number; y: number; width: number; height: number } | null; speed: number; strength: number };
     texts: { entry: string; base: string };
     assets: {
         /** The map picture (asset alias); null = a plain drawn ground. */
@@ -72,6 +78,9 @@ export interface DefenseFieldConfig {
         motion: Record<string, DefenseMotion>;
         /** Picture of a build pad (null = drawn squares). */
         pad: string | null;
+        /** Mask of the running water over `water.area`, and the map that moves it (see `water`). */
+        water: string | null;
+        flow: string | null;
     };
 }
 
@@ -111,8 +120,9 @@ const DEFAULTS: DefenseFieldConfig = {
     baseSize: 88,
     standing: false,
     marks: true,
+    water: { area: null, speed: 36, strength: 7 },
     texts: { entry: 'ВХОД', base: 'БАЗА' },
-    assets: { board: null, base: null, towers: {}, enemies: {}, motion: {}, pad: null },
+    assets: { board: null, base: null, towers: {}, enemies: {}, motion: {}, pad: null, water: null, flow: null },
 };
 
 const BEAM_MS = 160;
@@ -124,6 +134,8 @@ const FOOT = 0.92;
 const TURN = 0.35;
 /** A still enemy picture sways this much while it walks (radians) and this often (per second). */
 const SWAY = { angle: 0.07, speed: 9 };
+/** One tile of the flow map on the map (units): longer than wide, so the ripples run along the stream. */
+const FLOW_TILE = { width: 70, height: 160 };
 
 interface EnemyPart {
     id: number;
@@ -150,6 +162,13 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private readonly world = new Container({ label: 'map' });
     private readonly ground = new Graphics();
     private readonly boardSprite = new Sprite();
+    /** The running water: a piece of the board, masked to the stream and moved by the flow map. */
+    private readonly waterSprite = new Sprite();
+    private readonly waterMask = new Sprite();
+    private readonly flowSprite = new Sprite();
+    private waterTexture: Texture | null = null;
+    private waterFilter: DisplacementFilter | null = null;
+    private flowOffset = 0;
     private readonly marks = new Graphics();
     private readonly baseSprite = new Sprite();
     private readonly range = new Graphics();
@@ -168,7 +187,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     constructor(settings?: Settings<DefenseFieldConfig>, context?: ComponentContext) {
         super('DefenseField', DEFAULTS, settings, context);
         this.baseSprite.anchor.set(0.5);
-        this.world.addChild(this.ground, this.boardSprite, this.marks, this.baseSprite, this.range, this.padLayer, this.towerLayer, this.enemyLayer, this.beamLayer);
+        this.flowSprite.renderable = false;
+        this.world.addChild(this.ground, this.boardSprite, this.waterSprite, this.waterMask, this.flowSprite, this.marks, this.baseSprite, this.range, this.padLayer, this.towerLayer, this.enemyLayer, this.beamLayer);
         this.addChild(this.world);
         this.buildPads();
         this.buildCaptions();
@@ -203,6 +223,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         Ticker.shared.remove(this.tick, this);
         for (const frames of this.frames.values()) for (const frame of frames) frame.destroy(false);
         this.frames.clear();
+        this.waterTexture?.destroy(false);
+        this.waterFilter?.destroy();
         super.destroy(options);
     }
 
@@ -384,6 +406,10 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private tick(ticker: Ticker): void {
         this.clock += ticker.deltaMS;
         if (this.enemies.size) this.animate();
+        if (this.waterSprite.visible && this.config.water.area) {
+            this.flowOffset = (this.flowOffset + (this.config.water.speed * ticker.deltaMS) / 1000) % FLOW_TILE.height;
+            this.flowSprite.y = this.config.water.area.y + this.flowOffset;
+        }
         for (let i = this.beams.length - 1; i >= 0; i--) {
             const beam = this.beams[i];
             beam.life -= ticker.deltaMS;
@@ -401,6 +427,36 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     // ---------------------------------------------------------------- drawing
 
+    /** The running water over the board picture (see `water`). */
+    private renderWater(board: Texture | null): void {
+        const { water, assets, map } = this.config;
+        const mask = this.textureOf(assets.water ?? undefined);
+        const flow = this.textureOf(assets.flow ?? undefined);
+        const area = water.area;
+        const on = Boolean(board && area && mask && flow);
+        this.waterSprite.visible = on;
+        this.waterMask.visible = on;
+        if (!on || !board || !area || !mask || !flow) return;
+        // the stream's piece of the board picture, in the picture's own pixels
+        const k = board.frame.width / map.width;
+        this.waterTexture?.destroy(false);
+        this.waterTexture = new Texture({ source: board.source, frame: new Rectangle(board.frame.x + area.x * k, board.frame.y + area.y * k, area.width * k, area.height * k) });
+        this.waterSprite.texture = this.waterTexture;
+        this.waterSprite.position.set(area.x, area.y);
+        this.waterSprite.setSize(area.width, area.height);
+        this.waterMask.texture = mask;
+        this.waterMask.position.set(area.x, area.y);
+        this.waterMask.setSize(area.width, area.height);
+        this.waterSprite.mask = this.waterMask;
+        flow.source.addressMode = 'repeat';
+        this.flowSprite.texture = flow;
+        this.flowSprite.setSize(FLOW_TILE.width, FLOW_TILE.height);
+        this.flowSprite.position.set(area.x, area.y + this.flowOffset);
+        this.waterFilter ??= new DisplacementFilter({ sprite: this.flowSprite, scale: water.strength });
+        this.waterFilter.scale.set(water.strength, water.strength);
+        this.waterSprite.filters = [this.waterFilter];
+    }
+
     protected render(): void {
         const { map, assets, entry, base, baseSize } = this.config;
         this.world.scale.set(this.unit);
@@ -414,6 +470,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         } else {
             this.ground.roundRect(0, 0, map.width, map.height, 24).fill(0xd9a877).stroke({ width: 6, color: 0x3a2b1f });
         }
+        this.renderWater(texture);
         const baseTexture = this.textureOf(assets.base ?? undefined);
         this.baseSprite.position.set(base.x, base.y);
         if (baseTexture) {
