@@ -39,6 +39,7 @@ export interface BridgeOutput {
     called: { seat: Seat; call: Call };
     cardPlayed: Seat;
     trickTaken: Side;
+    /** `win` = North–South scored; a passed-out board (`score.contract` null) is neither won nor lost. */
     handEnd: { win: boolean; score: BoardScore };
 }
 
@@ -103,6 +104,8 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private bannerTimer: Subscription | null = null;
     private size: SceneSize = { ...TALL.frame };
     private menu: Modal | null = null;
+    /** „Правила“ was chosen: show the rules when the menu is gone. */
+    private rulesNext = false;
     /** Whose cards the top hand shows: the partner's (hidden) until the opening lead, then the dummy's. */
     private topSeat: Seat = 'north';
     private level: number | null = null;
@@ -302,10 +305,11 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         return template.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ''));
     }
 
-    private callText(call: Call): string {
+    /** A call as said at the portrait, or (`history`) in the short form of the bidding history. */
+    private callText(call: Call, history = false): string {
         const t = this.config.texts;
         if (call.type === 'bid') return `${call.level}${t.strains[call.strain]}`;
-        return t.calls[call.type];
+        return (history ? t.historyCalls : t.calls)[call.type];
     }
 
     private contractText(contract: Contract): string {
@@ -358,12 +362,22 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.host.scene.add(menu);
         menu.commands.emit('setScreen', this.size);
         menu.output.on('close').subscribe((value) => this.onMenuChoice(value));
-        menu.output.on('closed').subscribe(() => this.closeMenu(menu));
+        menu.output.on('closed').subscribe(() => {
+            this.closeMenu(menu);
+            this.openRulesIfAsked();
+        });
     }
 
     private onMenuChoice(value: string): void {
         if (value === 'new') this.restart();
-        if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+        if (value === 'rules') this.rulesNext = true;
+    }
+
+    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
+    private openRulesIfAsked(): void {
+        if (!this.rulesNext) return;
+        this.rulesNext = false;
+        this.openMenu(this.config.texts.rules);
     }
 
     private closeMenu(menu: Modal | null = this.menu): void {
@@ -400,6 +414,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
             if (phase) this.notify('phase', phase);
             this.layout(this.size);
         }
+        const dealing = phase === 'dealing';
         const bidding = phase === 'bidding';
         const playing = phase === 'playing';
         const over = phase === 'handOver';
@@ -414,8 +429,9 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         for (const part of [p.history.north, p.history.east, p.history.south, p.history.west]) this.visible(part, bidding);
         for (const part of [p.levels, p.strains]) this.visible(part, bidding);
         this.visible(p.calls, bidding || over);
-        this.visible(p.top, playing);
-        this.visible(p.trick, playing);
+        // the partner's cards (backs) are on the table from the deal on; the trick area also carries the dealing and the last trick's collect
+        this.visible(p.top, dealing || bidding || playing);
+        this.visible(p.trick, !bidding);
         this.visible(p.tricks, playing);
         this.visible(p.result, over);
 
@@ -426,7 +442,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         if (over) this.text(p.result, this.resultText(ctx.score, ctx.total));
         this.refreshHands(snapshot, myMove);
         this.showTurn(snapshot);
-        for (const seat of SEATS) this.once(`mark:${seat}`, String(seat === ctx.dealer), () => p.portraits[seat].commands.emit('setMark', seat === ctx.dealer ? 'Р' : null));
+        for (const seat of SEATS) this.once(`mark:${seat}`, String(seat === ctx.dealer), () => p.portraits[seat].commands.emit('setMark', seat === ctx.dealer ? t.dealer : null));
     }
 
     /** One column per seat: the seat's letter, then its calls in rounds; `…` marks the call being waited for. */
@@ -438,7 +454,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         for (let i = 0; i < offset; i++) cells[i][0] = '';
         ctx.calls.forEach((record, i) => {
             const at = offset + i;
-            cells[at % 4][Math.floor(at / 4)] = this.callText(record.call);
+            cells[at % 4][Math.floor(at / 4)] = this.callText(record.call, true);
         });
         if (active) {
             const at = offset + ctx.calls.length;

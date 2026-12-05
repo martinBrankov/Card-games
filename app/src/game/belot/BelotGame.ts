@@ -102,6 +102,8 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     /** Whole games (to the target score) won by each team since the page opened. */
     private readonly gamesWon: Record<Team, number> = { us: 0, them: 0 };
     private menu: Modal | null = null;
+    /** „Правила“ was chosen: show the rules when the menu is gone. */
+    private rulesNext = false;
 
     constructor(settings: Settings<BelotConfig> | undefined, host: GameHost) {
         super('Belot', DEFAULT_BELOT_CONFIG, settings, host);
@@ -320,12 +322,22 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         this.host.scene.add(menu);
         menu.commands.emit('setScreen', this.size);
         menu.output.on('close').subscribe((value) => this.onMenuChoice(value));
-        menu.output.on('closed').subscribe(() => this.closeMenu(menu));
+        menu.output.on('closed').subscribe(() => {
+            this.closeMenu(menu);
+            this.openRulesIfAsked();
+        });
     }
 
     private onMenuChoice(value: string): void {
         if (value === 'new') this.restart();
-        if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+        if (value === 'rules') this.rulesNext = true;
+    }
+
+    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
+    private openRulesIfAsked(): void {
+        if (!this.rulesNext) return;
+        this.rulesNext = false;
+        this.openMenu(this.config.texts.rules);
     }
 
     private closeMenu(menu: Modal | null = this.menu): void {

@@ -9,6 +9,8 @@ export const entry = defineGame({
         game.output.on('called').subscribe(() => play('click'));
         game.output.on('cardPlayed').subscribe(() => play('flip'));
         game.output.on('trickTaken').subscribe(() => play('chip'));
-        game.output.on('handEnd').subscribe(({ win }) => play(win ? 'win' : 'lose'));
+        game.output.on('handEnd').subscribe(({ win, score }) => {
+            if (score.contract) play(win ? 'win' : 'lose'); // all passed: nobody won
+        });
     },
 });

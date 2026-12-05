@@ -1,4 +1,4 @@
-import { timer, type Subscription } from 'rxjs';
+import { Subscription, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -45,11 +45,15 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     private bannerTimer: Subscription | null = null;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private dialog: Modal | null = null;
+    /** „Правила“ was chosen: show the rules when the menu is gone. */
+    private rulesNext = false;
     /** Which board piece (id) stands on each point, and the ids still in each hand. */
     private ids = new Map<number, string>();
     private hands: Record<Color, string[]> = { w: [], b: [] };
     private taken: Record<Color, number> = { w: 0, b: 0 };
     private selected: number | null = null;
+    /** Delayed table effects of the current game; a new game (`started`) and leaving cancel them. */
+    private pending = new Subscription();
 
     constructor(settings: Settings<MorrisConfig> | undefined, host: GameHost) {
         super('Morris', DEFAULT_MORRIS_CONFIG, settings, host);
@@ -77,6 +81,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     }
 
     protected teardown(): void {
+        this.pending.unsubscribe();
         this.bannerTimer?.unsubscribe();
         this.closeDialog();
         this.logic?.destroy();
@@ -89,6 +94,16 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     private restart(): void {
         if (!this.isRunning) return;
         this.run();
+    }
+
+    /** Run `fn` after `ms`, unless a new game starts or the game is left first. */
+    private later(ms: number, fn: () => void): void {
+        this.pending.add(timer(ms).subscribe(fn));
+    }
+
+    private cancelPending(): void {
+        this.pending.unsubscribe();
+        this.pending = new Subscription();
     }
 
     private sceneOrder() {
@@ -161,6 +176,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     }
 
     private onStarted(): void {
+        this.cancelPending();
         this.hideBanner();
         this.selected = null;
         this.ids.clear();
@@ -187,7 +203,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     private onRemoved({ color, at, by }: Emitted<'removed'>): void {
         const id = this.ids.get(at);
         this.ids.delete(at);
-        if (id) timer(by === 'bot' ? 420 : 0).subscribe(() => this.parts.board.commands.emit('remove', id));
+        if (id) this.later(by === 'bot' ? 420 : 0, () => this.parts.board.commands.emit('remove', id));
         this.taken[other(color)]++;
         this.showTaken();
         this.notify('removed', { mine: color === this.logic.snapshot?.context.rules.playerColor });
@@ -274,18 +290,31 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
             this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }),
             (value) => {
                 if (value === 'new') this.restart();
-                if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+                if (value === 'rules') this.rulesNext = true;
             },
         );
     }
 
     private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) return;
+        if (this.dialog) {
+            dialog.destroy({ children: true }); // one dialog at a time: the new one is not shown, so free it
+            return;
+        }
         this.dialog = dialog;
         this.host.scene.add(dialog);
         dialog.commands.emit('setScreen', this.size);
         dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => this.closeDialog(dialog));
+        dialog.output.on('closed').subscribe(() => {
+            this.closeDialog(dialog);
+            this.openRulesIfAsked();
+        });
+    }
+
+    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
+    private openRulesIfAsked(): void {
+        if (!this.rulesNext) return;
+        this.rulesNext = false;
+        this.openMenu(this.config.texts.rules);
     }
 
     private closeDialog(dialog: Modal | null = this.dialog): void {

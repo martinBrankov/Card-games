@@ -12,16 +12,17 @@ export interface BridgeConfig {
         seats: Record<Seat, string>;
         /** Suit / no-trump symbols for bids. */
         strains: Record<Strain, string>;
-        buttons: { pass: string; double: string; redouble: string; bid: string; nextHand: string; newGame: string };
+        buttons: { pass: string; double: string; redouble: string; bid: string; nextHand: string };
         /** Calls said at the portraits. */
         calls: { pass: string; double: string; redouble: string };
+        /** Calls in the bidding history: short, so that every column keeps the same size. */
+        historyCalls: { pass: string; double: string; redouble: string };
+        /** The mark next to the dealer's portrait. */
+        dealer: string;
         /** `{board}`, `{dealer}`, `{zone}`. */
         header: string;
         zones: Record<Vulnerability, string>;
-        phases: { bidding: string; playing: string; over: string };
-        historyTitle: string;
         pickLevel: string;
-        /** `{bid}` is e.g. „2♥“. */
         yourTurn: string;
         waiting: string;
         passedOut: string;
@@ -46,7 +47,7 @@ export interface BridgeConfig {
         leader: string;
         fromDummy: string;
         /** Result screen. */
-        result: { title: string; contract: string; tricks: string; total: string; made: string; down: string; passedOut: string; yourSideShort: string };
+        result: { contract: string; tricks: string; total: string; made: string; down: string; passedOut: string; yourSideShort: string };
         lines: Record<ScoreLineKind, string>;
         menu: { title: string; newGame: string; rules: string; back: string };
         rules: string;
@@ -62,12 +63,12 @@ export const DEFAULT_BRIDGE_CONFIG: BridgeConfig = {
     texts: {
         seats: { north: 'Север', east: 'Изток', south: 'Юг', west: 'Запад' },
         strains: { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'БК' },
-        buttons: { pass: 'Пас', double: 'Контра', redouble: 'Реконтра', bid: 'Обяви', nextHand: 'Следващо раздаване', newGame: 'Нова игра' },
+        buttons: { pass: 'Пас', double: 'Контра', redouble: 'Реконтра', bid: 'Обяви', nextHand: 'Следващо раздаване' },
         calls: { pass: 'Пас', double: 'Контра!', redouble: 'Реконтра!' },
+        historyCalls: { pass: 'Пас', double: 'X', redouble: 'XX' },
+        dealer: 'Р',
         header: 'Раздаване {board} · Раздава {dealer} · {zone}',
         zones: { none: 'Без зона', ns: 'Зона: Север–Юг', ew: 'Зона: Изток–Запад', both: 'Зона: и двете' },
-        phases: { bidding: 'Наддаване', playing: 'Разиграване', over: 'Резултат' },
-        historyTitle: 'История на наддаването',
         pickLevel: 'Избери ниво и цвят',
         yourTurn: 'Твой ред',
         waiting: 'Наддава {who}…',
@@ -87,7 +88,6 @@ export const DEFAULT_BRIDGE_CONFIG: BridgeConfig = {
         leader: 'Първа карта: {who}',
         fromDummy: 'откритата ръка на {seat}',
         result: {
-            title: 'Резултат',
             contract: 'Договор {contract}',
             tricks: 'Взятки {tricks} (нужни {target})',
             total: 'Север–Юг: {ns}',

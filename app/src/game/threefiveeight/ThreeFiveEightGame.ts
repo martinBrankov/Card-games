@@ -69,6 +69,8 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     private bannerTimer: Subscription | null = null;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private menu: Modal | null = null;
+    /** „Правила“ was chosen: show the rules when the menu is gone. */
+    private rulesNext = false;
 
     constructor(settings: Settings<ThreeFiveEightConfig> | undefined, host: GameHost) {
         super('ThreeFiveEight', DEFAULT_THREE_FIVE_EIGHT_CONFIG, settings, host);
@@ -383,9 +385,19 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         menu.commands.emit('setScreen', this.size);
         menu.output.on('close').subscribe((value) => {
             if (value === 'new') this.restart();
-            if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+            if (value === 'rules') this.rulesNext = true;
         });
-        menu.output.on('closed').subscribe(() => this.closeMenu(menu));
+        menu.output.on('closed').subscribe(() => {
+            this.closeMenu(menu);
+            this.openRulesIfAsked();
+        });
+    }
+
+    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
+    private openRulesIfAsked(): void {
+        if (!this.rulesNext) return;
+        this.rulesNext = false;
+        this.openMenu(this.config.texts.rules);
     }
 
     private closeMenu(menu: Modal | null = this.menu): void {

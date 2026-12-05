@@ -90,3 +90,10 @@ Object-form `assign(partial)` treats every function-valued property as an assign
 
 ## Taking a Design Tool screenshot of one frame
 `design/shot.py --js "workspace.focusFrame(…)"` stays on the current page; use the MCP CLI instead: `SAVE_IMAGE=/tmp/x.png node mcp/check.mjs screenshot '{"frame":"components/<name>"}'` (writes the PNG).
+
+## Checks on Martin's Windows machine (local Claude Code session)
+`app/tools/check/typecheck.mjs` and `design/typecheck.mjs` report ~250 Pixi errors there (the `.vendor` `**/*.d.ts` include does not match with Windows paths, so Pixi's mixins are missing) and `tools/check/build.mjs` fails copying the asset packs; `python3` is the Store stub (no Playwright). Use the npm route instead: `node app/node_modules/typescript/bin/tsc --noEmit` in `app/`, `npm run build`, `node design/build.mjs app/dist/design`, the design typecheck through a tsconfig that extends `design/tsconfig.json` with `paths` to `app/node_modules`, screenshots with `playwright-core` from a temp folder + the installed Chrome (Pixi text bounds are canvas coordinates: add the canvas' `getBoundingClientRect()` offset before tapping). `blackjack.sim.ts` / `baccarat.sim.ts` fail there because they wait 40 ms for 1 ms delays and Windows timers tick at ~16 ms – not a bug.
+
+## A delayed effect tied to `listen()` still fires after a restart
+`this.listen(timer(ms), fn)` ends with the game, not with the round: after „Нова игра“ the old callback runs on the new table (Morris removed the new game's piece with the same id). Keep round effects in a `pending` Subscription that the `started` handler replaces (`later()` in Black Peter / Morris / Ludo). For a dialog that follows another one, react to the first one's `closed`, never to a guessed delay.
+
