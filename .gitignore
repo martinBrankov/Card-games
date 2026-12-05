@@ -18,3 +18,6 @@ ai-team/tests/.shots/
 
 # generated game registry (app/scripts/games.mjs)
 *.generated.ts
+
+# game servers: built bundle
+server/*/.build/

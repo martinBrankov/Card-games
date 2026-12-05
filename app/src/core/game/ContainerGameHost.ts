@@ -2,7 +2,8 @@ import { Assets, Container } from 'pixi.js';
 import { BehaviorSubject } from 'rxjs';
 import type { Buildable } from '../../components';
 import type { Theme } from '../../elements';
-import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type LoadedPack, type SceneSize } from '../../game';
+import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameNetwork, type GameNetworkOptions, type GameScene, type LoadedPack, type SceneSize } from '../../game';
+import { GameNetworkClient } from '../net/GameNetworkClient';
 import type { Injector } from '../di/Injector';
 import { THEME } from '../di/tokens';
 import { loadPackManifest, packTheme } from './assetPacks';
@@ -22,6 +23,7 @@ export class ContainerGameHost implements GameHost {
     readonly scene: GameScene;
     private readonly size = new BehaviorSubject<SceneSize>({ width: 0, height: 0 });
     private readonly packs = new Map<string, LoadedPack>();
+    private readonly networks = new Set<GameNetwork>();
     /** The game's own scope: the pack's theme goes here, not into the app's. */
     private readonly injector: Injector;
 
@@ -53,6 +55,12 @@ export class ContainerGameHost implements GameHost {
         return loaded;
     }
 
+    network(options: GameNetworkOptions): GameNetwork {
+        const network = new GameNetworkClient(options);
+        this.networks.add(network);
+        return network;
+    }
+
     loadedPack(pack: string): LoadedPack | null {
         return this.packs.get(pack) ?? null;
     }
@@ -63,6 +71,8 @@ export class ContainerGameHost implements GameHost {
     }
 
     dispose(): void {
+        for (const network of this.networks) network.destroy();
+        this.networks.clear();
         this.size.complete();
         if (!this.view.destroyed) this.view.destroy({ children: true });
         this.injector.dispose();

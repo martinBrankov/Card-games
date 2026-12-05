@@ -1,0 +1,58 @@
+import { BehaviorSubject, type Observable } from 'rxjs';
+import type { GameNetwork, GameNetworkOptions, NetState, WireMessage } from '../../game';
+import { NetworkClient, RequestError } from './NetworkClient';
+
+/**
+ * Core's side of `GameNetwork` (game/base): a NetworkClient to the real server (`url`) or, without one,
+ * to the game's own server run in the page through the mock transport. Server errors come back as
+ * `Error(code)`; a lost connection as `Error('disconnected')`, a timeout as `Error('timeout')`.
+ */
+export class GameNetworkClient implements GameNetwork {
+    readonly kind: 'websocket' | 'mock';
+    readonly state$: Observable<NetState>;
+    readonly sent$: Observable<WireMessage>;
+    readonly received$: Observable<WireMessage>;
+    private readonly client: NetworkClient;
+    private readonly state = new BehaviorSubject<NetState>('idle');
+
+    constructor(options: GameNetworkOptions) {
+        this.client = options.url
+            ? new NetworkClient({ url: options.url, requestTimeout: options.requestTimeout, reconnect: { maxDelay: 5_000 } })
+            : new NetworkClient({ mock: { server: options.localServer ?? null, latency: [15, 45], connectDelay: 120 }, requestTimeout: options.requestTimeout });
+        this.kind = this.client.transport.kind;
+        this.client.events.on('state').subscribe((s) => this.state.next(s));
+        this.state$ = this.state.asObservable();
+        this.sent$ = this.client.events.on('sent');
+        this.received$ = this.client.events.on('message');
+    }
+
+    connect(): Promise<void> {
+        return this.client.connect();
+    }
+
+    async request<T = unknown>(type: string, payload?: unknown): Promise<T> {
+        try {
+            return await this.client.request<T>(type, payload);
+        } catch (err) {
+            if (err instanceof RequestError) throw new Error(err.code === 'server' ? err.message : err.code);
+            throw err;
+        }
+    }
+
+    send(type: string, payload?: unknown): void {
+        this.client.send(type, payload);
+    }
+
+    messages<T = unknown>(type: string): Observable<T> {
+        return this.client.messages<T>(type);
+    }
+
+    drop(): void {
+        this.client.drop();
+    }
+
+    destroy(): void {
+        this.client.destroy();
+        this.state.complete();
+    }
+}

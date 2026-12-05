@@ -33,4 +33,6 @@ export abstract class Transport {
     abstract send(msg: Message): void;
     /** Close on purpose. Emits `close` with wasClean = true. */
     abstract close(code?: number, reason?: string): void;
+    /** Lose the connection as a network failure would (unclean close, the client reconnects). */
+    abstract drop(): void;
 }

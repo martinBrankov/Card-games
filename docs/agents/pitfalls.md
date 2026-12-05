@@ -84,3 +84,9 @@ Object-form `assign(partial)` treats every function-valued property as an assign
 
 ## Status functions in a workflow `run:` make the whole file invalid
 `${{ cancelled() && 'a' || 'b' }}` inside `run:` (or `env:`) is a validation error: `cancelled()`, `failure()`, `success()`, `always()` exist only in `if:`. GitHub then rejects the **whole** workflow – every push shows a failed run with 0 jobs named after the file path, and no `@claude` comment starts anything (AT-30 „Продължи“ went unanswered for a day). Use `${{ job.status == 'cancelled' && … }}`. Lint before pushing a workflow: `pip install --break-system-packages actionlint-py && actionlint .github/workflows/*.yml`.
+
+## `baccarat.sim.ts` can fail once under heavy CPU load
+„300 rounds: one bet and one settlement each 299/299“ – timer-based; it failed once while browser screenshots ran in parallel and passed 3/3 alone. Re-run before hunting a bug.
+
+## Taking a Design Tool screenshot of one frame
+`design/shot.py --js "workspace.focusFrame(…)"` stays on the current page; use the MCP CLI instead: `SAVE_IMAGE=/tmp/x.png node mcp/check.mjs screenshot '{"frame":"components/<name>"}'` (writes the PNG).

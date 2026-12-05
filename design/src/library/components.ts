@@ -1,8 +1,8 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields,
     deckCards, type CardData,
 } from '@app/components';
-import { faceRole } from '@app/game';
+import { ASSOCIATION_CARDS, associationCardRole, faceRole } from '@app/game';
 import { column, fixed, row, type Sample } from './samples';
 import type { BuildContext, LibraryEntry } from './types';
 
@@ -139,6 +139,20 @@ export const COMPONENTS: LibraryEntry[] = [
         chat.commands.emit('addMessage', { from: 'Мартин', text: 'Да, раздавай.' });
         return [{ caption: 'чат', part: fixed(chat, 320, 300) }];
     }, 340),
+    component('AssociationGrid', ({ create }) => {
+        const cards = Object.fromEntries(ASSOCIATION_CARDS.map((c) => [c, `associations/${associationCardRole(c)}`]));
+        const choosing = create(AssociationGrid, { cardWidth: 96, cards: ASSOCIATION_CARDS.slice(0, 6), assets: { cards } });
+        choosing.commands.emit('setPick', [ASSOCIATION_CARDS[1], ASSOCIATION_CARDS[3]]);
+        const revealed = create(AssociationGrid, { cardWidth: 96, cards: ASSOCIATION_CARDS.slice(6, 12), assets: { cards } });
+        revealed.commands.emit('setReveal', { target: [ASSOCIATION_CARDS[7], ASSOCIATION_CARDS[10]], notes: { [ASSOCIATION_CARDS[7]]: '1: Ива, Бо', [ASSOCIATION_CARDS[8]]: '2: Ива', [ASSOCIATION_CARDS[10]]: '2: Бо' } });
+        return [
+            { caption: 'избор: 1 и 2', part: choosing },
+            { caption: 'разкриване', part: revealed },
+        ];
+    }, 320),
+    component('TextFields', ({ create }) => [
+        { caption: 'две подсказки', part: create(TextFields, { width: 300, fields: [1, 2].map((n) => ({ label: `${n} · Подсказка за карта ${n}`, placeholder: 'дума или кратка фраза', maxLength: 60 })) }) },
+    ]),
     component('Lobby', ({ create }) => {
         const lobby = create(Lobby, { width: 320, height: 360 });
         lobby.commands.emit('setRooms', [

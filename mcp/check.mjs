@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 /**
  * Smoke test of the MCP server: starts it like Claude Code does (stdio), lists the tools and
  * calls the read-only ones, a live one included (headless browser).
@@ -40,7 +41,10 @@ if (args.length) {
     try {
         await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'cli', version: '1' } });
         const content = await tool(args[0], args[1] ? JSON.parse(args[1]) : {});
-        for (const part of content) console.log(part.type === 'text' ? part.text : `[${part.type} ${part.mimeType}, ${part.data.length} base64 chars]`);
+        for (const part of content) {
+            if (part.type === 'image' && process.env.SAVE_IMAGE) writeFileSync(process.env.SAVE_IMAGE, Buffer.from(part.data, 'base64'));
+            console.log(part.type === 'text' ? part.text : `[${part.type} ${part.mimeType}, ${part.data.length} base64 chars${process.env.SAVE_IMAGE ? ` → ${process.env.SAVE_IMAGE}` : ''}]`);
+        }
     } catch (error) {
         console.error(`✗ ${error.message}`);
         process.exitCode = 1;

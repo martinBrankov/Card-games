@@ -9,4 +9,5 @@ node design/build.mjs
 python3 design/shot.py --name smoke
 node mcp/check.mjs
 node ai-team/check.mjs
+node server/associations/test.mjs
 echo "✓ app + design + ai-team: all checks passed – look at app/tools/check/.shots, design/.shots and ai-team/tests/.shots"
