@@ -36,7 +36,7 @@ const DEFAULTS: BuildPadConfig = { disabled: false, size: 88, hitSize: 76, statu
  * A place where something may be built (a tower pad on a tower-defense map). The status is told by shape,
  * outline and a sign as well as by colour: *free* – a thin outline; *open* – a thick gold outline with a „+“
  * (the chosen tower may go here); *taken* – a solid outline and a filled corner mark; *blocked* – dimmed
- * with a „✕“. With a picture (a glowing pad on a map) the picture is the pad and the outlines are ovals around it;
+ * with a „✕“. With a picture (a glowing pad on a map) the picture alone is the pad, without outlines or signs;
  * a taken pad's picture is hidden (the tower stands there; the pad still takes taps). Origin = centre.
  */
 export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPadOutput> {
@@ -112,37 +112,20 @@ export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPad
         this.sign.y = 0;
     }
 
-    /** The pad as a picture (`ratio` = its height / width): ovals instead of squares, the same signs. */
+    /**
+     * The pad as a picture (`ratio` = its height / width): only the picture, as drawn – no outlines, signs or
+     * dimming (Martin); a taken pad hides it under the tower. The keyboard cursor still gets an oval, since it
+     * would be invisible otherwise.
+     */
     private renderPicture(ratio: number): void {
         const { size, status, focused, assets } = this.config;
-        const theme = this.context.theme;
-        const hover = this.state === 'hover' || this.state === 'pressed';
-        const rx = size / 2;
-        const ry = rx * ratio;
         this.picture.texture = this.context.assets.texture(assets.picture!)!;
         this.picture.setSize(size, size * ratio);
         this.picture.visible = status !== 'taken';
-        this.picture.alpha = status === 'blocked' ? 0.45 : hover || status === 'open' ? 1 : 0.88;
+        this.picture.alpha = 1;
         const g = this.art.clear();
-        let sign = '';
-        let signColor = theme.accent;
-        if (status === 'open') {
-            g.ellipse(0, 0, rx * 0.86, ry * 0.86).stroke({ width: 5, color: hover ? theme.accentHover : 0xffffff, alpha: 0.95 });
-            sign = '+';
-            signColor = 0xffffff;
-        } else if (status === 'blocked') {
-            g.ellipse(0, 0, rx * 0.86, ry * 0.86).stroke({ width: 4, color: theme.danger });
-            sign = '✕';
-            signColor = theme.danger;
-        } else if (status === 'free' && hover) {
-            g.ellipse(0, 0, rx * 0.86, ry * 0.86).stroke({ width: 3, color: theme.accentHover, alpha: 0.9 });
-        }
-        if (focused) g.ellipse(0, 0, rx + 6, ry + 6).stroke({ width: 3, color: 0xffffff });
-        this.sign.visible = sign !== '';
-        this.sign.text = sign;
-        this.sign.style = { fontFamily: theme.font, fontSize: size * 0.42, fontWeight: '800', fill: signColor, stroke: { color: 0x2b1a0a, width: 4 } };
-        this.sign.alpha = 1;
-        this.sign.y = -ry * 0.1;
+        if (focused) g.ellipse(0, 0, size / 2 + 6, (size / 2) * ratio + 6).stroke({ width: 3, color: 0xffffff });
+        this.sign.visible = false;
     }
 }
 
