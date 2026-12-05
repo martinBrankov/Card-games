@@ -31,7 +31,10 @@ body="Closes #$n
 Отворен автоматично от workflow „AI Team“: Claude приключи задачата в branch \`$branch\`.
 Нова игра се появява в платформата сама (папка \`app/src/game/<игра>/\` с \`game.json\` + \`entry.ts\`) – след сливане в \`main\` и deploy."
 pr=$(gh api "repos/$GH_REPO/pulls" -f title="AT-$n: ${TITLE:-задача #$n}" -f head="$branch" -f base="$base" -f body="$body" --jq '.number') || {
-  # e.g. "Allow GitHub Actions to create and approve pull requests" is off in the repo settings
+  # e.g. "Allow GitHub Actions to create and approve pull requests" is off in the repo settings.
+  # The work is there, only the PR is missing → Martin decides („Чака одобрение“). Leaving the task
+  # „В работа“ made the hourly sweep mark it „Неуспешна … без branch с промени“ (AT-49), and repeat this comment.
+  bash "$(dirname "$0")/set-status.sh" "$n" awaiting-approval || true
   gh issue comment "$n" --body "<!-- ai-team:pr -->
 ⚠️ Не можах да отворя PR от \`$branch\` автоматично. Отвори го оттук: https://github.com/$GH_REPO/compare/$base...$branch?expand=1 (или включи Settings → Actions → General → „Allow GitHub Actions to create and approve pull requests“)." >/dev/null || true
   exit 0

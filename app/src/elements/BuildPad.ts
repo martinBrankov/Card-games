@@ -1,0 +1,104 @@
+import { Circle, Graphics, Text } from 'pixi.js';
+import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
+import { type Settings } from './base/Element';
+import type { ElementContext } from './base/context';
+
+/** What a pad shows: free (nothing chosen), open to the chosen thing, taken, or not available now. */
+export type BuildPadStatus = 'free' | 'open' | 'taken' | 'blocked';
+
+export interface BuildPadConfig extends ControlConfig {
+    /** Side of the square the pad shows, px. */
+    size: number;
+    /** Side of the touch target, px (at least a finger). */
+    hitSize: number;
+    status: BuildPadStatus;
+    /** The keyboard cursor stands on it. */
+    focused: boolean;
+}
+
+export interface BuildPadCommands extends ControlCommands {
+    setStatus: BuildPadStatus;
+    setFocused: boolean;
+}
+
+export interface BuildPadOutput extends ControlOutput {
+    /** The pad was tapped. */
+    tap: void;
+}
+
+const DEFAULTS: BuildPadConfig = { disabled: false, size: 88, hitSize: 76, status: 'free', focused: false };
+
+/**
+ * A place where something may be built (a tower pad on a tower-defense map). The status is told by shape,
+ * outline and a sign as well as by colour: *free* – a thin outline; *open* – a thick gold outline with a „+“
+ * (the chosen tower may go here); *taken* – a solid outline and a filled corner mark; *blocked* – dimmed
+ * with a „✕“. Origin = centre.
+ */
+export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPadOutput> {
+    private readonly art = new Graphics();
+    private readonly sign = new Text({ text: '' });
+
+    constructor(settings?: Settings<BuildPadConfig>, context?: ElementContext) {
+        super('BuildPad', DEFAULTS, settings, context);
+        this.sign.anchor.set(0.5);
+        this.addChild(this.art, this.sign);
+        this.onCommand('setStatus', (status) => {
+            if (status !== this.config.status) this.configure({ status });
+        });
+        this.onCommand('setFocused', (focused) => {
+            if (focused !== this.config.focused) this.configure({ focused });
+        });
+        this.ready();
+    }
+
+    get status(): BuildPadStatus {
+        return this.config.status;
+    }
+
+    get layoutWidth(): number {
+        return this.config.size;
+    }
+
+    get layoutHeight(): number {
+        return this.config.size;
+    }
+
+    protected override onTap(): void {
+        this.notify('tap');
+    }
+
+    protected override onConfigure(): void {
+        this.hitArea = new Circle(0, 0, this.config.hitSize / 2);
+    }
+
+    protected render(): void {
+        if (!this.hitArea) this.hitArea = new Circle(0, 0, this.config.hitSize / 2);
+        const { size, status, focused } = this.config;
+        const theme = this.context.theme;
+        const hover = this.state === 'hover' || this.state === 'pressed';
+        const half = size / 2;
+        const r = size * 0.16;
+        const g = this.art.clear();
+        let sign = '';
+        let signColor = theme.accent;
+        if (status === 'open') {
+            g.roundRect(-half, -half, size, size, r).fill({ color: theme.accent, alpha: hover ? 0.42 : 0.22 }).stroke({ width: 5, color: hover ? theme.accentHover : theme.accent });
+            sign = '+';
+        } else if (status === 'taken') {
+            g.roundRect(-half, -half, size, size, r).stroke({ width: 4, color: theme.info });
+            g.roundRect(half - 22, half - 22, 18, 18, 4).fill(theme.info);
+        } else if (status === 'blocked') {
+            g.roundRect(-half, -half, size, size, r).fill({ color: 0x1b140e, alpha: 0.5 }).stroke({ width: 3, color: theme.danger });
+            sign = '✕';
+            signColor = theme.danger;
+        } else {
+            g.roundRect(-half, -half, size, size, r).stroke({ width: 2, color: theme.border, alpha: hover ? 0.9 : 0.5 });
+        }
+        if (focused) g.roundRect(-half - 7, -half - 7, size + 14, size + 14, r + 5).stroke({ width: 3, color: 0xffffff });
+        this.sign.visible = sign !== '';
+        this.sign.text = sign;
+        this.sign.style = { fontFamily: theme.font, fontSize: size * 0.5, fontWeight: '800', fill: signColor };
+        this.sign.alpha = status === 'blocked' ? 0.85 : 1;
+    }
+}
+

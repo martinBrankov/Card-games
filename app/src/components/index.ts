@@ -8,7 +8,7 @@ export { DECK_RANKS, deckCards, shuffle, type DeckKind } from './base/decks';
 // Base building blocks shared with the packages above. The game package uses these
 // instead of reaching into elements (it only ever creates components).
 export { SignalBus, mergeConfig, cardCode, RANKS, SUITS } from '../elements';
-export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset, ButtonAssets, StateLook, FontKind, PlayingCardAssets } from '../elements';
+export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset, ButtonAssets, StateLook, FontKind, PlayingCardAssets, BuildPadStatus } from '../elements';
 
 export { RadioGroup, type RadioGroupConfig, type RadioGroupCommands, type RadioGroupOutput, type RadioOption } from './RadioGroup';
 export { Stepper, type StepperConfig, type StepperCommands, type StepperOutput } from './Stepper';
@@ -43,3 +43,5 @@ export { Dice, type DiceConfig, type DiceCommands, type DiceOutput } from './Dic
 export { BattleshipBoard, type BattleshipBoardConfig, type BattleshipBoardCommands, type BattleshipBoardOutput, type BoardShip, type BoardShot } from './BattleshipBoard';
 export { AssociationGrid, type AssociationGridConfig, type AssociationGridCommands, type AssociationGridOutput, type GridReveal } from './AssociationGrid';
 export { TextFields, type TextFieldsConfig, type TextFieldsCommands, type TextFieldsOutput, type TextField } from './TextFields';
+export { DefenseField, type DefenseFieldConfig, type DefenseFieldCommands, type DefenseFieldOutput, type DefensePoint, type DefenseTowerView, type DefenseEnemyView } from './DefenseField';
+export { DefenseHud, type DefenseHudConfig, type DefenseHudCommands, type DefenseHudOutput } from './DefenseHud';
