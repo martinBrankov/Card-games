@@ -244,3 +244,13 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Решения: състояния `ready` / `tie` / `busy` / `over` (тагове) – FLIP / WAR се приемат само в `ready` / `tie`, така двойното докосване е безопасно; рестартът (`logic.start`) спира висящите таймери. Лимит 1000 сравнения (и war reveals); победа по правилата > лимит; недостиг при война се проверява преди теглене.
 - Тестове: `war.sim.ts` (ред на прибиране, война 2→10→18, недостиг, лимит, рестарт, 30 случайни партии с 52 уникални карти). Снимки 390 × 844 и 1200 × 675 прегледани (ход); войната е покрита само от симулацията – не е правен кадър с война.
 - Известно: `TrickArea` няма закрити карти, затова скритите карти от войната не се рисуват на масата (само текстът „3 скрити и 1 открита“ и размерът на залога).
+
+## AT-29 · Руни (Claude, branch `claude/issue-29-20261205-1125`)
+
+- Original game `runes` (genre „match colour or symbol“, own name / design – Martin approved an original game, not a copy): you vs 3 bots, 40 cards with unique ids, Печат (next move must follow the colour) and Ехо (one more normal card of the colour or „Край на хода“). Spec = the `ai-team:spec` comment of issue #29.
+- New element `PictureCard` + components `PictureHand` (one row, sideways scroll by drag / wheel with a bar, outline + lift on playable ids, tap = play) and `PicturePile` (open pile / face-down count pile with a „tap me“ outline). Cards are `{ id, face }` – the rank / suit model (`PlayingCard`, `Hand`, `CardPile`) is untouched for the other games. Design library entries added (elements + components; `main.ts` loads the `runes` pack for them).
+- Pack `runes`: the 24 GPT faces (`rune<Color><Symbol>`) + `cardBack`, dark-blue theme. Colour codes I – IV are printed on the cards.
+- Decisions: deal in blocks of 5 starting with you; `draw` only when no card fits (also the draw pile is tappable then); a skip (nothing to draw even after reshuffling) clears Печат like a draw; „Нов рунд“ = `NEW_ROUND` at the machine root (leaving `bot` cancels its delayed move). Bots: first legal card in hand order.
+- Checks: `runes.sim.ts` (≈ 50 checks incl. 300 seeded rounds and the machine), browser: phone + wide shots, a played round, a 12-card hand scrolled with first / last card tapped.
+- Wide layout: hand cards are the same frame size as on the phone (look small at 1280 × 720) – could get a bigger `cardWidth` in the wide frame if Martin wants.
+- Codex review fix: `PicturePile.setCards` cancels cards still flying in (`receive`) – an epoch number checked after the flight, and the flyers are stopped / destroyed. Before, „Нов рунд“ (or a reshuffle) while the last card flew put the old card on top of the new start card, so the shown top differed from the logic's.

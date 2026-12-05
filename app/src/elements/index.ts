@@ -20,6 +20,7 @@ export { Avatar, initialsOf, type AvatarConfig, type AvatarCommands, type Avatar
 export { Tooltip, type TooltipConfig, type TooltipCommands, type TooltipOutput } from './Tooltip';
 export { ScrollView, type ScrollViewConfig, type ScrollViewCommands, type ScrollViewOutput } from './ScrollView';
 export { PlayingCard, cardCode, SUITS, RANKS, type CardData, type Suit, type Rank, type PlayingCardConfig, type PlayingCardCommands, type PlayingCardOutput, type PlayingCardAssets } from './PlayingCard';
+export { PictureCard, type PictureCardData, type PictureCardAssets, type PictureCardConfig, type PictureCardCommands, type PictureCardOutput } from './PictureCard';
 export { Chip, chipsFor, DENOMINATIONS, type ChipConfig, type Denomination } from './Chip';
 export { TurnTimer, type TurnTimerConfig, type TurnTimerCommands, type TurnTimerOutput } from './TurnTimer';
 export { DurabilityMeter, type DurabilityMeterConfig, type DurabilityMeterCommands } from './DurabilityMeter';

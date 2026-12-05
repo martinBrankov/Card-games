@@ -8,7 +8,7 @@ export { DECK_RANKS, deckCards, shuffle, type DeckKind } from './base/decks';
 // Base building blocks shared with the packages above. The game package uses these
 // instead of reaching into elements (it only ever creates components).
 export { SignalBus, mergeConfig, cardCode, RANKS, SUITS } from '../elements';
-export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset, ButtonAssets, StateLook, FontKind, PlayingCardAssets, BuildPadStatus } from '../elements';
+export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset, ButtonAssets, StateLook, FontKind, PlayingCardAssets, PictureCardData, PictureCardAssets, BuildPadStatus } from '../elements';
 
 export { RadioGroup, type RadioGroupConfig, type RadioGroupCommands, type RadioGroupOutput, type RadioOption } from './RadioGroup';
 export { Stepper, type StepperConfig, type StepperCommands, type StepperOutput } from './Stepper';
@@ -18,6 +18,8 @@ export { Toaster, type ToasterConfig, type ToasterCommands, type ToasterOutput, 
 export { ChatPanel, type ChatPanelConfig, type ChatPanelCommands, type ChatPanelOutput, type ChatMessage } from './ChatPanel';
 export { Lobby, type LobbyConfig, type LobbyCommands, type LobbyOutput, type LobbyRoom } from './Lobby';
 export { Hand, type HandConfig, type HandCommands, type HandOutput, type IncomingCard, type OutgoingCard } from './Hand';
+export { PictureHand, type PictureHandConfig, type PictureHandCommands, type PictureHandOutput, type IncomingPictureCard, type OutgoingPictureCard } from './PictureHand';
+export { PicturePile, type PicturePileConfig, type PicturePileCommands, type PicturePileOutput } from './PicturePile';
 export { CardPile, shuffledDeck, type CardPileConfig, type CardPileCommands, type CardPileOutput } from './CardPile';
 export { CardTable, type CardTableConfig, type CardTableCommands, type CardTableOutput } from './CardTable';
 export { PlayerSeat, type PlayerSeatConfig, type PlayerSeatCommands, type PlayerSeatOutput } from './PlayerSeat';

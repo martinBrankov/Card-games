@@ -67,7 +67,8 @@
     "enemyHeavy": "Издръжлив противник (една картина; поклаща се, докато върви)",
     "defenseBase": "Защитавана база (крайна точка)",
     "buildPad": "Площадка за кула (светещ овал)",
-    "advisor": "Съветник, който сочи подсказката (пълководец)"
+    "advisor": "Съветник, който сочи подсказката (пълководец)",
+    "rune<Цвят><Символ>": "Лице на карта в „Руни“: цвят Amber / Teal / Iris / Rose (I – IV) × символ Sun / Moon / Star / Wave / Seal / Echo, напр. runeAmberSun, runeRoseEcho (240 × 336, PNG с прозрачни ъгли)"
   },
   "packs": [
     "gold",
@@ -83,7 +84,8 @@
     "green-classic",
     "blue-night",
     "burgundy-gold",
-    "laurel-pass"
+    "laurel-pass",
+    "runes"
   ],
   "decks": [
     {
