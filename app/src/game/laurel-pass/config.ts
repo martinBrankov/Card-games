@@ -84,6 +84,12 @@ export interface LaurelPassConfig {
         resume: string;
         restart: string;
         rules: string[];
+        /** What the commander says when a game starts, one bubble per tap: the story (the Celts attack, defend Rome) and how to play. */
+        story: string[];
+        /** What the commander says before each wave (index 0 = wave 1), shown while the wave waits for „Пусни вълната“. */
+        waveTalk: string[];
+        /** Added to a bubble when another one follows (tap the commander for it). */
+        more: string;
     };
     /** Asset pack to load (a folder in public/asset-packs). */
     assetPack: string;
@@ -117,6 +123,21 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
         resume: 'Продължи',
         restart: 'Отначало',
         rules: [],
+        story: [
+            'Аве, командире! Диви келтски племена нахлуха от север.',
+            'Ако минат през прохода, пътят към Рим е открит. Империята разчита на теб!',
+            'Строй кули на светещите места край пътя: избери кула отдолу, после докосни място.',
+            'Стрелците бият бързо по един келт. Балистата е по-бавна, но забавя целта.',
+            'Всеки паднал келт носи запас за нови кули. Стигне ли някой края на пътя, базата губи сила.',
+        ],
+        waveTalk: [
+            'Идат първите разузнавачи. Построй кула и натисни „Пусни вълната“.',
+            'Сега идат и тежки воини – бавни, но здрави. Балистата ще ги забави.',
+            'Келтите са бесни! Добави още кули, преди да ги пуснеш.',
+            'Цялото племе е тръгнало. Пази завоите на пътя!',
+            'Последна вълна – води ги самият вожд. За Рим, командире!',
+        ],
+        more: '»',
     },
     assetPack: 'laurel-pass',
 };
