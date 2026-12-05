@@ -1,4 +1,4 @@
-import { distinctUntilChanged, map, timer } from 'rxjs';
+import { distinctUntilChanged, map, merge, takeUntil, timer } from 'rxjs';
 import type { CardData, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -168,7 +168,10 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
     }
 
     private onDealt({ to, card, order }: Extract<OmahaEmitted, { type: 'dealt' }>): void {
-        this.listen(timer(order * this.rules.dealGap), () => {
+        // a card still on its way when the table is cleared (or a new game starts) is dropped,
+        // so it can never land in the next hand
+        const cleared$ = merge(this.logic.on$('tableCleared'), this.logic.on$('newGame'));
+        this.listen(timer(order * this.rules.dealGap).pipe(takeUntil(cleared$)), () => {
             if (to === 'board') {
                 this.boardCards = [...this.boardCards, card];
                 this.parts.board.commands.emit('setCards', this.boardCards);

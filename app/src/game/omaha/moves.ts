@@ -121,6 +121,16 @@ export function startHand(context: OmahaContext): Step {
     return { context: c, events };
 }
 
+/**
+ * How long the deal of a hand takes on screen, in ms: the game shows hole card `order` after
+ * `order × dealGap`, so the last one arrives at `(cards − 1) × dealGap`; then `dealPause`, so the
+ * player sees all four cards before anyone moves.
+ */
+export function dealTime(c: OmahaContext): number {
+    const cards = activeSeats(c).length * HOLE_CARDS;
+    return Math.max(0, cards - 1) * c.rules.dealGap + c.rules.dealPause;
+}
+
 /** The next seat after `from` that still has to speak (can bet and has not matched the bet / acted). */
 function firstToAct(c: OmahaContext, from: number): number | null {
     const bettors = seatsOf().filter((s) => canBet(c, s));

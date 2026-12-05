@@ -18,6 +18,7 @@ export interface OmahaRules {
     dealGap: number;
     botDelay: number;
     streetDelay: number;
+    /** Pause after the last hole card has arrived, before the first move (see `dealTime`). */
     dealPause: number;
 }
 
@@ -28,7 +29,7 @@ export const DEFAULT_RULES: OmahaRules = {
     dealGap: 160,
     botDelay: 900,
     streetDelay: 900,
-    dealPause: 1100,
+    dealPause: 500,
 };
 
 /** Hand categories, weakest first. */

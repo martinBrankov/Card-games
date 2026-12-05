@@ -1,7 +1,7 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
 import { chooseAction } from './bot';
-import { act, createContext, gameResult, isLegal, nextStreet, settle, startHand, unfolded } from './moves';
+import { act, createContext, dealTime, gameResult, isLegal, nextStreet, settle, startHand, unfolded } from './moves';
 import { DEFAULT_RULES, type OmahaRules } from './rules';
 import type { BetAction, OmahaContext, OmahaEmitted, Step } from './types';
 
@@ -44,7 +44,8 @@ const omahaMachine = setup({
     },
 
     delays: {
-        dealPause: ({ context }) => context.rules.dealPause,
+        // the first move waits until every hole card is on screen, not a fixed pause
+        dealPause: ({ context }) => dealTime(context),
         bot: ({ context }) => context.rules.botDelay,
         street: ({ context }) => context.rules.streetDelay,
     },

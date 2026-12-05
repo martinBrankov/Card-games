@@ -1,7 +1,7 @@
 /** Pot-Limit Omaha: ranking (2 + 3), pot limit, short all-in, pots, refund and whole games. Run with `node tools/check/logic.mjs omaha`. */
 import { chooseAction } from '../../../src/game/omaha/bot';
 import { OmahaLogic } from '../../../src/game/omaha/OmahaLogic';
-import { act, createContext, gameResult, isLegal, legalMoves, nextStreet, pot, settle, startHand } from '../../../src/game/omaha/moves';
+import { act, createContext, dealTime, gameResult, isLegal, legalMoves, nextStreet, pot, settle, startHand } from '../../../src/game/omaha/moves';
 import { buildPots, categoryOf, evaluate, payouts, uncalled, DEFAULT_RULES, SEATS } from '../../../src/game/omaha/rules';
 import type { CardData, Rank } from '../../../src/components';
 import type { OmahaContext } from '../../../src/game/omaha/types';
@@ -209,6 +209,22 @@ check('equal hands tie', score('AS KH 2D 3C', 'AD KD 7H 8S 9C') === score('AH KC
         logic.destroy();
     }
     check('most games reach an end', finished >= 3, `${finished}/6`);
+
+    // the first move waits for the whole deal: 12 hole cards × dealGap, then dealPause
+    {
+        const paced = new OmahaLogic();
+        const rules = { dealGap: 20, dealPause: 150, botDelay: 1, streetDelay: 1 };
+        let moved = false;
+        paced.on$('action').subscribe((e) => { if (e.kind !== 'smallBlind' && e.kind !== 'bigBlind') moved = true; });
+        paced.start({ rules, random: seeded(11) });
+        const lastCard = (SEATS * 4 - 1) * rules.dealGap;
+        check('deal time covers every hole card', dealTime(paced.snapshot!.context) === lastCard + rules.dealPause, `${dealTime(paced.snapshot!.context)}`);
+        await sleep(lastCard);
+        check('nobody can act while hole cards are still arriving', paced.snapshot!.matches('dealing') && !paced.snapshot!.hasTag('betting') && !moved);
+        await sleep(rules.dealPause + 60);
+        check('after the deal the hand goes on', !paced.snapshot!.matches('dealing'));
+        paced.destroy();
+    }
 
     // out of turn commands do nothing
     const logic = new OmahaLogic();
