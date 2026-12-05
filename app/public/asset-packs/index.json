@@ -57,7 +57,13 @@
     "target": "Мерник на избраната клетка",
     "ship<2-5>": "Кораб от 2 – 5 клетки, хоризонтален (ship2 … ship5), завърта се за вертикално",
     "blackPeterFace": "Лице на картата „Черен Петър“ (единствената без двойка)",
-    "art<илюстрация>": "Илюстрация на карта в „Съзвучия“: artMoonDoor, artPaperTide … artCometCup (240 × 336, PNG с прозрачни ъгли)"
+    "art<илюстрация>": "Илюстрация на карта в „Съзвучия“: artMoonDoor, artPaperTide … artCometCup (240 × 336, PNG с прозрачни ъгли)",
+    "defenseBoard": "Игрално поле за тауър дефенс 600 × 720: маршрут и площадки",
+    "towerBolt": "Кула за единична цел, 96 × 96",
+    "towerPulse": "Кула със забавящ ефект, 96 × 96",
+    "enemyScout": "Бърз противник, 96 × 96",
+    "enemyHeavy": "Издръжлив противник, 96 × 96",
+    "defenseBase": "Защитавана база (крайна точка), 96 × 96"
   },
   "packs": [
     "gold",
@@ -72,7 +78,8 @@
     "associations",
     "green-classic",
     "blue-night",
-    "burgundy-gold"
+    "burgundy-gold",
+    "laurel-pass"
   ],
   "decks": [
     {

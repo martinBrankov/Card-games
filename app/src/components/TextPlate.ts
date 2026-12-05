@@ -23,6 +23,7 @@ export interface TextPlateConfig {
 export interface TextPlateCommands {
     setText: string;
     setColor: number | null;
+    setWidth: number;
 }
 
 export type TextPlateOutput = object;
@@ -55,6 +56,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.eventMode = 'none';
         this.onCommand('setText', (text) => this.configure({ texts: { text } }));
         this.onCommand('setColor', (color) => this.configure({ color }));
+        this.onCommand('setWidth', (width) => this.configure({ width }));
         this.render();
     }
 

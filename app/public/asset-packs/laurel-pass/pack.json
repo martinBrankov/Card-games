@@ -1,0 +1,41 @@
+{
+  "id": "laurel-pass",
+  "name": "Лавровият проход",
+  "description": "Дизайн на „Лавровият проход“ (AT-49): картунен тауър дефенс в римски дух – каменен път върху теракота, лаврово злато и синьо-зелени акценти; две кули, два вида противник и база.",
+  "theme": {
+    "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "mono": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
+    "bg": "#2a1f17",
+    "panel": "#3a2b1f",
+    "panelHover": "#4a3828",
+    "panelPressed": "#2a1f17",
+    "border": "#c9a24b",
+    "borderHover": "#e0bd63",
+    "text": "#f6ead0",
+    "muted": "#c9b793",
+    "accent": "#e0b552",
+    "accentHover": "#f0c96e",
+    "accentPressed": "#b8913f",
+    "onAccent": "#2b1a0a",
+    "info": "#1f6f6b",
+    "infoHover": "#27857f",
+    "infoPressed": "#195a57",
+    "danger": "#a63a2c",
+    "dangerHover": "#bd4636",
+    "dangerPressed": "#842d22",
+    "success": "#4f9a5a",
+    "warning": "#d9a43a",
+    "disabledFill": "#3d3024",
+    "disabledText": "#8a7a62"
+  },
+  "assets": {
+    "defenseBoard": "board.png",
+    "towerBolt": "tower-bolt.png",
+    "towerPulse": "tower-pulse.png",
+    "enemyScout": "enemy-scout.png",
+    "enemyHeavy": "enemy-heavy.png",
+    "defenseBase": "base.png"
+  },
+  "extras": {}
+}

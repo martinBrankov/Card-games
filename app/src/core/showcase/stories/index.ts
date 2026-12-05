@@ -12,6 +12,7 @@ import { dropdownStory } from './dropdown.story';
 import { textInputStory } from './text-input.story';
 import { avatarBadgeStory } from './avatar-badge.story';
 import { progressStory } from './progress.story';
+import { towerDefenseStory } from './tower-defense.story';
 import { layoutStory } from './layout.story';
 import { scrollStory } from './scroll.story';
 import { modalToastStory } from './modal-toast.story';
@@ -30,7 +31,7 @@ import { associationGridStory } from './association-grid.story';
 export const stories: Story[] = [
     ...gameStories, gamePartsStory,
     buttonStory, buttonStatesStory, sliderStory, radioStory, toggleStory, checkboxStepperStory, tabsStory, dropdownStory, textInputStory,
-    avatarBadgeStory, progressStory,
+    avatarBadgeStory, progressStory, towerDefenseStory,
     layoutStory, scrollStory,
     modalToastStory,
     handStory, seatsStory, chipsStory, scoreBoardStory, playingCardStory, associationGridStory,
