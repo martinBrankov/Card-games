@@ -60,9 +60,9 @@ export interface DefenseFieldConfig {
     /** Draw the entrance arrows, the base ring and their captions (off when the map picture shows them). */
     marks: boolean;
     /**
-     * Running water: inside `area` (map units) the map picture ripples where `assets.water` (a mask over that area)
-     * is white, by `assets.flow` (a tileable displacement map) scrolling down at `speed` map units a second;
-     * `strength` = how far the picture moves, px. Off without an area or the two pictures.
+     * Running water: `assets.water` (a picture of the water over `area`, map units, transparent where nothing may
+     * move) is laid on the map and rippled by `assets.flow` (a tileable displacement map) scrolling down at `speed`
+     * map units a second; `strength` = how far it moves, px. Off without an area or the two pictures.
      */
     water: { area: { x: number; y: number; width: number; height: number } | null; speed: number; strength: number };
     texts: { entry: string; base: string };
@@ -78,7 +78,7 @@ export interface DefenseFieldConfig {
         motion: Record<string, DefenseMotion>;
         /** Picture of a build pad (null = drawn squares). */
         pad: string | null;
-        /** Mask of the running water over `water.area`, and the map that moves it (see `water`). */
+        /** The running water over `water.area`, and the map that moves it (see `water`). */
         water: string | null;
         flow: string | null;
     };
@@ -120,7 +120,7 @@ const DEFAULTS: DefenseFieldConfig = {
     baseSize: 88,
     standing: false,
     marks: true,
-    water: { area: null, speed: 36, strength: 7 },
+    water: { area: null, speed: 30, strength: 5 },
     texts: { entry: 'ВХОД', base: 'БАЗА' },
     assets: { board: null, base: null, towers: {}, enemies: {}, motion: {}, pad: null, water: null, flow: null },
 };
@@ -162,11 +162,9 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private readonly world = new Container({ label: 'map' });
     private readonly ground = new Graphics();
     private readonly boardSprite = new Sprite();
-    /** The running water: a piece of the board, masked to the stream and moved by the flow map. */
+    /** The running water: its picture over the board, moved by the flow map. */
     private readonly waterSprite = new Sprite();
-    private readonly waterMask = new Sprite();
     private readonly flowSprite = new Sprite();
-    private waterTexture: Texture | null = null;
     private waterFilter: DisplacementFilter | null = null;
     private flowOffset = 0;
     private readonly marks = new Graphics();
@@ -188,7 +186,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         super('DefenseField', DEFAULTS, settings, context);
         this.baseSprite.anchor.set(0.5);
         this.flowSprite.renderable = false;
-        this.world.addChild(this.ground, this.boardSprite, this.waterSprite, this.waterMask, this.flowSprite, this.marks, this.baseSprite, this.range, this.padLayer, this.towerLayer, this.enemyLayer, this.beamLayer);
+        this.world.addChild(this.ground, this.boardSprite, this.waterSprite, this.flowSprite, this.marks, this.baseSprite, this.range, this.padLayer, this.towerLayer, this.enemyLayer, this.beamLayer);
         this.addChild(this.world);
         this.buildPads();
         this.buildCaptions();
@@ -223,7 +221,6 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         Ticker.shared.remove(this.tick, this);
         for (const frames of this.frames.values()) for (const frame of frames) frame.destroy(false);
         this.frames.clear();
-        this.waterTexture?.destroy(false);
         this.waterFilter?.destroy();
         super.destroy(options);
     }
@@ -429,25 +426,17 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     /** The running water over the board picture (see `water`). */
     private renderWater(board: Texture | null): void {
-        const { water, assets, map } = this.config;
-        const mask = this.textureOf(assets.water ?? undefined);
+        const { water, assets } = this.config;
+        const picture = this.textureOf(assets.water ?? undefined);
         const flow = this.textureOf(assets.flow ?? undefined);
         const area = water.area;
-        const on = Boolean(board && area && mask && flow);
+        const on = Boolean(board && area && picture && flow);
         this.waterSprite.visible = on;
-        this.waterMask.visible = on;
-        if (!on || !board || !area || !mask || !flow) return;
-        // the stream's piece of the board picture, in the picture's own pixels
-        const k = board.frame.width / map.width;
-        this.waterTexture?.destroy(false);
-        this.waterTexture = new Texture({ source: board.source, frame: new Rectangle(board.frame.x + area.x * k, board.frame.y + area.y * k, area.width * k, area.height * k) });
-        this.waterSprite.texture = this.waterTexture;
+        if (!on || !area || !picture || !flow) return;
+        // the water's own picture (its edges fade out, so a ripple shows the still board under it, never a bank)
+        this.waterSprite.texture = picture;
         this.waterSprite.position.set(area.x, area.y);
         this.waterSprite.setSize(area.width, area.height);
-        this.waterMask.texture = mask;
-        this.waterMask.position.set(area.x, area.y);
-        this.waterMask.setSize(area.width, area.height);
-        this.waterSprite.mask = this.waterMask;
         flow.source.addressMode = 'repeat';
         this.flowSprite.texture = flow;
         this.flowSprite.setSize(FLOW_TILE.width, FLOW_TILE.height);

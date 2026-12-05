@@ -49,8 +49,8 @@ export const LAUREL_RULES: TowerDefenseRules = {
     stepMs: 50,
 };
 
-/** The stream on the left of the map (map units): the box of `water-mask.webp`, printed by `assets.py`. */
-export const LAUREL_WATER = { x: 0.6, y: 381.3, width: 120.5, height: 447.6 };
+/** The running part of the stream on the left (map units): the box of `water.webp`, printed by `assets.py` (below the waterfall, without the foam at the bridge). */
+export const LAUREL_WATER = { x: 1.3, y: 504.4, width: 118.0, height: 323.3 };
 
 /** Where the entrance (the gate) and the base (the road leaving the map) are: the ends of the route. */
 export const LAUREL_MARKS = { entry: { x: 122, y: 150 }, base: { x: 37, y: 1040 } };

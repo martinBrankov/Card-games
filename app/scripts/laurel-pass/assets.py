@@ -15,7 +15,7 @@ The originals (ChatGPT pictures, Dec 2026) are matched by name:
   Celtic Warrior Walking Cycle…     → celt-walk.webp        12 frames, walking to the right (flipped for left)
   ChatGPT Image …                   → celt-heavy.webp       the heavy warrior (one picture)
   Medieval Advisor and … Build Pads → advisor.webp, build-pad.webp
-  (made here)                       → water-mask.webp (where the stream on the left is), water-flow.webp
+  (made here)                       → water.webp (the running part of the stream on the left), water-flow.webp
                                       (a tileable displacement map that makes it flow)
 
 What it cleans: the walk sheet's fake half-transparent white ground, the advisor sheet's painted checkerboard,
@@ -188,27 +188,36 @@ def trace_route(path: Path) -> None:
     print([{'x': round(x * k), 'y': round(y * k)} for x, y in simplify(line, 4)])
 
 
-def water(board: np.ndarray, out: Path, region=(540, 1420, 0, 360)) -> None:
-    """The stream on the left of the map: its blue (and the foam beside it) inside `region` (y0, y1, x0, x1 in
-    picture pixels), feathered, cropped and saved as white with that alpha; prints its box in map units for
-    `config.ts`. Also writes the flow map: two channels of smooth noise that wrap around, stretched along the
-    stream (down), so a scrolling displacement reads as running water."""
+def water(board: np.ndarray, out: Path, region=(540, 1420, 0, 360), calm_from: int = 790) -> None:
+    """The running part of the stream on the left of the map, saved as `water.webp`: the water's own colours with
+    alpha = where it may ripple. Inside `region` (y0, y1, x0, x1 in picture pixels) that is the blue water, but
+    - not the waterfall and its foamy pool (above `calm_from`, faded in over 40 px) – falling water ripples wrong,
+    - not white foam (at the bridge), with a margin,
+    - not the last pixels at the banks (eroded), so trees and rocks beside it never move.
+    Where the alpha is low the colour is the nearest water's, so a ripple never drags a tree's colour into the
+    water. Prints the box in map units for `config.ts`. Also writes the flow map: two channels of smooth noise
+    that wrap around, stretched along the stream (down), so a scrolling displacement reads as running water."""
     r, g, b = board[..., 0], board[..., 1], board[..., 2]
     blue = (b > r + 30) & (g > r) & (b > 70)
-    foam = (r > 200) & (g > 215) & (b > 225) & ndi.binary_dilation(blue, iterations=6)
+    foam = (r > 185) & (g > 200) & (b > 205) & ((np.max(board, axis=2) - np.min(board, axis=2)) < 70)
     inside = np.zeros_like(blue)
     y0, y1, x0, x1 = region
     inside[y0:y1, x0:x1] = True
-    mask = ndi.binary_closing(ndi.binary_opening((blue | foam) & inside, iterations=1), iterations=4)
-    lab, count = ndi.label(mask)
-    sizes = ndi.sum(mask, lab, range(1, count + 1))
-    mask = np.isin(lab, [i + 1 for i, size in enumerate(sizes) if size > 400])
-    alpha = ndi.gaussian_filter(mask.astype(np.float32), 1.5)
+    water_px = ndi.binary_closing(ndi.binary_opening(blue & inside, iterations=1), iterations=3)
+    lab, count = ndi.label(water_px)
+    sizes = ndi.sum(water_px, lab, range(1, count + 1))
+    water_px = np.isin(lab, [i + 1 for i, size in enumerate(sizes) if size > 400])
+    calm = ndi.binary_dilation(foam, iterations=7)
+    mask = ndi.binary_erosion(water_px & ~calm, iterations=3)
+    alpha = ndi.gaussian_filter(mask.astype(np.float32), 2.0)
+    rows = np.arange(board.shape[0])[:, None]
+    alpha *= np.clip((rows - calm_from) / 40, 0, 1)
+    # every pixel takes the colour of the nearest water pixel (water pixels keep their own)
+    _, (iy, ix) = ndi.distance_transform_edt(~water_px, return_indices=True)
+    surface = board[iy, ix].astype(np.float32)
     ys, xs = np.nonzero(alpha > 0.02)
     top, bottom, left, right = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    crop = alpha[top:bottom, left:right]
-    white = np.full(crop.shape + (3,), 255, np.float32)
-    save(np.dstack([white, crop * 255]), out / 'water-mask.webp', quality=90)
+    save(np.dstack([surface[top:bottom, left:right], alpha[top:bottom, left:right] * 255]), out / 'water.webp', quality=88)
     k = 600 / board.shape[1]
     print(f'water area (map units): x {left * k:.1f}, y {top * k:.1f}, width {(right - left) * k:.1f}, height {(bottom - top) * k:.1f}')
 

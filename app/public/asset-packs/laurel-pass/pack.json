@@ -38,7 +38,7 @@
     "enemyHeavy": "celt-heavy.webp",
     "buildPad": "build-pad.webp",
     "advisor": "advisor.webp",
-    "waterMask": "water-mask.webp",
+    "runningWater": "water.webp",
     "waterFlow": "water-flow.webp"
   },
   "extras": {}

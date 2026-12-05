@@ -34,7 +34,7 @@ const TOWER_ROLES: Record<(typeof TOWER_KINDS)[number], string> = { bolt: 'tower
 
 /** Creates the components and the logic of „Лавровият проход“. */
 export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassComponents, TowerDefenseLogic> {
-    protected readonly assetRoles = ['defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'buildPad', 'advisor', 'waterMask', 'waterFlow'];
+    protected readonly assetRoles = ['defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'buildPad', 'advisor', 'runningWater', 'waterFlow'];
 
     createLogic(): TowerDefenseLogic {
         return new TowerDefenseLogic();
@@ -88,7 +88,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             enemyScale: { heavy: 1.22 },
             standing: true,
             marks: false,
-            water: { area: LAUREL_WATER, speed: 36, strength: 7 },
+            water: { area: LAUREL_WATER, speed: 30, strength: 5 },
             texts: { entry: t.entry, base: t.baseMark },
             assets: {
                 board: this.asset('defenseBoard'),
@@ -102,7 +102,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                     },
                 },
                 pad: this.asset('buildPad'),
-                water: this.asset('waterMask'),
+                water: this.asset('runningWater'),
                 flow: this.asset('waterFlow'),
             },
         });
