@@ -245,6 +245,43 @@ test('failed task: reason + „fix and resume“, retries count as work', async 
     assert.match(prompt, /Reason: лимит/); assert.match(prompt, /claude\/issue-7-/); assert.match(prompt, /Closes #7/);
 });
 
+test('merge conflicts: „Оправи конфликтите“ first, Claude working, a failed fix keeps the button with its reason', async () => {
+    const { taskProgress, prConflicts, conflictsComment } = await import('../web/src/model.js');
+    const task = { key: 'AT-3', number: 3, title: 'Омаха', status: 'awaiting-approval', executor: 'both', open: true, stopped: false };
+    const at = (m) => `2026-12-05T10:${String(m).padStart(2, '0')}:00Z`;
+    const human = { login: 'martinBrankov', type: 'User' };
+    const bot = { login: 'github-actions[bot]', type: 'Bot' };
+    const pr = { number: 58, title: 'AT-3: Омаха', state: 'open', mergeable: false, mergeable_state: 'dirty' };
+    // only the single-PR object knows: unknown (null) or a list item is not a conflict, a closed PR never is
+    assert.equal(prConflicts(pr), true);
+    assert.equal(prConflicts({ ...pr, mergeable: null, mergeable_state: 'unknown' }), false);
+    assert.equal(prConflicts({ number: 58, state: 'open' }), false);
+    assert.equal(prConflicts({ ...pr, state: 'closed' }), false);
+    assert.equal(prConflicts(null), false);
+    // the marker starts the conflicts job, never the general @claude job
+    const body = conflictsComment(58);
+    assert.ok(body.startsWith('<!-- ai-team:conflicts -->') && body.includes('#58') && !body.includes('@claude'));
+
+    const result = { user: { login: 'claude[bot]', type: 'Bot' }, created_at: at(1), body: '<!-- ai-team:result -->\nГотово' };
+    let p = taskProgress({ task, comments: [result], openPr: pr, config });
+    assert.deepEqual([p.next.who, p.next.action, p.next.pr], ['human', 'conflicts', 58]);
+    const asked = { user: human, created_at: at(2), body };
+    p = taskProgress({ task, comments: [result, asked], openPr: pr, config });
+    assert.deepEqual([p.last.who, p.last.kind, p.last.summary, p.next.who, p.next.action], ['human', 'conflicts', '', 'claude', 'working']);
+    // its run (title = the PR's title) is going → working; it never went → the button again, with why
+    const run = (o) => ({ event: 'issue_comment', display_title: 'AT-3: Омаха', created_at: at(2), status: 'in_progress', conclusion: null, html_url: 'r', ...o });
+    const later = Date.parse('2026-12-05T12:00:00Z');
+    assert.equal(taskProgress({ task, comments: [result, asked], openPr: pr, config, runs: [run()], now: later }).next.action, 'working');
+    p = taskProgress({ task, comments: [result, asked], openPr: pr, config, runs: [run({ status: 'completed', conclusion: 'cancelled' })], now: later });
+    assert.deepEqual([p.next.action, p.next.stalled, p.next.run], ['conflicts', 'cancelled', 'r']);
+    // the job failed → the button stays, with the job's reason and run
+    const error = { user: bot, created_at: at(3), body: '<!-- ai-team:error -->\n❌ Конфликтите не са оправени.\nПричина: останаха маркери за конфликт в: `a.ts`\nhttps://github.com/o/r/actions/runs/5' };
+    p = taskProgress({ task, comments: [result, asked, error], openPr: pr, config });
+    assert.deepEqual([p.next.action, p.next.reason, p.next.run], ['conflicts', 'останаха маркери за конфликт в: `a.ts`', 'https://github.com/o/r/actions/runs/5']);
+    // fixed (GitHub says mergeable again) → back to the normal flow
+    assert.equal(taskProgress({ task, comments: [result, asked], openPr: { ...pr, mergeable: true, mergeable_state: 'clean' }, config }).next.action, 'approve');
+});
+
 test('models: defaults, the config choice, and GPT\'s choice written into its prompt', () => {
     assert.deepEqual(agentModel({}, 'claude'), { model: 'claude-opus-5-5', effort: 'high' });
     assert.deepEqual(agentModel({}, 'gpt'), { model: '', effort: '' });
