@@ -83,7 +83,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             base: LAUREL_MARKS.base,
             padSize: 84,
             hitSize: 80,
-            towerSize: 112,
+            towerSize: 123,
             enemySize: 66,
             enemyScale: { heavy: 1.22 },
             standing: true,

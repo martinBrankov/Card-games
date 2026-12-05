@@ -37,7 +37,7 @@ const DEFAULTS: BuildPadConfig = { disabled: false, size: 88, hitSize: 76, statu
  * outline and a sign as well as by colour: *free* – a thin outline; *open* – a thick gold outline with a „+“
  * (the chosen tower may go here); *taken* – a solid outline and a filled corner mark; *blocked* – dimmed
  * with a „✕“. With a picture (a glowing pad on a map) the picture is the pad and the outlines are ovals around it;
- * a taken pad's picture is dimmed under the tower. Origin = centre.
+ * a taken pad's picture is hidden (the tower stands there; the pad still takes taps). Origin = centre.
  */
 export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPadOutput> {
     private readonly picture = new Sprite();
@@ -121,7 +121,8 @@ export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPad
         const ry = rx * ratio;
         this.picture.texture = this.context.assets.texture(assets.picture!)!;
         this.picture.setSize(size, size * ratio);
-        this.picture.alpha = status === 'blocked' ? 0.45 : status === 'taken' ? 0.7 : hover || status === 'open' ? 1 : 0.88;
+        this.picture.visible = status !== 'taken';
+        this.picture.alpha = status === 'blocked' ? 0.45 : hover || status === 'open' ? 1 : 0.88;
         const g = this.art.clear();
         let sign = '';
         let signColor = theme.accent;
