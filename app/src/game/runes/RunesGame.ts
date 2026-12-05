@@ -305,15 +305,15 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         if (isWide(size)) return this.layoutWide(size);
         const { place, center } = fitFrame(size, FRAME);
         p.hand.commands.emit('setMaxWidth', 384);
-        place(p.menu, FRAME.width - p.menu.layoutWidth - 8, 8);
-        p.seats.forEach((seat, i) => place(seat, 70 + i * 130 - seat.layoutWidth / 2, 70));
-        place(p.status, (FRAME.width - p.status.layoutWidth) / 2, 214);
-        place(p.drawPile, 130, 340);
-        place(p.discard, 270, 340);
+        p.seats.forEach((seat, i) => place(seat, 70 + i * 130 - seat.layoutWidth / 2, 96));
+        place(p.status, 10, 214);
+        place(p.menu, FRAME.width - p.menu.layoutWidth - 8, 217);
+        place(p.drawPile, 125, 350);
+        place(p.discard, 275, 350);
         place(p.banner, FRAME.width / 2, 350);
-        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 466);
+        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 462);
         place(p.playerSeat, 10, 612);
-        center(p.actions, FRAME.width / 2 + 56, 650);
+        center(p.actions, FRAME.width / 2 + 56, 640);
     }
 
     /** Wide frame (desktop, a phone held sideways): bots on top, the table in the middle, a wide hand. */
@@ -322,15 +322,15 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         const { place, center } = fitFrame(size, WIDE_FRAME);
         const mid = WIDE_FRAME.width / 2;
         p.hand.commands.emit('setMaxWidth', 860);
-        place(p.menu, WIDE_FRAME.width - p.menu.layoutWidth - 16, 12);
-        p.seats.forEach((seat, i) => place(seat, mid - 300 + i * 300 - seat.layoutWidth / 2, 56));
-        place(p.status, mid - p.status.layoutWidth / 2, 196);
-        place(p.drawPile, mid - 90, 320);
-        place(p.discard, mid + 90, 320);
-        place(p.banner, mid, 320);
-        place(p.hand, mid - p.hand.layoutWidth / 2, 420);
-        place(p.playerSeat, 40, 440);
-        center(p.actions, mid, 588);
+        p.seats.forEach((seat, i) => place(seat, mid - 300 + i * 300 - seat.layoutWidth / 2, 70));
+        place(p.status, mid - p.status.layoutWidth / 2 - 50, 196);
+        place(p.menu, mid + p.status.layoutWidth / 2 - 42, 199);
+        place(p.drawPile, mid - 90, 330);
+        place(p.discard, mid + 90, 330);
+        place(p.banner, mid, 330);
+        place(p.hand, mid - p.hand.layoutWidth / 2, 440);
+        place(p.playerSeat, 30, 460);
+        center(p.actions, mid, 596);
     }
 }
 

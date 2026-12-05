@@ -33,8 +33,8 @@ export const RUNES_LOOK = { table: 0x0f1830, plate: 0x16223f, border: 0x3a4f80, 
 export const RUNE_TINT: Record<RuneColor, number> = { amber: 0xf5c15c, teal: 0x6fe3c8, iris: 0xb8a6ff, rose: 0xff8fa3 };
 
 const PLATE = { fill: RUNES_LOOK.plate, fillAlpha: 0.94, border: RUNES_LOOK.border, borderWidth: 2, radius: 12 } as const;
-const HAND_CARD = 70;
-const PILE_CARD = 96;
+const HAND_CARD = 76;
+const PILE_CARD = 104;
 
 /** Role of the picture of a face: „amber-sun“ → „runeAmberSun“. */
 export function faceRole(color: RuneColor, symbol: RuneSymbol): string {
@@ -59,13 +59,13 @@ export class RunesFactory extends GameFactory<RunesConfig, RunesComponents, Rune
         return {
             backdrop: this.create(Backdrop, {
                 texts: { title: t.title, subtitle: t.subtitle },
-                textY: 0.02,
+                textY: 0.045,
                 textAlpha: 0.95,
                 assets: { background: { fill: RUNES_LOOK.table, radius: 0 }, board: null },
             }),
             seats: [1, 2, 3].map((i) => this.createSeat(names[i])),
             playerSeat: this.createSeat(names[0]),
-            status: this.create(TextPlate, { width: 360, height: 42, texts: { text: '' }, fontScale: 0.42, color: RUNES_LOOK.text, assets: { background: PLATE, icon: null } }),
+            status: this.create(TextPlate, { width: 290, height: 42, texts: { text: '' }, fontScale: 0.42, color: RUNES_LOOK.text, assets: { background: PLATE, icon: null } }),
             drawPile: this.create(PicturePile, { faceUp: false, cardWidth: PILE_CARD, texts: { label: t.drawPile }, assets: cards }),
             discard: this.create(PicturePile, { faceUp: true, cardWidth: PILE_CARD, texts: { label: t.discard }, showCount: false, assets: cards }),
             hand: this.create(PictureHand, { maxWidth: 380, cardWidth: HAND_CARD, spread: 0.8, lift: 12, outline: RUNES_LOOK.accent, disabled: true, assets: cards }),

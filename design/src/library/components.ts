@@ -1,8 +1,9 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, DefenseField, DefenseHud, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, DefenseField, DefenseHud, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
-import { ASSOCIATION_CARDS, associationCardRole, faceRole } from '@app/game';
+import { ASSOCIATION_CARDS, associationCardRole, faceRole, RUNE_COLORS, NORMAL_SYMBOLS, SPECIAL_SYMBOLS, faceOf, runeFaceRole } from '@app/game';
 import { column, fixed, row, type Sample } from './samples';
 import type { BuildContext, LibraryEntry } from './types';
 
@@ -20,6 +21,21 @@ const HAND: CardData[] = [
 /** Every component of `app/src/components`, plain look and (when loaded) the gold skin. */
 /** Mahjong faces the TileBoard samples show (main.ts loads them from the `mahjong` pack). */
 export const MAHJONG_SAMPLE_FACES = ['d1', 'b5', 'c3', 'c7', 'wE', 'rR', 'f2'];
+
+/** „Руни“ cards for the picture-card samples (main.ts loads their roles from the `runes` pack). */
+export const RUNE_SAMPLE_FACES = RUNE_COLORS.flatMap((color) => [...NORMAL_SYMBOLS, ...SPECIAL_SYMBOLS].map((symbol) => ({ color, symbol })));
+export const RUNE_SAMPLE_ROLES = RUNE_SAMPLE_FACES.map((f) => runeFaceRole(f.color, f.symbol));
+/** Back and faces of „Руни“ as picture-card assets (aliases runes/<role>). */
+export function runeAssets() {
+    return { back: 'runes/cardBack', faces: Object.fromEntries(RUNE_SAMPLE_FACES.map((f) => [faceOf(f), `runes/${runeFaceRole(f.color, f.symbol)}`])) };
+}
+/** `n` sample cards with unique ids, colours and symbols mixed. */
+export function runeCards(n: number, from = 0): PictureCardData[] {
+    return Array.from({ length: n }, (_, i) => {
+        const f = RUNE_SAMPLE_FACES[(from + i * 7) % RUNE_SAMPLE_FACES.length];
+        return { id: `${faceOf(f)}-${i}`, face: faceOf(f) };
+    });
+}
 
 export const COMPONENTS: LibraryEntry[] = [
     component('Backdrop', ({ create, gold }) => [
@@ -164,6 +180,30 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'разкриване', part: revealed },
         ];
     }, 320),
+    component('PictureHand', ({ create }) => {
+        const assets = runeAssets();
+        const five = create(PictureHand, { maxWidth: 320, cardWidth: 64, assets });
+        five.commands.emit('setCards', runeCards(5));
+        five.commands.emit('setPlayable', [runeCards(5)[1].id, runeCards(5)[3].id]);
+        const twelve = create(PictureHand, { maxWidth: 320, cardWidth: 64, assets });
+        twelve.commands.emit('setCards', runeCards(12, 3));
+        twelve.commands.emit('setPlayable', null);
+        const locked = create(PictureHand, { maxWidth: 320, cardWidth: 64, disabled: true, assets });
+        locked.commands.emit('setCards', runeCards(4, 9));
+        return [
+            { caption: '5 карти · разрешените с контур и повдигнати', part: five },
+            { caption: '12 карти · превърта се настрани (лентата отдолу)', part: twelve },
+            { caption: 'заключена (ход на бот / отворен диалог)', part: locked },
+        ];
+    }, 340),
+    component('PicturePile', ({ create }) => {
+        const assets = runeAssets();
+        const open = create(PicturePile, { faceUp: true, cardWidth: 90, texts: { label: 'Открита' }, assets });
+        open.commands.emit('setCards', runeCards(3, 2));
+        const deck = create(PicturePile, { faceUp: false, cardWidth: 90, texts: { label: 'Тесте' }, highlight: 0xf5c15c, assets });
+        deck.commands.emit('setCount', 19);
+        return [{ caption: 'открита купчина · тесте за теглене (19, с контур „тегли“)', part: row([fixed(open, 104, 164, 0.5, 0.45), fixed(deck, 104, 164, 0.5, 0.45)], 24) }];
+    }, 260),
     component('TextFields', ({ create }) => [
         { caption: 'две подсказки', part: create(TextFields, { width: 300, fields: [1, 2].map((n) => ({ label: `${n} · Подсказка за карта ${n}`, placeholder: 'дума или кратка фраза', maxLength: 60 })) }) },
     ]),

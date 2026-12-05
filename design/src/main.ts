@@ -11,7 +11,7 @@ import { ContainerGameHost } from '@app/core/game/ContainerGameHost';
 import { DesignStore } from './model/DesignStore';
 import { getToken } from './model/github';
 import { LIBRARY, PAGES, pageOfId, type GoldKit } from './library';
-import { MAHJONG_SAMPLE_FACES } from './library/components';
+import { MAHJONG_SAMPLE_FACES, RUNE_SAMPLE_ROLES } from './library/components';
 import { install as installClock } from './canvas/clock';
 import { installAutomation } from './automation';
 import { Workspace, type Mode } from './canvas/Workspace';
@@ -291,6 +291,8 @@ async function loadGold(injector: Injector): Promise<GoldKit> {
     await new ContainerGameHost(injector).loadPack({ pack: 'mahjong', roles: [], optional: ['tile', ...MAHJONG_SAMPLE_FACES.map(faceRole)] }).catch((e) => console.warn('mahjong pack', e));
     // „Съзвучия“ illustrations for the AssociationGrid samples (no theme change: a fresh host scope)
     await new ContainerGameHost(injector).loadPack({ pack: 'associations', roles: [], optional: ASSOCIATION_CARDS.map(associationCardRole) }).catch((e) => console.warn('associations pack', e));
+    // „Руни“ faces and back for the PictureCard / PictureHand / PicturePile samples (aliases runes/<role>)
+    await new ContainerGameHost(injector).loadPack({ pack: 'runes', roles: [], optional: ['cardBack', ...RUNE_SAMPLE_ROLES] }).catch((e) => console.warn('runes pack', e));
     await new ContainerGameHost(injector).loadPack({ pack: 'battleship', roles: [], optional: ['ocean', 'boardFrame', 'hit', 'miss', 'target', 'ship2', 'ship3', 'ship4', 'ship5'] }).catch((e) => console.warn('battleship pack', e));
     await new ContainerGameHost(injector).loadPack({ pack: 'tabla', roles: [], optional: ['tablaBoard', 'checkerWhite', 'checkerBlack', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6'] }).catch((e) => console.warn('tabla pack', e));
     const asset = (role: string) => packAsset('gold', role);

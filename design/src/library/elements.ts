@@ -1,8 +1,9 @@
 import { Graphics } from 'pixi.js';
 import {
-    Avatar, Badge, BuildPad, Button, Checkbox, Chip, Dropdown, DurabilityMeter, Icon, Label, Panel, PlayingCard, ProgressBar, RadioButton, ScrollView, Slider, Spinner, Tabs, TextInput, Toggle, Tooltip, TurnTimer,
+    Avatar, Badge, BuildPad, Button, Checkbox, Chip, Dropdown, DurabilityMeter, Icon, Label, Panel, PlayingCard, PictureCard, ProgressBar, RadioButton, ScrollView, Slider, Spinner, Tabs, TextInput, Toggle, Tooltip, TurnTimer,
 } from '@app/elements';
-import { column, row, type Sample } from './samples';
+import { column, fixed, row, type Sample } from './samples';
+import { runeAssets } from './components';
 import type { BuildContext, LibraryEntry } from './types';
 
 type Samples = (ctx: BuildContext) => Sample[];
@@ -84,6 +85,14 @@ export const ELEMENTS: LibraryEntry[] = [
             ? [{ caption: 'златен скин', part: row([gold.create(PlayingCard, { card: { rank: 'A', suit: 'H' }, width: 70, interactive: false, assets: gold.cards }), gold.create(PlayingCard, { card: { rank: 'Q', suit: 'D' }, width: 70, interactive: false, assets: gold.cards }), gold.create(PlayingCard, { faceUp: false, width: 70, interactive: false, assets: gold.cards })], 10) }]
             : []),
     ]),
+    element('PictureCard', ({ create }) => {
+        const assets = runeAssets();
+        const card = (face: string, more: object = {}) => fixed(create(PictureCard, { card: { id: face, face }, width: 70, interactive: false, assets, ...more }), 80, 106, 0.5, 0.5);
+        return [
+            { caption: 'лица по ключ (Руни: I кехлибар · IV розово) и гръб', part: row([card('amber-sun'), card('rose-echo'), card('teal-seal', { faceUp: false })], 8) },
+            { caption: 'с контур (може да се играе) · без картинка', part: row([card('iris-star', { outline: 0xf5c15c }), card('няма-картинка', { assets: {} })], 8) },
+        ];
+    }, 280),
     element('Chip', ({ create }) => [{ caption: 'номинали', part: row([1, 5, 25, 100, 500].map((value) => create(Chip, { value, size: 44 })), 8) }]),
     element('TurnTimer', ({ create }) => [{ caption: 'кръг за хода', part: create(TurnTimer, { size: 72 }) }]),
 ];

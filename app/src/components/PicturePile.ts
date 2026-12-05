@@ -113,9 +113,9 @@ export class PicturePile extends Component<PicturePileConfig, PicturePileCommand
         const n = this.count;
         this.drawEmpty(w, h, n === 0);
         this.drawLayers(n);
+        this.tell(this.badge, 'setValue', n);
         this.badge.visible = this.config.showCount ?? !this.config.faceUp;
         this.badge.position.set(w / 2 - 4, -h / 2 - 4);
-        this.tell(this.badge, 'setValue', n);
         this.caption.y = h / 2 + 8;
         this.tell(this.caption, 'setText', this.config.texts.label);
         this.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
