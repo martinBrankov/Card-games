@@ -5,7 +5,7 @@ import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
     authorKind, commentKind, buildPrompt, mentionComment, integrationState, markdownLite, safeFileName, ago, lines, taskProgress, latestLinks,
     gamesFromJson, gameLinks, siteLinks,
-    activityOf, agentModel,
+    activityOf, agentModel, prConflicts, conflictsComment,
 } from '../model.js';
 import { fileToBase64 } from '../github.js';
 
@@ -273,11 +273,15 @@ export async function taskView(app, number) {
         review: (pr) => buildPrompt('review', { task, repo: gh.repo, config: app.config, agent: 'gpt', pr }),
         implement: () => buildPrompt('implement', { task, repo: gh.repo, config: app.config, agent: 'claude' }),
     };
-    const openPr = prs.find((p) => p.state === 'open') ?? null;
-    const latestPr = openPr ?? prs[0];
-    const prComments = openPr ? await gh.comments(openPr.number).catch(() => []) : [];
+    const listedPr = prs.find((p) => p.state === 'open') ?? null;
+    const latestPr = listedPr ?? prs[0];
+    // the open PR in full: only GET /pulls/<n> says whether it has merge conflicts (`mergeable`)
+    const [fullPr, prComments] = listedPr
+        ? await Promise.all([gh.maybe(gh.pull(listedPr.number)).catch(() => null), gh.comments(listedPr.number).catch(() => [])])
+        : [null, []];
+    const openPr = fullPr?.state === 'open' ? fullPr : listedPr;
     const progress = taskProgress({ task, comments: [...comments, ...prComments], openPr, config: app.config, runs });
-    const linkPrComments = latestPr && latestPr !== openPr ? await gh.comments(latestPr.number).catch(() => []) : prComments;
+    const linkPrComments = latestPr && latestPr !== listedPr ? await gh.comments(latestPr.number).catch(() => []) : prComments;
     const links = linksCard(latestLinks([...comments, ...linkPrComments, ...prs], gh.repo));
 
     const specBox = h('textarea', { rows: 4, placeholder: t('task.pasteSpec') });
@@ -373,7 +377,8 @@ export async function taskView(app, number) {
         h('div.row.between', h('small.key', task.key), statusPill(task.status)),
         h('h1', task.title),
         h('small.muted', `${task.executor ? t(`exec.${task.executor}`) : t('exec.none')} · ${t(`prio.${task.priority}`)}`));
-    const prCard = openPr ? await openPrCard(app, openPr.number) : null;
+    const fixingConflicts = progress.next.action === 'working' && progress.last?.kind === 'conflicts';
+    const prCard = fullPr?.state === 'open' ? await openPrCard(app, fullPr, fixingConflicts) : null;
     const conflictNote = conflicts.length ? h('p.warn', `${t('task.conflicts')}: `, conflicts.map((x) => `${x.path} → ${x.task.key}`).join(', ')) : null;
 
     // phone: title, links, PR, next step, details…, history; desktop: the work on the left, decisions and data on the right
@@ -385,22 +390,25 @@ export async function taskView(app, number) {
 /**
  * The task's open pull request inside the task: title, branch, size, checks, and the decision buttons
  * (approve = squash-merge into main, see the changes, reject) – Martin decides without leaving the task.
+ * With merge conflicts approve is off and „Оправи конфликтите“ comes first (or a note while Claude fixes them).
+ * `pr` = the full PR (GET /pulls/<n>), `fixing` = a conflicts fix is going now.
  */
-async function openPrCard(app, number) {
+async function openPrCard(app, pr, fixing) {
     const { gh } = app;
-    const pr = await gh.maybe(gh.pull(number)).catch(() => null);
-    if (!pr || pr.state !== 'open') return null;
     const checks = await gh.checkRuns(pr.head.sha).catch(() => ({ check_runs: [] }));
     const runs = checks.check_runs ?? [];
     const failed = runs.filter((c) => c.status === 'completed' && !['success', 'skipped', 'neutral'].includes(c.conclusion)).length;
     const pending = runs.filter((c) => c.status !== 'completed').length;
     const checkText = !runs.length ? t('pr.noChecks') : failed ? `✗ ${failed} ${t('prCard.failed')}` : pending ? `… ${pending} ${t('prCard.pending')}` : `✓ ${t('prCard.green')}`;
+    const conflicted = prConflicts(pr);
     return h('section.card.pr-card',
         h('div.row.between', h('h2', `${t('prCard.title')} #${pr.number}`), h('a', { href: pr.html_url, target: '_blank', rel: 'noopener' }, t('common.github'))),
         h('p.summary', pr.title),
         h('div', h('small.muted', `${pr.head.ref} → ${pr.base.ref} · +${pr.additions} −${pr.deletions}${pr.changed_files ? ` · ${pr.changed_files} ${t('prCard.files')}` : ''}`)),
-        h('div', h('small', `${checkText}${pr.mergeable === false ? ` · ⚠ ${t('pr.notMergeable')}` : ''}`)),
+        h('div', h('small', checkText)),
+        conflicted ? h('p.warn', `⚠ ${t('pr.conflicts')}`) : null,
         h('div.actions',
+            conflicted ? (fixing ? h('p.muted.small', t('pr.conflictsFixing')) : conflictsButton(app, pr.number)) : null,
             h('button.btn.primary', {
                 disabled: pr.mergeable === false,
                 onclick: async (e) => {
@@ -415,6 +423,20 @@ async function openPrCard(app, number) {
                     await busy(e.currentTarget, async () => { await gh.closePull(pr.number); app.refresh(); });
                 },
             }, t('pr.reject'))));
+}
+
+/**
+ * „Оправи конфликтите“: posts the conflicts marker on the PR, which starts the workflow's `claude-conflicts` job
+ * (merge the base in; Claude resolves what git cannot, checks and pushes; the job verifies nothing is left).
+ */
+function conflictsButton(app, number, wide = false) {
+    return h(`button.btn.claude${wide ? '.wide' : ''}`, {
+        disabled: app.stopped,
+        onclick: async (e) => {
+            if (!(await confirmSheet(t('pr.fixConflictsConfirm')))) return;
+            await busy(e.currentTarget, async () => { await app.gh.comment(number, conflictsComment(number)); app.refresh(); });
+        },
+    }, t('pr.fixConflicts'));
 }
 
 /** The newest game / edit view / documentation links of a task, as buttons that open a new tab. */
@@ -489,6 +511,13 @@ function progressCard(app, task, { last, next }, prompts, boxes) {
                     disabled: blocked,
                     onclick: async (e) => { if (await confirmSheet(t('task.startClaudeConfirm'))) await busy(e.currentTarget, async () => { await startAgent(app, task, 'claude', 'fix', { feedback: next.reason }); app.refresh(); }); },
                 }, t('failed.fix')),
+                next.run ? h('a.btn.ghost.wide', { href: next.run, target: '_blank', rel: 'noopener' }, t('stalled.seeRun')) : null,
+            ];
+            break;
+        case 'conflicts':
+            body = [
+                next.stalled ? h('p.summary', t(`stalled.${next.stalled}`)) : next.reason ? h('p.summary', `${t('failed.reason')}: ${next.reason}`) : null,
+                conflictsButton(app, next.pr, true),
                 next.run ? h('a.btn.ghost.wide', { href: next.run, target: '_blank', rel: 'noopener' }, t('stalled.seeRun')) : null,
             ];
             break;
@@ -573,11 +602,15 @@ export async function prView(app, number) {
         h('small.muted', `${pr.head.ref} → ${pr.base.ref} · +${pr.additions} −${pr.deletions} · ${revisions}/${max} ${t('pr.revisions')} · `,
             h('a', { href: pr.html_url, target: '_blank', rel: 'noopener' }, t('common.github'))),
         linked.length ? h('div', linked.map((n) => h('a.chip', { href: `#/task/${n}` }, `AT-${n}`))) : null,
-        pr.state === 'open' ? h('small', pr.mergeable === false ? `⚠ ${t('pr.notMergeable')}` : pr.mergeable ? `✓ ${t('pr.mergeable')}` : '') : null);
+        pr.state === 'open' ? h('small', prConflicts(pr) ? `⚠ ${t('pr.conflicts')}` : pr.mergeable ? `✓ ${t('pr.mergeable')}` : '') : null);
 
+    // a conflicts fix is going when the newest comment is the „Оправи конфликтите“ marker
+    const fixing = commentKind(comments[comments.length - 1]?.body) === 'conflicts';
     const decide = pr.state === 'open' ? section(t('task.actions'),
         h('div.actions',
+            prConflicts(pr) ? (fixing ? h('p.muted.small', t('pr.conflictsFixing')) : conflictsButton(app, number)) : null,
             h('button.btn.primary', {
+                disabled: pr.mergeable === false,
                 onclick: async (e) => {
                     if (!(await confirmSheet(t('pr.approveConfirm')))) return;
                     await busy(e.currentTarget, async () => { await gh.merge(number, `${pr.title} (#${number})`); toast(t('pr.merged')); app.refresh(); });

@@ -63,6 +63,7 @@ class FakeGitHub:
         self.workflow_state = 'active'
         self.files = {'ai-team/data/assets/shared/.gitkeep': b'', 'app/public/asset-packs/dama/title@2x.webp': b'x', 'app/public/asset-packs/dama/pack.json': b'{}'}
         self.merged = False
+        self.conflicts = False  # PR #5 has merge conflicts with main (GitHub: mergeable false, state dirty)
 
     @staticmethod
     def issue(n, title, labels, body):
@@ -77,7 +78,7 @@ class FakeGitHub:
     def pr(self):
         return {'number': 5, 'title': 'AT-2: Поправи бутона „Пас“', 'state': 'closed' if self.merged else 'open', 'merged': self.merged, 'merged_at': NOW if self.merged else None,
                 'draft': False, 'body': 'Closes #2', 'head': {'ref': 'claude/issue-2-20261201', 'sha': 'abc123'}, 'base': {'ref': 'main'},
-                'additions': 3, 'deletions': 1, 'mergeable': True, 'html_url': f'https://github.com/{REPO}/pull/5', 'updated_at': NOW, 'user': {'login': 'claude[bot]'}}
+                'additions': 3, 'deletions': 1, 'mergeable': not self.conflicts, 'mergeable_state': 'dirty' if self.conflicts else 'clean', 'html_url': f'https://github.com/{REPO}/pull/5', 'updated_at': NOW, 'user': {'login': 'claude[bot]'}}
 
     def handle(self, method, url, body):
         u = urlparse(url)
@@ -171,6 +172,9 @@ class FakeGitHub:
             for n, cs in self.comments.items():
                 if n > 5 and any(c['body'].startswith('<!-- ai-team:start -->') for c in cs):
                     runs.append({'id': 90 + n, 'status': 'in_progress', 'conclusion': None, 'display_title': self.issues[n]['title'], 'event': 'issue_comment', 'created_at': NOW, 'html_url': 'https://github.com'})
+            # „Оправи конфликтите“ on PR #5 → the conflicts job runs (its title = the PR's title)
+            if any(c['body'].startswith('<!-- ai-team:conflicts -->') for c in self.comments.get(5, [])):
+                runs.append({'id': 96, 'status': 'in_progress', 'conclusion': None, 'display_title': self.pr()['title'], 'event': 'issue_comment', 'created_at': NOW, 'html_url': 'https://github.com'})
             event = q.get('event', [None])[0]
             return 200, {'workflow_runs': [x for x in runs if (not status or x['status'] == status) and (not event or x['event'] == event)]}
         if re.fullmatch(rf'{r}/actions/runs/\d+/cancel', path):
@@ -374,8 +378,25 @@ async def flow(page, base, gh, check, shot):
         fix = [c for c in gh.comments[4] if c['body'].startswith('<!-- ai-team:start -->')]
         check(bool(fix) and 'Reason: Claude стигна лимита' in fix[-1]['body'] and 'claude/issue-4-' in fix[-1]['body'], 'task: „Поправи и поднови“ starts Claude with the reason and the earlier branch')
 
-        # Task AT-2 → its PR, approve and merge.
+        # Task AT-2's PR has merge conflicts → „Оправи конфликтите“ first; the button posts the marker on the PR.
+        gh.conflicts = True
         await page.goto(base + '#/task/2')
+        await page.wait_for_selector('.pr-card .btn.claude')
+        await shot('05e-task-conflicts')
+        check('конфликт' in (await page.inner_text('.now')).lower() and await page.is_disabled('.pr-card .btn.primary'),
+              'conflicts: next step „Оправи конфликтите“, approve is off')
+        await page.click('.now .btn.claude')
+        await page.click('.sheet .btn.primary')
+        await page.wait_for_selector('.pr-card >> text=Claude оправя конфликтите')
+        posted = [c for c in gh.comments.get(5, []) if c['body'].startswith('<!-- ai-team:conflicts -->')]
+        check(len(posted) == 1 and '@claude' not in posted[0]['body'] and 'claude работи' in (await page.inner_text('.now')).lower(),
+              'conflicts: marker comment on PR #5 (no @claude), Claude works on it')
+        await shot('05f-task-conflicts-fixing')
+        gh.conflicts = False
+
+        # Task AT-2 → its PR, approve and merge (reload: the same hash does not navigate).
+        await page.goto(base + '#/task/2')
+        await page.reload()
         await page.wait_for_selector('text=#5')
         await shot('05b-task-next')
         check('PR-а' in await page.inner_text('.now'), 'task with an open PR: next step is about the PR')
