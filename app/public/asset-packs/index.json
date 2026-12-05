@@ -63,7 +63,8 @@
     "towerPulse": "Кула със забавящ ефект, 96 × 96",
     "enemyScout": "Бърз противник, 96 × 96",
     "enemyHeavy": "Издръжлив противник, 96 × 96",
-    "defenseBase": "Защитавана база (крайна точка), 96 × 96"
+    "defenseBase": "Защитавана база (крайна точка), 96 × 96",
+    "rune<Цвят><Символ>": "Лице на карта в „Руни“: цвят Amber / Teal / Iris / Rose (I – IV) × символ Sun / Moon / Star / Wave / Seal / Echo, напр. runeAmberSun, runeRoseEcho (240 × 336, PNG с прозрачни ъгли)"
   },
   "packs": [
     "gold",
@@ -79,7 +80,8 @@
     "green-classic",
     "blue-night",
     "burgundy-gold",
-    "laurel-pass"
+    "laurel-pass",
+    "runes"
   ],
   "decks": [
     {
