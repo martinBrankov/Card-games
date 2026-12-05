@@ -56,6 +56,8 @@ export class MoonGateGame extends Game<MoonGateConfig, MoonGateCommands, MoonGat
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private clock: Subscription | null = null;
     private dialog: Modal | null = null;
+    /** The open „Пауза“ dialog until it starts to close (so a resume by key / tab closes it too). */
+    private pauseDialog: Modal | null = null;
     private bannerTimer: Subscription | null = null;
     private noteTimer: Subscription | null = null;
     private note: string | null = null;
@@ -298,6 +300,7 @@ export class MoonGateGame extends Game<MoonGateConfig, MoonGateCommands, MoonGat
         this.push('hint', this.note ?? this.hintFor(ctx, phase), (v) => p.hint.commands.emit('setText', v));
 
         if (phase === 'paused') this.openPause();
+        else this.closePause();
     }
 
     /** The hint line: always says the phase (preparation / wave / pause / the end) and what to do. */
@@ -365,12 +368,22 @@ export class MoonGateGame extends Game<MoonGateConfig, MoonGateCommands, MoonGat
     }
 
     private openPause(): void {
-        if (this.dialog) return;
+        if (this.pauseDialog) return;
         const t = this.config.texts;
-        this.openDialog(
-            this.factory.dialog({ title: t.paused, dismiss: 'resume', buttons: [{ label: t.resume, value: 'resume', primary: true }, { label: t.restart, value: 'restart' }] }),
-            (value) => this.logic.send({ type: value === 'restart' ? 'RESTART' : 'RESUME' }),
-        );
+        const dialog = this.factory.dialog({ title: t.paused, dismiss: 'resume', buttons: [{ label: t.resume, value: 'resume', primary: true }, { label: t.restart, value: 'restart' }] });
+        this.openDialog(dialog, (value) => {
+            if (value === 'restart') this.logic.send({ type: 'RESTART' });
+            else if (this.phase() === 'paused') this.logic.send({ type: 'RESUME' });
+        });
+        this.pauseDialog = dialog;
+    }
+
+    /** The game left the pause another way (the P key): fade the „Пауза“ dialog out, as „Продължи“ does. */
+    private closePause(): void {
+        const dialog = this.pauseDialog;
+        if (!dialog) return;
+        this.pauseDialog = null;
+        dialog.commands.emit('close', 'resume');
     }
 
     private openEnd(title: string, message: string): void {
@@ -390,6 +403,7 @@ export class MoonGateGame extends Game<MoonGateConfig, MoonGateCommands, MoonGat
     private closeDialog(dialog: Modal | null = this.dialog): void {
         if (!dialog) return;
         if (this.dialog === dialog) this.dialog = null;
+        if (this.pauseDialog === dialog) this.pauseDialog = null;
         this.host.scene.remove(dialog);
         dialog.destroy({ children: true });
     }
