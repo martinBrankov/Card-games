@@ -44,7 +44,7 @@ export interface BridgeInput {
 }
 
 export const DEFAULT_BRIDGE_RULES: BridgeRules = {
-    dealDelay: 60,
+    dealDelay: 45,
     botDelay: 800,
     trickDelay: 1000,
 };
@@ -142,10 +142,11 @@ export function startHand(ctx: BridgeContext): Step {
     return { context: next, events: [{ type: 'shuffled', board: ctx.board, dealer: ctx.dealer, vulnerability: ctx.vulnerability }] };
 }
 
-/** Show one round of dealing: a card to each seat. */
+/** Show the next card of the deal (one card per tick, like the other card games: one flight and one sound at a time). */
 export function dealNext(ctx: BridgeContext): Step {
-    const batch = ctx.dealQueue.slice(0, 4);
-    return { context: { ...ctx, dealQueue: ctx.dealQueue.slice(4) }, events: batch.map((s) => ({ type: 'cardDealt', to: s.to, card: s.card })) };
+    const [next, ...rest] = ctx.dealQueue;
+    if (!next) return { context: ctx, events: [] };
+    return { context: { ...ctx, dealQueue: rest }, events: [{ type: 'cardDealt', to: next.to, card: next.card }] };
 }
 
 /** The next board: the dealer moves one seat clockwise and the zone follows the 16-board cycle. */

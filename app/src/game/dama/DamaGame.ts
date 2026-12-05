@@ -47,6 +47,8 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
     private bannerTimer: Subscription | null = null;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private dialog: Modal | null = null;
+    /** „Правила“ was chosen: show the rules when the menu is gone. */
+    private rulesNext = false;
 
     constructor(settings: Settings<DamaConfig> | undefined, host: GameHost) {
         super('Dama', DEFAULT_DAMA_CONFIG, settings, host);
@@ -260,18 +262,31 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
             this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }),
             (value) => {
                 if (value === 'new') this.restart();
-                if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+                if (value === 'rules') this.rulesNext = true;
             },
         );
     }
 
     private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) return;
+        if (this.dialog) {
+            dialog.destroy({ children: true }); // one dialog at a time: the new one is not shown, so free it
+            return;
+        }
         this.dialog = dialog;
         this.host.scene.add(dialog);
         dialog.commands.emit('setScreen', this.size);
         dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => this.closeDialog(dialog));
+        dialog.output.on('closed').subscribe(() => {
+            this.closeDialog(dialog);
+            this.openRulesIfAsked();
+        });
+    }
+
+    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
+    private openRulesIfAsked(): void {
+        if (!this.rulesNext) return;
+        this.rulesNext = false;
+        this.openMenu(this.config.texts.rules);
     }
 
     private closeDialog(dialog: Modal | null = this.dialog): void {

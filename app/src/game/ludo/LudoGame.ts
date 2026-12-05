@@ -1,4 +1,4 @@
-import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
+import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -46,6 +46,10 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     private bannerTimer: Subscription | null = null;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private dialog: Modal | null = null;
+    /** „Правила“ was chosen: show the rules when the menu is gone. */
+    private rulesNext = false;
+    /** Delayed table effects of the current game; a new game (`started`) and leaving cancel them. */
+    private pending = new Subscription();
 
     constructor(settings: Settings<LudoConfig> | undefined, host: GameHost) {
         super('Ludo', DEFAULT_LUDO_CONFIG, settings, host);
@@ -73,6 +77,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     }
 
     protected teardown(): void {
+        this.pending.unsubscribe();
         this.bannerTimer?.unsubscribe();
         this.closeDialog();
         this.logic?.destroy();
@@ -85,6 +90,16 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     private restart(): void {
         if (!this.isRunning) return;
         this.run();
+    }
+
+    /** Run `fn` after `ms`, unless a new game starts or the game is left first. */
+    private later(ms: number, fn: () => void): void {
+        this.pending.add(timer(ms).subscribe(fn));
+    }
+
+    private cancelPending(): void {
+        this.pending.unsubscribe();
+        this.pending = new Subscription();
     }
 
     private sceneOrder() {
@@ -131,6 +146,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     }
 
     private onStarted({ pieces }: Emitted<'started'>): void {
+        this.cancelPending();
         this.hideBanner();
         this.parts.board.commands.emit('setPieces', boardPieces(pieces, KINDS));
         this.parts.board.commands.emit('setMovable', []);
@@ -155,7 +171,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         });
         if (move.captures) {
             const name = this.config.names[move.captures.player];
-            timer(500).subscribe(() => this.flash({ title: this.config.texts.knocked, subtitle: name }));
+            this.later(500, () => this.flash({ title: this.config.texts.knocked, subtitle: name }));
         }
         this.notify('moved', { mine: move.player === this.human, knocked: move.captures?.player === this.human });
     }
@@ -220,9 +236,19 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         dialog.commands.emit('setScreen', this.size);
         dialog.output.on('close').subscribe((value) => {
             if (value === 'new') this.restart();
-            if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+            if (value === 'rules') this.rulesNext = true;
         });
-        dialog.output.on('closed').subscribe(() => this.closeDialog(dialog));
+        dialog.output.on('closed').subscribe(() => {
+            this.closeDialog(dialog);
+            this.openRulesIfAsked();
+        });
+    }
+
+    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
+    private openRulesIfAsked(): void {
+        if (!this.rulesNext) return;
+        this.rulesNext = false;
+        this.openMenu(this.config.texts.rules);
     }
 
     private closeDialog(dialog: Modal | null = this.dialog): void {
