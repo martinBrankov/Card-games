@@ -204,15 +204,16 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         stacks.forEach((chips, seat) => p.seats[seat].commands.emit('setScore', chips));
         const first = winners[0];
         if (!first) return;
-        const you = winners.some((w) => w.seat === 0);
-        const name = this.config.names[first.seat];
-        const title = winners.length > 1 && !you ? texts.split : you ? texts.youWin : texts.botWins.replace('{name}', name);
-        const total = winners.reduce((sum, w) => sum + w.amount, 0);
-        const how = first.hand ?? (showdown ? '' : texts.uncontested);
-        p.banner.commands.emit('show', { title, subtitle: `${how ? how + ' · ' : ''}+${this.factory.money(total)}`, tone: you ? 'success' : 'info' });
+        // the banner speaks to the player: their own share when they won something, else the whole pot
+        const mine = winners.find((w) => w.seat === 0);
+        const shown = mine ?? first;
+        const title = winners.length > 1 ? texts.split : mine ? texts.youWin : texts.botWins.replace('{name}', this.config.names[first.seat]);
+        const amount = mine ? mine.amount : winners.reduce((sum, w) => sum + w.amount, 0);
+        const how = shown.hand ?? (showdown ? '' : texts.uncontested);
+        p.banner.commands.emit('show', { title, subtitle: `${how ? how + ' · ' : ''}+${this.factory.money(amount)}`, tone: mine ? 'success' : 'info' });
         winners.forEach((w) => this.note(w.seat, null, 0, `+${this.factory.money(w.amount)}`));
         this.refreshInfo();
-        this.notify('handEnd', { win: you, amount: total });
+        this.notify('handEnd', { win: !!mine, amount });
     }
 
     private onTableCleared(): void {
@@ -397,9 +398,9 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         place(p.info, mx - 130, y(392));
         place(p.banner, mx, y(150));
         // you
-        center(p.holes[0], mx, y(436));
-        place(p.bets[0], mx + 140, y(430));
-        place(p.seats[0], mx - p.seats[0].layoutWidth / 2, y(504));
+        center(p.holes[0], mx, y(416));
+        place(p.bets[0], mx + 140, y(418));
+        place(p.seats[0], mx - p.seats[0].layoutWidth / 2, y(530));
         center(p.stepper, mx, y(630));
         center(p.actions, mx, y(694));
         place(p.hint, mx - 150, y(756));
