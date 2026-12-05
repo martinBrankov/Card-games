@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type PointData } from 'pixi.js';
-import { Badge, Label, PictureCard, moveTo, type PictureCardAssets, type PictureCardData, type Settings } from '../elements';
+import { Badge, Label, PictureCard, moveTo, stopMotion, type PictureCardAssets, type PictureCardData, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface PicturePileConfig {
@@ -42,6 +42,8 @@ const MAX_TILT = 0.16;
 export class PicturePile extends Component<PicturePileConfig, PicturePileCommands, PicturePileOutput> {
     private cards: PictureCardData[] = [];
     private hidden = 0;
+    /** Bumped when the cards are replaced: cards still flying from before must not land on the new pile. */
+    private epoch = 0;
     private readonly empty = new Graphics();
     private readonly layers = new Container();
     private readonly flying = new Container();
@@ -57,6 +59,7 @@ export class PicturePile extends Component<PicturePileConfig, PicturePileCommand
         this.cursor = 'pointer';
         this.on('pointertap', () => this.notify('tap'));
         this.onCommand('setCards', (cards) => {
+            this.cancelFlights();
             this.cards = [...cards];
             this.changed();
         });
@@ -90,7 +93,18 @@ export class PicturePile extends Component<PicturePileConfig, PicturePileCommand
         this.notify('count', this.count);
     }
 
+    /** Drop the cards still on their way (e.g. a new round is dealt while the last card flies). */
+    private cancelFlights(): void {
+        this.epoch++;
+        for (const flyer of this.flying.removeChildren()) {
+            stopMotion(flyer);
+            flyer.destroy({ children: true });
+        }
+    }
+
+    /** A card lands on the pile; if the pile was replaced meanwhile (`setCards`), it is dropped. */
     private async receive(card: PictureCardData, from?: PointData, delay = 0): Promise<void> {
+        const epoch = this.epoch;
         if (from) {
             const { cardWidth, ratio, assets } = this.config;
             const flyer = this.make(PictureCard, { card, width: cardWidth, ratio, faceUp: true, interactive: false, assets });
@@ -98,8 +112,8 @@ export class PicturePile extends Component<PicturePileConfig, PicturePileCommand
             flyer.position.set(local.x, local.y);
             this.flying.addChild(flyer);
             await moveTo(flyer, this.flying, { x: 0, y: 0 }, { rotation: tiltOf(card.id), delay, duration: 280 });
-            flyer.destroy({ children: true });
-            if (this.destroyed) return;
+            if (!flyer.destroyed) flyer.destroy({ children: true });
+            if (this.destroyed || epoch !== this.epoch) return;
         }
         this.cards.push(card);
         this.changed();
