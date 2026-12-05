@@ -7,6 +7,8 @@ export interface DefenseHudConfig {
     texts: { base: string; supplies: string; wave: string; pause: string };
     /** Base hit points when full (the meter has one cell for each). */
     baseMax: number;
+    /** Show the pause button at the right end (false = the game has its own; the three cells take the width). */
+    showPause: boolean;
 }
 
 export interface DefenseHudCommands {
@@ -27,6 +29,7 @@ const DEFAULTS: DefenseHudConfig = {
     height: 52,
     texts: { base: 'БАЗА', supplies: 'ЗАПАС', wave: 'ВЪЛНА', pause: 'Пауза' },
     baseMax: 10,
+    showPause: true,
 };
 
 const GAP = 6;
@@ -85,8 +88,8 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
     }
 
     protected render(): void {
-        const { width, height, baseMax } = this.config;
-        const cellW = Math.floor((width - PAUSE_SIDE - GAP * 3) / 3);
+        const { width, height, baseMax, showPause } = this.config;
+        const cellW = Math.floor((width - (showPause ? PAUSE_SIDE + GAP : 0) - GAP * 2) / 3);
         const values = [`${this.base}`, `${this.supplies}`, `${this.wave.current}/${this.wave.total}`];
         this.cells.forEach((cell, i) => {
             const x = i * (cellW + GAP);
@@ -98,7 +101,8 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
         });
         this.tell(this.meter, 'setValue', this.base / baseMax);
         this.meter.position.set(cellW / 2 - 30, height - 13);
-        this.cells[0].value.y = height * 0.46;
+        this.cells[0].value.y = height * 0.5;
         this.pauseButton.position.set(width - PAUSE_SIDE, (height - PAUSE_SIDE) / 2);
+        this.pauseButton.visible = showPause;
     }
 }

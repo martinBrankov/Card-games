@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, DefenseField, DefenseHud, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, BuildMenu, CapturedTray, Dice, DefenseField, DefenseHud, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields,
     deckCards, type CardData,
 } from '@app/components';
 import { ASSOCIATION_CARDS, associationCardRole, faceRole } from '@app/game';
@@ -26,20 +26,65 @@ export const COMPONENTS: LibraryEntry[] = [
         { caption: 'обикновен', part: create(Backdrop, { width: 300, height: 180, texts: { title: 'Блекджек плаща 3 към 2', subtitle: 'Текст на масата' } }) },
         ...(gold ? [{ caption: 'златен скин', part: gold.create(Backdrop, { width: 300, height: 180, ...gold.skin.backdrop() }) }] : []),
     ]),
-    component('DefenseField', ({ create }) => [
-        {
-            caption: 'карта с кули и противници',
-            part: (() => {
-                const field = create(DefenseField, { width: 240, pads: [{ x: 231, y: 62 }, { x: 397, y: 219 }, { x: 276, y: 268 }] });
-                field.commands.emit('setPads', ['taken', 'open', 'blocked']);
-                field.commands.emit('setTowers', [{ pad: 0, kind: 'bolt' }]);
-                field.commands.emit('setEnemies', [{ id: 1, kind: 'scout', x: 64, y: 90, ratio: 0.5, slowed: false }]);
-                field.commands.emit('showRange', { pad: 1, radius: 145 });
-                return field;
-            })(),
-        },
+    component('DefenseField', ({ create }) => {
+        const cell = (c: number, r: number) => ({ x: (c + 0.5) * 64, y: (r + 0.5) * 64 });
+        const field = create(DefenseField, {
+            width: 240,
+            map: { width: 384, height: 384 },
+            route: [{ x: 96, y: -40 }, cell(1, 2), cell(4, 2), cell(4, 5)],
+            pads: [cell(3, 1), cell(2, 4), cell(5, 3)],
+            tiles: { cell: 64, ground: 0x241a3d, groundAlt: 0x2a1f46, path: 0xe9cfa0, pathEdge: 0xb48a62, deco: [0x4a3a78, 0x4fd6c8] },
+            clip: true,
+            pixelArt: true,
+            entry: cell(1, 0),
+            base: cell(4, 5),
+            baseSize: 90,
+            baseRing: 0x4fd6c8,
+            anchors: { obelisk: 1, wisp: 0.5 },
+            texts: { entry: 'ВХОД', base: '' },
+            assets: { board: null, base: 'mystic-world/defenseGate', towers: { obelisk: 'mystic-world/towerMoonBolt' }, enemies: { wisp: 'mystic-world/enemyWisp' } },
+            towerSize: 50,
+            enemySize: 46,
+            padSize: 56,
+        });
+        field.commands.emit('setPads', ['taken', 'open', 'blocked']);
+        field.commands.emit('setTowers', [{ pad: 0, kind: 'obelisk' }]);
+        field.commands.emit('setSelected', 0);
+        field.commands.emit('showRange', { pad: 0, radius: 160 });
+        field.commands.emit('setEnemies', [{ id: 1, kind: 'wisp', x: 160, y: 160, ratio: 0.5, slowed: false }]);
+        return [
+            {
+                caption: 'карта с кули и противници',
+                part: (() => {
+                    const field = create(DefenseField, { width: 240, pads: [{ x: 231, y: 62 }, { x: 397, y: 219 }, { x: 276, y: 268 }] });
+                    field.commands.emit('setPads', ['taken', 'open', 'blocked']);
+                    field.commands.emit('setTowers', [{ pad: 0, kind: 'bolt' }]);
+                    field.commands.emit('setEnemies', [{ id: 1, kind: 'scout', x: 64, y: 90, ratio: 0.5, slowed: false }]);
+                    field.commands.emit('showRange', { pad: 1, radius: 145 });
+                    return field;
+                })(),
+            },
+            { caption: 'нарисувана карта от плочки (мистичен свят)', part: field },
+        ];
+    }),
+    component('DefenseHud', ({ create }) => [
+        { caption: 'База · Запас · Вълна · пауза', part: create(DefenseHud, { width: 360 }) },
+        { caption: 'без пауза (Лунната порта)', part: create(DefenseHud, { width: 360, height: 58, showPause: false, texts: { base: 'ЖИВОТ', supplies: 'МАНА', wave: 'ВЪЛНА' } }) },
     ]),
-    component('DefenseHud', ({ create }) => [{ caption: 'База · Запас · Вълна · пауза', part: create(DefenseHud, { width: 360 }) }]),
+    component('BuildMenu', ({ create }) => {
+        const menu = create(BuildMenu, {
+            width: 384,
+            pixelArt: true,
+            items: [
+                { id: 'obelisk', picture: 'mystic-world/towerMoonBolt', texts: { name: 'Лунен обелиск', cost: '35', effect: '12 щета · 0,7 s', range: '2,5 кл.' } },
+                { id: 'lantern', picture: 'mystic-world/towerFrostLantern', texts: { name: 'Скрежен фенер', cost: '45', effect: '5 щ. · −35% · 1 s', range: '2 кл.' } },
+                { id: 'bloom', picture: 'mystic-world/towerThornBloom', texts: { name: 'Трънен цвят', cost: '55', effect: '9 щ. по площ · 1,2 s', range: '2 кл.' } },
+            ],
+        });
+        menu.commands.emit('setSelected', 'lantern');
+        menu.commands.emit('setShort', ['bloom']);
+        return [{ caption: 'три кули · избрана · не стига мана', part: menu }];
+    }, 400),
     component('Hand', ({ create, gold }) => {
         const plain = create(Hand, { cardWidth: 64, maxWidth: 320 });
         plain.commands.emit('setCards', HAND);

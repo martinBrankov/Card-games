@@ -3,10 +3,11 @@ import type { BuildPadStatus, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitFrame, isWide } from '../base/FrameLayout';
-import { canStartWave, enemyPoint, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
+import { canStartWave, enemyPoint } from '../tower-defense/rules';
+import type { TowerDefenseContext, TowerDefenseEmitted, TowerDefensePhase } from '../tower-defense/types';
 import { FIELD_WIDTH, LaurelPassFactory, START, type LaurelPassComponents } from './LaurelPassFactory';
 import { DEFAULT_LAUREL_CONFIG, TOWER_KINDS, type LaurelPassConfig } from './config';
-import type { TowerDefenseLogic } from '../tower-defense';
+import type { TowerDefenseLogic } from '../tower-defense/TowerDefenseLogic';
 
 export interface LaurelPassCommands {
     /** Start again: start values, empty pads. */
@@ -53,6 +54,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private logic!: TowerDefenseLogic;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private dialog: Modal | null = null;
+    /** The open „Пауза“ dialog until it starts to close (so a resume by key / tab closes it too). */
+    private pauseDialog: Modal | null = null;
     private bannerTimer: Subscription | null = null;
     private noteTimer: Subscription | null = null;
     private note: string | null = null;
@@ -293,6 +296,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         p.hint.commands.emit('setText', this.note ?? this.hintFor(ctx, phase));
 
         if (phase === 'paused') this.openPause();
+        else this.closePause();
     }
 
     private hintFor(ctx: TowerDefenseContext, phase: TowerDefensePhase): string {
@@ -345,12 +349,22 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     }
 
     private openPause(): void {
-        if (this.dialog) return;
+        if (this.pauseDialog) return;
         const t = this.config.texts;
-        this.openDialog(
-            this.factory.dialog({ title: t.paused, dismiss: 'resume', buttons: [{ label: t.resume, value: 'resume', primary: true }, { label: t.restart, value: 'restart' }] }),
-            (value) => this.logic.send({ type: value === 'restart' ? 'RESTART' : 'RESUME' }),
-        );
+        const dialog = this.factory.dialog({ title: t.paused, dismiss: 'resume', buttons: [{ label: t.resume, value: 'resume', primary: true }, { label: t.restart, value: 'restart' }] });
+        this.openDialog(dialog, (value) => {
+            if (value === 'restart') this.logic.send({ type: 'RESTART' });
+            else if (this.phase() === 'paused') this.logic.send({ type: 'RESUME' });
+        });
+        this.pauseDialog = dialog;
+    }
+
+    /** The game left the pause another way (P / Escape): fade the „Пауза“ dialog out, as „Продължи“ does. */
+    private closePause(): void {
+        const dialog = this.pauseDialog;
+        if (!dialog) return;
+        this.pauseDialog = null;
+        dialog.commands.emit('close', 'resume');
     }
 
     private openEnd(title: string, message: string): void {
@@ -370,6 +384,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private closeDialog(dialog: Modal | null = this.dialog): void {
         if (!dialog) return;
         if (this.dialog === dialog) this.dialog = null;
+        if (this.pauseDialog === dialog) this.pauseDialog = null;
         this.host.scene.remove(dialog);
         dialog.destroy({ children: true });
     }
