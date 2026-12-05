@@ -1,6 +1,8 @@
 /** „Лавровият проход“ (tower defense) logic: building, funds, the route, targeting, slowing, rewards, the base, pause, win, loss, restart. Run with `node tools/check/logic.mjs laurel-pass`. */
 import { LAUREL_RULES } from '../../../src/game/laurel-pass/config';
-import { TowerDefenseLogic, build, chooseTarget, createContext, enemyPoint, pointAt, routeLength, tick, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
+import { TowerDefenseLogic } from '../../../src/game/tower-defense/TowerDefenseLogic';
+import { build, chooseTarget, createContext, enemyPoint, pointAt, routeLength, tick } from '../../../src/game/tower-defense/rules';
+import type { TowerDefenseContext, TowerDefenseEmitted, TowerDefenseRules } from '../../../src/game/tower-defense/types';
 
 let failures = 0;
 const check = (name: string, ok: boolean, info = '') => {

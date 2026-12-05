@@ -23,6 +23,8 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - **Picture card faces had no shadow** while drawn ones had: `PlayingCard.addPicture` adds one.
 - In the headless browser, Pixi's image-decoding worker check must answer `false` (the bundle's `worker:` stub does it); otherwise pictures don't load.
 
+- **Pixi 8: a non-interactive sprite still hides what is under it from taps.** The hit test returns the topmost object under the point and then its nearest interactive ancestor – for a tower sprite over a `BuildPad` that was the stage, so taps on built pads did nothing (AT-48). Give picture layers above tappable parts `eventMode = 'none'`.
+
 ## XState
 
 - **`assign({...})` with an object treats function-valued properties as assigners** – a context with `shuffle` in it got called. Commit pure steps with `enqueue.assign(() => step.context)` inside `enqueueActions` (see `commit()` in the Logic files).

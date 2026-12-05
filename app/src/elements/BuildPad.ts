@@ -14,11 +14,14 @@ export interface BuildPadConfig extends ControlConfig {
     status: BuildPadStatus;
     /** The keyboard cursor stands on it. */
     focused: boolean;
+    /** The player looks at what stands here (an accent ring with corner ticks around the pad). */
+    selected: boolean;
 }
 
 export interface BuildPadCommands extends ControlCommands {
     setStatus: BuildPadStatus;
     setFocused: boolean;
+    setSelected: boolean;
 }
 
 export interface BuildPadOutput extends ControlOutput {
@@ -26,13 +29,13 @@ export interface BuildPadOutput extends ControlOutput {
     tap: void;
 }
 
-const DEFAULTS: BuildPadConfig = { disabled: false, size: 88, hitSize: 76, status: 'free', focused: false };
+const DEFAULTS: BuildPadConfig = { disabled: false, size: 88, hitSize: 76, status: 'free', focused: false, selected: false };
 
 /**
  * A place where something may be built (a tower pad on a tower-defense map). The status is told by shape,
  * outline and a sign as well as by colour: *free* – a thin outline; *open* – a thick gold outline with a „+“
  * (the chosen tower may go here); *taken* – a solid outline and a filled corner mark; *blocked* – dimmed
- * with a „✕“. Origin = centre.
+ * with a „✕“. *Selected* (independent of the status) adds an accent ring with four corner ticks. Origin = centre.
  */
 export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPadOutput> {
     private readonly art = new Graphics();
@@ -47,6 +50,9 @@ export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPad
         });
         this.onCommand('setFocused', (focused) => {
             if (focused !== this.config.focused) this.configure({ focused });
+        });
+        this.onCommand('setSelected', (selected) => {
+            if (selected !== this.config.selected) this.configure({ selected });
         });
         this.ready();
     }
@@ -73,7 +79,7 @@ export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPad
 
     protected render(): void {
         if (!this.hitArea) this.hitArea = new Circle(0, 0, this.config.hitSize / 2);
-        const { size, status, focused } = this.config;
+        const { size, status, focused, selected } = this.config;
         const theme = this.context.theme;
         const hover = this.state === 'hover' || this.state === 'pressed';
         const half = size / 2;
@@ -93,6 +99,14 @@ export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPad
             signColor = theme.danger;
         } else {
             g.roundRect(-half, -half, size, size, r).stroke({ width: 2, color: theme.border, alpha: hover ? 0.9 : 0.5 });
+        }
+        if (selected) {
+            const o = half + 5;
+            const t = size * 0.22;
+            g.roundRect(-o, -o, o * 2, o * 2, r + 4).stroke({ width: 3, color: theme.accent });
+            for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+                g.moveTo(sx * (o + 6), sy * (o + 6 - t)).lineTo(sx * (o + 6), sy * (o + 6)).lineTo(sx * (o + 6 - t), sy * (o + 6)).stroke({ width: 4, color: theme.accent, cap: 'round', join: 'round' });
+            }
         }
         if (focused) g.roundRect(-half - 7, -half - 7, size + 14, size + 14, r + 5).stroke({ width: 3, color: 0xffffff });
         this.sign.visible = sign !== '';

@@ -292,6 +292,7 @@ async function loadGold(injector: Injector): Promise<GoldKit> {
     // „Съзвучия“ illustrations for the AssociationGrid samples (no theme change: a fresh host scope)
     await new ContainerGameHost(injector).loadPack({ pack: 'associations', roles: [], optional: ASSOCIATION_CARDS.map(associationCardRole) }).catch((e) => console.warn('associations pack', e));
     await new ContainerGameHost(injector).loadPack({ pack: 'battleship', roles: [], optional: ['ocean', 'boardFrame', 'hit', 'miss', 'target', 'ship2', 'ship3', 'ship4', 'ship5'] }).catch((e) => console.warn('battleship pack', e));
+    await new ContainerGameHost(injector).loadPack({ pack: 'mystic-world', roles: [], optional: ['towerMoonBolt', 'towerFrostLantern', 'towerThornBloom', 'enemyWisp', 'enemyMossGolem', 'defenseGate'] }).catch((e) => console.warn('mystic-world pack', e));
     await new ContainerGameHost(injector).loadPack({ pack: 'tabla', roles: [], optional: ['tablaBoard', 'checkerWhite', 'checkerBlack', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6'] }).catch((e) => console.warn('tabla pack', e));
     const asset = (role: string) => packAsset('gold', role);
     return {
