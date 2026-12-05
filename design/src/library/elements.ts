@@ -1,6 +1,6 @@
 import { Graphics } from 'pixi.js';
 import {
-    Avatar, Badge, BuildPad, Button, Checkbox, Chip, Dropdown, DurabilityMeter, Icon, Label, Panel, PlayingCard, ProgressBar, RadioButton, ScrollView, Slider, Spinner, Tabs, TextInput, Toggle, Tooltip, TurnTimer,
+    Avatar, Badge, BuildOption, BuildPad, Button, Checkbox, Chip, Dropdown, DurabilityMeter, Icon, Label, Panel, PlayingCard, ProgressBar, RadioButton, ScrollView, Slider, Spinner, Tabs, TextInput, Toggle, Tooltip, TurnTimer,
 } from '@app/elements';
 import { column, row, type Sample } from './samples';
 import type { BuildContext, LibraryEntry } from './types';
@@ -56,7 +56,20 @@ export const ELEMENTS: LibraryEntry[] = [
     ]),
     element('BuildPad', ({ create }) => [
         { caption: 'free · open · taken · blocked', part: row((['free', 'open', 'taken', 'blocked'] as const).map((status) => create(BuildPad, { size: 64, hitSize: 56, status })), 16) },
+        { caption: 'избрана (заета кула, която гледаш)', part: create(BuildPad, { size: 64, hitSize: 56, status: 'taken', selected: true }) },
     ]),
+    element('BuildOption', ({ create }) => {
+        const texts = { name: 'Лунен обелиск', cost: '35', effect: '12 щета · 0,7 s', range: '2,5 кл.' };
+        const picture = 'mystic-world/towerMoonBolt';
+        return [
+            { caption: 'обикновена · избрана · не стига · изключена', part: row([
+                create(BuildOption, { texts, assets: { picture }, pixelArt: true }),
+                create(BuildOption, { texts, assets: { picture }, pixelArt: true, selected: true }),
+                create(BuildOption, { texts, assets: { picture }, pixelArt: true, short: true }),
+                create(BuildOption, { texts, assets: { picture }, pixelArt: true, disabled: true }),
+            ], 10) },
+        ];
+    }, 540),
     element('DurabilityMeter', ({ create }) => [
         { caption: '100 % · 60 % · 30 % · 10 %', part: row([1, 0.6, 0.3, 0.1].map((value) => create(DurabilityMeter, { width: 60, value })), 12) },
         { caption: 'база: 10 клетки', part: create(DurabilityMeter, { width: 140, height: 12, segments: 10, value: 0.7 }) },

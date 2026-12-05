@@ -14,6 +14,8 @@ export interface TowerSpec {
     radius: number;
     /** Optional slowing: the target's speed drops by `amount` (0.35 = 35 %) for `durationMs`; a new hit renews it. */
     slow?: { amount: number; durationMs: number };
+    /** Optional area damage: every enemy within this many map units of the target (the target too) takes `damage`. */
+    splash?: number;
 }
 
 /** What one kind of enemy is. */
@@ -43,6 +45,10 @@ export interface TowerDefenseRules {
     waves: readonly WaveSpec[];
     startBase: number;
     startSupplies: number;
+    /** Supplies for every wave the base survives (given once, when the wave is cleared). Default 0. */
+    waveReward?: number;
+    /** May towers be built while a wave runs? Default true; false = only in preparation and between waves. */
+    buildDuringWave?: boolean;
     /** The fixed step of the simulation, ms (one `TICK` event = one step). */
     stepMs: number;
 }
@@ -97,7 +103,7 @@ export interface TowerDefenseContext {
     time: number;
 }
 
-export type DeniedReason = 'noTower' | 'occupied' | 'funds' | 'noPad';
+export type DeniedReason = 'noTower' | 'occupied' | 'funds' | 'noPad' | 'busy';
 
 /** What the logic announces; the game turns it into pictures and sounds. */
 export type TowerDefenseEmitted =
@@ -106,10 +112,10 @@ export type TowerDefenseEmitted =
     | { type: 'built'; pad: number; kind: string }
     | { type: 'denied'; reason: DeniedReason; need?: number }
     | { type: 'waveStarted'; wave: number; count: number }
-    | { type: 'shot'; pad: number; kind: string; enemy: number; from: Point; to: Point; killed: boolean }
+    | { type: 'shot'; pad: number; kind: string; enemy: number; from: Point; to: Point; killed: boolean; splash?: number }
     | { type: 'killed'; id: number; kind: string; reward: number; at: Point }
     | { type: 'leaked'; id: number }
-    | { type: 'waveCleared'; wave: number }
+    | { type: 'waveCleared'; wave: number; reward: number }
     | { type: 'won' }
     | { type: 'lost' };
 

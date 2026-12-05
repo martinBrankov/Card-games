@@ -1,4 +1,4 @@
-import type { Enemy, Point, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseInput, TowerDefenseRules } from './types';
+import type { DeniedReason, Enemy, Point, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseInput, TowerDefenseRules } from './types';
 
 /** A pure rule returns the new state and what happened. */
 export interface Step {
@@ -68,9 +68,16 @@ export function select(ctx: TowerDefenseContext, kind: string | null): Step {
     return same({ ...ctx, selected: next }, [{ type: 'selected', kind: next }]);
 }
 
+/** May the player build at this moment? (Not while a wave runs when `rules.buildDuringWave` is false; never after the end.) */
+export function mayBuildNow(ctx: TowerDefenseContext): boolean {
+    if (ctx.outcome !== null) return false;
+    return ctx.running === null || ctx.rules.buildDuringWave !== false;
+}
+
 /** Why a tower of `kind` can not be built on `pad` now, or null. */
-export function buildProblem(ctx: TowerDefenseContext, pad: number, kind: string | null = ctx.selected): 'noTower' | 'noPad' | 'occupied' | 'funds' | null {
+export function buildProblem(ctx: TowerDefenseContext, pad: number, kind: string | null = ctx.selected): DeniedReason | null {
     if (kind === null || !ctx.rules.towers[kind]) return 'noTower';
+    if (!mayBuildNow(ctx)) return 'busy';
     if (!ctx.rules.pads[pad]) return 'noPad';
     if (ctx.towers.some((t) => t.pad === pad)) return 'occupied';
     if (ctx.supplies < ctx.rules.towers[kind].cost) return 'funds';
@@ -173,19 +180,26 @@ export function tick(ctx: TowerDefenseContext): Step {
         const target = chooseTarget(world, tower.pad, spec.radius);
         if (!target) continue;
         tower.cooldownMs = spec.intervalMs;
-        target.hp -= spec.damage;
+        const at = enemyPoint(rules, target);
+        // the target, and with `splash` everyone alive close to it, takes the damage (target first)
+        const hit = spec.splash
+            ? [target, ...enemies.filter((e) => e !== target && e.hp > 0 && distanceBetween(at, enemyPoint(rules, e)) <= spec.splash!)]
+            : [target];
+        for (const enemy of hit) enemy.hp -= spec.damage;
+        // slowing is renewed, never stacked: the newest hit sets the time and the amount
         if (spec.slow && target.hp > 0) {
             target.slowMs = spec.slow.durationMs;
             target.slowBy = spec.slow.amount;
         }
-        const killed = target.hp <= 0;
-        const at = enemyPoint(rules, target);
-        events.push({ type: 'shot', pad: tower.pad, kind: tower.kind, enemy: target.id, from: rules.pads[tower.pad], to: at, killed });
-        if (killed) {
-            const reward = rules.enemies[target.kind].reward;
+        events.push({ type: 'shot', pad: tower.pad, kind: tower.kind, enemy: target.id, from: rules.pads[tower.pad], to: at, killed: target.hp <= 0, ...(spec.splash ? { splash: spec.splash } : {}) });
+        for (const enemy of hit) {
+            if (enemy.hp > 0) continue;
+            const reward = rules.enemies[enemy.kind].reward;
             supplies += reward;
-            events.push({ type: 'killed', id: target.id, kind: target.kind, reward, at });
+            events.push({ type: 'killed', id: enemy.id, kind: enemy.kind, reward, at: enemyPoint(rules, enemy) });
         }
+        enemies = enemies.filter((e) => e.hp > 0);
+        world.enemies = enemies;
     }
     enemies = enemies.filter((e) => e.hp > 0);
 
@@ -198,7 +212,9 @@ export function tick(ctx: TowerDefenseContext): Step {
         events.push({ type: 'lost' });
     } else if (!running.queue.length && !enemies.length) {
         nextRunning = null;
-        events.push({ type: 'waveCleared', wave: ctx.wave });
+        const reward = rules.waveReward ?? 0;
+        supplies += reward;
+        events.push({ type: 'waveCleared', wave: ctx.wave, reward });
         if (ctx.wave >= rules.waves.length) {
             outcome = 'won';
             events.push({ type: 'won' });

@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, Modal, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { TowerDefenseLogic } from '../tower-defense';
+import { TowerDefenseLogic } from '../tower-defense/TowerDefenseLogic';
 import { LAUREL_MARKS, TOWER_KINDS, type LaurelPassConfig } from './config';
 
 /** Everything on the „Лавровият проход“ screen. */

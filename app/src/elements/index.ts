@@ -23,4 +23,5 @@ export { PlayingCard, cardCode, SUITS, RANKS, type CardData, type Suit, type Ran
 export { Chip, chipsFor, DENOMINATIONS, type ChipConfig, type Denomination } from './Chip';
 export { TurnTimer, type TurnTimerConfig, type TurnTimerCommands, type TurnTimerOutput } from './TurnTimer';
 export { DurabilityMeter, type DurabilityMeterConfig, type DurabilityMeterCommands } from './DurabilityMeter';
+export { BuildOption, type BuildOptionConfig, type BuildOptionCommands, type BuildOptionOutput } from './BuildOption';
 export { BuildPad, type BuildPadStatus, type BuildPadConfig, type BuildPadCommands, type BuildPadOutput } from './BuildPad';
