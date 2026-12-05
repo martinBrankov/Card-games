@@ -1,5 +1,5 @@
 /** Views about work: home (agents, runs, PRs), Kanban board, new task, task detail, pull request. */
-import { h, toast, confirmSheet, copy, busy, statusPill, pill, agentDot, activityMark, select, section, errorText } from '../ui.js';
+import { h, toast, confirmSheet, copy, busy, statusPill, pill, agentDot, activityMark, select, section, errorText, place, split } from '../ui.js';
 import { t, getLang } from '../i18n.js';
 import {
     STATUSES, EXECUTORS, PRIORITIES, LABEL, taskFromIssue, formatBody, labelsFor, withLabel, fileConflicts, linkedIssues,
@@ -110,13 +110,18 @@ export async function homeView(app) {
             h('small', `${p.head.ref}${p.draft ? ` · ${t('pr.draft')}` : ''} · ${ago(p.updated_at, getLang())}`))))
         : h('p.muted', prs.ok ? t('home.noPrs') : errorText(prs.error));
 
-    return h('div.view',
+    // phone: one column in this order; desktop: agents on top, games | counts, runs, PRs
+    return h('div.view.home-view',
         section(t('home.agents'), h('div.agents', cards)),
-        gamesCard(app, games),
-        section(t('home.counts'), h('div.counts', STATUSES.map((s) => h('button.count', { onclick: () => app.go('#/board') },
-            h('b', counts[s] ?? 0), statusPill(s))))),
-        section(t('home.runs'), runList),
-        section(t('home.prs'), prList));
+        split(
+            place(1, gamesCard(app, games)),
+            [
+                place(2, section(t('home.counts'), h('div.counts', STATUSES.map((s) => h('button.count', { onclick: () => app.go('#/board') },
+                    h('b', counts[s] ?? 0), statusPill(s)))))),
+                place(3, section(t('home.runs'), runList)),
+                place(4, section(t('home.prs'), prList)),
+            ],
+            '.even'));
 }
 
 function runLabel(r) {
@@ -143,7 +148,7 @@ export async function boardView(app, params) {
             h('button.btn.primary.small', { onclick: () => app.go('#/new') }, `+ ${t('nav.new')}`)),
         h('div.board', cols.map((s) => {
             const items = tasks.filter((x) => x.status === s);
-            return h('div.col', h('div.col-head', h('span.row', activityMark(activityOf(s)), statusPill(s)), h('small', items.length)),
+            return h(`div.col${items.length ? '' : '.empty'}`, h('div.col-head', h('span.row', activityMark(activityOf(s)), statusPill(s)), h('small', items.length)),
                 items.length ? items.map((task) => taskCard(app, task)) : h('p.muted.small', t('board.empty')));
         })));
 }
@@ -206,7 +211,7 @@ export async function newTaskView(app) {
     h('label', t('new.attach')), f.attach,
     h('label.check', f.start, t('new.startNow')),
     create);
-    return h('div.view', form);
+    return h('div.view.narrow', form);
 }
 
 function chips(options, value, onchange) {
@@ -364,16 +369,17 @@ export async function taskView(app, number) {
         task.files.length ? [h('h2', t('task.files')), h('ul.plain', task.files.map((f) => h('li', h('code', f))))] : null,
         task.attachments.length ? [h('h2', t('task.attachments')), h('ul.plain', task.attachments.map((p) => h('li', h('a', { href: `#/files?path=${encodeURIComponent(p)}` }, p.split('/').pop()))))] : null);
 
-    return h('div.view',
-        h('div.card.task-title',
-            h('div.row.between', h('small.key', task.key), statusPill(task.status)),
-            h('h1', task.title),
-            h('small.muted', `${task.executor ? t(`exec.${task.executor}`) : t('exec.none')} · ${t(`prio.${task.priority}`)}`)),
-        links,
-        openPr ? await openPrCard(app, openPr.number) : null,
-        nowCard,
-        conflicts.length ? h('p.warn', `${t('task.conflicts')}: `, conflicts.map((x) => `${x.path} → ${x.task.key}`).join(', ')) : null,
-        details, actions, prSection, history);
+    const title = h('div.card.task-title',
+        h('div.row.between', h('small.key', task.key), statusPill(task.status)),
+        h('h1', task.title),
+        h('small.muted', `${task.executor ? t(`exec.${task.executor}`) : t('exec.none')} · ${t(`prio.${task.priority}`)}`));
+    const prCard = openPr ? await openPrCard(app, openPr.number) : null;
+    const conflictNote = conflicts.length ? h('p.warn', `${t('task.conflicts')}: `, conflicts.map((x) => `${x.path} → ${x.task.key}`).join(', ')) : null;
+
+    // phone: title, links, PR, next step, details…, history; desktop: the work on the left, decisions and data on the right
+    return h('div.view.task-view', split(
+        [place(1, title), place(4, nowCard), place(5, conflictNote), place(9, history)],
+        [place(2, links), place(3, prCard), place(6, details), place(7, actions), place(8, prSection)]));
 }
 
 /**
@@ -612,11 +618,14 @@ export async function prView(app, number) {
 
     const reviewList = reviews.length ? h('div.timeline', reviews.filter((r) => r.body || r.state !== 'COMMENTED').map((r) => message(app, { ...r, created_at: r.submitted_at, body: `**${r.state}**\n\n${r.body ?? ''}` }))) : h('p.muted', t('common.none'));
 
-    return h('div.view', head, decide,
-        section(t('pr.checks'), checkList),
-        section(t('pr.reviews'), reviewList),
-        section(`${t('pr.files')} (${files.length})`, files.map((f) => diffFile(f))),
-        section(t('task.history'), h('div.timeline', comments.map((c) => message(app, c)))));
+    // phone: head, decision, checks, reviews, files, history; desktop: the diff on the left, the decision on the right
+    return h('div.view.pr-view', split(
+        [
+            place(1, head),
+            place(5, section(`${t('pr.files')} (${files.length})`, files.map((f) => diffFile(f)))),
+            place(6, section(t('task.history'), h('div.timeline', comments.map((c) => message(app, c))))),
+        ],
+        [place(2, decide), place(3, section(t('pr.checks'), checkList)), place(4, section(t('pr.reviews'), reviewList))]));
 }
 
 function diffFile(f) {

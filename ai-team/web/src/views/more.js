@@ -275,7 +275,7 @@ export async function settingsView(app) {
             onclick: async () => { if (await confirmSheet(t('settings.logout'), t('settings.logout'), true)) app.logout(); },
         }, t('settings.logout')));
 
-    return h('div.view', lang, models, roles, workflow, labels, repoSel, account);
+    return h('div.view.settings-view', lang, models, roles, workflow, labels, repoSel, account);
 }
 
 // ---------------------------------------------------------------- first run
