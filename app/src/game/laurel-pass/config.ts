@@ -1,4 +1,4 @@
-import type { TowerDefenseRules } from '../tower-defense';
+import type { TowerDefenseRules } from '../tower-defense/types';
 
 /** Tower kinds of this game (the keys of `rules.towers`). The first one is the single-target tower, the second slows. */
 export const TOWER_KINDS = ['bolt', 'pulse'] as const;

@@ -1,0 +1,41 @@
+{
+  "id": "mystic-world",
+  "name": "Мистичен свят",
+  "description": "Дизайн на „Пазители на Лунната порта“ (AT-48, GPT): оригинални пикселни спрайтове – три кули (лунен обелиск, скрежен фенер, трънен цвят), два врага (дух, мъхест голем) и тюркоазен портал. Тъмно виолетова основа, топла светла пътека; картата се рисува от кода на плочки 8 × 10.",
+  "theme": {
+    "font": "\"Trebuchet MS\", \"Segoe UI\", Roboto, sans-serif",
+    "serif": "\"Trebuchet MS\", \"Segoe UI\", Roboto, sans-serif",
+    "mono": "ui-monospace, SFMono-Regular, Menlo, monospace",
+    "bg": "#1b1430",
+    "panel": "#2c2149",
+    "panelHover": "#382a5c",
+    "panelPressed": "#231a3b",
+    "border": "#6f5aa8",
+    "borderHover": "#9a84d6",
+    "text": "#f3ecff",
+    "muted": "#b9acd8",
+    "accent": "#f0b96a",
+    "accentHover": "#ffcd85",
+    "accentPressed": "#cf9850",
+    "onAccent": "#2a1a08",
+    "info": "#24877e",
+    "infoHover": "#2c9c92",
+    "infoPressed": "#1d6f68",
+    "danger": "#e0607a",
+    "dangerHover": "#eb7b92",
+    "dangerPressed": "#bf4660",
+    "success": "#6fd39a",
+    "warning": "#f0c25a",
+    "disabledFill": "#2a2240",
+    "disabledText": "#7f739e"
+  },
+  "assets": {
+    "towerMoonBolt": "moon-bolt.png",
+    "towerFrostLantern": "frost-lantern.png",
+    "towerThornBloom": "thorn-bloom.png",
+    "enemyWisp": "wisp.png",
+    "enemyMossGolem": "moss-golem.png",
+    "defenseGate": "moon-gate.png"
+  },
+  "extras": {}
+}

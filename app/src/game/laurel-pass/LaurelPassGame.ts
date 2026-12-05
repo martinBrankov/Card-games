@@ -3,10 +3,11 @@ import type { BuildPadStatus, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitFrame, isWide } from '../base/FrameLayout';
-import { canStartWave, enemyPoint, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
+import { canStartWave, enemyPoint } from '../tower-defense/rules';
+import type { TowerDefenseContext, TowerDefenseEmitted, TowerDefensePhase } from '../tower-defense/types';
 import { FIELD_WIDTH, LaurelPassFactory, START, type LaurelPassComponents } from './LaurelPassFactory';
 import { DEFAULT_LAUREL_CONFIG, TOWER_KINDS, type LaurelPassConfig } from './config';
-import type { TowerDefenseLogic } from '../tower-defense';
+import type { TowerDefenseLogic } from '../tower-defense/TowerDefenseLogic';
 
 export interface LaurelPassCommands {
     /** Start again: start values, empty pads. */
