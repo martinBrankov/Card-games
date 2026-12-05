@@ -1,7 +1,7 @@
 {
   "id": "laurel-pass",
   "name": "Лавровият проход",
-  "description": "Дизайн на „Лавровият проход“ (AT-49): картунен тауър дефенс в римски дух – каменен път върху теракота, лаврово злато и синьо-зелени акценти; две кули, два вида противник и база.",
+  "description": "Дизайн на „Лавровият проход“: римска долина с път от портата надолу, кули със стрелци и балиста, келтски воини (анимации ходене и тичане), светещи места за кули и римски пълководец-съветник. Картините са от Martin (декември 2026), почистени с app/scripts/laurel-pass/assets.py.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -30,12 +30,14 @@
     "disabledText": "#8a7a62"
   },
   "assets": {
-    "defenseBoard": "board.png",
-    "towerBolt": "tower-bolt.png",
-    "towerPulse": "tower-pulse.png",
-    "enemyScout": "enemy-scout.png",
-    "enemyHeavy": "enemy-heavy.png",
-    "defenseBase": "base.png"
+    "defenseBoard": "board.webp",
+    "towerBolt": "tower-archer.webp",
+    "towerPulse": "tower-ballista.webp",
+    "enemyScoutFront": "celt-run.webp",
+    "enemyScoutSide": "celt-walk.webp",
+    "enemyHeavy": "celt-heavy.webp",
+    "buildPad": "build-pad.webp",
+    "advisor": "advisor.webp"
   },
   "extras": {}
 }

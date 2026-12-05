@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, DefenseField, DefenseHud, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, DefenseField, DefenseHud, DefenseShop, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields,
     deckCards, type CardData,
 } from '@app/components';
 import { ASSOCIATION_CARDS, associationCardRole, faceRole } from '@app/game';
@@ -40,6 +40,23 @@ export const COMPONENTS: LibraryEntry[] = [
         },
     ]),
     component('DefenseHud', ({ create }) => [{ caption: 'База · Запас · Вълна · пауза', part: create(DefenseHud, { width: 360 }) }]),
+    component('DefenseShop', ({ create }) => {
+        const items = [
+            { id: 'bolt', name: 'Стрелци', price: 60, picture: null },
+            { id: 'pulse', name: 'Балиста', price: 80, picture: null },
+        ];
+        const chosen = create(DefenseShop, { items });
+        chosen.commands.emit('setChosen', 'bolt');
+        chosen.commands.emit('setAffordable', ['bolt']);
+        return [
+            { caption: 'избрана кула · недостъпна (червена цена)', part: chosen },
+            { caption: 'изключено (пауза)', part: (() => {
+                const off = create(DefenseShop, { items });
+                off.commands.emit('setEnabled', false);
+                return off;
+            })() },
+        ];
+    }),
     component('Hand', ({ create, gold }) => {
         const plain = create(Hand, { cardWidth: 64, maxWidth: 320 });
         plain.commands.emit('setCards', HAND);

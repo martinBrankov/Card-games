@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Ticker } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
 import { BuildPad, DurabilityMeter, Label, type BuildPadStatus, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -24,6 +24,19 @@ export interface DefenseEnemyView {
     slowed: boolean;
 }
 
+/** A walk cycle in one picture: `frames` equal frames in one row, played at `fps`. */
+export interface DefenseSheet {
+    texture: string;
+    frames: number;
+    fps: number;
+}
+
+/** How an enemy kind walks: `front` = towards the viewer (used while it goes down the map), `side` = to the right (mirrored while it goes left). */
+export interface DefenseMotion {
+    front?: DefenseSheet;
+    side?: DefenseSheet;
+}
+
 export interface DefenseFieldConfig {
     /** Width on screen, px; the height follows the map's shape. */
     width: number;
@@ -34,12 +47,18 @@ export interface DefenseFieldConfig {
     /** Where the enemies come in and where the base stands, in map units. */
     entry: DefensePoint;
     base: DefensePoint;
-    /** Sizes in map units. */
+    /** Sizes in map units (pictures keep their shape inside a square of that side; a pad picture is `padSize` wide). */
     padSize: number;
     hitSize: number;
     towerSize: number;
     enemySize: number;
+    /** Enemy kind → its size as a part of `enemySize` (a heavy one bigger); 1 when missing. */
+    enemyScale: Record<string, number>;
     baseSize: number;
+    /** Pictures stand on their point (a tower's foot on its pad, an enemy's feet on the route) instead of being centred on it. */
+    standing: boolean;
+    /** Draw the entrance arrows, the base ring and their captions (off when the map picture shows them). */
+    marks: boolean;
     texts: { entry: string; base: string };
     assets: {
         /** The map picture (asset alias); null = a plain drawn ground. */
@@ -47,8 +66,12 @@ export interface DefenseFieldConfig {
         base: string | null;
         /** Tower kind → picture alias. */
         towers: Record<string, string>;
-        /** Enemy kind → picture alias. */
+        /** Enemy kind → picture alias (a still picture; with `motion` it is not needed). */
         enemies: Record<string, string>;
+        /** Enemy kind → walk cycles; kinds without one walk as a still picture that sways. */
+        motion: Record<string, DefenseMotion>;
+        /** Picture of a build pad (null = drawn squares). */
+        pad: string | null;
     };
 }
 
@@ -84,20 +107,37 @@ const DEFAULTS: DefenseFieldConfig = {
     hitSize: 72,
     towerSize: 84,
     enemySize: 62,
+    enemyScale: {},
     baseSize: 88,
+    standing: false,
+    marks: true,
     texts: { entry: 'ВХОД', base: 'БАЗА' },
-    assets: { board: null, base: null, towers: {}, enemies: {} },
+    assets: { board: null, base: null, towers: {}, enemies: {}, motion: {}, pad: null },
 };
 
 const BEAM_MS = 160;
 const FLASH_MS = 360;
 const FALLBACK_COLORS = [0xe0b552, 0x3fa7a0, 0xc65a3c, 0x7f6bd1];
+/** Where a standing picture's point is: a little above its bottom edge (feet, the foot of a tower). */
+const FOOT = 0.92;
+/** How fast the walking direction follows the moves (0…1 per update). */
+const TURN = 0.35;
+/** A still enemy picture sways this much while it walks (radians) and this often (per second). */
+const SWAY = { angle: 0.07, speed: 9 };
 
 interface EnemyPart {
+    id: number;
+    kind: string;
     box: Container;
     sprite: Sprite;
     shape: Graphics;
     meter: DurabilityMeter;
+    /** Last position and the smoothed walking direction. */
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+    slowed: boolean;
 }
 
 /**
@@ -120,7 +160,10 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private readonly pads: BuildPad[] = [];
     private readonly enemies = new Map<number, EnemyPart>();
     private readonly beams: { g: Graphics; life: number }[] = [];
+    /** Cut frames of each walk-cycle picture. */
+    private readonly frames = new Map<string, Texture[]>();
     private flash = 0;
+    private clock = 0;
 
     constructor(settings?: Settings<DefenseFieldConfig>, context?: ComponentContext) {
         super('DefenseField', DEFAULTS, settings, context);
@@ -158,6 +201,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     override destroy(options?: Parameters<Container['destroy']>[0]): void {
         Ticker.shared.remove(this.tick, this);
+        for (const frames of this.frames.values()) for (const frame of frames) frame.destroy(false);
+        this.frames.clear();
         super.destroy(options);
     }
 
@@ -165,7 +210,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     private buildPads(): void {
         this.config.pads.forEach((p, i) => {
-            const pad = this.make(BuildPad, { size: this.config.padSize, hitSize: this.config.hitSize });
+            const pad = this.make(BuildPad, { size: this.config.padSize, hitSize: this.config.hitSize, assets: { picture: this.config.assets.pad } });
             pad.position.set(p.x, p.y);
             this.listen(pad.output.on('tap'), () => this.notify('tapPad', i));
             this.listen(pad.output.on('stateChange'), (state) => {
@@ -179,6 +224,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     private buildCaptions(): void {
         const { entry, base, texts } = this.config;
+        if (!this.config.marks) return;
         const entryLabel = this.make(Label, { texts: { text: texts.entry }, size: 19, weight: '800', font: 'serif', anchorX: 0, anchorY: 0.5, color: 0xf6ead0 });
         entryLabel.position.set(entry.x + 38, entry.y);
         const baseLabel = this.make(Label, { texts: { text: texts.base }, size: 19, weight: '800', font: 'serif', anchorX: 1, anchorY: 0.5, color: 0xf6ead0 });
@@ -191,20 +237,39 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         return alias ? this.context.assets.texture(alias) : null;
     }
 
-    /** A picture of the kind, or a drawn disc when the pack has none. */
+    /** A picture of the kind (kept in shape inside a `size` square), or a drawn disc when the pack has none. */
     private figure(alias: string | undefined, size: number, index: number): { sprite: Sprite; shape: Graphics } {
         const sprite = new Sprite();
-        sprite.anchor.set(0.5);
+        sprite.anchor.set(0.5, this.config.standing ? FOOT : 0.5);
         const shape = new Graphics();
         const texture = this.textureOf(alias);
         if (texture) {
-            sprite.texture = texture;
-            sprite.setSize(size, size);
+            this.fit(sprite, texture, size);
         } else {
             sprite.visible = false;
             shape.circle(0, 0, size * 0.4).fill(FALLBACK_COLORS[index % FALLBACK_COLORS.length]).stroke({ width: 3, color: 0x2a1f17 });
         }
         return { sprite, shape };
+    }
+
+    /** Show `texture` in a `size` square, keeping its shape (a mirrored sprite stays mirrored). */
+    private fit(sprite: Sprite, texture: Texture, size: number): void {
+        const flip = Math.sign(sprite.scale.x) || 1;
+        sprite.texture = texture;
+        const k = size / Math.max(texture.width, texture.height);
+        sprite.scale.set(k * flip, k);
+    }
+
+    /** The frames of a walk-cycle picture, cut once. */
+    private framesOf(sheet: DefenseSheet): Texture[] {
+        let frames = this.frames.get(sheet.texture);
+        if (frames) return frames;
+        const texture = this.textureOf(sheet.texture);
+        if (!texture) return [];
+        const w = texture.frame.width / sheet.frames;
+        frames = Array.from({ length: sheet.frames }, (_, i) => new Texture({ source: texture.source, frame: new Rectangle(texture.frame.x + i * w, texture.frame.y, w, texture.frame.height) }));
+        this.frames.set(sheet.texture, frames);
+        return frames;
     }
 
     private setTowers(towers: DefenseTowerView[]): void {
@@ -216,7 +281,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             const { sprite, shape } = this.figure(this.config.assets.towers[tower.kind], this.config.towerSize, Math.max(0, kinds.indexOf(tower.kind)));
             const box = new Container();
             box.addChild(sprite, shape);
-            box.position.set(p.x, p.y - 4);
+            box.position.set(p.x, this.config.standing ? p.y : p.y - 4);
             this.towerLayer.addChild(box);
         }
     }
@@ -229,25 +294,68 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.enemies.delete(id);
         }
         const kinds = Object.keys(this.config.assets.enemies);
-        const size = this.config.enemySize;
         for (const view of views) {
+            const size = this.sizeOf(view.kind);
             let part = this.enemies.get(view.id);
             if (!part) {
-                const { sprite, shape } = this.figure(this.config.assets.enemies[view.kind], size, Math.max(0, kinds.indexOf(view.kind)));
+                const motion = this.config.assets.motion[view.kind];
+                const still = this.config.assets.enemies[view.kind] ?? motion?.front?.texture ?? motion?.side?.texture;
+                const { sprite, shape } = this.figure(still, size, Math.max(0, kinds.indexOf(view.kind)));
                 const meter = this.make(DurabilityMeter, { width: 40, height: 8, hideWhenFull: true });
-                meter.position.set(-20, -size / 2 - 8);
+                meter.position.set(-20, this.config.standing ? -size * FOOT - 10 : -size / 2 - 8);
                 const box = new Container();
                 box.addChild(sprite, shape, meter);
                 this.enemyLayer.addChild(box);
-                part = { box, sprite, shape, meter };
+                part = { id: view.id, kind: view.kind, box, sprite, shape, meter, x: view.x, y: view.y, dx: 0, dy: 1, slowed: false };
                 this.enemies.set(view.id, part);
             }
+            this.follow(part, view.x, view.y);
             part.box.position.set(view.x, view.y);
             this.tell(part.meter, 'setValue', view.ratio);
+            part.slowed = view.slowed;
             part.sprite.tint = view.slowed ? 0x8fd6ff : 0xffffff;
             part.shape.tint = view.slowed ? 0x8fd6ff : 0xffffff;
         }
         this.enemyLayer.children.sort((a, b) => a.y - b.y);
+        this.animate();
+    }
+
+    private sizeOf(kind: string): number {
+        return this.config.enemySize * (this.config.enemyScale[kind] ?? 1);
+    }
+
+    /** Update the walking direction from the last move (smoothed, so a corner does not flicker). */
+    private follow(part: EnemyPart, x: number, y: number): void {
+        const mx = x - part.x;
+        const my = y - part.y;
+        part.x = x;
+        part.y = y;
+        const len = Math.hypot(mx, my);
+        if (len < 1e-6) return;
+        part.dx += (mx / len - part.dx) * TURN;
+        part.dy += (my / len - part.dy) * TURN;
+    }
+
+    /** Walk cycles: the frame of the moment, facing the way the enemy goes; still pictures sway. */
+    private animate(): void {
+        for (const part of this.enemies.values()) {
+            const size = this.sizeOf(part.kind);
+            const motion = this.config.assets.motion[part.kind];
+            const pace = part.slowed ? 0.6 : 1;
+            const down = part.dy > Math.abs(part.dx) * 0.7;
+            const sheet = motion ? (down ? motion.front ?? motion.side : motion.side ?? motion.front) : undefined;
+            const frames = sheet ? this.framesOf(sheet) : [];
+            const left = part.dx < -0.05;
+            if (sheet && frames.length) {
+                const frame = frames[Math.floor((this.clock / 1000) * sheet.fps * pace + part.id * 3) % frames.length];
+                part.sprite.scale.x = Math.abs(part.sprite.scale.x) * (sheet === motion?.side && left ? -1 : 1);
+                this.fit(part.sprite, frame, size);
+                part.sprite.rotation = 0;
+            } else {
+                part.sprite.scale.x = Math.abs(part.sprite.scale.x) * (left ? -1 : 1);
+                part.sprite.rotation = Math.sin((this.clock / 1000) * SWAY.speed * pace + part.id) * SWAY.angle;
+            }
+        }
     }
 
     private showRange(range: { pad: number; radius: number } | null): void {
@@ -262,6 +370,11 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         const slowing = Object.keys(this.config.assets.towers).indexOf(kind) === 1;
         const color = slowing ? 0x6fd6ff : 0xffe08a;
         const g = new Graphics();
+        // standing pictures: from the top of the tower to the enemy's body
+        if (this.config.standing) {
+            from = { x: from.x, y: from.y - this.config.towerSize * 0.62 };
+            to = { x: to.x, y: to.y - this.config.enemySize * 0.45 };
+        }
         g.moveTo(from.x, from.y - 4).lineTo(to.x, to.y).stroke({ width: slowing ? 7 : 4, color, cap: 'round' });
         g.circle(to.x, to.y, slowing ? 16 : 10).fill({ color, alpha: 0.7 });
         this.beamLayer.addChild(g);
@@ -269,6 +382,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     }
 
     private tick(ticker: Ticker): void {
+        this.clock += ticker.deltaMS;
+        if (this.enemies.size) this.animate();
         for (let i = this.beams.length - 1; i >= 0; i--) {
             const beam = this.beams[i];
             beam.life -= ticker.deltaMS;
@@ -308,6 +423,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.baseSprite.visible = Boolean(baseTexture);
         // Different signs: the entrance is a row of arrows pointing into the field, the base stands in a ring.
         const g = this.marks.clear();
+        if (!this.config.marks) return;
         for (let i = 0; i < 3; i++) {
             const y = entry.y - 22 + i * 16;
             g.moveTo(entry.x - 16, y).lineTo(entry.x, y + 11).lineTo(entry.x + 16, y).stroke({ width: 6, color: theme.info, cap: 'round', join: 'round' });

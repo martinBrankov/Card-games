@@ -15,6 +15,8 @@ export interface TextPlateConfig {
     align: 'left' | 'center';
     /** Several lines (separated by \n), centered and hanging from the top of the plate (a history, a score breakdown). */
     multiline: boolean;
+    /** With `multiline`: long lines wrap at the plate's width, the font gets smaller until the text fits the height, and the text is centred (a speech bubble). */
+    wrap: boolean;
     /** Space at the left / right (px); multiline plates also start the text twice this far from the top. null = a part of the height (one line) or of the font size (multiline). */
     padding: number | null;
     assets: {
@@ -33,6 +35,8 @@ export interface TextPlateCommands {
 export type TextPlateOutput = object;
 
 const PAD = 0.32;
+/** The smallest font a wrapping plate shrinks to. */
+const MIN_WRAP_FONT = 9;
 /** Default padding of a multiline plate, as a part of the font size (its text then starts one font size below the top). */
 const MULTILINE_PAD = 0.5;
 
@@ -45,6 +49,7 @@ const DEFAULTS: TextPlateConfig = {
     color: null,
     align: 'center',
     multiline: false,
+    wrap: false,
     padding: null,
     assets: { background: null, icon: null },
 };
@@ -77,7 +82,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     }
 
     protected render(): void {
-        const { width, height, texts, fontScale, color, align, assets, multiline, padding } = this.config;
+        const { width, height, texts, fontScale, color, align, assets, multiline, wrap, padding } = this.config;
         const fontSize = Math.round(height * fontScale);
         const pad = padding ?? (multiline ? fontSize * MULTILINE_PAD : height * PAD);
         this.tell(this.plate, 'setSize', { width, height });
@@ -90,12 +95,19 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             this.icon.setSize(iconSide * (texture.width / texture.height), iconSide);
             this.icon.position.set(pad + iconSide / 2, height / 2);
         }
-        // anchor and alignment follow `multiline` here (not only in the constructor), so it can be switched later
-        this.caption.configure({ texts: { text: texts.text }, size: fontSize, color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left' });
         const left = texture ? pad + iconSide + height * 0.2 : pad;
+        // anchor and alignment follow `multiline` here (not only in the constructor), so it can be switched later
+        const wrapWidth = multiline && wrap ? Math.max(1, width - left - pad) : 0;
+        this.caption.configure({ texts: { text: texts.text }, size: fontSize, color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left', wrapWidth });
         const textX = align === 'center' ? (left + width - pad) / 2 : left;
         this.caption.position.set(textX, multiline ? pad * 2 : height / 2);
         this.caption.scale.set(1);
+        if (wrapWidth) {
+            // a speech bubble: smaller font until the wrapped text fits, then centred in the height
+            let size = fontSize;
+            while (this.caption.height > height - pad && size > MIN_WRAP_FONT) this.caption.configure({ size: --size });
+            this.caption.y = Math.max(pad / 2, (height - this.caption.height) / 2);
+        }
         const room = width - left - pad;
         if (this.caption.width > room) this.caption.scale.set(room / this.caption.width);
         if (align === 'left') this.caption.x = left + this.caption.width / 2;

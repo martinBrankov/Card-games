@@ -11,6 +11,8 @@ export interface PictureConfig {
     /** 0 = left/top, 0.5 = center, 1 = right/bottom. */
     anchorX: number;
     anchorY: number;
+    /** Mirrored left ↔ right (a figure that points the other way); it keeps its place. */
+    mirror: boolean;
 }
 
 export interface PictureCommands {
@@ -20,7 +22,7 @@ export interface PictureCommands {
 
 export type PictureOutput = object;
 
-const DEFAULTS: PictureConfig = { image: null, width: 100, height: null, anchorX: 0.5, anchorY: 0.5 };
+const DEFAULTS: PictureConfig = { image: null, width: 100, height: null, anchorX: 0.5, anchorY: 0.5, mirror: false };
 
 /** A picture from the assets (a title, an emblem…), so a game can show one without touching elements. */
 export class Picture extends Component<PictureConfig, PictureCommands, PictureOutput> {
@@ -44,13 +46,15 @@ export class Picture extends Component<PictureConfig, PictureCommands, PictureOu
     }
 
     protected render(): void {
-        const { image, width, height, anchorX, anchorY } = this.config;
+        const { image, width, height, anchorX, anchorY, mirror } = this.config;
         const texture = image ? this.context.assets.texture(image) : null;
         this.sprite.visible = Boolean(texture);
         if (!texture) return;
         this.sprite.texture = texture;
-        this.sprite.anchor.set(anchorX, anchorY);
+        this.sprite.anchor.set(mirror ? 1 - anchorX : anchorX, anchorY);
+        this.sprite.scale.set(1);
         this.sprite.width = width;
         this.sprite.height = height ?? (texture.height * width) / texture.width;
+        if (mirror) this.sprite.scale.x *= -1;
     }
 }

@@ -1,31 +1,40 @@
-import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, Modal, TextPlate } from '../../components';
+import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { TowerDefenseLogic } from '../tower-defense';
-import { LAUREL_MARKS, TOWER_KINDS, type LaurelPassConfig } from './config';
+import { LAUREL_MAP, LAUREL_MARKS, TOWER_KINDS, type LaurelPassConfig } from './config';
 
 /** Everything on the „Лавровият проход“ screen. */
 export interface LaurelPassComponents {
     backdrop: Backdrop;
-    hud: DefenseHud;
-    hint: TextPlate;
+    /** The map with the road, the glowing pads, the towers and the Celts. */
     field: DefenseField;
-    towers: ActionBar;
+    hud: DefenseHud;
+    /** The Roman commander who points at the hint. */
+    advisor: Picture;
+    /** His speech bubble: what to do now. */
+    hint: TextPlate;
+    /** The tower cards (picture, name, price). */
+    shop: DefenseShop;
     start: ActionBar;
     banner: Banner;
 }
 
-/** Map size = the size of board.png. */
-export const MAP = { width: 600, height: 720 } as const;
+/** Map size in map units (the picture scaled to 600 wide). */
+export const MAP = LAUREL_MAP;
 /** The width of the field in the design frame (the map is scaled to it). */
 export const FIELD_WIDTH = 400;
 /** Actions of the bars. */
 export const START = 'START';
 
 const PLATE = { fill: 0x3a2b1f, fillAlpha: 0.92, border: 0xc9a24b, borderWidth: 2, radius: 10 } as const;
+const BUBBLE = { fill: 0xfbf0d6, fillAlpha: 0.97, border: 0x8a5a2b, borderWidth: 2, radius: 14 } as const;
+const CARD = { fill: 0x3a2b1f, fillAlpha: 0.96, border: 0xc9a24b, borderWidth: 2, radius: 12 } as const;
+/** Pictures of the tower kinds (asset roles). */
+const TOWER_ROLES: Record<(typeof TOWER_KINDS)[number], string> = { bolt: 'towerBolt', pulse: 'towerPulse' };
 
 /** Creates the components and the logic of „Лавровият проход“. */
 export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassComponents, TowerDefenseLogic> {
-    protected readonly assetRoles = ['defenseBoard', 'towerBolt', 'towerPulse', 'enemyScout', 'enemyHeavy', 'defenseBase'];
+    protected readonly assetRoles = ['defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'buildPad', 'advisor'];
 
     createLogic(): TowerDefenseLogic {
         return new TowerDefenseLogic();
@@ -36,38 +45,64 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         const rules = this.config.rules;
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x241a12, radius: 0 }, board: null } }),
+            field: this.createField(),
             hud: this.create(DefenseHud, { width: 384, height: 52, baseMax: rules.startBase, texts: { base: t.base, supplies: t.supplies, wave: t.wave, pause: t.pause } }),
-            hint: this.create(TextPlate, { width: 384, height: 34, texts: { text: t.hintPick }, fontScale: 0.5, assets: { background: PLATE, icon: null } }),
-            field: this.create(DefenseField, {
-                width: FIELD_WIDTH,
-                map: MAP,
-                pads: [...rules.pads],
-                entry: LAUREL_MARKS.entry,
-                base: LAUREL_MARKS.base,
-                texts: { entry: t.entry, base: t.baseMark },
-                assets: {
-                    board: this.asset('defenseBoard'),
-                    base: this.asset('defenseBase'),
-                    towers: { bolt: this.asset('towerBolt'), pulse: this.asset('towerPulse') },
-                    enemies: { scout: this.asset('enemyScout'), heavy: this.asset('enemyHeavy') },
-                },
+            advisor: this.create(Picture, { image: this.asset('advisor'), width: 118, anchorX: 0, anchorY: 0, mirror: true }),
+            hint: this.create(TextPlate, {
+                width: 196,
+                height: 64,
+                multiline: true,
+                wrap: true,
+                padding: 8,
+                fontScale: 0.2,
+                color: 0x3a2410,
+                texts: { text: t.hintPick },
+                assets: { background: BUBBLE, icon: null },
             }),
-            towers: this.create(ActionBar, {
-                maxWidth: 384,
-                buttonHeight: 56,
-                gap: 10,
-                font: 'serif',
-                fontSize: 14,
-                actions: TOWER_KINDS.map((kind) => ({ id: kind, label: this.towerLabel(kind, false), variant: 'secondary' as const })),
+            shop: this.create(DefenseShop, {
+                items: TOWER_KINDS.map((kind) => ({ id: kind, name: t.towers[kind], price: rules.towers[kind].cost, picture: this.asset(TOWER_ROLES[kind]) })),
+                cardWidth: 108,
+                cardHeight: 82,
+                gap: 8,
+                textColor: 0xf6ead0,
+                assets: { card: CARD },
             }),
-            start: this.create(ActionBar, { maxWidth: 384, buttonHeight: 56, font: 'serif', fontSize: 18, actions: [{ id: START, label: t.startWave, variant: 'primary' }] }),
+            start: this.create(ActionBar, { maxWidth: 152, buttonHeight: 58, font: 'serif', fontSize: 16, actions: [{ id: START, label: t.startWave, variant: 'primary' }] }),
             banner: this.create(Banner, { width: 320, height: 92, font: 'serif', textColor: 0xf6ead0, assets: { info: PLATE, success: { ...PLATE, fill: 0x1f6f6b }, warning: PLATE, danger: { ...PLATE, fill: 0xa63a2c } } }),
         };
     }
 
-    /** „Лаврова стрела · 60“, with a mark in front when it is the chosen one. */
-    towerLabel(kind: (typeof TOWER_KINDS)[number], chosen: boolean): string {
-        return `${chosen ? '✓ ' : ''}${this.config.texts.towers[kind]} · ${this.config.rules.towers[kind].cost}`;
+    /** The map: pictures stand on their points (towers on the pads, the Celts' feet on the road); the gate and the road's end are in the picture, so no drawn marks. */
+    private createField(): DefenseField {
+        const t = this.config.texts;
+        return this.create(DefenseField, {
+            width: FIELD_WIDTH,
+            map: MAP,
+            pads: [...this.config.rules.pads],
+            entry: LAUREL_MARKS.entry,
+            base: LAUREL_MARKS.base,
+            padSize: 84,
+            hitSize: 80,
+            towerSize: 112,
+            enemySize: 66,
+            enemyScale: { heavy: 1.22 },
+            standing: true,
+            marks: false,
+            texts: { entry: t.entry, base: t.baseMark },
+            assets: {
+                board: this.asset('defenseBoard'),
+                base: null,
+                towers: { bolt: this.asset('towerBolt'), pulse: this.asset('towerPulse') },
+                enemies: { heavy: this.asset('enemyHeavy') },
+                motion: {
+                    scout: {
+                        front: { texture: this.asset('enemyScoutFront'), frames: 8, fps: 12 },
+                        side: { texture: this.asset('enemyScoutSide'), frames: 12, fps: 14 },
+                    },
+                },
+                pad: this.asset('buildPad'),
+            },
+        });
     }
 
     /** A dialog (pause, the end). */

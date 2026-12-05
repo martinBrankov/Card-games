@@ -1,6 +1,6 @@
 import type { TowerDefenseRules } from '../tower-defense';
 
-/** Tower kinds of this game (the keys of `rules.towers`). The first one is the single-target tower, the second slows. */
+/** Tower kinds of this game (the keys of `rules.towers`): archers (one target) and the ballista (its bolt slows). */
 export const TOWER_KINDS = ['bolt', 'pulse'] as const;
 
 /** The enemies of one wave: `count` of them, from wave 2 every third one heavy. */
@@ -8,25 +8,32 @@ export function waveOf(count: number, wave: number): string[] {
     return Array.from({ length: count }, (_, i) => (wave >= 2 && (i + 1) % 3 === 0 ? 'heavy' : 'scout'));
 }
 
-/** The map, prices and waves of „Лавровият проход“ (coordinates are pixels of `board.png`, 600 × 720). */
+/** Size of the map in map units: the picture `board.webp` (941 × 1672) scaled to 600 wide. */
+export const LAUREL_MAP = { width: 600, height: 1066 } as const;
+
+/**
+ * The map, prices and waves of „Лавровият проход“. The route is the middle of the drawn road, from the gate at the
+ * top to the bottom edge (traced from the picture with `app/scripts/laurel-pass/assets.py --route`); the pads
+ * stand on the grass beside its bends. Coordinates are map units.
+ */
 export const LAUREL_RULES: TowerDefenseRules = {
     route: [
-        { x: 64, y: 0 },
-        { x: 64, y: 135 },
-        { x: 505, y: 135 },
-        { x: 505, y: 344 },
-        { x: 147, y: 344 },
-        { x: 147, y: 548 },
-        { x: 502, y: 548 },
-        { x: 502, y: 720 },
+        { x: 122, y: 150 }, { x: 121, y: 201 }, { x: 150, y: 240 }, { x: 187, y: 263 }, { x: 253, y: 286 }, { x: 340, y: 305 },
+        { x: 413, y: 332 }, { x: 434, y: 349 }, { x: 449, y: 393 }, { x: 437, y: 428 }, { x: 420, y: 444 }, { x: 396, y: 457 },
+        { x: 324, y: 476 }, { x: 200, y: 489 }, { x: 158, y: 504 }, { x: 129, y: 533 }, { x: 122, y: 560 }, { x: 124, y: 573 },
+        { x: 131, y: 594 }, { x: 149, y: 613 }, { x: 196, y: 633 }, { x: 322, y: 643 }, { x: 360, y: 657 }, { x: 384, y: 674 },
+        { x: 398, y: 689 }, { x: 406, y: 713 }, { x: 409, y: 746 }, { x: 404, y: 776 }, { x: 395, y: 798 }, { x: 378, y: 820 },
+        { x: 349, y: 847 }, { x: 302, y: 872 }, { x: 187, y: 896 }, { x: 131, y: 914 }, { x: 95, y: 934 }, { x: 74, y: 951 },
+        { x: 57, y: 969 }, { x: 41, y: 999 }, { x: 44, y: 1027 }, { x: 37, y: 1066 },
     ],
     pads: [
-        { x: 231, y: 62 },
-        { x: 397, y: 219 },
-        { x: 276, y: 268 },
-        { x: 230, y: 427 },
-        { x: 359, y: 469 },
-        { x: 304, y: 630 },
+        { x: 395, y: 237 },
+        { x: 101, y: 307 },
+        { x: 298, y: 390 },
+        { x: 451, y: 537 },
+        { x: 250, y: 564 },
+        { x: 492, y: 633 },
+        { x: 191, y: 713 },
     ],
     towers: {
         bolt: { cost: 60, damage: 20, intervalMs: 600, radius: 145 },
@@ -42,8 +49,8 @@ export const LAUREL_RULES: TowerDefenseRules = {
     stepMs: 50,
 };
 
-/** Where the entrance mark and the base stand on the map (on the first and last segment of the route). */
-export const LAUREL_MARKS = { entry: { x: 64, y: 44 }, base: { x: 502, y: 664 } };
+/** Where the entrance (the gate) and the base (the road leaving the map) are: the ends of the route. */
+export const LAUREL_MARKS = { entry: { x: 122, y: 150 }, base: { x: 37, y: 1040 } };
 
 /** Input layer of „Лавровият проход“: rules, texts and the asset pack. */
 export interface LaurelPassConfig {
@@ -88,21 +95,21 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
         pause: 'Пауза',
         entry: 'ВХОД',
         baseMark: 'БАЗА',
-        towers: { bolt: 'Лаврова стрела', pulse: 'Меден звън' },
+        towers: { bolt: 'Стрелци', pulse: 'Балиста' },
         startWave: 'Пусни вълната',
         waveRunning: 'Вълната тече…',
-        hintPick: 'Избери кула, после площадка',
-        hintBuild: 'Докосни свободна площадка',
+        hintPick: 'Строй кули на светещите места, за да спреш келтите!',
+        hintBuild: 'Докосни светещо място',
         hintFunds: 'Не ти стига запасът',
-        hintWave: 'Строй, докато тече вълната',
-        occupied: 'Площадката е заета',
+        hintWave: 'Келтите идат! Можеш да строиш и сега.',
+        occupied: 'Тук вече има кула',
         noTower: 'Първо избери кула',
         waveStarted: 'Вълна',
         waveCleared: 'Вълната е отблъсната',
         won: 'Проходът устоя!',
         lost: 'Базата падна',
         wonText: 'Всички пет вълни са отблъснати.',
-        lostText: 'Противниците стигнаха до базата.',
+        lostText: 'Келтите преминаха прохода.',
         paused: 'Пауза',
         resume: 'Продължи',
         restart: 'Отначало',

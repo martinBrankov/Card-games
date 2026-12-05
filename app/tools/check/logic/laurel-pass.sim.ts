@@ -42,16 +42,32 @@ function offRoute(p: { x: number; y: number }): number {
     return best;
 }
 
+/** The stretch of the route (from, to) that is within `radius` of a pad (the first one, 1-unit steps). */
+function inReach(pad: number, radius: number): [number, number] {
+    const p = LAUREL_RULES.pads[pad];
+    const length = routeLength(LAUREL_RULES.route);
+    let from = -1;
+    for (let d = 0; d <= length; d++) {
+        const at = pointAt(LAUREL_RULES.route, d);
+        const near = Math.hypot(at.x - p.x, at.y - p.y) <= radius;
+        if (near && from < 0) from = d;
+        if (!near && from >= 0) return [from, d - 1];
+    }
+    return [from, length];
+}
+
 // ---- the data
 {
     const r = LAUREL_RULES;
-    check('route has 8 corners from (64,0) to (502,720)', r.route.length === 8 && r.route[0].x === 64 && r.route[0].y === 0 && r.route[7].x === 502 && r.route[7].y === 720);
-    check('six pads', r.pads.length === 6);
+    const last = r.route[r.route.length - 1];
+    check('route from the gate (122,150) to the bottom edge (37,1066)', r.route.length === 40 && r.route[0].x === 122 && r.route[0].y === 150 && last.x === 37 && last.y === 1066);
+    check('seven pads, each off the road and on the map', r.pads.length === 7 && r.pads.every((p) => offRoute(p) > 60 && p.x > 40 && p.x < 560 && p.y > 150 && p.y < 1000), r.pads.map((p) => Math.round(offRoute(p))).join());
+    check('every pad reaches the road', r.pads.every((_, i) => inReach(i, 135)[0] >= 0));
     check('waves of 4, 6, 8, 10, 12 enemies, 0.8 s apart', r.waves.map((w) => w.enemies.length).join() === '4,6,8,10,12' && r.waves.every((w) => w.spacingMs === 800));
     check('wave 1 all fast; from wave 2 every third heavy', r.waves[0].enemies.every((k) => k === 'scout') && r.waves[1].enemies.join() === 'scout,scout,heavy,scout,scout,heavy' && r.waves[4].enemies.filter((k) => k === 'heavy').length === 4);
     check('numbers: fast 40 hp 90/s; heavy 90 hp 56/s; reward 15', r.enemies.scout.hp === 40 && r.enemies.scout.speed === 90 && r.enemies.heavy.hp === 90 && r.enemies.heavy.speed === 56 && r.enemies.scout.reward === 15 && r.enemies.heavy.reward === 15);
     check('towers: 60 / 20 dmg / 0.6 s / 145; 80 / 12 / 0.9 s / 135 / slow 35 % 1.5 s', r.towers.bolt.cost === 60 && r.towers.bolt.damage === 20 && r.towers.bolt.intervalMs === 600 && r.towers.bolt.radius === 145 && r.towers.pulse.cost === 80 && r.towers.pulse.damage === 12 && r.towers.pulse.intervalMs === 900 && r.towers.pulse.radius === 135 && r.towers.pulse.slow?.amount === 0.35 && r.towers.pulse.slow?.durationMs === 1500);
-    check('route length', Math.round(routeLength(r.route)) === 1874, `${routeLength(r.route)}`);
+    check('route about as long as the first map’s (1874), so the balance holds', routeLength(r.route) > 1700 && routeLength(r.route) < 1900, `${Math.round(routeLength(r.route))}`);
 }
 
 // ---- building and funds
@@ -101,8 +117,9 @@ function offRoute(p: { x: number; y: number }): number {
 {
     // pointAt
     const r = LAUREL_RULES.route;
-    const p = pointAt(r, 135 + 220.5);
-    check('pointAt walks the corners', pointAt(r, 0).y === 0 && p.y === 135 && Math.abs(p.x - (64 + 220.5)) < 1e-9 && pointAt(r, 1e9).y === 720);
+    const first = Math.hypot(r[1].x - r[0].x, r[1].y - r[0].y);
+    const p = pointAt(r, first + 0.5 * Math.hypot(r[2].x - r[1].x, r[2].y - r[1].y));
+    check('pointAt walks the corners', pointAt(r, 0).y === 150 && Math.abs(p.x - (r[1].x + r[2].x) / 2) < 1e-9 && Math.abs(p.y - (r[1].y + r[2].y) / 2) < 1e-9 && pointAt(r, 1e9).y === 1066);
 }
 
 // ---- damage to the base, an empty defence
@@ -136,33 +153,33 @@ function offRoute(p: { x: number; y: number }): number {
 {
     // targeting: furthest along the route in reach; tie → lower id
     const base = createContext({ rules: LAUREL_RULES });
-    const pad0 = LAUREL_RULES.pads[2]; // (276, 268)
     const mk = (id: number, dist: number) => ({ id, kind: 'scout', hp: 40, dist, slowMs: 0, slowBy: 0 });
-    // dist 135 + 441 + 100 = 676 → (505, 235); the pad 2 is at (276,268): too far (229). Use the segment (505,344)→(147,344): at dist 135+441+209+120 = 905 → (385,344): d = 144.4 in reach.
-    const a = mk(1, 905);
-    const b = mk(2, 905 + 20); // further along (365,344): d = 128 → in reach
-    const far = mk(3, 100); // out of reach
+    // pad 2 (298, 390) sits inside the first bend; two enemies on the stretch it reaches, one at the gate (too far)
+    const [from, to] = inReach(2, 145);
+    const a = mk(1, from + (to - from) * 0.3);
+    const b = mk(2, from + (to - from) * 0.6); // further along, still in reach
+    const far = mk(3, 0); // at the gate: out of reach
     const t = chooseTarget({ ...base, enemies: [a, far, b] }, 2, 145);
-    check('picks the enemy furthest along the route within reach', t?.id === 2 && chooseTarget({ ...base, enemies: [far] }, 2, 145) === null, `${t?.id}`);
-    const tie = chooseTarget({ ...base, enemies: [mk(9, 905), mk(4, 905)] }, 2, 145);
+    check('picks the enemy furthest along the route within reach', t?.id === 2 && chooseTarget({ ...base, enemies: [far] }, 2, 145) === null, `${t?.id} (stretch ${from}–${to})`);
+    const tie = chooseTarget({ ...base, enemies: [mk(9, a.dist), mk(4, a.dist)] }, 2, 145);
     check('on a tie the older enemy (lower id)', tie?.id === 4);
-    void pad0;
 }
 {
     // slow: 35 % for 1.5 s, renewed by a new hit, expires
     const rules: TowerDefenseRules = { ...LAUREL_RULES, startSupplies: 1000 };
     let c = createContext({ rules });
     c = build({ ...c, selected: 'pulse' }, 2).context;
-    c = { ...c, wave: 1, running: { queue: [], nextInMs: 99999 }, enemies: [{ id: 1, kind: 'heavy', hp: 90, dist: 905, slowMs: 0, slowBy: 0 }] };
+    const [from, to] = inReach(2, 135);
+    c = { ...c, wave: 1, running: { queue: [], nextInMs: 99999 }, enemies: [{ id: 1, kind: 'heavy', hp: 90, dist: from + (to - from) * 0.2, slowMs: 0, slowBy: 0 }] };
     let step = tick(c);
     c = step.context;
     const hit = c.enemies[0];
-    check('a hit of the bell does 12 and slows 1.5 s', hit.hp === 78 && hit.slowMs === 1500 && hit.slowBy === 0.35 && step.events.some((e) => e.type === 'shot'));
+    check('a ballista hit does 12 and slows 1.5 s', hit.hp === 78 && hit.slowMs === 1500 && hit.slowBy === 0.35 && step.events.some((e) => e.type === 'shot'));
     step = tick(c);
     c = step.context;
     const moved = c.enemies[0].dist - hit.dist;
     check('slowed: 65 % of 56 units a second', Math.abs(moved - 56 * 0.65 * 0.05) < 1e-9 && c.enemies[0].slowMs === 1450, `${moved}`);
-    // the bell shoots every 0.9 s = 18 steps; the second hit renews the time
+    // the ballista shoots every 0.9 s = 18 steps; the second hit renews the time
     for (let i = 0; i < 16; i++) c = tick(c).context;
     const before = c.enemies[0].slowMs;
     c = tick(c).context;
@@ -214,7 +231,7 @@ function offRoute(p: { x: number; y: number }): number {
 // ---- victory
 {
     const { logic, events } = start(rich);
-    for (let pad = 0; pad < 6; pad++) buy(logic, 'bolt', pad);
+    for (let pad = 0; pad < LAUREL_RULES.pads.length; pad++) buy(logic, 'bolt', pad);
     for (let w = 1; w <= 5; w++) {
         check(`wave ${w}: can start`, tag(logic) === 'ready' && logic.can({ type: 'START_WAVE' }));
         logic.send({ type: 'START_WAVE' });

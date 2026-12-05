@@ -27,23 +27,24 @@ type Emitted<T extends TowerDefenseEmitted['type']> = Extract<TowerDefenseEmitte
 type Kind = (typeof TOWER_KINDS)[number];
 
 const PHASES: TowerDefensePhase[] = ['ready', 'wave', 'paused', 'won', 'lost'];
-/** Phone layout: the design frame, scaled to fit. */
-const FRAME = { width: 400, height: 736 };
-/** Wide layout: the map on the left, the controls beside it. */
-const WIDE = { width: 820, height: 560, fieldX: 20, fieldY: 40, columnX: 450, columnWidth: 350 };
-const NARROW_WIDTH = 384;
+/** Phone layout: the map fills the width (400 × 711), the HUD lies over its top, the commander and his bubble over its bottom corner, the tower cards and the start button under it. */
+const FRAME = { width: 400, height: 800 };
+const TALL = { map: 711, hudX: 8, hudY: 8, hudWidth: 384, advisor: { x: 282, y: 614 }, hint: { x: 84, y: 640, width: 196 }, shop: { x: 8, y: 716 }, start: { x: 240, y: 728, width: 152 } };
+/** Wide layout: the map on the left, the controls in a column beside it. */
+const WIDE = { width: 860, height: 711, columnX: 440, hudWidth: 412, advisor: { x: 730, y: 80 }, hint: { x: 440, y: 100, width: 280 }, shop: { x: 440, y: 204 }, start: { x: 672, y: 216, width: 180 } };
 const FLASH_MS = 1300;
 const NOTE_MS = 1800;
 const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
 
 /**
- * „Лавровият проход“: a tower-defense game with a Roman look – two towers, one road, five waves.
+ * „Лавровият проход“: a tower-defense game with a Roman look – two towers (archers, ballista), one road from the gate
+ * down the valley, five waves of Celts.
  * The rules are the shared tower-defense logic (`game/tower-defense`); this class wires it to the
  * components:
- * - bars and pads: tower button → SELECT, a tap on a pad → BUILD, „Пусни вълната“ → START_WAVE, pause → PAUSE
+ * - cards and pads: a tower card → SELECT, a tap on a pad → BUILD, „Пусни вълната“ → START_WAVE, pause → PAUSE
  * - a fixed 50 ms clock sends TICK; the machine ignores it when it is not in a wave, so pause stops everything
  *   (a hidden tab pauses too)
- * - the logic's state and announcements → field (pads, towers, enemies, reach, flashes), HUD, buttons, hint, dialogs
+ * - the logic's state and announcements → field (pads, towers, enemies, reach, flashes), HUD, cards, the commander's bubble, dialogs
  * - keyboard: 1 / 2 choose a tower, arrows move the cursor over the pads, Enter / Space builds or starts the
  *   wave, P pauses, Escape cancels the choice (or pauses)
  */
@@ -114,7 +115,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.field, p.hud, p.hint, p.towers, p.start, p.banner];
+        return [p.backdrop, p.field, p.hud, p.advisor, p.hint, p.shop, p.start, p.banner];
     }
 
     private get context(): TowerDefenseContext | null {
@@ -135,7 +136,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.hover = pad;
             this.showRange();
         });
-        this.listen(p.towers.output.on('action'), (id) => this.logic.send({ type: 'SELECT', kind: id }));
+        this.listen(p.shop.output.on('pick'), (id) => this.logic.send({ type: 'SELECT', kind: id }));
         this.listen(p.start.output.on('action'), () => this.logic.send({ type: 'START_WAVE' }));
         this.listen(p.hud.output.on('pause'), () => this.logic.send({ type: 'PAUSE' }));
     }
@@ -272,10 +273,9 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.push('wave', { current: ctx.wave, total: rules.waves.length }, (v) => p.hud.commands.emit('setWave', v));
         this.push('pause', active, (v) => p.hud.commands.emit('setPauseEnabled', v));
 
-        for (const kind of TOWER_KINDS) {
-            this.push(`label-${kind}`, ctx.selected === kind, (chosen) => p.towers.commands.emit('setLabel', { id: kind, label: this.factory.towerLabel(kind, chosen) }));
-            this.push(`enable-${kind}`, active, (enabled) => p.towers.commands.emit('setEnabled', { id: kind, enabled }));
-        }
+        this.push('chosen', ctx.selected, (v) => p.shop.commands.emit('setChosen', v));
+        this.push('shop', active, (v) => p.shop.commands.emit('setEnabled', v));
+        this.push('affordable', TOWER_KINDS.filter((kind) => ctx.supplies >= rules.towers[kind].cost), (v) => p.shop.commands.emit('setAffordable', v));
         this.push('start', phase === 'ready' && canStartWave(ctx), (enabled) => p.start.commands.emit('setEnabled', { id: START, enabled }));
         this.push('start-label', phase === 'wave', (running) => p.start.commands.emit('setLabel', { id: START, label: running ? t.waveRunning : t.startWave }));
 
@@ -290,7 +290,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         );
         this.push('cursor', this.cursor, (v) => p.field.commands.emit('setCursor', v));
         this.showRange();
-        p.hint.commands.emit('setText', this.note ?? this.hintFor(ctx, phase));
+        this.push('hint', this.note ?? this.hintFor(ctx, phase), (v) => p.hint.commands.emit('setText', v));
 
         if (phase === 'paused') this.openPause();
     }
@@ -384,33 +384,33 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         if (isWide(size)) return this.layoutWide(size);
 
         const { place } = fitFrame(size, FRAME);
-        const x = (FRAME.width - NARROW_WIDTH) / 2;
-        p.hud.commands.emit('setWidth', NARROW_WIDTH);
-        p.hint.commands.emit('setWidth', NARROW_WIDTH);
-        p.towers.commands.emit('setMaxWidth', NARROW_WIDTH);
-        p.start.commands.emit('setMaxWidth', NARROW_WIDTH);
-        place(p.hud, x, 10);
-        place(p.hint, x, 68);
-        place(p.field, 0, 108);
-        place(p.towers, x, 600);
-        place(p.start, x, 664);
-        place(p.banner, FRAME.width / 2, 108 + p.field.layoutHeight / 2);
+        const L = TALL;
+        p.hud.commands.emit('setWidth', L.hudWidth);
+        p.hint.commands.emit('setWidth', L.hint.width);
+        p.start.commands.emit('setMaxWidth', L.start.width);
+        place(p.field, 0, 0);
+        place(p.hud, L.hudX, L.hudY);
+        place(p.advisor, L.advisor.x, L.advisor.y);
+        place(p.hint, L.hint.x, L.hint.y);
+        place(p.shop, L.shop.x, L.shop.y);
+        place(p.start, L.start.x, L.start.y);
+        place(p.banner, FRAME.width / 2, L.map / 2);
     }
 
     /** Wide frame (desktop, or a phone held sideways): the map on the left, the controls in a column on the right. */
     private layoutWide(size: SceneSize): void {
         const p = this.parts;
         const { place } = fitFrame(size, WIDE);
-        const w = WIDE.columnWidth;
-        p.hud.commands.emit('setWidth', w);
-        p.hint.commands.emit('setWidth', w);
-        p.towers.commands.emit('setMaxWidth', w);
-        p.start.commands.emit('setMaxWidth', w);
-        place(p.field, WIDE.fieldX, WIDE.fieldY);
-        place(p.hud, WIDE.columnX, WIDE.fieldY);
-        place(p.hint, WIDE.columnX, WIDE.fieldY + 66);
-        place(p.towers, WIDE.columnX, WIDE.fieldY + 124);
-        place(p.start, WIDE.columnX, WIDE.fieldY + 192);
-        place(p.banner, WIDE.fieldX + FIELD_WIDTH / 2, WIDE.fieldY + p.field.layoutHeight / 2);
+        const L = WIDE;
+        p.hud.commands.emit('setWidth', L.hudWidth);
+        p.hint.commands.emit('setWidth', L.hint.width);
+        p.start.commands.emit('setMaxWidth', L.start.width);
+        place(p.field, 0, 0);
+        place(p.hud, L.columnX, 16);
+        place(p.advisor, L.advisor.x, L.advisor.y);
+        place(p.hint, L.hint.x, L.hint.y);
+        place(p.shop, L.shop.x, L.shop.y);
+        place(p.start, L.start.x, L.start.y);
+        place(p.banner, FIELD_WIDTH / 2, p.field.layoutHeight / 2);
     }
 }
