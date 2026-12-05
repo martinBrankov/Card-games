@@ -61,13 +61,13 @@ check('Печат: seal on the next move', s1.seal === 'amber' && s1.turn === 1)
 check('Печат blocks a symbol-only match (another Печат)', !legalIds(s1, 1).includes('teal-seal') && legalIds(s1, 1).join() === 'amber-wave-2' && play(s1, 1, 'teal-seal').context === s1);
 const s2 = play(s1, 1, 'amber-wave-2').context;
 check('Печат expires after that move', s2.seal === null && s2.turn === 2 && legalIds(s2, 2).includes('teal-wave-1'));
-const s3 = table(['amber-seal amber-wave-1', 'teal-moon-1', 'teal-seal', 'iris-sun-1'], 'amber-sun-1', 'rose-star-1');
+const s3 = table(['amber-seal amber-wave-1', 'teal-moon-1', 'teal-seal rose-moon-2', 'iris-sun-1'], 'amber-sun-1', 'rose-star-1');
 const s4 = draw(play(s3, 0, 'amber-seal').context, 1).context;
 check('Печат expires after a draw too', s4.seal === null && s4.turn === 2 && legalIds(s4, 2).includes('teal-seal'));
 const s5 = play(s4, 2, 'teal-seal').context;
 check('a new Печат makes a new seal', s5.seal === 'teal' && s5.turn === 3 && legalIds(s5, 3).length === 0);
 const s6 = table(['amber-seal amber-wave-1', 'teal-moon-1', 'teal-seal', 'iris-sun-1'], 'amber-sun-1', '');
-const s7 = draw(play(s6, 0, 'amber-seal').context, 1);
+const s7 = draw({ ...play(s6, 0, 'amber-seal').context, discard: ks('amber-seal') }, 1);
 check('Печат expires after a skip too', s7.events.some((e) => e.type === 'skipped') && s7.context.seal === null && s7.context.turn === 2);
 
 // ---- Ехо
