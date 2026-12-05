@@ -41,6 +41,9 @@ const ALL_ACTIONS: ActionId[] = ['FOLD', 'CALL', 'POT', 'RAISE', 'NEXT_HAND', 'N
 const FRAME = { width: 400, height: 800 };
 const STREET_BY_BOARD: Record<number, 'flop' | 'turn' | 'river'> = { 3: 'flop', 4: 'turn', 5: 'river' };
 const GAME_OVER_PAUSE_MS = 1800;
+/** Wide frame: how far right of the middle the stepper and the buttons sit, and the stepper's y. */
+const WIDE_CONTROLS_DX = 360;
+const WIDE_CONTROLS_Y = 520;
 
 /** What a seat's line under its name is made of. */
 interface SeatNote {
@@ -373,16 +376,21 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         this.layoutTable(place, center, FRAME.width / 2, 0);
     }
 
-    /** Desktop: the same table in the middle of a wide frame. */
+    /** Desktop: the same table in the middle of a wide frame, the stake controls on the right of your cards, the hint on the left. */
     private layoutWide(size: SceneSize): void {
         const { place, center } = fitFrame(size, WIDE_FRAME);
-        this.layoutTable(place, center, WIDE_FRAME.width / 2, 0, 0.9);
+        const mx = WIDE_FRAME.width / 2;
+        this.layoutTable(place, center, mx, 0);
+        const p = this.parts;
+        center(p.stepper, mx + WIDE_CONTROLS_DX, WIDE_CONTROLS_Y);
+        center(p.actions, mx + WIDE_CONTROLS_DX, WIDE_CONTROLS_Y + 64);
+        place(p.hint, mx - WIDE_CONTROLS_DX - 150, WIDE_CONTROLS_Y + 64);
     }
 
-    /** The one column of the table, around the horizontal middle `mx`; `scale` squeezes the vertical gaps (wide frame). */
-    private layoutTable(place: (part: any, x: number, y: number) => void, center: (part: any, x: number, y: number) => void, mx: number, top: number, scale = 1): void {
+    /** The one column of the table, around the horizontal middle `mx`. */
+    private layoutTable(place: (part: any, x: number, y: number) => void, center: (part: any, x: number, y: number) => void, mx: number, top: number): void {
         const p = this.parts;
-        const y = (v: number) => top + v * scale;
+        const y = (v: number) => top + v;
         const half = FRAME.width / 2 - 8;
         // bots on the top, one at each side
         place(p.seats[1], mx - half, y(0));
