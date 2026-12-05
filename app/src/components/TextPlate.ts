@@ -13,6 +13,10 @@ export interface TextPlateConfig {
     color: number | null;
     /** 'left' leaves room for the icon; 'center' centres the text. */
     align: 'left' | 'center';
+    /** Several lines (separated by \n), centered and hanging from the top of the plate (a history, a score breakdown). */
+    multiline: boolean;
+    /** Space at the left / right (px); multiline plates also start the text twice this far from the top. null = a part of the height (one line) or of the font size (multiline). */
+    padding: number | null;
     assets: {
         background: SkinAsset | null;
         /** A picture before the text (asset alias), e.g. a clock or a chess piece. */
@@ -29,6 +33,8 @@ export interface TextPlateCommands {
 export type TextPlateOutput = object;
 
 const PAD = 0.32;
+/** Default padding of a multiline plate, as a part of the font size (its text then starts one font size below the top). */
+const MULTILINE_PAD = 0.5;
 
 const DEFAULTS: TextPlateConfig = {
     width: 180,
@@ -38,6 +44,8 @@ const DEFAULTS: TextPlateConfig = {
     fontScale: 0.5,
     color: null,
     align: 'center',
+    multiline: false,
+    padding: null,
     assets: { background: null, icon: null },
 };
 
@@ -50,7 +58,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     constructor(settings?: Settings<TextPlateConfig>, context?: ComponentContext) {
         super('TextPlate', DEFAULTS, settings, context);
         this.plate = this.make(Panel, { background: this.config.assets.background, width: this.config.width, height: this.config.height });
-        this.caption = this.make(Label, { font: this.config.font, weight: '700', anchorX: 0.5, anchorY: 0.5 });
+        this.caption = this.make(Label, { font: this.config.font, weight: '700', anchorX: 0.5 });
         this.icon.anchor.set(0.5);
         this.addChild(this.plate, this.icon, this.caption);
         this.eventMode = 'none';
@@ -69,7 +77,9 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     }
 
     protected render(): void {
-        const { width, height, texts, fontScale, color, align, assets } = this.config;
+        const { width, height, texts, fontScale, color, align, assets, multiline, padding } = this.config;
+        const fontSize = Math.round(height * fontScale);
+        const pad = padding ?? (multiline ? fontSize * MULTILINE_PAD : height * PAD);
         this.tell(this.plate, 'setSize', { width, height });
         this.tell(this.plate, 'setBackground', assets.background);
         const texture = assets.icon ? this.context.assets.texture(assets.icon) : null;
@@ -78,16 +88,15 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         if (texture) {
             this.icon.texture = texture;
             this.icon.setSize(iconSide * (texture.width / texture.height), iconSide);
-            this.icon.position.set(height * PAD + iconSide / 2, height / 2);
+            this.icon.position.set(pad + iconSide / 2, height / 2);
         }
-        this.tell(this.caption, 'setText', texts.text);
-        this.tell(this.caption, 'setSize', Math.round(height * fontScale));
-        this.tell(this.caption, 'setColor', color);
-        const left = texture ? height * PAD + iconSide + height * 0.2 : height * PAD;
-        const textX = align === 'center' ? (left + width - height * PAD) / 2 : left;
-        this.caption.position.set(textX, height / 2);
+        // anchor and alignment follow `multiline` here (not only in the constructor), so it can be switched later
+        this.caption.configure({ texts: { text: texts.text }, size: fontSize, color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left' });
+        const left = texture ? pad + iconSide + height * 0.2 : pad;
+        const textX = align === 'center' ? (left + width - pad) / 2 : left;
+        this.caption.position.set(textX, multiline ? pad * 2 : height / 2);
         this.caption.scale.set(1);
-        const room = width - left - height * PAD;
+        const room = width - left - pad;
         if (this.caption.width > room) this.caption.scale.set(room / this.caption.width);
         if (align === 'left') this.caption.x = left + this.caption.width / 2;
     }

@@ -53,6 +53,10 @@ nav.bottom a.on { color: var(--text); }
 nav.bottom a.on .i { color: var(--claude); }
 nav.bottom a.plus .i { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 24px; color: #0b0e13;
     background: linear-gradient(135deg, var(--gpt), var(--claude)); margin-top: -10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+nav.bottom a.desk { display: none; }
+
+/* two columns on a desktop (ui.js split); on a phone the wrappers vanish and `order` keeps the single column */
+.split, .split-main, .split-side { display: contents; }
 
 /* cards */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
@@ -262,3 +266,68 @@ details.more h2 { margin-top: 12px; }
 .model-agent { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .model-agent select, .model-agent input { width: 100%; }
 .codex-model { display: block; margin: 4px 0; }
+
+/* ---------------------------------------------------------------- desktop (≥ 1024 px)
+   The bottom bar becomes a left sidebar, the content gets wide and the busy views split into two columns
+   (home: games | counts, runs, PRs; task: work | decisions; PR: diff | decision). Below 1024 px nothing changes. */
+@media (min-width: 1024px) {
+    :root { --side: 224px; --top: 58px; }
+    html, body { font-size: 15.5px; }
+    .shell { padding: 0 0 32px var(--side); }
+    header.top { z-index: 12; padding: 10px 24px; margin-left: calc(-1 * var(--side)); }
+    .banner { padding: 10px 24px; }
+    main { max-width: 1480px; padding: 22px 28px; }
+    .view { gap: 16px; }
+
+    nav.bottom { top: 0; right: auto; width: var(--side); height: auto; display: flex; flex-direction: column; gap: 4px;
+        padding: calc(var(--top) + 18px) 14px 18px; border-top: 0; border-right: 1px solid var(--line); background: var(--bg2); }
+    nav.bottom a { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14.5px; font-weight: 600; }
+    nav.bottom a .i { width: 22px; text-align: center; font-size: 17px; }
+    nav.bottom a.on { background: #1d2532; }
+    nav.bottom a.plus { order: -1; margin-bottom: 12px; color: #0b0e13; background: linear-gradient(135deg, var(--gpt), var(--claude)); justify-content: center; }
+    nav.bottom a.plus .i { width: auto; height: auto; margin: 0; background: none; box-shadow: none; font-size: 20px; color: inherit; }
+    nav.bottom a.desk { display: flex; margin-top: auto; }
+
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: 16px; align-items: start; }
+    .split.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .split-main, .split-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    /* home */
+    .counts { grid-template-columns: repeat(2, 1fr); }
+    .games li { padding: 6px 2px; }
+    /* board: the columns share the width (empty ones narrower), scroll sideways only when they don't fit */
+    .board { display: flex; margin: 0; padding: 0 0 8px; scroll-snap-type: none; }
+    .board .col { flex: 1 1 0; min-width: 180px; min-height: calc(100vh - 190px); }
+    .board .col.empty { flex: .55 1 0; min-width: 128px; }
+    .col-head { gap: 6px; }
+    .col-head .row { flex-wrap: nowrap; gap: 4px; min-width: 0; }
+    .col-head .pill { white-space: normal; line-height: 1.3; border-radius: 8px; }
+    .col-head > small { flex: none; }
+    /* task / PR */
+    .task-view h1, .pr-view h1 { font-size: 22px; }
+    .pr-view pre.diff { font-size: 13px; }
+    /* new task, settings, chat, setup */
+    .view.narrow { max-width: 760px; margin: 0 auto; }
+    .settings-view { display: block; columns: 2 420px; column-gap: 16px; }
+    .settings-view > .card { break-inside: avoid; margin-bottom: 16px; }
+    .chat-view { max-width: 900px; margin: 0 auto; }
+    .composer { left: var(--side); bottom: 0; padding: 12px max(28px, calc((100vw - var(--side) - 900px) / 2)); }
+    .chat-view .chat { padding-bottom: 130px; }
+    .setup .card { width: 100%; max-width: 480px; margin: 0 auto; }
+    .thumbs { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+    /* overlays: a toast in the corner, the confirm sheet as a dialog */
+    .toast { left: auto; right: 24px; bottom: 24px; max-width: 440px; }
+    .sheet-back { align-items: center; justify-content: center; }
+    .sheet { max-width: 460px; border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+}
+
+/* a mouse: show what can be clicked */
+@media (hover: hover) {
+    .btn, .chip, .count, .list li, .task-card, nav.bottom a, details > summary { transition: background-color .15s, border-color .15s, filter .15s; }
+    .btn:hover:not(:disabled), .count:hover { filter: brightness(1.15); }
+    .chip:hover, .task-card:hover, .count:hover { border-color: #3a4656; }
+    .list li:hover { background: rgba(255, 255, 255, .03); }
+    nav.bottom a:hover { color: var(--text); }
+    .md a:hover, small a:hover, p a:hover, .list a:hover { text-decoration: underline; }
+}

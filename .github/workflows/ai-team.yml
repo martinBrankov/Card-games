@@ -8,6 +8,8 @@ name: AI Team
 #   claude-retry   – a Claude run failed / was cut off → the reason on the task and Claude continues by itself
 #                    (workflow_dispatch with `issue`, ≤ `maxRetries`), then „Неуспешна“ + „Поправи и поднови“ in the panel.
 #   sweep          – hourly (and by hand, without `issue`): a task left „В работа“ with no Claude run → its PR, or „Неуспешна“.
+#   claude-conflicts – „Оправи конфликтите“ in the panel (a `<!-- ai-team:conflicts -->` comment on a PR): main is merged
+#                    into the PR's branch; what git cannot merge, Claude resolves, checks and pushes (scripts/update-branch.sh).
 #   (claude also opens the PR of the task's branch when Claude finished without one: scripts/open-pr.sh.)
 # Stop switch: `"stopped": true` in ai-team/config.json, the `ai-stop` label, or disabling this workflow.
 # Claude runs on Martin's Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN), never on a paid API key.
@@ -43,6 +45,7 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.issue != '') ||
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '<!-- ai-team:conflicts -->')) ||
       (github.event_name == 'pull_request_review' && github.event.review.user.type == 'Bot') ||
       github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -79,8 +82,11 @@ jobs:
 
   claude:
     needs: guard
+    # "@claude" is checked here too: the guard also lets the conflicts marker through (job claude-conflicts)
     if: >-
       github.event_name == 'issue_comment' &&
+      contains(github.event.comment.body, '@claude') &&
+      !startsWith(github.event.comment.body, '<!-- ai-team:conflicts -->') &&
       github.event.comment.user.type != 'Bot' &&
       needs.guard.outputs.stopped != 'true' &&
       !contains(github.event.issue.labels.*.name, 'ai-stop')
@@ -282,6 +288,90 @@ jobs:
             --model ${{ needs.guard.outputs.claude_model }}
             --max-turns 60
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(node:*),Bash(python3:*),Bash(bash:*),Bash(./check.sh),Bash(gh api:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh pr diff:*)"
+
+  claude-conflicts:
+    # „Оправи конфликтите“ (panel): the base is merged into the PR's branch here; a clean merge is pushed at once,
+    # conflicts are left open for Claude, who resolves them, commits the merge and pushes (with the Claude app's
+    # token: the action revokes it when it ends, so the push must happen inside Claude's run); then the job checks
+    # that the branch on GitHub contains the base and no conflict markers are left.
+    needs: guard
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request != null &&
+      startsWith(github.event.comment.body, '<!-- ai-team:conflicts -->') &&
+      github.event.comment.user.type != 'Bot' &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+      needs.guard.outputs.stopped != 'true' &&
+      !contains(github.event.issue.labels.*.name, 'ai-stop')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ai-team-claude-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge the base into the PR's branch
+        id: merge
+        run: bash ai-team/scripts/update-branch.sh start
+      - name: Claude connected?
+        id: connected
+        if: steps.merge.outputs.conflicts == 'true' && needs.guard.outputs.claude_ready != 'true'
+        run: |
+          gh pr comment "$PR" --body "<!-- ai-team:error -->
+          ⚠️ Claude не е свързан: липсва secret \`CLAUDE_CODE_OAUTH_TOKEN\` (виж \`ai-team/README.md\`, стъпка „Claude“)."
+          exit 1
+      - uses: anthropics/claude-code-action@v1
+        id: claude
+        if: steps.merge.outputs.conflicts == 'true'
+        env:
+          CLAUDE_CODE_EFFORT_LEVEL: ${{ needs.guard.outputs.claude_effort }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          settings: '{"effortLevel": "${{ needs.guard.outputs.claude_effort }}"}'
+          prompt: |
+            You are Claude in the AI Team of this repository. First read ai-team/AGENTS.md and ai-team/agents/CLAUDE.md.
+            Pull request #${{ github.event.issue.number }} (branch ${{ steps.merge.outputs.branch }}) has merge conflicts with ${{ steps.merge.outputs.base }}.
+            This job has checked out ${{ steps.merge.outputs.branch }} and started `git merge origin/${{ steps.merge.outputs.base }}`;
+            the merge is waiting for you (`git status`). Conflicted files:
+            ${{ steps.merge.outputs.files }}
+            Resolve every conflict so that the intent of both sides survives: read what each side changed
+            (`git diff`, `git log --oneline -8 origin/${{ steps.merge.outputs.base }} -- <file>`, `gh pr view ${{ github.event.issue.number }}`),
+            keep both sides' entries in shared lists, logs and registries, and keep the PR's feature working on top of the newer base.
+            Remove every conflict marker. Run the checks the repository allows.
+            Then `git add` the resolved files, `git commit --no-edit` (this finishes the merge – never abort, reset or rebase it)
+            and `git push origin HEAD:${{ steps.merge.outputs.branch }}`. Never push to ${{ steps.merge.outputs.base }}.
+            Finally comment on the PR (gh pr comment ${{ github.event.issue.number }}) starting with `<!-- ai-team:result -->`, in Bulgarian:
+            which files conflicted, how you resolved each one and how you checked it.
+          claude_args: >-
+            --model ${{ needs.guard.outputs.claude_model }}
+            --max-turns 80
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(node:*),Bash(npm:*),Bash(npx:*),Bash(python3:*),Bash(bash:*),Bash(./check.sh),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(grep:*),Bash(ls:*),Bash(cat:*)"
+      - name: Branch contains the base, no markers left?
+        id: check
+        if: steps.merge.outputs.conflicts == 'true'
+        env:
+          FILES: ${{ steps.merge.outputs.files }}
+        run: bash ai-team/scripts/update-branch.sh check
+      - name: Failed → reason on the PR
+        # the script reports its own failures (steps merge / check); this covers Claude's step
+        if: (failure() || cancelled()) && steps.merge.outcome != 'failure' && steps.connected.outcome != 'failure' && steps.check.outcome != 'failure'
+        run: |
+          gh pr comment "$PR" --body "<!-- ai-team:error -->
+          ❌ Конфликтите не са оправени.
+          Причина: Claude спря, преди да завърши (${{ job.status == 'cancelled' && 'изтече времето или беше отменено' || 'грешка' }}).
+          $RUN_URL"
 
   assets:
     # GPT/Codex publishes pictures by itself: a codex/* PR that touches only ai-team/data/assets/ is merged

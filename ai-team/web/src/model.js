@@ -251,6 +251,23 @@ export function buildPrompt(kind, { task, repo, config, agent, pr = null, feedba
     return [...head, ...tail].filter(Boolean).join('\n');
 }
 
+/**
+ * Does an open pull request have merge conflicts with its base? Needs the single-PR object (GET /pulls/<n>):
+ * the list endpoint has no `mergeable`, and GitHub answers null while it still computes it (→ false, the next refresh knows).
+ */
+export function prConflicts(pr) {
+    return Boolean(pr && pr.state === 'open' && (pr.mergeable === false || pr.mergeable_state === 'dirty'));
+}
+
+/**
+ * The comment „Оправи конфликтите“ posts on a pull request. Its marker starts the `claude-conflicts` job of the
+ * AI Team workflow (merge the base in, Claude resolves what git cannot, push). No "@claude": that would also start
+ * the general Claude job on the same PR.
+ */
+export function conflictsComment(pr) {
+    return `<!-- ai-team:conflicts -->\n🔀 Оправи конфликтите на PR #${pr}: main се слива в branch-а му; каквото git не слее само, Claude го разрешава, проверява и push-ва.`;
+}
+
 /** A comment that starts an agent through GitHub: "@claude …" (Claude workflow) or "@codex …" (Codex GitHub app). */
 export function mentionComment(agent, prompt, marker = null) {
     const at = agent === 'gpt' ? '@codex' : '@claude';
@@ -381,7 +398,7 @@ export function classify(c, config) {
     if (/codex-review-receipt|codex-pull-request-review-summary/.test(body)) kind = 'review';
     let who = authorKind(c.user, config);
     if (kind === 'spec' || kind === 'review' || kind === 'assets' || GPT_MARKS.test(body)) who = 'gpt';
-    else if (kind === 'start') who = 'human';
+    else if (kind === 'start' || kind === 'conflicts') who = 'human';
     else if (kind === 'error' || kind === 'limit' || kind === 'retry') who = 'bot';
     return { who, kind: kind ?? 'comment' };
 }
@@ -401,14 +418,15 @@ export function summarize(body = '', max = 170) {
  * `runs` (optional) = recent "AI Team" workflow runs: with them a start that never became a run (cancelled,
  * failed, never queued) is `stalled` instead of `working`, with its reason and the other Claude runs going now.
  * A failed task (an error comment or status failed) → `failed` with the `reason` from that comment and its run link.
- * next.action: spec | implement | working | stalled | failed | review | revise | approve | answer | fixSetup | unstop | done
+ * An open PR with merge conflicts → `conflicts` (with the `reason` of a failed fix, or `stalled` when its run never went).
+ * next.action: spec | implement | working | stalled | failed | conflicts | review | revise | approve | answer | fixSetup | unstop | done
  */
 export function taskProgress({ task, comments, openPr, config, runs, now = Date.now() }) {
     const sorted = [...comments].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     const events = sorted.map((c) => {
         const kind = classify(c, config);
         // a start is the prompt itself: its label says enough
-        return { ...kind, at: c.created_at, url: c.html_url, summary: kind.kind === 'start' ? '' : summarize(c.body), user: c.user?.login ?? '' };
+        return { ...kind, at: c.created_at, url: c.html_url, summary: kind.kind === 'start' || kind.kind === 'conflicts' ? '' : summarize(c.body), user: c.user?.login ?? '' };
     });
     const meaningful = events.filter((e) => e.kind !== 'comment' || e.who === 'claude' || e.who === 'gpt');
     const last = meaningful[meaningful.length - 1] ?? null;
@@ -419,6 +437,16 @@ export function taskProgress({ task, comments, openPr, config, runs, now = Date.
     if (task.status === 'completed' || !task.open) step = next('done', 'done');
     else if (task.stopped) step = next('human', 'unstop');
     else if (last?.kind === 'error' && /не е свързан|not connected/i.test(last.summary)) step = next('human', 'fixSetup');
+    else if (prConflicts(openPr)) {
+        // the PR cannot be merged until its conflicts are gone: that comes before review, approval or an older error
+        if (last?.kind === 'conflicts') {
+            const stalled = runs ? stalledRun({ task: { title: openPr.title, key: `PR-${pr}` }, runs, startAt: last.at, now }) : null;
+            step = stalled ? { ...next('human', 'conflicts'), stalled: stalled.reason, run: stalled.run } : next('claude', 'working');
+        } else {
+            const body = last?.kind === 'error' ? sorted.find((c) => c.created_at === last.at)?.body ?? '' : '';
+            step = { ...next('human', 'conflicts'), reason: body ? failureReason(body) : '', run: body ? runLink(body) : null };
+        }
+    }
     else if (last?.kind === 'error' || (task.status === 'failed' && last?.kind !== 'start')) {
         const error = [...events].reverse().find((e) => e.kind === 'error');
         step = { ...next('human', 'failed'), reason: error ? failureReason(sorted.find((c) => c.created_at === error.at)?.body ?? '') : '', run: error ? runLink(sorted.find((c) => c.created_at === error.at)?.body ?? '') : null };

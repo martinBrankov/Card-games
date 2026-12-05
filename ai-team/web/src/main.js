@@ -12,12 +12,14 @@ const store = {
     set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
+/** [href, icon, text, only in the desktop sidebar] – on a phone the bar holds five and ⚙ sits in the header. */
 const NAV = [
     ['#/home', '◉', 'nav.home'],
     ['#/board', '▦', 'nav.board'],
     ['#/new', '+', 'nav.new'],
     ['#/chat', '💬', 'nav.chat'],
     ['#/files', '🗂', 'nav.files'],
+    ['#/settings', '⚙', 'settings.title', true],
 ];
 
 const app = {
@@ -121,7 +123,10 @@ function shell(r, content) {
                 ? h('button.stop.resume', { onclick: (e) => resume(e.currentTarget) }, '▶')
                 : h('button.stop', { onclick: (e) => stopAll(e.currentTarget) }, t('stop.button'))));
     const banner = app.stopped ? h('div.banner', `⛔ ${t('stop.banner')}`) : null;
-    const nav = h('nav.bottom', NAV.map(([href, icon, key]) => h(`a${r.name === href.slice(2) ? '.on' : ''}${key === 'nav.new' ? '.plus' : ''}`, { href }, h('span.i', icon), h('span.l', t(key)))));
+    // the same bar is the bottom bar on a phone and the left sidebar on a desktop (styles.css)
+    const current = r.name === 'task' || r.name === 'pr' ? 'board' : r.name; // a task belongs to „Задачи“
+    const nav = h('nav.bottom', NAV.map(([href, icon, key, desk]) =>
+        h(`a${current === href.slice(2) ? '.on' : ''}${key === 'nav.new' ? '.plus' : ''}${desk ? '.desk' : ''}`, { href }, h('span.i', icon), h('span.l', t(key)))));
     return h('div.shell', header, banner, h('main', content), nav);
 }
 

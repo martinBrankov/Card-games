@@ -32,6 +32,7 @@ export { Backdrop, type BackdropConfig, type BackdropCommands, type BackdropOutp
 export { Talon, type TalonConfig, type TalonCommands, type TalonOutput } from './Talon';
 export { Picture, type PictureConfig, type PictureCommands, type PictureOutput } from './Picture';
 export { Portrait, type PortraitConfig, type PortraitCommands, type PortraitOutput, type BubbleSide } from './Portrait';
+export { CommunityCards, type CommunityCardsConfig, type CommunityCardsCommands, type CommunityCardsOutput } from './CommunityCards';
 export { TrickArea, type TrickAreaConfig, type TrickAreaCommands, type TrickAreaOutput, type TrickSlot } from './TrickArea';
 export { TeamScore, type TeamScoreConfig, type TeamScoreCommands, type TeamScoreOutput } from './TeamScore';
 export { PathBoard, type PathBoardConfig, type PathBoardCommands, type PathBoardOutput, type PathPiece, type PathMove } from './PathBoard';

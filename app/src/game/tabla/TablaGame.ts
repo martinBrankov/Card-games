@@ -48,6 +48,8 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
     private bannerTimer: Subscription | null = null;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private dialog: Modal | null = null;
+    /** „Правила“ was chosen: show the rules when the menu is gone. */
+    private rulesNext = false;
 
     constructor(settings: Settings<TablaConfig> | undefined, host: GameHost) {
         super('Tabla', DEFAULT_TABLA_CONFIG, settings, host);
@@ -291,9 +293,19 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         dialog.commands.emit('setScreen', this.size);
         dialog.output.on('close').subscribe((value) => {
             if (value === 'new') this.restart();
-            if (value === 'rules') timer(250).subscribe(() => this.openMenu(this.config.texts.rules));
+            if (value === 'rules') this.rulesNext = true;
         });
-        dialog.output.on('closed').subscribe(() => this.closeDialog(dialog));
+        dialog.output.on('closed').subscribe(() => {
+            this.closeDialog(dialog);
+            this.openRulesIfAsked();
+        });
+    }
+
+    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
+    private openRulesIfAsked(): void {
+        if (!this.rulesNext) return;
+        this.rulesNext = false;
+        this.openMenu(this.config.texts.rules);
     }
 
     private closeDialog(dialog: Modal | null = this.dialog): void {

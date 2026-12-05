@@ -63,6 +63,7 @@ class FakeGitHub:
         self.workflow_state = 'active'
         self.files = {'ai-team/data/assets/shared/.gitkeep': b'', 'app/public/asset-packs/dama/title@2x.webp': b'x', 'app/public/asset-packs/dama/pack.json': b'{}'}
         self.merged = False
+        self.conflicts = False  # PR #5 has merge conflicts with main (GitHub: mergeable false, state dirty)
 
     @staticmethod
     def issue(n, title, labels, body):
@@ -77,7 +78,7 @@ class FakeGitHub:
     def pr(self):
         return {'number': 5, 'title': 'AT-2: Поправи бутона „Пас“', 'state': 'closed' if self.merged else 'open', 'merged': self.merged, 'merged_at': NOW if self.merged else None,
                 'draft': False, 'body': 'Closes #2', 'head': {'ref': 'claude/issue-2-20261201', 'sha': 'abc123'}, 'base': {'ref': 'main'},
-                'additions': 3, 'deletions': 1, 'mergeable': True, 'html_url': f'https://github.com/{REPO}/pull/5', 'updated_at': NOW, 'user': {'login': 'claude[bot]'}}
+                'additions': 3, 'deletions': 1, 'mergeable': not self.conflicts, 'mergeable_state': 'dirty' if self.conflicts else 'clean', 'html_url': f'https://github.com/{REPO}/pull/5', 'updated_at': NOW, 'user': {'login': 'claude[bot]'}}
 
     def handle(self, method, url, body):
         u = urlparse(url)
@@ -171,6 +172,9 @@ class FakeGitHub:
             for n, cs in self.comments.items():
                 if n > 5 and any(c['body'].startswith('<!-- ai-team:start -->') for c in cs):
                     runs.append({'id': 90 + n, 'status': 'in_progress', 'conclusion': None, 'display_title': self.issues[n]['title'], 'event': 'issue_comment', 'created_at': NOW, 'html_url': 'https://github.com'})
+            # „Оправи конфликтите“ on PR #5 → the conflicts job runs (its title = the PR's title)
+            if any(c['body'].startswith('<!-- ai-team:conflicts -->') for c in self.comments.get(5, [])):
+                runs.append({'id': 96, 'status': 'in_progress', 'conclusion': None, 'display_title': self.pr()['title'], 'event': 'issue_comment', 'created_at': NOW, 'html_url': 'https://github.com'})
             event = q.get('event', [None])[0]
             return 200, {'workflow_runs': [x for x in runs if (not status or x['status'] == status) and (not event or x['event'] == event)]}
         if re.fullmatch(rf'{r}/actions/runs/\d+/cancel', path):
@@ -210,10 +214,31 @@ def serve():
 
 
 def chrome():
-    for p in ('/usr/bin/google-chrome', shutil.which('google-chrome'), shutil.which('chromium')):
+    for p in ('/usr/bin/google-chrome', shutil.which('google-chrome'), shutil.which('chromium'),
+              'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'):
         if p and Path(p).exists():
             return p
     return None
+
+
+async def wire(page, gh, errors):
+    """Routes the page's GitHub API, the site's games.json and raw pictures to the fake; collects page errors."""
+    page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
+    page.on('console', lambda m: errors.append(f'console: {m.text}') if m.type == 'error' else None)
+
+    async def api(route):
+        req = route.request
+        if req.method == 'OPTIONS':
+            await route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'})
+            return
+        status, data = gh.handle(req.method, req.url, req.post_data)
+        await route.fulfill(status=status, headers={'access-control-allow-origin': '*', 'content-type': 'application/json', 'x-ratelimit-remaining': '4990', 'x-ratelimit-limit': '5000'},
+                            body='' if data is None else json.dumps(data))
+    await page.route('https://api.github.com/**', api)
+    await page.route('**/games.json', lambda route: route.fulfill(  # the site's games: the real game folders
+        status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=site_games()))
+    icon = (WEB / 'icons' / 'icon-192.png').read_bytes()
+    await page.route('https://raw.githubusercontent.com/**', lambda route: route.fulfill(status=200, headers={'content-type': 'image/png', 'access-control-allow-origin': '*'}, body=icon))
 
 
 async def main():
@@ -231,22 +256,7 @@ async def main():
         browser = await p.chromium.launch(executable_path=chrome())
         ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         page = await ctx.new_page()
-        page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
-        page.on('console', lambda m: errors.append(f'console: {m.text}') if m.type == 'error' else None)
-
-        async def api(route):
-            req = route.request
-            if req.method == 'OPTIONS':
-                await route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'})
-                return
-            status, data = gh.handle(req.method, req.url, req.post_data)
-            await route.fulfill(status=status, headers={'access-control-allow-origin': '*', 'content-type': 'application/json', 'x-ratelimit-remaining': '4990', 'x-ratelimit-limit': '5000'},
-                                body='' if data is None else json.dumps(data))
-        await page.route('https://api.github.com/**', api)
-        await page.route('**/games.json', lambda route: route.fulfill(  # the site's games: the real game folders
-            status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=site_games()))
-        icon = (WEB / 'icons' / 'icon-192.png').read_bytes()
-        await page.route('https://raw.githubusercontent.com/**', lambda route: route.fulfill(status=200, headers={'content-type': 'image/png', 'access-control-allow-origin': '*'}, body=icon))
+        await wire(page, gh, errors)
 
         async def shot(name):
             await page.wait_for_timeout(350)
@@ -259,6 +269,22 @@ async def main():
             await page.screenshot(path=str(SHOTS / 'error.png'))
             print('ERROR', type(e).__name__, str(e).splitlines()[0], errors[:5], gh.calls[-5:])
             failures.append('flow')
+
+        # the same panel on a desktop screen, against a fresh fake
+        dgh = FakeGitHub()
+        dpage = await (await browser.new_context(viewport={'width': 1440, 'height': 900})).new_page()
+        await wire(dpage, dgh, errors)
+        dpage.set_default_timeout(8000)
+
+        async def dshot(name):
+            await dpage.wait_for_timeout(350)
+            await dpage.screenshot(path=str(SHOTS / f'{name}.png'))
+        try:
+            await desktop(dpage, base, check, dshot)
+        except Exception as e:
+            await dpage.screenshot(path=str(SHOTS / 'error-desktop.png'))
+            print('ERROR desktop', type(e).__name__, str(e).splitlines()[0], errors[:5])
+            failures.append('desktop')
         await browser.close()
 
     # HTTP 404 / 422 answers the panel expects (a missing file, an existing branch) are logged by Chrome too
@@ -352,8 +378,25 @@ async def flow(page, base, gh, check, shot):
         fix = [c for c in gh.comments[4] if c['body'].startswith('<!-- ai-team:start -->')]
         check(bool(fix) and 'Reason: Claude стигна лимита' in fix[-1]['body'] and 'claude/issue-4-' in fix[-1]['body'], 'task: „Поправи и поднови“ starts Claude with the reason and the earlier branch')
 
-        # Task AT-2 → its PR, approve and merge.
+        # Task AT-2's PR has merge conflicts → „Оправи конфликтите“ first; the button posts the marker on the PR.
+        gh.conflicts = True
         await page.goto(base + '#/task/2')
+        await page.wait_for_selector('.pr-card .btn.claude')
+        await shot('05e-task-conflicts')
+        check('конфликт' in (await page.inner_text('.now')).lower() and await page.is_disabled('.pr-card .btn.primary'),
+              'conflicts: next step „Оправи конфликтите“, approve is off')
+        await page.click('.now .btn.claude')
+        await page.click('.sheet .btn.primary')
+        await page.wait_for_selector('.pr-card >> text=Claude оправя конфликтите')
+        posted = [c for c in gh.comments.get(5, []) if c['body'].startswith('<!-- ai-team:conflicts -->')]
+        check(len(posted) == 1 and '@claude' not in posted[0]['body'] and 'claude работи' in (await page.inner_text('.now')).lower(),
+              'conflicts: marker comment on PR #5 (no @claude), Claude works on it')
+        await shot('05f-task-conflicts-fixing')
+        gh.conflicts = False
+
+        # Task AT-2 → its PR, approve and merge (reload: the same hash does not navigate).
+        await page.goto(base + '#/task/2')
+        await page.reload()
         await page.wait_for_selector('text=#5')
         await shot('05b-task-next')
         check('PR-а' in await page.inner_text('.now'), 'task with an open PR: next step is about the PR')
@@ -362,6 +405,9 @@ async def flow(page, base, gh, check, shot):
         hrefs = await page.eval_on_selector_all('.links a', 'as => as.map(a => [a.href, a.target])')
         check(len(hrefs) == 3 and all(t == '_blank' for _, t in hrefs) and 'game=belot' in hrefs[0][0] and '/design/' in hrefs[1][0] and '#/guide/games' in hrefs[2][0],
               f'task: latest game / edit / docs links open in a new tab: {hrefs}')
+        ys = [(await box(page, s))['y'] for s in ('.task-title', '.links', '.pr-card', '.now', 'details.more', '.timeline')]
+        check(ys == sorted(ys) and len({round(x) for x in [(await box(page, s))['x'] for s in ('.task-title', '.now', '.links')]}) == 1,
+              'phone task: one column – title, links, PR, next step, details, history')
         await page.click('li:has-text("#5")')
         await page.wait_for_selector('pre.diff', state='attached')
         await page.click('details.file summary')
@@ -432,6 +478,64 @@ async def flow(page, base, gh, check, shot):
         await page.click('button.lang')
         await page.wait_for_timeout(300)
         check('Tasks' in await page.inner_text('nav.bottom'), 'language: English')
+
+
+async def box(page, selector):
+    return await page.locator(selector).first.bounding_box()
+
+
+async def desktop(page, base, check, shot):
+    """1440 × 900: sidebar instead of the bottom bar, two columns on home / task / PR, settings in columns, dialog sheet."""
+    await page.goto(base)
+    await page.wait_for_selector('.setup')
+    await page.fill('input[type=password]', 'github_pat_TEST')
+    await page.click('button:has-text("Свържи")')
+    await page.wait_for_selector('.games li')
+    await shot('d1-home')
+    nav = await box(page, 'nav.bottom')
+    check(nav['x'] == 0 and nav['width'] < 300 and nav['height'] >= 850, f'desktop: navigation is a left sidebar ({nav})')
+    check(await page.is_visible('nav.bottom a[href="#/settings"]'), 'desktop: settings in the sidebar')
+    games, runs = await box(page, '.split-main'), await box(page, '.split-side')
+    check(games['x'] + games['width'] <= runs['x'] and abs(games['y'] - runs['y']) < 2, 'desktop home: games | counts, runs, PRs side by side')
+
+    await page.click('nav.bottom a[href="#/board"]')
+    await page.wait_for_selector('.board .task-card')
+    await shot('d2-board')
+    cols = await page.locator('.board .col:not(.empty)').evaluate_all('els => els.map(e => e.getBoundingClientRect().width)')
+    fits = await page.eval_on_selector('.board', 'b => b.scrollWidth <= b.clientWidth')
+    check(fits and min(cols) >= 180, f'desktop board: every column fits, columns with tasks wider ({[round(w) for w in cols]})')
+
+    await page.click('.task-card:has-text("AT-2")')
+    await page.wait_for_selector('.pr-card')
+    await shot('d3-task')
+    main, side = await box(page, '.split-main .now'), await box(page, '.split-side .pr-card')
+    check(main['x'] + main['width'] <= side['x'], 'desktop task: next step on the left, PR card on the right')
+    check(await page.locator('nav.bottom a.on[href="#/board"]').count() == 1, 'desktop task: „Задачи“ marked in the sidebar')
+
+    await page.click('.pr-card button:has-text("Виж промените")')
+    await page.wait_for_selector('pre.diff', state='attached')
+    await page.click('details.file summary')
+    await shot('d4-pr')
+    diff, decide = await box(page, '.split-main details.file'), await box(page, '.split-side .actions')
+    check(diff['x'] + diff['width'] <= decide['x'], 'desktop PR: diff on the left, decision on the right')
+
+    await page.click('nav.bottom a[href="#/new"]')
+    await page.wait_for_selector('form.form')
+    await shot('d5-new')
+    await page.click('nav.bottom a[href="#/settings"]')
+    await page.wait_for_selector('text=Роли на агентите')
+    await shot('d6-settings')
+    xs = await page.locator('.settings-view > .card').evaluate_all('els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().x)))]')
+    check(len(xs) == 2, f'desktop settings: cards in two columns ({xs})')
+    await page.click('nav.bottom a[href="#/chat"]')
+    await page.wait_for_selector('.composer')
+    await shot('d7-chat')
+
+    await page.click('button.stop')
+    sheet = await box(page, '.sheet')
+    await shot('d8-confirm')
+    check(abs(sheet['x'] + sheet['width'] / 2 - 720) < 4 and sheet['width'] <= 460, 'desktop: confirm sheet is a centred dialog')
+    await page.click('.sheet .btn.ghost')
 
 
 if __name__ == '__main__':

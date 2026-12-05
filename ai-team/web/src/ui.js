@@ -102,3 +102,20 @@ export function select(options, value, onchange) {
 export function section(title, ...children) {
     return h('section.card', h('h2', title), ...children);
 }
+
+/**
+ * A view part with its place in the phone's single column (CSS `order`). Inside `split` the parts of each
+ * column keep that order too, so a view lists its parts once and both layouts follow from it.
+ */
+export function place(order, el) {
+    if (el instanceof HTMLElement) el.style.order = String(order);
+    return el;
+}
+
+/**
+ * Two columns on a desktop screen (main | side, styles.css `.split`); on a phone the wrappers vanish
+ * (`display: contents`) and the parts fall back into one column, ordered by `place`.
+ */
+export function split(main, side, cls = '') {
+    return h(`div.split${cls}`, h('div.split-main', main), h('div.split-side', side));
+}
