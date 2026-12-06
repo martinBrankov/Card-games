@@ -16,9 +16,12 @@
             <span id="title">Игра</span>
             <button id="restart" type="button" title="Нова игра">↻</button>
             <button id="mute" type="button" title="Звук">🔊</button>
+            <button id="fullscreen" type="button" title="Цял екран" aria-label="Цял екран"></button>
         </header>
         <!-- The Pixi stage mounts its <canvas> in here -->
         <main id="stage"></main>
+        <!-- A short hint where the browser cannot go full screen (iPhone) -->
+        <div id="play-tip" role="status"></div>
     </div>
     <script type="module" src="/src/play.ts"></script>
 </body>
