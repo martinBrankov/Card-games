@@ -1,0 +1,100 @@
+# Пъзели: Судоку, Миночистач, Скъпоценности, Пъзел 15, Бесеница, Маджонг
+
+Стил: „Злато“ ([README.md](README.md)), Маджонг – със свои цветове (виж долу).
+
+✅ **GPT, общо за петте пъзела** (`app/src/game/puzzle-kit/`, пакет `gold`): овалната маса и дървото, бутонът меню, табелите за заглавие и броячи („ГРЕШКИ 0/3“, „ВРЕМЕ“), тъмните и златните бутони (и цифрите 1 – 9 в Судоку), диалозите.
+
+❌ **Самата игра** – дъската, плочките, камъните, бесилката – **е нарисувана с код**: линии и цветни правоъгълници. Тук трябват картини.
+
+## Судоку (`sudoku`)
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `sudoku/board` | дъската | 1:1 | прозрачен | Square sudoku panel seen from above: aged ivory parchment surface in a slim dark-walnut frame with a thin gold inner line. NO grid lines and NO digits (the game draws the exact 9 x 9 grid and writes the numbers) |
+| `sudoku/box-done` | завършен квадрат 3 × 3 | 1:1 | прозрачен | Soft warm-gold glow filling a square with slightly brighter edges, transparent around – flashed over a completed 3 x 3 box |
+
+Цифрите, бележките и избраната клетка остават от кода.
+
+## Миночистач (`minesweeper`)
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `minesweeper/tray` | рамката на полето | 1:1 | прозрачен | Dark walnut tray with a thin gold inner line, the inside a plain dark-green recess (the tiles are laid on it); 9-slice |
+| `minesweeper/tile` | закрита плочка | 1:1 | прозрачен | Raised square emerald-green tile with a soft bevel and a thin gold edge highlight, seen from above, no symbol |
+| `minesweeper/tile-open` | отворено поле | 1:1 | прозрачен | Flat sunken square of pale parchment with a faint inner shadow, seen from above (the game writes the coloured number) |
+| `minesweeper/flag` | знаме | 1:1 | прозрачен | Small red pennant on a short gold pole with a round base, seen slightly from the front, sits on a tile |
+| `minesweeper/mine` | мина | 1:1 | прозрачен | Polished black naval mine with short spikes and a small gold highlight, seen from above |
+| `minesweeper/mine-hit` | мината, на която си стъпил | 1:1 | прозрачен | Same mine on a burst of red-orange fire |
+| `minesweeper/flag-wrong` | грешно знаме | 1:1 | прозрачен | The same red pennant with a thin dark cross over it |
+
+## Скъпоценности (`jewels`)
+
+Шест камъка, които се различават **и по цвят, и по форма** (за далтонисти):
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `jewels/ruby` | рубин | 1:1 | прозрачен | Glossy faceted red ruby cut as a rhombus (diamond shape), seen from above, bright highlight upper left |
+| `jewels/sapphire` | сапфир | 1:1 | прозрачен | Glossy round brilliant-cut blue sapphire, same light and size |
+| `jewels/emerald` | изумруд | 1:1 | прозрачен | Green emerald in an octagonal step cut, same light and size |
+| `jewels/amethyst` | аметист | 1:1 | прозрачен | Purple amethyst cut as a hexagon, same light and size |
+| `jewels/topaz` | топаз | 1:1 | прозрачен | Amber-orange topaz cut as a triangle, same light and size |
+| `jewels/star` | златна звезда | 1:1 | прозрачен | Five-pointed polished gold star gem, same light and size |
+| `jewels/tray` | дъската | 1:1 | прозрачен | Dark walnut tray with gold inner line around an 8 x 8 area of dark-green velvet cells; cells are soft square hollows, evenly spaced, alternating very slightly in shade |
+| `jewels/selected` | избран камък | 1:1 | прозрачен | Thin bright gold ring with a soft glow, transparent centre, drawn around the chosen gem |
+
+## Пъзел 15 (`fifteen`)
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `fifteen/tile` | плочка | 1:1 | прозрачен | Square dark-green wooden tile with a rounded gold bevel edge, plain face (the game writes the gold number), seen from above |
+| `fifteen/tile-home` | плочка на мястото си | 1:1 | прозрачен | The same tile with a soft warm-gold glow on its face |
+| `fifteen/tray` | таблата | 1:1 | прозрачен | Square walnut tray with a raised rim and a dark recessed floor, no grid (holds 3 x 3, 4 x 4 or 5 x 5 tiles) |
+
+## Бесеница (`hangman`)
+
+Бесилката се дорисува при всяка грешка (7 грешки). Нарисувай **една и съща сцена в 9 етапа**. Всеки следващ се прави като **редакция на предишната картина**, за да не мърда нищо.
+
+*Style for these codes: a small wooden gallows on a grassy hill at dusk, warm and storybook-like (not scary); the figure is a simple cream-coloured stick figure with a round head.*
+
+| код | етап | форма | фон |
+|---|---|---|---|
+| `hangman/stage-0` | само бесилката (стълб, греда, подпора, въже с примка) | 1:1 | цял |
+| `hangman/stage-1` | + глава | 1:1 | цял |
+| `hangman/stage-2` | + тяло | 1:1 | цял |
+| `hangman/stage-3` | + лява ръка | 1:1 | цял |
+| `hangman/stage-4` | + дясна ръка | 1:1 | цял |
+| `hangman/stage-5` | + левия крак | 1:1 | цял |
+| `hangman/stage-6` | + десния крак | 1:1 | цял |
+| `hangman/stage-7` | загуба: очите – кръстчета | 1:1 | цял |
+| `hangman/won` | победа: фигурата стои свободна до бесилката, въжето виси празно, вдигнати ръце | 1:1 | цял |
+
+Клавиатурата с буквите (сега – нарисувани правоъгълници):
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `hangman/key` | клавиш | 1:1 | прозрачен | Square dark-green tile with a thin gold edge, plain face (the game writes the Cyrillic letter) |
+| `hangman/key-hit` | позната буква | 1:1 | прозрачен | Same tile, face in warm gold |
+| `hangman/key-miss` | грешна буква | 1:1 | прозрачен | Same tile, darker and dimmed, with a faint red tint |
+
+## Маджонг (`mahjong`) · пакет `mahjong` – свои цветове
+
+*Style: ivory tiles with a jade-green back, red-lacquer and gold accents, soft light; the traditional mahjong motifs are allowed (here, and only here, the classic Chinese characters on the character, wind and dragon tiles are part of the picture).*
+
+✅ **GPT:** фонът, бутоните, табелите (от „Шах“).
+
+❌ **Claude (скрипт `app/scripts/mahjong/build.py`):** празната плочка, всички 42 лица и заглавието „МАДЖОНГ“ (текст върху рамката на Шах → `shared/title-frame`).
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `mahjong/tile` | празна плочка | 2:3 | прозрачен | Blank mahjong tile seen from above: ivory face with rounded corners, its thickness showing on the right and bottom as a jade-green back layer with a thin gold seam; no motif |
+| `mahjong/<лице>` × 42 | мотивите | 2:3 | прозрачен | Only the painted motif, centred, filling about 80 % of the face, transparent around (the game puts it on the blank tile) |
+
+Лицата (код → мотив):
+
+- `mahjong/d1` … `d9` – кръгове (точки): 1 – 9 традиционни монети / кръгове в класическата подредба, синьо, зелено, червено;
+- `mahjong/b1` … `b9` – бамбук: `b1` птица на бамбук, `b2` – `b9` зелени и червени бамбукови пръчки в класическата подредба (8 – като M над W, 9 – три колони);
+- `mahjong/c1` … `c9` – знаци: китайските числа 一 二 三 四 五 六 七 八 九 в синьо над червения знак 萬;
+- `mahjong/wE` `wS` `wW` `wN` – ветровете 東 南 西 北 (черни);
+- `mahjong/rR` `rG` `rW` – драконите: червен 中, зелен 發, бял (синя правоъгълна рамка);
+- `mahjong/f1` … `f4` – цветя: слива, орхидея, хризантема, бамбук;
+- `mahjong/s1` … `s4` – сезони: пролет, лято, есен, зима.

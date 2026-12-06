@@ -43,6 +43,13 @@ Martin works in the design tool (`design/`, live at `…/Card-games/design/`) an
 4. Use it from a factory with `this.asset('<role>')` and add the role to `assetRoles` (required) or `optionalAssetRoles`.
 5. Check `#/assets/<pack>` on the docs site (every file must show there) and the game.
 
+## GPT pictures for a game (from `docs/gpt-assets/`)
+
+1. Files come as `<game>-<name>.png` from Martin (ChatGPT) or in `ai-team/data/assets/gpt/<game>/` from Codex; the code (`go/board`) is in the game's table in `docs/gpt-assets/<group>.md`. Look at each one first (right subject, real alpha, no text, no fake checkerboard).
+2. Cut to the visible part / the asked shape, convert to WebP (`@2x` when shown at half size), put it in the game's pack and register the role (recipe above). Sets (stones, pieces, chips) get the same size and centre.
+3. Make the component use the picture instead of drawing (most draw-only components need a texture option first: `StoneBoard`, `CellGrid`, `GemBoard`, `SlidingBoard`, `MancalaBoard`, `DotsBoard`, `LadderBoard`, `Gallows`, `LetterPicker`, `Chip`); measure board geometry from the picture when the picture has its own grid (ludo, mancala, ladders).
+4. Screenshot the game at 390 × 844, then change ❌ / 🟡 to ✅ in `docs/gpt-assets/` (and the summary table in its README).
+
 ## Add or regenerate card faces
 
 - Gold deck: `python3 scripts/build-gold-deck.py public/asset-packs/gold/extras/cards public/asset-packs/gold/cards`; roles `card<rank><suit>` (`card10H`) in `pack.json` (all 52 exist).
@@ -63,7 +70,8 @@ Follow `docs/games.md` → „Нова игра“. In short:
 3. Simulation `tools/check/logic/<id>.sim.ts` (scripted scenarios + many bot games; print `✓`/`✗`, exit 1 on failure; extend `components-stub.ts` if the logic imports more from components).
 4. Nothing to add for the smoke test, the design tool or the lobby (all read the game folders / catalog; the lobby shows a new game under „Други“ until you give it a kind and a shape in `lobby/data/lobby.json`). Look at your own screenshots: `python3 tools/check/shot.py "play.html?game=<id>" --name <id>`.
 5. Docs: `docs/games.md` (rules + files), `docs/agents/status.md`.
-6. **AI Team task for GPT's design** (Martin expects it for every new game, like #6 / #7 / #11): an issue with labels `ai-task`, `prio:normal`, `agent:gpt`, `status:assigned`, body in the `<!-- ai-team:task v1 -->` format (Описание with the live link and the exact pictures / sizes needed, Критерии за приемане, Засегнати файлове = the pack folder). Copy the shape of issue #11.
+6. **List its pictures for GPT**: a section in `docs/gpt-assets/<group>.md` (what it takes from a pack ✅, what the code draws ❌ with codes and prompts) + a row in the README summary.
+7. **AI Team task for GPT's design** (Martin expects it for every new game, like #6 / #7 / #11): an issue with labels `ai-task`, `prio:normal`, `agent:gpt`, `status:assigned`, body in the `<!-- ai-team:task v1 -->` format (Описание with the live link and the exact pictures / sizes needed, Критерии за приемане, Засегнати файлове = the pack folder). Copy the shape of issue #11.
 
 ## Add a skin
 

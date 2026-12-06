@@ -1,0 +1,87 @@
+# Игри с карти: Белот, Сантасе, 3-5-8, Бридж, Война, Черен Петър, Руни
+
+Стил: „Злато“ ([README.md](README.md)), освен **Руни** – тя има свой свят (виж долу). Тестето, чиповете, знакът за брояч, празните места и балонът са общи: [shared.md](shared.md).
+
+## Белот (`belot`) · пакет `gold`
+
+✅ **GPT:** масата, дървото около нея, 4 портрета, заглавие „БЕЛОТ“, меню, бутони с бои ♣ ♦ ♥ ♠, бутони (тъмен / златен), табелки за имена и резултат, гръб на картите, 11 оригинални лица.
+
+❌ **Липсва (общо, в [shared.md](shared.md)):**
+
+- 41 лица на карти: от тях Белот ползва J♦ J♥ J♠ Q♥ Q♠ K♦ K♠, A♥ и 7 – 10 на всички бои;
+- `shared/speech-bubble` – балон за обявите („Пас“, „Всичко коз“…), сега е нарисуван с код;
+- `shared/badge` – знакът „Р“ (раздаващ) до портрета;
+- `shared/turn-glow` – светлината около портрета на играча на ход.
+
+Нищо само за Белот.
+
+## Сантасе (`santase`) · пакет `gold`
+
+✅ **GPT:** масата, портретите, бутонът „Затвори“, табелките, гърбът, оригиналните лица.
+
+❌ **Липсва (общо):** лицата 9 – A, които не са оригинали (J♦ J♥ J♠ Q♥ Q♠ K♦ K♠, 9♣ 9♦ 9♥, 10♥ 10♠, A♥); `shared/card-slot` за празните купчини „Взятки“; `shared/badge` за броя карти в талона.
+
+## 3-5-8 (`358`) · пакет `gold`
+
+✅ **GPT:** масата, портретите, бутоните с бои, бутоните, табелките (задачите „0/8“).
+
+❌ **Липсва (общо):** всичките 41 неоригинални лица (играта е с 52 карти); `shared/badge` за знака „Р“.
+
+## Бридж (`bridge`) · пакет `gold`
+
+✅ **GPT:** масата, портретите (Север / Изток / Запад / Ти), бутоните (наддаването е с текст върху тях), табелките.
+
+❌ **Липсва (общо):** 41 лица; `shared/badge` („Р“ и броячи).
+
+**По желание:**
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `bridge/vulnerable` | знак „в зона“ | 1:1 | прозрачен | Small red lacquer shield with a gold rim, plain centre – marks the side that is vulnerable |
+
+## Война (`war`) · пакет `gold`
+
+✅ **GPT:** масата, табелките, бутоните, гърбът.
+
+❌ **Липсва (общо):** 41 лица; `shared/card-slot`; `shared/badge` (26 карти в тестето).
+
+**По желание** (сега при война няма нищо, само текст):
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `war/clash` | искра при равни карти | 1:1 | прозрачен | Bright golden spark / clash flash with a few short light rays, for the moment two equal cards meet |
+
+## Черен Петър (`black-peter`) · пакети `gold` + `black-peter`
+
+✅ **GPT:** масата, портретите, бутоните, табелките (от „Злато“).
+
+🟡 **Плоско (Codex, с код):** `black-peter/black-peter-face.png` – лицето на картата „Черен Петър“: черна котка и вграден надпис „ЧЕРЕН ПЕТЪР“ / „ЧП“.
+
+❌ **Липсва:**
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `black-peter/face` | картата „Черен Петър“ | 2:3 | прозрачен | Playing card in exactly the same paper, border and corners as the gold deck (5:7, rounded): in the centre a sleek black cat with golden eyes sitting in an oval gold frame, a few gold stars; in both corners, instead of an index, a small black cat head. No words. |
+| `shared/avatar-maria` | портрет „Мария“ | | | виж [shared.md](shared.md) – сега Мария е с мъжки портрет |
+
+Плюс общите: лицата 9 – A, `shared/badge` (броят карти до всеки играч).
+
+## Руни (`runes`) · пакет `runes` – **свой стил**
+
+Свят: тъмносиня маса, нощно небе, магически светещи карти в 4 цвята – **кехлибар (I)**, **мента (II)**, **виолетово (III)**, **розово (IV)**. Шест символа: Слънце, Луна, Звезда, Вълна, Печат, Ехо.
+
+*Style for these codes: magical card game on a dark navy table at night; cards of dark navy paper with a glowing coloured border and a luminous symbol in the middle; soft magical glow, small sparkles, polished mobile-game painting (not flat vector).*
+
+🟡 **Плоско (Codex, с код):** всички 24 лица и гърбът (`app/public/asset-packs/runes/*.png`). Плоски, с вградени думи („СЛЪНЦЕ“, „РУНИ“).
+
+❌ **Липсва** (пакетът има само картите; всичко друго е нарисувано с код – инициали в кръгове, сиви бутони, гладко синьо):
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `runes/<цвят>-<символ>` × 24 | лицата | 2:3 | прозрачен | Rune card 5:7, rounded corners. Colour: amber / teal (mint) / iris (violet) / rose. Symbol: sun / moon / star / wave / seal (a wax-seal stamp) / echo (concentric rings). The colour's Roman numeral (I amber, II teal, III iris, IV rose) small in two opposite corners – the ONLY text allowed. Codes: `runes/amber-sun`, `runes/amber-moon` … `runes/rose-echo` |
+| `runes/back` | гръб | 2:3 | прозрачен | Card back: dark navy with a silver border and four small glowing stars in the four colours arranged in a diamond, no words |
+| `runes/table` | фон | 2:3 | цял | Dark navy table / night sky background with faint constellation lines and a subtle radial glow in the middle, calm (cards and text go on top) |
+| `runes/avatar-player` `-georgi` `-maria` `-ivan` | 4 портрета | 1:1 | прозрачен | The same four people as the gold portraits (you – young man; Георги – grey-haired man; Мария – woman with light-brown hair; Иван – bearded man) in a round silver frame with a faint rune glow |
+| `runes/button` | бутон | 3:2 широко | прозрачен | Navy rounded button with a thin silver-teal glowing edge, plain middle (9-slice) |
+| `runes/button-main` | главен бутон | 3:2 широко | прозрачен | Same button glowing warm amber (main action „Тегли“) |
+| `runes/plate` | табелка | 3:2 широко | прозрачен | Navy plate with a silver edge for names and „Твой ход“, plain middle (9-slice) |

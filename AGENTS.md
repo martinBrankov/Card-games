@@ -23,6 +23,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 | [`docs/agents/recipes.md`](docs/agents/recipes.md) | when doing a common task (fix a visual bug, add a game / component / asset / skin, release) |
 | [`docs/agents/pitfalls.md`](docs/agents/pitfalls.md) | before you debug anything: problems that already cost time, and their fixes |
 | `app/docs/*.md` | the human documentation of the game (Bulgarian), shown on the site under „Ръководство“; keep it true |
+| [`docs/gpt-assets/`](docs/gpt-assets/README.md) | which pictures every game has from GPT, which are flat / drawn by code or by Claude, and the prompts for the missing ones (for GPT; keep the ✅ / ❌ tables true) |
 | `design/README.md` | the design tool: how it is used, the `design.json` format, structure (Bulgarian) |
 | `app/tools/check/README.md` | how to check your work without npm |
 
