@@ -76,6 +76,12 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 24. fifteen - Sliding puzzle (15 puzzle): a 4 x 4 tray of dark-green wooden tiles with gold numbers, one empty place, a tile caught sliding with a soft motion trail. Accent: dark green + gold.
 25. jewels - Jewels (match three): glossy cut gems in rows - ruby, emerald, sapphire, topaz, amethyst and a gold star - three rubies in a line bursting into sparkles, a treasure-chest glow. Accent: jewel colours + gold.
 26. hangman - Hangman (word game): a small wooden gallows drawn like an elegant chalk sketch, golden letter tiles with Cyrillic letters scattered below (no readable word), a chalkboard feel. Accent: chalk white + gold.
+27. reversi - Reversi: a green felt 8 x 8 board with black and white discs, one disc caught mid-flip in the air showing both sides, a gold rim. Accent: emerald + black and ivory.
+28. gomoku - Five in a row (gomoku): a pale wooden grid board with black and white stones, five black stones in a diagonal glowing softly. Accent: light wood + ink black.
+29. go - Go: a thick kaya-wood board with a 9 x 9 grid, black and white slate-and-shell stones, a hand placing a stone, wooden stone bowls. Accent: warm wood + black and white.
+30. mancala - Mancala: a carved wooden mancala board with two rows of pits and large end stores, colourful glass seeds in the pits, seeds being dropped one by one. Accent: walnut + glass colours.
+31. ladders - Snakes and ladders: an illustrated 10 x 10 board with numbered squares, golden ladders and friendly green snakes, two pawns and a die. Accent: cream + green + gold.
+32. dots - Dots and boxes: golden dots on a dark green board, red and blue lines between them, boxes filled with the colour of who closed them. Accent: emerald + red and blue.
 
 Reply to each code with the image only.
 ```

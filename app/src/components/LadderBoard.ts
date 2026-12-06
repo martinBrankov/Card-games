@@ -1,0 +1,219 @@
+import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Label, ease, tween, type Settings } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
+
+/** A ladder (up) or a snake (down) from one square to another (1–100). */
+export interface LadderLink {
+    from: number;
+    to: number;
+}
+
+/** A pawn on the board. */
+export interface LadderPawn {
+    id: string;
+    /** 0 = before the board, 1–100. */
+    square: number;
+    color: number;
+}
+
+export interface LadderBoardConfig {
+    /** Squares per side (10 → 1–100). */
+    size: number;
+    /** Size of a square, px. */
+    cell: number;
+    padding: number;
+    /** Ms of one step; a ladder / snake ride takes `rideMs`. */
+    stepMs: number;
+    rideMs: number;
+    assets: {
+        frame: number;
+        light: number;
+        dark: number;
+        number: number;
+        ladder: number;
+        snake: number;
+        snakeBelly: number;
+    };
+}
+
+export interface LadderBoardCommands {
+    setLinks: LadderLink[];
+    /** Pawns where they are (no animation). */
+    setPawns: LadderPawn[];
+    /** Walks a pawn square by square along `path`, then rides to `ride` (a ladder / snake), then reports `moved`. */
+    move: { id: string; path: number[]; ride?: number };
+}
+
+export interface LadderBoardOutput {
+    /** A `move` finished. */
+    moved: string;
+}
+
+const DEFAULTS: LadderBoardConfig = {
+    size: 10,
+    cell: 36,
+    padding: 8,
+    stepMs: 150,
+    rideMs: 650,
+    assets: { frame: 0x3b2a18, light: 0xf3e6c4, dark: 0xe2c983, number: 0x6b5a3a, ladder: 0x8a5a2b, snake: 0x2e8b57, snakeBelly: 0xc9e27a },
+};
+
+/**
+ * The board of „Змии и стълби“: squares 1–100 winding up from the bottom left, ladders (rails and
+ * rungs) and snakes (curving bodies with a head) drawn between squares, and pawns that walk square by
+ * square and then ride a ladder up or a snake down. Drawn, no pictures. Origin = top-left.
+ */
+export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommands, LadderBoardOutput> {
+    private readonly squares = new Graphics();
+    private readonly numbers = new Container({ label: 'numbers' });
+    private readonly linksLayer = new Graphics();
+    private readonly pawnLayer = new Container({ label: 'pawns' });
+    private links: LadderLink[] = [];
+    private pawns = new Map<string, { view: Graphics; square: number; color: number }>();
+    private queue: Promise<void> = Promise.resolve();
+
+    constructor(settings?: Settings<LadderBoardConfig>, context?: ComponentContext) {
+        super('LadderBoard', DEFAULTS, settings, context);
+        this.addChild(this.squares, this.numbers, this.linksLayer, this.pawnLayer);
+        this.onCommand('setLinks', (links) => {
+            this.links = [...links];
+            this.drawLinks();
+        });
+        this.onCommand('setPawns', (pawns) => this.setPawns(pawns));
+        this.onCommand('move', (m) => {
+            this.queue = this.queue.then(() => this.walk(m.id, m.path, m.ride));
+        });
+        this.render();
+    }
+
+    get layoutWidth(): number {
+        return this.config.size * this.config.cell + this.config.padding * 2;
+    }
+
+    get layoutHeight(): number {
+        return this.layoutWidth;
+    }
+
+    /** Centre of a square (1 = bottom left, rows wind back and forth); 0 = just left of square 1. */
+    center(square: number): { x: number; y: number } {
+        const { size, cell, padding } = this.config;
+        if (square <= 0) return { x: padding - cell * 0.3, y: padding + (size - 0.5) * cell };
+        const k = square - 1;
+        const row = Math.floor(k / size);
+        const col = row % 2 === 0 ? k % size : size - 1 - (k % size);
+        return { x: padding + (col + 0.5) * cell, y: padding + (size - 1 - row + 0.5) * cell };
+    }
+
+    protected render(): void {
+        const { size, cell, padding, assets } = this.config;
+        const W = this.layoutWidth;
+        const g = this.squares.clear();
+        g.roundRect(0, 4, W, W, 10).fill({ color: 0x000000, alpha: 0.35 });
+        g.roundRect(0, 0, W, W, 10).fill(assets.frame);
+        for (const child of this.numbers.removeChildren()) child.destroy();
+        for (let s = 1; s <= size * size; s++) {
+            const { x, y } = this.center(s);
+            g.rect(x - cell / 2, y - cell / 2, cell, cell).fill((Math.floor((s - 1) / size) + (s - 1)) % 2 ? assets.dark : assets.light);
+            const label = this.make(Label, { texts: { text: String(s) }, size: Math.round(cell * 0.26), weight: '600', color: assets.number, font: 'serif', anchorX: 0, anchorY: 0 });
+            label.position.set(x - cell / 2 + 2, y - cell / 2 + 1);
+            this.numbers.addChild(label);
+        }
+        g.rect(padding, padding, size * cell, size * cell).stroke({ color: assets.frame, width: 2 });
+        this.hitArea = new Rectangle(0, 0, W, W);
+        this.drawLinks();
+        for (const [id, p] of this.pawns) this.place(id, p.square, false);
+    }
+
+    private drawLinks(): void {
+        const { cell, assets } = this.config;
+        const g = this.linksLayer.clear();
+        for (const link of this.links) {
+            const a = this.center(link.from);
+            const b = this.center(link.to);
+            if (link.to > link.from) {
+                // a ladder: two rails and rungs
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const len = Math.hypot(dx, dy);
+                const nx = (-dy / len) * cell * 0.16;
+                const ny = (dx / len) * cell * 0.16;
+                g.moveTo(a.x + nx, a.y + ny).lineTo(b.x + nx, b.y + ny).moveTo(a.x - nx, a.y - ny).lineTo(b.x - nx, b.y - ny);
+                const rungs = Math.max(2, Math.round(len / (cell * 0.38)));
+                for (let k = 1; k < rungs; k++) {
+                    const t = k / rungs;
+                    g.moveTo(a.x + dx * t + nx, a.y + dy * t + ny).lineTo(a.x + dx * t - nx, a.y + dy * t - ny);
+                }
+                g.stroke({ color: assets.ladder, width: Math.max(2.5, cell * 0.09), cap: 'round' });
+            } else {
+                // a snake: head at `from`, tail at `to`, a wavy body
+                const steps = 24;
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const len = Math.hypot(dx, dy);
+                const nx = -dy / len;
+                const ny = dx / len;
+                const points = Array.from({ length: steps + 1 }, (_, k) => {
+                    const t = k / steps;
+                    const wave = Math.sin(t * Math.PI * 3) * cell * 0.35 * (1 - t * 0.4);
+                    return { x: a.x + dx * t + nx * wave, y: a.y + dy * t + ny * wave, w: cell * (0.26 - t * 0.18) };
+                });
+                for (let k = 0; k < steps; k++) {
+                    const p = points[k];
+                    const q = points[k + 1];
+                    g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ color: assets.snake, width: p.w * 2, cap: 'round' });
+                    if (k % 3 === 0) g.circle(p.x, p.y, p.w * 0.45).fill({ color: assets.snakeBelly, alpha: 0.8 });
+                }
+                g.ellipse(a.x, a.y, cell * 0.3, cell * 0.24).fill(assets.snake);
+                g.circle(a.x - cell * 0.1, a.y - cell * 0.06, cell * 0.06).fill(0xffffff).circle(a.x + cell * 0.1, a.y - cell * 0.06, cell * 0.06).fill(0xffffff);
+                g.circle(a.x - cell * 0.1, a.y - cell * 0.05, cell * 0.03).fill(0x000000).circle(a.x + cell * 0.1, a.y - cell * 0.05, cell * 0.03).fill(0x000000);
+                g.moveTo(a.x, a.y + cell * 0.2).lineTo(a.x, a.y + cell * 0.36).stroke({ color: 0xc0392b, width: 2 });
+            }
+        }
+    }
+
+    private setPawns(pawns: LadderPawn[]): void {
+        for (const p of this.pawns.values()) p.view.destroy();
+        this.pawns.clear();
+        for (const p of pawns) {
+            const view = new Graphics();
+            const r = this.config.cell * 0.27;
+            view.circle(1, 2, r).fill({ color: 0x000000, alpha: 0.4 });
+            view.circle(0, 0, r).fill(p.color).stroke({ color: 0xffffff, width: 2 });
+            view.circle(-r * 0.3, -r * 0.35, r * 0.3).fill({ color: 0xffffff, alpha: 0.5 });
+            this.pawnLayer.addChild(view);
+            this.pawns.set(p.id, { view, square: p.square, color: p.color });
+        }
+        for (const p of pawns) this.place(p.id, p.square, false);
+    }
+
+    /** Puts a pawn on a square; two pawns on one square stand side by side. */
+    private place(id: string, square: number, animate: boolean, ms = this.config.stepMs): Promise<void> {
+        const pawn = this.pawns.get(id);
+        if (!pawn) return Promise.resolve();
+        pawn.square = square;
+        const others = [...this.pawns.entries()].filter(([other, p]) => other !== id && p.square === square);
+        const c = this.center(square);
+        const shift = others.length ? this.config.cell * 0.18 : 0;
+        const index = [...this.pawns.keys()].indexOf(id);
+        const x = c.x + (index % 2 ? shift : -shift);
+        if (!animate) {
+            pawn.view.position.set(x, c.y);
+            return Promise.resolve();
+        }
+        return tween(pawn.view, { x, y: c.y }, ms, ease.inOutQuad).done;
+    }
+
+    private async walk(id: string, path: number[], ride?: number): Promise<void> {
+        for (const square of path) {
+            if (this.destroyed) return;
+            const pawn = this.pawns.get(id);
+            if (pawn) {
+                // a little hop on every square
+                void tween(pawn.view.scale, { x: 1.18, y: 1.18 }, this.config.stepMs / 2, ease.outQuad).done.then(() => !pawn.view.destroyed && tween(pawn.view.scale, { x: 1, y: 1 }, this.config.stepMs / 2, ease.inQuad));
+            }
+            await this.place(id, square, true);
+        }
+        if (ride !== undefined && !this.destroyed) await this.place(id, ride, true, this.config.rideMs);
+        if (!this.destroyed) this.notify('moved', id);
+    }
+}

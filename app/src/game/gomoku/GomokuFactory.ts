@@ -1,0 +1,57 @@
+import { ActionBar, Modal, StoneBoard, TextPlate } from '../../components';
+import { GameFactory } from '../base/GameFactory';
+import { GOLD, GoldSkin } from '../skins/GoldSkin';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
+import { GomokuLogic } from './GomokuLogic';
+import type { GomokuConfig } from './config';
+import { SIZE } from './rules';
+
+export interface GomokuComponents extends PuzzleScreen {
+    board: StoneBoard;
+    you: TextPlate;
+    moves: TextPlate;
+    status: TextPlate;
+    tools: ActionBar;
+}
+
+/** Creates the „Пет в редица“ screen in the gold skin: a wooden 13 × 13 board, the move count and the turn. */
+export class GomokuFactory extends GameFactory<GomokuConfig, GomokuComponents, GomokuLogic> {
+    protected readonly assetRoles = PUZZLE_ROLES;
+    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    private kitCache: PuzzleKit | null = null;
+
+    private get kit(): PuzzleKit {
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        return this.kitCache;
+    }
+
+    createLogic(): GomokuLogic {
+        return new GomokuLogic();
+    }
+
+    createComponents(): GomokuComponents {
+        const t = this.config.texts;
+        const kit = this.kit;
+        const middle = Math.floor((SIZE * SIZE) / 2);
+        const board = this.create(StoneBoard, { size: SIZE, cell: 28, mode: 'points', padding: 16, stars: [middle, 3 * SIZE + 3, 3 * SIZE + SIZE - 4, (SIZE - 4) * SIZE + 3, (SIZE - 4) * SIZE + SIZE - 4] });
+        const you = kit.plate(`● ${t.you}  ○ ${t.bot}`, 190);
+        const moves = kit.plate('', 130);
+        const status = kit.line('', 360, 26);
+        const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 16 });
+        const backdrop = kit.backdrop();
+        const title = kit.title(t.title);
+        const menu = kit.menuButton();
+        const banner = kit.banner();
+        return {
+            backdrop, title, menu, banner, board, you, moves, status, tools,
+            plates: [you, moves],
+            body: [board, status, tools],
+            all: [backdrop, title, menu, you, moves, board, status, tools, banner],
+        };
+    }
+
+    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
+        return this.kit.dialog(settings);
+    }
+}

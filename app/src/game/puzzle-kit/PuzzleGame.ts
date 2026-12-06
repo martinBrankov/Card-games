@@ -17,6 +17,8 @@ export interface PuzzleScreen {
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
     body: PuzzleItem[];
     banner: Banner;
+    /** Parts shown in the middle of the board, origin = their centre (dice). */
+    overBoard?: AnyComponent[];
     /** Everything to put on the scene, back to front. */
     all: AnyComponent[];
 }
@@ -197,8 +199,8 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             y += item.layoutHeight + GAP;
         }
         const board = body[0];
-        // the banner's origin is its centre
-        if (board) place(p.banner, FRAME_WIDTH / 2, TOP.body + board.layoutHeight / 2);
+        // the banner's origin is its centre (and so are the parts over the board)
+        if (board) for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, TOP.body + board.layoutHeight / 2);
     }
 
     /** Desktop: the board on the left; title, counters and the other parts in a column on the right. */
@@ -213,7 +215,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const H = Math.max(bh + 60, columnHeight + 40, 520);
         const { place, center } = fitFrame(size, { width: bw + 60 + column, height: H });
         if (board) place(board, 30, (H - bh) / 2);
-        place(p.banner, 30 + bw / 2, (H - bh) / 2 + bh / 2);
+        for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, 30 + bw / 2, (H - bh) / 2 + bh / 2);
         const cx = bw + 60 + column / 2;
         let y = (H - columnHeight) / 2;
         place(p.menu, bw + 60, y);

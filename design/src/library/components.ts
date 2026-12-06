@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, CellGrid, SlidingBoard, GemBoard, LetterPicker, Gallows, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, CellGrid, SlidingBoard, GemBoard, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -414,5 +414,39 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: '2 и 5 грешки', part: row(parts) },
             { caption: 'загубена · спасена', part: row([lost, won]) },
         ];
+    }),
+    component('StoneBoard', ({ create }) => {
+        const go = create(StoneBoard, { size: 9, cell: 26, padding: 16, stars: [20, 24, 40, 56, 60] });
+        go.commands.emit('setStones', Array.from({ length: 81 }, (_, i) => ([30, 31, 40, 49].includes(i) ? 1 : [32, 41, 50, 39].includes(i) ? 2 : 0)) as (0 | 1 | 2)[]);
+        go.commands.emit('setLast', 50);
+        const reversi = create(StoneBoard, { size: 8, cell: 30, mode: 'cells', padding: 10, assets: { board: 0x1d6b45, boardEdge: 0xc9a24b, line: 0x0b2416, hint: 0x0b2416 } });
+        reversi.commands.emit('setStones', Array.from({ length: 64 }, (_, i) => (i === 27 || i === 36 ? 2 : i === 28 || i === 35 ? 1 : 0)) as (0 | 1 | 2)[]);
+        reversi.commands.emit('setHints', [19, 26, 37, 44]);
+        return [
+            { caption: 'го · камъни на пресичанията, точки за звездите, последният ход', part: go },
+            { caption: 'реверси · пулове в квадратите, точки за възможните ходове', part: reversi },
+        ];
+    }),
+    component('MancalaBoard', ({ create }) => {
+        const board = create(MancalaBoard, {});
+        board.commands.emit('setPits', [4, 4, 0, 5, 5, 5, 1, 4, 4, 4, 4, 4, 4, 0]);
+        board.commands.emit('setPlayable', [0, 1, 3, 4, 5]);
+        return [{ caption: 'манкала · твоите ями долу, складът вдясно; светят ямите, от които можеш да играеш', part: board }];
+    }),
+    component('LadderBoard', ({ create }) => {
+        const board = create(LadderBoard, { cell: 30 });
+        board.commands.emit('setLinks', [{ from: 4, to: 25 }, { from: 13, to: 46 }, { from: 62, to: 81 }, { from: 27, to: 5 }, { from: 54, to: 31 }, { from: 99, to: 41 }]);
+        board.commands.emit('setPawns', [{ id: 'a', square: 17, color: 0xd9534f }, { id: 'b', square: 17, color: 0x4a90d9 }]);
+        return [{ caption: 'змии и стълби · полета 1–100, стълби, змии, два пула на едно поле', part: board }];
+    }),
+    component('DotsBoard', ({ create }) => {
+        const board = create(DotsBoard, { rows: 3, cols: 4, cell: 56 });
+        const lines = new Array(4 * 4 + 3 * 5).fill(0);
+        for (const [l, o] of [[0, 1], [4, 1], [16, 1], [17, 1], [1, 2], [5, 2], [18, 2], [9, 2]]) lines[l] = o;
+        const boxes = new Array(12).fill(0);
+        boxes[0] = 1;
+        board.commands.emit('setState', { lines, boxes });
+        board.commands.emit('setLast', 9);
+        return [{ caption: 'точки и квадратчета · линии в цвета на играча, затворено квадратче', part: board }];
     }),
 ];

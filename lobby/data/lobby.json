@@ -4,7 +4,7 @@
     "defaultShape": "square",
     "play": "Играй",
     "spotlight": {
-        "games": ["belot", "laurel-pass", "sudoku", "chess", "holdem", "jewels", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["belot", "laurel-pass", "sudoku", "chess", "go", "holdem", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -56,8 +56,14 @@
                 { "id": "tabla", "shape": "square", "mark": "⚅" },
                 { "id": "dama", "shape": "square", "mark": "●" },
                 { "id": "ludo", "shape": "hero", "mark": "⚄" },
-                { "id": "battleship", "shape": "tall", "mark": "⚓︎" },
-                { "id": "morris", "shape": "wide", "mark": "▣" }
+                { "id": "go", "shape": "tall", "mark": "◎", "badge": "Ново" },
+                { "id": "reversi", "shape": "square", "mark": "◐" },
+                { "id": "morris", "shape": "wide", "mark": "▣" },
+                { "id": "mancala", "shape": "landscape", "mark": "∴" },
+                { "id": "dots", "shape": "slim", "mark": "⊞" },
+                { "id": "ladders", "shape": "tall", "mark": "↗" },
+                { "id": "gomoku", "shape": "square", "mark": "✚" },
+                { "id": "battleship", "shape": "wide", "mark": "⚓︎" }
             ]
         },
         {
