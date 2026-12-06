@@ -339,6 +339,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.say(this.waveTalk(wave + 1));
         });
         on('shot', ({ from, to, kind }) => this.parts.field.commands.emit('shoot', { from, to, kind }));
+        on('fired', ({ from, to, kind }) => this.parts.field.commands.emit('shoot', { from, to, kind, hostile: true }));
         on('killed', ({ reward }) => this.notify('killed', { reward }));
         on('leaked', () => {
             this.parts.field.commands.emit('hitBase');

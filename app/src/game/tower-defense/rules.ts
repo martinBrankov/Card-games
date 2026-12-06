@@ -172,7 +172,7 @@ export function orderCost(ctx: TowerDefenseContext, pad: number, job: Job): numb
     return levelOf(ctx.rules, tower.kind, tower.level + 1)?.cost ?? null;
 }
 
-/** Why `job` can not be ordered for the tower on `pad` now, or null. One builder and one squad per tower at a time. */
+/** Why `job` can not be ordered for the tower on `pad` now, or null. One builder and one squad per own tower at a time. */
 export function orderProblem(ctx: TowerDefenseContext, pad: number, job: Job): DeniedReason | null {
     const { rules } = ctx;
     if (!rules.crew) return 'noCrew';
@@ -182,7 +182,8 @@ export function orderProblem(ctx: TowerDefenseContext, pad: number, job: Job): D
     const stats = towerStats(rules, tower);
     if (job === 'reinforce') {
         if (!stats.troops) return 'full';
-        if (ctx.units.some((u) => u.kind === 'squad' && u.pad === pad)) return 'busy';
+        // to take a tower back several squads may go at once (it shoots at them); to one's own, one at a time
+        if (tower.owner === 'player' && ctx.units.some((u) => u.kind === 'squad' && u.pad === pad)) return 'busy';
         if (tower.owner === 'player' && tower.guard >= maxGuard(rules, tower)) return 'full';
     } else {
         if (tower.owner !== 'player') return 'enemyTower';
@@ -264,7 +265,8 @@ interface World {
 
 /**
  * One fixed step (`rules.stepMs`): enemies come out and walk (breakers go for towers), the player's people walk and
- * work, towers shoot, enemies throw at people and garrisons and hit buildings, then rewards, damage to the base,
+ * work, towers shoot (the taken ones at the player's people), enemies throw at people and garrisons and hit
+ * buildings, then rewards, damage to the base,
  * taken and fallen towers and the end of the wave are settled. Between waves only the player's people move (with
  * none, nothing happens). Deterministic: no randomness, no real time.
  */
@@ -285,6 +287,7 @@ export function tick(ctx: TowerDefenseContext): Step {
     walkEnemies(w);
     moveCrew(w);
     towersShoot(w);
+    takenTowersShoot(w);
     enemiesStrike(w);
 
     let outcome: TowerDefenseContext['outcome'] = null;
@@ -476,6 +479,26 @@ function towersShoot(w: World): void {
         }
     }
     w.enemies = w.enemies.filter((e) => e.hp > 0);
+}
+
+/** 4b. Towers the enemy took shoot at the nearest of the player's people in reach (`rules.takenFire` of their damage). */
+function takenTowersShoot(w: World): void {
+    const fire = w.rules.takenFire ?? 0;
+    if (fire <= 0) return;
+    for (const tower of w.towers) {
+        if (tower.owner !== 'enemy') continue;
+        const spec = towerStats(w.rules, tower);
+        tower.cooldownMs = Math.max(0, tower.cooldownMs - w.dt);
+        if (tower.cooldownMs > 0) continue;
+        const from = w.rules.pads[tower.pad];
+        const unit = nearest(w.units.filter((u) => u.hp > 0), (u) => u.at, from, spec.radius);
+        if (!unit) continue;
+        tower.cooldownMs = spec.intervalMs;
+        unit.hp -= spec.damage * fire;
+        const killed = unit.hp <= 0;
+        w.events.push({ type: 'fired', pad: tower.pad, kind: tower.kind, unit: unit.id, from, to: { ...unit.at }, killed });
+        if (killed) w.events.push({ type: 'unitLost', unit: unit.id, kind: unit.kind, job: unit.job, pad: unit.pad, at: { ...unit.at } });
+    }
 }
 
 /** 5. Enemies strike: throwers at the nearest of the player's people in reach, else at the nearest garrison; breakers at their tower. */

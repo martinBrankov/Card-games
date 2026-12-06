@@ -11,7 +11,7 @@ const check = (name: string, ok: boolean, info = '') => {
 function start(rules: TowerDefenseRules = LAUREL_RULES) {
     const logic = new TowerDefenseLogic();
     const events: TowerDefenseEmitted[] = [];
-    for (const type of ['started', 'selected', 'built', 'denied', 'sold', 'ordered', 'waveStarted', 'shot', 'killed', 'thrown', 'smashed', 'captured', 'destroyed', 'unitLost', 'recalled', 'reinforced', 'repaired', 'upgraded', 'leaked', 'waveCleared', 'won', 'lost'] as const) logic.on$(type).subscribe((e) => events.push(e));
+    for (const type of ['started', 'selected', 'built', 'denied', 'sold', 'ordered', 'waveStarted', 'shot', 'killed', 'thrown', 'fired', 'smashed', 'captured', 'destroyed', 'unitLost', 'recalled', 'reinforced', 'repaired', 'upgraded', 'leaked', 'waveCleared', 'won', 'lost'] as const) logic.on$(type).subscribe((e) => events.push(e));
     logic.start({ rules });
     return { logic, events };
 }
@@ -251,21 +251,24 @@ const travel = (pad: number) => Math.ceil((Math.hypot(crewRules.camp.x - LAUREL_
     c = run.c;
     check('8 throws, 1.4 s apart: the last soldier falls, the tower is theirs', run.steps === 1 + 7 * 28 && c.towers[0].owner === 'enemy' && c.towers[0].guard === 0 && run.all.filter((e) => e.type === 'thrown').length === 8, `${run.steps} steps`);
     const after = runUntil(c, () => false, 100);
-    check('a taken tower does not shoot and is not attacked any more', !after.all.some((e) => e.type === 'shot' || e.type === 'thrown'));
+    check('a taken tower does not shoot at the Celts, and they leave it alone', !after.all.some((e) => e.type === 'shot' || e.type === 'thrown'));
     check('nothing to pull down or repair in a taken tower; building there is refused', sell(c, PAD).events[0].type === 'denied' && order(c, PAD, 'repair').events[0].type === 'denied' && order(c, PAD, 'upgrade').events[0].type === 'denied' && build(select(c, 'bolt').context, PAD).events[0].type === 'denied');
     // a squad takes it back
     let r = { ...c, running: null, enemies: [] as Enemy[] };
     const sent = order(r, PAD, 'reinforce');
     r = sent.context;
     check('reinforcements for a taken tower: 30, a squad of 3 sets out from the camp', sent.events[0].type === 'ordered' && r.supplies === c.supplies - 30 && r.units.length === 1 && r.units[0].kind === 'squad' && r.units[0].hp === 30 && r.units[0].at.x === crewRules.camp.x);
-    check('one squad per tower at a time', (order(r, PAD, 'reinforce').events[0] as { reason?: string }).reason === 'busy');
+    check('to take a tower back several squads may go at once', order(r, PAD, 'reinforce').events[0].type === 'ordered');
     const back = runUntil(r, (e) => e.type === 'reinforced');
     const tw = back.c.towers[0];
-    check('the squad walks there at 100/s between waves and takes the tower back with 3 soldiers', back.steps === travel(PAD) && tw.owner === 'player' && tw.guard === 30 && back.c.units.length === 0 && back.all.some((e) => e.type === 'reinforced' && e.retaken), `${back.steps} steps, expected ${travel(PAD)}`);
+    const fired = back.all.filter((e) => e.type === 'fired');
+    check('the taken tower shoots at the squad in its reach: half its damage (10), every 0.6 s', fired.length >= 1 && fired.every((e) => e.type === 'fired' && e.pad === PAD && !e.killed), `${fired.length} shots`);
+    check('the squad walks there at 100/s and takes the tower back with the soldiers left', back.steps === travel(PAD) && tw.owner === 'player' && tw.guard === 30 - 10 * fired.length && back.c.units.length === 0 && back.all.some((e) => e.type === 'reinforced' && e.retaken), `${back.steps} steps, expected ${travel(PAD)}; garrison ${tw.guard}`);
     const more = order(back.c, PAD, 'reinforce').context;
-    const full = runUntil(more, (e) => e.type === 'reinforced').c.towers[0];
-    check('more reinforcements top the garrison up to its 4 soldiers', full.guard === 40 && full.owner === 'player');
-    check('a full garrison needs none', (order({ ...back.c, towers: [full] }, PAD, 'reinforce').events[0] as { reason?: string }).reason === 'full');
+    check('to an own tower one squad at a time', (order(more, PAD, 'reinforce').events[0] as { reason?: string }).reason === 'busy');
+    const full = runUntil(more, (e) => e.type === 'reinforced');
+    check('more reinforcements top the garrison up to its 4 soldiers; an own tower does not fire at them', full.c.towers[0].guard === 40 && full.c.towers[0].owner === 'player' && !full.all.some((e) => e.type === 'fired'));
+    check('a full garrison needs none', (order({ ...back.c, towers: [full.c.towers[0]] }, PAD, 'reinforce').events[0] as { reason?: string }).reason === 'full');
 }
 {
     // upgrades: a builder walks, works 4 s, the tower gets the next level
@@ -311,6 +314,17 @@ const travel = (pad: number) => Math.ceil((Math.hypot(crewRules.camp.x - LAUREL_
     c = order(c, 6, 'repair').context;
     const run = runUntil(c, (e) => e.type === 'unitLost', 200);
     check('a Celt near the path kills the builder; the repair never happens', run.steps > 0 && run.c.units.length === 0 && run.c.towers[0].hp === 50 && run.all.some((e) => e.type === 'unitLost' && e.kind === 'builder' && e.job === 'repair') && !run.all.some((e) => e.type === 'repaired'), `${run.steps} steps`);
+}
+{
+    // a taken tower shoots the builder passing by on his way to another tower
+    let c = withTower({ ...LAUREL_RULES, startSupplies: 1000 }, 'bolt', 5);
+    c = build(select(c, 'bolt').context, 3).context;
+    c = { ...c, towers: c.towers.map((t) => (t.pad === 3 ? { ...t, owner: 'enemy' as const, guard: 0 } : { ...t, hp: 10 })) };
+    const d = Math.hypot(LAUREL_RULES.pads[3].x - crewRules.camp.x, LAUREL_RULES.pads[3].y - crewRules.camp.y);
+    c = order(c, 5, 'repair').context;
+    const run = runUntil(c, (e) => e.type === 'unitLost' || e.type === 'repaired', 600);
+    const shots = run.all.filter((e) => e.type === 'fired');
+    check('a taken tower shoots the builder walking by (20 hp: two shots of 10)', shots.length === 2 && run.all.some((e) => e.type === 'unitLost' && e.kind === 'builder') && !run.all.some((e) => e.type === 'repaired'), `${shots.length} shots; camp ${d.toFixed(0)} from the taken tower`);
 }
 {
     // breakers leave the road for a tower, break it, then go back to the road and on

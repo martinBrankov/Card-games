@@ -124,8 +124,8 @@ export interface DefenseFieldCommands {
     setUnits: DefenseUnitView[];
     /** A reach circle around a pad (map units); null hides it. */
     showRange: { pad: number; radius: number } | null;
-    /** A flash from a tower to its target. */
-    shoot: { from: DefensePoint; to: DefensePoint; kind: string };
+    /** A flash from a tower to its target; `hostile` = a tower the enemy took shoots at one of the player's people (red). */
+    shoot: { from: DefensePoint; to: DefensePoint; kind: string; hostile?: boolean };
     /** An enemy's throw (a spear) at one of the player's people or at a tower's garrison. */
     strike: { from: DefensePoint; to: DefensePoint; target: 'unit' | 'tower' };
     /** A blow on the tower on this pad: it shakes, dust flies. */
@@ -299,6 +299,9 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             ground.eventMode = 'static';
             ground.on('pointertap', () => this.notify('tapGround'));
         }
+        // Pictures that take no taps must be out of the hit test: under an interactive parent Pixi lets the topmost
+        // picture under the finger swallow a tap (the water hid the map, a walking Celt or a shot hid a pad).
+        for (const part of [this.waterSprite, this.flowSprite, this.marks, this.baseSprite, this.range, this.enemyLayer, this.beamLayer]) part.eventMode = 'none';
         this.buildPads();
         this.buildCaptions();
 
@@ -691,14 +694,14 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.fx.push({ g, life: total, total, step });
     }
 
-    private shoot({ from, to, kind }: { from: DefensePoint; to: DefensePoint; kind: string }): void {
-        const slowing = Object.keys(this.config.assets.towers).indexOf(kind) === 1;
-        const color = slowing ? 0x6fd6ff : 0xffe08a;
+    private shoot({ from, to, kind, hostile }: { from: DefensePoint; to: DefensePoint; kind: string; hostile?: boolean }): void {
+        const slowing = !hostile && Object.keys(this.config.assets.towers).indexOf(kind) === 1;
+        const color = hostile ? 0xff5a3c : slowing ? 0x6fd6ff : 0xffe08a;
         const g = new Graphics();
-        // standing pictures: from the top of the tower to the enemy's body
+        // standing pictures: from the top of the tower to the target's body
         if (this.config.standing) {
             from = { x: from.x, y: from.y - this.config.towerSize * 0.62 };
-            to = { x: to.x, y: to.y - this.config.enemySize * 0.45 };
+            to = { x: to.x, y: to.y - (hostile ? this.config.unitSize * 0.5 : this.config.enemySize * 0.45) };
         }
         g.moveTo(from.x, from.y - 4).lineTo(to.x, to.y).stroke({ width: slowing ? 7 : 4, color, cap: 'round' });
         g.circle(to.x, to.y, slowing ? 16 : 10).fill({ color, alpha: 0.7 });

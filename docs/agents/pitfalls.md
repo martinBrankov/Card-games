@@ -22,6 +22,7 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - **Long labels in narrow buttons** (“ВСИЧКО КОЗ” in a 4-button row) overflowed: `Button` scales the label down to fit (`fitLabel`).
 - **Picture card faces had no shadow** while drawn ones had: `PlayingCard.addPicture` adds one.
 - In the headless browser, Pixi's image-decoding worker check must answer `false` (the bundle's `worker:` stub does it); otherwise pictures don't load.
+- **A non-interactive picture can swallow taps.** Under an interactive parent Pixi 8 passes the parent's event mode down the hit test, so the topmost picture under the finger (even with `eventMode` `passive`) ends the search with no target: in `DefenseField` the running-water sprite hid the map (taps on the stream did nothing) and walking Celts, shots and the reach circle could hide pads. Give every picture that takes no taps `eventMode = 'none'`.
 - **`Container` also has `effects` and `addEffect()`** (Pixi 8 filters / masks pipeline): a component field `effects` or a method `addEffect` fails the typecheck with a confusing „not assignable to base type“ error (DefenseField uses `fx` / `addFx`).
 
 ## XState

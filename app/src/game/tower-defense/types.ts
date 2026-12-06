@@ -86,6 +86,11 @@ export interface TowerDefenseRules {
     refund: number;
     /** Builders and reinforcements; missing = towers are only built and pulled down. */
     crew?: CrewRules;
+    /**
+     * A tower the enemy took shoots at the player's people in its reach (builders, squads) with this part of its
+     * damage, at its own pace; missing or 0 = a taken tower is silent.
+     */
+    takenFire?: number;
 }
 
 /** Who holds a tower: the player, or the enemy who killed its garrison. */
@@ -203,6 +208,7 @@ export type TowerDefenseEmitted =
     | { type: 'shot'; pad: number; kind: string; enemy: number; from: Point; to: Point; killed: boolean }
     | { type: 'killed'; id: number; kind: string; reward: number; at: Point }
     | { type: 'thrown'; enemy: number; from: Point; to: Point; target: 'unit' | 'tower' }
+    | { type: 'fired'; pad: number; kind: string; unit: number; from: Point; to: Point; killed: boolean }
     | { type: 'smashed'; pad: number; enemy: number }
     | { type: 'captured'; pad: number; kind: string }
     | { type: 'destroyed'; pad: number; kind: string }
