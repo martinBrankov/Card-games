@@ -55,7 +55,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x241a12, radius: 0 }, board: null } }),
             field: this.createField(),
-            hud: this.create(DefenseHud, { width: 384, height: 52, baseMax: rules.startBase, texts: { base: t.base, supplies: t.supplies, wave: t.wave, pause: t.pause } }),
+            hud: this.create(DefenseHud, { width: 384, height: 52, baseMax: rules.startBase, speedButton: true, texts: { base: t.base, supplies: t.supplies, wave: t.wave, pause: t.pause, speed: t.speed } }),
             advisor: this.create(Picture, { image: this.asset('advisor'), width: 118, anchorX: 0, anchorY: 0, mirror: true, tappable: true }),
             hint: this.create(TextPlate, {
                 width: 196,

@@ -205,6 +205,8 @@ export interface LaurelPassConfig {
         supplies: string;
         wave: string;
         pause: string;
+        /** The speed button ({n} = 1, 2, 4). */
+        speed: string;
         entry: string;
         baseMark: string;
         towers: Record<(typeof TOWER_KINDS)[number], string>;
@@ -284,6 +286,7 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
         supplies: 'ЗАПАС',
         wave: 'ВЪЛНА',
         pause: 'Пауза',
+        speed: '×{n}',
         entry: 'ВХОД',
         baseMark: 'БАЗА',
         towers: { bolt: 'Стрелци', pulse: 'Балиста' },

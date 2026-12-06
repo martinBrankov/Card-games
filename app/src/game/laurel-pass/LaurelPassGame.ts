@@ -43,6 +43,8 @@ const WIDE = { width: 860, height: 711, columnX: 440, hudWidth: 412, advisor: { 
 const FLASH_MS = 1300;
 const NOTE_MS = 1800;
 const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
+/** The speeds the speed button goes through (TICKs per clock step). */
+const SPEEDS = [1, 2, 4];
 /** Keys for the tower orders (by key position, any layout): R – soldiers, F – repair, U – the next level, Delete / Backspace – pull down. */
 const KEY_ACTIONS: Record<string, Action> = { KeyR: 'reinforce', KeyF: 'repair', KeyU: 'upgrade', Delete: 'sell', Backspace: 'sell' };
 /** Where the tower menu goes: above the tower when there is room under the HUD, else under its foot (frame px). */
@@ -97,14 +99,15 @@ const ORDER_NOTES: Partial<Record<DeniedReason, keyof LaurelPassConfig['texts'][
  * - a tap on a built tower opens its menu (soldiers, building, orders): „Войска“ / „Ремонт“ / „Ниво“ → ORDER
  *   (people walk from the village and can be killed on the way), „Събори“ → SELL; ✕, the map or the tower again close it
  * - a fixed 50 ms clock sends TICK (the machine ignores it while paused, so a pause stops everything; a hidden tab
- *   pauses too); after a wave the start button counts down 30 s, then the next wave comes by itself
+ *   pauses too); after a wave the start button counts down 30 s, then the next wave comes by itself; the speed
+ *   button under the pause (or S) runs the game ×2 / ×4: more TICKs per step, the screen refreshed once a step
  * - the logic's state and announcements → field (pads, towers, enemies, reach, flashes), HUD, cards, the commander's bubble, dialogs
  * - the commander tells the story when the game starts (the Celts attack, defend Rome, what to build) and says a
  *   few words before each wave; a tap on him or his bubble goes on to the next bubble or, after the last, hides him
  *   until he has something new to say (a new wave, a refused build)
  * - keyboard: 1 / 2 choose a tower, arrows move the cursor over the pads, Enter / Space builds, opens the menu of
  *   the tower under the cursor or starts the wave, R / F / U / Delete give the orders for the tower of the menu (or
- *   under the cursor), P pauses, Escape closes the menu, cancels the choice or pauses
+ *   under the cursor), P pauses, S changes the speed, Escape closes the menu, cancels the choice or pauses
  */
 export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, LaurelPassOutput> {
     private readonly factory: LaurelPassFactory;
@@ -136,6 +139,11 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private lastOrder: Action | null = null;
     /** The frame of the last layout (to put the menu by its tower). */
     private placer: FramePlacer | null = null;
+    /** The game speed: this many TICKs every clock step (×1, ×2, ×4). */
+    private speed = 1;
+    /** Inside one clock step: the screen is refreshed once after all its TICKs (if they changed anything), not after each. */
+    private ticking = false;
+    private changed = false;
     private readonly shown = new Map<string, string>();
     private readonly onKeyDown = (e: KeyboardEvent) => this.handleKey(e);
     private readonly onHidden = () => {
@@ -160,15 +168,19 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.host.scene.add(...this.sceneOrder());
         this.bindInput();
         this.bindAnnouncements();
-        this.listen(this.logic.state$, () => this.refresh());
+        this.listen(this.logic.state$, () => {
+            if (this.ticking) this.changed = true;
+            else this.refresh();
+        });
         window.addEventListener('keydown', this.onKeyDown);
         document.addEventListener('visibilitychange', this.onHidden);
     }
 
     protected run(): void {
         this.startStage(Math.min(this.progress.last, this.progress.opened - 1, this.config.stages.length - 1));
-        // The fixed simulation clock: one TICK per step. Pause / the end make the machine ignore it.
-        this.listen(interval(this.config.rules.stepMs), () => this.logic.send({ type: 'TICK' }));
+        // The fixed simulation clock: `speed` TICKs per step (×2 / ×4 run the same simulation faster). Pause / the end
+        // make the machine ignore them.
+        this.listen(interval(this.config.rules.stepMs), () => this.clockStep());
     }
 
     protected teardown(): void {
@@ -187,6 +199,25 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private restart(): void {
         if (!this.isRunning) return;
         this.logic.send({ type: 'RESTART' });
+    }
+
+    /** One step of the clock: `speed` TICKs, then one refresh of the screen. */
+    private clockStep(): void {
+        this.ticking = true;
+        this.changed = false;
+        try {
+            for (let i = 0; i < this.speed; i++) this.logic.send({ type: 'TICK' });
+        } finally {
+            this.ticking = false;
+        }
+        if (this.changed) this.refresh();
+    }
+
+    /** The speed button: ×1 → ×2 → ×4 → ×1. */
+    private nextSpeed(): void {
+        this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length];
+        this.parts.hud.commands.emit('setSpeed', this.speed);
+        this.parts.field.commands.emit('setSpeed', this.speed);
     }
 
     /** Play level `index` from its start (a new machine with that level's rules). */
@@ -237,6 +268,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.listen(p.shop.output.on('pick'), (id) => this.logic.send({ type: 'SELECT', kind: id }));
         this.listen(p.start.output.on('action'), () => this.logic.send({ type: 'START_WAVE' }));
         this.listen(p.hud.output.on('pause'), () => this.logic.send({ type: 'PAUSE' }));
+        this.listen(p.hud.output.on('speed'), () => this.nextSpeed());
         this.listen(p.advisor.output.on('tap'), () => this.onAdvisorTap());
         this.listen(p.hint.output.on('tap'), () => this.onAdvisorTap());
         this.listen(p.field.output.on('tapGround'), () => this.openMenu(null));
@@ -320,6 +352,9 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         } else if (key === 'p' || key === 'P') {
             handled();
             this.logic.send({ type: 'PAUSE' });
+        } else if (e.code === 'KeyS') {
+            handled();
+            this.nextSpeed();
         } else if (key.startsWith('Arrow')) {
             handled();
             const count = ctx.rules.pads.length;

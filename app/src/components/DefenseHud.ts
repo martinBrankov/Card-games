@@ -4,9 +4,12 @@ import { Component, type ComponentContext } from './base/Component';
 export interface DefenseHudConfig {
     width: number;
     height: number;
-    texts: { base: string; supplies: string; wave: string; pause: string };
+    /** `speed` = the speed button's label ({n} = the factor, e.g. „×2“). */
+    texts: { base: string; supplies: string; wave: string; pause: string; speed: string };
     /** Base hit points when full (the meter has one cell for each). */
     baseMax: number;
+    /** Show a speed button under the pause button (a tap reports `speed`; the game decides the factor). */
+    speedButton: boolean;
 }
 
 export interface DefenseHudCommands {
@@ -15,31 +18,39 @@ export interface DefenseHudCommands {
     setWave: { current: number; total: number };
     setWidth: number;
     setPauseEnabled: boolean;
+    /** The game speed the speed button shows (1, 2, 4…). */
+    setSpeed: number;
 }
 
 export interface DefenseHudOutput {
     /** The pause button was pressed. */
     pause: void;
+    /** The speed button was pressed. */
+    speed: void;
 }
 
 const DEFAULTS: DefenseHudConfig = {
     width: 400,
     height: 52,
-    texts: { base: 'БАЗА', supplies: 'ЗАПАС', wave: 'ВЪЛНА', pause: 'Пауза' },
+    texts: { base: 'БАЗА', supplies: 'ЗАПАС', wave: 'ВЪЛНА', pause: 'Пауза', speed: '×{n}' },
     baseMax: 10,
+    speedButton: false,
 };
 
 const GAP = 6;
 const PAUSE_SIDE = 48;
+const SPEED_HEIGHT = 36;
 
 /**
  * The status line of a tower-defense game: „База · Запас · Вълна“ (the base with a durability meter, the
- * supplies, the wave number) and a pause button. Origin = top-left.
+ * supplies, the wave number) and a pause button; with `speedButton` a speed button („×1“, „×2“…) hangs under the
+ * pause button (outside `layoutHeight`). Origin = top-left.
  */
 export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, DefenseHudOutput> {
     private readonly cells: { panel: Panel; caption: Label; value: Label }[] = [];
     private readonly meter: DurabilityMeter;
     private readonly pauseButton: Button;
+    private readonly speedButton: Button | null = null;
     private base: number;
     private supplies = 0;
     private wave = { current: 0, total: 0 };
@@ -58,6 +69,11 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
         this.pauseButton = this.make(Button, { texts: { label: '' }, icon: 'pause', variant: 'secondary', width: PAUSE_SIDE, height: PAUSE_SIDE });
         this.addChild(this.meter, this.pauseButton);
         this.listen(this.pauseButton.output.on('press'), () => this.notify('pause'));
+        if (this.config.speedButton) {
+            this.speedButton = this.make(Button, { texts: { label: this.config.texts.speed.replace('{n}', '1') }, variant: 'secondary', font: 'serif', width: PAUSE_SIDE, height: SPEED_HEIGHT });
+            this.addChild(this.speedButton);
+            this.listen(this.speedButton.output.on('press'), () => this.notify('speed'));
+        }
 
         this.onCommand('setBase', (base) => {
             this.base = base;
@@ -73,6 +89,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
         });
         this.onCommand('setWidth', (width) => this.configure({ width }));
         this.onCommand('setPauseEnabled', (enabled) => this.tell(this.pauseButton, 'setDisabled', !enabled));
+        this.onCommand('setSpeed', (speed) => this.speedButton && this.tell(this.speedButton, 'setLabel', this.config.texts.speed.replace('{n}', String(speed))));
         this.render();
     }
 
@@ -100,5 +117,6 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
         this.meter.position.set(cellW / 2 - 30, height - 13);
         this.cells[0].value.y = height * 0.46;
         this.pauseButton.position.set(width - PAUSE_SIDE, (height - PAUSE_SIDE) / 2);
+        this.speedButton?.position.set(width - PAUSE_SIDE, height + GAP);
     }
 }

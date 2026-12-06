@@ -138,6 +138,8 @@ export interface DefenseFieldCommands {
     hitBase: void;
     /** The keyboard cursor stands on this pad (null = nowhere). */
     setCursor: number | null;
+    /** How fast the game runs (1, 2, 4…): walk cycles, sways and blows follow it. */
+    setSpeed: number;
 }
 
 export interface DefenseFieldOutput {
@@ -290,7 +292,9 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     /** Cut frames of each walk-cycle picture. */
     private readonly frames = new Map<string, Texture[]>();
     private flash = 0;
+    /** Animation time, ms: runs `speed` times as fast as real time. */
     private clock = 0;
+    private speed = 1;
 
     constructor(settings?: Settings<DefenseFieldConfig>, context?: ComponentContext) {
         super('DefenseField', DEFAULTS, settings, context);
@@ -321,6 +325,9 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.flash = FLASH_MS;
         });
         this.onCommand('setCursor', (cursor) => this.pads.forEach((pad, i) => this.tell(pad, 'setFocused', i === cursor)));
+        this.onCommand('setSpeed', (speed) => {
+            this.speed = Math.max(0.1, speed);
+        });
         Ticker.shared.add(this.tick, this);
         this.render();
     }
@@ -767,7 +774,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     }
 
     private tick(ticker: Ticker): void {
-        this.clock += ticker.deltaMS;
+        this.clock += ticker.deltaMS * this.speed;
         if (this.enemies.size || this.units.size) this.animate();
         if (this.waterSprite.visible && this.config.water.area) {
             this.flowOffset = (this.flowOffset + (this.config.water.speed * ticker.deltaMS) / 1000) % FLOW_TILE.height;
