@@ -444,6 +444,32 @@ body::after {
     margin-top: 22px;
 }
 
+/* a kind with a background (`section-<kind>-panorama.webp`): a band across the page behind its heading
+   and banners, fading in and out at the top and bottom; the picture's top corners carry its details */
+.kind.has-bg {
+    position: relative;
+    isolation: isolate;
+    margin-top: 10px;
+    padding: 26px 0 30px;
+}
+
+.kind.has-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--pad));
+    z-index: -1;
+    background:
+        linear-gradient(180deg, rgba(4, 10, 7, 0.1) 0%, rgba(4, 10, 7, 0.35) 100%),
+        var(--kind-bg) center top / cover no-repeat;
+    -webkit-mask: linear-gradient(180deg, transparent 0, #000 36px, #000 calc(100% - 56px), transparent 100%);
+    mask: linear-gradient(180deg, transparent 0, #000 36px, #000 calc(100% - 56px), transparent 100%);
+    pointer-events: none;
+}
+
+.kind.has-bg .kind-title {
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
 .kind-title {
     display: flex;
     align-items: baseline;
@@ -491,61 +517,6 @@ body::after {
     font-size: 13px;
     font-weight: 400;
     text-shadow: none;
-}
-
-/* a kind with its own picture (`<kind>-panorama.webp`): on „Всички“ its heading is a picture strip */
-.kind-title.has-art {
-    position: relative;
-    isolation: isolate;
-    align-items: flex-end;
-    height: clamp(96px, 28vw, 230px);
-    padding: 0 16px 12px;
-    overflow: hidden;
-    border: 1px solid rgba(201, 162, 75, 0.75);
-    border-radius: 14px;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-    font-size: clamp(24px, 7vw, 34px);
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
-}
-
-.kind-title.has-art::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-        linear-gradient(0deg, rgba(4, 10, 7, 0.9) 0%, rgba(4, 10, 7, 0.3) 50%, transparent 75%),
-        linear-gradient(90deg, rgba(4, 10, 7, 0.55) 0%, transparent 50%);
-}
-
-.kind-title.has-art::after {
-    display: none;
-}
-
-.kind-title.has-art .kind-count {
-    color: var(--text);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-}
-
-.kind-art {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 60%;
-}
-
-.kind-title.has-art.revealed .kind-art {
-    animation: kind-art-in 1.6s var(--ease-out) backwards;
-}
-
-@keyframes kind-art-in {
-    from {
-        transform: scale(1.18);
-        filter: brightness(0.4);
-    }
 }
 
 /* ── spotlight ───────────────────────────────────────────────── */

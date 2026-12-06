@@ -2,8 +2,8 @@
  * The lobby page: a title, tabs for the kinds of games („Всички“ + one per kind) and, under them,
  * one page per tab side by side – the lobby moves between them horizontally.
  *
- * Pages: „Всички“ has the spotlight and every kind as its own section (heading + grid; a kind with its
- * own picture shows it as a strip behind the heading); a kind's
+ * Pages: „Всички“ has the spotlight and every kind as its own section (heading + grid, over the kind's
+ * background picture when it has one); a kind's
  * page has its own spotlight (its games) and its section. A swipe to the side or a tap on a tab
  * scrolls the pager (CSS scroll snap, one page per swipe); the golden pill under the tabs follows
  * the scroll position as it moves, and the pages next to the one on screen shrink and dim a little.
@@ -128,11 +128,11 @@ export class LobbyPage {
         spotlight.setGames(spotlightGames(this.categories, this.config.spotlight, id));
         const sections = categories.map((category) => {
             const grid = new BentoGrid(category.games, this.version, this.reveal);
-            // on „Всички“ a kind with its own picture gets it as a strip behind the heading
-            const art = id === ALL && category.art ? h('img', { class: 'kind-art', src: category.art, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }) : null;
-            const title = h('h2', { class: art ? 'kind-title has-art' : 'kind-title' }, art, h('span', {}, category.name), h('span', { class: 'kind-count' }, gamesCount(category.games.length)));
+            const title = h('h2', { class: 'kind-title' }, h('span', {}, category.name), h('span', { class: 'kind-count' }, gamesCount(category.games.length)));
             this.reveal.watch(title);
-            const element = h('section', { class: 'kind', 'data-kind': category.id }, title, grid.element);
+            // a kind with a background picture is a band behind its heading and banners
+            const background = category.background ? { class: 'kind has-bg', style: `--kind-bg: url("${category.background}")` } : { class: 'kind' };
+            const element = h('section', { ...background, 'data-kind': category.id }, title, grid.element);
             return { category, element, grid };
         });
         const element = h(

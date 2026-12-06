@@ -80,8 +80,8 @@ export interface LobbyCategory {
     id: string;
     name: string;
     color: string;
-    /** The kind's own picture (`lobby/banners/<kind id>-panorama.webp`), its heading on „Всички“; null = a plain heading. */
-    art: string | null;
+    /** The background of its section (`lobby/banners/section-<kind id>-panorama.webp`); null = none. */
+    background: string | null;
     games: LobbyGame[];
 }
 
@@ -89,6 +89,9 @@ const DEFAULT_MARK = '★';
 
 /** Name of the lobby's own pictures in `lobby/banners/` (`lobby-logo.webp` = the title); not a game or kind id. */
 export const LOBBY_ART_ID = 'lobby';
+
+/** A kind's section background in `lobby/banners/` is `section-<kind id>-panorama.webp`. */
+export const SECTION_ART_PREFIX = 'section-';
 
 /** The kinds with their games, in the order of lobby.json; empty kinds are left out. */
 export function buildLobby(catalog: readonly CatalogGame[], config: LobbyConfig, banners: BannerManifest = {}): LobbyCategory[] {
@@ -111,7 +114,7 @@ export function buildLobby(catalog: readonly CatalogGame[], config: LobbyConfig,
         id: category.id,
         name: category.name,
         color: category.color,
-        art: banners[category.id]?.panorama ?? null,
+        background: banners[`${SECTION_ART_PREFIX}${category.id}`]?.panorama ?? null,
         games: category.games.flatMap((entry) => {
             const info = byId.get(entry.id);
             if (!info || placed.has(info.id)) return [];

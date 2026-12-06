@@ -6,8 +6,8 @@
  *
  * The lobby imports the app's catalog (`@app/core/game/catalog`, Pixi-free), so the game registry is
  * written first (app/scripts/games.mjs). Pictures: every `lobby/banners/<id>-<wide|tall|square|panorama|tower|logo>.<webp|png|jpg|avif>`
- * is copied to `<out>/banners/` and listed in `__BANNERS__` under its id: a game's id, a kind's id (`puzzles-panorama` = the
- * kind's heading) or `lobby` (`lobby-logo` = the title). Other files there (PROMPT.md…) are not published.
+ * is copied to `<out>/banners/` and listed in `__BANNERS__` under its id: a game's id, `section-<kind id>` (`section-cards-panorama`
+ * = the background of the kind's section) or `lobby` (`lobby-logo` = the title). Other files there (PROMPT.md…) are not published.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
