@@ -22,6 +22,7 @@ const look = new Look();
 look.start();
 new Backdrop(look).mount(document.body);
 const page = new LobbyPage(root, categories, config, version, __BANNERS__[LOBBY_ART_ID]?.logo ?? null);
+page.scenes.mount(document.body);
 document.documentElement.classList.add('ready');
 
 /** For checks and screenshots: `lobby.packed()` = the tiles of every kind. */

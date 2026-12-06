@@ -88,6 +88,40 @@ body::after {
     }
 }
 
+/* the picture of the kind being looked at (`KindBackdrop`): fills the screen, over the glow, under the dust */
+.kind-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.kind-scene {
+    position: absolute;
+    inset: 0;
+    background-position: center top;
+    background-size: cover;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transform: scale(1.08);
+    transition:
+        opacity 0.9s ease,
+        transform 2.4s var(--ease-out);
+}
+
+/* a little darker towards the bottom, so the banners and texts stay the brightest things */
+.kind-scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(4, 10, 7, 0.05) 0%, rgba(4, 10, 7, 0.4) 100%);
+}
+
+.kind-scene.on {
+    opacity: 1;
+    transform: scale(1);
+}
+
 .backdrop {
     position: fixed;
     inset: 0;
@@ -444,32 +478,6 @@ body::after {
     margin-top: 22px;
 }
 
-/* a kind with a background (`section-<kind>-panorama.webp`): a band across the page behind its heading
-   and banners, fading in and out at the top and bottom; the picture's top corners carry its details */
-.kind.has-bg {
-    position: relative;
-    isolation: isolate;
-    margin-top: 10px;
-    padding: 26px 0 30px;
-}
-
-.kind.has-bg::before {
-    content: "";
-    position: absolute;
-    inset: 0 calc(-1 * var(--pad));
-    z-index: -1;
-    background:
-        linear-gradient(180deg, rgba(4, 10, 7, 0.1) 0%, rgba(4, 10, 7, 0.35) 100%),
-        var(--kind-bg) center top / cover no-repeat;
-    -webkit-mask: linear-gradient(180deg, transparent 0, #000 36px, #000 calc(100% - 56px), transparent 100%);
-    mask: linear-gradient(180deg, transparent 0, #000 36px, #000 calc(100% - 56px), transparent 100%);
-    pointer-events: none;
-}
-
-.kind.has-bg .kind-title {
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
-}
-
 .kind-title {
     display: flex;
     align-items: baseline;
@@ -479,7 +487,7 @@ body::after {
     font-weight: 700;
     color: var(--accent);
     letter-spacing: 0.02em;
-    text-shadow: 0 0 14px rgba(226, 184, 90, 0.25);
+    text-shadow: 0 0 14px rgba(226, 184, 90, 0.25), 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 
 .kind-title::after {
