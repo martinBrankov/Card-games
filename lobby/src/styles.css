@@ -528,10 +528,26 @@ body::after {
 }
 
 .spot-slide.is-active {
-    z-index: 1;
+    z-index: 2;
     opacity: 1;
     visibility: visible;
     transition: opacity 0.9s ease;
+}
+
+/* the game that is leaving stays fully drawn under the new one while that fades in (no dip, no jump) */
+.spot-slide.is-leaving {
+    z-index: 1;
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+}
+
+.spot-slide.is-leaving .spot-text {
+    opacity: 0;
+    transform: translateY(-10px);
+    transition:
+        opacity 0.35s ease,
+        transform 0.35s ease;
 }
 
 .spot-art {
@@ -549,7 +565,8 @@ body::after {
     transform: scale(1.12);
 }
 
-.spot-slide.is-active .spot-img {
+.spot-slide.is-active .spot-img,
+.spot-slide.is-leaving .spot-img {
     animation: spot-zoom calc(var(--interval, 5500ms) + 1500ms) ease-out both;
 }
 
@@ -709,7 +726,7 @@ body::after {
     background: rgba(226, 184, 90, 0.25);
     overflow: hidden;
     cursor: pointer;
-    transition: width 0.4s var(--spring);
+    transition: width 0.5s var(--ease-out);
 }
 
 /* a bigger touch area than the bar */

@@ -1,7 +1,8 @@
 /**
  * The big banner at the top: one game at a time (`spotlightGames`), changing by itself every
- * `intervalMs` – the picture cross-fades and slowly zooms, the texts slide in, a golden bar under it
- * fills up until the next game. Swipe or the dots change it by hand; holding a finger / the mouse
+ * `intervalMs` – the new game fades in over the old one, whose picture keeps zooming until it is
+ * covered (no jump) while its texts fade away; the new texts slide in, a golden bar under it fills
+ * up until the next game. Swipe or the dots change it by hand; holding a finger / the mouse
  * on it pauses it. The whole banner opens the game (with the flourish of `leave.ts`).
  */
 import { pickBanner } from '../model/banners';
@@ -11,6 +12,10 @@ import { h } from './dom';
 
 const DEFAULT_INTERVAL = 5500;
 const SWIPE_PX = 40;
+/** How long the old game stays under the new one (= the fade in styles.css). */
+const LEAVE_MS = 900;
+/** A little longer, so the new game is fully drawn before the old one goes. */
+const LEAVE_MARGIN_MS = 250;
 
 export class Spotlight {
     readonly element: HTMLElement;
@@ -20,6 +25,7 @@ export class Spotlight {
     private slides: HTMLElement[] = [];
     private index = 0;
     private timer = 0;
+    private leaveTimer = 0;
     private paused = false;
     private running = true;
 
@@ -66,7 +72,15 @@ export class Spotlight {
     }
 
     private go(i: number): void {
+        const leaving = i !== this.index ? this.slides[this.index] : undefined;
         this.index = i;
+        // the old game stays opaque under the new one (its zoom goes on) until the new one has faded in
+        clearTimeout(this.leaveTimer);
+        this.slides.forEach((slide) => slide !== leaving && slide.classList.remove('is-leaving'));
+        if (leaving) {
+            leaving.classList.add('is-leaving');
+            this.leaveTimer = window.setTimeout(() => leaving.classList.remove('is-leaving'), LEAVE_MS + LEAVE_MARGIN_MS);
+        }
         this.slides.forEach((slide, n) => {
             slide.classList.toggle('is-active', n === i);
             slide.setAttribute('aria-hidden', String(n !== i));
@@ -81,6 +95,8 @@ export class Spotlight {
             void dot.offsetWidth; // restart the fill animation
             dot.classList.add('is-active');
         }
+        // the next picture is decoded before its turn, so it does not pop in
+        this.slides[(i + 1) % this.slides.length]?.querySelector('img')?.decode().catch(() => undefined);
         this.schedule();
     }
 
@@ -137,7 +153,7 @@ export class Spotlight {
     private makeSlide(game: LobbyGame, i: number): HTMLElement {
         const banner = pickBanner(game.banners, 2.2);
         const art = banner
-            ? h('img', { class: 'spot-img', src: banner.url, alt: '', decoding: 'async', draggable: 'false', loading: i === 0 ? 'eager' : 'lazy' })
+            ? h('img', { class: 'spot-img', src: banner.url, alt: '', decoding: 'async', draggable: 'false', loading: i < 2 ? 'eager' : 'lazy' })
             : h('div', { class: 'spot-img spot-placeholder' }, h('span', { class: 'tile-mark' }, game.mark));
         if (banner && game.focus) art.style.objectPosition = game.focus;
         const slide = h(
