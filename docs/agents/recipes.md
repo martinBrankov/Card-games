@@ -83,7 +83,8 @@ Follow `docs/games.md` → „Нова игра“. In short:
 
 1. Martin generates them with the prompt in `lobby/banners/PROMPT.md` (codes `<id>-wide` 1536 × 1024, `<id>-tall` 1024 × 1536). Treat them as uploads (new folder, `python3 -I`); if the names are not the codes, match them by looking at each picture. A **sheet** of several banners in one picture (GPT did that the first time): `python3 -I lobby/scripts/cut_sheet.py <sheet> --kind wide|tall` cuts it at the light separator lines, in the order of the PROMPT.md list (or `--ids`, `--grid RxC`).
 2. `python3 -I lobby/scripts/import_art.py banner <file> <game id> wide|tall` (WebP, full size, warns on a wrong shape) and `… logo <file> <game id>` (a transparent crest → `<id>-logo.webp`, cut to its visible part, ≤ 960 px wide; shown instead of the written name). Look at every picture first and match it to its game – GPT's file names say nothing (`ChatGPT Image … -3.png`). No text and no frame in them – the lobby draws the name and the gold border; cut off a fake checkerboard / white margin if GPT added one.
-3. `node lobby/check.mjs` (the build lists „N games with banners“), `python3 lobby/shot.py` and `--wide`, look at the crops of every shape (hero 2:1, slim 1:2, square). If a crop cuts the subject, set the game's `focus` (CSS `object-position`, e.g. `"10% 50%"`) or its `shape` in `lobby/data/lobby.json`, or ask for a new picture.
+3. `python3 -I lobby/scripts/small.py` – half-size copies in `lobby/banners/small/` (the tiles use them on phones; without one the full picture is used, slower). Commit them with the pictures.
+4. `node lobby/check.mjs` (the build lists the pictures), `python3 lobby/shot.py` and `--wide`, look at the crops of every shape (hero 2:1, slim 1:2, square). If a crop cuts the subject, set the game's `focus` (CSS `object-position`, e.g. `"10% 50%"`) or its `shape` in `lobby/data/lobby.json`, or ask for a new picture.
 
 ## Change the docs site
 

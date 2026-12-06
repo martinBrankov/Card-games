@@ -306,9 +306,8 @@ body::after {
     position: sticky;
     top: 0;
     z-index: 5;
-    background: linear-gradient(180deg, rgba(11, 26, 18, 0.9), rgba(11, 26, 18, 0.7));
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    /* opaque enough without a backdrop blur, which a phone would redo on every frame of a scroll */
+    background: linear-gradient(180deg, rgba(10, 24, 16, 0.97), rgba(10, 24, 16, 0.9));
     border-bottom: 1px solid rgba(201, 162, 75, 0.25);
     transition: box-shadow 0.3s;
 }
@@ -471,6 +470,15 @@ body::after {
     transform-origin: 50% 0;
     transform: scale(calc(1 - var(--away, 0) * 0.08)) translateY(calc(var(--away, 0) * 18px));
     opacity: calc(1 - var(--away, 0) * 0.5);
+}
+
+/* marks the end of „Всички“ for KindBackdrop */
+.page-end {
+    height: 1px;
+}
+
+/* own layers only while the pages slide: six page-tall layers at rest would cost a phone a lot of memory */
+.pager.is-swiping .page-inner {
     will-change: transform, opacity;
 }
 
@@ -1042,6 +1050,22 @@ body::after {
 .tile.tilting .tile-gloss {
     opacity: 1;
     transform: translate(calc((var(--mx, 0.5) - 0.5) * 55%), calc((var(--my, 0.5) - 0.5) * 55%));
+}
+
+/* while the page scrolls the endless decorations hold still (fx/scrolling.ts): the running borders and
+   the pulse are repainted on every frame, the others still cost the compositor */
+.is-scrolling .tile-art img,
+.is-scrolling .tile-shine::before,
+.is-scrolling .tile.is-featured::before,
+.is-scrolling .tile-mark,
+.is-scrolling .tile-badge::after,
+.is-scrolling .spot-stage::after,
+.is-scrolling .spot-play::after,
+.is-scrolling .top-rays,
+.is-scrolling .tab-glider::after,
+.is-scrolling body::before,
+.is-scrolling body::after {
+    animation-play-state: paused;
 }
 
 /* the endless effects run only on screen */

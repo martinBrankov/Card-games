@@ -5,12 +5,14 @@
  * up until the next game. Swipe or the dots change it by hand; holding a finger / the mouse
  * on it pauses it. The whole banner opens the game (with the flourish of `leave.ts`).
  */
-import { pickBanner } from '../model/banners';
+import { pickBanner, pictureUrl } from '../model/banners';
 import { gameUrl, type LobbyGame } from '../model/lobby';
 import { reducedMotion } from '../fx/motion';
 import { h } from './dom';
 
 const DEFAULT_INTERVAL = 5500;
+/** The widest the page gets (styles.css --page), px. */
+const PAGE_WIDTH = 1280;
 const SWIPE_PX = 40;
 /** How long the old game stays under the new one (= the fade in styles.css). */
 const LEAVE_MS = 900;
@@ -151,19 +153,26 @@ export class Spotlight {
     }
 
     private makeSlide(game: LobbyGame, i: number): HTMLElement {
-        // the frame is 16:10 on a phone, 21:8 from 600 px (styles.css → .spot-stage)
-        const banner = pickBanner(game.banners, matchMedia('(min-width: 600px)').matches ? 21 / 8 : 16 / 10);
-        const art = banner
-            ? h('img', { class: 'spot-img', src: banner.url, alt: '', decoding: 'async', draggable: 'false', loading: i < 2 ? 'eager' : 'lazy' })
+        // the frame is 16:10 on a phone, 21:8 from 600 px (styles.css → .spot-stage), about as wide as the screen
+        const aspect = matchMedia('(min-width: 600px)').matches ? 21 / 8 : 16 / 10;
+        const width = Math.min(window.innerWidth, PAGE_WIDTH);
+        const dpr = window.devicePixelRatio || 1;
+        const banner = pickBanner(game.banners, aspect);
+        const url = banner && pictureUrl(game.banners, banner.kind, width, width / aspect, dpr);
+        // the logo: clamp(72px, 23vw, 190px) high, at most 55 % wide (styles.css → .spot-logo)
+        const logoHeight = Math.min(190, Math.max(72, window.innerWidth * 0.23));
+        const logo = pictureUrl(game.banners, 'logo', width * 0.55, logoHeight, dpr, 'contain');
+        const art = url
+            ? h('img', { class: 'spot-img', src: url, alt: '', decoding: 'async', draggable: 'false', loading: i < 2 ? 'eager' : 'lazy' })
             : h('div', { class: 'spot-img spot-placeholder' }, h('span', { class: 'tile-mark' }, game.mark));
-        if (banner && game.focus) art.style.objectPosition = game.focus;
+        if (url && game.focus) art.style.objectPosition = game.focus;
         const slide = h(
             'a',
             { class: 'spot-slide', href: gameUrl(game.id, this.version), 'data-leave': '', 'data-game': game.id, 'aria-label': `${game.name} – ${game.tagline}` },
             h('div', { class: 'spot-art' }, art),
             h('div', { class: 'spot-shade' }),
             // a logo sits in the top-left corner; without one the name is written above the tagline
-            game.banners.logo ? h('img', { class: 'spot-logo', src: game.banners.logo, alt: game.name, decoding: 'async', draggable: 'false' }) : null,
+            logo ? h('img', { class: 'spot-logo', src: logo, alt: game.name, decoding: 'async', draggable: 'false' }) : null,
             h(
                 'div',
                 { class: 'spot-text' },

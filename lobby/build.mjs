@@ -26,17 +26,29 @@ async function loadEsbuild() {
     return import(pathToFileURL(check.requireTool(check.ESBUILD, 'esbuild')).href);
 }
 
-/** Game id → { kind → url } for the pictures in lobby/banners/, which are copied to <out>/banners/. */
+/**
+ * Game id → { kind → url, small: { kind → url } } for the pictures in lobby/banners/, which are copied to
+ * <out>/banners/; their half-size copies in lobby/banners/small/ (`lobby/scripts/small.py`) go to
+ * <out>/banners/small/ and are listed only when the full picture is there.
+ */
 export function collectBanners(from, to, version) {
     const manifest = {};
     if (!existsSync(from)) return manifest;
-    mkdirSync(to, { recursive: true });
-    for (const name of readdirSync(from).sort()) {
-        const match = BANNER_FILE.exec(name);
-        if (!match || !statSync(join(from, name)).isFile()) continue;
-        const [, game, kind] = match;
-        copyFileSync(join(from, name), join(to, name));
-        (manifest[game] ??= {})[kind.toLowerCase()] = `banners/${encodeURIComponent(name)}?v=${version}`;
+    for (const [folder, small] of [['', false], ['small', true]]) {
+        const source = join(from, folder);
+        if (!existsSync(source)) continue;
+        mkdirSync(join(to, folder), { recursive: true });
+        for (const name of readdirSync(source).sort()) {
+            const match = BANNER_FILE.exec(name);
+            if (!match || !statSync(join(source, name)).isFile()) continue;
+            const [, game, rawKind] = match;
+            const kind = rawKind.toLowerCase();
+            if (small && !manifest[game]?.[kind]) continue;
+            copyFileSync(join(source, name), join(to, folder, name));
+            const url = `banners/${folder ? `${folder}/` : ''}${encodeURIComponent(name)}?v=${version}`;
+            if (small) (manifest[game].small ??= {})[kind] = url;
+            else (manifest[game] ??= {})[kind] = url;
+        }
     }
     return manifest;
 }

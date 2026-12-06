@@ -4,7 +4,7 @@
  */
 import { GAMES } from '@app/core/game/catalog';
 import configJson from '../data/lobby.json';
-import { pickBanner } from '../src/model/banners';
+import { pickBanner, pictureUrl } from '../src/model/banners';
 import { buildLobby, gameUrl, spotlightGames, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
 import { pack, type PackItem, type Packed } from '../src/model/packer';
 import { candidates, parseShape, SHAPES, type Shape } from '../src/model/shapes';
@@ -265,6 +265,19 @@ export const TESTS: [string, () => void][] = [
             );
             equal([pickBanner(five, 16 / 10)?.kind, pickBanner(five, 21 / 8)?.kind], ['wide', 'panorama'], 'spotlight: phone, desktop');
             equal(pickBanner(undefined, 1), null, 'no set');
+        },
+    ],
+    [
+        'banners: the small copy when it is sharp enough, else the full picture',
+        () => {
+            const set = { square: 'S', panorama: 'P', logo: 'L', small: { square: 's', panorama: 'p', logo: 'l' } };
+            equal(pictureUrl(set, 'square', 175, 175, 3), 's', 'phone square tile (density counted as 2): 350 px of 512');
+            equal(pictureUrl(set, 'panorama', 362, 175, 2), 'p', 'phone hero tile');
+            equal(pictureUrl(set, 'panorama', 1236, 460, 1), 'P', 'desktop spotlight: full');
+            equal(pictureUrl(set, 'square', 300, 300, 2), 'S', 'desktop square tile at 2×: full');
+            equal(pictureUrl(set, 'logo', 260, 120, 2, 'contain'), 'l', 'logo fits inside');
+            equal(pictureUrl({ square: 'S' }, 'square', 10, 10), 'S', 'no small copy → full');
+            equal(pictureUrl({ small: { square: 's' } }, 'square', 10, 10), null, 'no full picture → none');
         },
     ],
     [

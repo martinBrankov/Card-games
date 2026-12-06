@@ -8,6 +8,8 @@
 node lobby/check.mjs                 # тестове + typecheck + build → lobby/.site
 python3 lobby/shot.py --tab casino   # снимки в lobby/.shots (--wide за компютър)
 node lobby/build.mjs app/dist/lobby  # така го прави деплоят (/Card-games/lobby/)
+python3 lobby/scripts/small.py       # малките копия на картините (след нови картини)
+python3 lobby/perf.py                # колко плавно се скролва (телефон, 4× по-бавен процесор)
 ```
 
 Картините на банерите: `banners/<id>-<wide|panorama|square|tall|tower>.webp` (+ `<id>-logo.webp`); фон на раздел `banners/section-<вид>-panorama.webp`, лого на лобито `banners/lobby-logo.webp`; промптът за GPT – `banners/PROMPT.md`.

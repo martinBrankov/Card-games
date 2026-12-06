@@ -17,6 +17,7 @@
 import { leaveOnClick } from '../fx/leave';
 import { clamp, reducedMotion } from '../fx/motion';
 import { Reveal } from '../fx/reveal';
+import { watchScrolling } from '../fx/scrolling';
 import { spotlightGames, type LobbyCategory, type LobbyConfig } from '../model/lobby';
 import { BentoGrid } from './BentoGrid';
 import { gamesCount, h } from './dom';
@@ -79,7 +80,9 @@ export class LobbyPage {
         });
         this.pages = [this.makePage(ALL, categories), ...categories.map((c) => this.makePage(c.id, [c]))];
         this.scenes = new KindBackdrop(categories);
-        this.scenes.watch(this.pages[0].sections.map((s) => ({ kind: s.category.id, element: s.element })));
+        const end = h('div', { class: 'page-end', 'aria-hidden': 'true' });
+        this.pages[0].element.querySelector('.page-inner')?.append(end);
+        this.scenes.watch(this.pages[0].sections.map((s) => ({ kind: s.category.id, element: s.element })), end);
         this.pager = h('main', { class: 'pager' }, ...this.pages.map((p) => p.element));
         this.bar = h('nav', { class: 'tabs-bar', 'aria-label': 'Видове игри' }, this.tabRow);
 
@@ -151,7 +154,10 @@ export class LobbyPage {
     }
 
     private listen(): void {
+        watchScrolling(this.pager);
         this.pager.addEventListener('scroll', () => {
+            // the pages get their own layers only while they slide (will-change in styles.css)
+            this.pager.classList.add('is-swiping');
             if (!this.frame) this.frame = requestAnimationFrame(() => this.update());
             clearTimeout(this.settleTimer);
             this.settleTimer = window.setTimeout(() => this.settle(true), SETTLE_MS);
@@ -179,10 +185,9 @@ export class LobbyPage {
         this.tabRow.addEventListener('scroll', more, { passive: true });
         new ResizeObserver(more).observe(this.tabRow);
         document.fonts?.ready.then(() => this.update());
-        // the bar gets a glow once the page scrolls under it
-        const onScroll = () => this.bar.classList.toggle('stuck', window.scrollY > this.bar.offsetTop - 1);
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
+        // the bar gets a glow once the page scrolls under it = the header above it is out of sight
+        const header = this.bar.previousElementSibling;
+        if (header) new IntersectionObserver(([entry]) => this.bar.classList.toggle('stuck', !entry.isIntersecting)).observe(header);
     }
 
     private measure(): void {
@@ -221,6 +226,7 @@ export class LobbyPage {
     /** The scroll stopped on a page: it becomes the current one. */
     private settle(scrollUp: boolean): void {
         const index = Math.round(this.pager.scrollLeft / (this.pager.clientWidth || 1));
+        this.pager.classList.remove('is-swiping');
         if (index === this.current) return;
         this.current = index;
         const page = this.pages[index];

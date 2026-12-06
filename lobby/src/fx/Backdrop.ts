@@ -4,14 +4,19 @@
  *
  * One fixed canvas under everything (pointer-events: none). Sprites are drawn once into small
  * canvases and stamped each frame; the amount follows the screen area; it stops while the page is
- * hidden and draws a single still frame with reduced motion.
+ * hidden and draws a single still frame with reduced motion. To stay light on a phone it draws at 1×
+ * (soft dust does not need more), at most `FPS` times a second, and holds still while the page
+ * scrolls (`fx/scrolling.ts`).
  */
 import type { Look } from './look';
 import { reducedMotion } from './motion';
+import { onScrolling } from './scrolling';
 
 const GOLD = '#e2b85a';
 const SUITS = ['♠', '♥', '♦', '♣'];
-const MAX_DPR = 2;
+const MAX_DPR = 1;
+/** Frames drawn per second at most. */
+const FPS = 30;
 
 interface Mote {
     x: number;
@@ -82,21 +87,26 @@ export class Backdrop {
             this.draw(0);
             return;
         }
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) cancelAnimationFrame(this.frame);
-            else this.loop();
-        });
+        document.addEventListener('visibilitychange', () => (document.hidden ? this.stop() : this.loop()));
+        onScrolling((scrolling) => (scrolling ? this.stop() : this.loop()));
         this.loop();
     }
 
+    private stop(): void {
+        cancelAnimationFrame(this.frame);
+        this.frame = 0;
+    }
+
     private loop(): void {
+        if (this.frame || document.hidden) return;
         this.last = performance.now();
         const tick = (now: number) => {
+            this.frame = requestAnimationFrame(tick);
+            if (now - this.last < 1000 / FPS - 2) return;
             const dt = Math.min(0.05, (now - this.last) / 1000);
             this.last = now;
             this.step(dt);
             this.draw(now / 1000);
-            this.frame = requestAnimationFrame(tick);
         };
         this.frame = requestAnimationFrame(tick);
     }
