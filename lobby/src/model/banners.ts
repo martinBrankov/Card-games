@@ -11,8 +11,8 @@ export type BannerKind = 'wide' | 'tall' | 'square';
 /** Width / height of each kind of picture. */
 export const BANNER_ASPECT: Record<BannerKind, number> = { wide: 3 / 2, tall: 2 / 3, square: 1 };
 
-/** The pictures a game has: kind → URL. */
-export type BannerSet = Partial<Record<BannerKind, string>>;
+/** The pictures a game has: kind → URL, and its logo (`<id>-logo.webp`: the name in a crest, transparent). */
+export type BannerSet = Partial<Record<BannerKind | 'logo', string>>;
 
 /** Game id → its pictures (`__BANNERS__`, written by `lobby/build.mjs` from the files in `lobby/banners/`). */
 export type BannerManifest = Record<string, BannerSet>;

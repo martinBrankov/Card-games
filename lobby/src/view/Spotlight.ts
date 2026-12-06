@@ -165,12 +165,13 @@ export class Spotlight {
                 'div',
                 { class: 'spot-text' },
                 h('span', { class: 'spot-kicker' }, game.badge ? `${game.badge} · ${game.kind}` : game.kind),
-                h('span', { class: 'spot-name' }, game.name),
+                game.banners.logo ? h('img', { class: 'spot-logo', src: game.banners.logo, alt: game.name, decoding: 'async', draggable: 'false' }) : h('span', { class: 'spot-name' }, game.name),
                 h('span', { class: 'spot-tagline' }, game.tagline),
                 h('span', { class: 'spot-play' }, h('span', { class: 'spot-play-icon', 'aria-hidden': 'true' }, '▶'), this.play),
             ),
         );
         slide.style.setProperty('--tile-color', game.color);
+        if (game.banners.logo) slide.classList.add('has-logo');
         return slide;
     }
 }

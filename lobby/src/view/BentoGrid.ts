@@ -116,8 +116,15 @@ export class BentoGrid {
             h('span', { class: 'tile-shine', 'aria-hidden': 'true' }),
             h('span', { class: 'tile-gloss', 'aria-hidden': 'true' }),
             game.badge ? h('span', { class: 'tile-badge' }, game.badge) : null,
-            h('div', { class: 'tile-text' }, h('span', { class: 'tile-name' }, game.name), h('span', { class: 'tile-tagline' }, game.tagline)),
+            h(
+                'div',
+                { class: 'tile-text' },
+                game.banners.logo ? h('img', { class: 'tile-logo', src: game.banners.logo, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }) : null,
+                h('span', { class: 'tile-name' }, game.name),
+                h('span', { class: 'tile-tagline' }, game.tagline),
+            ),
         );
+        if (game.banners.logo) element.classList.add('has-logo');
         element.style.setProperty('--tile-color', game.color);
         // every tile breathes and shines on its own beat
         element.style.setProperty('--beat', `${-((i * 3.7) % 17).toFixed(1)}s`);
