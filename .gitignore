@@ -10,6 +10,9 @@ dist/
 **/tools/check/.cache/
 design/.site/
 design/.shots/
+lobby/.site/
+lobby/.shots/
+lobby/.cache/
 __pycache__/
 app/package-lock.json
 

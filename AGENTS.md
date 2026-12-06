@@ -9,6 +9,7 @@ The repo holds **two projects in two top-level folders**:
 | `app/` | the game: `src/` (elements → components → game → core, docs site), `public/asset-packs`, `scripts/`, `tools/check/`, human docs `app/docs/*.md` | `…/Card-games/` |
 | `mcp/` | MCP server for agents (`.mcp.json`): design comments / changes / scenes, live inspection of every frame (parts, positions, config), screenshots, asset packs | – |
 | `design/` | the design tool: renders the real `app/src` classes on a canvas; Martin moves / edits / comments; saves `design/data/design.json`; **you carry those changes into `app/`** | `…/Card-games/design/` |
+| `lobby/` | the **lobby**: every game of the catalog as banners, by kind (Карти / Казино / Настолни / Други); kinds and banner shapes in `lobby/data/lobby.json`, pictures in `lobby/banners/`; DOM + CSS grid, no Pixi; reads the app's catalog (`@app/core/game/catalog`) | `…/Card-games/lobby/` |
 | `server/` | real game servers (Node, no npm deps): `server/associations/` = WebSocket server of „Съзвучия“ (the same `AssociationsServer` the page runs for the demo); `start.mjs`, `test.mjs`, README with hosting | – (not deployed; needs a host) |
 | `ai-team/` | **AI Team Manager**: GPT/Codex + Claude working through GitHub issues / PRs / Actions; protocol `ai-team/AGENTS.md`, panel (static PWA) `ai-team/web/`, workflow `.github/workflows/ai-team.yml` | `…/Card-games/team/` |
 
@@ -73,7 +74,7 @@ Every reply that changed something ends with three live links, **all with the sa
 |---|---|---|
 | game | `https://martinbrankov.github.io/Card-games/play.html?game=<id>&v=<sha>` | the game you changed; ids: `belot`, `santase`, `358`, `chess`, `tabla`, `blackjack` (catalog `app/src/core/game/catalog.ts`). Change outside one game (component, element, tool) → the game where it shows best |
 | edit view | `https://martinbrankov.github.io/Card-games/design/?v=<sha>&page=games/<id>` | same game's page in the design tool; for a part on its own: `&page=elements` / `&page=components`, or `&frame=<frame id>` to open one frame (`list_frames` gives ids) |
-| documentation | `https://martinbrankov.github.io/Card-games/?v=<sha>#/guide/<chapter>` | the guide chapter of the area: `games`, `elements-and-components`, `assets-and-skins`, `architecture`, `app`, `development` (files `app/docs/<chapter>.md`); other pages: `#/assets`, `#/games` |
+| documentation | `https://martinbrankov.github.io/Card-games/?v=<sha>#/guide/<chapter>` | the guide chapter of the area: `games`, `elements-and-components`, `assets-and-skins`, `architecture`, `app`, `lobby`, `development` (files `app/docs/<chapter>.md`); other pages: `#/assets`, `#/games` |
 
 How to get them right:
 1. `./check.sh` green → commit → `git pull -q --no-rebase --no-edit origin main` (Martin's saves from the tool add „Design: …“ commits) → `git push origin HEAD:main` (and the session branch, if the session names one).
@@ -84,7 +85,7 @@ How to get them right:
 ## Definition of done
 
 1. The change follows the architecture rules below.
-2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, 14-page browser smoke test; design: typecheck, build, smoke).
+2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, 14-page browser smoke test; design: typecheck, build, smoke; lobby: tests, typecheck, build, smoke).
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. Committed on `main` with a clear message and the attribution lines the session asks for, pushed, deploy green (`gh run list -R martinBrankov/Card-games -L 1`).
@@ -112,6 +113,11 @@ docs        → core data modules only         npm: virtual:docs-model, virtual:
 - Its library (`design/src/library/elements.ts`, `components.ts`, `games.ts`) mirrors the app's packages: one entry per element / component class and per game. **When you add an element, component or game to the app, add its entry there** (samples with the plain look and, where it has one, the gold skin).
 - **Use the MCP server** (`mcp/server.mjs`, tools listed in `mcp/README.md`) to read his comments / changes / scenes, to inspect parts live (`inspect_frame`: paths, positions, bounds, full config) and to see them (`screenshot`); answer and close comments with `reply_comment`, remove carried-over changes with `clear_changes`. If the MCP tools are not loaded in your session, the same calls work as `node mcp/check.mjs <tool> '<json>'`.
 - Martin's edits are data, not code: `design/data/design.json` (`changes` per frame and part path, `comments`). Carry them into the app, then remove them from `changes` and answer / close the comments – see `docs/agents/recipes.md`.
+
+## The lobby (`lobby/`)
+
+- A consumer of the app like the design tool, but Pixi-free: it imports only `@app/core/game/catalog`. A new game appears by itself (in the kind marked `rest`); to place it, add `{ "id", "shape", "mark" }` to a kind in `lobby/data/lobby.json`.
+- Banner shapes (`hero`, `landscape`, `wide`, `tower`, `tall`, `slim`, `square`, `small` or `"WxH"` cells) are packed without holes by the pure `lobby/src/model/packer.ts` (tested in `lobby/tests`); pictures `lobby/banners/<id>-wide|tall|square.webp` are found by name at build time. Human guide: `app/docs/lobby.md`.
 
 ## Conventions
 

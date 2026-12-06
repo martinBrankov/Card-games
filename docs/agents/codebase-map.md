@@ -14,6 +14,7 @@ app/                                    THE GAME (its own project; paths in the 
   tools/check/                          offline checks (no npm): setup, typecheck, logic sims, bundle, smoke, shot
   docs/                                 human docs (Bulgarian; shown on the site under #/guide)
 design/                                 THE DESIGN TOOL (own project, see the last section)
+lobby/                                  THE LOBBY (own project: every game as banners by kind; see its section)
 mcp/                                    MCP server for agents (server.mjs, check.mjs = smoke test + CLI), registered in .mcp.json
 docs/agents/                            agent docs (this folder)
 AGENTS.md, CLAUDE.md, README.md         entry points
@@ -105,6 +106,20 @@ Own project; imports the app through the alias `@app/*` → `app/src/*` (esbuild
 - `src/model/` – `types.ts` (`DesignDoc {frames, changes[frame][path] = PartChange {label, config, position}, comments: DesignComment[], scenes: DesignScene[]}`, `sceneFrameId`), undo / redo stacks in `DesignStore` (`undo`, `redo`, `history$`; a snapshot per change), scene pictures uploaded on save (`writeBinary`), `DesignStore.ts` (load from GitHub with token else `data/design.json` of the site, localStorage draft, mutations, `save()` = read → three-way `merge(base, mine, theirs)` → PUT, retries on 409), `github.ts` (contents API, token in localStorage).
 - `src/panels/` – `Inspector.ts` (position + generic config tree editor; arrays are replaced whole: `partialFor`), `Layers.ts`, `Comments.ts`, `Settings.ts` (token, author), `dom.ts` (`h`, `toast`).
 - `data/design.json` – the document (format in `design/README.md`).
+
+## lobby (`lobby/`) – the lobby
+
+Own project, DOM + CSS grid (no Pixi), built with esbuild (`node lobby/build.mjs [out]`; CI → `app/dist/lobby`, served at `/lobby/` next to `play.html`). Imports only `@app/core/game/catalog`.
+
+- `data/lobby.json` – `LobbyConfig`: `title`, `allLabel`, `defaultShape`, `categories[] {id, name, color, rest?, games[] {id, shape?, mark?, focus?}}` (`focus` = CSS `object-position` of the cropped picture).
+- `src/model/shapes.ts` – `Shape {w, h}` in cells, `SHAPES` (hero 4×2, landscape 3×2, wide 2×1, tower 2×4, tall 2×3, slim 1×2, square 2×2, small 1×1), `parseShape('hero' | '3x2')`, `candidates(shape)` (shrink order).
+- `src/model/packer.ts` – `pack(items, {columns, lookahead = 2, fill = true}) → {tiles {id,x,y,w,h}, rows, holes}`: first free cell, lookahead / shrink, `justifyLastBand` (a short last band stretches to the full width), `fillGaps` (a neighbour grows over free cells, least change of aspect).
+- `src/model/lobby.ts` – `buildLobby(catalog, config, banners) → LobbyCategory[]` (unlisted games → the `rest` kind), `gameUrl(id, v)` → `../play.html?game=<id>&from=lobby&v=`.
+- `src/model/banners.ts` – `BannerSet {wide?, tall?, square?}`, `pickBanner(set, aspect)` (closest aspect, ties → wide).
+- `src/view/LobbyPage.ts` (title, tabs „Всички“ + kinds, sections; tab in `#<kind>` + sessionStorage), `BentoGrid.ts` (one kind: columns 4 / 6 / 8 by width (`COLUMNS`), square cells via `--cell`, repacks when the column count changes; tiles are `<a>` with `<img>` or a placeholder).
+- `scripts/cut_sheet.py` – cuts a GPT sheet of several banners into `banners/<id>-<kind>.webp` (separator lines, PROMPT.md order).
+- `build.mjs` (`__BANNERS__` from `banners/<id>-<wide|tall|square>.<webp|png|jpg|avif>`, copied to `<out>/banners/`), `check.mjs` (tests in `tests/*.test.ts` bundled and run in Node, tsc, build), `shot.py` (`--wide`, `--tab <kind>`; fails on page errors, missing tiles, holes); `globalThis.lobby.packed()` for checks.
+- `app/src/play.ts`: with `from=lobby` the „‹ Игри“ link goes to `./lobby/?v=`.
 
 ## mcp (`mcp/`) – MCP server
 

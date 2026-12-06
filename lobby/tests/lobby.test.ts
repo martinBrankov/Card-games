@@ -1,0 +1,251 @@
+/**
+ * Tests of the lobby's pure logic (shapes, packing, kinds, banner choice). Run by `node lobby/check.mjs`,
+ * which bundles this file with esbuild and calls every test in `TESTS`.
+ */
+import { GAMES } from '@app/core/game/catalog';
+import configJson from '../data/lobby.json';
+import { pickBanner } from '../src/model/banners';
+import { buildLobby, gameUrl, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
+import { pack, type PackItem, type Packed } from '../src/model/packer';
+import { candidates, parseShape, SHAPES, type Shape } from '../src/model/shapes';
+
+const config = configJson as LobbyConfig;
+
+function assert(ok: unknown, message: string): asserts ok {
+    if (!ok) throw new Error(message);
+}
+
+function equal<T>(actual: T, expected: T, message: string): void {
+    const a = JSON.stringify(actual);
+    const e = JSON.stringify(expected);
+    assert(a === e, `${message}: got ${a}, expected ${e}`);
+}
+
+/** Every item placed once, inside the grid, no two tiles on one cell. */
+function checkPacking(items: readonly PackItem[], packed: Packed, label: string): void {
+    equal(packed.tiles.map((t) => t.id).sort(), items.map((i) => i.id).sort(), `${label}: every banner once`);
+    const seen = new Set<string>();
+    for (const t of packed.tiles) {
+        assert(t.w >= 1 && t.h >= 1 && t.x >= 0 && t.y >= 0 && t.x + t.w <= packed.columns && t.y + t.h <= packed.rows, `${label}: ${t.id} outside ${JSON.stringify(t)}`);
+        for (let y = t.y; y < t.y + t.h; y++)
+            for (let x = t.x; x < t.x + t.w; x++) {
+                assert(!seen.has(`${x},${y}`), `${label}: ${t.id} overlaps at ${x},${y}`);
+                seen.add(`${x},${y}`);
+            }
+    }
+    equal(packed.columns * packed.rows - seen.size, packed.holes, `${label}: holes counted`);
+}
+
+/** A small seeded random (mulberry32), so failures repeat. */
+function random(seed: number): () => number {
+    return () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+const at = (packed: Packed, id: string) => {
+    const t = packed.tiles.find((tile) => tile.id === id)!;
+    return [t.x, t.y, t.w, t.h];
+};
+
+export const TESTS: [string, () => void][] = [
+    [
+        'shapes: names and cells',
+        () => {
+            equal(parseShape('hero'), { w: 4, h: 2 }, 'hero');
+            equal(parseShape('3x2'), { w: 3, h: 2 }, '3x2');
+            equal(parseShape('2 × 5'), { w: 2, h: 5 }, '2 × 5');
+            equal(parseShape('0x2'), null, '0x2');
+            equal(parseShape('huge'), null, 'unknown name');
+            equal(parseShape(undefined), null, 'none');
+        },
+    ],
+    [
+        'shapes: candidates shrink inside the shape and end with one cell',
+        () => {
+            for (const shape of Object.values(SHAPES) as Shape[]) {
+                const list = candidates(shape);
+                equal(list[0], shape, 'first is the shape');
+                assert(list.every((s) => s.w <= shape.w && s.h <= shape.h), 'inside');
+                equal(list[list.length - 1], { w: 1, h: 1 }, 'last is one cell');
+            }
+            equal(candidates(SHAPES.tall)[1], { w: 2, h: 2 }, 'tall → square next');
+        },
+    ],
+    [
+        'pack: the phone layout of „Карти“ is the designed one',
+        () => {
+            const cards = buildLobby(GAMES, config).find((k) => k.id === 'cards')!;
+            const packed = pack(cards.games, { columns: 4 });
+            equal(at(packed, 'belot'), [0, 0, 4, 2], 'belot hero');
+            equal(at(packed, 'santase'), [0, 2, 2, 3], 'santase tall');
+            equal(at(packed, 'bridge'), [2, 2, 2, 2], 'bridge square');
+            equal(at(packed, '358'), [2, 4, 2, 1], '358 wide');
+            equal(packed.holes, 0, 'no holes');
+        },
+    ],
+    [
+        'pack: every kind of lobby.json on 4, 6 and 8 columns has no holes',
+        () => {
+            for (const kind of buildLobby(GAMES, config))
+                for (const columns of [4, 6, 8]) {
+                    const items = kind.games.map((g) => ({ id: g.id, shape: g.shape }));
+                    const packed = pack(items, { columns });
+                    checkPacking(items, packed, `${kind.id} / ${columns}`);
+                    equal(packed.holes, 0, `${kind.id} / ${columns} holes`);
+                }
+        },
+    ],
+    [
+        'pack: shapes wider than the grid are clamped',
+        () => {
+            const packed = pack([{ id: 'a', shape: SHAPES.hero }], { columns: 2 });
+            equal(at(packed, 'a'), [0, 0, 2, 2], 'hero on 2 columns');
+        },
+    ],
+    [
+        'pack: a banner that does not fit lets the next one go first',
+        () => {
+            const packed = pack(
+                [
+                    { id: 'a', shape: SHAPES.landscape },
+                    { id: 'b', shape: SHAPES.square },
+                    { id: 'c', shape: SHAPES.slim },
+                ],
+                { columns: 4 },
+            );
+            equal(at(packed, 'c'), [3, 0, 1, 2], 'slim fills the column beside the landscape');
+            equal(at(packed, 'b'), [0, 2, 4, 2], 'square goes under it and grows over the gap');
+        },
+    ],
+    [
+        'pack: the gap at the end is closed by growing a banner',
+        () => {
+            const items = [
+                { id: 'a', shape: SHAPES.hero },
+                { id: 'b', shape: SHAPES.wide },
+            ];
+            const packed = pack(items, { columns: 4 });
+            equal(packed.holes, 0, 'no holes');
+            equal(at(packed, 'b'), [0, 2, 4, 1], 'wide grows to the whole row');
+            equal(pack(items, { columns: 4, fill: false }).holes, 2, 'without filling: 2 free cells');
+        },
+    ],
+    [
+        'pack: a short last row is shared – two tall banners on 8 columns are half the width each',
+        () => {
+            const packed = pack(
+                [
+                    { id: 'a', shape: SHAPES.tall },
+                    { id: 'b', shape: SHAPES.tall },
+                ],
+                { columns: 8 },
+            );
+            equal([at(packed, 'a'), at(packed, 'b')], [[0, 0, 4, 3], [4, 0, 4, 3]], 'both widened');
+            const stacked = pack(
+                [
+                    { id: 'a', shape: SHAPES.hero },
+                    { id: 'b', shape: SHAPES.tall },
+                    { id: 'c', shape: SHAPES.square },
+                    { id: 'd', shape: SHAPES.wide },
+                ],
+                { columns: 6 },
+            );
+            equal(stacked.holes, 0, 'stacked band: no holes');
+        },
+    ],
+    [
+        'pack: 2000 random lists – valid, order kept within the lookahead, few holes',
+        () => {
+            const rnd = random(7);
+            const names = Object.keys(SHAPES) as (keyof typeof SHAPES)[];
+            let holes = 0;
+            let cells = 0;
+            for (let run = 0; run < 2000; run++) {
+                const columns = 1 + Math.floor(rnd() * 8);
+                const items = Array.from({ length: 1 + Math.floor(rnd() * 14) }, (_, i) => ({ id: `g${i}`, shape: { ...SHAPES[names[Math.floor(rnd() * names.length)]] } }));
+                const packed = pack(items, { columns });
+                checkPacking(items, packed, `run ${run} (${columns} columns)`);
+                // tiles are in the order they were placed: at most 2 (lookahead) places early, a few late
+                packed.tiles.forEach((t, placed) => {
+                    const turn = Number(t.id.slice(1));
+                    assert(placed >= turn - 2 && placed <= turn + 4, `run ${run}: ${t.id} placed ${placed}th`);
+                });
+                holes += packed.holes;
+                cells += packed.columns * packed.rows;
+            }
+            assert(holes / cells < 0.01, `holes ${holes} of ${cells} cells`);
+        },
+    ],
+    [
+        'pack: the same input gives the same tiles',
+        () => {
+            const items = buildLobby(GAMES, config).flatMap((k) => k.games);
+            equal(pack(items, { columns: 6 }), pack(items, { columns: 6 }), 'deterministic');
+        },
+    ],
+    [
+        'lobby: every game of the catalog once; unknown ids skipped; new games go to the rest kind',
+        () => {
+            const catalog: CatalogGame[] = [
+                { id: 'belot', name: 'Белот', tagline: 't' },
+                { id: 'chess', name: 'Шах', tagline: 't' },
+                { id: 'newgame', name: 'Нова', tagline: 't' },
+            ];
+            const cfg: LobbyConfig = {
+                title: 'Игри',
+                allLabel: 'Всички',
+                defaultShape: 'wide',
+                categories: [
+                    { id: 'cards', name: 'Карти', color: '#111', games: [{ id: 'belot', shape: 'hero' }, { id: 'gone' }] },
+                    { id: 'more', name: 'Други', color: '#222', rest: true, games: [] },
+                    { id: 'board', name: 'Настолни', color: '#333', games: [{ id: 'chess', shape: 'nonsense', mark: '♚', focus: '30% 50%' }, { id: 'belot' }] },
+                    { id: 'empty', name: 'Празно', color: '#444', games: [{ id: 'gone' }] },
+                ],
+            };
+            const kinds = buildLobby(catalog, cfg, { belot: { wide: 'b.webp' } });
+            equal(kinds.map((k) => k.id), ['cards', 'more', 'board'], 'empty kinds left out');
+            equal(kinds.map((k) => k.games.map((g) => g.id)), [['belot'], ['newgame'], ['chess']], 'games per kind');
+            equal(kinds[1].games[0].shape, { w: 2, h: 1 }, 'new game: default shape');
+            equal(kinds[2].games[0].shape, { w: 2, h: 1 }, 'bad shape → default');
+            equal(kinds[2].games[0].mark, '♚', 'mark');
+            equal([kinds[2].games[0].focus, kinds[0].games[0].focus], ['30% 50%', null], 'focus');
+            equal(kinds[0].games[0].banners, { wide: 'b.webp' }, 'banners');
+            equal(kinds[0].games[0].color, '#111', 'colour of the kind');
+        },
+    ],
+    [
+        'lobby: the real lobby.json lists every game of the catalog',
+        () => {
+            const shown = buildLobby(GAMES, config).flatMap((k) => k.games.map((g) => g.id));
+            equal([...shown].sort(), GAMES.map((g) => g.id).sort(), 'all games shown once');
+            const listed = new Set(config.categories.flatMap((c) => c.games.map((g) => g.id)));
+            const unlisted = GAMES.filter((g) => !listed.has(g.id)).map((g) => g.id);
+            if (unlisted.length) console.log(`  note: not in lobby/data/lobby.json yet (shown under the rest kind): ${unlisted.join(', ')}`);
+            for (const c of config.categories) for (const g of c.games) assert(parseShape(g.shape ?? config.defaultShape), `${g.id}: shape "${g.shape}"`);
+        },
+    ],
+    [
+        'banners: the closest picture to the tile',
+        () => {
+            const all = { wide: 'w', tall: 't', square: 's' };
+            equal(pickBanner(all, 2)?.kind, 'wide', '2:1 → wide');
+            equal(pickBanner(all, 0.5)?.kind, 'tall', '1:2 → tall');
+            equal(pickBanner(all, 1.05)?.kind, 'square', 'square');
+            equal(pickBanner({ wide: 'w' }, 0.5)?.url, 'w', 'only wide → wide everywhere');
+            equal(pickBanner({ wide: 'w', tall: 't' }, 1)?.kind, 'wide', 'square tile, no square picture → wide (tie goes to the first)');
+            equal(pickBanner({}, 1), null, 'none');
+            equal(pickBanner(undefined, 1), null, 'no set');
+        },
+    ],
+    [
+        'links: the game page next to the lobby, with the version',
+        () => {
+            equal(gameUrl('belot'), '../play.html?game=belot&from=lobby', 'plain');
+            equal(gameUrl('358', 'abc1234'), '../play.html?game=358&from=lobby&v=abc1234', 'with v');
+        },
+    ],
+];

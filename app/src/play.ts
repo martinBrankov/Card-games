@@ -16,6 +16,11 @@ const gameId = params.get('game');
 const pack = params.get('pack');
 const info = gameInfo(gameId ?? '');
 byId('title').textContent = info?.name ?? 'Игра';
+// opened from the lobby (lobby/, `from=lobby`): „‹ Игри“ goes back there, with the same version
+if (params.get('from') === 'lobby') {
+    const version = params.get('v');
+    byId<HTMLAnchorElement>('back').href = `./lobby/${version ? `?v=${encodeURIComponent(version)}` : ''}`;
+}
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
 
 App.play({ stageHost: byId('stage'), game: gameId, pack })

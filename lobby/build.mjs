@@ -1,0 +1,75 @@
+/**
+ * Builds the lobby (lobby/src/main.ts) with esbuild into an output folder.
+ *
+ *   node lobby/build.mjs                 → lobby/.site   (checks, local preview)
+ *   node lobby/build.mjs <out folder>    → that folder    (CI: app/dist/lobby, next to play.html)
+ *
+ * The lobby imports the app's catalog (`@app/core/game/catalog`, Pixi-free), so the game registry is
+ * written first (app/scripts/games.mjs). Banner pictures: every `lobby/banners/<game id>-<wide|tall|square>.<webp|png|jpg|avif>`
+ * is copied to `<out>/banners/` and listed in `__BANNERS__`; other files there (PROMPT.md…) are not published.
+ */
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const LOBBY = dirname(fileURLToPath(import.meta.url));
+const APP = resolve(LOBBY, '../app');
+const OUT = resolve(process.argv[2] ?? join(LOBBY, '.site'));
+const BANNER_FILE = /^(.+)-(wide|tall|square)\.(webp|png|jpe?g|avif)$/i;
+
+/** esbuild from app/node_modules (CI, npm) or from the tool folders of the cloud session. */
+async function loadEsbuild() {
+    const local = join(APP, 'node_modules/esbuild/lib/main.js');
+    if (existsSync(local)) return import(pathToFileURL(local).href);
+    const check = await import(pathToFileURL(join(APP, 'tools/check/paths.mjs')).href);
+    return import(pathToFileURL(check.requireTool(check.ESBUILD, 'esbuild')).href);
+}
+
+/** Game id → { kind → url } for the pictures in lobby/banners/, which are copied to <out>/banners/. */
+export function collectBanners(from, to, version) {
+    const manifest = {};
+    if (!existsSync(from)) return manifest;
+    mkdirSync(to, { recursive: true });
+    for (const name of readdirSync(from).sort()) {
+        const match = BANNER_FILE.exec(name);
+        if (!match || !statSync(join(from, name)).isFile()) continue;
+        const [, game, kind] = match;
+        copyFileSync(join(from, name), join(to, name));
+        (manifest[game] ??= {})[kind.toLowerCase()] = `banners/${encodeURIComponent(name)}?v=${version}`;
+    }
+    return manifest;
+}
+
+export async function build(out = OUT) {
+    const esbuild = await loadEsbuild();
+    const { writeGameRegistry } = await import(pathToFileURL(join(APP, 'scripts/games.mjs')).href);
+    writeGameRegistry();
+    const version = (process.env.GITHUB_SHA ?? `local-${Date.now()}`).slice(0, 12);
+
+    rmSync(join(out, 'out'), { recursive: true, force: true });
+    rmSync(join(out, 'banners'), { recursive: true, force: true });
+    mkdirSync(join(out, 'out'), { recursive: true });
+    const banners = collectBanners(join(LOBBY, 'banners'), join(out, 'banners'), version);
+
+    await esbuild.build({
+        entryPoints: [join(LOBBY, 'src/main.ts')],
+        bundle: true,
+        format: 'esm',
+        outfile: join(out, 'out/lobby.js'),
+        alias: { '@app': join(APP, 'src') },
+        define: { __BANNERS__: JSON.stringify(banners), __LOBBY_VERSION__: JSON.stringify(version) },
+        minify: !!process.env.GITHUB_SHA,
+        sourcemap: process.env.GITHUB_SHA ? false : 'inline',
+        target: 'es2022',
+        logLevel: 'error',
+    });
+    copyFileSync(join(LOBBY, 'src/styles.css'), join(out, 'lobby.css'));
+    writeFileSync(join(out, 'index.html'), readFileSync(join(LOBBY, 'index.html'), 'utf8').replaceAll('__VERSION__', version));
+    writeFileSync(join(out, 'version.json'), JSON.stringify({ version }));
+    return { out, version, banners };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    const { out, banners } = await build();
+    console.log(`✓ lobby built → ${out} (${Object.keys(banners).length} games with banners)`);
+}

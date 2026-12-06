@@ -1,0 +1,57 @@
+{
+    "title": "Игри",
+    "allLabel": "Всички",
+    "defaultShape": "square",
+    "categories": [
+        {
+            "id": "cards",
+            "name": "Карти",
+            "color": "#1d4a33",
+            "games": [
+                { "id": "belot", "shape": "hero", "mark": "♥" },
+                { "id": "santase", "shape": "tall", "mark": "♦" },
+                { "id": "bridge", "shape": "square", "mark": "♠" },
+                { "id": "358", "shape": "wide", "mark": "♣" },
+                { "id": "war", "shape": "square", "mark": "⚔" },
+                { "id": "black-peter", "shape": "square", "mark": "♠" },
+                { "id": "runes", "shape": "hero", "mark": "✦" }
+            ]
+        },
+        {
+            "id": "casino",
+            "name": "Казино",
+            "color": "#5a1f24",
+            "games": [
+                { "id": "holdem", "shape": "landscape", "mark": "♠" },
+                { "id": "baccarat", "shape": "slim", "mark": "9", "focus": "32% 50%" },
+                { "id": "blackjack", "shape": "square", "mark": "21" },
+                { "id": "poker", "shape": "square", "mark": "♣" },
+                { "id": "omaha", "shape": "hero", "mark": "♦" }
+            ]
+        },
+        {
+            "id": "board",
+            "name": "Настолни",
+            "color": "#4a3222",
+            "games": [
+                { "id": "chess", "shape": "tower", "mark": "♚" },
+                { "id": "tabla", "shape": "square", "mark": "⚅" },
+                { "id": "dama", "shape": "square", "mark": "●" },
+                { "id": "ludo", "shape": "hero", "mark": "⚄" },
+                { "id": "battleship", "shape": "tall", "mark": "⚓︎" },
+                { "id": "mahjong", "shape": "square", "mark": "◆" },
+                { "id": "morris", "shape": "wide", "mark": "▣" }
+            ]
+        },
+        {
+            "id": "more",
+            "name": "Други",
+            "color": "#2b2d5a",
+            "rest": true,
+            "games": [
+                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "focus": "10% 50%" },
+                { "id": "associations", "shape": "tall", "mark": "✧" }
+            ]
+        }
+    ]
+}

@@ -61,7 +61,7 @@ Follow `docs/games.md` → „Нова игра“. In short:
 1. `src/game/<id>/`: `types.ts`, `rules.ts`, `moves.ts` (pure → `Step`), `bot.ts`, `<Game>Logic.ts`, `config.ts` (`assetPack: 'gold'`), `<Game>Factory.ts` (gold skin when `hasSkin(GOLD, GoldSkin.roles)`), `<Game>Game.ts` (FRAME layout), `index.ts` (rename type names that would clash with other games – every folder is re-exported from the package).
 2. **Register it in its own folder only** – never in a shared list (there is none any more; parallel agents used to conflict there): `game.json` (catalog data: `id`, `order`, texts in Bulgarian, `defaultPack`, `deck`) and `entry.ts` (`export const entry = defineGame({ create, sounds })`). `app/scripts/games.mjs` generates the registry; catalog, `launchGame`, `src/game/index.ts`, the design tool, the smoke test and the AI Team panel pick the game up by themselves.
 3. Simulation `tools/check/logic/<id>.sim.ts` (scripted scenarios + many bot games; print `✓`/`✗`, exit 1 on failure; extend `components-stub.ts` if the logic imports more from components).
-4. Nothing to add for the smoke test or the design tool (both read the game folders / catalog). Look at your own screenshots: `python3 tools/check/shot.py "play.html?game=<id>" --name <id>`.
+4. Nothing to add for the smoke test, the design tool or the lobby (all read the game folders / catalog; the lobby shows a new game under „Други“ until you give it a kind and a shape in `lobby/data/lobby.json`). Look at your own screenshots: `python3 tools/check/shot.py "play.html?game=<id>" --name <id>`.
 5. Docs: `docs/games.md` (rules + files), `docs/agents/status.md`.
 6. **AI Team task for GPT's design** (Martin expects it for every new game, like #6 / #7 / #11): an issue with labels `ai-task`, `prio:normal`, `agent:gpt`, `status:assigned`, body in the `<!-- ai-team:task v1 -->` format (Описание with the live link and the exact pictures / sizes needed, Критерии за приемане, Засегнати файлове = the pack folder). Copy the shape of issue #11.
 
@@ -70,6 +70,12 @@ Follow `docs/games.md` → „Нова игра“. In short:
 1. New pack folder with `"skin": "<name>"`, `"theme"`, and the same roles as `GoldSkin.roles` (or a new set).
 2. `src/game/skins/<Name>Skin.ts` with the same methods as `GoldSkin`; factories choose it with `hasSkin('<name>', <Name>Skin.roles)` (keep the skin roles optional in games that also have a plain look).
 3. `index.json` → `packs`; docs `docs/assets-and-skins.md`.
+
+## Add lobby banners (pictures from GPT)
+
+1. Martin generates them with the prompt in `lobby/banners/PROMPT.md` (codes `<id>-wide` 1536 × 1024, `<id>-tall` 1024 × 1536). Treat them as uploads (new folder, `python3 -I`); if the names are not the codes, match them by looking at each picture. A **sheet** of several banners in one picture (GPT did that the first time): `python3 -I lobby/scripts/cut_sheet.py <sheet> --kind wide|tall` cuts it at the light separator lines, in the order of the PROMPT.md list (or `--ids`, `--grid RxC`).
+2. Convert to WebP at full size, quality ≈ 80 (Pillow), named `lobby/banners/<game id>-wide.webp` / `-tall.webp` (`-square.webp` optional). No text and no frame in them – the lobby draws the name and the gold border; cut off a fake checkerboard / white margin if GPT added one.
+3. `node lobby/check.mjs` (the build lists „N games with banners“), `python3 lobby/shot.py` and `--wide`, look at the crops of every shape (hero 2:1, slim 1:2, square). If a crop cuts the subject, set the game's `focus` (CSS `object-position`, e.g. `"10% 50%"`) or its `shape` in `lobby/data/lobby.json`, or ask for a new picture.
 
 ## Change the docs site
 

@@ -1,0 +1,332 @@
+/* The lobby – colours and font of the gold skin (app/public/asset-packs/gold/pack.json → theme). */
+:root {
+    --bg: #0b1a12;
+    --panel: #10241a;
+    --border: #c9a24b;
+    --border-hover: #e0bd63;
+    --text: #f3e6c4;
+    --muted: #b9aa86;
+    --accent: #e2b85a;
+    --on-accent: #2b1a0a;
+    --serif: Georgia, "Times New Roman", "Noto Serif", serif;
+    --page: 1280px;
+    --pad: 14px;
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: var(--bg);
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: var(--serif);
+    background:
+        radial-gradient(120% 60% at 50% 0%, #1a3a27 0%, transparent 70%),
+        radial-gradient(100% 50% at 50% 100%, #0f2419 0%, transparent 70%),
+        var(--bg);
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ── title and tabs ─────────────────────────────────────────── */
+
+.top {
+    padding: calc(env(safe-area-inset-top) + 18px) 0 0;
+    text-align: center;
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 0 var(--pad);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.title > span:not(.title-line) {
+    background: linear-gradient(180deg, #fff1c8 0%, #e2b85a 55%, #a87a2c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 2px 10px rgba(226, 184, 90, 0.15);
+}
+
+.title-line {
+    flex: 0 1 90px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border));
+}
+
+.title-line:last-child {
+    background: linear-gradient(90deg, var(--border), transparent);
+}
+
+.subtitle {
+    margin: 4px 0 12px;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+}
+
+.tabs-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: linear-gradient(180deg, rgba(11, 26, 18, 0.96), rgba(11, 26, 18, 0.88));
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(201, 162, 75, 0.25);
+}
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    padding: 10px var(--pad);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tabs[data-more="right"] {
+    mask-image: linear-gradient(90deg, #000 80%, transparent);
+}
+
+.tabs[data-more="left"] {
+    mask-image: linear-gradient(270deg, #000 80%, transparent);
+}
+
+.tabs[data-more="both"] {
+    mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+}
+
+.tabs::-webkit-scrollbar {
+    display: none;
+}
+
+/* the tabs stay centred when they fit */
+.tabs::before,
+.tabs::after {
+    content: "";
+    flex: 1 0 0;
+}
+
+.tab {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid rgba(201, 162, 75, 0.7);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #173322, #0e2318);
+    color: var(--text);
+    font: 600 15px var(--serif);
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 236, 180, 0.12), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.tab-count {
+    min-width: 22px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tab[aria-pressed="true"] {
+    border-color: #f6dc95;
+    background: linear-gradient(180deg, #f3d488 0%, #d9ab4f 55%, #b8873a 100%);
+    color: var(--on-accent);
+}
+
+.tab[aria-pressed="true"] .tab-count {
+    background: rgba(43, 26, 10, 0.18);
+    color: var(--on-accent);
+}
+
+.tab:focus-visible,
+.tile:focus-visible {
+    outline: 2px solid #fff1c8;
+    outline-offset: 2px;
+}
+
+/* ── kinds ───────────────────────────────────────────────────── */
+
+.kinds {
+    max-width: var(--page);
+    margin: 0 auto;
+    padding: 6px var(--pad) calc(env(safe-area-inset-bottom) + 28px);
+}
+
+.kind {
+    margin-top: 18px;
+}
+
+.kind-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.02em;
+}
+
+.kind-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    align-self: center;
+    background: linear-gradient(90deg, rgba(201, 162, 75, 0.6), transparent);
+}
+
+.kind-count {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+/* ── the grid of banners ─────────────────────────────────────── */
+
+.bento {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+    grid-auto-rows: var(--cell, 80px);
+    gap: var(--gap, 10px);
+}
+
+.tile {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border: 1px solid rgba(201, 162, 75, 0.75);
+    border-radius: 14px;
+    background: var(--panel);
+    color: var(--text);
+    text-decoration: none;
+    container-type: size;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255, 236, 180, 0.14), inset 0 0 24px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+}
+
+@media (hover: hover) {
+    .tile:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-hover);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(224, 189, 99, 0.35);
+    }
+}
+
+.tile:active {
+    transform: scale(0.98);
+}
+
+.tile-art {
+    position: absolute;
+    inset: 0;
+}
+
+.tile-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* no banner yet: the kind's colour, a pattern and the game's mark */
+.tile-art.placeholder {
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(110% 90% at 28% 12%, rgba(255, 236, 180, 0.16), transparent 55%),
+        repeating-linear-gradient(45deg, rgba(255, 236, 180, 0.035) 0 2px, transparent 2px 14px),
+        radial-gradient(130% 110% at 50% 30%, var(--tile-color, #1d4a33) 0%, #07110c 100%);
+}
+
+.tile-mark {
+    margin-top: -12cqh;
+    font-size: min(46cqmin, 140px);
+    line-height: 1;
+    color: #e2b85a;
+    opacity: 0.55;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+}
+
+.tile-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 28px 10px 9px;
+    background: linear-gradient(180deg, transparent 0%, rgba(4, 10, 7, 0.72) 45%, rgba(4, 10, 7, 0.9) 100%);
+}
+
+.tile-name {
+    font-size: clamp(13px, 11cqmin, 30px);
+    font-weight: 700;
+    line-height: 1.1;
+    color: #fff3d6;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    overflow-wrap: anywhere;
+}
+
+.tile-tagline {
+    display: none;
+    font-size: clamp(11px, 5.2cqmin, 15px);
+    line-height: 1.25;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@container (min-width: 150px) and (min-height: 140px) {
+    .tile-text {
+        padding: 36px 12px 11px;
+    }
+
+    .tile-tagline {
+        display: block;
+    }
+}
+
+@container (min-width: 300px) and (min-height: 260px) {
+    .tile-text {
+        padding: 48px 16px 14px;
+    }
+}
+
+@media (min-width: 600px) {
+    :root {
+        --pad: 22px;
+    }
+
+    .title {
+        font-size: 36px;
+    }
+}

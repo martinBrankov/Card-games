@@ -1,0 +1,13 @@
+# Лоби
+
+Всички игри от `app/` като банери, разделени по видове (Карти, Казино, Настолни, Други). Отделен проект като `design/`: чете каталога на игрите от `app/src` (`@app/…`), без Pixi.
+
+Как работи, форматът на `data/lobby.json`, формите на банерите и картините: глава **Лоби** от ръководството – [`app/docs/lobby.md`](../app/docs/lobby.md) (на сайта `#/guide/lobby`).
+
+```bash
+node lobby/check.mjs                 # тестове + typecheck + build → lobby/.site
+python3 lobby/shot.py --tab casino   # снимки в lobby/.shots (--wide за компютър)
+node lobby/build.mjs app/dist/lobby  # така го прави деплоят (/Card-games/lobby/)
+```
+
+Картините на банерите: `banners/<id>-wide.webp`, `banners/<id>-tall.webp`; промптът за GPT – `banners/PROMPT.md`.

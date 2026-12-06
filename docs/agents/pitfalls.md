@@ -97,3 +97,6 @@ Object-form `assign(partial)` treats every function-valued property as an assign
 ## A delayed effect tied to `listen()` still fires after a restart
 `this.listen(timer(ms), fn)` ends with the game, not with the round: after „Нова игра“ the old callback runs on the new table (Morris removed the new game's piece with the same id). Keep round effects in a `pending` Subscription that the `started` handler replaces (`later()` in Black Peter / Morris / Ludo). For a dialog that follows another one, react to the first one's `closed`, never to a guessed delay.
 
+
+## `git worktree remove --force` deletes through a junction
+To build a clean copy while another session had unfinished changes in the working tree, a temp worktree got `app/node_modules` as a Windows junction to the real one; `git worktree remove --force` then emptied the **real** `app/node_modules` (fixed with `npm install` in `app/`). Remove the junction first (`cmd /c rmdir <link>` or PowerShell `(Get-Item <link>).Delete()`), or give the worktree its own `npm install`. Also: when another session edits files in the same working tree, stage only your own paths (`git add <paths>`, never `-A`).

@@ -1,6 +1,7 @@
 name: Build & deploy to GitHub Pages
 
-# One site: the app (app/) at the root, the design tool (design/) under /design/, the AI Team panel (ai-team/web) under /team/.
+# One site: the app (app/) at the root, the design tool (design/) under /design/, the lobby (lobby/) under /lobby/,
+# the AI Team panel (ai-team/web) under /team/.
 
 on:
   push:
@@ -37,6 +38,9 @@ jobs:
 
       - name: Build the design tool
         run: node design/build.mjs app/dist/design
+
+      - name: Build the lobby
+        run: node lobby/build.mjs app/dist/lobby
 
       - name: Test the AI Team model
         run: node --test ai-team/tests/model.test.mjs
