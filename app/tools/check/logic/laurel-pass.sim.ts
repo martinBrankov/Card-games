@@ -1,6 +1,6 @@
-/** „Лавровият проход“ (tower defense) logic: building, funds, the route, targeting, slowing, rewards, the base, pause, win, loss, restart. Run with `node tools/check/logic.mjs laurel-pass`. */
+/** „Лавровият проход“ (tower defense) logic: building, funds, the route, targeting, slowing, rewards, the base, garrisons and capture, breakers, builders (repair, upgrade), reinforcements, pulling down, pause, win, loss, restart. Run with `node tools/check/logic.mjs laurel-pass`. */
 import { LAUREL_RULES } from '../../../src/game/laurel-pass/config';
-import { TowerDefenseLogic, build, chooseTarget, createContext, enemyPoint, pointAt, routeLength, tick, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
+import { TowerDefenseLogic, build, chooseTarget, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
 
 let failures = 0;
 const check = (name: string, ok: boolean, info = '') => {
@@ -11,7 +11,7 @@ const check = (name: string, ok: boolean, info = '') => {
 function start(rules: TowerDefenseRules = LAUREL_RULES) {
     const logic = new TowerDefenseLogic();
     const events: TowerDefenseEmitted[] = [];
-    for (const type of ['started', 'selected', 'built', 'denied', 'waveStarted', 'shot', 'killed', 'leaked', 'waveCleared', 'won', 'lost'] as const) logic.on$(type).subscribe((e) => events.push(e));
+    for (const type of ['started', 'selected', 'built', 'denied', 'sold', 'ordered', 'waveStarted', 'shot', 'killed', 'thrown', 'smashed', 'captured', 'destroyed', 'unitLost', 'recalled', 'reinforced', 'repaired', 'upgraded', 'leaked', 'waveCleared', 'won', 'lost'] as const) logic.on$(type).subscribe((e) => events.push(e));
     logic.start({ rules });
     return { logic, events };
 }
@@ -63,10 +63,16 @@ function inReach(pad: number, radius: number): [number, number] {
     check('route from the gate (122,150) to the bottom edge (37,1066)', r.route.length === 40 && r.route[0].x === 122 && r.route[0].y === 150 && last.x === 37 && last.y === 1066);
     check('seven pads, each off the road and on the map', r.pads.length === 7 && r.pads.every((p) => offRoute(p) > 60 && p.x > 40 && p.x < 560 && p.y > 150 && p.y < 1000), r.pads.map((p) => Math.round(offRoute(p))).join());
     check('every pad reaches the road', r.pads.every((_, i) => inReach(i, 135)[0] >= 0));
-    check('waves of 4, 6, 8, 10, 12 enemies, 0.8 s apart', r.waves.map((w) => w.enemies.length).join() === '4,6,8,10,12' && r.waves.every((w) => w.spacingMs === 800));
-    check('wave 1 all fast; from wave 2 every third heavy', r.waves[0].enemies.every((k) => k === 'scout') && r.waves[1].enemies.join() === 'scout,scout,heavy,scout,scout,heavy' && r.waves[4].enemies.filter((k) => k === 'heavy').length === 4);
+    const counts = r.waves.map((w) => w.enemies.length).join();
+    const breakers = r.waves.map((w) => w.enemies.filter((k) => k === 'breaker').length).join();
+    check('waves of 4, 6, 9, 12, 15 enemies (0, 0, 1, 2, 3 breakers), 0.8 s apart', counts === '4,6,9,12,15' && breakers === '0,0,1,2,3' && r.waves.every((w) => w.spacingMs === 800), `${counts} / ${breakers}`);
+    check('wave 1 all fast; from wave 2 every third warrior heavy; breakers in the middle of the column', r.waves[0].enemies.every((k) => k === 'scout') && r.waves[1].enemies.join() === 'scout,scout,heavy,scout,scout,heavy' && r.waves[2].enemies.join() === 'scout,scout,heavy,scout,breaker,scout,heavy,scout,scout' && r.waves[4].enemies.filter((k) => k === 'heavy').length === 4);
     check('numbers: fast 40 hp 90/s; heavy 90 hp 56/s; reward 15', r.enemies.scout.hp === 40 && r.enemies.scout.speed === 90 && r.enemies.heavy.hp === 90 && r.enemies.heavy.speed === 56 && r.enemies.scout.reward === 15 && r.enemies.heavy.reward === 15);
+    check('throws: fast 5 / 1.4 s, heavy 8 / 1.6 s, reach 95; breaker 140 hp 50/s, 20 a blow / 1 s, looks 170 around, reward 30', r.enemies.scout.attack?.damage === 5 && r.enemies.scout.attack.intervalMs === 1400 && r.enemies.heavy.attack?.damage === 8 && r.enemies.heavy.attack.radius === 95 && r.enemies.breaker.hp === 140 && r.enemies.breaker.speed === 50 && r.enemies.breaker.breaker?.damage === 20 && r.enemies.breaker.breaker.seek === 170 && r.enemies.breaker.reward === 30 && !r.enemies.breaker.attack);
     check('towers: 60 / 20 dmg / 0.6 s / 145; 80 / 12 / 0.9 s / 135 / slow 35 % 1.5 s', r.towers.bolt.cost === 60 && r.towers.bolt.damage === 20 && r.towers.bolt.intervalMs === 600 && r.towers.bolt.radius === 145 && r.towers.pulse.cost === 80 && r.towers.pulse.damage === 12 && r.towers.pulse.intervalMs === 900 && r.towers.pulse.radius === 135 && r.towers.pulse.slow?.amount === 0.35 && r.towers.pulse.slow?.durationMs === 1500);
+    check('towers: building 100 / 120, 4 soldiers; two upgrades each (70 → 100; 80 → 110), stronger every level', r.towers.bolt.hp === 100 && r.towers.pulse.hp === 120 && r.towers.bolt.troops === 4 && r.towers.bolt.upgrades?.map((u) => u.cost).join() === '70,100' && r.towers.pulse.upgrades?.map((u) => u.cost).join() === '80,110' && Object.values(r.towers).every((t) => [t, ...(t.upgrades ?? [])].every((l, i, all) => i === 0 || (l.damage > all[i - 1].damage && l.radius > all[i - 1].radius && (l.hp ?? 0) > (all[i - 1].hp ?? 0) && (l.troops ?? 0) > (all[i - 1].troops ?? 0)))));
+    const crew = r.crew!;
+    check('crew: camp in the village off the road, 100/s, soldier 10 hp, builder 20, squad of 3 for 30, repair 20 (25/s), upgrade 4 s, half back', offRoute(crew.camp) > 100 && crew.speed === 100 && crew.soldierHp === 10 && crew.builderHp === 20 && crew.squad.soldiers === 3 && crew.squad.cost === 30 && crew.repair.cost === 20 && crew.repair.perSecond === 25 && crew.upgradeMs === 4000 && r.refund === 0.5, `camp ${Math.round(offRoute(crew.camp))} off the road`);
     check('route about as long as the first map’s (1874), so the balance holds', routeLength(r.route) > 1700 && routeLength(r.route) < 1900, `${Math.round(routeLength(r.route))}`);
 }
 
@@ -193,6 +199,182 @@ function inReach(pad: number, radius: number): [number, number] {
     c = tick(c).context;
     const d2 = c.enemies[0].dist;
     check('the slow wears off', Math.abs(d1 - d0 - 2 * 56 * 0.65 * 0.05) < 1e-9 && Math.abs(d2 - d1 - 56 * 0.05) < 1e-9 && c.enemies[0].slowMs === 0);
+}
+
+// ---- garrisons, breakers, builders, reinforcements, pulling down (pure rules on hand-made states)
+const crewRules = LAUREL_RULES.crew!;
+/** Run steps until `until` sees one of its events (or `max` steps); returns the state, all events and the steps taken. */
+function runUntil(c: TowerDefenseContext, until: (e: TowerDefenseEmitted) => boolean, max = 2000) {
+    const all: TowerDefenseEmitted[] = [];
+    for (let i = 1; i <= max; i++) {
+        const step: Step = tick(c);
+        c = step.context;
+        all.push(...step.events);
+        if (step.events.some(until)) return { c, all, steps: i };
+    }
+    return { c, all, steps: -1 };
+}
+/** The point of the road nearest to a pad (its distance along the route and how far it is). */
+function nearestRoad(pad: number): { dist: number; gap: number } {
+    const p = LAUREL_RULES.pads[pad];
+    let best = { dist: 0, gap: Infinity };
+    for (let d = 0; d <= routeLength(LAUREL_RULES.route); d += 0.5) {
+        const at = pointAt(LAUREL_RULES.route, d);
+        const gap = Math.hypot(at.x - p.x, at.y - p.y);
+        if (gap < best.gap) best = { dist: d, gap };
+    }
+    return best;
+}
+/** A copy of the rules whose enemy `kind` stands still and does not die (hp huge), with changes. */
+function standing(kind: string, change: Partial<TowerDefenseRules['enemies'][string]> = {}): TowerDefenseRules {
+    return { ...LAUREL_RULES, startSupplies: 10000, enemies: { ...LAUREL_RULES.enemies, [kind]: { ...LAUREL_RULES.enemies[kind], speed: 0, hp: 1e9, ...change } } };
+}
+const foe = (id: number, kind: string, dist: number): Enemy => ({ id, kind, hp: 1e9, dist, slowMs: 0, slowBy: 0, cooldownMs: 0, away: null });
+const withTower = (rules: TowerDefenseRules, kind: string, pad: number): TowerDefenseContext => build(select(createContext({ rules }), kind).context, pad).context;
+const inWave = (c: TowerDefenseContext, enemies: Enemy[]): TowerDefenseContext => ({ ...c, wave: 1, running: { queue: [], nextInMs: 1e9 }, enemies });
+const PAD = 2;
+const travel = (pad: number) => Math.ceil((Math.hypot(crewRules.camp.x - LAUREL_RULES.pads[pad].x, crewRules.camp.y - LAUREL_RULES.pads[pad].y) - crewRules.reach) / (crewRules.speed * 0.05) - 1e-9);
+
+{
+    // a new tower: level 1, whole, full garrison
+    const c = withTower(LAUREL_RULES, 'bolt', PAD);
+    const t = c.towers[0];
+    check('a built tower: level 1, building 100, 4 soldiers (40), ours, paid 60', t.level === 1 && t.hp === 100 && t.guard === 40 && t.owner === 'player' && t.paid === 60);
+}
+{
+    // the Celts throw at the garrison; with nobody left they take the tower, which then is silent
+    const road = nearestRoad(PAD);
+    let c = inWave(withTower(standing('scout'), 'bolt', PAD), [foe(1, 'scout', road.dist)]);
+    const first = tick(c);
+    check('a Celt in reach throws at the garrison: −5', first.events.some((e) => e.type === 'thrown' && e.target === 'tower') && first.context.towers[0].guard === 35, `road ${road.gap.toFixed(0)} from the pad`);
+    const run = runUntil(c, (e) => e.type === 'captured');
+    c = run.c;
+    check('8 throws, 1.4 s apart: the last soldier falls, the tower is theirs', run.steps === 1 + 7 * 28 && c.towers[0].owner === 'enemy' && c.towers[0].guard === 0 && run.all.filter((e) => e.type === 'thrown').length === 8, `${run.steps} steps`);
+    const after = runUntil(c, () => false, 100);
+    check('a taken tower does not shoot and is not attacked any more', !after.all.some((e) => e.type === 'shot' || e.type === 'thrown'));
+    check('nothing to pull down or repair in a taken tower; building there is refused', sell(c, PAD).events[0].type === 'denied' && order(c, PAD, 'repair').events[0].type === 'denied' && order(c, PAD, 'upgrade').events[0].type === 'denied' && build(select(c, 'bolt').context, PAD).events[0].type === 'denied');
+    // a squad takes it back
+    let r = { ...c, running: null, enemies: [] as Enemy[] };
+    const sent = order(r, PAD, 'reinforce');
+    r = sent.context;
+    check('reinforcements for a taken tower: 30, a squad of 3 sets out from the camp', sent.events[0].type === 'ordered' && r.supplies === c.supplies - 30 && r.units.length === 1 && r.units[0].kind === 'squad' && r.units[0].hp === 30 && r.units[0].at.x === crewRules.camp.x);
+    check('one squad per tower at a time', (order(r, PAD, 'reinforce').events[0] as { reason?: string }).reason === 'busy');
+    const back = runUntil(r, (e) => e.type === 'reinforced');
+    const tw = back.c.towers[0];
+    check('the squad walks there at 100/s between waves and takes the tower back with 3 soldiers', back.steps === travel(PAD) && tw.owner === 'player' && tw.guard === 30 && back.c.units.length === 0 && back.all.some((e) => e.type === 'reinforced' && e.retaken), `${back.steps} steps, expected ${travel(PAD)}`);
+    const more = order(back.c, PAD, 'reinforce').context;
+    const full = runUntil(more, (e) => e.type === 'reinforced').c.towers[0];
+    check('more reinforcements top the garrison up to its 4 soldiers', full.guard === 40 && full.owner === 'player');
+    check('a full garrison needs none', (order({ ...back.c, towers: [full] }, PAD, 'reinforce').events[0] as { reason?: string }).reason === 'full');
+}
+{
+    // upgrades: a builder walks, works 4 s, the tower gets the next level
+    let c = withTower(LAUREL_RULES, 'bolt', PAD);
+    const poor = order({ ...c, supplies: 50 }, PAD, 'upgrade').events[0] as { reason?: string; need?: number };
+    check('upgrade without the supplies: refused, says it needs 70', poor.reason === 'funds' && poor.need === 70);
+    c = { ...c, supplies: 1000 };
+    c = order(c, PAD, 'upgrade').context;
+    check('upgrade ordered: −70, a builder sets out', c.supplies === 930 && c.units[0]?.kind === 'builder' && c.units[0].hp === 20);
+    check('one builder per tower at a time', (order(c, PAD, 'repair').events[0] as { reason?: string }).reason === 'busy');
+    const up = runUntil(c, (e) => e.type === 'upgraded');
+    const t = up.c.towers[0];
+    check('the builder works 4 s at the tower, then level 2: building 140, 6 soldiers', up.steps === travel(PAD) + 79 && t.level === 2 && t.hp === 140 && t.guard === 60 && t.paid === 130 && up.c.units.length === 0, `${up.steps} steps, expected ${travel(PAD) + 79}`);
+    check('pulling it down now gives back half of 60 + 70', refundOf(up.c.rules, t) === 65);
+    const three = runUntil(order(up.c, PAD, 'upgrade').context, (e) => e.type === 'upgraded').c;
+    check('level 3 for 100 more; then no more levels', three.towers[0].level === 3 && three.towers[0].guard === 80 && (order(three, PAD, 'upgrade').events[0] as { reason?: string }).reason === 'maxLevel');
+}
+{
+    // repair: 25 a second until whole
+    let c = withTower(LAUREL_RULES, 'bolt', PAD);
+    check('a whole building needs no repair', (order(c, PAD, 'repair').events[0] as { reason?: string }).reason === 'full');
+    c = { ...c, towers: [{ ...c.towers[0], hp: 40 }] };
+    c = order(c, PAD, 'repair').context;
+    check('repair ordered: −20', c.supplies === 120 - 60 - 20);
+    const done = runUntil(c, (e) => e.type === 'repaired');
+    check('the builder puts back 25 a second: 60 in 2.4 s after he gets there', done.steps === travel(PAD) + 47 && done.c.towers[0].hp === 100 && done.c.units.length === 0, `${done.steps} steps`);
+}
+{
+    // builders can be killed on the way; the Celts throw at people before garrisons
+    const rules = standing('scout', { attack: { damage: 50, intervalMs: 1400, radius: 95 } });
+    // pad 6 lies across the road from the camp: a Celt stands on the road where the builder crosses it
+    const target = LAUREL_RULES.pads[6];
+    const mid = { x: (crewRules.camp.x + target.x) / 2, y: (crewRules.camp.y + target.y) / 2 };
+    let d = 0;
+    let gap = Infinity;
+    for (let x = 0; x <= routeLength(LAUREL_RULES.route); x += 0.5) {
+        const at = pointAt(LAUREL_RULES.route, x);
+        const g = Math.hypot(at.x - mid.x, at.y - mid.y);
+        if (g < gap) [d, gap] = [x, g];
+    }
+    let c = withTower(rules, 'bolt', 6);
+    c = inWave({ ...c, towers: [{ ...c.towers[0], hp: 50 }] }, [foe(1, 'scout', d)]);
+    c = order(c, 6, 'repair').context;
+    const run = runUntil(c, (e) => e.type === 'unitLost', 200);
+    check('a Celt near the path kills the builder; the repair never happens', run.steps > 0 && run.c.units.length === 0 && run.c.towers[0].hp === 50 && run.all.some((e) => e.type === 'unitLost' && e.kind === 'builder' && e.job === 'repair') && !run.all.some((e) => e.type === 'repaired'), `${run.steps} steps`);
+}
+{
+    // breakers leave the road for a tower, break it, then go back to the road and on
+    const road = nearestRoad(PAD);
+    const rules = { ...standing('breaker'), enemies: { ...LAUREL_RULES.enemies, breaker: { ...LAUREL_RULES.enemies.breaker, hp: 1e9 } } };
+    let c = inWave(withTower(rules, 'bolt', PAD), [foe(1, 'breaker', road.dist - 40)]);
+    let step = tick(c);
+    check('a breaker sees the tower and leaves the road', step.context.enemies[0].away?.phase === 'go' && step.context.enemies[0].away?.pad === PAD);
+    const hit = runUntil(c, (e) => e.type === 'smashed');
+    const e = hit.c.enemies[0];
+    const gap = Math.hypot(e.away!.at.x - LAUREL_RULES.pads[PAD].x, e.away!.at.y - LAUREL_RULES.pads[PAD].y);
+    check('… stops 36 from the pad and hits: −20', e.away?.phase === 'hit' && Math.abs(gap - 36) < 1e-6 && hit.c.towers[0].hp === 80);
+    const down = runUntil(hit.c, (ev) => ev.type === 'destroyed');
+    check('five blows a second apart: the tower falls, the pad is free', down.steps === 4 * 20 && down.c.towers.length === 0 && down.all.filter((ev) => ev.type === 'smashed').length === 4 && down.c.enemies[0].away?.phase === 'back', `${down.steps} steps`);
+    const leftAt = down.c.enemies[0].dist;
+    const back = runUntil(down.c, () => false, 200).c.enemies[0];
+    check('… and it goes back to the road, on from where it left it', back.away === null && back.dist > leftAt);
+    step = tick({ ...c, towers: [] });
+    check('no tower in reach: it stays on the road', step.context.enemies[0].away === null);
+}
+{
+    // the tower shoots the breaker that hits it before the Celt furthest along
+    const base = withTower(LAUREL_RULES, 'bolt', PAD);
+    const [from, to] = inReach(PAD, 145);
+    const runner = foe(1, 'scout', to - 5);
+    const breaker: Enemy = { ...foe(2, 'breaker', from), away: { pad: PAD, phase: 'hit', at: { x: LAUREL_RULES.pads[PAD].x - 36, y: LAUREL_RULES.pads[PAD].y } } };
+    check('a tower defends itself first: it aims at the breaker hitting it', chooseTarget({ ...base, enemies: [runner, breaker] }, PAD, 145)?.id === 2 && chooseTarget({ ...base, enemies: [runner, { ...breaker, away: null }] }, PAD, 145)?.id === 1);
+}
+{
+    // pulling down
+    const c = withTower(LAUREL_RULES, 'bolt', PAD);
+    const sold = sell(c, PAD);
+    check('pulling a tower down gives back half its price, the pad is free', sold.context.supplies === 60 + 30 && sold.context.towers.length === 0 && sold.events[0].type === 'sold' && (sold.events[0] as { refund: number }).refund === 30);
+    check('nothing to pull down on an empty pad', (sell(c, 0).events[0] as { reason?: string }).reason === 'empty');
+    const busy = order({ ...c, towers: [{ ...c.towers[0], hp: 10 }] }, PAD, 'repair').context;
+    const gone = sell(busy, PAD);
+    check('… and the builder on his way goes home', gone.context.units.length === 0 && gone.events.some((e) => e.type === 'recalled'));
+}
+{
+    // the machine: orders and pulling down in ready and wave, the people move between waves, nothing while paused
+    const { logic, events } = start();
+    buy(logic, 'bolt', PAD);
+    logic.send({ type: 'SELL', pad: PAD });
+    check('SELL in the machine', ctx(logic).towers.length === 0 && ctx(logic).supplies === 90 && events.some((e) => e.type === 'sold'));
+    buy(logic, 'bolt', PAD);
+    logic.send({ type: 'ORDER', pad: PAD, job: 'upgrade' });
+    check('ORDER in the machine: 30 left, the upgrade (70) is refused', ctx(logic).supplies === 30 && ctx(logic).units.length === 0 && events.at(-1)?.type === 'denied', `${ctx(logic).supplies}`);
+    logic.send({ type: 'ORDER', pad: PAD, job: 'reinforce' });
+    check('… a squad for 30 is not needed (full garrison)', ctx(logic).units.length === 0 && (events.at(-1) as { reason?: string }).reason === 'full');
+    const rich2 = start({ ...LAUREL_RULES, startSupplies: 1000 }).logic;
+    buy(rich2, 'bolt', PAD);
+    rich2.send({ type: 'ORDER', pad: PAD, job: 'upgrade' });
+    const at = { ...ctx(rich2).units[0].at };
+    ticks(rich2, 3);
+    check('between waves the builder walks (TICK in ready)', tag(rich2) === 'ready' && ctx(rich2).units[0].at.y !== at.y && ctx(rich2).time === 150);
+    rich2.send({ type: 'PAUSE' });
+    const paused = JSON.stringify(ctx(rich2).units);
+    ticks(rich2, 10);
+    rich2.send({ type: 'ORDER', pad: PAD, job: 'repair' });
+    rich2.send({ type: 'SELL', pad: PAD });
+    check('paused: nobody moves, no orders, nothing pulled down', paused === JSON.stringify(ctx(rich2).units) && ctx(rich2).towers.length === 1);
+    rich2.send({ type: 'RESUME' });
+    for (let i = 0; i < 400 && ctx(rich2).towers[0].level === 1; i++) rich2.send({ type: 'TICK' });
+    check('… resumed, the upgrade is finished before the first wave', ctx(rich2).towers[0].level === 2 && tag(rich2) === 'ready');
 }
 
 // ---- pause

@@ -10,6 +10,13 @@ export const entry = defineGame({
         game.output.on('waveStarted').subscribe(() => play('deal'));
         game.output.on('killed').subscribe(() => play('flip'));
         game.output.on('leaked').subscribe(() => play('lose'));
+        game.output.on('ordered').subscribe(() => play('chip'));
+        game.output.on('sold').subscribe(() => play('chip'));
+        game.output.on('upgraded').subscribe(() => play('win'));
+        game.output.on('retaken').subscribe(() => play('notify'));
+        game.output.on('captured').subscribe(() => play('error'));
+        game.output.on('destroyed').subscribe(() => play('lose'));
+        game.output.on('unitLost').subscribe(() => play('error'));
         game.output.on('gameOver').subscribe(({ win }) => play(win ? 'win' : 'lose'));
     },
 });

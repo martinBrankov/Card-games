@@ -1,7 +1,7 @@
 {
   "id": "laurel-pass",
   "name": "Лавровият проход",
-  "description": "Дизайн на „Лавровият проход“: римска долина с път от портата надолу, кули със стрелци и балиста, келтски воини (анимации ходене и тичане), светещи места за кули и римски пълководец-съветник. Картините са от Martin (декември 2026), почистени с app/scripts/laurel-pass/assets.py.",
+  "description": "Дизайн на „Лавровият проход“: римска долина с път от портата надолу, кули със стрелци и балиста, келтски воини (анимации ходене и тичане), светещи места за кули и римски пълководец-съветник. Картините са от Martin (декември 2026), почистени с app/scripts/laurel-pass/assets.py; легионерът, строителят, разрушителят, келтският щит и иконките на менюто на кулата са от app/scripts/laurel-pass/units.py (изрязани от макета и от тежкия келт, иконките нарисувани) – временни, докато дойдат истински картини.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -39,7 +39,15 @@
     "buildPad": "build-pad.webp",
     "advisor": "advisor.webp",
     "runningWater": "water.webp",
-    "waterFlow": "water-flow.webp"
+    "waterFlow": "water-flow.webp",
+    "enemyBreaker": "celt-breaker.webp",
+    "unitSquad": "legionary.webp",
+    "unitBuilder": "builder.webp",
+    "takenBanner": "celt-banner.webp",
+    "iconReinforce": "icon-reinforce.webp",
+    "iconRepair": "icon-repair.webp",
+    "iconUpgrade": "icon-upgrade.webp",
+    "iconDemolish": "icon-demolish.webp"
   },
   "extras": {}
 }

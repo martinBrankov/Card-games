@@ -1,7 +1,7 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { build, canStartWave, createContext, pause, restart, resume, select, startWave, tick, type Step } from './rules';
-import type { TowerDefenseContext, TowerDefenseEmitted, TowerDefenseEvent, TowerDefenseInput, TowerDefensePhase } from './types';
+import { build, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, tick, type Step } from './rules';
+import type { Job, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseEvent, TowerDefenseInput, TowerDefensePhase } from './types';
 
 interface Enqueue {
     assign(assigner: () => TowerDefenseContext): void;
@@ -36,6 +36,8 @@ const machine = setup({
         select: enqueueActions(({ context, enqueue }, params: { kind: string | null }) => commit(enqueue, select(context, params.kind))),
         cancel: enqueueActions(({ context, enqueue }) => commit(enqueue, select(context, null))),
         build: enqueueActions(({ context, enqueue }, params: { pad: number }) => commit(enqueue, build(context, params.pad))),
+        sell: enqueueActions(({ context, enqueue }, params: { pad: number }) => commit(enqueue, sell(context, params.pad))),
+        order: enqueueActions(({ context, enqueue }, params: { pad: number; job: Job }) => commit(enqueue, order(context, params.pad, params.job))),
         startWave: enqueueActions(({ context, enqueue }) => commit(enqueue, startWave(context))),
         tick: enqueueActions(({ context, enqueue }) => commit(enqueue, tick(context))),
         pauseReady: enqueueActions(({ context, enqueue }) => commit(enqueue, pause(context, 'ready'))),
@@ -61,6 +63,10 @@ const machine = setup({
                 SELECT: { actions: { type: 'select', params: ({ event }) => ({ kind: event.kind }) } },
                 CANCEL: { actions: 'cancel' },
                 BUILD: { actions: { type: 'build', params: ({ event }) => ({ pad: event.pad }) } },
+                SELL: { actions: { type: 'sell', params: ({ event }) => ({ pad: event.pad }) } },
+                ORDER: { actions: { type: 'order', params: ({ event }) => ({ pad: event.pad, job: event.job }) } },
+                // between waves only the player's people move (builders, squads); with none, a TICK changes nothing
+                TICK: { actions: 'tick' },
                 START_WAVE: { guard: 'mayStart', target: 'wave', actions: 'startWave' },
                 PAUSE: { target: 'paused', actions: 'pauseReady' },
             },
@@ -74,6 +80,8 @@ const machine = setup({
                 SELECT: { actions: { type: 'select', params: ({ event }) => ({ kind: event.kind }) } },
                 CANCEL: { actions: 'cancel' },
                 BUILD: { actions: { type: 'build', params: ({ event }) => ({ pad: event.pad }) } },
+                SELL: { actions: { type: 'sell', params: ({ event }) => ({ pad: event.pad }) } },
+                ORDER: { actions: { type: 'order', params: ({ event }) => ({ pad: event.pad, job: event.job }) } },
                 PAUSE: { target: 'paused', actions: 'pauseWave' },
             },
         },
@@ -94,14 +102,16 @@ const machine = setup({
 /**
  * The shared tower-defense logic (used by „Лавровият проход“ and every game with a map, towers and waves):
  *
- *   starting → ready (SELECT / BUILD / CANCEL; START_WAVE) → wave (TICK = one fixed step; building goes on)
- *                ↑                                             → ready when the wave is cleared
+ *   starting → ready (SELECT / BUILD / SELL / ORDER / CANCEL; TICK moves the player's people; START_WAVE)
+ *                ↑     → wave (TICK = one fixed step; building, pulling down and orders go on)
+ *                │                                             → ready when the wave is cleared
  *                └──────────── PAUSE ⇄ RESUME (paused: no TICK) → won (last wave cleared, base > 0)
  *                                                               → lost (base 0)
  *   RESTART (any state) → starting
  *
- * The rules are pure functions in `rules.ts`; time comes only from `TICK` events, so tests and the real game
- * run the same simulation and a pause stops everything.
+ * Orders (`ORDER`: reinforcements, repair, upgrade) send people from the camp who walk to the tower and can be
+ * killed on the way; `SELL` pulls a tower down for a part of its price. The rules are pure functions in `rules.ts`;
+ * time comes only from `TICK` events, so tests and the real game run the same simulation and a pause stops everything.
  */
 export class TowerDefenseLogic extends GameLogic<typeof machine> {
     protected readonly machine = machine;

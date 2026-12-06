@@ -46,6 +46,7 @@ export { Dice, type DiceConfig, type DiceCommands, type DiceOutput } from './Dic
 export { BattleshipBoard, type BattleshipBoardConfig, type BattleshipBoardCommands, type BattleshipBoardOutput, type BoardShip, type BoardShot } from './BattleshipBoard';
 export { AssociationGrid, type AssociationGridConfig, type AssociationGridCommands, type AssociationGridOutput, type GridReveal } from './AssociationGrid';
 export { TextFields, type TextFieldsConfig, type TextFieldsCommands, type TextFieldsOutput, type TextField } from './TextFields';
-export { DefenseField, type DefenseFieldConfig, type DefenseFieldCommands, type DefenseFieldOutput, type DefensePoint, type DefenseTowerView, type DefenseEnemyView, type DefenseSheet, type DefenseMotion } from './DefenseField';
+export { DefenseField, type DefenseFieldConfig, type DefenseFieldCommands, type DefenseFieldOutput, type DefensePoint, type DefenseTowerView, type DefenseEnemyView, type DefenseUnitView, type DefenseSheet, type DefenseMotion } from './DefenseField';
 export { DefenseHud, type DefenseHudConfig, type DefenseHudCommands, type DefenseHudOutput } from './DefenseHud';
 export { DefenseShop, type DefenseShopConfig, type DefenseShopCommands, type DefenseShopOutput, type DefenseShopItem } from './DefenseShop';
+export { TowerMenu, type TowerMenuConfig, type TowerMenuCommands, type TowerMenuOutput, type TowerMenuAction, type TowerMenuView } from './TowerMenu';

@@ -11,6 +11,16 @@ export interface DefenseTowerView {
     /** Pad index the tower stands on. */
     pad: number;
     kind: string;
+    /** 1 = as built (no badge); 2, 3… get a Roman numeral and a slightly bigger picture. */
+    level?: number;
+    /** Held by the enemy: the picture is dimmed and carries the enemy's sign; no garrison shown. */
+    taken?: boolean;
+    /** The part of the building left (0…1), shown as a meter when below 1; null / missing = it can not be broken. */
+    building?: number | null;
+    /** Soldiers in it now and at most (a plate at its foot); null / missing = no garrison. */
+    soldiers?: { now: number; max: number } | null;
+    /** A builder upgrades it: how far (0…1); null / missing = nobody works on it. */
+    work?: number | null;
 }
 
 export interface DefenseEnemyView {
@@ -22,6 +32,20 @@ export interface DefenseEnemyView {
     /** 0…1 of its durability left. */
     ratio: number;
     slowed: boolean;
+    /** It stands and hits (a breaker at a tower): the picture swings instead of walking. */
+    acting?: boolean;
+}
+
+/** One of the player's people (a builder, a squad) walking on the map or working at a tower. */
+export interface DefenseUnitView {
+    id: number;
+    kind: string;
+    x: number;
+    y: number;
+    /** 0…1 of its hit points left. */
+    ratio: number;
+    /** At work (a builder at its tower): it bobs in place. */
+    working: boolean;
 }
 
 /** A walk cycle in one picture: `frames` equal frames in one row, played at `fps`. */
@@ -54,6 +78,10 @@ export interface DefenseFieldConfig {
     enemySize: number;
     /** Enemy kind → its size as a part of `enemySize` (a heavy one bigger); 1 when missing. */
     enemyScale: Record<string, number>;
+    /** Size of one figure of the player's people, map units. */
+    unitSize: number;
+    /** Unit kind → how many figures stand for it (a squad shows three); 1 when missing. */
+    unitCrowd: Record<string, number>;
     baseSize: number;
     /** Pictures stand on their point (a tower's foot on its pad, an enemy's feet on the route) instead of being centred on it. */
     standing: boolean;
@@ -76,6 +104,10 @@ export interface DefenseFieldConfig {
         enemies: Record<string, string>;
         /** Enemy kind → walk cycles; kinds without one walk as a still picture that sways. */
         motion: Record<string, DefenseMotion>;
+        /** Unit kind → picture alias of the player's people (a still picture that sways while it walks). */
+        units: Record<string, string>;
+        /** The enemy's sign on a tower it took (null = the tower is only dimmed). */
+        taken: string | null;
         /** Picture of a build pad (null = drawn squares). */
         pad: string | null;
         /** The running water over `water.area`, and the map that moves it (see `water`). */
@@ -89,10 +121,17 @@ export interface DefenseFieldCommands {
     setPads: BuildPadStatus[];
     setTowers: DefenseTowerView[];
     setEnemies: DefenseEnemyView[];
+    setUnits: DefenseUnitView[];
     /** A reach circle around a pad (map units); null hides it. */
     showRange: { pad: number; radius: number } | null;
     /** A flash from a tower to its target. */
     shoot: { from: DefensePoint; to: DefensePoint; kind: string };
+    /** An enemy's throw (a spear) at one of the player's people or at a tower's garrison. */
+    strike: { from: DefensePoint; to: DefensePoint; target: 'unit' | 'tower' };
+    /** A blow on the tower on this pad: it shakes, dust flies. */
+    smash: number;
+    /** The tower on this pad fell: a cloud of dust and stones. */
+    fall: number;
     /** The base was hit: it flashes. */
     hitBase: void;
     /** The keyboard cursor stands on this pad (null = nowhere). */
@@ -100,10 +139,12 @@ export interface DefenseFieldCommands {
 }
 
 export interface DefenseFieldOutput {
-    /** A pad was tapped (its index). */
+    /** A pad or the tower on it was tapped (its index). */
     tapPad: number;
-    /** The pointer is over a pad (its index), or left (null). */
+    /** The pointer is over a pad or its tower (its index), or left (null). */
     pointPad: number | null;
+    /** The map was tapped away from the pads and towers. */
+    tapGround: void;
 }
 
 const DEFAULTS: DefenseFieldConfig = {
@@ -117,25 +158,43 @@ const DEFAULTS: DefenseFieldConfig = {
     towerSize: 84,
     enemySize: 62,
     enemyScale: {},
+    unitSize: 48,
+    unitCrowd: {},
     baseSize: 88,
     standing: false,
     marks: true,
     water: { area: null, speed: 30, strength: 5 },
     texts: { entry: 'ВХОД', base: 'БАЗА' },
-    assets: { board: null, base: null, towers: {}, enemies: {}, motion: {}, pad: null, water: null, flow: null },
+    assets: { board: null, base: null, towers: {}, enemies: {}, motion: {}, units: {}, taken: null, pad: null, water: null, flow: null },
 };
 
 const BEAM_MS = 160;
+const SPEAR_MS = 240;
 const FLASH_MS = 360;
+const SHAKE_MS = 320;
+const PUFF_MS = 520;
+const FALL_MS = 900;
 const FALLBACK_COLORS = [0xe0b552, 0x3fa7a0, 0xc65a3c, 0x7f6bd1];
+const UNIT_COLORS = [0xb8322a, 0x9a6b2f];
 /** Where a standing picture's point is: a little above its bottom edge (feet, the foot of a tower). */
 const FOOT = 0.92;
 /** How fast the walking direction follows the moves (0…1 per update). */
 const TURN = 0.35;
-/** A still enemy picture sways this much while it walks (radians) and this often (per second). */
+/** A still picture sways this much while it walks (radians) and this often (per second). */
 const SWAY = { angle: 0.07, speed: 9 };
+/** A breaker at a tower swings its weapon: this much (radians), this often (per second). */
+const SWING = { angle: 0.28, speed: 7 };
 /** One tile of the flow map on the map (units): longer than wide, so the ripples run along the stream. */
 const FLOW_TILE = { width: 70, height: 160 };
+/** How much bigger a tower picture gets with each level above the first. */
+const LEVEL_GROWTH = 0.07;
+const LEVEL_NAMES = ['I', 'II', 'III', 'IV', 'V'];
+/** Where the figures of a crowd stand, as parts of the unit size (the first one in front). */
+const CROWD = [
+    { x: 0, y: 0.12 },
+    { x: -0.32, y: -0.04 },
+    { x: 0.32, y: -0.04 },
+];
 
 interface EnemyPart {
     id: number;
@@ -150,13 +209,58 @@ interface EnemyPart {
     dx: number;
     dy: number;
     slowed: boolean;
+    acting: boolean;
+}
+
+interface UnitPart {
+    id: number;
+    kind: string;
+    box: Container;
+    figures: Sprite[];
+    shapes: Graphics;
+    meter: DurabilityMeter;
+    x: number;
+    dx: number;
+    working: boolean;
+}
+
+interface TowerPart {
+    pad: number;
+    kind: string;
+    level: number;
+    /** At the pad's point; takes taps. */
+    box: Container;
+    /** The picture and its sign; shakes when hit. */
+    body: Container;
+    sprite: Sprite;
+    shape: Graphics;
+    banner: Sprite;
+    meter: DurabilityMeter;
+    work: Graphics;
+    badge: Graphics;
+    badgeText: Label;
+    guard: Graphics;
+    guardText: Label;
+    shake: number;
+    /** The last view drawn (to skip what did not change). */
+    shown: string;
+}
+
+interface Fx {
+    g: Graphics;
+    life: number;
+    total: number;
+    /** Called every frame with the part of the life gone (0 → 1). */
+    step?: (gone: number) => void;
 }
 
 /**
  * The battlefield of a tower-defense game: the map picture with the route, the build pads, the towers on
- * them, the enemies walking along the route (each with a durability meter), the entrance and the base,
- * a reach circle and the flashes of the shots. It draws what it is told and reports taps on pads; the
- * game decides what a tap means. Works in map units inside, scaled to `width`. Origin = top-left.
+ * them (with their garrison, building meter, level and the enemy's sign when taken), the enemies walking along
+ * the route (each with a durability meter), the player's people walking to the towers, the entrance and the
+ * base, a reach circle, the flashes of the shots, thrown spears, blows on towers and falling towers. It draws
+ * what it is told and reports taps on pads, towers and the ground; the game decides what a tap means. Works in
+ * map units inside, scaled to `width`. Origin = top-left.
  */
 export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldCommands, DefenseFieldOutput> {
     private readonly world = new Container({ label: 'map' });
@@ -171,12 +275,15 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private readonly baseSprite = new Sprite();
     private readonly range = new Graphics();
     private readonly towerLayer = new Container({ label: 'towers' });
-    private readonly enemyLayer = new Container({ label: 'enemies' });
+    /** Enemies and the player's people, sorted by depth together. */
+    private readonly enemyLayer = new Container({ label: 'walkers' });
     private readonly beamLayer = new Container({ label: 'shots' });
     private readonly padLayer = new Container({ label: 'pads' });
     private readonly pads: BuildPad[] = [];
+    private readonly towers = new Map<number, TowerPart>();
     private readonly enemies = new Map<number, EnemyPart>();
-    private readonly beams: { g: Graphics; life: number }[] = [];
+    private readonly units = new Map<number, UnitPart>();
+    private readonly fx: Fx[] = [];
     /** Cut frames of each walk-cycle picture. */
     private readonly frames = new Map<string, Texture[]>();
     private flash = 0;
@@ -188,14 +295,22 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.flowSprite.renderable = false;
         this.world.addChild(this.ground, this.boardSprite, this.waterSprite, this.flowSprite, this.marks, this.baseSprite, this.range, this.padLayer, this.towerLayer, this.enemyLayer, this.beamLayer);
         this.addChild(this.world);
+        for (const ground of [this.ground, this.boardSprite]) {
+            ground.eventMode = 'static';
+            ground.on('pointertap', () => this.notify('tapGround'));
+        }
         this.buildPads();
         this.buildCaptions();
 
         this.onCommand('setPads', (statuses) => statuses.forEach((status, i) => this.pads[i] && this.tell(this.pads[i], 'setStatus', status)));
         this.onCommand('setTowers', (towers) => this.setTowers(towers));
         this.onCommand('setEnemies', (enemies) => this.setEnemies(enemies));
+        this.onCommand('setUnits', (units) => this.setUnits(units));
         this.onCommand('showRange', (range) => this.showRange(range));
         this.onCommand('shoot', (shot) => this.shoot(shot));
+        this.onCommand('strike', (strike) => this.strike(strike));
+        this.onCommand('smash', (pad) => this.smash(pad));
+        this.onCommand('fall', (pad) => this.fall(pad));
         this.onCommand('hitBase', () => {
             this.flash = FLASH_MS;
         });
@@ -252,12 +367,12 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.world.addChildAt(baseLabel, this.world.getChildIndex(this.baseSprite));
     }
 
-    private textureOf(alias: string | undefined) {
+    private textureOf(alias: string | undefined | null) {
         return alias ? this.context.assets.texture(alias) : null;
     }
 
     /** A picture of the kind (kept in shape inside a `size` square), or a drawn disc when the pack has none. */
-    private figure(alias: string | undefined, size: number, index: number): { sprite: Sprite; shape: Graphics } {
+    private figure(alias: string | undefined, size: number, index: number, colors = FALLBACK_COLORS): { sprite: Sprite; shape: Graphics } {
         const sprite = new Sprite();
         sprite.anchor.set(0.5, this.config.standing ? FOOT : 0.5);
         const shape = new Graphics();
@@ -266,7 +381,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.fit(sprite, texture, size);
         } else {
             sprite.visible = false;
-            shape.circle(0, 0, size * 0.4).fill(FALLBACK_COLORS[index % FALLBACK_COLORS.length]).stroke({ width: 3, color: 0x2a1f17 });
+            const y = this.config.standing ? -size * 0.4 : 0;
+            shape.circle(0, y, size * 0.4).fill(colors[index % colors.length]).stroke({ width: 3, color: 0x2a1f17 });
         }
         return { sprite, shape };
     }
@@ -291,19 +407,125 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         return frames;
     }
 
-    private setTowers(towers: DefenseTowerView[]): void {
-        this.towerLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
-        const kinds = Object.keys(this.config.assets.towers);
-        for (const tower of towers) {
-            const p = this.config.pads[tower.pad];
-            if (!p) continue;
-            const { sprite, shape } = this.figure(this.config.assets.towers[tower.kind], this.config.towerSize, Math.max(0, kinds.indexOf(tower.kind)));
-            const box = new Container();
-            box.addChild(sprite, shape);
-            box.position.set(p.x, this.config.standing ? p.y : p.y - 4);
-            this.towerLayer.addChild(box);
+    // ---------------------------------------------------------------- towers
+
+    private setTowers(views: DefenseTowerView[]): void {
+        const standingOn = new Set(views.map((v) => v.pad));
+        for (const [pad, part] of this.towers) {
+            if (standingOn.has(pad) && views.find((v) => v.pad === pad)?.kind === part.kind) continue;
+            part.box.destroy({ children: true });
+            this.towers.delete(pad);
+        }
+        for (const view of views) {
+            if (!this.config.pads[view.pad]) continue;
+            const part = this.towers.get(view.pad) ?? this.makeTower(view);
+            this.updateTower(part, view);
         }
     }
+
+    private makeTower(view: DefenseTowerView): TowerPart {
+        const p = this.config.pads[view.pad];
+        const kinds = Object.keys(this.config.assets.towers);
+        const { sprite, shape } = this.figure(this.config.assets.towers[view.kind], this.config.towerSize, Math.max(0, kinds.indexOf(view.kind)));
+        const banner = new Sprite();
+        banner.anchor.set(0.5);
+        banner.visible = false;
+        const body = new Container();
+        body.addChild(sprite, shape, banner);
+        const meter = this.make(DurabilityMeter, { width: 50, height: 8, hideWhenFull: true });
+        const work = new Graphics();
+        const badge = new Graphics();
+        const badgeText = this.make(Label, { texts: { text: '' }, size: 15, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5, color: 0x2b1a0a });
+        const guard = new Graphics();
+        const guardText = this.make(Label, { texts: { text: '' }, size: 17, weight: '800', font: 'serif', anchorX: 0, anchorY: 0.5, color: 0xf6ead0 });
+        const box = new Container({ label: `tower:${view.pad}` });
+        box.addChild(body, guard, guardText, meter, work, badge, badgeText);
+        box.position.set(p.x, this.config.standing ? p.y : p.y - 4);
+        box.eventMode = 'static';
+        box.cursor = 'pointer';
+        box.on('pointertap', () => this.notify('tapPad', view.pad));
+        box.on('pointerover', () => this.notify('pointPad', view.pad));
+        box.on('pointerout', () => this.notify('pointPad', null));
+        this.towerLayer.addChild(box);
+        this.towerLayer.children.sort((a, b) => a.y - b.y);
+        const part: TowerPart = { pad: view.pad, kind: view.kind, level: 0, box, body, sprite, shape, banner, meter, work, badge, badgeText, guard, guardText, shake: 0, shown: '' };
+        this.towers.set(view.pad, part);
+        return part;
+    }
+
+    /** Size, sign, garrison plate, building meter, upgrade bar and level badge of a standing tower. */
+    private updateTower(part: TowerPart, view: DefenseTowerView): void {
+        const shown = JSON.stringify(view);
+        if (part.shown === shown) return;
+        part.shown = shown;
+        const level = view.level ?? 1;
+        const size = this.config.towerSize * (1 + LEVEL_GROWTH * (level - 1));
+        const texture = this.textureOf(this.config.assets.towers[view.kind]);
+        if (texture) this.fit(part.sprite, texture, size);
+        const height = texture ? Math.abs(part.sprite.height) : size * 0.8;
+        const width = texture ? Math.abs(part.sprite.width) : size * 0.8;
+        const top = this.config.standing ? -height * FOOT : -height / 2;
+        part.box.hitArea = new Rectangle(-width / 2, top, width, -top + 12);
+        const taken = Boolean(view.taken);
+        part.sprite.tint = taken ? 0x9c9188 : 0xffffff;
+        part.shape.tint = part.sprite.tint;
+
+        const banner = this.textureOf(this.config.assets.taken);
+        part.banner.visible = taken && Boolean(banner);
+        if (banner && taken) {
+            this.fit(part.banner, banner, size * 0.36);
+            part.banner.position.set(0, top + height * 0.42);
+        }
+
+        // the building: a meter over the top while damaged
+        const building = view.building ?? null;
+        if (building !== null) this.tell(part.meter, 'setValue', Math.max(0, Math.min(1, building)));
+        part.meter.visible = building !== null && building < 1 && !taken;
+        part.meter.position.set(-25, top - 14);
+
+        // an upgrade in progress: a gold bar over the meter
+        const g = part.work.clear();
+        if (view.work !== null && view.work !== undefined) {
+            const k = Math.max(0, Math.min(1, view.work));
+            g.roundRect(-25, top - 26, 50, 8, 4).fill({ color: 0x1b140e, alpha: 0.85 });
+            if (k > 0) g.roundRect(-24, top - 25, 48 * k, 6, 3).fill(0xf0c96e);
+        }
+
+        // the garrison: a dark plate at the foot with a shield and the number of soldiers
+        const soldiers = view.soldiers ?? null;
+        const showGuard = soldiers !== null && !taken;
+        part.guard.visible = showGuard;
+        part.guardText.visible = showGuard;
+        if (showGuard) {
+            const low = soldiers.now <= 1;
+            this.tell(part.guardText, 'setText', String(soldiers.now));
+            this.tell(part.guardText, 'setColor', low ? 0xff8a70 : 0xf6ead0);
+            const w = 26 + part.guardText.width;
+            const y = 14;
+            const gg = part.guard.clear();
+            gg.roundRect(-w / 2, y - 12, w, 24, 12).fill({ color: 0x1b140e, alpha: 0.82 }).stroke({ width: 2, color: low ? 0xd9553f : 0xc9a24b });
+            const sx = -w / 2 + 12;
+            gg.roundRect(sx - 6, y - 8, 12, 16, 4).fill(0xb8322a).stroke({ width: 1.5, color: 0xf0c96e });
+            gg.circle(sx, y, 2.4).fill(0xf0c96e);
+            part.guardText.position.set(sx + 10, y);
+        }
+
+        // the level: a gold disc with a Roman numeral on the tower's shoulder (none at level 1)
+        const b = part.badge.clear();
+        const named = level > 1;
+        part.badgeText.visible = named;
+        if (named) {
+            const x = -width / 2 + 10;
+            const y = top + 22;
+            b.circle(x, y, 14).fill(0xe0b552).stroke({ width: 2.5, color: 0x2b1a0a });
+            this.tell(part.badgeText, 'setText', LEVEL_NAMES[level - 1] ?? String(level));
+            this.tell(part.badgeText, 'setSize', level >= 3 ? 12 : 15);
+            part.badgeText.position.set(x, y + 1);
+        }
+        part.level = level;
+    }
+
+    // ---------------------------------------------------------------- walkers
 
     private setEnemies(views: DefenseEnemyView[]): void {
         const alive = new Set(views.map((v) => v.id));
@@ -325,18 +547,77 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
                 const box = new Container();
                 box.addChild(sprite, shape, meter);
                 this.enemyLayer.addChild(box);
-                part = { id: view.id, kind: view.kind, box, sprite, shape, meter, x: view.x, y: view.y, dx: 0, dy: 1, slowed: false };
+                part = { id: view.id, kind: view.kind, box, sprite, shape, meter, x: view.x, y: view.y, dx: 0, dy: 1, slowed: false, acting: false };
                 this.enemies.set(view.id, part);
             }
             this.follow(part, view.x, view.y);
             part.box.position.set(view.x, view.y);
             this.tell(part.meter, 'setValue', view.ratio);
             part.slowed = view.slowed;
+            part.acting = Boolean(view.acting);
             part.sprite.tint = view.slowed ? 0x8fd6ff : 0xffffff;
             part.shape.tint = view.slowed ? 0x8fd6ff : 0xffffff;
         }
-        this.enemyLayer.children.sort((a, b) => a.y - b.y);
+        this.sortWalkers();
         this.animate();
+    }
+
+    private setUnits(views: DefenseUnitView[]): void {
+        const alive = new Set(views.map((v) => v.id));
+        for (const [id, part] of this.units) {
+            if (alive.has(id)) continue;
+            part.box.destroy({ children: true });
+            this.units.delete(id);
+        }
+        const kinds = Object.keys(this.config.assets.units);
+        for (const view of views) {
+            let part = this.units.get(view.id);
+            if (!part) part = this.makeUnit(view, Math.max(0, kinds.indexOf(view.kind)));
+            const mx = view.x - part.x;
+            if (Math.abs(mx) > 1e-6) part.dx += (Math.sign(mx) - part.dx) * TURN;
+            part.x = view.x;
+            part.box.position.set(view.x, view.y);
+            part.working = view.working;
+            this.tell(part.meter, 'setValue', view.ratio);
+        }
+        this.sortWalkers();
+        this.animate();
+    }
+
+    private makeUnit(view: DefenseUnitView, index: number): UnitPart {
+        const size = this.config.unitSize;
+        const count = Math.max(1, Math.min(CROWD.length, this.config.unitCrowd[view.kind] ?? 1));
+        const box = new Container();
+        const figures: Sprite[] = [];
+        const shapes = new Graphics();
+        const texture = this.textureOf(this.config.assets.units[view.kind]);
+        // the back ones first, so the front one covers them
+        for (const spot of CROWD.slice(0, count).reverse()) {
+            const x = count > 1 ? spot.x * size : 0;
+            const y = count > 1 ? spot.y * size : 0;
+            if (texture) {
+                const sprite = new Sprite();
+                sprite.anchor.set(0.5, this.config.standing ? FOOT : 0.5);
+                this.fit(sprite, texture, size);
+                sprite.position.set(x, y);
+                figures.push(sprite);
+                box.addChild(sprite);
+            } else {
+                shapes.circle(x, y - (this.config.standing ? size * 0.4 : 0), size * 0.34).fill(UNIT_COLORS[index % UNIT_COLORS.length]).stroke({ width: 3, color: 0x2a1f17 });
+            }
+        }
+        box.addChild(shapes);
+        const meter = this.make(DurabilityMeter, { width: 36, height: 7, hideWhenFull: true });
+        meter.position.set(-18, this.config.standing ? -size * FOOT - 12 : -size / 2 - 8);
+        box.addChild(meter);
+        this.enemyLayer.addChild(box);
+        const part: UnitPart = { id: view.id, kind: view.kind, box, figures, shapes, meter, x: view.x, dx: 0, working: view.working };
+        this.units.set(view.id, part);
+        return part;
+    }
+
+    private sortWalkers(): void {
+        this.enemyLayer.children.sort((a, b) => a.y - b.y);
     }
 
     private sizeOf(kind: string): number {
@@ -355,27 +636,47 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         part.dy += (my / len - part.dy) * TURN;
     }
 
-    /** Walk cycles: the frame of the moment, facing the way the enemy goes; still pictures sway. */
+    /** Walk cycles: the frame of the moment, facing the way the enemy goes; still pictures sway; a breaker at work swings; the player's people sway or bob. */
     private animate(): void {
+        const t = this.clock / 1000;
         for (const part of this.enemies.values()) {
             const size = this.sizeOf(part.kind);
             const motion = this.config.assets.motion[part.kind];
             const pace = part.slowed ? 0.6 : 1;
             const down = part.dy > Math.abs(part.dx) * 0.7;
-            const sheet = motion ? (down ? motion.front ?? motion.side : motion.side ?? motion.front) : undefined;
+            const sheet = part.acting ? undefined : motion ? (down ? motion.front ?? motion.side : motion.side ?? motion.front) : undefined;
             const frames = sheet ? this.framesOf(sheet) : [];
             const left = part.dx < -0.05;
             if (sheet && frames.length) {
-                const frame = frames[Math.floor((this.clock / 1000) * sheet.fps * pace + part.id * 3) % frames.length];
+                const frame = frames[Math.floor(t * sheet.fps * pace + part.id * 3) % frames.length];
                 part.sprite.scale.x = Math.abs(part.sprite.scale.x) * (sheet === motion?.side && left ? -1 : 1);
                 this.fit(part.sprite, frame, size);
                 part.sprite.rotation = 0;
+            } else if (part.acting) {
+                // a blow: a quick lean forward, a slow pull back
+                const phase = (t * SWING.speed * 0.5 + part.id * 0.3) % 1;
+                part.sprite.rotation = (phase < 0.25 ? phase / 0.25 : 1 - (phase - 0.25) / 0.75) * SWING.angle * (left ? -1 : 1);
             } else {
                 part.sprite.scale.x = Math.abs(part.sprite.scale.x) * (left ? -1 : 1);
-                part.sprite.rotation = Math.sin((this.clock / 1000) * SWAY.speed * pace + part.id) * SWAY.angle;
+                part.sprite.rotation = Math.sin(t * SWAY.speed * pace + part.id) * SWAY.angle;
             }
         }
+        for (const part of this.units.values()) {
+            const left = part.dx < -0.05;
+            part.figures.forEach((sprite, i) => {
+                sprite.scale.x = Math.abs(sprite.scale.x) * (left ? -1 : 1);
+                if (part.working) {
+                    sprite.rotation = 0;
+                    sprite.pivot.y = Math.abs(Math.sin(t * 8 + i)) * 6 / Math.abs(sprite.scale.y || 1);
+                } else {
+                    sprite.pivot.y = 0;
+                    sprite.rotation = Math.sin(t * SWAY.speed + part.id + i * 1.7) * SWAY.angle;
+                }
+            });
+        }
     }
+
+    // ---------------------------------------------------------------- effects
 
     private showRange(range: { pad: number; radius: number } | null): void {
         const g = this.range.clear();
@@ -383,6 +684,11 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         if (!range || !p) return;
         const theme = this.context.theme;
         g.circle(p.x, p.y, range.radius).fill({ color: theme.accent, alpha: 0.16 }).stroke({ width: 3, color: theme.accent, alpha: 0.9 });
+    }
+
+    private addFx(g: Graphics, total: number, step?: (gone: number) => void): void {
+        this.beamLayer.addChild(g);
+        this.fx.push({ g, life: total, total, step });
     }
 
     private shoot({ from, to, kind }: { from: DefensePoint; to: DefensePoint; kind: string }): void {
@@ -396,24 +702,84 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         }
         g.moveTo(from.x, from.y - 4).lineTo(to.x, to.y).stroke({ width: slowing ? 7 : 4, color, cap: 'round' });
         g.circle(to.x, to.y, slowing ? 16 : 10).fill({ color, alpha: 0.7 });
-        this.beamLayer.addChild(g);
-        this.beams.push({ g, life: BEAM_MS });
+        this.addFx(g, BEAM_MS);
+    }
+
+    /** A spear: a dark shaft with a bright point flying from the enemy to its target, then gone. */
+    private strike({ from, to, target }: { from: DefensePoint; to: DefensePoint; target: 'unit' | 'tower' }): void {
+        if (this.config.standing) {
+            from = { x: from.x, y: from.y - this.config.enemySize * 0.55 };
+            to = { x: to.x, y: to.y - (target === 'tower' ? this.config.towerSize * 0.45 : this.config.unitSize * 0.5) };
+        }
+        const g = new Graphics();
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        this.addFx(g, SPEAR_MS, (gone) => {
+            const k = Math.min(1, gone * 1.6);
+            const tip = { x: from.x + dx * k, y: from.y + dy * k - Math.sin(k * Math.PI) * len * 0.12 };
+            g.clear();
+            g.moveTo(tip.x - ux * 26, tip.y - uy * 26).lineTo(tip.x, tip.y).stroke({ width: 3, color: 0x4a2c14, cap: 'round' });
+            g.moveTo(tip.x - ux * 7, tip.y - uy * 7).lineTo(tip.x, tip.y).stroke({ width: 4, color: 0xe8e2d4, cap: 'round' });
+            if (k >= 1) g.circle(to.x, to.y, 9).fill({ color: 0xd9553f, alpha: 0.6 * (1 - gone) });
+        });
+    }
+
+    /** A blow on a tower: it shakes and a puff of dust flies from its foot. */
+    private smash(pad: number): void {
+        const part = this.towers.get(pad);
+        const p = this.config.pads[pad];
+        if (!p) return;
+        if (part) part.shake = SHAKE_MS;
+        this.dust(p.x, p.y - 10, 26, PUFF_MS, 4);
+    }
+
+    /** A tower fell: a big cloud of dust and stones. */
+    private fall(pad: number): void {
+        const p = this.config.pads[pad];
+        if (!p) return;
+        this.dust(p.x, p.y - this.config.towerSize * 0.3, this.config.towerSize * 0.55, FALL_MS, 9);
+    }
+
+    private dust(x: number, y: number, radius: number, ms: number, stones: number): void {
+        const g = new Graphics();
+        const seeds = Array.from({ length: stones }, (_, i) => ({ a: (i / stones) * Math.PI * 2 + 0.4, r: 0.6 + ((i * 37) % 10) / 20 }));
+        this.addFx(g, ms, (gone) => {
+            g.clear();
+            const k = 0.35 + gone * 0.9;
+            g.circle(x, y, radius * k).fill({ color: 0xd8c8a8, alpha: 0.55 * (1 - gone) });
+            g.circle(x - radius * 0.4 * k, y + 4, radius * 0.7 * k).fill({ color: 0xbfae8c, alpha: 0.5 * (1 - gone) });
+            g.circle(x + radius * 0.45 * k, y + 2, radius * 0.6 * k).fill({ color: 0xcdbd9a, alpha: 0.5 * (1 - gone) });
+            for (const s of seeds) {
+                const d = radius * (0.4 + gone * 1.1) * s.r;
+                g.rect(x + Math.cos(s.a) * d - 3, y + Math.sin(s.a) * d * 0.6 - 3 + gone * gone * 30, 6, 6).fill({ color: 0x7a6a55, alpha: 1 - gone });
+            }
+        });
     }
 
     private tick(ticker: Ticker): void {
         this.clock += ticker.deltaMS;
-        if (this.enemies.size) this.animate();
+        if (this.enemies.size || this.units.size) this.animate();
         if (this.waterSprite.visible && this.config.water.area) {
             this.flowOffset = (this.flowOffset + (this.config.water.speed * ticker.deltaMS) / 1000) % FLOW_TILE.height;
             this.flowSprite.y = this.config.water.area.y + this.flowOffset;
         }
-        for (let i = this.beams.length - 1; i >= 0; i--) {
-            const beam = this.beams[i];
-            beam.life -= ticker.deltaMS;
-            beam.g.alpha = Math.max(0, beam.life / BEAM_MS);
-            if (beam.life <= 0) {
-                beam.g.destroy();
-                this.beams.splice(i, 1);
+        for (const part of this.towers.values()) {
+            if (part.shake <= 0) continue;
+            part.shake = Math.max(0, part.shake - ticker.deltaMS);
+            part.body.x = Math.sin(this.clock * 0.09) * 5 * (part.shake / SHAKE_MS);
+        }
+        for (let i = this.fx.length - 1; i >= 0; i--) {
+            const fx = this.fx[i];
+            fx.life -= ticker.deltaMS;
+            const gone = 1 - Math.max(0, fx.life / fx.total);
+            if (fx.step) fx.step(gone);
+            else fx.g.alpha = 1 - gone;
+            if (fx.life <= 0) {
+                fx.g.destroy();
+                this.fx.splice(i, 1);
             }
         }
         if (this.flash > 0) {
@@ -427,8 +793,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     /** The running water over the board picture (see `water`). */
     private renderWater(board: Texture | null): void {
         const { water, assets } = this.config;
-        const picture = this.textureOf(assets.water ?? undefined);
-        const flow = this.textureOf(assets.flow ?? undefined);
+        const picture = this.textureOf(assets.water);
+        const flow = this.textureOf(assets.flow);
         const area = water.area;
         const on = Boolean(board && area && picture && flow);
         this.waterSprite.visible = on;
@@ -450,7 +816,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         const { map, assets, entry, base, baseSize } = this.config;
         this.world.scale.set(this.unit);
         const theme = this.context.theme;
-        const texture = this.textureOf(assets.board ?? undefined);
+        const texture = this.textureOf(assets.board);
         this.boardSprite.visible = Boolean(texture);
         this.ground.clear();
         if (texture) {
@@ -460,7 +826,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.ground.roundRect(0, 0, map.width, map.height, 24).fill(0xd9a877).stroke({ width: 6, color: 0x3a2b1f });
         }
         this.renderWater(texture);
-        const baseTexture = this.textureOf(assets.base ?? undefined);
+        const baseTexture = this.textureOf(assets.base);
         this.baseSprite.position.set(base.x, base.y);
         if (baseTexture) {
             this.baseSprite.texture = baseTexture;

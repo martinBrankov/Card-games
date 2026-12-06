@@ -1,11 +1,11 @@
 import { Subscription, interval, timer } from 'rxjs';
-import type { BuildPadStatus, Modal, Settings } from '../../components';
+import type { BuildPadStatus, DefenseTowerView, Modal, Settings, TowerMenuAction, TowerMenuView } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide } from '../base/FrameLayout';
-import { canStartWave, enemyPoint, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
-import { FIELD_WIDTH, LaurelPassFactory, START, type LaurelPassComponents } from './LaurelPassFactory';
-import { DEFAULT_LAUREL_CONFIG, TOWER_KINDS, type LaurelPassConfig } from './config';
+import { fitFrame, isWide, type FramePlacer } from '../base/FrameLayout';
+import { canStartWave, enemyPoint, levelOf, maxLevel, orderCost, orderProblem, refundOf, soldiersIn, towerAt, towerStats, type DeniedReason, type Job, type Tower, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
+import { FIELD_WIDTH, LaurelPassFactory, MAP, MENU_WIDTH, START, type LaurelPassComponents } from './LaurelPassFactory';
+import { DEFAULT_LAUREL_CONFIG, TOWER_ACTIONS, TOWER_KINDS, type LaurelPassConfig } from './config';
 import type { TowerDefenseLogic } from '../tower-defense';
 
 export interface LaurelPassCommands {
@@ -20,11 +20,19 @@ export interface LaurelPassOutput {
     waveStarted: { wave: number };
     killed: { reward: number };
     leaked: void;
+    sold: { pad: number; refund: number };
+    ordered: { pad: number; job: Job };
+    captured: { pad: number };
+    retaken: { pad: number };
+    destroyed: { pad: number };
+    unitLost: { kind: string };
+    upgraded: { pad: number; level: number };
     gameOver: { win: boolean };
 }
 
 type Emitted<T extends TowerDefenseEmitted['type']> = Extract<TowerDefenseEmitted, { type: T }>;
 type Kind = (typeof TOWER_KINDS)[number];
+type Action = (typeof TOWER_ACTIONS)[number];
 
 const PHASES: TowerDefensePhase[] = ['ready', 'wave', 'paused', 'won', 'lost'];
 /** Phone layout: the map fills the width (400 × 711), the HUD lies over its top, the commander and his bubble over its bottom corner, the tower cards and the start button under it. */
@@ -35,6 +43,12 @@ const WIDE = { width: 860, height: 711, columnX: 440, hudWidth: 412, advisor: { 
 const FLASH_MS = 1300;
 const NOTE_MS = 1800;
 const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
+/** Keys for the tower orders (by key position, any layout): R – soldiers, F – repair, U – the next level, Delete / Backspace – pull down. */
+const KEY_ACTIONS: Record<string, Action> = { KeyR: 'reinforce', KeyF: 'repair', KeyU: 'upgrade', Delete: 'sell', Backspace: 'sell' };
+/** Where the tower menu goes: above the tower when there is room under the HUD, else under its foot (frame px). */
+const MENU_PLACE = { towerTop: 82, gap: 6, below: 28, minTop: 64, margin: 6 };
+/** Which refusals the commander explains (the others are said by the cards themselves). */
+const ORDER_NOTES: Partial<Record<DeniedReason, keyof LaurelPassConfig['texts']['notes']>> = { busy: 'busy', enemyTower: 'enemyTower', maxLevel: 'maxLevel' };
 
 /**
  * „Лавровият проход“: a tower-defense game with a Roman look – two towers (archers, ballista), one road from the gate
@@ -42,14 +56,17 @@ const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
  * The rules are the shared tower-defense logic (`game/tower-defense`); this class wires it to the
  * components:
  * - cards and pads: a tower card → SELECT, a tap on a pad → BUILD, „Пусни вълната“ → START_WAVE, pause → PAUSE
+ * - a tap on a built tower opens its menu (soldiers, building, orders): „Войска“ / „Ремонт“ / „Ниво“ → ORDER
+ *   (people walk from the village and can be killed on the way), „Събори“ → SELL; ✕, the map or the tower again close it
  * - a fixed 50 ms clock sends TICK; the machine ignores it when it is not in a wave, so pause stops everything
  *   (a hidden tab pauses too)
  * - the logic's state and announcements → field (pads, towers, enemies, reach, flashes), HUD, cards, the commander's bubble, dialogs
  * - the commander tells the story when the game starts (the Celts attack, defend Rome, what to build) and says a
  *   few words before each wave; a tap on him or his bubble goes on to the next bubble or, after the last, hides him
  *   until he has something new to say (a new wave, a refused build)
- * - keyboard: 1 / 2 choose a tower, arrows move the cursor over the pads, Enter / Space builds or starts the
- *   wave, P pauses, Escape cancels the choice (or pauses)
+ * - keyboard: 1 / 2 choose a tower, arrows move the cursor over the pads, Enter / Space builds, opens the menu of
+ *   the tower under the cursor or starts the wave, R / F / U / Delete give the orders for the tower of the menu (or
+ *   under the cursor), P pauses, Escape closes the menu, cancels the choice or pauses
  */
 export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, LaurelPassOutput> {
     private readonly factory: LaurelPassFactory;
@@ -69,6 +86,12 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private hover: number | null = null;
     private cursor: number | null = null;
     private inspected: number | null = null;
+    /** The pad whose tower menu is open. */
+    private menuPad: number | null = null;
+    /** The last order given (a refusal „full“ means a whole building for a repair, a full garrison for soldiers). */
+    private lastOrder: Action | null = null;
+    /** The frame of the last layout (to put the menu by its tower). */
+    private placer: FramePlacer | null = null;
     private readonly shown = new Map<string, string>();
     private readonly onKeyDown = (e: KeyboardEvent) => this.handleKey(e);
     private readonly onHidden = () => {
@@ -124,7 +147,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.field, p.hud, p.advisor, p.hint, p.shop, p.start, p.banner];
+        return [p.backdrop, p.field, p.hud, p.advisor, p.hint, p.shop, p.start, p.menu, p.banner];
     }
 
     private get context(): TowerDefenseContext | null {
@@ -150,6 +173,26 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.listen(p.hud.output.on('pause'), () => this.logic.send({ type: 'PAUSE' }));
         this.listen(p.advisor.output.on('tap'), () => this.onAdvisorTap());
         this.listen(p.hint.output.on('tap'), () => this.onAdvisorTap());
+        this.listen(p.field.output.on('tapGround'), () => this.openMenu(null));
+        this.listen(p.menu.output.on('close'), () => this.openMenu(null));
+        this.listen(p.menu.output.on('pick'), (id) => this.giveOrder(this.menuPad, id as Action));
+    }
+
+    /** An order for the tower on `pad`: pull it down, or send people (soldiers, a builder). */
+    private giveOrder(pad: number | null, action: Action): void {
+        if (pad === null) return;
+        this.lastOrder = action;
+        if (action === 'sell') this.logic.send({ type: 'SELL', pad });
+        else this.logic.send({ type: 'ORDER', pad, job: action });
+    }
+
+    /** Open the menu of the tower on `pad` (null closes it); its reach circle shows while it is open. */
+    private openMenu(pad: number | null): void {
+        this.menuPad = pad;
+        this.inspected = pad;
+        this.showRange();
+        this.refresh();
+        this.placeMenu();
     }
 
     /** A tap on the commander or his bubble: drop the passing note, go on to his next bubble, or (after the last) hide him. */
@@ -163,15 +206,15 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.refresh();
     }
 
-    /** A tap on a pad: build there with the chosen tower; with nothing chosen, show what stands there. */
+    /** A tap on a pad: build there with the chosen tower; with nothing chosen, open (or close) the menu of the tower there. */
     private onPad(pad: number): void {
         const ctx = this.context;
         if (!ctx) return;
-        if (ctx.selected === null && ctx.towers.some((t) => t.pad === pad)) {
-            this.inspected = this.inspected === pad ? null : pad;
-            this.showRange();
+        if (ctx.selected === null && towerAt(ctx, pad)) {
+            this.openMenu(this.menuPad === pad ? null : pad);
             return;
         }
+        this.openMenu(null);
         this.logic.send({ type: 'BUILD', pad });
     }
 
@@ -196,12 +239,17 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             }
             return;
         }
+        const action = KEY_ACTIONS[e.code] ?? KEY_ACTIONS[key];
         if (KEY_KINDS[key]) {
             handled();
             this.logic.send({ type: 'SELECT', kind: KEY_KINDS[key] });
+        } else if (action && (this.menuPad ?? this.cursor) !== null) {
+            handled();
+            this.giveOrder(this.menuPad ?? this.cursor, action);
         } else if (key === 'Escape') {
             handled();
-            this.logic.send(ctx.selected !== null ? { type: 'CANCEL' } : { type: 'PAUSE' });
+            if (this.menuPad !== null) this.openMenu(null);
+            else this.logic.send(ctx.selected !== null ? { type: 'CANCEL' } : { type: 'PAUSE' });
         } else if (key === 'p' || key === 'P') {
             handled();
             this.logic.send({ type: 'PAUSE' });
@@ -214,6 +262,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         } else if (key === 'Enter' || key === ' ') {
             handled();
             if (ctx.selected !== null && this.cursor !== null) this.logic.send({ type: 'BUILD', pad: this.cursor });
+            else if (this.cursor !== null && towerAt(ctx, this.cursor)) this.openMenu(this.menuPad === this.cursor ? null : this.cursor);
             else if (canStartWave(ctx) && phase === 'ready') this.logic.send({ type: 'START_WAVE' });
         }
     }
@@ -227,6 +276,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.hideBanner();
             this.closeDialog();
             this.inspected = null;
+            this.menuPad = null;
             this.cursor = null;
             this.setNote(null);
             this.say([...(this.storyTold ? [] : t.story), ...this.waveTalk(1)]);
@@ -236,14 +286,48 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.inspected = null;
             this.notify('built', { pad, kind });
         });
-        on('selected', () => {
+        on('selected', ({ kind }) => {
             this.inspected = null;
+            if (kind !== null) this.menuPad = null;
             this.setNote(null);
         });
         on('denied', ({ reason, need }) => {
-            this.setNote(reason === 'occupied' ? t.occupied : reason === 'noTower' ? t.noTower : need !== undefined ? `${t.hintFunds}: ${need}` : t.hintFunds);
+            this.setNote(this.refusal(reason, need));
             this.notify('denied', { reason });
         });
+        on('sold', ({ pad, refund }) => {
+            this.parts.field.commands.emit('fall', pad);
+            this.closeMenuOf(pad);
+            this.setNote(t.notes.sold.replace('{refund}', String(refund)));
+            this.notify('sold', { pad, refund });
+        });
+        on('ordered', ({ pad, job }) => this.notify('ordered', { pad, job }));
+        on('thrown', ({ from, to, target }) => this.parts.field.commands.emit('strike', { from, to, target }));
+        on('smashed', ({ pad }) => this.parts.field.commands.emit('smash', pad));
+        on('captured', ({ pad }) => {
+            this.setNote(t.notes.captured);
+            this.notify('captured', { pad });
+        });
+        on('reinforced', ({ pad, retaken }) => {
+            if (!retaken) return;
+            this.setNote(t.notes.retaken);
+            this.notify('retaken', { pad });
+        });
+        on('destroyed', ({ pad }) => {
+            this.parts.field.commands.emit('fall', pad);
+            this.closeMenuOf(pad);
+            this.setNote(t.notes.destroyed);
+            this.notify('destroyed', { pad });
+        });
+        on('unitLost', ({ kind }) => {
+            this.setNote(kind === 'builder' ? t.notes.builderLost : t.notes.squadLost);
+            this.notify('unitLost', { kind });
+        });
+        on('upgraded', ({ pad, level }) => {
+            this.setNote(t.notes.upgraded.replace('{level}', t.levels[level - 1] ?? String(level)));
+            this.notify('upgraded', { pad, level });
+        });
+        on('repaired', () => this.setNote(t.notes.repaired));
         on('waveStarted', ({ wave }) => {
             this.speech = [];
             this.flash(`${t.waveStarted} ${wave}`, 'info');
@@ -278,6 +362,60 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         send(value);
     }
 
+    /** What the commander says to a refused build or order. */
+    private refusal(reason: DeniedReason, need?: number): string {
+        const t = this.config.texts;
+        if (reason === 'occupied') return t.occupied;
+        if (reason === 'noTower') return t.noTower;
+        if (reason === 'full') return this.lastOrder === 'repair' ? t.notes.whole : t.notes.full;
+        const note = ORDER_NOTES[reason];
+        if (note) return t.notes[note];
+        return need !== undefined ? `${t.hintFunds}: ${need}` : t.hintFunds;
+    }
+
+    private closeMenuOf(pad: number): void {
+        if (this.menuPad === pad) this.openMenu(null);
+    }
+
+    /** How a tower looks on the map: its level, who holds it, its building, its soldiers and an upgrade under way. */
+    private towerView(ctx: TowerDefenseContext, tower: Tower): DefenseTowerView {
+        const rules = ctx.rules;
+        const stats = towerStats(rules, tower);
+        const builder = ctx.units.find((u) => u.kind === 'builder' && u.pad === tower.pad && u.working && u.job === 'upgrade');
+        return {
+            pad: tower.pad,
+            kind: tower.kind,
+            level: tower.level,
+            taken: tower.owner === 'enemy',
+            building: stats.hp ? Math.round((tower.hp / stats.hp) * 50) / 50 : null,
+            soldiers: stats.troops && rules.crew ? { now: soldiersIn(rules, tower), max: stats.troops } : null,
+            work: builder && rules.crew ? Math.round((builder.workedMs / rules.crew.upgradeMs) * 40) / 40 : null,
+        };
+    }
+
+    /** The menu of the tower on `pad`: its name and level, soldiers and building, and the four cards. */
+    private menuView(ctx: TowerDefenseContext, tower: Tower): TowerMenuView {
+        const t = this.config.texts;
+        const rules = ctx.rules;
+        const stats = towerStats(rules, tower);
+        const taken = tower.owner === 'enemy';
+        const card = (id: Action, label: string): TowerMenuAction => {
+            if (id === 'sell') return { id, label, price: refundOf(rules, tower), gain: true, enabled: !taken, affordable: true, note: taken ? t.cardNotes.held : null };
+            const problem = orderProblem(ctx, tower.pad, id);
+            const working = ctx.units.some((u) => u.kind === 'builder' && u.pad === tower.pad && u.working);
+            const note = problem === 'busy' ? (id !== 'reinforce' && working ? t.cardNotes.working : t.cardNotes.busy) : problem === 'maxLevel' ? t.cardNotes.top : problem === 'enemyTower' ? t.cardNotes.held : problem === 'full' ? (id === 'repair' ? t.cardNotes.whole : t.cardNotes.full) : null;
+            return { id, label, price: orderCost(ctx, tower.pad, id), enabled: problem === null || problem === 'funds', affordable: problem !== 'funds', note };
+        };
+        const next = tower.level < maxLevel(rules, tower.kind) && levelOf(rules, tower.kind, tower.level + 1) ? t.levels[tower.level] : null;
+        return {
+            title: `${t.towers[tower.kind as Kind] ?? tower.kind} · ${t.levels[tower.level - 1] ?? tower.level}`,
+            soldiers: stats.troops && rules.crew ? { now: soldiersIn(rules, tower), max: stats.troops } : null,
+            building: stats.hp ? { now: Math.ceil(tower.hp), max: stats.hp } : null,
+            status: taken ? t.takenStatus : null,
+            actions: TOWER_ACTIONS.map((id) => card(id, id === 'upgrade' && next ? `${t.actions.upgrade} ${next}` : t.actions[id])),
+        };
+    }
+
     private statusOf(ctx: TowerDefenseContext, pad: number, active: boolean): BuildPadStatus {
         if (ctx.towers.some((t) => t.pad === pad)) return 'taken';
         if (!active || ctx.selected === null) return 'free';
@@ -307,14 +445,23 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.push('start-label', phase === 'wave', (running) => p.start.commands.emit('setLabel', { id: START, label: running ? t.waveRunning : t.startWave }));
 
         this.push('pads', rules.pads.map((_, i) => this.statusOf(ctx, i, active)), (v) => p.field.commands.emit('setPads', v));
-        this.push('towers', ctx.towers.map((tw) => ({ pad: tw.pad, kind: tw.kind })), (v) => p.field.commands.emit('setTowers', v));
+        this.push('towers', ctx.towers.map((tw) => this.towerView(ctx, tw)), (v) => p.field.commands.emit('setTowers', v));
         p.field.commands.emit(
             'setEnemies',
             ctx.enemies.map((e) => {
                 const at = enemyPoint(rules, e);
-                return { id: e.id, kind: e.kind, x: at.x, y: at.y, ratio: e.hp / rules.enemies[e.kind].hp, slowed: e.slowMs > 0 };
+                return { id: e.id, kind: e.kind, x: at.x, y: at.y, ratio: e.hp / rules.enemies[e.kind].hp, slowed: e.slowMs > 0, acting: e.away?.phase === 'hit' };
             }),
         );
+        const crew = rules.crew;
+        p.field.commands.emit(
+            'setUnits',
+            ctx.units.map((u) => ({ id: u.id, kind: u.kind, x: u.at.x, y: u.at.y, ratio: crew ? u.hp / (u.kind === 'squad' ? crew.squad.soldiers * crew.soldierHp : crew.builderHp) : 1, working: u.working })),
+        );
+        // the menu follows its tower live (soldiers, building, prices); a pause, the end or a fallen tower closes it
+        const menuTower = this.menuPad !== null && active ? towerAt(ctx, this.menuPad) : undefined;
+        if (!menuTower) this.menuPad = null;
+        this.push('menu', menuTower ? this.menuView(ctx, menuTower) : null, (view) => (view ? p.menu.commands.emit('show', view) : p.menu.commands.emit('hide')));
         this.push('cursor', this.cursor, (v) => p.field.commands.emit('setCursor', v));
         this.showRange();
         this.push('hint', this.bubbleText(ctx, phase), (v) => p.hint.commands.emit('setText', v));
@@ -432,7 +579,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const { place } = fitFrame(size, FRAME);
+        this.placer = fitFrame(size, FRAME);
+        const { place } = this.placer;
         const L = TALL;
         p.hud.commands.emit('setWidth', L.hudWidth);
         p.hint.commands.emit('setWidth', L.hint.width);
@@ -444,12 +592,27 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         place(p.shop, L.shop.x, L.shop.y);
         place(p.start, L.start.x, L.start.y);
         place(p.banner, FRAME.width / 2, L.map / 2);
+        this.placeMenu();
+    }
+
+    /** The tower menu by its tower: above it when there is room under the HUD, else under its foot; inside the map. */
+    private placeMenu(): void {
+        const ctx = this.context;
+        if (!this.placer || this.menuPad === null || !ctx) return;
+        const unit = FIELD_WIDTH / MAP.width;
+        const pad = ctx.rules.pads[this.menuPad];
+        const height = this.parts.menu.layoutHeight;
+        const x = Math.max(MENU_PLACE.margin, Math.min(FIELD_WIDTH - MENU_WIDTH - MENU_PLACE.margin, pad.x * unit - MENU_WIDTH / 2));
+        const above = pad.y * unit - MENU_PLACE.towerTop - MENU_PLACE.gap - height;
+        const y = above >= MENU_PLACE.minTop ? above : pad.y * unit + MENU_PLACE.below;
+        this.placer.place(this.parts.menu, x, y);
     }
 
     /** Wide frame (desktop, or a phone held sideways): the map on the left, the controls in a column on the right. */
     private layoutWide(size: SceneSize): void {
         const p = this.parts;
-        const { place } = fitFrame(size, WIDE);
+        this.placer = fitFrame(size, WIDE);
+        const { place } = this.placer;
         const L = WIDE;
         p.hud.commands.emit('setWidth', L.hudWidth);
         p.hint.commands.emit('setWidth', L.hint.width);
@@ -461,5 +624,6 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         place(p.shop, L.shop.x, L.shop.y);
         place(p.start, L.start.x, L.start.y);
         place(p.banner, FIELD_WIDTH / 2, p.field.layoutHeight / 2);
+        this.placeMenu();
     }
 }

@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, DefenseField, DefenseHud, DefenseShop, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -54,8 +54,41 @@ export const COMPONENTS: LibraryEntry[] = [
                 return field;
             })(),
         },
+        {
+            caption: 'ниво II с войници · ударена · превзета · строител и отряд',
+            part: (() => {
+                const field = create(DefenseField, { width: 240, unitCrowd: { squad: 3 }, pads: [{ x: 150, y: 150 }, { x: 330, y: 230 }, { x: 480, y: 420 }] });
+                field.commands.emit('setPads', ['taken', 'taken', 'taken']);
+                field.commands.emit('setTowers', [
+                    { pad: 0, kind: 'bolt', level: 2, soldiers: { now: 5, max: 6 }, building: 1 },
+                    { pad: 1, kind: 'pulse', level: 1, soldiers: { now: 1, max: 4 }, building: 0.4, work: 0.6 },
+                    { pad: 2, kind: 'bolt', level: 1, taken: true, soldiers: { now: 0, max: 4 }, building: 1 },
+                ]);
+                field.commands.emit('setUnits', [
+                    { id: 1, kind: 'builder', x: 300, y: 240, ratio: 1, working: true },
+                    { id: 2, kind: 'squad', x: 420, y: 560, ratio: 0.7, working: false },
+                ]);
+                return field;
+            })(),
+        },
     ]),
     component('DefenseHud', ({ create }) => [{ caption: 'База · Запас · Вълна · пауза', part: create(DefenseHud, { width: 360 }) }]),
+    component('TowerMenu', ({ create }) => {
+        const actions = (taken: boolean) => [
+            { id: 'reinforce', label: 'Войска', price: 30, enabled: true, affordable: true },
+            { id: 'repair', label: 'Ремонт', price: 20, enabled: !taken, affordable: true, note: taken ? 'у келтите' : null },
+            { id: 'upgrade', label: 'Ниво II', price: 70, enabled: !taken, affordable: false, note: taken ? 'у келтите' : null },
+            { id: 'sell', label: 'Събори', price: 30, gain: true, enabled: !taken, affordable: true, note: taken ? 'у келтите' : null },
+        ];
+        const own = create(TowerMenu, {});
+        own.commands.emit('show', { title: 'Стрелци · I', soldiers: { now: 3, max: 4 }, building: { now: 60, max: 100 }, status: null, actions: actions(false) });
+        const taken = create(TowerMenu, {});
+        taken.commands.emit('show', { title: 'Балиста · II', soldiers: { now: 0, max: 6 }, building: { now: 160, max: 160 }, status: 'Келтите държат кулата – прати войска', actions: actions(true) });
+        return [
+            { caption: 'своя кула · червена цена = не стига', part: own },
+            { caption: 'превзета кула: само „Войска“', part: taken },
+        ];
+    }),
     component('DefenseShop', ({ create }) => {
         const items = [
             { id: 'bolt', name: 'Стрелци', price: 60, picture: null },

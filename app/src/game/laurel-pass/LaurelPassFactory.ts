@@ -1,7 +1,7 @@
-import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate } from '../../components';
+import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate, TowerMenu } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { TowerDefenseLogic } from '../tower-defense';
-import { LAUREL_MAP, LAUREL_MARKS, LAUREL_WATER, TOWER_KINDS, type LaurelPassConfig } from './config';
+import { LAUREL_MAP, LAUREL_MARKS, LAUREL_WATER, TOWER_ACTIONS, TOWER_KINDS, type LaurelPassConfig } from './config';
 
 /** Everything on the „Лавровият проход“ screen. */
 export interface LaurelPassComponents {
@@ -15,6 +15,8 @@ export interface LaurelPassComponents {
     hint: TextPlate;
     /** The tower cards (picture, name, price). */
     shop: DefenseShop;
+    /** The menu of a tapped tower: its soldiers and building, and the orders (soldiers, repair, level, pull down). */
+    menu: TowerMenu;
     start: ActionBar;
     banner: Banner;
 }
@@ -31,10 +33,17 @@ const BUBBLE = { fill: 0xfbf0d6, fillAlpha: 0.97, border: 0x8a5a2b, borderWidth:
 const CARD = { fill: 0x3a2b1f, fillAlpha: 0.96, border: 0xc9a24b, borderWidth: 2, radius: 12 } as const;
 /** Pictures of the tower kinds (asset roles). */
 const TOWER_ROLES: Record<(typeof TOWER_KINDS)[number], string> = { bolt: 'towerBolt', pulse: 'towerPulse' };
+/** Icons of the tower menu's cards (asset roles). */
+const ACTION_ROLES: Record<(typeof TOWER_ACTIONS)[number], string> = { reinforce: 'iconReinforce', repair: 'iconRepair', upgrade: 'iconUpgrade', sell: 'iconDemolish' };
+/** Size of the tower menu in the design frame. */
+export const MENU_WIDTH = 252;
 
 /** Creates the components and the logic of „Лавровият проход“. */
 export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassComponents, TowerDefenseLogic> {
-    protected readonly assetRoles = ['defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'buildPad', 'advisor', 'runningWater', 'waterFlow'];
+    protected readonly assetRoles = [
+        'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
+        'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
+    ];
 
     createLogic(): TowerDefenseLogic {
         return new TowerDefenseLogic();
@@ -68,12 +77,18 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 textColor: 0xf6ead0,
                 assets: { card: CARD },
             }),
+            menu: this.create(TowerMenu, {
+                width: MENU_WIDTH,
+                textColor: 0xf6ead0,
+                texts: { soldiers: t.soldiers, building: t.building },
+                assets: { panel: PLATE, card: { ...CARD, fill: 0x2a1f17, radius: 9, borderWidth: 1.5 }, icons: Object.fromEntries(TOWER_ACTIONS.map((a) => [a, this.asset(ACTION_ROLES[a])])) },
+            }),
             start: this.create(ActionBar, { maxWidth: 152, buttonHeight: 58, font: 'serif', fontSize: 16, actions: [{ id: START, label: t.startWave, variant: 'primary' }] }),
             banner: this.create(Banner, { width: 320, height: 92, font: 'serif', textColor: 0xf6ead0, assets: { info: PLATE, success: { ...PLATE, fill: 0x1f6f6b }, warning: PLATE, danger: { ...PLATE, fill: 0xa63a2c } } }),
         };
     }
 
-    /** The map: pictures stand on their points (towers on the pads, the Celts' feet on the road); the gate and the road's end are in the picture, so no drawn marks; the stream on the left runs. */
+    /** The map: pictures stand on their points (towers on the pads, the Celts' and the Romans' feet on the ground); a squad shows three legionaries; the gate and the road's end are in the picture, so no drawn marks; the stream on the left runs. */
     private createField(): DefenseField {
         const t = this.config.texts;
         return this.create(DefenseField, {
@@ -86,7 +101,9 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             hitSize: 80,
             towerSize: 123,
             enemySize: 66,
-            enemyScale: { heavy: 1.22 },
+            enemyScale: { heavy: 1.22, breaker: 1.4 },
+            unitSize: 46,
+            unitCrowd: { squad: 3 },
             standing: true,
             marks: false,
             water: { area: LAUREL_WATER, speed: 30, strength: 5 },
@@ -95,7 +112,9 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 board: this.asset('defenseBoard'),
                 base: null,
                 towers: { bolt: this.asset('towerBolt'), pulse: this.asset('towerPulse') },
-                enemies: { heavy: this.asset('enemyHeavy') },
+                enemies: { heavy: this.asset('enemyHeavy'), breaker: this.asset('enemyBreaker') },
+                units: { squad: this.asset('unitSquad'), builder: this.asset('unitBuilder') },
+                taken: this.asset('takenBanner'),
                 motion: {
                     scout: {
                         front: { texture: this.asset('enemyScoutFront'), frames: 8, fps: 12 },
