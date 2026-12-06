@@ -5,7 +5,7 @@
 import { GAMES } from '@app/core/game/catalog';
 import configJson from '../data/lobby.json';
 import { pickBanner } from '../src/model/banners';
-import { buildLobby, gameUrl, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
+import { buildLobby, gameUrl, spotlightGames, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
 import { pack, type PackItem, type Packed } from '../src/model/packer';
 import { candidates, parseShape, SHAPES, type Shape } from '../src/model/shapes';
 
@@ -198,9 +198,10 @@ export const TESTS: [string, () => void][] = [
             const cfg: LobbyConfig = {
                 title: 'Игри',
                 allLabel: 'Всички',
+                play: 'Играй',
                 defaultShape: 'wide',
                 categories: [
-                    { id: 'cards', name: 'Карти', color: '#111', games: [{ id: 'belot', shape: 'hero' }, { id: 'gone' }] },
+                    { id: 'cards', name: 'Карти', color: '#111', games: [{ id: 'belot', shape: 'hero', badge: 'Хит' }, { id: 'gone' }] },
                     { id: 'more', name: 'Други', color: '#222', rest: true, games: [] },
                     { id: 'board', name: 'Настолни', color: '#333', games: [{ id: 'chess', shape: 'nonsense', mark: '♚', focus: '30% 50%' }, { id: 'belot' }] },
                     { id: 'empty', name: 'Празно', color: '#444', games: [{ id: 'gone' }] },
@@ -215,6 +216,8 @@ export const TESTS: [string, () => void][] = [
             equal([kinds[2].games[0].focus, kinds[0].games[0].focus], ['30% 50%', null], 'focus');
             equal(kinds[0].games[0].banners, { wide: 'b.webp' }, 'banners');
             equal(kinds[0].games[0].color, '#111', 'colour of the kind');
+            equal([kinds[0].games[0].badge, kinds[2].games[0].badge], ['Хит', null], 'badge');
+            equal([kinds[0].games[0].kind, kinds[1].games[0].kind], ['Карти', 'Други'], 'kind name');
         },
     ],
     [
@@ -226,6 +229,20 @@ export const TESTS: [string, () => void][] = [
             const unlisted = GAMES.filter((g) => !listed.has(g.id)).map((g) => g.id);
             if (unlisted.length) console.log(`  note: not in lobby/data/lobby.json yet (shown under the rest kind): ${unlisted.join(', ')}`);
             for (const c of config.categories) for (const g of c.games) assert(parseShape(g.shape ?? config.defaultShape), `${g.id}: shape "${g.shape}"`);
+        },
+    ],
+    [
+        'spotlight: the configured games of the tab, else the first games of the tab',
+        () => {
+            const kinds = buildLobby(GAMES, config);
+            const ids = (tab: string, games: string[]) => spotlightGames(kinds, { games }, tab).map((g) => g.id);
+            equal(ids('all', ['chess', 'belot', 'nope']), ['chess', 'belot'], 'all: configured order, unknown skipped');
+            equal(ids('cards', ['chess', 'belot', 'war']), ['belot', 'war'], 'a kind: only its own');
+            equal(ids('cards', ['chess', 'belot']), ['belot', 'santase', 'bridge', '358'], 'fewer than 2 → the first 4 of the kind');
+            equal(ids('more', []), ['laurel-pass', 'associations'], 'a small kind: all of it');
+            equal(spotlightGames(kinds, undefined, 'nope'), [], 'unknown tab: none');
+            const real = spotlightGames(kinds, config.spotlight, 'all').map((g) => g.id);
+            equal(real, config.spotlight!.games.filter((id) => GAMES.some((g) => g.id === id)), 'lobby.json spotlight ids are games');
         },
     ],
     [

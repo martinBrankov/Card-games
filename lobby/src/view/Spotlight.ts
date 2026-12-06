@@ -1,0 +1,150 @@
+/**
+ * The big banner at the top: one game at a time (`spotlightGames`), changing by itself every
+ * `intervalMs` – the picture cross-fades and slowly zooms, the texts slide in, a golden bar under it
+ * fills up until the next game. Swipe or the dots change it by hand; holding a finger / the mouse
+ * on it pauses it. The whole banner opens the game (with the flourish of `leave.ts`).
+ */
+import { pickBanner } from '../model/banners';
+import { gameUrl, type LobbyGame } from '../model/lobby';
+import { reducedMotion } from '../fx/motion';
+import { h } from './dom';
+
+const DEFAULT_INTERVAL = 5500;
+const SWIPE_PX = 40;
+
+export class Spotlight {
+    readonly element: HTMLElement;
+    private readonly stage: HTMLElement;
+    private readonly dots: HTMLElement;
+    private games: LobbyGame[] = [];
+    private slides: HTMLElement[] = [];
+    private index = 0;
+    private timer = 0;
+    private paused = false;
+
+    constructor(
+        private readonly play: string,
+        private readonly version: string | null,
+        private readonly interval = DEFAULT_INTERVAL,
+    ) {
+        this.stage = h('div', { class: 'spot-stage' });
+        this.dots = h('div', { class: 'spot-dots', role: 'tablist' });
+        this.element = h('section', { class: 'spotlight', 'aria-roledescription': 'carousel', 'aria-label': 'Препоръчани игри' }, this.stage, this.dots);
+        this.element.style.setProperty('--interval', `${interval}ms`);
+        this.listen();
+    }
+
+    /** Shows these games, from the first. */
+    setGames(games: readonly LobbyGame[]): void {
+        this.games = [...games];
+        this.index = 0;
+        this.slides = this.games.map((game, i) => this.makeSlide(game, i));
+        this.stage.replaceChildren(...this.slides);
+        this.dots.replaceChildren(
+            ...this.games.map((game, i) => {
+                const dot = h('button', { class: 'spot-dot', type: 'button', role: 'tab', 'aria-label': game.name }, h('span', { class: 'spot-dot-fill' }));
+                dot.addEventListener('click', () => this.go(i));
+                return dot;
+            }),
+        );
+        this.element.hidden = this.games.length === 0;
+        this.go(0);
+    }
+
+    next(step = 1): void {
+        if (this.games.length) this.go((this.index + step + this.games.length) % this.games.length);
+    }
+
+    private go(i: number): void {
+        this.index = i;
+        this.slides.forEach((slide, n) => {
+            slide.classList.toggle('is-active', n === i);
+            slide.setAttribute('aria-hidden', String(n !== i));
+            slide.tabIndex = n === i ? 0 : -1;
+        });
+        [...this.dots.children].forEach((dot, n) => {
+            dot.classList.remove('is-active');
+            dot.setAttribute('aria-selected', String(n === i));
+        });
+        const dot = this.dots.children[i] as HTMLElement | undefined;
+        if (dot) {
+            void dot.offsetWidth; // restart the fill animation
+            dot.classList.add('is-active');
+        }
+        this.schedule();
+    }
+
+    private schedule(): void {
+        clearTimeout(this.timer);
+        if (this.paused || this.games.length < 2 || reducedMotion() || document.hidden) return;
+        this.timer = window.setTimeout(() => this.next(), this.interval);
+    }
+
+    private setPaused(paused: boolean): void {
+        this.paused = paused;
+        this.element.classList.toggle('paused', paused);
+        if (paused) clearTimeout(this.timer);
+        else this.go(this.index); // the bar starts again
+    }
+
+    private listen(): void {
+        let start: { x: number; y: number } | null = null;
+        let swiped = false;
+        this.stage.addEventListener('pointerdown', (e) => {
+            start = { x: e.clientX, y: e.clientY };
+            swiped = false;
+            this.setPaused(true);
+        });
+        this.stage.addEventListener('pointerup', (e) => {
+            if (start && Math.abs(e.clientX - start.x) > SWIPE_PX && Math.abs(e.clientX - start.x) > Math.abs(e.clientY - start.y)) {
+                swiped = true;
+                this.paused = false;
+                this.element.classList.remove('paused');
+                this.next(e.clientX < start.x ? 1 : -1);
+            } else if (e.pointerType !== 'mouse') this.setPaused(false);
+            start = null;
+        });
+        this.stage.addEventListener('pointercancel', () => {
+            start = null;
+            this.setPaused(false);
+        });
+        this.stage.addEventListener('pointerleave', (e) => {
+            if (e.pointerType === 'mouse') this.setPaused(false);
+        });
+        this.stage.addEventListener('pointerenter', (e) => {
+            if (e.pointerType === 'mouse') this.setPaused(true);
+        });
+        // a swipe is not a tap on the game
+        this.stage.addEventListener('click', (e) => {
+            if (!swiped) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            swiped = false;
+        }, true);
+        document.addEventListener('visibilitychange', () => this.schedule());
+    }
+
+    private makeSlide(game: LobbyGame, i: number): HTMLElement {
+        const banner = pickBanner(game.banners, 2.2);
+        const art = banner
+            ? h('img', { class: 'spot-img', src: banner.url, alt: '', decoding: 'async', draggable: 'false', loading: i === 0 ? 'eager' : 'lazy' })
+            : h('div', { class: 'spot-img spot-placeholder' }, h('span', { class: 'tile-mark' }, game.mark));
+        if (banner && game.focus) art.style.objectPosition = game.focus;
+        const slide = h(
+            'a',
+            { class: 'spot-slide', href: gameUrl(game.id, this.version), 'data-leave': '', 'data-game': game.id, 'aria-label': `${game.name} – ${game.tagline}` },
+            h('div', { class: 'spot-art' }, art),
+            h('div', { class: 'spot-shade' }),
+            h(
+                'div',
+                { class: 'spot-text' },
+                h('span', { class: 'spot-kicker' }, game.badge ? `${game.badge} · ${game.kind}` : game.kind),
+                h('span', { class: 'spot-name' }, game.name),
+                h('span', { class: 'spot-tagline' }, game.tagline),
+                h('span', { class: 'spot-play' }, h('span', { class: 'spot-play-icon', 'aria-hidden': 'true' }, '▶'), this.play),
+            ),
+        );
+        slide.style.setProperty('--tile-color', game.color);
+        return slide;
+    }
+}

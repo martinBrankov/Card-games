@@ -4,11 +4,21 @@
  * The number of columns follows the grid's width (`COLUMNS`): 4 on a phone, 6 on a tablet, 8 on a
  * desktop – the same shapes are packed again, so a „hero“ is the whole width of a phone and half of
  * a desktop. Each tile shows the banner picture closest to its shape (`pickBanner`), or a placeholder.
+ *
+ * Effects (CSS in styles.css): the tiles arrive in a wave (`Reveal`), their pictures zoom slowly and
+ * a shine sweeps over them while they are on screen, they tilt towards the finger / mouse
+ * (`attachTilt`), big ones (8 cells and more) get a running golden border, and each tile has a
+ * `view-transition-name`, so changing the tab moves them to their new places.
  */
+import { attachTilt } from '../fx/tilt';
+import type { Reveal } from '../fx/reveal';
 import { pickBanner } from '../model/banners';
 import { gameUrl, type LobbyGame } from '../model/lobby';
 import { pack, type Packed, type Tile } from '../model/packer';
 import { h } from './dom';
+
+/** A tile of at least this many cells is „featured“ (running golden border). */
+const FEATURED_CELLS = 8;
 
 /** Columns from a grid width (px): the last entry whose `min` the width reaches. */
 export const COLUMNS = [
@@ -39,13 +49,16 @@ export class BentoGrid {
     constructor(
         private readonly games: readonly LobbyGame[],
         private readonly version: string | null,
+        reveal: Reveal,
     ) {
         this.element = h('div', { class: 'bento' });
-        for (const game of games) {
-            const view = this.makeTile(game);
+        games.forEach((game, i) => {
+            const view = this.makeTile(game, i);
             this.views.set(game.id, view);
             this.element.append(view.element);
-        }
+            reveal.watch(view.element);
+            attachTilt(view.element);
+        });
         this.observer = new ResizeObserver(() => this.layout());
         this.observer.observe(this.element);
     }
@@ -76,6 +89,7 @@ export class BentoGrid {
         style.gridColumn = `${tile.x + 1} / span ${tile.w}`;
         style.gridRow = `${tile.y + 1} / span ${tile.h}`;
         view.element.dataset.size = `${tile.w}x${tile.h}`;
+        view.element.classList.toggle('is-featured', tile.w * tile.h >= FEATURED_CELLS);
         const aspect = (tile.w * cell + (tile.w - 1) * gap) / (tile.h * cell + (tile.h - 1) * gap);
         const banner = pickBanner(view.game.banners, aspect);
         if ((banner?.url ?? null) === view.shown) return;
@@ -84,21 +98,32 @@ export class BentoGrid {
         view.art.className = banner ? 'tile-art' : 'tile-art placeholder';
         if (banner) {
             const img = h('img', { src: banner.url, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
-            if (view.game.focus) img.style.objectPosition = view.game.focus;
+            if (view.game.focus) {
+                img.style.objectPosition = view.game.focus;
+                img.style.transformOrigin = view.game.focus;
+            }
+            img.addEventListener('load', () => view.element.classList.add('loaded'), { once: true });
             view.art.append(img);
         }
         else view.art.append(h('span', { class: 'tile-mark', 'aria-hidden': 'true' }, view.game.mark));
     }
 
-    private makeTile(game: LobbyGame): TileView {
+    private makeTile(game: LobbyGame, i: number): TileView {
         const art = h('div', { class: 'tile-art placeholder' });
         const element = h(
             'a',
-            { class: 'tile', href: gameUrl(game.id, this.version), 'data-game': game.id, 'aria-label': `${game.name} – ${game.tagline}` },
+            { class: 'tile', href: gameUrl(game.id, this.version), 'data-game': game.id, 'data-leave': '', 'aria-label': `${game.name} – ${game.tagline}` },
             art,
+            h('span', { class: 'tile-shine', 'aria-hidden': 'true' }),
+            h('span', { class: 'tile-gloss', 'aria-hidden': 'true' }),
+            game.badge ? h('span', { class: 'tile-badge' }, game.badge) : null,
             h('div', { class: 'tile-text' }, h('span', { class: 'tile-name' }, game.name), h('span', { class: 'tile-tagline' }, game.tagline)),
         );
         element.style.setProperty('--tile-color', game.color);
+        // every tile breathes and shines on its own beat
+        element.style.setProperty('--beat', `${-((i * 3.7) % 17).toFixed(1)}s`);
+        element.style.setProperty('--shine-delay', `${((i * 1.3) % 9).toFixed(1)}s`);
+        element.style.setProperty('view-transition-name', `tile-${game.id.replace(/[^a-z0-9-]/gi, '')}`);
         return { game, element, art, shown: undefined };
     }
 }

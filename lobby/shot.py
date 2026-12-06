@@ -32,6 +32,16 @@ CHECK = """() => {
 }"""
 
 
+async def scroll_through(page):
+    height = await page.evaluate('document.documentElement.scrollHeight')
+    view = await page.evaluate('innerHeight')
+    for y in range(0, height, max(200, view // 2)):
+        await page.evaluate(f'scrollTo(0, {y})')
+        await page.wait_for_timeout(120)
+    await page.evaluate('scrollTo(0, 0)')
+    await page.wait_for_timeout(1000)
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -54,7 +64,7 @@ async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--name', default='lobby')
     parser.add_argument('--wide', action='store_true')
-    parser.add_argument('--wait', type=int, default=500, help='ms after each step')
+    parser.add_argument('--wait', type=int, default=900, help='ms after each step')
     parser.add_argument('--tab', action=Step, dest='steps', default=[])
     parser.add_argument('--js', action=Step, dest='steps')
     args = parser.parse_args()
@@ -65,9 +75,11 @@ async def main() -> int:
         browser, page, errors = await open_phone(playwright, size=size, scale=1 if args.wide else 2)
         await page.goto(base + 'index.html', wait_until='networkidle')
         await page.wait_for_timeout(args.wait)
-        # the banners are lazy: a full-page picture needs all of them
+        # the banners are lazy and enter as they scroll into view: scroll the page once, like a person
         await page.evaluate("document.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; })")
         await page.wait_for_function("[...document.querySelectorAll('img')].every((img) => img.complete)", timeout=20000)
+        await scroll_through(page)
+        await page.wait_for_timeout(args.wait)
         shots = []
 
         async def shot():
@@ -82,6 +94,7 @@ async def main() -> int:
             else:
                 await page.evaluate(value)
             await page.wait_for_timeout(args.wait)
+            await scroll_through(page)
             await shot()
         state = await page.evaluate(CHECK)
         await browser.close()

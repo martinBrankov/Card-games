@@ -18,6 +18,8 @@ export interface LobbyGameConfig {
     mark?: string;
     /** The point of the picture that stays in view when it is cropped (CSS `object-position`, `"30% 50%"`); default the middle. */
     focus?: string;
+    /** A ribbon on the banner („Хит“, „Ново“); none by default. */
+    badge?: string;
 }
 
 export interface LobbyCategoryConfig {
@@ -37,7 +39,19 @@ export interface LobbyConfig {
     allLabel: string;
     /** Shape of games without one. */
     defaultShape: string;
+    /** The label of the button that opens a game (in the spotlight). */
+    play: string;
+    /** The big rotating banner at the top. */
+    spotlight?: SpotlightConfig;
     categories: LobbyCategoryConfig[];
+}
+
+/** The big rotating banner at the top of the lobby (`spotlightGames`). */
+export interface SpotlightConfig {
+    /** Game ids, in order. A kind's tab shows those of its games, or its first games when fewer than 2 are listed. */
+    games: string[];
+    /** Time per game. Default 5500 ms. */
+    intervalMs?: number;
 }
 
 /** What the lobby needs of a catalog entry (`GameInfo`). */
@@ -57,6 +71,9 @@ export interface LobbyGame {
     banners: BannerSet;
     /** CSS `object-position` of the picture, null = the middle. */
     focus: string | null;
+    badge: string | null;
+    /** Name of its kind („Карти“). */
+    kind: string;
 }
 
 export interface LobbyCategory {
@@ -73,15 +90,17 @@ export function buildLobby(catalog: readonly CatalogGame[], config: LobbyConfig,
     const byId = new Map(catalog.map((g) => [g.id, g]));
     const fallback = parseShape(config.defaultShape) ?? { ...SHAPES.square };
     const placed = new Set<string>();
-    const make = (info: CatalogGame, entry: LobbyGameConfig | undefined, color: string): LobbyGame => ({
+    const make = (info: CatalogGame, entry: LobbyGameConfig | undefined, category: LobbyCategoryConfig): LobbyGame => ({
         id: info.id,
         name: info.name,
         tagline: info.tagline,
         shape: parseShape(entry?.shape) ?? { ...fallback },
         mark: entry?.mark ?? DEFAULT_MARK,
-        color,
+        color: category.color,
         banners: banners[info.id] ?? {},
         focus: entry?.focus ?? null,
+        badge: entry?.badge ?? null,
+        kind: category.name,
     });
     const kinds = config.categories.map((category) => ({
         id: category.id,
@@ -91,15 +110,15 @@ export function buildLobby(catalog: readonly CatalogGame[], config: LobbyConfig,
             const info = byId.get(entry.id);
             if (!info || placed.has(info.id)) return [];
             placed.add(info.id);
-            return [make(info, entry, category.color)];
+            return [make(info, entry, category)];
         }),
     }));
-    const restIndex = config.categories.findIndex((c) => c.rest);
-    const rest = restIndex >= 0 ? kinds[restIndex] : kinds[kinds.length - 1];
+    const found = config.categories.findIndex((c) => c.rest);
+    const restIndex = found >= 0 ? found : kinds.length - 1;
     for (const info of catalog) {
-        if (placed.has(info.id) || !rest) continue;
+        if (placed.has(info.id) || restIndex < 0) continue;
         placed.add(info.id);
-        rest.games.push(make(info, undefined, rest.color));
+        kinds[restIndex].games.push(make(info, undefined, config.categories[restIndex]));
     }
     return kinds.filter((k) => k.games.length > 0);
 }
@@ -109,4 +128,17 @@ export function gameUrl(id: string, version: string | null = null): string {
     const query = new URLSearchParams({ game: id, from: 'lobby' });
     if (version) query.set('v', version);
     return `../play.html?${query}`;
+}
+
+/** Default number of games in a kind's spotlight when the config lists fewer than 2 of them. */
+const SPOTLIGHT_FALLBACK = 4;
+
+/**
+ * The games of the spotlight for a tab (`all` or a kind's id): the configured ones that the tab shows,
+ * in the configured order; when fewer than 2 of them are there, the tab's first games.
+ */
+export function spotlightGames(categories: readonly LobbyCategory[], spotlight: SpotlightConfig | undefined, tab: string): LobbyGame[] {
+    const pool = tab === 'all' ? categories.flatMap((c) => c.games) : (categories.find((c) => c.id === tab)?.games ?? []);
+    const chosen = (spotlight?.games ?? []).flatMap((id) => pool.filter((g) => g.id === id));
+    return chosen.length >= 2 ? chosen : pool.slice(0, SPOTLIGHT_FALLBACK);
 }
