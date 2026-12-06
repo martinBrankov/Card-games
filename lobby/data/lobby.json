@@ -4,7 +4,7 @@
     "defaultShape": "square",
     "play": "Играй",
     "spotlight": {
-        "games": ["belot", "laurel-pass", "chess", "holdem", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["belot", "laurel-pass", "sudoku", "chess", "holdem", "jewels", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -35,6 +35,19 @@
             ]
         },
         {
+            "id": "puzzles",
+            "name": "Пъзели",
+            "color": "#1f3d4d",
+            "games": [
+                { "id": "sudoku", "shape": "tall", "mark": "9", "badge": "Ново" },
+                { "id": "minesweeper", "shape": "square", "mark": "⚑" },
+                { "id": "jewels", "shape": "wide", "mark": "◆" },
+                { "id": "fifteen", "shape": "square", "mark": "15" },
+                { "id": "hangman", "shape": "square", "mark": "А" },
+                { "id": "mahjong", "shape": "hero", "mark": "🀄︎" }
+            ]
+        },
+        {
             "id": "board",
             "name": "Настолни",
             "color": "#4a3222",
@@ -44,7 +57,6 @@
                 { "id": "dama", "shape": "square", "mark": "●" },
                 { "id": "ludo", "shape": "hero", "mark": "⚄" },
                 { "id": "battleship", "shape": "tall", "mark": "⚓︎" },
-                { "id": "mahjong", "shape": "square", "mark": "◆" },
                 { "id": "morris", "shape": "wide", "mark": "▣" }
             ]
         },

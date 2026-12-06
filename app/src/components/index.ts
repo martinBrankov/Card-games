@@ -39,6 +39,11 @@ export { PathBoard, type PathBoardConfig, type PathBoardCommands, type PathBoard
 export { TileBoard, type TileBoardConfig, type TileBoardCommands, type TileBoardOutput, type BoardTile } from './TileBoard';
 export { ChessBoard, type ChessBoardConfig, type ChessBoardCommands, type ChessBoardOutput, type BoardPieces, type BoardMove } from './ChessBoard';
 export { DrawRow, type DrawRowConfig, type DrawRowCommands, type DrawRowOutput } from './DrawRow';
+export { CellGrid, type CellGridConfig, type CellGridCommands, type CellGridOutput, type GridCell, type CellIcon } from './CellGrid';
+export { SlidingBoard, type SlidingBoardConfig, type SlidingBoardCommands, type SlidingBoardOutput } from './SlidingBoard';
+export { GemBoard, type GemBoardConfig, type GemBoardCommands, type GemBoardOutput, type Gem, type GemStage } from './GemBoard';
+export { LetterPicker, type LetterPickerConfig, type LetterPickerCommands, type LetterPickerOutput, type LetterState } from './LetterPicker';
+export { Gallows, type GallowsConfig, type GallowsCommands, type GallowsOutput } from './Gallows';
 export { TextPlate, type TextPlateConfig, type TextPlateCommands, type TextPlateOutput } from './TextPlate';
 export { CapturedTray, type CapturedTrayConfig, type CapturedTrayCommands, type CapturedTrayOutput, type CapturedEntry } from './CapturedTray';
 export { BackgammonBoard, type BackgammonBoardConfig, type BackgammonBoardCommands, type BackgammonBoardOutput, type BackgammonPosition, type BoardSpot } from './BackgammonBoard';

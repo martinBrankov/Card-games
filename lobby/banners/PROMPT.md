@@ -3,7 +3,7 @@
 Как се ползва:
 
 1. Отвори нов чат в ChatGPT и постави **целия блок по-долу** веднъж.
-2. После пиши само кодовете, един по един: `belot-wide`, `belot-tall`, `bridge-wide`… (по 2 на игра, 21 игри = 42 картинки).
+2. После пиши само кодовете, един по един: `belot-wide`, `belot-tall`, `bridge-wide`… (по 2 на игра).
 3. Запази всяка картинка с името на кода: `belot-wide.png`, `belot-tall.png`… и ми ги върни (папка или zip). Ако имената са други, пак става – ще ги разпозная.
 4. Минимумът е по един `-wide` за игра; `-tall` прави вертикалните банери по-хубави (иначе лобито реже хоризонталната картинка).
 
@@ -71,6 +71,11 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 19. war - War (card game): two face-down decks facing each other, two cards just flipped with the same rank (two Queens) clashing in the middle with a spark, three face-down cards stacked beside each one for the "war". Dynamic and energetic. Accent: red side vs blue side on green felt.
 20. laurel-pass - Laurel Pass (Roman tower defence, bright cartoon style like a mobile strategy game): a mountain pass with a winding dirt road and a river, a Roman stone watchtower with archers and a wooden ballista, Celtic warriors with round shields running up the road, a laurel wreath motif, warm afternoon light. Accent: terracotta red + laurel green + gold.
 21. associations - "Accords" (an online association game for 3-6 friends with illustrated cards): six dreamy surreal illustrated cards in a fan - a door in the moon, stairs made of clouds, a key shaped like the sun, a tide of paper waves -, two glowing clue tokens, soft gouache / watercolour style, pastel night colours. Accent: indigo + peach + gold.
+22. sudoku - Sudoku: a 9 x 9 wooden-framed grid on parchment with ivory and dark digits, a fountain pen and a few pencil marks, one 3 x 3 box glowing gold as it is completed. Accent: parchment + gold.
+23. minesweeper - Minesweeper: a grid of raised emerald tiles, some opened on parchment with coloured numbers, a red flag on a tile, a polished black mine with a gold spark beside it. Accent: emerald + red.
+24. fifteen - Sliding puzzle (15 puzzle): a 4 x 4 tray of dark-green wooden tiles with gold numbers, one empty place, a tile caught sliding with a soft motion trail. Accent: dark green + gold.
+25. jewels - Jewels (match three): glossy cut gems in rows - ruby, emerald, sapphire, topaz, amethyst and a gold star - three rubies in a line bursting into sparkles, a treasure-chest glow. Accent: jewel colours + gold.
+26. hangman - Hangman (word game): a small wooden gallows drawn like an elegant chalk sketch, golden letter tiles with Cyrillic letters scattered below (no readable word), a chalkboard feel. Accent: chalk white + gold.
 
 Reply to each code with the image only.
 ```

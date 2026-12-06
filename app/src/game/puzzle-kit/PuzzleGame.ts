@@ -1,0 +1,232 @@
+import type { ActionBar, Backdrop, Banner, BannerMessage, Modal, Settings, SignalMap, TextPlate } from '../../components';
+import { Game } from '../base/Game';
+import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
+import { fitFrame, isWide } from '../base/FrameLayout';
+import type { PuzzleDialogButton } from './PuzzleKit';
+
+/** Anything placed on a puzzle screen: a component with a size. */
+export type PuzzleItem = AnyComponent & { layoutWidth: number; layoutHeight: number };
+
+/** The parts of a puzzle screen (the game's factory makes them). */
+export interface PuzzleScreen {
+    backdrop: Backdrop;
+    title: TextPlate;
+    menu: ActionBar;
+    /** Counters in a row under the title. */
+    plates: TextPlate[];
+    /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
+    body: PuzzleItem[];
+    banner: Banner;
+    /** Everything to put on the scene, back to front. */
+    all: AnyComponent[];
+}
+
+/** Texts every puzzle has. */
+export interface PuzzleTexts {
+    title: string;
+    menu: { title: string; newGame: string; rules: string; back: string };
+    /** Shown under „Правила“. */
+    rules: string;
+    /** Level id → its name in the menu („Лесно“); empty = one level. */
+    levels: Record<string, string>;
+}
+
+export interface PuzzleConfig {
+    texts: PuzzleTexts;
+    /** The level a game starts with (a key of `texts.levels`). */
+    level: string;
+    assetPack: string;
+}
+
+/** The phone frame is this wide; its height follows what is on it. */
+const FRAME_WIDTH = 400;
+const TOP = { menu: 8, title: 10, plates: 66, body: 122 };
+const GAP = 14;
+
+/** „1:05“ from milliseconds. */
+export function clock(ms: number): string {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/**
+ * What every puzzle game shares (Судоку, Миночистач, Пъзел 15, Скъпоценности, Бесеница):
+ * the screen of title + menu button + counters + a column of parts (the board first), the menu dialog
+ * with the levels and the rules, the banner, the chosen level and the layouts – a phone column, and
+ * on wide screens the board on the left with the rest in a column on the right.
+ *
+ * A puzzle supplies its parts (`screen()`), connects them to its logic (`wire()`), starts it
+ * (`startLogic()`), begins new games of a level (`newGame()`) and may update every second (`tick()`).
+ */
+export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap & { restart: void }, Out extends SignalMap> extends Game<C, Cmd, Out> {
+    protected parts!: PuzzleScreen;
+    protected level: string;
+    private size: SceneSize = { width: FRAME_WIDTH, height: 800 };
+    private dialog: Modal | null = null;
+    private next: (() => void) | null = null;
+    private timer: ReturnType<typeof setInterval> | null = null;
+
+    protected constructor(kind: string, defaults: C, settings: Settings<C> | undefined, host: GameHost) {
+        super(kind, defaults, settings, host);
+        this.level = this.config.level;
+        this.onCommand('restart', () => {
+            if (this.isRunning) this.newGame(this.level);
+        });
+    }
+
+    /** The parts of this puzzle (from its factory). */
+    protected abstract screen(): PuzzleScreen;
+    /** Connect the parts to the logic. */
+    protected abstract wire(): void;
+    /** Start the logic with a first game of `level`. */
+    protected abstract startLogic(level: string): void;
+    /** A new game of `level` (the logic is running). */
+    protected abstract newGame(level: string): void;
+    /** Stop the logic. */
+    protected abstract stopLogic(): void;
+    /** Called every second (clocks). */
+    protected tick(): void {}
+    /** A dialog in the puzzle's look. */
+    protected abstract makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal;
+
+    // ---------------------------------------------------------------- lifecycle
+
+    protected build(): void {
+        this.parts = this.screen();
+        this.host.scene.add(...this.parts.all);
+        this.listen(this.parts.menu.output.on('action'), () => this.openMenu());
+        this.wire();
+        this.timer = setInterval(() => this.tick(), 1000);
+    }
+
+    protected run(): void {
+        this.startLogic(this.level);
+    }
+
+    protected teardown(): void {
+        if (this.timer) clearInterval(this.timer);
+        this.closeDialog();
+        this.stopLogic();
+        if (!this.parts) return;
+        this.host.scene.remove(...this.parts.all);
+        for (const part of this.parts.all) part.destroy({ children: true });
+    }
+
+    // ---------------------------------------------------------------- banner and dialogs
+
+    protected showBanner(message: BannerMessage): void {
+        this.parts.banner.commands.emit('show', message);
+    }
+
+    protected hideBanner(): void {
+        this.parts.banner.commands.emit('hide');
+    }
+
+    /** The menu: a new game of each level (or one „Нова игра“), the rules, back. */
+    protected openMenu(message = ''): void {
+        const t = this.config.texts;
+        const levels = Object.entries(t.levels);
+        const buttons: PuzzleDialogButton[] = levels.length
+            ? levels.map(([id, name]) => ({ label: `${t.menu.newGame} · ${name}`, value: `level:${id}`, gold: id === this.level }))
+            : [{ label: t.menu.newGame, value: 'new', gold: true }];
+        buttons.push({ label: t.menu.rules, value: 'rules' }, { label: t.menu.back, value: 'back' });
+        this.openDialog(this.makeDialog({ title: t.menu.title, message, buttons }), (value) => {
+            if (value === 'new') this.newGame(this.level);
+            if (value.startsWith('level:')) {
+                this.level = value.slice(6);
+                this.newGame(this.level);
+            }
+            if (value === 'rules') this.next = () => this.openMenu(t.rules);
+        });
+    }
+
+    /** Shows a dialog (one at a time); `onChoice` gets the value of the button. */
+    protected openDialog(dialog: Modal, onChoice: (value: string) => void): void {
+        if (this.dialog) {
+            dialog.destroy({ children: true });
+            return;
+        }
+        this.dialog = dialog;
+        this.host.scene.add(dialog);
+        dialog.commands.emit('setScreen', this.size);
+        dialog.output.on('close').subscribe(onChoice);
+        dialog.output.on('closed').subscribe(() => {
+            this.closeDialog(dialog);
+            // what was chosen opens only when this dialog has faded out (its `closed`)
+            const next = this.next;
+            this.next = null;
+            next?.();
+        });
+    }
+
+    private closeDialog(dialog: Modal | null = this.dialog): void {
+        if (!dialog) return;
+        if (this.dialog === dialog) this.dialog = null;
+        this.host.scene.remove(dialog);
+        dialog.destroy({ children: true });
+    }
+
+    /** Lays the screen out again (after a part changed its size). */
+    protected relayout(): void {
+        if (this.parts) this.layout(this.size);
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    protected layout(size: SceneSize): void {
+        this.size = size;
+        const p = this.parts;
+        p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
+        this.dialog?.commands.emit('setScreen', size);
+        if (isWide(size)) return this.layoutWide(size);
+
+        const body = p.body.filter((item) => item.visible);
+        const height = body.reduce((y, item) => y + item.layoutHeight + GAP, TOP.body) + 6;
+        const { place, center } = fitFrame(size, { width: FRAME_WIDTH, height: Math.max(height, 640) });
+        place(p.menu, 10, TOP.menu);
+        center(p.title, FRAME_WIDTH / 2, TOP.title);
+        const platesWidth = p.plates.reduce((w, plate) => w + plate.layoutWidth, 0) + (p.plates.length - 1) * 8;
+        let x = (FRAME_WIDTH - platesWidth) / 2;
+        for (const plate of p.plates) {
+            place(plate, x, TOP.plates);
+            x += plate.layoutWidth + 8;
+        }
+        let y = TOP.body;
+        for (const item of body) {
+            center(item, FRAME_WIDTH / 2, y);
+            y += item.layoutHeight + GAP;
+        }
+        const board = body[0];
+        // the banner's origin is its centre
+        if (board) place(p.banner, FRAME_WIDTH / 2, TOP.body + board.layoutHeight / 2);
+    }
+
+    /** Desktop: the board on the left; title, counters and the other parts in a column on the right. */
+    private layoutWide(size: SceneSize): void {
+        const p = this.parts;
+        const [board, ...rest] = p.body.filter((item) => item.visible);
+        const bw = board?.layoutWidth ?? 0;
+        const bh = board?.layoutHeight ?? 0;
+        const column = 400;
+        const restHeight = rest.reduce((h, item) => h + item.layoutHeight + GAP, 0);
+        const columnHeight = 70 + p.plates.length * 48 + 16 + restHeight;
+        const H = Math.max(bh + 60, columnHeight + 40, 520);
+        const { place, center } = fitFrame(size, { width: bw + 60 + column, height: H });
+        if (board) place(board, 30, (H - bh) / 2);
+        place(p.banner, 30 + bw / 2, (H - bh) / 2 + bh / 2);
+        const cx = bw + 60 + column / 2;
+        let y = (H - columnHeight) / 2;
+        place(p.menu, bw + 60, y);
+        center(p.title, cx + 20, y + 2);
+        y += 70;
+        for (const plate of p.plates) {
+            center(plate, cx, y);
+            y += 48;
+        }
+        y += 16;
+        for (const item of rest) {
+            center(item, cx, y);
+            y += item.layoutHeight + GAP;
+        }
+    }
+}

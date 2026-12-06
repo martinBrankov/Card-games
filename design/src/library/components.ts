@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, CellGrid, SlidingBoard, GemBoard, LetterPicker, Gallows, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -370,4 +370,49 @@ export const COMPONENTS: LibraryEntry[] = [
         return [{ caption: 'пленени фигури', part: tray }];
     }),
     component('ConnectionStatus', ({ create }) => [{ caption: 'тестов сървър', part: create(ConnectionStatus, { kind: 'mock' }) }]),
+    component('CellGrid', ({ create }) => {
+        const sudoku = create(CellGrid, { rows: 9, cols: 9, cell: 30, block: 3 });
+        const digits = '53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79';
+        sudoku.commands.emit('setCells', [...digits].map((d, i) => (d === '.' ? (i === 2 ? { notes: [1, 2, 4] } : {}) : { text: d, color: i === 4 ? 0x1d6b45 : 0x2b1a0a })));
+        sudoku.commands.emit('setSelected', 4);
+        sudoku.commands.emit('setHighlight', [0, 1, 2, 3, 5, 6, 7, 8, 13, 22, 31, 40]);
+        const mines = create(CellGrid, { rows: 5, cols: 6, cell: 30, assets: { background: 0xe9dcb6 } });
+        mines.commands.emit('setCells', Array.from({ length: 30 }, (_, i) => (i < 12 ? { raised: true, icon: i === 3 ? 'flag' as const : null } : i === 20 ? { icon: 'mine' as const, fill: 0xd9534f } : i % 5 === 0 ? { text: String(1 + (i % 3)), color: [0x1f5fbf, 0x2e7d32, 0xc62828][i % 3] } : {})));
+        return [
+            { caption: 'судоку · квадрати 3 × 3, избрано поле, осветени ред / колона, бележки', part: sudoku },
+            { caption: 'миночистач · затворени полета, знаме, числа, мина', part: mines },
+        ];
+    }),
+    component('SlidingBoard', ({ create }) => {
+        const board = create(SlidingBoard, { size: 4, tile: 60 });
+        board.commands.emit('setTiles', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 12, 13, 14, 11, 15]);
+        return [{ caption: 'пъзел 15 · по-светли са плочките на място', part: board }];
+    }),
+    component('GemBoard', ({ create }) => {
+        const board = create(GemBoard, { rows: 4, cols: 6, cell: 44 });
+        board.commands.emit('setGems', Array.from({ length: 24 }, (_, i) => ({ id: i + 1, kind: (i * 7 + Math.floor(i / 6)) % 6 })));
+        board.commands.emit('setHint', [7, 8]);
+        return [{ caption: 'шестте камъка: рубин, изумруд, сапфир, топаз, аметист, звезда · подсказка', part: fixed(board, board.layoutWidth, board.layoutHeight) }];
+    }),
+    component('LetterPicker', ({ create }) => {
+        const keys = create(LetterPicker, {});
+        keys.commands.emit('setStates', { А: 'hit', Е: 'hit', Щ: 'miss', Ю: 'miss', Р: 'miss' });
+        return [{ caption: 'буквите · злато = в думата, тъмно = няма я', part: keys }];
+    }),
+    component('Gallows', ({ create }) => {
+        const parts = [2, 5].map((stage) => {
+            const g = create(Gallows, { width: 150, height: 150 });
+            g.commands.emit('setStage', stage);
+            return g;
+        });
+        const lost = create(Gallows, { width: 150, height: 150 });
+        lost.commands.emit('setStage', 7);
+        lost.commands.emit('setOutcome', 'lost');
+        const won = create(Gallows, { width: 150, height: 150 });
+        won.commands.emit('setOutcome', 'won');
+        return [
+            { caption: '2 и 5 грешки', part: row(parts) },
+            { caption: 'загубена · спасена', part: row([lost, won]) },
+        ];
+    }),
 ];

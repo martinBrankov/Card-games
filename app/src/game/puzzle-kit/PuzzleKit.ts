@@ -1,0 +1,82 @@
+import { ActionBar, Backdrop, Banner, Modal, TextPlate, type ActionBarItem } from '../../components';
+import { GoldSkin } from '../skins/GoldSkin';
+
+/** Roles every puzzle takes from the `gold` pack (the skin + the menu button). */
+export const PUZZLE_ROLES: readonly string[] = [...GoldSkin.roles, 'menuButton'];
+/** Landscape table pictures (optional: only for the wide layout). */
+export const PUZZLE_WIDE_ROLES: readonly string[] = GoldSkin.wideRoles;
+
+type Create = <T>(type: new (...args: never[]) => T, settings: object) => T;
+
+/** A choice in a puzzle's dialog. */
+export interface PuzzleDialogButton {
+    label: string;
+    value: string;
+    gold?: boolean;
+}
+
+/**
+ * The parts every puzzle screen shares, in the gold skin (like Маджонг): the table, a title plate,
+ * the menu button, counter plates, rows of buttons, the banner and dialogs. A puzzle's factory makes
+ * one with its own `create` / `asset` and builds its board itself.
+ */
+export class PuzzleKit {
+    readonly gold: GoldSkin;
+
+    constructor(
+        private readonly create: Create,
+        asset: (role: string) => string,
+        private readonly wide: boolean,
+    ) {
+        this.gold = new GoldSkin(asset);
+    }
+
+    backdrop(): Backdrop {
+        return this.create(Backdrop, { ...this.gold.backdrop({ wide: this.wide }) });
+    }
+
+    /** The game's name on a gold-edged plate. */
+    title(text: string): TextPlate {
+        return this.create(TextPlate, { width: 236, height: 46, texts: { text }, color: this.gold.cream, fontScale: 0.5, assets: { background: this.gold.namePlate(), icon: null } });
+    }
+
+    /** The round menu button (top left). */
+    menuButton(): ActionBar {
+        return this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] });
+    }
+
+    /** A counter plate („ВРЕМЕ 1:05“). */
+    plate(text = '', width = 122): TextPlate {
+        return this.create(TextPlate, { width, height: 40, texts: { text }, color: this.gold.cream, fontScale: 0.42, assets: { background: this.gold.namePlate(), icon: null } });
+    }
+
+    /** A line of text without a plate (a hint under the board). */
+    line(text = '', width = 360, height = 24): TextPlate {
+        return this.create(TextPlate, { width, height, texts: { text }, color: this.gold.cream, fontScale: 0.62, assets: { background: null, icon: null } });
+    }
+
+    /** A row of buttons; `gold` ids get the gold look, the rest the dark one. */
+    bar(actions: { id: string; label: string; gold?: boolean }[], options: { maxWidth?: number; height?: number; fontSize?: number; gap?: number } = {}): ActionBar {
+        const items: ActionBarItem[] = actions.map((a) => ({ id: a.id, label: a.label, assets: this.gold.button(a.gold ? 'gold' : 'dark') }));
+        return this.create(ActionBar, { maxWidth: options.maxWidth ?? 384, buttonHeight: options.height ?? 46, gap: options.gap ?? 8, font: 'serif', fontSize: options.fontSize ?? 15, actions: items });
+    }
+
+    banner(width = 320, height = 100): Banner {
+        return this.create(Banner, { width, height, ...this.gold.banner() });
+    }
+
+    /** A dialog in the gold look (menu, levels, rules). */
+    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
+        const look = this.gold.dialog();
+        return this.create(Modal, {
+            texts: { title: settings.title, message: settings.message ?? '' },
+            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
+            buttonLayout: 'column',
+            font: 'serif',
+            textColor: look.text,
+            dismissValue: 'back',
+            width: 320,
+            assets: { dialog: look.dialog, dim: 0.6 },
+        });
+    }
+}
