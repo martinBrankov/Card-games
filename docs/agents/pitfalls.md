@@ -22,7 +22,6 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - **Long labels in narrow buttons** (“ВСИЧКО КОЗ” in a 4-button row) overflowed: `Button` scales the label down to fit (`fitLabel`).
 - **Picture card faces had no shadow** while drawn ones had: `PlayingCard.addPicture` adds one.
 - In the headless browser, Pixi's image-decoding worker check must answer `false` (the bundle's `worker:` stub does it); otherwise pictures don't load.
-- **`Container` also has `effects` and `addEffect()`** (Pixi 8 filters / masks pipeline): a component field `effects` or a method `addEffect` fails the typecheck with a confusing „not assignable to base type“ error (DefenseField uses `fx` / `addFx`).
 
 ## XState
 
@@ -88,12 +87,6 @@ Object-form `assign(partial)` treats every function-valued property as an assign
 
 ## `baccarat.sim.ts` can fail once under heavy CPU load
 „300 rounds: one bet and one settlement each 299/299“ – timer-based; it failed once while browser screenshots ran in parallel and passed 3/3 alone. Re-run before hunting a bug.
-
-## Guide tables must start at the line's first column
-`app/src/docs/markdown.ts` starts a table only on a line that begins with `|`; a table indented under a list item becomes a paragraph of pipes. Put tables at the top level with blank lines around them (nested `  - ` items are fine: they become items of the same flat list).
-
-## Another agent may work in the same folder (Martin's PC)
-On Martin's Windows PC another Claude / Codex session can run in `f:\gamePlatform` at the same time (session of 2026-12-06: a „Lobby“ session staged files, re-ran `npm install` – `app/node_modules` was empty for a minute – and committed while this one worked). Check `git status` before committing, commit **only your own paths** (`git commit -- <paths>`), and if a shared file (status.md) has their uncommitted lines, stage only your hunk.
 
 ## Taking a Design Tool screenshot of one frame
 `design/shot.py --js "workspace.focusFrame(…)"` stays on the current page; use the MCP CLI instead: `SAVE_IMAGE=/tmp/x.png node mcp/check.mjs screenshot '{"frame":"components/<name>"}'` (writes the PNG).
