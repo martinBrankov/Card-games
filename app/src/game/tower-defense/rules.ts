@@ -308,7 +308,7 @@ export function tick(ctx: TowerDefenseContext): Step {
         w.events.push({ type: 'waveCleared', wave: ctx.wave });
         if (ctx.wave >= ctx.rules.waves.length) {
             outcome = 'won';
-            w.events.push({ type: 'won' });
+            w.events.push({ type: 'won', base: w.base });
         } else if (ctx.rules.waveBreakMs !== undefined) {
             nextWaveInMs = ctx.rules.waveBreakMs;
         }
@@ -340,7 +340,7 @@ function release(w: World, state: NonNullable<TowerDefenseContext['running']>, s
     return running;
 }
 
-/** 2. Enemies walk the road; breakers leave it for a tower in reach and come back; the ones at the exit take a point of the base. */
+/** 2. Enemies walk the road; breakers leave it for a tower in reach and come back; the ones at the exit take points of the base (`harm`, 1). */
 function walkEnemies(w: World): void {
     const length = routeLength(w.rules.route);
     for (const enemy of w.enemies) {
@@ -357,7 +357,7 @@ function walkEnemies(w: World): void {
     }
     for (const enemy of w.enemies) {
         if (enemy.away || enemy.dist < length) continue;
-        w.base -= 1;
+        w.base -= w.rules.enemies[enemy.kind].harm ?? 1;
         w.events.push({ type: 'leaked', id: enemy.id });
     }
     w.enemies = w.enemies.filter((e) => e.away || e.dist < length);

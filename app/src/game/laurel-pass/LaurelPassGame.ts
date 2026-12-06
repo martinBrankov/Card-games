@@ -5,7 +5,7 @@ import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitFrame, isWide, type FramePlacer } from '../base/FrameLayout';
 import { canStartWave, enemyPoint, levelOf, maxLevel, orderCost, orderProblem, refundOf, soldiersIn, towerAt, towerStats, type DeniedReason, type Job, type Tower, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
 import { FIELD_WIDTH, LaurelPassFactory, MAP, MENU_WIDTH, START, type LaurelPassComponents } from './LaurelPassFactory';
-import { DEFAULT_LAUREL_CONFIG, TOWER_ACTIONS, TOWER_KINDS, type LaurelPassConfig } from './config';
+import { DEFAULT_LAUREL_CONFIG, TOWER_ACTIONS, TOWER_KINDS, stageRules, type LaurelPassConfig } from './config';
 import type { TowerDefenseLogic } from '../tower-defense';
 
 export interface LaurelPassCommands {
@@ -47,12 +47,50 @@ const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
 const KEY_ACTIONS: Record<string, Action> = { KeyR: 'reinforce', KeyF: 'repair', KeyU: 'upgrade', Delete: 'sell', Backspace: 'sell' };
 /** Where the tower menu goes: above the tower when there is room under the HUD, else under its foot (frame px). */
 const MENU_PLACE = { towerTop: 82, gap: 6, below: 28, minTop: 64, margin: 6 };
+/** Where the levels opened and their best stars are kept (this browser only). */
+const PROGRESS_KEY = 'laurel-pass.progress';
+/** Stars for a won level by the base left: 9–10 → 3, 5–8 → 2, else 1. */
+const STARS = [{ base: 9, stars: 3 }, { base: 5, stars: 2 }];
+
+/** The levels the player opened (1 = only the first), the best stars of each and the last one played. */
+interface StageProgress {
+    opened: number;
+    stars: number[];
+    last: number;
+}
+
+/** localStorage that never throws (private mode, tests in Node). */
+function loadProgress(): StageProgress {
+    try {
+        const saved = JSON.parse(globalThis.localStorage?.getItem(PROGRESS_KEY) ?? 'null') as Partial<StageProgress> | null;
+        return { opened: Math.max(1, saved?.opened ?? 1), stars: Array.isArray(saved?.stars) ? saved.stars : [], last: Math.max(0, saved?.last ?? 0) };
+    } catch {
+        return { opened: 1, stars: [], last: 0 };
+    }
+}
+
+function saveProgress(progress: StageProgress): void {
+    try {
+        globalThis.localStorage?.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    } catch {
+        // nowhere to keep it: the levels stay open for this visit only
+    }
+}
+
+function starsFor(base: number): number {
+    return STARS.find((s) => base >= s.base)?.stars ?? 1;
+}
+
+const starText = (stars: number) => '★'.repeat(stars) + '☆'.repeat(3 - stars);
+
 /** Which refusals the commander explains (the others are said by the cards themselves). */
 const ORDER_NOTES: Partial<Record<DeniedReason, keyof LaurelPassConfig['texts']['notes']>> = { busy: 'busy', enemyTower: 'enemyTower', maxLevel: 'maxLevel' };
 
 /**
  * „Лавровият проход“: a tower-defense game with a Roman look – two towers (archers, ballista), one road from the gate
- * down the valley, five waves of Celts.
+ * down the valley, waves of Celts in five levels (each opens when the one before is won; kept in localStorage).
+ * - levels: the game starts at the last level played; „Нива“ in the pause and end dialogs lists them (locked ones
+ *   dimmed, stars of the won ones); a won level offers „Следващо ниво“
  * The rules are the shared tower-defense logic (`game/tower-defense`); this class wires it to the
  * components:
  * - cards and pads: a tower card → SELECT, a tap on a pad → BUILD, „Пусни вълната“ → START_WAVE, pause → PAUSE
@@ -83,6 +121,12 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private advisorShown = true;
     /** The story was told once; a restart only repeats the words before the first wave. */
     private storyTold = false;
+    /** The level being played (index into `config.stages`). */
+    private stage = 0;
+    private progress: StageProgress = loadProgress();
+    /** Whether the last level ended won and its stars (the end dialog to come back to from the levels list). */
+    private endWon = false;
+    private endStars = 0;
     private hover: number | null = null;
     private cursor: number | null = null;
     private inspected: number | null = null;
@@ -122,7 +166,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     }
 
     protected run(): void {
-        this.logic.start({ rules: this.config.rules });
+        this.startStage(Math.min(this.progress.last, this.progress.opened - 1, this.config.stages.length - 1));
         // The fixed simulation clock: one TICK per step. Pause / the end make the machine ignore it.
         this.listen(interval(this.config.rules.stepMs), () => this.logic.send({ type: 'TICK' }));
     }
@@ -143,6 +187,28 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private restart(): void {
         if (!this.isRunning) return;
         this.logic.send({ type: 'RESTART' });
+    }
+
+    /** Play level `index` from its start (a new machine with that level's rules). */
+    private startStage(index: number): void {
+        this.stage = Math.max(0, Math.min(index, this.config.stages.length - 1));
+        this.progress = { ...this.progress, last: this.stage };
+        saveProgress(this.progress);
+        this.logic.start({ rules: stageRules(this.config.rules, this.config.stages[this.stage]) });
+    }
+
+    private stageName(index: number): string {
+        return this.config.texts.stageName.replace('{n}', String(index + 1)).replace('{name}', this.config.stages[index].name);
+    }
+
+    /** A won level: its best stars are kept and the next one opens. */
+    private stageWon(base: number): number {
+        const stars = starsFor(base);
+        const best = [...this.progress.stars];
+        best[this.stage] = Math.max(best[this.stage] ?? 0, stars);
+        this.progress = { ...this.progress, stars: best, opened: Math.min(this.config.stages.length, Math.max(this.progress.opened, this.stage + 2)) };
+        saveProgress(this.progress);
+        return stars;
     }
 
     private sceneOrder() {
@@ -235,7 +301,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         if (phase === 'won' || phase === 'lost') {
             if (key === 'Enter' || key === ' ') {
                 handled();
-                this.logic.send({ type: 'RESTART' });
+                if (phase === 'won' && this.stage < this.config.stages.length - 1) this.startStage(this.stage + 1);
+                else this.logic.send({ type: 'RESTART' });
             }
             return;
         }
@@ -279,8 +346,9 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.menuPad = null;
             this.cursor = null;
             this.setNote(null);
-            this.say([...(this.storyTold ? [] : t.story), ...this.waveTalk(1)]);
+            this.say([...(this.storyTold ? [] : t.story), ...this.config.stages[this.stage].intro, ...this.waveTalk(1)]);
             this.storyTold = true;
+            this.flash(this.stageName(this.stage), 'info');
         });
         on('built', ({ pad, kind }) => {
             this.inspected = null;
@@ -334,7 +402,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.notify('waveStarted', { wave });
         });
         on('waveCleared', ({ wave }) => {
-            if (wave >= this.config.rules.waves.length) return;
+            if (wave >= this.config.stages[this.stage].counts.length) return;
             this.flash(t.waveCleared, 'success');
             this.say(this.waveTalk(wave + 1));
         });
@@ -345,13 +413,14 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.parts.field.commands.emit('hitBase');
             this.notify('leaked');
         });
-        on('won', () => {
+        on('won', ({ base }) => {
             this.notify('gameOver', { win: true });
-            this.openEnd(t.won, t.wonText);
+            this.endStars = this.stageWon(base);
+            this.openEnd(true);
         });
         on('lost', () => {
             this.notify('gameOver', { win: false });
-            this.openEnd(t.lost, t.lostText);
+            this.openEnd(false);
         });
     }
 
@@ -482,9 +551,9 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         return this.hintFor(ctx, phase);
     }
 
-    /** The commander's words before wave `wave` (1-based); none if the config has none for it. */
+    /** The commander's words before wave `wave` (1-based) of this level; none if it has none for it. */
     private waveTalk(wave: number): string[] {
-        const line = this.config.texts.waveTalk[wave - 1];
+        const line = this.config.stages[this.stage].talk[wave - 1];
         return line ? [line] : [];
     }
 
@@ -547,24 +616,65 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private openPause(): void {
         if (this.dialog) return;
         const t = this.config.texts;
-        this.openDialog(
-            this.factory.dialog({ title: t.paused, dismiss: 'resume', buttons: [{ label: t.resume, value: 'resume', primary: true }, { label: t.restart, value: 'restart' }] }),
-            (value) => this.logic.send({ type: value === 'restart' ? 'RESTART' : 'RESUME' }),
-        );
+        const buttons = [
+            { label: t.resume, value: 'resume', primary: true },
+            { label: t.restart, value: 'restart' },
+            { label: t.stagesButton, value: 'stages' },
+        ];
+        this.openDialog(this.factory.dialog({ title: t.pausedIn.replace('{n}', String(this.stage + 1)), dismiss: 'resume', buttons }), (value) => {
+            if (value === 'stages') return () => this.openStages('pause');
+            this.logic.send({ type: value === 'restart' ? 'RESTART' : 'RESUME' });
+        });
     }
 
-    private openEnd(title: string, message: string): void {
+    /** The end of a level: won (the stars; the next level, again, the levels) or lost (again, the levels). */
+    private openEnd(won: boolean): void {
         const t = this.config.texts;
-        this.openDialog(this.factory.dialog({ title, message, buttons: [{ label: t.restart, value: 'restart', primary: true }] }), () => this.logic.send({ type: 'RESTART' }));
+        this.endWon = won;
+        const last = this.stage >= this.config.stages.length - 1;
+        const n = String(this.stage + 1);
+        const title = won ? (last ? t.allWon : t.stageWon.replace('{n}', n)) : t.lost;
+        const message = won ? (last ? t.allWonText : t.stageWonText).replace('{stars}', starText(this.endStars)) : t.lostText;
+        const buttons = won
+            ? [...(last ? [] : [{ label: t.nextStage, value: 'next', primary: true }]), { label: t.restart, value: 'restart', primary: last }, { label: t.stagesButton, value: 'stages' }]
+            : [{ label: t.tryAgain, value: 'restart', primary: true }, { label: t.stagesButton, value: 'stages' }];
+        this.openDialog(this.factory.dialog({ title, message, buttons }), (value) => {
+            if (value === 'next') return () => this.startStage(this.stage + 1);
+            if (value === 'stages') return () => this.openStages('end');
+            this.logic.send({ type: 'RESTART' });
+        });
     }
 
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
+    /** The levels: one button each (locked ones dimmed, the best stars of won ones) and „Назад“ to the dialog it came from. */
+    private openStages(from: 'pause' | 'end'): void {
+        const t = this.config.texts;
+        const buttons = this.config.stages.map((stage, i) => {
+            const stars = this.progress.stars[i];
+            const label = t.stageButton.replace('{n}', String(i + 1)).replace('{name}', stage.name).replace('{stars}', stars ? starText(stars) : '').trim();
+            return { label, value: String(i), primary: i === this.stage, disabled: i >= this.progress.opened };
+        });
+        buttons.push({ label: t.back, value: 'back', primary: false, disabled: false });
+        this.openDialog(this.factory.dialog({ title: t.stagesTitle, message: t.stagesHint, dismiss: 'back', buttons }), (value) => {
+            if (value === 'back') return () => (from === 'pause' ? this.openPause() : this.openEnd(this.endWon));
+            const index = Number(value);
+            return () => this.startStage(index);
+        });
+    }
+
+    /** A dialog; `onChoice` may return what to open once it has closed (a dialog that follows another one). */
+    private openDialog(dialog: Modal, onChoice: (value: string) => (() => void) | void): void {
         this.closeDialog();
         this.dialog = dialog;
         this.host.scene.add(dialog);
         dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => this.closeDialog(dialog));
+        let after: (() => void) | void;
+        dialog.output.on('close').subscribe((value) => {
+            after = onChoice(value);
+        });
+        dialog.output.on('closed').subscribe(() => {
+            this.closeDialog(dialog);
+            after?.();
+        });
     }
 
     private closeDialog(dialog: Modal | null = this.dialog): void {

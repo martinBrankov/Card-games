@@ -9,6 +9,8 @@ export interface ModalButton {
     variant?: ButtonVariant;
     /** Outlined look (e.g. "Cancel"). */
     secondary?: boolean;
+    /** Shown but can not be pressed (e.g. a locked level). */
+    disabled?: boolean;
     /** Own looks per state (e.g. images). */
     assets?: DeepPartial<ButtonAssets>;
 }
@@ -161,6 +163,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 height: BUTTON_H,
                 variant: b.variant ?? 'primary',
                 active: !b.secondary,
+                disabled: Boolean(b.disabled),
                 assets: b.assets ?? {},
                 font: this.config.font,
             });

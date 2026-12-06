@@ -34,6 +34,8 @@ export interface EnemySpec {
     speed: number;
     /** Supplies for destroying it. */
     reward: number;
+    /** Points of the base it takes when it reaches the exit (1 when missing). */
+    harm?: number;
     /** It throws at the player's people and at tower garrisons within `radius` while it walks: `damage` every `intervalMs`. */
     attack?: { damage: number; intervalMs: number; radius: number };
     /**
@@ -223,7 +225,7 @@ export type TowerDefenseEmitted =
     | { type: 'upgraded'; pad: number; level: number }
     | { type: 'leaked'; id: number }
     | { type: 'waveCleared'; wave: number }
-    | { type: 'won' }
+    | { type: 'won'; base: number }
     | { type: 'lost' };
 
 export type TowerDefenseEvent =

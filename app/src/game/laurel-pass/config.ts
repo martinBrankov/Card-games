@@ -6,15 +6,115 @@ export const TOWER_KINDS = ['bolt', 'pulse'] as const;
 /** What the player can order for a tower (the cards of the tower menu, in this order); `sell` pulls it down. */
 export const TOWER_ACTIONS = ['reinforce', 'repair', 'upgrade', 'sell'] as const;
 
-/**
- * The enemies of one wave: `count` warriors, from wave 2 every third one heavy; from wave 3 on `wave − 2` breakers
- * walk among them (they leave the road and hit towers).
- */
-export function waveOf(count: number, wave: number): string[] {
-    const list: string[] = Array.from({ length: count }, (_, i) => (wave >= 2 && (i + 1) % 3 === 0 ? 'heavy' : 'scout'));
-    const breakers = Math.max(0, wave - 2);
+/** One level of the game on the same map: its waves, how tough the Celts are, the supplies and what the commander says. */
+export interface LaurelStage {
+    name: string;
+    /** Warriors in each wave (breakers and the chief come on top). */
+    counts: number[];
+    /** Every `every`-th warrior is heavy, from wave `from` on. */
+    heavy: { every: number; from: number };
+    /** Breakers from wave `from` on: one more each wave, at most `max`, spread through the column. */
+    breakers: { from: number; max: number };
+    /** The chief walks at the end of the last wave. */
+    chief: boolean;
+    /** Durability of the Celts × this. */
+    toughness: number;
+    startSupplies: number;
+    /** What the commander says when the level begins (on the first one the story comes before it). */
+    intro: string[];
+    /** His words before each wave (index 0 = wave 1); an empty one is not said. */
+    talk: string[];
+}
+
+/** The enemies of wave `wave` (1-based) of a level, in the order they come out. */
+export function waveOf(stage: LaurelStage, wave: number): string[] {
+    const count = stage.counts[wave - 1] ?? 0;
+    const list: string[] = Array.from({ length: count }, (_, i) => (wave >= stage.heavy.from && (i + 1) % stage.heavy.every === 0 ? 'heavy' : 'scout'));
+    const breakers = wave >= stage.breakers.from ? Math.min(stage.breakers.max, wave - stage.breakers.from + 1) : 0;
     for (let b = 0; b < breakers; b++) list.splice(Math.round(((b + 1) * (count + b)) / (breakers + 1)), 0, 'breaker');
+    if (stage.chief && wave === stage.counts.length) list.push('chief');
     return list;
+}
+
+/**
+ * The levels, easiest first (each one opens after the one before is won). The first is the game as it was:
+ * 4–12 warriors, heavy ones from wave 2, breakers from wave 3.
+ */
+export const LAUREL_STAGES: LaurelStage[] = [
+    {
+        name: 'Първите разузнавачи',
+        counts: [4, 6, 8, 10, 12],
+        heavy: { every: 3, from: 2 },
+        breakers: { from: 3, max: 3 },
+        chief: false,
+        toughness: 1,
+        startSupplies: 120,
+        intro: [],
+        talk: [
+            'Идат първите разузнавачи. Построй кула и натисни „Пусни вълната“.',
+            'Келтите мятат копия по войниците в кулите. Остане ли кула без войници, става тяхна и стреля по хората ти – прати войска от селото вдясно.',
+            'Идат разрушители в червено! Слизат от пътя и трошат кулите. Пращай строители да поправят, но ги пази от копията.',
+            'Цялото племе е тръгнало. Надгради кулите – по-силни са и с повече войници.',
+            'Последна вълна! Удръжте прохода, командире!',
+        ],
+    },
+    {
+        name: 'Набегът',
+        counts: [5, 7, 9, 11, 13, 15],
+        heavy: { every: 3, from: 1 },
+        breakers: { from: 2, max: 3 },
+        chief: false,
+        toughness: 1.1,
+        startSupplies: 170,
+        intro: ['Разузнавачите бяха само началото. Сега идва истинският набег – повече келти, и тежките са още в първата вълна.'],
+        talk: ['Набегът започва! Строй, преди да ги пуснеш.', 'Разрушителите тръгват с тях от втората вълна – пази строителите си.', '', '', '', 'Последната вълна на набега. Удръжте!'],
+    },
+    {
+        name: 'Секирите',
+        counts: [6, 8, 10, 12, 14, 16],
+        heavy: { every: 3, from: 1 },
+        breakers: { from: 1, max: 4 },
+        chief: false,
+        toughness: 1.2,
+        startSupplies: 220,
+        intro: ['Келтите събраха всичките си разрушители. Ще трошат кулите още от първата вълна.'],
+        talk: ['Секирите идат! Дръж запас за ремонт.', '', '', 'Все повече разрушители. Надградените кули издържат повече удари.', '', 'Последна вълна на секирите!'],
+    },
+    {
+        name: 'Племенният съюз',
+        counts: [8, 10, 12, 14, 16, 18, 20],
+        heavy: { every: 2, from: 3 },
+        breakers: { from: 2, max: 4 },
+        chief: false,
+        toughness: 1.3,
+        startSupplies: 260,
+        intro: ['Племената се обединиха. Воините им са по-здрави, а от третата вълна всеки втори е тежък.'],
+        talk: ['Съюзът тръгна към прохода. Строй и надграждай!', '', 'Сега всеки втори е тежък – балистите ще ги забавят.', '', '', '', 'Последна вълна на съюза. За Рим!'],
+    },
+    {
+        name: 'Вождът',
+        counts: [10, 12, 14, 16, 18, 20, 22],
+        heavy: { every: 2, from: 2 },
+        breakers: { from: 1, max: 5 },
+        chief: true,
+        toughness: 1.4,
+        startSupplies: 300,
+        intro: ['Самият вожд води племената. Огромен е и мята копия по-далеч от всички.', 'Стигне ли края на пътя, базата губи пет точки. Не го пускай!'],
+        talk: ['Последната битка започва.', '', '', '', '', '', 'Вождът е в края на последната вълна. Всички кули – по него!'],
+    },
+];
+
+/** The rules of one level: the map, the towers and the crew of `base`, the level's waves and supplies; the Celts are tougher by `toughness` and pay as much more. */
+export function stageRules(base: TowerDefenseRules, stage: LaurelStage): TowerDefenseRules {
+    const enemies = Object.fromEntries(
+        Object.entries(base.enemies).map(([kind, spec]) => [kind, { ...spec, hp: Math.round(spec.hp * stage.toughness), reward: Math.round(spec.reward * stage.toughness) }]),
+    );
+    return {
+        ...base,
+        enemies,
+        startSupplies: stage.startSupplies,
+        waves: stage.counts.map((_, i) => ({ enemies: waveOf(stage, i + 1), spacingMs: 800 })),
+    };
 }
 
 /** Size of the map in map units: the picture `board.webp` (941 × 1672) scaled to 600 wide. */
@@ -64,11 +164,12 @@ export const LAUREL_RULES: TowerDefenseRules = {
         },
     },
     enemies: {
-        scout: { hp: 40, speed: 90, reward: 15, attack: { damage: 5, intervalMs: 1400, radius: 95 } },
-        heavy: { hp: 90, speed: 56, reward: 15, attack: { damage: 8, intervalMs: 1600, radius: 95 } },
-        breaker: { hp: 140, speed: 50, reward: 30, breaker: { damage: 20, intervalMs: 1000, seek: 170, reach: 36 } },
+        scout: { hp: 40, speed: 90, reward: 15, attack: { damage: 3, intervalMs: 1800, radius: 95 } },
+        heavy: { hp: 90, speed: 56, reward: 15, attack: { damage: 6, intervalMs: 2000, radius: 95 } },
+        breaker: { hp: 140, speed: 50, reward: 30, breaker: { damage: 12, intervalMs: 1000, seek: 160, reach: 36 } },
+        chief: { hp: 900, speed: 38, reward: 150, harm: 5, attack: { damage: 20, intervalMs: 1200, radius: 115 } },
     },
-    waves: [4, 6, 8, 10, 12].map((count, i) => ({ enemies: waveOf(count, i + 1), spacingMs: 800 })),
+    waves: LAUREL_STAGES[0].counts.map((_, i) => ({ enemies: waveOf(LAUREL_STAGES[0], i + 1), spacingMs: 800 })),
     startBase: 10,
     startSupplies: 120,
     stepMs: 50,
@@ -93,9 +194,12 @@ export const LAUREL_WATER = { x: 1.3, y: 504.4, width: 118.0, height: 323.3 };
 /** Where the entrance (the gate) and the base (the road leaving the map) are: the ends of the route. */
 export const LAUREL_MARKS = { entry: { x: 122, y: 150 }, base: { x: 37, y: 1040 } };
 
-/** Input layer of „Лавровият проход“: rules, texts and the asset pack. */
+/** Input layer of „Лавровият проход“: rules, levels, texts and the asset pack. */
 export interface LaurelPassConfig {
+    /** The map, the towers, the crew and the Celts of the first level (every level is made from these by `stageRules`). */
     rules: TowerDefenseRules;
+    /** The levels, easiest first; one opens when the one before it is won. */
+    stages: LaurelStage[];
     texts: {
         base: string;
         supplies: string;
@@ -116,9 +220,7 @@ export interface LaurelPassConfig {
         noTower: string;
         waveStarted: string;
         waveCleared: string;
-        won: string;
         lost: string;
-        wonText: string;
         lostText: string;
         paused: string;
         resume: string;
@@ -126,8 +228,22 @@ export interface LaurelPassConfig {
         rules: string[];
         /** What the commander says when a game starts, one bubble per tap: the story (the Celts attack, defend Rome) and how to play. */
         story: string[];
-        /** What the commander says before each wave (index 0 = wave 1), shown while the wave waits for „Пусни вълната“. */
-        waveTalk: string[];
+        /** The levels: the dialog („Нива“ and the line under it), a level's name ({n}, {name}) and its button ({stars} = ★☆☆). */
+        stagesTitle: string;
+        stagesHint: string;
+        stageName: string;
+        stageButton: string;
+        /** The buttons that lead there and back, to the next level and again. */
+        stagesButton: string;
+        back: string;
+        nextStage: string;
+        tryAgain: string;
+        /** A won level ({n}, {stars}), the last one won, and the pause dialog's title ({n}). */
+        stageWon: string;
+        stageWonText: string;
+        allWon: string;
+        allWonText: string;
+        pausedIn: string;
         /** Added to a bubble when another one follows (tap the commander for it). */
         more: string;
         /** The tower menu: the names of its cards, the level numerals (I, II, III), the state lines. */
@@ -162,6 +278,7 @@ export interface LaurelPassConfig {
 
 export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
     rules: LAUREL_RULES,
+    stages: LAUREL_STAGES,
     texts: {
         base: 'БАЗА',
         supplies: 'ЗАПАС',
@@ -181,9 +298,7 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
         noTower: 'Първо избери кула',
         waveStarted: 'Вълна',
         waveCleared: 'Вълната е отблъсната',
-        won: 'Проходът устоя!',
         lost: 'Базата падна',
-        wonText: 'Всички пет вълни са отблъснати.',
         lostText: 'Келтите преминаха прохода.',
         paused: 'Пауза',
         resume: 'Продължи',
@@ -197,14 +312,20 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
             'Докосни построена кула: виждаш войниците и здравината ѝ, пращаш войска, ремонт, следващо ниво – или я събаряш.',
             'Всеки паднал келт носи запас. Стигне ли някой края на пътя, базата губи сила.',
         ],
-        waveTalk: [
-            'Идат първите разузнавачи. Построй кула и натисни „Пусни вълната“.',
-            'Келтите мятат копия по войниците в кулите. Остане ли кула без войници, става тяхна и стреля по хората ти – прати войска от селото вдясно.',
-            'Идат разрушители в червено! Слизат от пътя и трошат кулите. Пращай строители да поправят, но ги пази от копията.',
-            'Цялото племе е тръгнало. Надгради кулите – по-силни са и с повече войници.',
-            'Последна вълна – води ги самият вожд. За Рим, командире!',
-        ],
         more: '»',
+        stagesTitle: 'Нива',
+        stagesHint: 'Мини ниво, за да отключиш следващото.',
+        stageName: 'Ниво {n} · {name}',
+        stageButton: '{n} · {name}  {stars}',
+        stagesButton: 'Нива',
+        back: 'Назад',
+        nextStage: 'Следващо ниво',
+        tryAgain: 'Опитай пак',
+        stageWon: 'Ниво {n} е минато!',
+        stageWonText: '{stars}  Проходът устоя.',
+        allWon: 'Рим е спасен!',
+        allWonText: '{stars}  Всички нива са минати. Аве, командире!',
+        pausedIn: 'Пауза · ниво {n}',
         actions: { reinforce: 'Войска', repair: 'Ремонт', upgrade: 'Ниво', sell: 'Събори' },
         levels: ['I', 'II', 'III'],
         soldiers: 'Войници',

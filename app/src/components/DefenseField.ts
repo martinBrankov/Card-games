@@ -78,6 +78,8 @@ export interface DefenseFieldConfig {
     enemySize: number;
     /** Enemy kind → its size as a part of `enemySize` (a heavy one bigger); 1 when missing. */
     enemyScale: Record<string, number>;
+    /** Enemy kind → a tint of its picture (a chief in gold); none when missing. */
+    enemyTint: Record<string, number>;
     /** Size of one figure of the player's people, map units. */
     unitSize: number;
     /** Unit kind → how many figures stand for it (a squad shows three); 1 when missing. */
@@ -158,6 +160,7 @@ const DEFAULTS: DefenseFieldConfig = {
     towerSize: 84,
     enemySize: 62,
     enemyScale: {},
+    enemyTint: {},
     unitSize: 48,
     unitCrowd: {},
     baseSize: 88,
@@ -558,8 +561,9 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.tell(part.meter, 'setValue', view.ratio);
             part.slowed = view.slowed;
             part.acting = Boolean(view.acting);
-            part.sprite.tint = view.slowed ? 0x8fd6ff : 0xffffff;
-            part.shape.tint = view.slowed ? 0x8fd6ff : 0xffffff;
+            const tint = view.slowed ? 0x8fd6ff : this.config.enemyTint[view.kind] ?? 0xffffff;
+            part.sprite.tint = tint;
+            part.shape.tint = tint;
         }
         this.sortWalkers();
         this.animate();

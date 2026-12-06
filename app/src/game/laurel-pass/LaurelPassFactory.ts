@@ -101,7 +101,8 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             hitSize: 80,
             towerSize: 123,
             enemySize: 66,
-            enemyScale: { heavy: 1.22, breaker: 1.4 },
+            enemyScale: { heavy: 1.22, breaker: 1.4, chief: 1.85 },
+            enemyTint: { chief: 0xffd98a },
             unitSize: 46,
             unitCrowd: { squad: 3 },
             standing: true,
@@ -112,7 +113,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 board: this.asset('defenseBoard'),
                 base: null,
                 towers: { bolt: this.asset('towerBolt'), pulse: this.asset('towerPulse') },
-                enemies: { heavy: this.asset('enemyHeavy'), breaker: this.asset('enemyBreaker') },
+                enemies: { heavy: this.asset('enemyHeavy'), breaker: this.asset('enemyBreaker'), chief: this.asset('enemyHeavy') },
                 units: { squad: this.asset('unitSquad'), builder: this.asset('unitBuilder') },
                 taken: this.asset('takenBanner'),
                 motion: {
@@ -128,11 +129,11 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         });
     }
 
-    /** A dialog (pause, the end). */
-    dialog(settings: { title: string; message?: string; dismiss?: string | null; buttons: { label: string; value: string; primary?: boolean }[] }): Modal {
+    /** A dialog (pause, the end, the levels); a `disabled` button is shown but can not be pressed (a locked level). */
+    dialog(settings: { title: string; message?: string; dismiss?: string | null; buttons: { label: string; value: string; primary?: boolean; disabled?: boolean }[] }): Modal {
         return this.create(Modal, {
             texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, variant: b.primary ? ('primary' as const) : ('secondary' as const) })),
+            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, variant: b.primary ? ('primary' as const) : ('secondary' as const), disabled: b.disabled })),
             buttonLayout: 'column',
             font: 'serif',
             dismissValue: settings.dismiss ?? null,
