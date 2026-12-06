@@ -21,6 +21,7 @@ export class Spotlight {
     private index = 0;
     private timer = 0;
     private paused = false;
+    private running = true;
 
     constructor(
         private readonly play: string,
@@ -51,6 +52,15 @@ export class Spotlight {
         this.go(0);
     }
 
+    /** Only the spotlight of the page on screen changes by itself; the others wait. */
+    setRunning(running: boolean): void {
+        if (running === this.running) return;
+        this.running = running;
+        this.element.classList.toggle('stopped', !running);
+        if (running) this.go(this.index);
+        else clearTimeout(this.timer);
+    }
+
     next(step = 1): void {
         if (this.games.length) this.go((this.index + step + this.games.length) % this.games.length);
     }
@@ -76,7 +86,7 @@ export class Spotlight {
 
     private schedule(): void {
         clearTimeout(this.timer);
-        if (this.paused || this.games.length < 2 || reducedMotion() || document.hidden) return;
+        if (this.paused || !this.running || this.games.length < 2 || reducedMotion() || document.hidden) return;
         this.timer = window.setTimeout(() => this.next(), this.interval);
     }
 

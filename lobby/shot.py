@@ -4,7 +4,9 @@ Screenshots of the lobby at phone size (or --wide for a desktop window), after o
     python3 lobby/shot.py [--wide] [--name N] [--tab <kind id>]... [--js "<code>"]...
     (after `node lobby/check.mjs`; pictures in lobby/.shots/<name>-N.png – look at them)
 
-A full-page screenshot is taken after loading and after every step (`--tab cards` taps that tab).
+A screenshot is taken after loading and after every step (`--tab cards` taps that tab): the whole page
+on „Всички“, the screen only on the other tabs (Chrome's full-page capture draws a horizontal
+scroller at its start, so the other pages would look half-way – see docs/agents/pitfalls.md).
 Fails (exit 1) on page errors, when a game has no banner tile, or when a grid has holes.
 """
 import argparse
@@ -25,10 +27,10 @@ SHOTS = LOBBY / '.shots'
 
 # every tile drawn, every grid without holes, one tile per game
 CHECK = """() => {
-  const tiles = document.querySelectorAll('.tile').length;
+  const tiles = document.querySelectorAll('.page[data-page="all"] .tile').length;
   const games = lobby.categories.reduce((n, c) => n + c.games.length, 0);
   const holes = Object.entries(lobby.packed()).filter(([, p]) => p && p.holes > 0).map(([id]) => id);
-  return { tiles, games, holes };
+  return { tiles, games, holes, tab: lobby.page.tab };
 }"""
 
 
@@ -84,7 +86,8 @@ async def main() -> int:
 
         async def shot():
             path = SHOTS / f'{args.name}-{len(shots)}.png'
-            await page.screenshot(path=str(path), full_page=True)
+            full = await page.evaluate('lobby.page.tab') == 'all'
+            await page.screenshot(path=str(path), full_page=full)
             shots.append(path)
 
         await shot()
@@ -108,7 +111,7 @@ async def main() -> int:
     if problems:
         print('✗ lobby shot:\n  ' + '\n  '.join(problems))
         return 1
-    print(f"✓ lobby shot: {state['games']} games, no holes")
+    print(f"✓ lobby shot: {state['games']} games, no holes, on tab {state['tab']}")
     return 0
 
 

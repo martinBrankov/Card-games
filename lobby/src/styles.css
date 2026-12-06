@@ -1,7 +1,7 @@
 /* The lobby – colours and font of the gold skin (app/public/asset-packs/gold/pack.json → theme).
    Effects: animated background (aurora + canvas .backdrop), title letters + shimmer, gliding tab pill,
    spotlight carousel, banners: wave entrance, slow zoom, shine, tilt + gloss, running golden border,
-   badges, golden burst on opening a game, View Transitions between tabs. All still with reduced motion. */
+   badges, golden burst on opening a game, the pages of the tabs slide horizontally. All still with reduced motion. */
 
 @property --spin {
     syntax: "<angle>";
@@ -304,9 +304,6 @@ body::after {
     border-radius: 999px;
     background: var(--gold);
     box-shadow: 0 0 18px rgba(240, 201, 110, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-    transition:
-        transform 0.55s var(--spring),
-        width 0.55s var(--spring);
     overflow: hidden;
     pointer-events: none;
 }
@@ -386,10 +383,38 @@ body::after {
 
 /* ── page ────────────────────────────────────────────────────── */
 
-.kinds {
+/* the pages of the tabs side by side: a swipe (or a tab) scrolls the pager horizontally, one page at a time */
+.pager {
+    display: flex;
+    align-items: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    transition: height 0.45s var(--ease-out);
+}
+
+.pager::-webkit-scrollbar {
+    display: none;
+}
+
+.page {
+    flex: 0 0 100%;
+    min-width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+
+/* the pages beside the one on screen are a little smaller and darker (--away: 0 here … 1 a page away) */
+.page-inner {
     max-width: var(--page);
     margin: 0 auto;
     padding: 4px var(--pad) calc(env(safe-area-inset-bottom) + 32px);
+    transform-origin: 50% 0;
+    transform: scale(calc(1 - var(--away, 0) * 0.08)) translateY(calc(var(--away, 0) * 18px));
+    opacity: calc(1 - var(--away, 0) * 0.5);
+    will-change: transform, opacity;
 }
 
 .kind {
@@ -449,7 +474,6 @@ body::after {
 
 .spotlight {
     margin-top: 14px;
-    view-transition-name: spotlight;
 }
 
 .spot-stage {
@@ -712,7 +736,9 @@ body::after {
 }
 
 .spotlight.paused .spot-dot-fill,
-.spotlight.paused .spot-img {
+.spotlight.paused .spot-img,
+.spotlight.stopped .spot-dot-fill,
+.spotlight.stopped .spot-img {
     animation-play-state: paused !important;
 }
 
@@ -1064,40 +1090,6 @@ body::after {
 @keyframes veil {
     to {
         clip-path: circle(150% at var(--x) var(--y));
-    }
-}
-
-/* ── switching tabs (View Transitions) ───────────────────────── */
-
-::view-transition-group(*) {
-    animation-duration: 0.55s;
-    animation-timing-function: var(--spring);
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation-duration: 0.3s;
-}
-
-::view-transition-new(*):only-child {
-    animation: vt-in 0.5s var(--ease-out) both;
-}
-
-::view-transition-old(*):only-child {
-    animation: vt-out 0.3s ease both;
-}
-
-@keyframes vt-in {
-    from {
-        opacity: 0;
-        transform: scale(0.85);
-    }
-}
-
-@keyframes vt-out {
-    to {
-        opacity: 0;
-        transform: scale(0.9);
     }
 }
 

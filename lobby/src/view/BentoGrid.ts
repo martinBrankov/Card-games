@@ -7,8 +7,7 @@
  *
  * Effects (CSS in styles.css): the tiles arrive in a wave (`Reveal`), their pictures zoom slowly and
  * a shine sweeps over them while they are on screen, they tilt towards the finger / mouse
- * (`attachTilt`), big ones (8 cells and more) get a running golden border, and each tile has a
- * `view-transition-name`, so changing the tab moves them to their new places.
+ * (`attachTilt`), big ones (8 cells and more) get a running golden border.
  */
 import { attachTilt } from '../fx/tilt';
 import type { Reveal } from '../fx/reveal';
@@ -123,7 +122,6 @@ export class BentoGrid {
         // every tile breathes and shines on its own beat
         element.style.setProperty('--beat', `${-((i * 3.7) % 17).toFixed(1)}s`);
         element.style.setProperty('--shine-delay', `${((i * 1.3) % 9).toFixed(1)}s`);
-        element.style.setProperty('view-transition-name', `tile-${game.id.replace(/[^a-z0-9-]/gi, '')}`);
         return { game, element, art, shown: undefined };
     }
 }

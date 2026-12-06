@@ -22,6 +22,7 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - **Long labels in narrow buttons** (“ВСИЧКО КОЗ” in a 4-button row) overflowed: `Button` scales the label down to fit (`fitLabel`).
 - **Picture card faces had no shadow** while drawn ones had: `PlayingCard.addPicture` adds one.
 - In the headless browser, Pixi's image-decoding worker check must answer `false` (the bundle's `worker:` stub does it); otherwise pictures don't load.
+- **`Container` also has `effects` and `addEffect()`** (Pixi 8 filters / masks pipeline): a component field `effects` or a method `addEffect` fails the typecheck with a confusing „not assignable to base type“ error (DefenseField uses `fx` / `addFx`).
 
 ## XState
 
@@ -88,6 +89,12 @@ Object-form `assign(partial)` treats every function-valued property as an assign
 ## `baccarat.sim.ts` can fail once under heavy CPU load
 „300 rounds: one bet and one settlement each 299/299“ – timer-based; it failed once while browser screenshots ran in parallel and passed 3/3 alone. Re-run before hunting a bug.
 
+## Guide tables must start at the line's first column
+`app/src/docs/markdown.ts` starts a table only on a line that begins with `|`; a table indented under a list item becomes a paragraph of pipes. Put tables at the top level with blank lines around them (nested `  - ` items are fine: they become items of the same flat list).
+
+## Another agent may work in the same folder (Martin's PC)
+On Martin's Windows PC another Claude / Codex session can run in `f:\gamePlatform` at the same time (session of 2026-12-06: a „Lobby“ session staged files, re-ran `npm install` – `app/node_modules` was empty for a minute – and committed while this one worked). Check `git status` before committing, commit **only your own paths** (`git commit -- <paths>`), and if a shared file (status.md) has their uncommitted lines, stage only your hunk.
+
 ## Taking a Design Tool screenshot of one frame
 `design/shot.py --js "workspace.focusFrame(…)"` stays on the current page; use the MCP CLI instead: `SAVE_IMAGE=/tmp/x.png node mcp/check.mjs screenshot '{"frame":"components/<name>"}'` (writes the PNG).
 
@@ -100,3 +107,6 @@ Object-form `assign(partial)` treats every function-valued property as an assign
 
 ## `git worktree remove --force` deletes through a junction
 To build a clean copy while another session had unfinished changes in the working tree, a temp worktree got `app/node_modules` as a Windows junction to the real one; `git worktree remove --force` then emptied the **real** `app/node_modules` (fixed with `npm install` in `app/`). Remove the junction first (`cmd /c rmdir <link>` or PowerShell `(Get-Item <link>).Delete()`), or give the worktree its own `npm install`. Also: when another session edits files in the same working tree, stage only your own paths (`git add <paths>`, never `-A`).
+
+## Full-page screenshots and horizontal scrollers
+Chrome's full-page capture (Playwright `full_page=True`) re-lays the page out at its full height and draws a horizontal scroll container (the lobby's pager) part-way / at its start, although `scrollLeft` is right before and after. Screenshot the viewport for any state with a horizontal scroller moved (`lobby/shot.py` does that on every tab but „Всички“).
