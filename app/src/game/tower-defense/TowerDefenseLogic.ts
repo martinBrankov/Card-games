@@ -1,6 +1,6 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { build, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, tick, type Step } from './rules';
+import { breakOver, build, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, tick, type Step } from './rules';
 import type { Job, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseEvent, TowerDefenseInput, TowerDefensePhase } from './types';
 
 interface Enqueue {
@@ -28,6 +28,7 @@ const machine = setup({
         won: ({ context }) => context.outcome === 'won',
         waveDone: ({ context }) => context.running === null,
         mayStart: ({ context }) => canStartWave(context),
+        breakOver: ({ context }) => breakOver(context),
         resumeToWave: ({ context }) => context.pausedIn === 'wave',
     },
 
@@ -39,6 +40,7 @@ const machine = setup({
         sell: enqueueActions(({ context, enqueue }, params: { pad: number }) => commit(enqueue, sell(context, params.pad))),
         order: enqueueActions(({ context, enqueue }, params: { pad: number; job: Job }) => commit(enqueue, order(context, params.pad, params.job))),
         startWave: enqueueActions(({ context, enqueue }) => commit(enqueue, startWave(context))),
+        autoStart: enqueueActions(({ context, enqueue }) => commit(enqueue, startWave(context, true))),
         tick: enqueueActions(({ context, enqueue }) => commit(enqueue, tick(context))),
         pauseReady: enqueueActions(({ context, enqueue }) => commit(enqueue, pause(context, 'ready'))),
         pauseWave: enqueueActions(({ context, enqueue }) => commit(enqueue, pause(context, 'wave'))),
@@ -59,13 +61,15 @@ const machine = setup({
 
         ready: {
             tags: 'ready',
+            // the countdown after a wave ran out: the next one comes by itself
+            always: { guard: 'breakOver', target: 'wave', actions: 'autoStart' },
             on: {
                 SELECT: { actions: { type: 'select', params: ({ event }) => ({ kind: event.kind }) } },
                 CANCEL: { actions: 'cancel' },
                 BUILD: { actions: { type: 'build', params: ({ event }) => ({ pad: event.pad }) } },
                 SELL: { actions: { type: 'sell', params: ({ event }) => ({ pad: event.pad }) } },
                 ORDER: { actions: { type: 'order', params: ({ event }) => ({ pad: event.pad, job: event.job }) } },
-                // between waves only the player's people move (builders, squads); with none, a TICK changes nothing
+                // between waves the player's people move (builders, squads) and the countdown to the next wave runs
                 TICK: { actions: 'tick' },
                 START_WAVE: { guard: 'mayStart', target: 'wave', actions: 'startWave' },
                 PAUSE: { target: 'paused', actions: 'pauseReady' },
@@ -102,7 +106,8 @@ const machine = setup({
 /**
  * The shared tower-defense logic (used by „Лавровият проход“ and every game with a map, towers and waves):
  *
- *   starting → ready (SELECT / BUILD / SELL / ORDER / CANCEL; TICK moves the player's people; START_WAVE)
+ *   starting → ready (SELECT / BUILD / SELL / ORDER / CANCEL; TICK moves the player's people and runs the
+ *                     countdown after a wave – at 0 the next wave starts by itself; START_WAVE)
  *                ↑     → wave (TICK = one fixed step; building, pulling down and orders go on)
  *                │                                             → ready when the wave is cleared
  *                └──────────── PAUSE ⇄ RESUME (paused: no TICK) → won (last wave cleared, base > 0)

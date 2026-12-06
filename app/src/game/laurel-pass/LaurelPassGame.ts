@@ -58,8 +58,8 @@ const ORDER_NOTES: Partial<Record<DeniedReason, keyof LaurelPassConfig['texts'][
  * - cards and pads: a tower card → SELECT, a tap on a pad → BUILD, „Пусни вълната“ → START_WAVE, pause → PAUSE
  * - a tap on a built tower opens its menu (soldiers, building, orders): „Войска“ / „Ремонт“ / „Ниво“ → ORDER
  *   (people walk from the village and can be killed on the way), „Събори“ → SELL; ✕, the map or the tower again close it
- * - a fixed 50 ms clock sends TICK; the machine ignores it when it is not in a wave, so pause stops everything
- *   (a hidden tab pauses too)
+ * - a fixed 50 ms clock sends TICK (the machine ignores it while paused, so a pause stops everything; a hidden tab
+ *   pauses too); after a wave the start button counts down 30 s, then the next wave comes by itself
  * - the logic's state and announcements → field (pads, towers, enemies, reach, flashes), HUD, cards, the commander's bubble, dialogs
  * - the commander tells the story when the game starts (the Celts attack, defend Rome, what to build) and says a
  *   few words before each wave; a tap on him or his bubble goes on to the next bubble or, after the last, hides him
@@ -443,7 +443,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.push('shop', active, (v) => p.shop.commands.emit('setEnabled', v));
         this.push('affordable', TOWER_KINDS.filter((kind) => ctx.supplies >= rules.towers[kind].cost), (v) => p.shop.commands.emit('setAffordable', v));
         this.push('start', phase === 'ready' && canStartWave(ctx), (enabled) => p.start.commands.emit('setEnabled', { id: START, enabled }));
-        this.push('start-label', phase === 'wave', (running) => p.start.commands.emit('setLabel', { id: START, label: running ? t.waveRunning : t.startWave }));
+        // after a wave the button counts down to the wave that comes by itself
+        const seconds = ctx.nextWaveInMs !== null ? Math.ceil(ctx.nextWaveInMs / 1000) : null;
+        const label = phase === 'wave' ? t.waveRunning : seconds !== null ? t.startIn.replace('{s}', String(seconds)) : t.startWave;
+        this.push('start-label', label, (text) => p.start.commands.emit('setLabel', { id: START, label: text }));
 
         this.push('pads', rules.pads.map((_, i) => this.statusOf(ctx, i, active)), (v) => p.field.commands.emit('setPads', v));
         this.push('towers', ctx.towers.map((tw) => this.towerView(ctx, tw)), (v) => p.field.commands.emit('setTowers', v));

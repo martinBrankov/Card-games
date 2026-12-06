@@ -72,6 +72,7 @@ export const LAUREL_RULES: TowerDefenseRules = {
     startBase: 10,
     startSupplies: 120,
     stepMs: 50,
+    waveBreakMs: 30000,
     refund: 0.5,
     takenFire: 0.5,
     crew: {
@@ -104,6 +105,8 @@ export interface LaurelPassConfig {
         baseMark: string;
         towers: Record<(typeof TOWER_KINDS)[number], string>;
         startWave: string;
+        /** The start button while the next wave counts down by itself ({s} = seconds left). */
+        startIn: string;
         waveRunning: string;
         hintPick: string;
         hintBuild: string;
@@ -168,6 +171,7 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
         baseMark: 'БАЗА',
         towers: { bolt: 'Стрелци', pulse: 'Балиста' },
         startWave: 'Пусни вълната',
+        startIn: 'Пусни вълната · {s}',
         waveRunning: 'Вълната тече…',
         hintPick: 'Строй кули на светещите места, за да спреш келтите!',
         hintBuild: 'Докосни светещо място',

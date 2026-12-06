@@ -82,6 +82,8 @@ export interface TowerDefenseRules {
     startSupplies: number;
     /** The fixed step of the simulation, ms (one `TICK` event = one step). */
     stepMs: number;
+    /** After a wave is cleared the next one starts by itself this long later, ms, unless the player starts it first; missing = it waits for the player. */
+    waveBreakMs?: number;
     /** The part of what a tower cost (with its upgrades) that the player gets back for pulling it down. */
     refund: number;
     /** Builders and reinforcements; missing = towers are only built and pulled down. */
@@ -174,6 +176,8 @@ export interface TowerDefenseContext {
     /** Waves started so far. */
     wave: number;
     running: WaveState | null;
+    /** Time left until the next wave starts by itself, ms (between waves, after the first one); null = no countdown. */
+    nextWaveInMs: number | null;
     towers: Tower[];
     enemies: Enemy[];
     nextEnemyId: number;
@@ -204,7 +208,7 @@ export type TowerDefenseEmitted =
     | { type: 'denied'; reason: DeniedReason; need?: number }
     | { type: 'sold'; pad: number; kind: string; refund: number }
     | { type: 'ordered'; pad: number; job: Job; unit: number; cost: number }
-    | { type: 'waveStarted'; wave: number; count: number }
+    | { type: 'waveStarted'; wave: number; count: number; auto: boolean }
     | { type: 'shot'; pad: number; kind: string; enemy: number; from: Point; to: Point; killed: boolean }
     | { type: 'killed'; id: number; kind: string; reward: number; at: Point }
     | { type: 'thrown'; enemy: number; from: Point; to: Point; target: 'unit' | 'tower' }

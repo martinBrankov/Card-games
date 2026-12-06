@@ -136,9 +136,29 @@ function inReach(pad: number, radius: number): [number, number] {
     check('no towers: all 4 get through, base 6, wave over', ctx(logic).base === 6 && ctx(logic).enemies.length === 0 && tag(logic) === 'ready' && events.filter((e) => e.type === 'leaked').length === 4);
     check('each one leaves the field', ctx(logic).running === null && ctx(logic).enemies.length === 0);
     check('the wave end is announced', events.some((e) => e.type === 'waveCleared'));
-    const t = ctx(logic).time;
+    check('after a wave the next one counts down 30 s', ctx(logic).nextWaveInMs === 30000 && LAUREL_RULES.waveBreakMs === 30000);
     ticks(logic, 10);
-    check('ticks do nothing between waves', ctx(logic).time === t);
+    check('… the countdown runs between waves (TICK in ready)', ctx(logic).nextWaveInMs === 29500 && tag(logic) === 'ready');
+    logic.send({ type: 'PAUSE' });
+    ticks(logic, 100);
+    check('… and stops while paused', ctx(logic).nextWaveInMs === 29500);
+    logic.send({ type: 'RESUME' });
+    ticks(logic, 589);
+    check('… one step before the end it still waits', tag(logic) === 'ready' && ctx(logic).nextWaveInMs === 50 && ctx(logic).wave === 1);
+    ticks(logic, 1);
+    const auto = events.filter((e) => e.type === 'waveStarted').at(-1) as { wave: number; auto: boolean } | undefined;
+    check('at 0 the next wave starts by itself', tag(logic) === 'wave' && ctx(logic).wave === 2 && ctx(logic).nextWaveInMs === null && auto?.wave === 2 && auto.auto === true);
+}
+{
+    // the player may start the next wave before the countdown ends; before the first wave nothing counts down
+    const { logic, events } = start();
+    check('before the first wave: no countdown', ctx(logic).nextWaveInMs === null);
+    logic.send({ type: 'START_WAVE' });
+    check('a wave the player starts is not „auto“', (events.filter((e) => e.type === 'waveStarted').at(-1) as { auto: boolean }).auto === false);
+    finishWave(logic);
+    ticks(logic, 100);
+    logic.send({ type: 'START_WAVE' });
+    check('starting it early ends the countdown', tag(logic) === 'wave' && ctx(logic).wave === 2 && ctx(logic).nextWaveInMs === null);
 }
 
 // ---- rewards, targeting, slow
@@ -433,7 +453,7 @@ const travel = (pad: number) => Math.ceil((Math.hypot(crewRules.camp.x - LAUREL_
         logic.send({ type: 'START_WAVE' });
         finishWave(logic);
     }
-    check('last wave cleared with base above 0: victory', tag(logic) === 'won' && ctx(logic).base > 0 && ctx(logic).outcome === 'won' && events.some((e) => e.type === 'won'), `base ${ctx(logic).base}`);
+    check('last wave cleared with base above 0: victory, no countdown', tag(logic) === 'won' && ctx(logic).nextWaveInMs === null && ctx(logic).base > 0 && ctx(logic).outcome === 'won' && events.some((e) => e.type === 'won'), `base ${ctx(logic).base}`);
     check('nothing runs after the end', !logic.can({ type: 'START_WAVE' }) && (ticks(logic, 5), ctx(logic).time > 0));
     logic.send({ type: 'RESTART' });
     const c = ctx(logic);

@@ -100,6 +100,7 @@ export function createContext(input: TowerDefenseInput): TowerDefenseContext {
         supplies: rules.startSupplies,
         wave: 0,
         running: null,
+        nextWaveInMs: null,
         towers: [],
         enemies: [],
         nextEnemyId: 1,
@@ -222,12 +223,17 @@ export function canStartWave(ctx: TowerDefenseContext): boolean {
     return ctx.running === null && ctx.outcome === null && ctx.wave < ctx.rules.waves.length;
 }
 
-/** Start the next wave: its enemies come out one by one. */
-export function startWave(ctx: TowerDefenseContext): Step {
+/** Start the next wave: its enemies come out one by one (`auto` = the countdown ran out, the player did not start it). */
+export function startWave(ctx: TowerDefenseContext, auto = false): Step {
     if (!canStartWave(ctx)) return same(ctx);
     const spec = ctx.rules.waves[ctx.wave];
-    const next: TowerDefenseContext = { ...ctx, wave: ctx.wave + 1, running: { queue: [...spec.enemies], nextInMs: 0 } };
-    return same(next, [{ type: 'waveStarted', wave: next.wave, count: spec.enemies.length }]);
+    const next: TowerDefenseContext = { ...ctx, wave: ctx.wave + 1, running: { queue: [...spec.enemies], nextInMs: 0 }, nextWaveInMs: null };
+    return same(next, [{ type: 'waveStarted', wave: next.wave, count: spec.enemies.length, auto }]);
+}
+
+/** The countdown between waves ran out: the next wave starts by itself. */
+export function breakOver(ctx: TowerDefenseContext): boolean {
+    return ctx.nextWaveInMs !== null && ctx.nextWaveInMs <= 0 && canStartWave(ctx);
 }
 
 // ---------------------------------------------------------------- one step of the simulation
@@ -266,12 +272,12 @@ interface World {
 /**
  * One fixed step (`rules.stepMs`): enemies come out and walk (breakers go for towers), the player's people walk and
  * work, towers shoot (the taken ones at the player's people), enemies throw at people and garrisons and hit
- * buildings, then rewards, damage to the base,
- * taken and fallen towers and the end of the wave are settled. Between waves only the player's people move (with
- * none, nothing happens). Deterministic: no randomness, no real time.
+ * buildings, then rewards, damage to the base, taken and fallen towers and the end of the wave are settled. Between
+ * waves only the player's people move and the countdown to the next wave runs (with neither, nothing happens).
+ * Deterministic: no randomness, no real time.
  */
 export function tick(ctx: TowerDefenseContext): Step {
-    if (ctx.outcome !== null || (!ctx.running && !ctx.units.length)) return same(ctx);
+    if (ctx.outcome !== null || (!ctx.running && !ctx.units.length && ctx.nextWaveInMs === null)) return same(ctx);
     const w: World = {
         rules: ctx.rules,
         dt: ctx.rules.stepMs,
@@ -292,6 +298,7 @@ export function tick(ctx: TowerDefenseContext): Step {
 
     let outcome: TowerDefenseContext['outcome'] = null;
     let nextRunning = running;
+    let nextWaveInMs = ctx.nextWaveInMs === null ? null : Math.max(0, ctx.nextWaveInMs - w.dt);
     if (running && w.base <= 0) {
         w.base = 0;
         outcome = 'lost';
@@ -302,6 +309,8 @@ export function tick(ctx: TowerDefenseContext): Step {
         if (ctx.wave >= ctx.rules.waves.length) {
             outcome = 'won';
             w.events.push({ type: 'won' });
+        } else if (ctx.rules.waveBreakMs !== undefined) {
+            nextWaveInMs = ctx.rules.waveBreakMs;
         }
     }
     const next: TowerDefenseContext = {
@@ -313,6 +322,7 @@ export function tick(ctx: TowerDefenseContext): Step {
         units: w.units,
         nextEnemyId: w.nextEnemyId,
         running: nextRunning,
+        nextWaveInMs,
         outcome,
         time: ctx.time + w.dt,
     };
