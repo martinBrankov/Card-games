@@ -162,11 +162,13 @@ export class Spotlight {
             { class: 'spot-slide', href: gameUrl(game.id, this.version), 'data-leave': '', 'data-game': game.id, 'aria-label': `${game.name} – ${game.tagline}` },
             h('div', { class: 'spot-art' }, art),
             h('div', { class: 'spot-shade' }),
+            // a logo sits in the top-left corner; without one the name is written above the tagline
+            game.banners.logo ? h('img', { class: 'spot-logo', src: game.banners.logo, alt: game.name, decoding: 'async', draggable: 'false' }) : null,
             h(
                 'div',
                 { class: 'spot-text' },
                 h('span', { class: 'spot-kicker' }, game.badge ? `${game.badge} · ${game.kind}` : game.kind),
-                game.banners.logo ? h('img', { class: 'spot-logo', src: game.banners.logo, alt: game.name, decoding: 'async', draggable: 'false' }) : h('span', { class: 'spot-name' }, game.name),
+                game.banners.logo ? null : h('span', { class: 'spot-name' }, game.name),
                 h('span', { class: 'spot-tagline' }, game.tagline),
                 h('span', { class: 'spot-play' }, h('span', { class: 'spot-play-icon', 'aria-hidden': 'true' }, '▶'), this.play),
             ),
