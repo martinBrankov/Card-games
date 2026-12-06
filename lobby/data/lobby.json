@@ -28,7 +28,7 @@
             "color": "#5a1f24",
             "games": [
                 { "id": "holdem", "shape": "landscape", "mark": "♠", "badge": "Хит" },
-                { "id": "baccarat", "shape": "slim", "mark": "9", "focus": "32% 50%" },
+                { "id": "baccarat", "shape": "slim", "mark": "9" },
                 { "id": "blackjack", "shape": "square", "mark": "21" },
                 { "id": "poker", "shape": "square", "mark": "♣" },
                 { "id": "omaha", "shape": "hero", "mark": "♦" }
@@ -72,7 +72,7 @@
             "color": "#2b2d5a",
             "rest": true,
             "games": [
-                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "focus": "10% 50%", "badge": "Ново" },
+                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "badge": "Ново" },
                 { "id": "associations", "shape": "tall", "mark": "✧", "badge": "Онлайн" }
             ]
         }
