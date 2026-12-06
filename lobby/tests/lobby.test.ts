@@ -255,6 +255,14 @@ export const TESTS: [string, () => void][] = [
             equal(pickBanner({ wide: 'w' }, 0.5)?.url, 'w', 'only wide → wide everywhere');
             equal(pickBanner({ wide: 'w', tall: 't' }, 1)?.kind, 'wide', 'square tile, no square picture → wide (tie goes to the first)');
             equal(pickBanner({}, 1), null, 'none');
+            const five = { wide: 'w', tall: 't', square: 's', panorama: 'p', tower: 'T' };
+            const tile = (cols: number, rows: number) => (cols * 83 + (cols - 1) * 10) / (rows * 83 + (rows - 1) * 10); // phone cells
+            equal(
+                [tile(4, 2), tile(3, 2), tile(2, 1), tile(2, 2), tile(2, 3), tile(2, 4), tile(1, 2)].map((a) => pickBanner(five, a)?.kind),
+                ['panorama', 'wide', 'panorama', 'square', 'tall', 'tower', 'tower'],
+                'all five: hero, landscape, wide, square, tall, tower, slim',
+            );
+            equal([pickBanner(five, 16 / 10)?.kind, pickBanner(five, 21 / 8)?.kind], ['wide', 'panorama'], 'spotlight: phone, desktop');
             equal(pickBanner(undefined, 1), null, 'no set');
         },
     ],

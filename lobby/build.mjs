@@ -5,7 +5,7 @@
  *   node lobby/build.mjs <out folder>    → that folder    (CI: app/dist/lobby, next to play.html)
  *
  * The lobby imports the app's catalog (`@app/core/game/catalog`, Pixi-free), so the game registry is
- * written first (app/scripts/games.mjs). Pictures: every `lobby/banners/<game id>-<wide|tall|square|logo>.<webp|png|jpg|avif>`
+ * written first (app/scripts/games.mjs). Pictures: every `lobby/banners/<game id>-<wide|tall|square|panorama|tower|logo>.<webp|png|jpg|avif>`
  * is copied to `<out>/banners/` and listed in `__BANNERS__`; other files there (PROMPT.md…) are not published.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const LOBBY = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(LOBBY, '../app');
 const OUT = resolve(process.argv[2] ?? join(LOBBY, '.site'));
-const BANNER_FILE = /^(.+)-(wide|tall|square|logo)\.(webp|png|jpe?g|avif)$/i;
+const BANNER_FILE = /^(.+)-(wide|tall|square|panorama|tower|logo)\.(webp|png|jpe?g|avif)$/i;
 
 /** esbuild from app/node_modules (CI, npm) or from the tool folders of the cloud session. */
 async function loadEsbuild() {

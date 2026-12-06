@@ -11,13 +11,32 @@
 
 **Логата** (по желание, за всяка игра): името в златен герб, **прозрачен фон**, около 1536 × 1024, текстът точно като името на играта в лобито („Шашки“, не „Дама“ за шашките; „Дама“ е мелницата). Файл `<код>-logo.png`.
 
+## Размери – 5 вида банери
+
+| вид | код | съотношение | размер (px) | къде се вижда |
+|---|---|---|---|---|
+| хоризонтален | `<игра>-wide` | 3:2 | 1536 × 1024 | средни хоризонтални плочки (3 × 2), „Препоръчани“ на телефон |
+| хоризонтален издължен | `<игра>-panorama` | 2:1 | 2048 × 1024 (поне 1536 × 768) | големия банер (4 × 2), тясната лента (2 × 1), „Препоръчани“ на компютър |
+| квадратен | `<игра>-square` | 1:1 | 1024 × 1024 | квадратните плочки (2 × 2, 1 × 1) |
+| вертикален | `<игра>-tall` | 2:3 | 1024 × 1536 | вертикалните плочки (2 × 3) |
+| вертикален издължен | `<игра>-tower` | 1:2 | 1024 × 2048 (поне 768 × 1536) | високата колона (2 × 4) и тясната вертикална (1 × 2) |
+
+- Ако GPT не може 2:1 или 1:2, нека направи 1536 × 1024 (за `-panorama`) или 1024 × 1536 (за `-tower`), с всичко важно в средната ивица – скриптът я изрязва.
+- Задължителни са `-wide` и `-tall`. Без останалите лобито реже най-близката картинка.
+
 Лобито само пише името на играта и само реже картинката за всеки размер, затова в картинките няма текст и важното е в средата.
 
 ```text
 You are making the game banners for the lobby of a premium mobile game collection (Bulgarian card, casino and board games). I will ask for ONE banner at a time by its code, for example "belot-wide" or "chess-tall". Make every banner as a separate image and follow these rules for the whole series. Never put several banners into one image (no collage, no sheet, no grid of banners): one reply = one image = one banner, at the full size below.
 
 FORMAT
-- A code ending in "-wide" = horizontal image, 1536 x 1024 (3:2). A code ending in "-tall" = vertical image, 1024 x 1536 (2:3). Same game, same subject: in "-wide" the scene spreads sideways, in "-tall" it is stacked vertically and closer.
+- The code's ending says the shape:
+  "-wide" = horizontal 3:2, 1536 x 1024;
+  "-panorama" = long horizontal 2:1, 2048 x 1024 (if you can only make 1536 x 1024: keep everything important in the middle band 1536 x 768);
+  "-square" = 1:1, 1024 x 1024;
+  "-tall" = vertical 2:3, 1024 x 1536;
+  "-tower" = long vertical 1:2, 1024 x 2048 (if you can only make 1024 x 1536: keep everything important in the middle band 768 x 1536).
+  Same game, same subject in every shape: compose it for that shape (spread sideways for "-panorama", stacked and closer for "-tower").
 - Full-bleed illustration that fills the whole canvas: no frame, no border, no rounded corners, no transparent or white margins, no checkerboard.
 - NO text of any kind: no letters, words, numbers, titles, logos, signatures or watermarks (the lobby writes the game name itself). Playing cards may show only their normal corner indices and suit pips.
 - The lobby crops the same picture into 2:1, 1:2 and square tiles of different sizes. Keep the main subject inside the central area (the middle 60 % of the width and of the height); nothing important near the edges; the background continues naturally to every edge.
@@ -30,7 +49,7 @@ STYLE (the same for the whole series)
 - Playing cards: classic French-suited cards with ivory faces and ornate court figures; the cards named below must have the correct ranks and suits.
 - No real people or celebrities, no brands, no casino names or logos.
 
-THE BANNERS (code = <game>-wide or <game>-tall)
+THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 1. belot - Belot (Bulgarian trick-taking game for four, 32 cards 7 to Ace): a fan of cards held above green felt, the Jack of hearts and the Nine of hearts in front (the strongest trumps), Ace and Ten behind; on the felt a trick of four cards laid in a cross; gold laurel ornaments on the wooden table rim. Accent: emerald + gold.
 2. bridge - Bridge: an elegant club table seen from above at an angle: the dummy's hand laid face up in four neat suit columns, a fan of thirteen cards in the foreground, a leather bidding box with coloured bid cards (blank, no text), a fountain pen on a blank score pad. Accent: navy blue + gold.
 3. santase - Santase (Bulgarian "66", 24 cards 9 to Ace): the King and Queen of hearts side by side in the centre (the "marriage"), the talon pile with the trump card turned crosswise under it, two small piles of won tricks. Accent: emerald + warm red.

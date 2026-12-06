@@ -1,11 +1,12 @@
 """
 Brings Martin's pictures into the lobby: banners and game logos from GPT, as WebP in lobby/banners/.
 
-    python3 -I lobby/scripts/import_art.py banner <picture> <game id> <wide|tall|square>
+    python3 -I lobby/scripts/import_art.py banner <picture> <game id> <wide|tall|square|panorama|tower>
     python3 -I lobby/scripts/import_art.py logo   <picture> <game id>
 
-banner – full size (GPT: 1536 × 1024 or 1024 × 1536), RGB, quality 84 → <game>-<kind>.webp; warns when the
-         picture's shape does not fit the kind (3:2, 2:3, 1:1).
+banner – full size, RGB, quality 84 → <game>-<kind>.webp. Kinds: wide 3:2, tall 2:3, square 1:1,
+         panorama 2:1, tower 1:2; a picture of another shape is cut to the kind's shape around its middle
+         (GPT may only make 3:2 / 2:3 – ask it to keep everything in the middle band).
 logo   – a picture with real transparency (a crest with the name); cut to what is visible (alpha > 6,
          plus a few px for the glow), at most 960 px wide, transparency kept → <game>-logo.webp.
 The build finds them by name (lobby/build.mjs). Run with `python3 -I` on files from outside.
@@ -17,16 +18,24 @@ import numpy as np
 from PIL import Image
 
 BANNERS = Path(__file__).resolve().parent.parent / 'banners'
-ASPECT = {'wide': 3 / 2, 'tall': 2 / 3, 'square': 1}
+ASPECT = {'wide': 3 / 2, 'tall': 2 / 3, 'square': 1, 'panorama': 2, 'tower': 1 / 2}
 LOGO_MAX_WIDTH = 960
 LOGO_MARGIN = 8
 
 
 def banner(src: Path, game: str, kind: str) -> Path:
     image = Image.open(src).convert('RGB')
+    target = ASPECT[kind]
     aspect = image.width / image.height
-    if abs(aspect / ASPECT[kind] - 1) > 0.12:
-        print(f'  ! {src.name}: {image.width} x {image.height} is not {kind} ({ASPECT[kind]:.2f})')
+    if abs(aspect / target - 1) > 0.03:
+        if aspect > target:
+            w = round(image.height * target)
+            box = ((image.width - w) // 2, 0, (image.width - w) // 2 + w, image.height)
+        else:
+            h = round(image.width / target)
+            box = (0, (image.height - h) // 2, image.width, (image.height - h) // 2 + h)
+        print(f'  ~ {src.name}: {image.width} x {image.height} cut to {kind} {box[2] - box[0]} x {box[3] - box[1]}')
+        image = image.crop(box)
     out = BANNERS / f'{game}-{kind}.webp'
     image.save(out, 'WEBP', quality=84, method=6)
     return out

@@ -151,7 +151,8 @@ export class Spotlight {
     }
 
     private makeSlide(game: LobbyGame, i: number): HTMLElement {
-        const banner = pickBanner(game.banners, 2.2);
+        // the frame is 16:10 on a phone, 21:8 from 600 px (styles.css → .spot-stage)
+        const banner = pickBanner(game.banners, matchMedia('(min-width: 600px)').matches ? 21 / 8 : 16 / 10);
         const art = banner
             ? h('img', { class: 'spot-img', src: banner.url, alt: '', decoding: 'async', draggable: 'false', loading: i < 2 ? 'eager' : 'lazy' })
             : h('div', { class: 'spot-img spot-placeholder' }, h('span', { class: 'tile-mark' }, game.mark));
