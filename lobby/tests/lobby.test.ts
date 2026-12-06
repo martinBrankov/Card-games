@@ -188,7 +188,7 @@ export const TESTS: [string, () => void][] = [
         },
     ],
     [
-        'lobby: every game of the catalog once; unknown ids skipped; new games go to the rest kind',
+        'lobby: every game of the catalog once; unknown ids skipped; new games go to the rest kind; kind pictures',
         () => {
             const catalog: CatalogGame[] = [
                 { id: 'belot', name: 'Белот', tagline: 't' },
@@ -207,7 +207,7 @@ export const TESTS: [string, () => void][] = [
                     { id: 'empty', name: 'Празно', color: '#444', games: [{ id: 'gone' }] },
                 ],
             };
-            const kinds = buildLobby(catalog, cfg, { belot: { wide: 'b.webp' } });
+            const kinds = buildLobby(catalog, cfg, { belot: { wide: 'b.webp' }, board: { panorama: 'k.webp', wide: 'x.webp' } });
             equal(kinds.map((k) => k.id), ['cards', 'more', 'board'], 'empty kinds left out');
             equal(kinds.map((k) => k.games.map((g) => g.id)), [['belot'], ['newgame'], ['chess']], 'games per kind');
             equal(kinds[1].games[0].shape, { w: 2, h: 1 }, 'new game: default shape');
@@ -218,6 +218,7 @@ export const TESTS: [string, () => void][] = [
             equal(kinds[0].games[0].color, '#111', 'colour of the kind');
             equal([kinds[0].games[0].badge, kinds[2].games[0].badge], ['Хит', null], 'badge');
             equal([kinds[0].games[0].kind, kinds[1].games[0].kind], ['Карти', 'Други'], 'kind name');
+            equal(kinds.map((k) => k.art), [null, null, 'k.webp'], 'kind picture: only its panorama');
         },
     ],
     [

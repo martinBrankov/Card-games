@@ -81,4 +81,4 @@ console.log('✓ lobby typecheck');
 // 3. build
 const { build } = await import(pathToFileURL(join(LOBBY, 'build.mjs')).href);
 const { out, banners } = await build(join(LOBBY, '.site'));
-console.log(`✓ lobby built → ${out} (${Object.keys(banners).length} games with banners)`);
+console.log(`✓ lobby built → ${out} (pictures of ${Object.keys(banners).length} games / kinds / the lobby)`);

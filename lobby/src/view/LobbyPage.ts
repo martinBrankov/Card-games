@@ -2,14 +2,15 @@
  * The lobby page: a title, tabs for the kinds of games („Всички“ + one per kind) and, under them,
  * one page per tab side by side – the lobby moves between them horizontally.
  *
- * Pages: „Всички“ has the spotlight and every kind as its own section (heading + grid); a kind's
+ * Pages: „Всички“ has the spotlight and every kind as its own section (heading + grid; a kind with its
+ * own picture shows it as a strip behind the heading); a kind's
  * page has its own spotlight (its games) and its section. A swipe to the side or a tap on a tab
  * scrolls the pager (CSS scroll snap, one page per swipe); the golden pill under the tabs follows
  * the scroll position as it moves, and the pages next to the one on screen shrink and dim a little.
  * The pager is as tall as the page on screen. The chosen tab is in the address (`#cards`) and
  * remembered for the visit, so „‹ Игри“ in a game comes back to the same page.
  *
- * Effects: the title's letters drop in and shimmer, the count runs up, headings and banners enter
+ * Effects: the title's letters (or the lobby's logo) drop in and shimmer, the count runs up, headings and banners enter
  * as they come into view (`Reveal` – also when a page slides in), opening a game bursts into gold
  * (`leave.ts`).
  */
@@ -60,6 +61,8 @@ export class LobbyPage {
         private readonly categories: readonly LobbyCategory[],
         private readonly config: LobbyConfig,
         private readonly version: string | null,
+        /** The lobby's own logo (`lobby/banners/lobby-logo.webp`): shown instead of the title's letters; null = the letters. */
+        logo: string | null = null,
     ) {
         const total = categories.reduce((n, c) => n + c.games.length, 0);
         this.glider = h('span', { class: 'tab-glider', 'aria-hidden': 'true' });
@@ -82,12 +85,14 @@ export class LobbyPage {
             h('div', { class: 'top-rays', 'aria-hidden': 'true' }),
             h(
                 'h1',
-                { class: 'title', 'aria-label': config.title },
+                { class: logo ? 'title has-logo' : 'title', 'aria-label': config.title },
                 h('span', { class: 'title-line', 'aria-hidden': 'true' }),
-                h('span', { class: 'title-word', 'aria-hidden': 'true' }, ...[...config.title].map((letter, i) => h('span', { class: 'title-letter', style: `--i: ${i}` }, letter === ' ' ? ' ' : letter))),
+                logo ? h('img', { class: 'title-logo', src: logo, alt: '', decoding: 'async', draggable: 'false' }) : null,
+                logo ? null : h('span', { class: 'title-word', 'aria-hidden': 'true' }, ...[...config.title].map((letter, i) => h('span', { class: 'title-letter', style: `--i: ${i}` }, letter === ' ' ? ' ' : letter))),
                 h('span', { class: 'title-line', 'aria-hidden': 'true' }),
             ),
-            h('div', { class: 'title-suits', 'aria-hidden': 'true' }, ...SUITS.map((suit, i) => h('span', { style: `--i: ${i}` }, suit))),
+            // the logo already has the suits
+            logo ? null : h('div', { class: 'title-suits', 'aria-hidden': 'true' }, ...SUITS.map((suit, i) => h('span', { style: `--i: ${i}` }, suit))),
             subtitle,
         );
         root.replaceChildren(header, this.bar, this.pager);
@@ -123,7 +128,9 @@ export class LobbyPage {
         spotlight.setGames(spotlightGames(this.categories, this.config.spotlight, id));
         const sections = categories.map((category) => {
             const grid = new BentoGrid(category.games, this.version, this.reveal);
-            const title = h('h2', { class: 'kind-title' }, h('span', {}, category.name), h('span', { class: 'kind-count' }, gamesCount(category.games.length)));
+            // on „Всички“ a kind with its own picture gets it as a strip behind the heading
+            const art = id === ALL && category.art ? h('img', { class: 'kind-art', src: category.art, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }) : null;
+            const title = h('h2', { class: art ? 'kind-title has-art' : 'kind-title' }, art, h('span', {}, category.name), h('span', { class: 'kind-count' }, gamesCount(category.games.length)));
             this.reveal.watch(title);
             const element = h('section', { class: 'kind', 'data-kind': category.id }, title, grid.element);
             return { category, element, grid };

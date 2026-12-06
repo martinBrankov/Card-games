@@ -10,4 +10,4 @@ python3 lobby/shot.py --tab casino   # снимки в lobby/.shots (--wide за
 node lobby/build.mjs app/dist/lobby  # така го прави деплоят (/Card-games/lobby/)
 ```
 
-Картините на банерите: `banners/<id>-<wide|panorama|square|tall|tower>.webp` (+ `<id>-logo.webp`); промптът за GPT – `banners/PROMPT.md`.
+Картините на банерите: `banners/<id>-<wide|panorama|square|tall|tower>.webp` (+ `<id>-logo.webp`); картина на вид `banners/<вид>-panorama.webp`, лого на лобито `banners/lobby-logo.webp`; промптът за GPT – `banners/PROMPT.md`.

@@ -5,8 +5,9 @@
  *   node lobby/build.mjs <out folder>    → that folder    (CI: app/dist/lobby, next to play.html)
  *
  * The lobby imports the app's catalog (`@app/core/game/catalog`, Pixi-free), so the game registry is
- * written first (app/scripts/games.mjs). Pictures: every `lobby/banners/<game id>-<wide|tall|square|panorama|tower|logo>.<webp|png|jpg|avif>`
- * is copied to `<out>/banners/` and listed in `__BANNERS__`; other files there (PROMPT.md…) are not published.
+ * written first (app/scripts/games.mjs). Pictures: every `lobby/banners/<id>-<wide|tall|square|panorama|tower|logo>.<webp|png|jpg|avif>`
+ * is copied to `<out>/banners/` and listed in `__BANNERS__` under its id: a game's id, a kind's id (`puzzles-panorama` = the
+ * kind's heading) or `lobby` (`lobby-logo` = the title). Other files there (PROMPT.md…) are not published.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -71,5 +72,5 @@ export async function build(out = OUT) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const { out, banners } = await build();
-    console.log(`✓ lobby built → ${out} (${Object.keys(banners).length} games with banners)`);
+    console.log(`✓ lobby built → ${out} (pictures of ${Object.keys(banners).length} games / kinds / the lobby)`);
 }
