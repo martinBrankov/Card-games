@@ -5,7 +5,7 @@
 import { GAMES } from '@app/core/game/catalog';
 import configJson from '../data/lobby.json';
 import { pickBanner, pictureUrl } from '../src/model/banners';
-import { HEADER_TRANSITIONS, headerScenes } from '../src/model/header';
+import { HEADER_TRANSITIONS, headerScenes, sceneForKind } from '../src/model/header';
 import { buildLobby, gameUrl, spotlightGames, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
 import { pack, type PackItem, type Packed } from '../src/model/packer';
 import { candidates, parseShape, SHAPES, type Shape } from '../src/model/shapes';
@@ -297,7 +297,7 @@ export const TESTS: [string, () => void][] = [
                         { id: 'cards', fallback: 'section-cards', focus: '50% 30%' },
                         { id: 'nothing' },
                         { id: 'wide-only', fallback: 'belot' },
-                        { id: 'quest', fallback: 'section-more', transition: 'zoom' },
+                        { id: 'quest', kind: 'more', fallback: 'section-more', transition: 'zoom' },
                     ],
                 },
                 banners,
@@ -308,10 +308,16 @@ export const TESTS: [string, () => void][] = [
             equal(scenes[1].pictures, { panorama: 'C', small: { panorama: 'c' } }, 'only the fallback panorama (and its small copy)');
             equal(scenes[1].focus, '50% 30%', 'focus');
             equal(scenes.map((s) => s.transition), ['iris', 'blinds', 'zoom'], 'transitions in turn, or the chosen one');
+            equal(scenes.map((s) => s.kind), ['hall', 'cards', 'more'], 'kind: its own or the id');
+            equal(['cards', 'more', 'casino', null].map((k) => sceneForKind(scenes, k)), [1, 2, 0, 0], 'scene of a kind; the first one for a kind without a scene');
+            equal(sceneForKind([], 'cards'), 0, 'no scenes');
             equal(headerScenes(undefined, banners), [], 'no header: no scenes');
             const real = headerScenes(config.header, {});
             equal(real, [], 'the real lobby.json without pictures: none');
             assert((config.header?.scenes ?? []).length >= 4, 'the real lobby.json lists the scenes');
+            const kinds = new Set((config.header?.scenes ?? []).map((s) => s.kind ?? s.id));
+            const missing = config.categories.filter((c) => !kinds.has(c.id)).map((c) => c.id);
+            equal(missing, [], 'the real lobby.json: every kind of games has its scene');
             assert((config.header?.scenes ?? []).every((s) => !s.transition || HEADER_TRANSITIONS.includes(s.transition)), 'known transitions');
         },
     ],

@@ -1,7 +1,9 @@
 /**
  * The lobby's header: the title (the lobby's logo, or its letters) and the number of games, over scenes in
- * the theme that take turns (`headerScenes` – `header` in lobby.json, pictures `header-<scene>-panorama` /
- * `-front`). Every `interval` the next scene comes in with its transition (`HEADER_TRANSITIONS`):
+ * the theme (`headerScenes` – `header` in lobby.json, pictures `header-<scene>-panorama` / `-front`), one per
+ * kind of games. The lobby page makes it follow „Препоръчани“ (`showKind`: the scene of the kind of the game
+ * on show; `autoplay: false`); on its own it shows the next scene every `interval`. A scene comes in with its
+ * transition (`HEADER_TRANSITIONS`):
  *
  * - `iris`   – a golden ring opens from the title and the new scene inside it;
  * - `blinds` – the new scene turns in on 3D slats, one after another, each with a flash of light;
@@ -11,7 +13,7 @@
  * Meanwhile the scene drifts slowly (Ken Burns, four directions), its front objects fly in with a spring
  * and float, gold glints twinkle (`lobby-spark`, else drawn), the logo pulses and a glint runs over it on
  * every change, and on a computer / an Android phone the scene and its front shift apart with the
- * viewer's look (`Look`, parallax). A swipe changes the scene by hand. Everything sleeps while the header
+ * viewer's look (`Look`, parallax). A swipe changes the scene (or `onSwipe`: the spotlight). Everything sleeps while the header
  * is off screen or the page hidden (no timer, paused animations, no frames); with reduced motion it is
  * one still scene. Without scenes it is the plain title with slow rays.
  */
@@ -19,7 +21,7 @@ import type { Look } from '../fx/look';
 import { clamp, reducedMotion } from '../fx/motion';
 import { onScrolling } from '../fx/scrolling';
 import { pictureUrl } from '../model/banners';
-import { DEFAULT_HEADER_INTERVAL, type HeaderScene, type HeaderTransition } from '../model/header';
+import { DEFAULT_HEADER_INTERVAL, sceneForKind, type HeaderScene, type HeaderTransition } from '../model/header';
 import { gamesCount, h } from './dom';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
@@ -38,8 +40,8 @@ const FOCUS = { x: 0.5, y: 0.62 };
 /** How far the scene and its front objects shift at full look (parallax), px. */
 const PARALLAX = { back: 8, front: 18 };
 const PARALLAX_FPS = 30;
-/** The pictures are bigger than the header by this much (styles.css: `.mh-back` / `.mh-front` inset -4 %), for the parallax. */
-const BLEED = 1.08;
+/** After the first scene is there, the others load (any of them may come next), ms. */
+const PRELOAD_DELAY_MS = 1500;
 /** A picture not decoded after this long is shown anyway (it then appears when it arrives), ms. */
 const DECODE_WAIT_MS = 1500;
 
@@ -67,8 +69,14 @@ export interface MastheadOptions {
     /** The lobby's logo (`lobby-logo`); null = the letters. */
     logo: string | null;
     scenes: readonly HeaderScene[];
-    /** Time per scene, ms. */
+    /** Time per scene, ms (with `autoplay`; it also sets how long a scene drifts). */
     interval?: number;
+    /** The next scene comes by itself every `interval`; false = only `showKind` / a swipe change it. Default true. */
+    autoplay?: boolean;
+    /** The kind of games whose scene is shown first (`sceneForKind`); default the first scene. */
+    kind?: string | null;
+    /** A swipe on the header calls this (1 = next, -1 = back) instead of changing the scene itself. */
+    onSwipe?: ((step: number) => void) | null;
     /** A glint picture (`lobby-spark`, transparent); null = drawn ones. */
     spark?: string | null;
     /** The gold ornament along the bottom edge (`lobby-divider`); null = a thin gold line. */
@@ -84,7 +92,9 @@ export class Masthead {
     private readonly sparks: HTMLElement[] = [];
     private readonly logoBox: HTMLElement | null;
     private readonly interval: number;
+    private readonly autoplay: boolean;
     private readonly look: Look | null;
+    private readonly onSwipe: ((step: number) => void) | null;
     private index = 0;
     /** Counts the changes, so a picture that finishes decoding late does not start an old one. */
     private turn = 0;
@@ -99,7 +109,10 @@ export class Masthead {
 
     constructor(options: MastheadOptions) {
         this.interval = options.interval ?? DEFAULT_HEADER_INTERVAL;
+        this.autoplay = options.autoplay ?? true;
         this.look = options.look ?? null;
+        this.onSwipe = options.onSwipe ?? null;
+        this.index = sceneForKind(options.scenes, options.kind);
         const subtitle = h('p', { class: 'subtitle' }, gamesCount(options.total));
         this.logoBox = options.logo
             ? h(
@@ -148,6 +161,12 @@ export class Masthead {
         if (this.stage) this.start();
     }
 
+    /** Shows the scene of this kind of games (the first scene for a kind without one). */
+    showKind(kind: string | null | undefined): void {
+        // always through `show`: it also cancels a change still waiting for its picture
+        if (this.scenes.length) void this.show(sceneForKind(this.scenes.map((s) => s.data), kind));
+    }
+
     /** Shows the next scene (`step` 1) or the one before (-1). */
     next(step = 1): void {
         const n = this.scenes.length;
@@ -157,10 +176,11 @@ export class Masthead {
     // ---------------------------------------------------------------- scenes
 
     private makeScene(data: HeaderScene, i: number): Scene {
+        // the small copy is sharp enough on a phone (the bleed of the parallax does not need full detail)
         const { width, height } = this.size();
         const dpr = window.devicePixelRatio || 1;
-        const url = pictureUrl(data.pictures, 'panorama', width * BLEED, height * BLEED, dpr);
-        const frontUrl = pictureUrl(data.pictures, 'front', width * BLEED, height * BLEED, dpr);
+        const url = pictureUrl(data.pictures, 'panorama', width, height, dpr);
+        const frontUrl = pictureUrl(data.pictures, 'front', width, height, dpr);
         const image = h('img', { class: 'mh-img', alt: '', decoding: 'async', draggable: 'false' });
         const frontImage = frontUrl ? h('img', { class: 'mh-front-img', alt: '', decoding: 'async', draggable: 'false' }) : null;
         if (data.focus) {
@@ -171,7 +191,7 @@ export class Masthead {
         const back = h('div', { class: 'mh-back' }, pan);
         const front = frontImage ? h('div', { class: 'mh-front' }, frontImage) : null;
         // each scene drifts its own way; it drifts until it is covered by the next one
-        const element = h('div', { class: 'mh-scene', 'data-scene': data.id, 'data-drift': String(i % 4), style: `--mh-scene-ms: ${this.interval + 2000}ms` }, back, front);
+        const element = h('div', { class: 'mh-scene', 'data-scene': data.id, 'data-drift': String(i % 4), style: `--mh-scene-ms: ${this.interval * 2 + 2000}ms` }, back, front);
         return { data, element, back, pan, image, url, front, frontImage, frontUrl, ready: null };
     }
 
@@ -229,7 +249,7 @@ export class Masthead {
         };
         this.endTimer = window.setTimeout(() => this.finish(), TRANSITION_MS[type]);
         this.schedule();
-        void this.prepare((next + 1) % this.scenes.length); // ready before its turn
+        if (this.autoplay) void this.prepare((next + 1) % this.scenes.length); // ready before its turn
     }
 
     /** Ends the running transition now (its end classes, the slats). */
@@ -281,8 +301,9 @@ export class Masthead {
     private start(): void {
         const stage = this.stage;
         if (!stage) return;
-        const first = this.scenes[0];
-        void this.prepare(0);
+        const first = this.scenes[this.index];
+        // the first scene now, the others once it is there (any of them may come next)
+        void this.prepare(this.index).then(() => window.setTimeout(() => this.scenes.forEach((_, i) => void this.prepare(i)), PRELOAD_DELAY_MS));
         first.element.style.setProperty('--mh-front-delay', `${FRONT_DELAY_MS.zoom + 500}ms`);
         first.element.classList.add('is-active', 'enter-zoom');
         stage.classList.add('fx-zoom');
@@ -310,12 +331,11 @@ export class Masthead {
         });
         this.listen();
         this.schedule();
-        if (this.scenes.length > 1) void this.prepare(1);
     }
 
     private schedule(): void {
         clearTimeout(this.timer);
-        if (!this.visible || document.hidden || reducedMotion() || this.scenes.length < 2) return;
+        if (!this.autoplay || !this.visible || document.hidden || reducedMotion() || this.scenes.length < 2) return;
         this.timer = window.setTimeout(() => this.next(), this.interval);
     }
 
@@ -336,7 +356,11 @@ export class Masthead {
         let start: { x: number; y: number } | null = null;
         this.element.addEventListener('pointerdown', (e) => (start = { x: e.clientX, y: e.clientY }));
         this.element.addEventListener('pointerup', (e) => {
-            if (start && Math.abs(e.clientX - start.x) > SWIPE_PX && Math.abs(e.clientX - start.x) > Math.abs(e.clientY - start.y)) this.next(e.clientX < start.x ? 1 : -1);
+            if (start && Math.abs(e.clientX - start.x) > SWIPE_PX && Math.abs(e.clientX - start.x) > Math.abs(e.clientY - start.y)) {
+                const step = e.clientX < start.x ? 1 : -1;
+                if (this.onSwipe) this.onSwipe(step);
+                else this.next(step);
+            }
             start = null;
         });
         this.element.addEventListener('pointercancel', () => (start = null));

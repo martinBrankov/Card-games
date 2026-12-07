@@ -7,11 +7,11 @@
         "intervalMs": 6500,
         "scenes": [
             { "id": "hall" },
-            { "id": "cards", "fallback": "santase" },
-            { "id": "casino", "fallback": "poker" },
-            { "id": "board", "fallback": "dama" },
-            { "id": "puzzles", "fallback": "minesweeper" },
-            { "id": "quest", "fallback": "battleship" }
+            { "id": "cards" },
+            { "id": "casino" },
+            { "id": "board" },
+            { "id": "puzzles" },
+            { "id": "quest", "kind": "more" }
         ]
     },
     "spotlight": {

@@ -10,7 +10,8 @@
  * The pager is as tall as the page on screen. The chosen tab is in the address (`#cards`) and
  * remembered for the visit, so „‹ Игри“ in a game comes back to the same page.
  *
- * Effects: the header's scenes take turns behind the title (`Masthead`), headings and banners enter
+ * Effects: the header shows the scene of the kind of the game in the page's „Препоръчани“ (`Masthead.showKind`;
+ * a swipe on the header turns the spotlight), headings and banners enter
  * as they come into view (`Reveal` – also when a page slides in), opening a game bursts into gold
  * (`leave.ts`).
  */
@@ -90,12 +91,20 @@ export class LobbyPage {
         this.pager = h('main', { class: 'pager' }, ...this.pages.map((p) => p.element));
         this.bar = h('nav', { class: 'tabs-bar', 'aria-label': 'Видове игри' }, this.tabRow);
 
-        this.header = new Masthead({ ...header, title: config.title, total });
+        const start = this.indexOf(this.fromHash() ?? sessionStorage.getItem(STORAGE_KEY));
+        // the header follows the spotlight of the page on screen
+        this.header = new Masthead({
+            ...header,
+            title: config.title,
+            total,
+            autoplay: false,
+            kind: this.pages[start].spotlight.current?.kindId ?? null,
+            onSwipe: (step) => this.pages[Math.max(0, this.current)].spotlight.next(step),
+        });
         root.replaceChildren(this.header.element, this.bar, this.pager);
         leaveOnClick(root);
         this.listen();
         window.addEventListener('hashchange', () => this.go(this.indexOf(this.fromHash())));
-        const start = this.indexOf(this.fromHash() ?? sessionStorage.getItem(STORAGE_KEY));
         this.measure();
         this.pager.scrollLeft = start * this.pager.clientWidth;
         this.update();
@@ -121,6 +130,10 @@ export class LobbyPage {
     private makePage(id: string, categories: readonly LobbyCategory[]): Page {
         const spotlight = new Spotlight(this.config.play, this.version, this.config.spotlight?.intervalMs);
         spotlight.setGames(spotlightGames(this.categories, this.config.spotlight, id));
+        // only the page on screen moves the header (`current` is -1 while the pages are being made)
+        spotlight.onChange = (game) => {
+            if (this.current >= 0 && this.pages[this.current]?.spotlight === spotlight) this.header.showKind(game.kindId);
+        };
         const sections = categories.map((category) => {
             const grid = new BentoGrid(category.games, this.version, this.reveal);
             const title = h('h2', { class: 'kind-title' }, h('span', {}, category.name), h('span', { class: 'kind-count' }, gamesCount(category.games.length)));
@@ -221,6 +234,7 @@ export class LobbyPage {
             p.spotlight.setRunning(i === index);
             p.element.inert = i !== index;
         });
+        this.header.showKind(page.spotlight.current?.kindId);
         sessionStorage.setItem(STORAGE_KEY, page.id);
         const hash = page.id === ALL ? '' : `#${page.id}`;
         if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);

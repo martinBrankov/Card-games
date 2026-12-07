@@ -77,6 +77,8 @@ export interface LobbyGame {
     badge: string | null;
     /** Name of its kind („Карти“). */
     kind: string;
+    /** Id of its kind (`cards`): the header shows that kind's scene while the spotlight shows this game. */
+    kindId: string;
 }
 
 export interface LobbyCategory {
@@ -112,6 +114,7 @@ export function buildLobby(catalog: readonly CatalogGame[], config: LobbyConfig,
         focus: entry?.focus ?? null,
         badge: entry?.badge ?? null,
         kind: category.name,
+        kindId: category.id,
     });
     const kinds = config.categories.map((category) => ({
         id: category.id,

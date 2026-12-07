@@ -4,6 +4,7 @@
  * covered (no jump) while its texts fade away; the new texts slide in, a golden bar under it fills
  * up until the next game. Swipe or the dots change it by hand; holding a finger / the mouse
  * on it pauses it. The whole banner opens the game (with the flourish of `leave.ts`).
+ * Every change is told to `onChange` (the header shows the scene of the game's kind).
  */
 import { pickBanner, pictureUrl } from '../model/banners';
 import { gameUrl, type LobbyGame } from '../model/lobby';
@@ -30,6 +31,8 @@ export class Spotlight {
     private leaveTimer = 0;
     private paused = false;
     private running = true;
+    /** Called with the game shown, on every change (also the first). */
+    onChange: ((game: LobbyGame) => void) | null = null;
 
     constructor(
         private readonly play: string,
@@ -58,6 +61,11 @@ export class Spotlight {
         );
         this.element.hidden = this.games.length === 0;
         this.go(0);
+    }
+
+    /** The game on show; null when there is none. */
+    get current(): LobbyGame | null {
+        return this.games[this.index] ?? null;
     }
 
     /** Only the spotlight of the page on screen changes by itself; the others wait. */
@@ -100,6 +108,8 @@ export class Spotlight {
         // the next picture is decoded before its turn, so it does not pop in
         this.slides[(i + 1) % this.slides.length]?.querySelector('img')?.decode().catch(() => undefined);
         this.schedule();
+        const game = this.games[i];
+        if (game) this.onChange?.(game);
     }
 
     private schedule(): void {

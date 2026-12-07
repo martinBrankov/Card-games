@@ -5,7 +5,10 @@
  * A scene's pictures are `lobby/banners/header-<scene id>-panorama.webp` (the scene, 2:1, opaque) and
  * `header-<scene id>-front.webp` (the objects in front of it, same canvas, transparent: they fly in and
  * float). Until a scene has its own picture it borrows the panorama of `fallback` (`section-cards` = the
- * background of the „Карти“ section); a scene with neither is left out. Pure – tested in `lobby/tests`.
+ * background of the „Карти“ section); a scene with neither is left out.
+ *
+ * Each scene stands for a kind of games (`kind`, default its id): the header shows the scene of the kind
+ * of the game in „Препоръчани“ (`sceneForKind`), the first scene for a kind without one. Pure – tested in `lobby/tests`.
  */
 import type { BannerManifest, BannerSet } from './banners';
 
@@ -16,6 +19,8 @@ export type HeaderTransition = (typeof HEADER_TRANSITIONS)[number];
 /** One scene as listed in lobby.json. */
 export interface HeaderSceneConfig {
     id: string;
+    /** The kind of games (a category id of lobby.json) it stands for; default its id. */
+    kind?: string;
     /** Whose panorama to show until `header-<id>-panorama` exists (`section-cards`, a game id…). */
     fallback?: string;
     /** The point of the picture kept in view when it is cropped (CSS `object-position`); default the middle. */
@@ -33,6 +38,8 @@ export interface HeaderConfig {
 
 export interface HeaderScene {
     id: string;
+    /** The kind of games it stands for. */
+    kind: string;
     /** The scene (`panorama`, with its small copy) and, when it has one, the objects in front (`front`). */
     pictures: BannerSet;
     /** False while it borrows its `fallback`'s picture. */
@@ -59,9 +66,15 @@ export function headerScenes(header: HeaderConfig | undefined, banners: BannerMa
     });
     return scenes.map(({ scene, pictures, own }, i) => ({
         id: scene.id,
+        kind: scene.kind ?? scene.id,
         pictures,
         own,
         focus: scene.focus ?? null,
         transition: scene.transition && HEADER_TRANSITIONS.includes(scene.transition) ? scene.transition : HEADER_TRANSITIONS[i % HEADER_TRANSITIONS.length],
     }));
+}
+
+/** The scene of a kind of games (its index); the first scene (the general one) for a kind without one, or for none. */
+export function sceneForKind(scenes: readonly HeaderScene[], kind: string | null | undefined): number {
+    return Math.max(0, scenes.findIndex((s) => s.kind === kind));
 }
