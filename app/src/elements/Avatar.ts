@@ -8,6 +8,8 @@ export interface AvatarConfig {
     size: number;
     /** Picture: asset alias / URL or Texture. Initials are shown until (or if not) it loads. */
     image: string | Texture | null;
+    /** A round picture under the initials instead of the coloured circle (asset alias); a missing one → the circle. */
+    disc: string | null;
     /** Colored ring (e.g. whose turn it is). */
     ring: number | null;
     status: 'online' | 'offline' | null;
@@ -24,7 +26,7 @@ export interface AvatarOutput {
     tap: void;
 }
 
-const DEFAULTS: AvatarConfig = { texts: { name: '' }, size: 56, image: null, ring: null, status: null };
+const DEFAULTS: AvatarConfig = { texts: { name: '' }, size: 56, image: null, disc: null, ring: null, status: null };
 
 const PALETTE = [0xe57373, 0xf06292, 0xba68c8, 0x9575cd, 0x7986cb, 0x64b5f6, 0x4fc3f7, 0x4db6ac, 0x81c784, 0xdce775, 0xffb74d, 0xff8a65];
 
@@ -46,6 +48,8 @@ function colorFor(name: string): number {
 export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> {
     private readonly ringG = new Graphics();
     private readonly circle = new Graphics();
+    private readonly discSprite = new Sprite();
+    private hasDisc = false;
     private readonly initials = new Text({ text: '' });
     private readonly photoMask = new Graphics();
     private readonly statusG = new Graphics();
@@ -55,8 +59,9 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
     constructor(settings?: Settings<AvatarConfig>, context?: ElementContext) {
         super('Avatar', DEFAULTS, settings, context);
         this.initials.anchor.set(0.5);
+        this.discSprite.anchor.set(0.5);
         // photoMask is added only together with a photo – an unused mask would be drawn
-        this.addChild(this.ringG, this.circle, this.initials, this.statusG);
+        this.addChild(this.ringG, this.circle, this.discSprite, this.initials, this.statusG);
         this.eventMode = 'static';
         this.on('pointertap', () => this.notify('tap'));
 
@@ -87,6 +92,12 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
         const { size, texts, ring, status } = this.config;
         const r = size / 2;
         this.circle.clear().circle(0, 0, r).fill(colorFor(texts.name));
+        const disc = this.config.disc ? this.context.assets.texture(this.config.disc) : null;
+        if (disc) {
+            this.discSprite.texture = disc;
+            this.discSprite.setSize(size, size);
+        }
+        this.hasDisc = Boolean(disc);
         this.photoMask.clear().circle(0, 0, r).fill(0xffffff);
         this.initials.style = { fontFamily: this.context.theme.font, fontWeight: '700', fontSize: Math.round(size * 0.38), fill: 0xffffff };
         this.initials.text = initialsOf(texts.name);
@@ -97,10 +108,11 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
         this.showPhotoOrInitials();
     }
 
-    /** The colored circle with initials is only for when there's no picture (a framed picture may not fill the circle). */
+    /** The colored circle (or the disc picture) with initials is only for when there's no picture (a framed picture may not fill the circle). */
     private showPhotoOrInitials(): void {
         this.initials.visible = !this.photo;
-        this.circle.visible = !this.photo;
+        this.circle.visible = !this.photo && !this.hasDisc;
+        this.discSprite.visible = !this.photo && this.hasDisc;
     }
 
     private drawStatus(r: number, status: AvatarConfig['status']): void {

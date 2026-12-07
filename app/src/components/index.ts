@@ -8,7 +8,7 @@ export { DECK_RANKS, deckCards, shuffle, type DeckKind } from './base/decks';
 // Base building blocks shared with the packages above. The game package uses these
 // instead of reaching into elements (it only ever creates components).
 export { SignalBus, mergeConfig, cardCode, RANKS, SUITS } from '../elements';
-export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset, ButtonAssets, StateLook, FontKind, PlayingCardAssets, PictureCardData, PictureCardAssets, BuildPadStatus } from '../elements';
+export type { Signal, SignalMap, PayloadArgs, Settings, DeepPartial, CardData, Rank, Suit, SkinAsset, IconAsset, ButtonAssets, StateLook, TextInputLook, FontKind, PlayingCardAssets, PictureCardData, PictureCardAssets, BuildPadStatus } from '../elements';
 
 export { RadioGroup, type RadioGroupConfig, type RadioGroupCommands, type RadioGroupOutput, type RadioOption } from './RadioGroup';
 export { Stepper, type StepperConfig, type StepperCommands, type StepperOutput } from './Stepper';

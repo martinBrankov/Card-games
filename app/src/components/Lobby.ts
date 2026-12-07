@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { Button, Dropdown, Label, Panel, ScrollView, Spinner, TextInput, ease, keepsFocus, tween, type Settings } from '../elements';
+import { Button, Dropdown, Label, Panel, ScrollView, Spinner, TextInput, ease, keepsFocus, tween, type ButtonAssets, type DeepPartial, type Settings, type SkinAsset, type StateLook, type TextInputLook } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 /** A room as the lobby shows it. */
@@ -26,6 +26,19 @@ export interface LobbyConfig {
         namePlaceholder: string;
         cancel: string;
         confirm: string;
+    };
+    /** Pictures for the lobby's parts (a game with its own world); each null = the theme's drawn look. */
+    assets: {
+        /** The lobby itself and the „new room“ dialog (9-slice). */
+        panel: SkinAsset | null;
+        /** Main buttons: „Нова стая“, „Създай“, „Влез“ in a room row. */
+        button: DeepPartial<ButtonAssets> | null;
+        /** Second buttons: refresh, „Влез“ by code, „Отказ“. */
+        buttonDark: DeepPartial<ButtonAssets> | null;
+        /** The text fields: room code, room name. */
+        field: DeepPartial<Record<TextInputLook, StateLook>> | null;
+        /** A room in the list. */
+        row: SkinAsset | null;
     };
 }
 
@@ -64,6 +77,7 @@ const DEFAULTS: LobbyConfig = {
         cancel: 'Отказ',
         confirm: 'Създай',
     },
+    assets: { panel: null, button: null, buttonDark: null, field: null, row: null },
 };
 
 const HEADER_H = 56;
@@ -95,15 +109,16 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
     constructor(settings?: Settings<LobbyConfig>, context?: ComponentContext) {
         super('Lobby', DEFAULTS, settings, context);
         const t = this.config.texts;
-        this.bg = this.make(Panel, {});
+        const a = this.config.assets;
+        this.bg = this.make(Panel, { background: a.panel });
         this.title = this.make(Label, { texts: { text: t.title }, size: 22, weight: '700', anchorY: 0.5 });
-        this.refreshButton = this.make(Button, { icon: 'refresh', width: 44, height: 40, variant: 'secondary', active: false });
-        this.createButton = this.make(Button, { texts: { label: t.create }, height: 40, minWidth: 90, fontSize: 16 });
+        this.refreshButton = this.make(Button, { icon: 'refresh', width: 44, height: 40, variant: 'secondary', active: false, assets: a.buttonDark ?? {} });
+        this.createButton = this.make(Button, { texts: { label: t.create }, height: 40, minWidth: 90, fontSize: 16, assets: a.button ?? {} });
         this.list = this.make(ScrollView, {});
         this.spinner = this.make(Spinner, { size: 36, running: false });
         this.emptyLabel = this.make(Label, { texts: { text: t.empty }, size: 15, color: this.context.theme.muted, anchorX: 0.5, anchorY: 0.5 });
-        this.codeInput = this.make(TextInput, { id: `${this.id}-code`, charset: 'digits', maxLength: CODE_LENGTH, texts: { placeholder: t.codePlaceholder } });
-        this.joinButton = this.make(Button, { texts: { label: t.join }, height: 48, minWidth: 90, variant: 'secondary' });
+        this.codeInput = this.make(TextInput, { id: `${this.id}-code`, charset: 'digits', maxLength: CODE_LENGTH, texts: { placeholder: t.codePlaceholder }, assets: a.field ?? {} });
+        this.joinButton = this.make(Button, { texts: { label: t.join }, height: 48, minWidth: 90, variant: 'secondary', assets: a.buttonDark ?? {} });
         keepsFocus(this.joinButton);
         this.addChild(this.bg, this.lines, this.title, this.refreshButton, this.createButton, this.list, this.spinner, this.emptyLabel, this.codeInput, this.joinButton);
 
@@ -161,7 +176,9 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
         const listH = height - HEADER_H - FOOTER_H;
         this.tell(this.bg, 'setSize', { width, height });
         const lineColor = this.context.theme.border;
-        this.lines.clear().rect(0, HEADER_H - 1, width, 1).fill(lineColor).rect(0, height - FOOTER_H, width, 1).fill(lineColor);
+        // over a framed picture the lines stay inside its frame
+        const inset = this.config.assets.panel ? PAD + 6 : 0;
+        this.lines.clear().rect(inset, HEADER_H - 1, width - inset * 2, 1).fill(lineColor).rect(inset, height - FOOTER_H, width - inset * 2, 1).fill(lineColor);
 
         this.title.position.set(PAD + 4, HEADER_H / 2);
         this.createButton.position.set(width - PAD - this.createButton.buttonWidth, (HEADER_H - 40) / 2);
@@ -203,8 +220,9 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
         const row = new Container({ label: `Room:${room.code}` });
         row.position.set(PAD, index * ROW_H + 4);
 
-        const bg = this.make(Panel, { width: rowW, height: ROW_H - 8, background: { fill: theme.panelHover, radius: 12 } });
-        const button = this.make(Button, { texts: { label: full ? t.full : t.join }, height: 38, minWidth: 76, fontSize: 15, disabled: full });
+        const a = this.config.assets;
+        const bg = this.make(Panel, { width: rowW, height: ROW_H - 8, background: a.row ?? { fill: theme.panelHover, radius: 12 } });
+        const button = this.make(Button, { texts: { label: full ? t.full : t.join }, height: 38, minWidth: 76, fontSize: 15, disabled: full, assets: a.button ?? {} });
         button.position.set(rowW - button.buttonWidth - 10, (ROW_H - 8 - 38) / 2);
         this.listen(button.output.on('press'), () => this.notify('join', room.code));
 
@@ -235,17 +253,18 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
 
         const box = new Container();
         const title = this.make(Label, { texts: { text: t.createTitle }, size: 20, weight: '700' });
-        const name = this.make(TextInput, { id: `${this.id}-room-name`, width: inner, maxLength: 24, texts: { placeholder: t.namePlaceholder } });
+        const a = this.config.assets;
+        const name = this.make(TextInput, { id: `${this.id}-room-name`, width: inner, maxLength: 24, texts: { placeholder: t.namePlaceholder }, assets: a.field ?? {} });
         const game = this.make(Dropdown, { width: inner, items: this.config.games, value: this.config.games[0]?.value ?? null });
-        const cancel = this.make(Button, { texts: { label: t.cancel }, width: (inner - 10) / 2, active: false });
-        const confirm = this.make(Button, { texts: { label: t.confirm }, width: (inner - 10) / 2 });
+        const cancel = this.make(Button, { texts: { label: t.cancel }, width: (inner - 10) / 2, active: false, assets: a.buttonDark ?? {} });
+        const confirm = this.make(Button, { texts: { label: t.confirm }, width: (inner - 10) / 2, assets: a.button ?? {} });
         title.position.set(20, 18);
         name.position.set(20, 58);
         game.position.set(20, 118);
         cancel.position.set(20, 182);
         confirm.position.set(20 + (inner - 10) / 2 + 10, 182);
         const boxH = 250;
-        const panel = this.make(Panel, { width: w, height: boxH, blocksInput: true, background: { fill: theme.panel, border: theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
+        const panel = this.make(Panel, { width: w, height: boxH, blocksInput: true, background: a.panel ?? { fill: theme.panel, border: theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
         box.addChild(panel, title, name, game, cancel, confirm);
         box.position.set((width - w) / 2, 24);
         form.addChild(dim, box);

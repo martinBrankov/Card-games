@@ -16,6 +16,10 @@ export interface PlayerSeatConfig {
         namePlate: SkinAsset | null;
         /** Glow around the picture on turn; null = the theme's accent. */
         glow: number | null;
+        /** Round picture behind the card count; null = the drawn pill. */
+        countBadge: string | null;
+        /** Round picture under the initials when there is no portrait; null = a coloured circle. */
+        avatarDisc: string | null;
     };
 }
 
@@ -43,7 +47,7 @@ const DEFAULTS: PlayerSeatConfig = {
     score: null,
     online: null,
     formatScore: (v) => `${v} т.`,
-    assets: { namePlate: null, glow: null },
+    assets: { namePlate: null, glow: null, countBadge: null, avatarDisc: null },
 };
 
 const WIDTH = 104;
@@ -66,9 +70,9 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
         super('PlayerSeat', DEFAULTS, settings, context);
         const c = this.config;
         const theme = this.context.theme;
-        this.avatar = this.make(Avatar, { texts: { name: c.texts.name }, size: c.avatarSize, image: c.image, status: c.online === null ? null : c.online ? 'online' : 'offline' });
+        this.avatar = this.make(Avatar, { texts: { name: c.texts.name }, size: c.avatarSize, image: c.image, disc: c.assets.avatarDisc, status: c.online === null ? null : c.online ? 'online' : 'offline' });
         this.timer = this.make(TurnTimer, { size: c.avatarSize + 14, thickness: 4, showText: false, hideTrack: true });
-        this.cards = this.make(Badge, { value: c.cardCount, color: 0x33465b, size: 22 });
+        this.cards = this.make(Badge, { value: c.cardCount, color: 0x33465b, size: 22, image: c.assets.countBadge });
         this.plate = this.make(Panel, { background: c.assets.namePlate, width: WIDTH, height: PLATE_HEIGHT });
         this.nameLabel = this.make(Label, { texts: { text: c.texts.name }, size: 14, weight: '600', anchorX: 0.5, anchorY: 0.5, maxWidth: WIDTH - (c.assets.namePlate ? 20 : 0) });
         this.scoreLabel = this.make(Label, { size: 13, font: 'mono', color: theme.accent, anchorX: 0.5 });

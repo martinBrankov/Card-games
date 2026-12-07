@@ -12,6 +12,8 @@ export interface PicturePileConfig {
     showCount: boolean | null;
     /** Colour of the outline on the top card („tap me“); null = none. */
     highlight: number | null;
+    /** Round picture behind the count (asset alias; the number is then in the theme's text colour); null = an accent pill. */
+    badgeImage: string | null;
     assets: Partial<PictureCardAssets>;
 }
 
@@ -30,7 +32,7 @@ export interface PicturePileOutput {
     count: number;
 }
 
-const DEFAULTS: PicturePileConfig = { faceUp: true, cardWidth: 80, ratio: 1.4, texts: { label: '' }, showCount: null, highlight: null, assets: {} };
+const DEFAULTS: PicturePileConfig = { faceUp: true, cardWidth: 80, ratio: 1.4, texts: { label: '' }, showCount: null, highlight: null, badgeImage: null, assets: {} };
 const LAYERS = 3;
 const LAYER_OFFSET = 1.5;
 const MAX_TILT = 0.16;
@@ -52,7 +54,9 @@ export class PicturePile extends Component<PicturePileConfig, PicturePileCommand
 
     constructor(settings?: Settings<PicturePileConfig>, context?: ComponentContext) {
         super('PicturePile', DEFAULTS, settings, context);
-        this.badge = this.make(Badge, { value: 0, color: this.context.theme.accent, textColor: this.context.theme.onAccent, hideZero: false });
+        const theme = this.context.theme;
+        const image = this.config.badgeImage;
+        this.badge = this.make(Badge, { value: 0, color: theme.accent, textColor: image ? theme.text : theme.onAccent, hideZero: false, image });
         this.caption = this.make(Label, { texts: { text: this.config.texts.label }, size: 13, color: this.context.theme.muted, anchorX: 0.5 });
         this.addChild(this.empty, this.layers, this.flying, this.badge, this.caption);
         this.eventMode = 'static';

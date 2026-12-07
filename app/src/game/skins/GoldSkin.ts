@@ -1,7 +1,8 @@
-import type { BackdropConfig, BannerConfig, ButtonAssets, DeepPartial, SkinAsset, StateLook } from '../../components';
+import type { BackdropConfig, BannerConfig, ButtonAssets, DeepPartial, SkinAsset } from '../../components';
+import { pictureButton, type Slice } from './pictureLooks';
 
 /** 9-slice borders [left, top, right, bottom] in points (the files are @2x: half their pixels). */
-export type Slice = [number, number, number, number];
+export type { Slice };
 
 /** The skin name in pack.json (`"skin": "gold"`). */
 export const GOLD = 'gold';
@@ -64,10 +65,7 @@ export class GoldSkin {
 
     /** A button drawn from a picture in every state: pressed sinks a little, disabled fades. Without `slice` the picture is stretched. */
     pictureButton(role: string, slice?: Slice, content = this.cream): DeepPartial<ButtonAssets> {
-        const background = { texture: this.asset(role), slice, scale: slice ? ('fit' as const) : undefined };
-        const look = (extra: Partial<StateLook> = {}) => ({ background, content, alpha: 1, ...extra });
-        const looks = { normal: look(), hover: look({ offsetY: -1 }), pressed: look({ offsetY: 2, alpha: 0.85 }), disabled: look({ alpha: 0.38 }) };
-        return { active: looks, inactive: looks };
+        return pictureButton(this.asset(role), slice, content);
     }
 
     /** A framed picture as a background (banners, dialogs), scaled to fit. */

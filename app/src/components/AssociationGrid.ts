@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, type Texture } from 'pixi.js';
 import { Label, Panel, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -24,8 +24,12 @@ export interface AssociationGridConfig {
         /** Under the enlarged card. */
         close: string;
     };
-    /** Picture per card id (asset alias); a card without one is drawn as a plain panel. */
-    assets: { cards: Record<string, string> };
+    /**
+     * Picture per card id (asset alias); a card without one is drawn as a plain panel. Optional pictures
+     * (null or not loaded = drawn): the outline of a chosen card and of a right one (shown when the round
+     * is revealed), and the round token under the number 1 / 2 in both looks.
+     */
+    assets: { cards: Record<string, string>; chosen?: string | null; correct?: string | null; token?: string | null; tokenRight?: string | null };
 }
 
 export interface AssociationGridCommands {
@@ -60,6 +64,8 @@ const DEFAULTS: AssociationGridConfig = {
 const OUTLINE = 4;
 const BADGE_R = 15;
 const LENS_R = 16;
+/** The line of the outline pictures runs this far inside them (parts of width / height, measured on GPT's `chosen`). */
+const OUTLINE_INSET = { x: 0.014, y: 0.01 };
 
 interface Slot {
     card: string;
@@ -67,8 +73,10 @@ interface Slot {
     picture: Sprite;
     plain: Panel;
     outline: Graphics;
+    outlinePicture: Sprite;
     badge: Container;
     badgeBg: Graphics;
+    badgePicture: Sprite;
     badgeText: Label;
     lens: Container;
     note: Container;
@@ -155,10 +163,13 @@ export class AssociationGrid extends Component<AssociationGridConfig, Associatio
         plain.visible = !texture;
 
         const outline = new Graphics();
+        const outlinePicture = new Sprite();
         const badgeBg = new Graphics();
+        const badgePicture = new Sprite();
+        badgePicture.anchor.set(0.5);
         const badgeText = this.make(Label, { size: 17, weight: '800', anchorX: 0.5, anchorY: 0.5 });
         const badge = new Container({ label: 'Badge' });
-        badge.addChild(badgeBg, badgeText);
+        badge.addChild(badgeBg, badgePicture, badgeText);
         badge.position.set(BADGE_R + 4, BADGE_R + 4);
 
         const lens = this.buildLens(card);
@@ -169,13 +180,13 @@ export class AssociationGrid extends Component<AssociationGridConfig, Associatio
         const note = new Container({ label: 'Note' });
         note.addChild(noteBg, noteText);
 
-        root.addChild(plain, picture, outline, badge, note, lens);
+        root.addChild(plain, picture, outline, outlinePicture, badge, note, lens);
         root.eventMode = 'static';
         root.cursor = 'pointer';
         root.hitArea = new Rectangle(0, 0, w, h);
         root.on('pointertap', () => this.enabled && !this.zoomed && this.notify('tap', card));
         this.table.addChild(root);
-        return { card, root, picture, plain, outline, badge, badgeBg, badgeText, lens, note, noteBg, noteText };
+        return { card, root, picture, plain, outline, outlinePicture, badge, badgeBg, badgePicture, badgeText, lens, note, noteBg, noteText };
     }
 
     /** The magnifier button: a separate touch target, so looking never chooses. */
@@ -215,13 +226,23 @@ export class AssociationGrid extends Component<AssociationGridConfig, Associatio
             const number = this.reveal ? right : chosen;
             const color = this.reveal ? theme.success : theme.accent;
 
+            const assets = this.config.assets;
+            const outlineTexture = this.texture(this.reveal ? assets.correct : assets.chosen);
             slot.outline.clear();
-            if (number !== -1) slot.outline.roundRect(-OUTLINE / 2, -OUTLINE / 2, w + OUTLINE, h + OUTLINE, 13).stroke({ color, width: OUTLINE });
+            slot.outlinePicture.visible = number !== -1 && Boolean(outlineTexture);
+            if (number !== -1 && outlineTexture) this.placeOutline(slot.outlinePicture, outlineTexture, w, h);
+            else if (number !== -1) slot.outline.roundRect(-OUTLINE / 2, -OUTLINE / 2, w + OUTLINE, h + OUTLINE, 13).stroke({ color, width: OUTLINE });
             slot.badge.visible = number !== -1;
             if (number !== -1) {
-                slot.badgeBg.clear().circle(0, 0, BADGE_R).fill(color).stroke({ color: theme.bg, width: 2 });
+                const tokenTexture = this.texture(this.reveal ? assets.tokenRight : assets.token);
+                slot.badgeBg.clear();
+                slot.badgePicture.visible = Boolean(tokenTexture);
+                if (tokenTexture) {
+                    slot.badgePicture.texture = tokenTexture;
+                    slot.badgePicture.setSize(BADGE_R * 2 + 6, BADGE_R * 2 + 6);
+                } else slot.badgeBg.circle(0, 0, BADGE_R).fill(color).stroke({ color: theme.bg, width: 2 });
                 this.tell(slot.badgeText, 'setText', String(number + 1));
-                this.tell(slot.badgeText, 'setColor', this.reveal ? 0xffffff : theme.onAccent);
+                this.tell(slot.badgeText, 'setColor', tokenTexture ? 0x241a05 : this.reveal ? 0xffffff : theme.onAccent);
             }
             slot.root.alpha = this.reveal && target && right === -1 ? 0.5 : !this.reveal && !this.enabled && chosen === -1 ? 0.85 : 1;
 
@@ -235,6 +256,20 @@ export class AssociationGrid extends Component<AssociationGridConfig, Associatio
             }
             slot.lens.visible = !this.reveal || !note;
         }
+    }
+
+    private texture(alias: string | null | undefined) {
+        return alias ? this.context.assets.texture(alias) : null;
+    }
+
+    /** An outline picture placed so its line runs just outside the card (OUTLINE / 2 px). */
+    private placeOutline(sprite: Sprite, texture: Texture, w: number, h: number): void {
+        const e = OUTLINE / 2;
+        const sw = (w + 2 * e) / (1 - 2 * OUTLINE_INSET.x);
+        const sh = (h + 2 * e) / (1 - 2 * OUTLINE_INSET.y);
+        sprite.texture = texture;
+        sprite.setSize(sw, sh);
+        sprite.position.set(-e - OUTLINE_INSET.x * sw, -e - OUTLINE_INSET.y * sh);
     }
 
     // ---------------------------------------------------------------- enlarged card

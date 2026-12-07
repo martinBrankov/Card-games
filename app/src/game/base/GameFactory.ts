@@ -44,6 +44,11 @@ export abstract class GameFactory<Config extends GameConfigWithAssets, Component
         return pack?.skin === skin && roles.every((role) => pack.roles.has(role));
     }
 
+    /** Whether the loaded pack has this (optional) role. */
+    protected hasRole(role: string): boolean {
+        return this.pack?.roles.has(role) ?? false;
+    }
+
     /** Asset name of a role in the chosen pack, for component configs. */
     protected asset(role: string): string {
         return packAsset(this.config.assetPack, role);

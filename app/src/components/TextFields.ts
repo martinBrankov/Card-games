@@ -1,4 +1,4 @@
-import { Label, TextInput, type Settings } from '../elements';
+import { Label, TextInput, type DeepPartial, type Settings, type StateLook, type TextInputLook } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface TextField {
@@ -16,6 +16,8 @@ export interface TextFieldsConfig {
     fontSize: number;
     /** Space between two fields. */
     gap: number;
+    /** Looks of the fields (e.g. a picture per state); null = the theme's drawn box. */
+    assets: { field: DeepPartial<Record<TextInputLook, StateLook>> | null };
 }
 
 export interface TextFieldsCommands {
@@ -32,7 +34,7 @@ export interface TextFieldsOutput {
     submit: number;
 }
 
-const DEFAULTS: TextFieldsConfig = { fields: [], width: 320, fieldHeight: 44, fontSize: 17, gap: 8 };
+const DEFAULTS: TextFieldsConfig = { fields: [], width: 320, fieldHeight: 44, fontSize: 17, gap: 8, assets: { field: null } };
 const LABEL_H = 20;
 
 /**
@@ -89,6 +91,7 @@ export class TextFields extends Component<TextFieldsConfig, TextFieldsCommands, 
                 value: this.values[i] ?? '',
                 disabled: !this.enabled,
                 texts: { placeholder: field.placeholder },
+                assets: this.config.assets.field ?? {},
             });
             input.position.set(0, y + LABEL_H);
             this.listen(input.output.on('change'), (text) => {
