@@ -16,7 +16,7 @@ export interface FifteenConfig extends PuzzleConfig {
 export const DEFAULT_FIFTEEN_CONFIG: FifteenConfig = {
     level: 'medium',
     assetPack: 'gold',
-    tiles: { 3: 110, 4: 84, 5: 66 },
+    tiles: { 3: 100, 4: 75, 5: 58 },
     texts: {
         title: 'ПЪЗЕЛ 15',
         menu: { title: 'Пъзел 15', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },

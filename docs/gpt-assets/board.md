@@ -51,9 +51,9 @@
 | `ludo/board` | дъската | 1:1 | цял | Classic cross-shaped ludo board from above on warm wood with gold edging: an 11 x 11 grid of round fields (4.5 % margin on every side, all fields the same size, evenly spaced), four coloured yards in the corners (red bottom-left, blue top-left, green top-right, yellow bottom-right), coloured start fields and home rows leading to the centre |
 | `ludo/pawn-red` `-blue` `-green` `-yellow` | пуловете | 1:1 | прозрачен | Glossy wooden pawn seen from above as a round piece with a raised rim; each colour has its own small gold symbol on top for colour-blind players: red – circle, blue – diamond, green – triangle, yellow – square |
 
-## Го (`go`) · пакет `gold`
+## Го (`go`) · пакет `gold` – ✅ готово
 
-❌ Дъската и камъните са нарисувани с код.
+✅ **GPT** (7.12.2026, `gold/games/go/`): дъската без линии (кодът чертае 9 × 9 и звездите) и двата камъка.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
@@ -61,15 +61,17 @@
 | `go/stone-black` | черен камък | 1:1 | прозрачен | Go stone from above: matte black slate, slightly convex, soft highlight upper left, small shadow |
 | `go/stone-white` | бял камък | 1:1 | прозрачен | Go stone from above: white clamshell with faint curved stripes, same size and light |
 
-## Пет в редица (`gomoku`) · пакет `gold`
+## Пет в редица (`gomoku`) · пакет `gold` – ✅ готово
 
-❌ Използва камъните на Го (`go/stone-black`, `go/stone-white`). Само дъската е своя:
+✅ **GPT** (7.12.2026): своя дъска от клен (`gold/games/gomoku/`) и камъните на Го.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
 | `gomoku/board` | дъската | 1:1 | прозрачен | Pale maple-wood board seen from above with a soft grain and a thin dark edge. NO grid lines (the game draws 13 x 13) |
 
-## Реверси (`reversi`) · пакет `gold`
+## Реверси (`reversi`) · пакет `gold` – ✅ готово
+
+✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
@@ -78,14 +80,18 @@
 | `reversi/disc-white` | бял пул | 1:1 | прозрачен | The same disc, ivory-white side up |
 | `reversi/disc-flip` | пул в обръщане | 1:1 | прозрачен | The disc seen almost edge-on, half black and half white, for the flip animation |
 
-## Манкала (`mancala`) · пакет `gold`
+## Манкала (`mancala`) · пакет `gold` – ✅ готово
+
+✅ **GPT** (7.12.2026, `gold/games/mancala/`): дъската (гнездата и хамбарите са премерени от картината – `MancalaFactory`) и шестте стъклени семена.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
 | `mancala/board` | дъската | 3:2 широко | прозрачен | Carved walnut mancala board seen from above: two rows of 6 round pits, evenly spaced, and one long oval store at each end (left and right), polished wood, gold inlay line around the edge |
 | `mancala/seed-1` … `seed-6` | семената | 1:1 | прозрачен | One glass seed (a flat round marble) seen from above, glossy, in six colours: 1 ruby red, 2 amber, 3 emerald green, 4 sapphire blue, 5 ivory white, 6 violet |
 
-## Точки и квадратчета (`dots`) · пакет `gold`
+## Точки и квадратчета (`dots`) · пакет `gold` – ✅ готово
+
+✅ **GPT** (7.12.2026, `gold/games/dots/`): дъската, точката, линиите и квадратчетата на двамата играчи.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
@@ -96,9 +102,9 @@
 | `dots/box-red` | червено квадратче | 1:1 | прозрачен | Square tile of soft red felt with a faint inner shadow (fills a closed box) |
 | `dots/box-blue` | синьо квадратче | 1:1 | прозрачен | The same square in blue felt |
 
-## Змии и стълби (`ladders`) · пакет `gold`
+## Змии и стълби (`ladders`) · пакет `gold` – ✅ готово
 
-✅ **GPT, още не е вкарано:** заровете от „Табла“. Сега заровете в тази игра са нарисувани с код, а Claude трябва да ги свърже.
+✅ **GPT** (7.12.2026, `gold/games/ladders/`): дъската (стълбите и змиите съвпадат точно с правилата на играта), двата пула и заровете от „Табла“ (копирани в пакета `gold`).
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|

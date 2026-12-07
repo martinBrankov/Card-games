@@ -126,7 +126,7 @@ export class MinesGame extends PuzzleGame<MinesConfig, MinesCommands, MinesOutpu
     private look(ctx: MinesContext, cell: number): GridCell {
         const over = ctx.finishedAt !== null;
         const mine = ctx.field[cell] ?? false;
-        if (ctx.exploded === cell) return { fill: MINE_COLORS.exploded, icon: 'mine' };
+        if (ctx.exploded === cell) return { fill: MINE_COLORS.exploded, icon: 'mineHit' };
         if (!ctx.revealed[cell]) {
             if (ctx.flags[cell]) return { raised: true, icon: over && ctx.exploded !== null && !mine ? 'cross' : 'flag' };
             if (over && mine && ctx.exploded !== null) return { icon: 'mine' };

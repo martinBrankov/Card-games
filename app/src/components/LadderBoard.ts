@@ -1,6 +1,7 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+import { NO_INSET, aroundPlayArea, type PictureInset } from './base/boardPicture';
 
 /** A ladder (up) or a snake (down) from one square to another (1–100). */
 export interface LadderLink {
@@ -14,6 +15,8 @@ export interface LadderPawn {
     /** 0 = before the board, 1–100. */
     square: number;
     color: number;
+    /** Its picture (asset alias; a pawn standing, seen a little from the front), or drawn as a disc of `color`. */
+    image?: string | null;
 }
 
 export interface LadderBoardConfig {
@@ -25,6 +28,8 @@ export interface LadderBoardConfig {
     /** Ms of one step; a ladder / snake ride takes `rideMs`. */
     stepMs: number;
     rideMs: number;
+    /** Where the 10 × 10 squares lie in `assets.boardImage` (it replaces `padding`). */
+    inset: PictureInset;
     assets: {
         frame: number;
         light: number;
@@ -33,6 +38,13 @@ export interface LadderBoardConfig {
         ladder: number;
         snake: number;
         snakeBelly: number;
+        /**
+         * The board picture (asset alias): its squares, ladders and snakes drawn in it, matching the
+         * links the game gives; only the numbers are written over it. Null = everything drawn.
+         */
+        boardImage: string | null;
+        /** Pictures of the pawns in the order `setPawns` gives them (asset aliases); a pawn's own `image` comes first. */
+        pawnImages: (string | null)[];
     };
 }
 
@@ -55,26 +67,29 @@ const DEFAULTS: LadderBoardConfig = {
     padding: 8,
     stepMs: 150,
     rideMs: 650,
-    assets: { frame: 0x3b2a18, light: 0xf3e6c4, dark: 0xe2c983, number: 0x6b5a3a, ladder: 0x8a5a2b, snake: 0x2e8b57, snakeBelly: 0xc9e27a },
+    inset: NO_INSET,
+    assets: { frame: 0x3b2a18, light: 0xf3e6c4, dark: 0xe2c983, number: 0x6b5a3a, ladder: 0x8a5a2b, snake: 0x2e8b57, snakeBelly: 0xc9e27a, boardImage: null, pawnImages: [] },
 };
 
 /**
  * The board of „Змии и стълби“: squares 1–100 winding up from the bottom left, ladders (rails and
  * rungs) and snakes (curving bodies with a head) drawn between squares, and pawns that walk square by
- * square and then ride a ladder up or a snake down. Drawn, no pictures. Origin = top-left.
+ * square and then ride a ladder up or a snake down. With a board picture the squares, ladders and
+ * snakes are the picture (it must show the same links) and pawns may be pictures too. Origin = top-left.
  */
 export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommands, LadderBoardOutput> {
     private readonly squares = new Graphics();
+    private readonly picture = new Sprite();
     private readonly numbers = new Container({ label: 'numbers' });
     private readonly linksLayer = new Graphics();
     private readonly pawnLayer = new Container({ label: 'pawns' });
     private links: LadderLink[] = [];
-    private pawns = new Map<string, { view: Graphics; square: number; color: number }>();
+    private pawns = new Map<string, { view: Container; square: number; color: number }>();
     private queue: Promise<void> = Promise.resolve();
 
     constructor(settings?: Settings<LadderBoardConfig>, context?: ComponentContext) {
         super('LadderBoard', DEFAULTS, settings, context);
-        this.addChild(this.squares, this.numbers, this.linksLayer, this.pawnLayer);
+        this.addChild(this.squares, this.picture, this.numbers, this.linksLayer, this.pawnLayer);
         this.onCommand('setLinks', (links) => {
             this.links = [...links];
             this.drawLinks();
@@ -87,7 +102,14 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
     }
 
     get layoutWidth(): number {
-        return this.config.size * this.config.cell + this.config.padding * 2;
+        return this.box.width;
+    }
+
+    /** The board's size and where the squares start: inside the picture's frame, or after `padding`. */
+    private get box(): { width: number; x: number; y: number } {
+        const { size, cell, padding, inset, assets } = this.config;
+        if (this.loadedTexture(assets.boardImage)) return aroundPlayArea(size * cell, size * cell, inset);
+        return { width: size * cell + padding * 2, x: padding, y: padding };
     }
 
     get layoutHeight(): number {
@@ -96,29 +118,35 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
 
     /** Centre of a square (1 = bottom left, rows wind back and forth); 0 = just left of square 1. */
     center(square: number): { x: number; y: number } {
-        const { size, cell, padding } = this.config;
-        if (square <= 0) return { x: padding - cell * 0.3, y: padding + (size - 0.5) * cell };
+        const { size, cell } = this.config;
+        const { x: left, y: top } = this.box;
+        if (square <= 0) return { x: left - cell * 0.3, y: top + (size - 0.5) * cell };
         const k = square - 1;
         const row = Math.floor(k / size);
         const col = row % 2 === 0 ? k % size : size - 1 - (k % size);
-        return { x: padding + (col + 0.5) * cell, y: padding + (size - 1 - row + 0.5) * cell };
+        return { x: left + (col + 0.5) * cell, y: top + (size - 1 - row + 0.5) * cell };
     }
 
     protected render(): void {
-        const { size, cell, padding, assets } = this.config;
-        const W = this.layoutWidth;
+        const { size, cell, assets } = this.config;
+        const { width: W, x: left } = this.box;
         const g = this.squares.clear();
+        const picture = this.loadedTexture(assets.boardImage);
+        this.picture.visible = Boolean(picture);
         g.roundRect(0, 4, W, W, 10).fill({ color: 0x000000, alpha: 0.35 });
-        g.roundRect(0, 0, W, W, 10).fill(assets.frame);
+        if (picture) {
+            this.picture.texture = picture;
+            this.picture.setSize(W, W);
+        } else g.roundRect(0, 0, W, W, 10).fill(assets.frame);
         for (const child of this.numbers.removeChildren()) child.destroy();
         for (let s = 1; s <= size * size; s++) {
             const { x, y } = this.center(s);
-            g.rect(x - cell / 2, y - cell / 2, cell, cell).fill((Math.floor((s - 1) / size) + (s - 1)) % 2 ? assets.dark : assets.light);
+            if (!picture) g.rect(x - cell / 2, y - cell / 2, cell, cell).fill((Math.floor((s - 1) / size) + (s - 1)) % 2 ? assets.dark : assets.light);
             const label = this.make(Label, { texts: { text: String(s) }, size: Math.round(cell * 0.26), weight: '600', color: assets.number, font: 'serif', anchorX: 0, anchorY: 0 });
             label.position.set(x - cell / 2 + 2, y - cell / 2 + 1);
             this.numbers.addChild(label);
         }
-        g.rect(padding, padding, size * cell, size * cell).stroke({ color: assets.frame, width: 2 });
+        if (!picture) g.rect(left, left, size * cell, size * cell).stroke({ color: assets.frame, width: 2 });
         this.hitArea = new Rectangle(0, 0, W, W);
         this.drawLinks();
         for (const [id, p] of this.pawns) this.place(id, p.square, false);
@@ -127,6 +155,7 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
     private drawLinks(): void {
         const { cell, assets } = this.config;
         const g = this.linksLayer.clear();
+        if (this.loadedTexture(assets.boardImage)) return; // the picture shows them
         for (const link of this.links) {
             const a = this.center(link.from);
             const b = this.center(link.to);
@@ -172,14 +201,28 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
     }
 
     private setPawns(pawns: LadderPawn[]): void {
-        for (const p of this.pawns.values()) p.view.destroy();
+        for (const p of this.pawns.values()) p.view.destroy({ children: true });
         this.pawns.clear();
-        for (const p of pawns) {
-            const view = new Graphics();
+        for (const [index, p] of pawns.entries()) {
+            const view = new Container({ label: `pawn-${p.id}` });
+            const g = new Graphics();
+            view.addChild(g);
             const r = this.config.cell * 0.27;
-            view.circle(1, 2, r).fill({ color: 0x000000, alpha: 0.4 });
-            view.circle(0, 0, r).fill(p.color).stroke({ color: 0xffffff, width: 2 });
-            view.circle(-r * 0.3, -r * 0.35, r * 0.3).fill({ color: 0xffffff, alpha: 0.5 });
+            const picture = this.loadedTexture(p.image ?? this.config.assets.pawnImages[index]);
+            if (picture) {
+                // a standing pawn: its foot on the middle of the square, a soft shadow under it
+                const tall = this.config.cell * 0.92;
+                g.ellipse(0, r * 0.55, r * 0.75, r * 0.3).fill({ color: 0x000000, alpha: 0.35 });
+                const sprite = new Sprite(picture);
+                sprite.anchor.set(0.5, 0.97);
+                sprite.scale.set(tall / picture.height);
+                sprite.y = r * 0.6;
+                view.addChild(sprite);
+            } else {
+                g.circle(1, 2, r).fill({ color: 0x000000, alpha: 0.4 });
+                g.circle(0, 0, r).fill(p.color).stroke({ color: 0xffffff, width: 2 });
+                g.circle(-r * 0.3, -r * 0.35, r * 0.3).fill({ color: 0xffffff, alpha: 0.5 });
+            }
             this.pawnLayer.addChild(view);
             this.pawns.set(p.id, { view, square: p.square, color: p.color });
         }

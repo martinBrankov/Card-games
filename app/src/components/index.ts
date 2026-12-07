@@ -45,7 +45,7 @@ export { GemBoard, type GemBoardConfig, type GemBoardCommands, type GemBoardOutp
 export { LetterPicker, type LetterPickerConfig, type LetterPickerCommands, type LetterPickerOutput, type LetterState } from './LetterPicker';
 export { Gallows, type GallowsConfig, type GallowsCommands, type GallowsOutput } from './Gallows';
 export { StoneBoard, type StoneBoardConfig, type StoneBoardCommands, type StoneBoardOutput, type Stone } from './StoneBoard';
-export { MancalaBoard, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
+export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';
 export { TextPlate, type TextPlateConfig, type TextPlateCommands, type TextPlateOutput } from './TextPlate';

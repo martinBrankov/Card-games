@@ -15,10 +15,13 @@ export interface GomokuComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+/** GPT pictures in the `gold` pack: its own board and the stones of Го (without them they are drawn). */
+const GOMOKU_ART: readonly string[] = ['gomokuBoard', 'goStoneBlack', 'goStoneWhite'];
+
 /** Creates the „Пет в редица“ screen in the gold skin: a wooden 13 × 13 board, the move count and the turn. */
 export class GomokuFactory extends GameFactory<GomokuConfig, GomokuComponents, GomokuLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...GOMOKU_ART];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -34,7 +37,14 @@ export class GomokuFactory extends GameFactory<GomokuConfig, GomokuComponents, G
         const t = this.config.texts;
         const kit = this.kit;
         const middle = Math.floor((SIZE * SIZE) / 2);
-        const board = this.create(StoneBoard, { size: SIZE, cell: 28, mode: 'points', padding: 16, stars: [middle, 3 * SIZE + 3, 3 * SIZE + SIZE - 4, (SIZE - 4) * SIZE + 3, (SIZE - 4) * SIZE + SIZE - 4] });
+        const board = this.create(StoneBoard, {
+            size: SIZE,
+            cell: 28,
+            mode: 'points',
+            padding: 16,
+            stars: [middle, 3 * SIZE + 3, 3 * SIZE + SIZE - 4, (SIZE - 4) * SIZE + 3, (SIZE - 4) * SIZE + SIZE - 4],
+            assets: { boardImage: this.asset('gomokuBoard'), blackImage: this.asset('goStoneBlack'), whiteImage: this.asset('goStoneWhite') },
+        });
         const you = kit.plate(`● ${t.you}  ○ ${t.bot}`, 190);
         const moves = kit.plate('', 130);
         const status = kit.line('', 360, 26);

@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -20,6 +20,10 @@ export interface LetterPickerConfig {
         hitText: number;
         miss: number;
         missText: number;
+        /** Pictures of a key (asset aliases; missing ones are drawn): not tried, a hit, a miss. The letter is written on it. */
+        keyImage: string | null;
+        hitImage: string | null;
+        missImage: string | null;
     };
 }
 
@@ -40,13 +44,14 @@ const DEFAULTS: LetterPickerConfig = {
     keyWidth: 42,
     keyHeight: 48,
     gap: 6,
-    assets: { key: 0x173322, keyEdge: 0xc9a24b, text: 0xf3e6c4, hit: 0xe2b85a, hitText: 0x2b1a0a, miss: 0x2a2a24, missText: 0x6f6a5c },
+    assets: { key: 0x173322, keyEdge: 0xc9a24b, text: 0xf3e6c4, hit: 0xe2b85a, hitText: 0x2b1a0a, miss: 0x2a2a24, missText: 0x6f6a5c, keyImage: null, hitImage: null, missImage: null },
 };
 
 interface Key {
     letter: string;
     view: Container;
     face: Graphics;
+    picture: Sprite;
     label: Label;
     x: number;
     y: number;
@@ -55,7 +60,7 @@ interface Key {
 /**
  * Letter keys for word games („Бесеница“): rows of keys (the Bulgarian alphabet by default), each
  * idle, a hit (gold) or a miss (dark, faded). Tapping an idle key gives `pick`; tried keys do nothing.
- * Origin = top-left; rows are centred on the widest one.
+ * With pictures the keys are pictures, the letters stay written. Origin = top-left; rows are centred on the widest one.
  */
 export class LetterPicker extends Component<LetterPickerConfig, LetterPickerCommands, LetterPickerOutput> {
     private readonly layer = new Container({ label: 'keys' });
@@ -104,13 +109,14 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
                 const y = r * (keyHeight + gap);
                 const view = new Container({ label: `key-${letter}` });
                 const face = new Graphics();
+                const picture = new Sprite();
                 const label = this.make(Label, { texts: { text: letter }, size: Math.round(keyHeight * 0.46), weight: '700', color: assets.text, font: 'serif', anchorX: 0.5, anchorY: 0.5 });
                 label.position.set(keyWidth / 2, keyHeight / 2 + 1);
-                view.addChild(face, label);
+                view.addChild(face, picture, label);
                 view.pivot.set(keyWidth / 2, keyHeight / 2);
                 view.position.set(x + keyWidth / 2, y + keyHeight / 2);
                 this.layer.addChild(view);
-                const key = { letter, view, face, label, x, y };
+                const key = { letter, view, face, picture, label, x, y };
                 this.keys.push(key);
                 this.paint(key, false);
             });
@@ -124,9 +130,16 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
         const fill = state === 'hit' ? assets.hit : state === 'miss' ? assets.miss : assets.key;
         const text = state === 'hit' ? assets.hitText : state === 'miss' ? assets.missText : assets.text;
         const r = Math.min(keyWidth, keyHeight) * 0.2;
+        const picture = this.loadedTexture(state === 'hit' ? assets.hitImage : state === 'miss' ? assets.missImage : assets.keyImage);
         key.face.clear().roundRect(0, 2, keyWidth, keyHeight, r).fill({ color: 0x000000, alpha: 0.4 });
-        key.face.roundRect(0, 0, keyWidth, keyHeight, r).fill(fill).stroke({ color: state === 'miss' ? 0x4a4638 : assets.keyEdge, width: 1.5 });
-        if (state === 'idle') key.face.roundRect(3, 3, keyWidth - 6, keyHeight * 0.4, r * 0.7).fill({ color: 0xffffff, alpha: 0.07 });
+        key.picture.visible = Boolean(picture);
+        if (picture) {
+            key.picture.texture = picture;
+            key.picture.setSize(keyWidth, keyHeight);
+        } else {
+            key.face.roundRect(0, 0, keyWidth, keyHeight, r).fill(fill).stroke({ color: state === 'miss' ? 0x4a4638 : assets.keyEdge, width: 1.5 });
+            if (state === 'idle') key.face.roundRect(3, 3, keyWidth - 6, keyHeight * 0.4, r * 0.7).fill({ color: 0xffffff, alpha: 0.07 });
+        }
         this.tell(key.label, 'setColor', text);
         if (changed && state !== 'idle') {
             key.view.scale.set(1.25);

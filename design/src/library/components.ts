@@ -25,6 +25,16 @@ export const MAHJONG_SAMPLE_FACES = ['d1', 'b5', 'c3', 'c7', 'wE', 'rR', 'f2'];
 /** „Руни“ cards for the picture-card samples (main.ts loads their roles from the `runes` pack). */
 export const RUNE_SAMPLE_FACES = RUNE_COLORS.flatMap((color) => [...NORMAL_SYMBOLS, ...SPECIAL_SYMBOLS].map((symbol) => ({ color, symbol })));
 export const RUNE_SAMPLE_ROLES = RUNE_SAMPLE_FACES.map((f) => runeFaceRole(f.color, f.symbol));
+/** GPT pictures of the gold puzzles / board games, for the samples „с картините“ (aliases gold/<role>). */
+export const GOLD_BOARD_SAMPLE_ROLES = [
+    'sudokuBoard', 'minesTray', 'minesTile', 'minesTileOpen', 'minesFlag', 'minesMine',
+    'jewelsTray', 'jewelRuby', 'jewelEmerald', 'jewelSapphire', 'jewelTopaz', 'jewelAmethyst', 'jewelStar', 'jewelsSelected',
+    'fifteenTray', 'fifteenTile', 'fifteenTileHome', 'hangmanKey', 'hangmanKeyHit', 'hangmanKeyMiss', 'hangmanStage3', 'hangmanWon',
+    'goBoard', 'goStoneBlack', 'goStoneWhite', 'reversiBoard', 'reversiDiscBlack', 'reversiDiscWhite', 'reversiDiscFlip',
+    'mancalaBoard', ...[1, 2, 3, 4, 5, 6].map((n) => `mancalaSeed${n}`),
+    'dotsBoard', 'dotsDot', 'dotsLineRed', 'dotsLineBlue', 'dotsBoxRed', 'dotsBoxBlue', 'laddersBoard', 'laddersPawnRed', 'laddersPawnBlue',
+];
+const art = (role: string) => `gold/${role}`;
 /** Back and faces of „Руни“ as picture-card assets (aliases runes/<role>). */
 export function runeAssets() {
     return { back: 'runes/cardBack', faces: Object.fromEntries(RUNE_SAMPLE_FACES.map((f) => [faceOf(f), `runes/${runeFaceRole(f.color, f.symbol)}`])) };
@@ -378,26 +388,57 @@ export const COMPONENTS: LibraryEntry[] = [
         sudoku.commands.emit('setHighlight', [0, 1, 2, 3, 5, 6, 7, 8, 13, 22, 31, 40]);
         const mines = create(CellGrid, { rows: 5, cols: 6, cell: 30, assets: { background: 0xe9dcb6 } });
         mines.commands.emit('setCells', Array.from({ length: 30 }, (_, i) => (i < 12 ? { raised: true, icon: i === 3 ? 'flag' as const : null } : i === 20 ? { icon: 'mine' as const, fill: 0xd9534f } : i % 5 === 0 ? { text: String(1 + (i % 3)), color: [0x1f5fbf, 0x2e7d32, 0xc62828][i % 3] } : {})));
+        const sudokuArt = create(CellGrid, { rows: 9, cols: 9, cell: 30, block: 3, padding: 12, frame: { edge: 16, border: 9 }, assets: { frameImage: art('sudokuBoard') } });
+        sudokuArt.commands.emit('setCells', [...digits].map((d) => (d === '.' ? {} : { text: d })));
+        sudokuArt.commands.emit('setSelected', 4);
+        const minesArt = create(CellGrid, {
+            rows: 5,
+            cols: 6,
+            cell: 30,
+            padding: 12,
+            lines: false,
+            frame: { edge: 28, border: 12 },
+            assets: { frameImage: art('minesTray'), raisedImage: art('minesTile'), openImage: art('minesTileOpen'), flagImage: art('minesFlag'), mineImage: art('minesMine') },
+        });
+        minesArt.commands.emit('setCells', Array.from({ length: 30 }, (_, i) => (i < 12 ? { raised: true, icon: i === 3 ? 'flag' as const : null } : i === 20 ? { icon: 'mine' as const } : i % 5 === 0 ? { text: String(1 + (i % 3)), color: [0x1f5fbf, 0x2e7d32, 0xc62828][i % 3] } : {})));
         return [
             { caption: 'судоку · квадрати 3 × 3, избрано поле, осветени ред / колона, бележки', part: sudoku },
             { caption: 'миночистач · затворени полета, знаме, числа, мина', part: mines },
+            { caption: 'с картините от GPT · судоку', part: sudokuArt },
+            { caption: 'с картините от GPT · миночистач', part: minesArt },
         ];
     }),
     component('SlidingBoard', ({ create }) => {
         const board = create(SlidingBoard, { size: 4, tile: 60 });
         board.commands.emit('setTiles', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 12, 13, 14, 11, 15]);
-        return [{ caption: 'пъзел 15 · по-светли са плочките на място', part: board }];
+        const pictured = create(SlidingBoard, { size: 4, tile: 56, inset: { left: 0.084, top: 0.084, right: 0.084, bottom: 0.084 }, assets: { trayImage: art('fifteenTray'), tileImage: art('fifteenTile'), homeImage: art('fifteenTileHome') } });
+        pictured.commands.emit('setTiles', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 12, 13, 14, 11, 15]);
+        return [
+            { caption: 'пъзел 15 · по-светли са плочките на място', part: board },
+            { caption: 'с картините от GPT', part: pictured },
+        ];
     }),
     component('GemBoard', ({ create }) => {
         const board = create(GemBoard, { rows: 4, cols: 6, cell: 44 });
         board.commands.emit('setGems', Array.from({ length: 24 }, (_, i) => ({ id: i + 1, kind: (i * 7 + Math.floor(i / 6)) % 6 })));
         board.commands.emit('setHint', [7, 8]);
-        return [{ caption: 'шестте камъка: рубин, изумруд, сапфир, топаз, аметист, звезда · подсказка', part: fixed(board, board.layoutWidth, board.layoutHeight) }];
+        const gems = ['jewelRuby', 'jewelEmerald', 'jewelSapphire', 'jewelTopaz', 'jewelAmethyst', 'jewelStar'].map(art);
+        const pictured = create(GemBoard, { rows: 8, cols: 8, cell: 34, inset: { left: 0.0848, top: 0.088, right: 0.0932, bottom: 0.0901 }, assets: { trayImage: art('jewelsTray'), gemImages: gems, selectedImage: art('jewelsSelected') } });
+        pictured.commands.emit('setGems', Array.from({ length: 64 }, (_, i) => ({ id: i + 1, kind: (i * 7 + Math.floor(i / 8)) % 6 })));
+        return [
+            { caption: 'шестте камъка: рубин, изумруд, сапфир, топаз, аметист, звезда · подсказка', part: fixed(board, board.layoutWidth, board.layoutHeight) },
+            { caption: 'с картините от GPT', part: fixed(pictured, pictured.layoutWidth, pictured.layoutHeight) },
+        ];
     }),
     component('LetterPicker', ({ create }) => {
         const keys = create(LetterPicker, {});
         keys.commands.emit('setStates', { А: 'hit', Е: 'hit', Щ: 'miss', Ю: 'miss', Р: 'miss' });
-        return [{ caption: 'буквите · злато = в думата, тъмно = няма я', part: keys }];
+        const pictured = create(LetterPicker, { assets: { keyImage: art('hangmanKey'), hitImage: art('hangmanKeyHit'), missImage: art('hangmanKeyMiss') } });
+        pictured.commands.emit('setStates', { А: 'hit', Е: 'hit', Щ: 'miss', Ю: 'miss', Р: 'miss' });
+        return [
+            { caption: 'буквите · злато = в думата, тъмно = няма я', part: keys },
+            { caption: 'с картините от GPT', part: pictured },
+        ];
     }),
     component('Gallows', ({ create }) => {
         const parts = [2, 5].map((stage) => {
@@ -410,9 +451,16 @@ export const COMPONENTS: LibraryEntry[] = [
         lost.commands.emit('setOutcome', 'lost');
         const won = create(Gallows, { width: 150, height: 150 });
         won.commands.emit('setOutcome', 'won');
+        // only two of the nine scenes are loaded for the samples: 3 wrong letters and the freed figure
+        const stages = [0, 1, 2, 3].map((n) => art(`hangmanStage${n}`));
+        const painted = create(Gallows, { width: 150, height: 150, assets: { stageImages: stages, wonImage: art('hangmanWon') } });
+        painted.commands.emit('setStage', 3);
+        const freed = create(Gallows, { width: 150, height: 150, assets: { stageImages: stages, wonImage: art('hangmanWon') } });
+        freed.commands.emit('setOutcome', 'won');
         return [
             { caption: '2 и 5 грешки', part: row(parts) },
             { caption: 'загубена · спасена', part: row([lost, won]) },
+            { caption: 'с картините от GPT · 3 грешки · спасена', part: row([painted, freed]) },
         ];
     }),
     component('StoneBoard', ({ create }) => {
@@ -422,22 +470,51 @@ export const COMPONENTS: LibraryEntry[] = [
         const reversi = create(StoneBoard, { size: 8, cell: 30, mode: 'cells', padding: 10, assets: { board: 0x1d6b45, boardEdge: 0xc9a24b, line: 0x0b2416, hint: 0x0b2416 } });
         reversi.commands.emit('setStones', Array.from({ length: 64 }, (_, i) => (i === 27 || i === 36 ? 2 : i === 28 || i === 35 ? 1 : 0)) as (0 | 1 | 2)[]);
         reversi.commands.emit('setHints', [19, 26, 37, 44]);
+        const goArt = create(StoneBoard, { size: 9, cell: 26, padding: 16, stars: [20, 24, 40, 56, 60], assets: { boardImage: art('goBoard'), blackImage: art('goStoneBlack'), whiteImage: art('goStoneWhite') } });
+        goArt.commands.emit('setStones', Array.from({ length: 81 }, (_, i) => ([30, 31, 40, 49].includes(i) ? 1 : [32, 41, 50, 39].includes(i) ? 2 : 0)) as (0 | 1 | 2)[]);
+        goArt.commands.emit('setLast', 50);
+        const reversiArt = create(StoneBoard, {
+            size: 8,
+            cell: 30,
+            mode: 'cells',
+            padding: 0,
+            inset: { left: 0.0475, top: 0.0475, right: 0.0486, bottom: 0.0486 },
+            assets: { line: 0x9c8344, hint: 0xf0c96e, boardImage: art('reversiBoard'), blackImage: art('reversiDiscBlack'), whiteImage: art('reversiDiscWhite'), flipImage: art('reversiDiscFlip') },
+        });
+        reversiArt.commands.emit('setStones', Array.from({ length: 64 }, (_, i) => (i === 27 || i === 36 ? 2 : i === 28 || i === 35 ? 1 : 0)) as (0 | 1 | 2)[]);
+        reversiArt.commands.emit('setHints', [19, 26, 37, 44]);
         return [
             { caption: 'го · камъни на пресичанията, точки за звездите, последният ход', part: go },
             { caption: 'реверси · пулове в квадратите, точки за възможните ходове', part: reversi },
+            { caption: 'с картините от GPT · го', part: goArt },
+            { caption: 'с картините от GPT · реверси', part: reversiArt },
         ];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});
         board.commands.emit('setPits', [4, 4, 0, 5, 5, 5, 1, 4, 4, 4, 4, 4, 4, 0]);
         board.commands.emit('setPlayable', [0, 1, 3, 4, 5]);
-        return [{ caption: 'манкала · твоите ями долу, складът вдясно; светят ямите, от които можеш да играеш', part: board }];
+        // the places of the GPT board, as measured in the game (MancalaFactory)
+        const places = { width: 360, columns: [302, 439, 574, 710, 844, 978].map((x) => x / 1280), rows: [122 / 413, 289 / 413] as [number, number], pit: 116 / 1280, stores: [133 / 1280, 1145 / 1280] as [number, number], storeWidth: 160 / 1280, storeHeight: 316 / 413 };
+        const pictured = create(MancalaBoard, { art: places, assets: { boardImage: art('mancalaBoard'), seedImages: [1, 2, 3, 4, 5, 6].map((n) => art(`mancalaSeed${n}`)) } });
+        pictured.commands.emit('setPits', [4, 4, 0, 5, 5, 5, 1, 4, 4, 4, 4, 4, 4, 0]);
+        pictured.commands.emit('setPlayable', [0, 1, 3, 4, 5]);
+        return [
+            { caption: 'манкала · твоите ями долу, складът вдясно; светят ямите, от които можеш да играеш', part: board },
+            { caption: 'с картините от GPT', part: pictured },
+        ];
     }),
     component('LadderBoard', ({ create }) => {
         const board = create(LadderBoard, { cell: 30 });
         board.commands.emit('setLinks', [{ from: 4, to: 25 }, { from: 13, to: 46 }, { from: 62, to: 81 }, { from: 27, to: 5 }, { from: 54, to: 31 }, { from: 99, to: 41 }]);
         board.commands.emit('setPawns', [{ id: 'a', square: 17, color: 0xd9534f }, { id: 'b', square: 17, color: 0x4a90d9 }]);
-        return [{ caption: 'змии и стълби · полета 1–100, стълби, змии, два пула на едно поле', part: board }];
+        // the GPT board shows the game's own ladders and snakes (LINKS of Змии и стълби)
+        const pictured = create(LadderBoard, { cell: 30, inset: { left: 0.042, top: 0.042, right: 0.043, bottom: 0.043 }, assets: { boardImage: art('laddersBoard'), pawnImages: [art('laddersPawnRed'), art('laddersPawnBlue')] } });
+        pictured.commands.emit('setPawns', [{ id: 'a', square: 17, color: 0xd9534f }, { id: 'b', square: 17, color: 0x4a90d9 }]);
+        return [
+            { caption: 'змии и стълби · полета 1–100, стълби, змии, два пула на едно поле', part: board },
+            { caption: 'с картините от GPT', part: pictured },
+        ];
     }),
     component('DotsBoard', ({ create }) => {
         const board = create(DotsBoard, { rows: 3, cols: 4, cell: 56 });
@@ -447,6 +524,17 @@ export const COMPONENTS: LibraryEntry[] = [
         boxes[0] = 1;
         board.commands.emit('setState', { lines, boxes });
         board.commands.emit('setLast', 9);
-        return [{ caption: 'точки и квадратчета · линии в цвета на играча, затворено квадратче', part: board }];
+        const pictured = create(DotsBoard, {
+            rows: 3,
+            cols: 4,
+            cell: 56,
+            inset: { left: 0.1, top: 0.1, right: 0.1, bottom: 0.1 },
+            assets: { boardImage: art('dotsBoard'), dotImage: art('dotsDot'), lineImages: [art('dotsLineRed'), art('dotsLineBlue')], boxImages: [art('dotsBoxRed'), art('dotsBoxBlue')] },
+        });
+        pictured.commands.emit('setState', { lines, boxes });
+        return [
+            { caption: 'точки и квадратчета · линии в цвета на играча, затворено квадратче', part: board },
+            { caption: 'с картините от GPT', part: pictured },
+        ];
     }),
 ];

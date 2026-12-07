@@ -70,7 +70,7 @@ export class FifteenGame extends PuzzleGame<FifteenConfig, FifteenCommands, Fift
         const on = <T extends FifteenEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
             this.hideBanner();
-            p.board.commands.emit('setSize', { size: e.size, tile: this.config.tiles[e.size] ?? 84 });
+            p.board.commands.emit('setSize', { size: e.size, tile: this.config.tiles[e.size] ?? 75 });
             p.board.commands.emit('setTiles', e.tiles);
             this.relayout();
         });

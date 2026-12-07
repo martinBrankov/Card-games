@@ -1,4 +1,4 @@
-import type { Container } from 'pixi.js';
+import type { Container, Texture } from 'pixi.js';
 import type { Observable } from 'rxjs';
 import { Element, defaultContext, type ElementContext, type PayloadArgs, type Settings, type SignalBus, type SignalMap } from '../../elements';
 
@@ -45,6 +45,11 @@ export abstract class Component<C extends object, Cmd extends SignalMap = object
     /** Create an element through dependency injection (not added to the stage yet). */
     protected make<T extends Container>(type: Buildable<T>, settings?: object): T {
         return this.context.create(type, settings);
+    }
+
+    /** The loaded picture of an asset alias, or null (no alias, or the pack lacks it): the component then draws instead. */
+    protected loadedTexture(alias: string | null | undefined): Texture | null {
+        return alias ? this.context.assets.texture(alias) : null;
     }
 
     /** Send a command to one of this component's elements. */

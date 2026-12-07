@@ -1,9 +1,10 @@
-import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent, type Texture } from 'pixi.js';
 import { Label, ease, shake, tween, type FontKind, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+import { fitInside, framePicture } from './base/boardPicture';
 
-/** A drawn mark in a cell. */
-export type CellIcon = 'flag' | 'mine' | 'cross' | null;
+/** A mark in a cell: a flag, a mine, the mine that went off, a wrong flag (`cross`). */
+export type CellIcon = 'flag' | 'mine' | 'mineHit' | 'cross' | null;
 
 /** What one cell shows. Everything is optional: an empty object is an empty cell. */
 export interface GridCell {
@@ -32,6 +33,10 @@ export interface CellGridConfig {
     font: FontKind;
     /** Size of `text` relative to the cell. */
     textScale: number;
+    /** Thin lines between the cells (off when the cells are pictures with their own edges). */
+    lines: boolean;
+    /** `assets.frameImage` as a nine-slice: its frame in the texture (texture units) and how thick it is drawn, px (≤ `padding`). */
+    frame: { edge: number; border: number };
     assets: {
         frame: number;
         frameEdge: number;
@@ -47,6 +52,18 @@ export interface CellGridConfig {
         highlight: number;
         flag: number;
         mine: number;
+        /**
+         * Pictures (asset aliases; missing ones are drawn): the frame / panel under the grid (nine-slice,
+         * see `frame`), a covered cell, an open cell, the marks, and a glow flashed over completed rows / boxes.
+         */
+        frameImage: string | null;
+        raisedImage: string | null;
+        openImage: string | null;
+        flagImage: string | null;
+        crossImage: string | null;
+        mineImage: string | null;
+        mineHitImage: string | null;
+        flashImage: string | null;
     };
 }
 
@@ -84,6 +101,8 @@ const DEFAULTS: CellGridConfig = {
     padding: 6,
     font: 'serif',
     textScale: 0.62,
+    lines: true,
+    frame: { edge: 0, border: 0 },
     assets: {
         frame: 0x10241a,
         frameEdge: 0xc9a24b,
@@ -99,8 +118,19 @@ const DEFAULTS: CellGridConfig = {
         highlight: 0xe9d9a6,
         flag: 0xc0392b,
         mine: 0x1a1a1a,
+        frameImage: null,
+        raisedImage: null,
+        openImage: null,
+        flagImage: null,
+        crossImage: null,
+        mineImage: null,
+        mineHitImage: null,
+        flashImage: null,
     },
 };
+
+/** A glow over a whole row / column / box when the flash picture is used: how far it reaches out of it, px. */
+const FLASH_SPREAD = 3;
 
 const HOLD_MS = 420;
 const MOVE_TOLERANCE = 12;
@@ -109,13 +139,21 @@ const MOVE_TOLERANCE = 12;
  * A grid of square cells for puzzles (Судоку, Миночистач): each cell shows a background (flat or
  * raised like a covered button), a big text, small pencil marks or a drawn icon (flag, mine, cross).
  * The game says what every cell looks like; taps and long presses come out as cell indices.
- * Thicker lines every `block` cells, a chosen cell (gold frame) and lit cells. Origin = top-left of the frame.
+ * Thicker lines every `block` cells, a chosen cell (gold frame) and lit cells. With pictures the frame, the
+ * covered / open cells, the marks and the flash are pictures; texts, lines and lights stay drawn.
+ * Origin = top-left of the frame.
  */
 export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGridOutput> {
     private readonly back = new Graphics();
+    private readonly frameLayer = new Container({ label: 'frame' });
+    private readonly tileLayer = new Container({ label: 'tiles' });
     private readonly lit = new Graphics();
     private readonly lines = new Graphics();
     private readonly icons = new Graphics();
+    private readonly iconLayer = new Container({ label: 'marks' });
+    private readonly flashLayer = new Container({ label: 'flash' });
+    private tileSprites: Sprite[] = [];
+    private iconSprites: Sprite[] = [];
     private readonly texts = new Container({ label: 'texts' });
     private readonly notes = new Container({ label: 'notes' });
     private readonly chosen = new Graphics();
@@ -130,7 +168,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
 
     constructor(settings?: Settings<CellGridConfig>, context?: ComponentContext) {
         super('CellGrid', DEFAULTS, settings, context);
-        this.addChild(this.back, this.lit, this.lines, this.icons, this.texts, this.notes, this.glow, this.chosen);
+        this.addChild(this.frameLayer, this.back, this.tileLayer, this.lit, this.lines, this.icons, this.iconLayer, this.texts, this.notes, this.glow, this.flashLayer, this.chosen);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.onDown(e));
         this.on('pointermove', (e: FederatedPointerEvent) => this.onMove(e));
@@ -189,10 +227,20 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         // the size may have changed (another level): pencil marks are placed again when needed
         for (const set of this.noteLabels) set?.forEach((label) => label.destroy());
         this.noteLabels = [];
+        this.drawFramePicture();
         this.drawFrameAndLines();
         this.drawCells();
         this.drawLit();
         this.drawChosen();
+    }
+
+    /** The frame picture (nine-slice) around the grid, if there is one. */
+    private drawFramePicture(): void {
+        for (const child of this.frameLayer.removeChildren()) child.destroy();
+        const picture = this.loadedTexture(this.config.assets.frameImage);
+        if (!picture) return;
+        const { edge, border } = this.config.frame;
+        this.frameLayer.addChild(framePicture(picture, this.layoutWidth, this.layoutHeight, edge, border));
     }
 
     private drawFrameAndLines(): void {
@@ -200,6 +248,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         const w = cols * cell;
         const h = rows * cell;
         const g = this.lines.clear();
+        if (!this.config.lines) return;
         for (let c = 1; c < cols; c++) g.moveTo(padding + c * cell, padding).lineTo(padding + c * cell, padding + h);
         for (let r = 1; r < rows; r++) g.moveTo(padding, padding + r * cell).lineTo(padding + w, padding + r * cell);
         g.stroke({ color: assets.line, width: 1, alpha: 0.7 });
@@ -215,24 +264,70 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         const { rows, cols, cell, padding, assets, font, textScale } = this.config;
         const count = rows * cols;
         const b = this.back.clear();
-        b.roundRect(0, 0, this.layoutWidth, this.layoutHeight, 10).fill(assets.frame).stroke({ color: assets.frameEdge, width: 2 });
-        b.rect(padding, padding, cols * cell, rows * cell).fill(assets.background);
+        const framed = Boolean(this.loadedTexture(assets.frameImage));
+        if (!framed) {
+            b.roundRect(0, 0, this.layoutWidth, this.layoutHeight, 10).fill(assets.frame).stroke({ color: assets.frameEdge, width: 2 });
+            b.rect(padding, padding, cols * cell, rows * cell).fill(assets.background);
+        }
+        const raised = this.loadedTexture(assets.raisedImage);
+        const open = this.loadedTexture(assets.openImage);
         const icons = this.icons.clear();
+        let tiles = 0;
+        let marks = 0;
         for (let i = 0; i < count; i++) {
             const look = this.cells[i] ?? {};
             const { x, y } = this.cellOrigin(i);
-            if (look.raised) {
+            const tile = look.raised ? raised : open;
+            if (tile) {
+                this.tileSprite(tiles++, tile, x, y);
+                if (!look.raised && look.fill !== undefined && look.fill !== null) icons.rect(x, y, cell, cell).fill({ color: look.fill, alpha: 0.45 });
+            } else if (look.raised) {
                 const inset = Math.max(1, cell * 0.04);
                 b.rect(x, y, cell, cell).fill(assets.raisedShade);
                 b.roundRect(x + inset, y + inset, cell - inset * 2, cell - inset * 2, cell * 0.12).fill(look.fill ?? assets.raised);
                 b.roundRect(x + inset, y + inset, cell - inset * 2, (cell - inset * 2) * 0.45, cell * 0.12).fill({ color: assets.raisedLight, alpha: 0.35 });
             } else if (look.fill !== undefined && look.fill !== null) b.rect(x, y, cell, cell).fill(look.fill);
-            if (look.icon) this.drawIcon(icons, look.icon, x + cell / 2, y + cell / 2);
+            if (look.icon) {
+                const picture = this.iconPicture(look.icon);
+                if (picture) this.iconSprite(marks++, picture, x + cell / 2, y + cell / 2);
+                else this.drawIcon(icons, look.icon, x + cell / 2, y + cell / 2);
+            }
             this.putText(i, look.text ?? '', look.color ?? assets.text, x + cell / 2, y + cell / 2, Math.round(cell * textScale), font);
             this.putNotes(i, look.notes ?? [], x, y);
         }
         for (let i = count; i < this.labels.length; i++) this.labels[i]?.destroy();
         this.labels.length = Math.min(this.labels.length, count);
+        this.hideFrom(this.tileSprites, tiles);
+        this.hideFrom(this.iconSprites, marks);
+    }
+
+    /** Sprite number `k` of the cell pictures, put over the cell at (x, y). */
+    private tileSprite(k: number, texture: Texture, x: number, y: number): void {
+        const sprite = (this.tileSprites[k] ??= this.tileLayer.addChild(new Sprite()));
+        sprite.texture = texture;
+        sprite.visible = true;
+        sprite.position.set(x, y);
+        sprite.setSize(this.config.cell, this.config.cell);
+    }
+
+    /** Sprite number `k` of the mark pictures, centred on (x, y). */
+    private iconSprite(k: number, texture: Texture, x: number, y: number): void {
+        const sprite = (this.iconSprites[k] ??= this.iconLayer.addChild(new Sprite()));
+        sprite.texture = texture;
+        sprite.visible = true;
+        sprite.anchor.set(0.5);
+        sprite.position.set(x, y);
+        fitInside(sprite, this.config.cell * 0.78);
+    }
+
+    private hideFrom(sprites: Sprite[], used: number): void {
+        for (let k = used; k < sprites.length; k++) sprites[k].visible = false;
+    }
+
+    private iconPicture(icon: NonNullable<CellIcon>): Texture | null {
+        const { assets } = this.config;
+        const alias = { flag: assets.flagImage, cross: assets.crossImage, mine: assets.mineImage, mineHit: assets.mineHitImage ?? assets.mineImage }[icon];
+        return this.loadedTexture(alias);
     }
 
     private putText(i: number, text: string, color: number, x: number, y: number, size: number, font: FontKind): void {
@@ -278,7 +373,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
             g.rect(cx - s * 0.55, cy + s * 0.75, s * 1.3, s * 0.18).fill(assets.mine);
             g.rect(cx - s * 0.12, cy - s * 0.9, s * 0.16, s * 1.7).fill(assets.mine);
             g.poly([cx + 0.04 * s, cy - s * 0.92, cx + s * 0.95, cy - s * 0.5, cx + 0.04 * s, cy - s * 0.08]).fill(assets.flag);
-        } else if (icon === 'mine') {
+        } else if (icon === 'mine' || icon === 'mineHit') {
             for (let k = 0; k < 4; k++) {
                 const a = (k * Math.PI) / 4;
                 g.moveTo(cx - Math.cos(a) * s * 1.05, cy - Math.sin(a) * s * 1.05).lineTo(cx + Math.cos(a) * s * 1.05, cy + Math.sin(a) * s * 1.05);
@@ -312,6 +407,8 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
 
     private flashCells(cells: number[]): void {
         const { cell, assets } = this.config;
+        const picture = this.loadedTexture(assets.flashImage);
+        if (picture) return this.flashPicture(picture, cells);
         const g = this.glow.clear();
         for (const i of cells) {
             const { x, y } = this.cellOrigin(i);
@@ -320,6 +417,40 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         g.fill({ color: assets.selected, alpha: 0.85 });
         g.alpha = 1;
         void tween(g, { alpha: 0 }, 650, ease.inQuad).done;
+    }
+
+    /** The flash as glow pictures: one over each whole row, column or box among `cells`, one over each other cell. */
+    private flashPicture(picture: Texture, cells: number[]): void {
+        const { cell, padding } = this.config;
+        for (const child of this.flashLayer.removeChildren()) child.destroy();
+        const edge = Math.min(picture.width, picture.height) * 0.16;
+        for (const r of this.wholeUnits(cells)) {
+            const glow = framePicture(picture, r.w * cell + FLASH_SPREAD * 2, r.h * cell + FLASH_SPREAD * 2, edge, Math.min(10, cell * 0.3));
+            glow.position.set(padding + r.col * cell - FLASH_SPREAD, padding + r.row * cell - FLASH_SPREAD);
+            this.flashLayer.addChild(glow);
+        }
+        this.flashLayer.alpha = 1;
+        void tween(this.flashLayer, { alpha: 0 }, 900, ease.inQuad).done;
+    }
+
+    /** `cells` as rectangles (in cells): whole rows, columns and boxes, then every cell left over. */
+    private wholeUnits(cells: number[]): { col: number; row: number; w: number; h: number }[] {
+        const { rows, cols, block } = this.config;
+        const set = new Set(cells);
+        const left = new Set(cells);
+        const units: { col: number; row: number; w: number; h: number }[] = [];
+        const take = (col: number, row: number, w: number, h: number) => {
+            const inside: number[] = [];
+            for (let r = row; r < row + h; r++) for (let c = col; c < col + w; c++) inside.push(r * cols + c);
+            if (!inside.every((i) => set.has(i))) return;
+            units.push({ col, row, w, h });
+            for (const i of inside) left.delete(i);
+        };
+        for (let r = 0; r < rows; r++) take(0, r, cols, 1);
+        for (let c = 0; c < cols; c++) take(c, 0, 1, rows);
+        if (block > 0) for (let r = 0; r < rows; r += block) for (let c = 0; c < cols; c += block) take(c, r, block, block);
+        for (const i of left) units.push({ col: i % cols, row: Math.floor(i / cols), w: 1, h: 1 });
+        return units;
     }
 
     // ---------------------------------------------------------------- input

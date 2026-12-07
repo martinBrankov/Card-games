@@ -17,10 +17,13 @@ export interface SudokuComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+/** GPT pictures in the `gold` pack: the parchment panel and the glow over a completed row / column / box (without them: drawn). */
+const SUDOKU_ART: readonly string[] = ['sudokuBoard', 'sudokuBoxDone'];
+
 /** Creates the „Судоку“ screen in the gold skin: the grid, the digit pad 1–9 and the tools. */
 export class SudokuFactory extends GameFactory<SudokuConfig, SudokuComponents, SudokuLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...SUDOKU_ART];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -35,7 +38,18 @@ export class SudokuFactory extends GameFactory<SudokuConfig, SudokuComponents, S
     createComponents(): SudokuComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const grid = this.create(CellGrid, { rows: 9, cols: 9, cell: 40, block: 3, textScale: 0.6 });
+        const art = this.hasSkin(GOLD, ['sudokuBoard']);
+        // the panel's walnut frame is 16 texture units (31 px of 930); drawn 11 px, the grid 4 px inside the parchment
+        const grid = this.create(CellGrid, {
+            rows: 9,
+            cols: 9,
+            cell: art ? 39 : 40,
+            block: 3,
+            textScale: 0.6,
+            padding: art ? 15 : 6,
+            frame: { edge: 16, border: 11 },
+            assets: { frameImage: this.asset('sudokuBoard'), flashImage: this.asset('sudokuBoxDone') },
+        });
         const mistakes = kit.plate('', 150);
         const time = kit.plate('', 150);
         const digits = kit.bar(

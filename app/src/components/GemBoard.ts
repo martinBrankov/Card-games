@@ -1,6 +1,7 @@
-import { Container, Graphics, Rectangle, Ticker, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Ticker, type FederatedPointerEvent } from 'pixi.js';
 import { ease, floatText, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+import { NO_INSET, aroundPlayArea, pieceSprite, type PictureInset } from './base/boardPicture';
 
 /** A gem on the board: `id` follows it while it moves, `kind` is what it is (0–5). */
 export interface Gem {
@@ -32,6 +33,8 @@ export interface GemBoardConfig {
     padding: number;
     /** Ms of a swap; falls take a little longer per row. */
     swapMs: number;
+    /** Where the wells lie in `assets.trayImage` (it replaces `padding`). */
+    inset: PictureInset;
     assets: {
         frame: number;
         frameEdge: number;
@@ -40,6 +43,10 @@ export interface GemBoardConfig {
         selected: number;
         /** Colour of each kind: ruby, emerald, sapphire, topaz, amethyst, gold. */
         colors: number[];
+        /** Pictures (asset aliases; missing ones are drawn): the tray with its wells, each kind's gem, the ring round the chosen gem. */
+        trayImage: string | null;
+        gemImages: string[];
+        selectedImage: string | null;
     };
 }
 
@@ -67,6 +74,7 @@ const DEFAULTS: GemBoardConfig = {
     cell: 46,
     padding: 8,
     swapMs: 150,
+    inset: NO_INSET,
     assets: {
         frame: 0x10241a,
         frameEdge: 0xc9a24b,
@@ -74,6 +82,9 @@ const DEFAULTS: GemBoardConfig = {
         wellLight: 0x13301f,
         selected: 0xf0c96e,
         colors: [0xd8323a, 0x2fae5f, 0x3a6fe0, 0xf0a52a, 0x9b4fd6, 0xe9d27a],
+        trayImage: null,
+        gemImages: [],
+        selectedImage: null,
     },
 };
 
@@ -85,11 +96,14 @@ const CLEAR_MS = 190;
  * (ruby rhombus, emerald octagon, sapphire circle, topaz triangle, amethyst hexagon, gold star), so
  * they differ without colour too. Swipe a gem towards a neighbour, or tap two neighbours, to ask
  * for a swap (`swap`). The game answers with stages – swap (and back), burst, fall, new gems from
- * above, points – which the board plays one after another, then says `played`. Origin = top-left.
+ * above, points – which the board plays one after another, then says `played`. With pictures the tray,
+ * the gems and the ring round the chosen gem are pictures. Origin = top-left.
  */
 export class GemBoard extends Component<GemBoardConfig, GemBoardCommands, GemBoardOutput> {
+    private readonly tray = new Sprite();
     private readonly back = new Graphics();
     private readonly lit = new Graphics();
+    private readonly ring = new Sprite();
     private readonly layer = new Container({ label: 'gems' });
     private readonly clip = new Graphics();
     private readonly fx = new Container({ label: 'effects' });
@@ -110,7 +124,7 @@ export class GemBoard extends Component<GemBoardConfig, GemBoardCommands, GemBoa
     constructor(settings?: Settings<GemBoardConfig>, context?: ComponentContext) {
         super('GemBoard', DEFAULTS, settings, context);
         this.layer.mask = this.clip;
-        this.addChild(this.back, this.lit, this.clip, this.layer, this.fx);
+        this.addChild(this.back, this.tray, this.lit, this.clip, this.layer, this.ring, this.fx);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.onDown(e));
         this.on('pointermove', (e: FederatedPointerEvent) => this.onMove(e));
@@ -132,11 +146,18 @@ export class GemBoard extends Component<GemBoardConfig, GemBoardCommands, GemBoa
     }
 
     get layoutWidth(): number {
-        return this.config.cols * this.config.cell + this.config.padding * 2;
+        return this.box.width;
     }
 
     get layoutHeight(): number {
-        return this.config.rows * this.config.cell + this.config.padding * 2;
+        return this.box.height;
+    }
+
+    /** The board's size and where the wells start: inside the tray picture's frame, or after `padding`. */
+    private get box(): { width: number; height: number; x: number; y: number } {
+        const { rows, cols, cell, padding, inset, assets } = this.config;
+        if (this.loadedTexture(assets.trayImage)) return aroundPlayArea(cols * cell, rows * cell, inset);
+        return { width: cols * cell + padding * 2, height: rows * cell + padding * 2, x: padding, y: padding };
     }
 
     override destroy(options?: Parameters<Container['destroy']>[0]): void {
@@ -145,27 +166,42 @@ export class GemBoard extends Component<GemBoardConfig, GemBoardCommands, GemBoa
     }
 
     private center(place: number): { x: number; y: number } {
-        const { cols, cell, padding } = this.config;
-        return { x: padding + (place % cols) * cell + cell / 2, y: padding + Math.floor(place / cols) * cell + cell / 2 };
+        const { cols, cell } = this.config;
+        const { x, y } = this.box;
+        return { x: x + (place % cols) * cell + cell / 2, y: y + Math.floor(place / cols) * cell + cell / 2 };
     }
 
     // ---------------------------------------------------------------- drawing
 
     protected render(): void {
-        const { rows, cols, cell, padding, assets } = this.config;
-        const w = this.layoutWidth;
-        const h = this.layoutHeight;
-        const g = this.back.clear().roundRect(0, 0, w, h, 14).fill(assets.frame).stroke({ color: assets.frameEdge, width: 3 });
-        g.roundRect(padding - 2, padding - 2, cols * cell + 4, rows * cell + 4, 8).fill(assets.well);
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if ((r + c) % 2 === 0) g.rect(padding + c * cell, padding + r * cell, cell, cell).fill(assets.wellLight);
-        this.clip.clear().rect(padding, padding, cols * cell, rows * cell).fill(0xffffff);
-        this.hitArea = new Rectangle(padding, padding, cols * cell, rows * cell);
+        const { rows, cols, cell, assets } = this.config;
+        const { width: w, height: h, x, y } = this.box;
+        const g = this.back.clear();
+        const tray = this.loadedTexture(assets.trayImage);
+        this.tray.visible = Boolean(tray);
+        if (tray) {
+            this.tray.texture = tray;
+            this.tray.setSize(w, h);
+            g.roundRect(2, 6, w - 4, h - 4, 14).fill({ color: 0x000000, alpha: 0.35 });
+        } else {
+            g.roundRect(0, 0, w, h, 14).fill(assets.frame).stroke({ color: assets.frameEdge, width: 3 });
+            g.roundRect(x - 2, y - 2, cols * cell + 4, rows * cell + 4, 8).fill(assets.well);
+            for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if ((r + c) % 2 === 0) g.rect(x + c * cell, y + r * cell, cell, cell).fill(assets.wellLight);
+        }
+        this.clip.clear().rect(x, y, cols * cell, rows * cell).fill(0xffffff);
+        this.hitArea = new Rectangle(x, y, cols * cell, rows * cell);
         this.drawLit();
     }
 
-    /** A gem of `kind`, centred on (0, 0). */
+    /** A gem of `kind`, centred on (0, 0): its picture, or drawn. */
     private makeGem(kind: number): Container {
         const { cell, assets } = this.config;
+        const picture = this.loadedTexture(assets.gemImages[kind % 6]);
+        if (picture) {
+            const view = new Container();
+            view.addChild(pieceSprite(picture, cell * 0.86));
+            return view;
+        }
         const color = assets.colors[kind % assets.colors.length];
         const r = cell * 0.38;
         const g = new Graphics();
@@ -222,7 +258,15 @@ export class GemBoard extends Component<GemBoardConfig, GemBoardCommands, GemBoa
             const { x, y } = this.center(place);
             g.roundRect(x - cell / 2 + 2, y - cell / 2 + 2, cell - 4, cell - 4, 8).fill({ color: assets.selected, alpha }).stroke({ color: assets.selected, width: 2.5, alpha: Math.min(1, alpha * 2.2) });
         };
-        if (this.selected !== null) mark(this.selected, 0.3);
+        const ring = this.loadedTexture(assets.selectedImage);
+        this.ring.visible = Boolean(ring) && this.selected !== null;
+        if (ring && this.selected !== null) {
+            const { x, y } = this.center(this.selected);
+            this.ring.texture = ring;
+            this.ring.anchor.set(0.5);
+            this.ring.position.set(x, y);
+            this.ring.setSize(cell * 1.04, cell * 1.04);
+        } else if (this.selected !== null) mark(this.selected, 0.3);
         const glow = 0.18 + 0.16 * Math.sin(this.time / 160);
         for (const place of this.hint) mark(place, glow);
         if (this.hint.length) this.addTick();
@@ -300,7 +344,7 @@ export class GemBoard extends Component<GemBoardConfig, GemBoardCommands, GemBoa
             const column = to % this.config.cols;
             const k = (above.get(column) ?? 0) + 1;
             above.set(column, k);
-            view.position.set(target.x, this.config.padding - k * cell + cell / 2);
+            view.position.set(target.x, this.box.y - k * cell + cell / 2);
             this.layer.addChild(view);
             this.views.set(id, view);
             this.places[to] = id;
@@ -325,10 +369,11 @@ export class GemBoard extends Component<GemBoardConfig, GemBoardCommands, GemBoa
     // ---------------------------------------------------------------- input
 
     private placeAt(e: FederatedPointerEvent): number | null {
-        const { rows, cols, cell, padding } = this.config;
+        const { rows, cols, cell } = this.config;
+        const { x, y } = this.box;
         const p = this.toLocal(e.global);
-        const col = Math.floor((p.x - padding) / cell);
-        const row = Math.floor((p.y - padding) / cell);
+        const col = Math.floor((p.x - x) / cell);
+        const row = Math.floor((p.y - y) / cell);
         return col < 0 || col >= cols || row < 0 || row >= rows ? null : row * cols + col;
     }
 

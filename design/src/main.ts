@@ -11,7 +11,7 @@ import { ContainerGameHost } from '@app/core/game/ContainerGameHost';
 import { DesignStore } from './model/DesignStore';
 import { getToken } from './model/github';
 import { LIBRARY, PAGES, pageOfId, type GoldKit } from './library';
-import { MAHJONG_SAMPLE_FACES, RUNE_SAMPLE_ROLES } from './library/components';
+import { GOLD_BOARD_SAMPLE_ROLES, MAHJONG_SAMPLE_FACES, RUNE_SAMPLE_ROLES } from './library/components';
 import { install as installClock } from './canvas/clock';
 import { installAutomation } from './automation';
 import { Workspace, type Mode } from './canvas/Workspace';
@@ -285,7 +285,7 @@ const CHESS_PIECES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB'
 async function loadGold(injector: Injector): Promise<GoldKit> {
     const host = new ContainerGameHost(injector);
     const deck = deckCards('full');
-    await host.loadPack({ pack: 'gold', roles: [...GoldSkin.roles], optional: ['cardBack', ...deck.map(cardFaceRole)] });
+    await host.loadPack({ pack: 'gold', roles: [...GoldSkin.roles], optional: ['cardBack', ...deck.map(cardFaceRole), ...GOLD_BOARD_SAMPLE_ROLES] });
     // the chess pack's board and pieces, for the chess components' samples (aliases chess/<role>)
     await new ContainerGameHost(injector).loadPack({ pack: 'chess', roles: [], optional: ['chessBoard', 'title', ...CHESS_PIECES.map((p) => `piece${p[0].toUpperCase()}${p[1]}`)] }).catch((e) => console.warn('chess pack', e));
     await new ContainerGameHost(injector).loadPack({ pack: 'mahjong', roles: [], optional: ['tile', ...MAHJONG_SAMPLE_FACES.map(faceRole)] }).catch((e) => console.warn('mahjong pack', e));

@@ -20,10 +20,13 @@ export interface MinesComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+/** GPT pictures in the `gold` pack: the tray, covered / open cells and the marks (without them: drawn). */
+const MINES_ART: readonly string[] = ['minesTray', 'minesTile', 'minesTileOpen', 'minesFlag', 'minesFlagWrong', 'minesMine', 'minesMineHit'];
+
 /** Creates the „Миночистач“ screen in the gold skin: the field and the mode / new game buttons. */
 export class MinesFactory extends GameFactory<MinesConfig, MinesComponents, MinesLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MINES_ART];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -39,7 +42,27 @@ export class MinesFactory extends GameFactory<MinesConfig, MinesComponents, Mine
         const t = this.config.texts;
         const kit = this.kit;
         const level = LEVELS[this.config.level] ?? LEVELS.easy;
-        const grid = this.create(CellGrid, { rows: level.rows, cols: level.cols, cell: this.config.cells[this.config.level] ?? 36, textScale: 0.62, assets: { background: 0xe9dcb6 } });
+        const art = this.hasSkin(GOLD, ['minesTray', 'minesTile', 'minesTileOpen']);
+        // the tray's walnut frame is 28 texture units (56 px of 768), drawn 14 px around the field
+        const grid = this.create(CellGrid, {
+            rows: level.rows,
+            cols: level.cols,
+            cell: this.config.cells[this.config.level] ?? 36,
+            textScale: 0.62,
+            padding: art ? 14 : 6,
+            lines: !art,
+            frame: { edge: 28, border: 14 },
+            assets: {
+                background: 0xe9dcb6,
+                frameImage: this.asset('minesTray'),
+                raisedImage: this.asset('minesTile'),
+                openImage: this.asset('minesTileOpen'),
+                flagImage: this.asset('minesFlag'),
+                crossImage: this.asset('minesFlagWrong'),
+                mineImage: this.asset('minesMine'),
+                mineHitImage: this.asset('minesMineHit'),
+            },
+        });
         const minesLeft = kit.plate('', 150);
         const time = kit.plate('', 150);
         const tools = kit.bar(

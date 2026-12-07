@@ -15,10 +15,16 @@ export interface JewelsComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+/** GPT pictures in the `gold` pack: the tray, the six gems (in the order of the kinds) and the ring (without them: drawn). */
+const GEMS = ['jewelRuby', 'jewelEmerald', 'jewelSapphire', 'jewelTopaz', 'jewelAmethyst', 'jewelStar'];
+const JEWELS_ART: readonly string[] = ['jewelsTray', ...GEMS, 'jewelsSelected'];
+/** Where the 8 × 8 wells are in `jewelsTray` (measured on the 955 × 977 px picture: wells from 81 to 866 across, 86 to 889 down). */
+const TRAY_WELLS = { left: 0.0848, top: 0.088, right: 0.0932, bottom: 0.0901 };
+
 /** Creates the „Скъпоценности“ screen in the gold skin: the gem board, three counters, hint / next / retry. */
 export class JewelsFactory extends GameFactory<JewelsConfig, JewelsComponents, JewelsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...JEWELS_ART];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -33,7 +39,15 @@ export class JewelsFactory extends GameFactory<JewelsConfig, JewelsComponents, J
     createComponents(): JewelsComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const board = this.create(GemBoard, { rows: SHAPE.rows, cols: SHAPE.cols, cell: 46 });
+        const art = this.hasSkin(GOLD, ['jewelsTray']);
+        const board = this.create(GemBoard, {
+            rows: SHAPE.rows,
+            cols: SHAPE.cols,
+            // the tray's frame is wide: smaller wells keep it inside the phone
+            cell: art ? 40 : 46,
+            inset: TRAY_WELLS,
+            assets: { trayImage: this.asset('jewelsTray'), gemImages: GEMS.map((role) => this.asset(role)), selectedImage: this.asset('jewelsSelected') },
+        });
         const levelPlate = kit.plate('', 100);
         const score = kit.plate('', 150);
         const moves = kit.plate('', 110);

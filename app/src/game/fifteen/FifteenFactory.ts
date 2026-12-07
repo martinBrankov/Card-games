@@ -14,10 +14,15 @@ export interface FifteenComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+/** GPT pictures in the `gold` pack: the tray and the tiles (without them: drawn). */
+const FIFTEEN_ART: readonly string[] = ['fifteenTray', 'fifteenTile', 'fifteenTileHome'];
+/** Where the tiles go in `fifteenTray`: just inside its dark floor (the walnut rim is 70 px of 904). */
+const TRAY_FLOOR = { left: 0.084, top: 0.084, right: 0.084, bottom: 0.084 };
+
 /** Creates the „Пъзел 15“ screen in the gold skin: the board of sliding tiles and a new-game button. */
 export class FifteenFactory extends GameFactory<FifteenConfig, FifteenComponents, FifteenLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...FIFTEEN_ART];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -33,7 +38,12 @@ export class FifteenFactory extends GameFactory<FifteenConfig, FifteenComponents
         const t = this.config.texts;
         const kit = this.kit;
         const size = SIZES[this.config.level] ?? 4;
-        const board = this.create(SlidingBoard, { size, tile: this.config.tiles[size] ?? 84 });
+        const board = this.create(SlidingBoard, {
+            size,
+            tile: this.config.tiles[size] ?? 75,
+            inset: TRAY_FLOOR,
+            assets: { trayImage: this.asset('fifteenTray'), tileImage: this.asset('fifteenTile'), homeImage: this.asset('fifteenTileHome') },
+        });
         const moves = kit.plate('', 150);
         const time = kit.plate('', 150);
         const tools = kit.bar([{ id: 'NEW', label: t.menu.newGame, gold: true }], { maxWidth: 220, fontSize: 16 });

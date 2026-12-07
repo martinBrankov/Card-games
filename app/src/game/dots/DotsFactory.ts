@@ -17,10 +17,15 @@ export interface DotsComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+/** GPT pictures in the `gold` pack: the board, a dot, the lines and boxes of the two players (without them: drawn). */
+const DOTS_ART: readonly string[] = ['dotsBoard', 'dotsDot', 'dotsLineRed', 'dotsLineBlue', 'dotsBoxRed', 'dotsBoxBlue'];
+/** Where the dots go in `dotsBoard`: a margin inside its felt (the frame is 45 px of 934). */
+const BOARD_DOTS = { left: 0.1, top: 0.1, right: 0.1, bottom: 0.1 };
+
 /** Creates the „Точки и квадратчета“ screen in the gold skin: the dots, the boxes each holds, the turn. */
 export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DOTS_ART];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -35,7 +40,20 @@ export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLog
     createComponents(): DotsComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const board = this.create(DotsBoard, { rows: GRID.rows, cols: GRID.cols, cell: 64, assets: { players: DOTS_COLORS } });
+        const art = this.hasSkin(GOLD, ['dotsBoard']);
+        const board = this.create(DotsBoard, {
+            rows: GRID.rows,
+            cols: GRID.cols,
+            cell: art ? 60 : 64,
+            inset: BOARD_DOTS,
+            assets: {
+                players: DOTS_COLORS,
+                boardImage: this.asset('dotsBoard'),
+                dotImage: this.asset('dotsDot'),
+                lineImages: [this.asset('dotsLineRed'), this.asset('dotsLineBlue')],
+                boxImages: [this.asset('dotsBoxRed'), this.asset('dotsBoxBlue')],
+            },
+        });
         const you = kit.plate('', 150);
         const bot = kit.plate('', 150);
         you.commands.emit('setColor', DOTS_COLORS[0]);

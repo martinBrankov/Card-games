@@ -15,10 +15,19 @@ export interface LaddersComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
-/** Creates the „Змии и стълби“ screen in the gold skin: the drawn board, a die over it, roll / new game. */
+/** GPT pictures in the `gold` pack: the board with its ladders and snakes, the two pawns, the dice of Табла (without them: drawn). */
+const DICE = [1, 2, 3, 4, 5, 6].map((n) => `die${n}`);
+const LADDERS_ART: readonly string[] = ['laddersBoard', 'laddersPawnRed', 'laddersPawnBlue', ...DICE];
+/** Where the 10 × 10 squares are in `laddersBoard` (43 … 980 px of 1024 each way). */
+const BOARD_SQUARES = { left: 0.042, top: 0.042, right: 0.043, bottom: 0.043 };
+
+/**
+ * Creates the „Змии и стълби“ screen in the gold skin: the board (the picture's ladders and snakes are
+ * the ones in `LINKS`), a die over it, roll / new game.
+ */
 export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents, LaddersLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...LADDERS_ART];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -33,8 +42,13 @@ export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents
     createComponents(): LaddersComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const board = this.create(LadderBoard, { cell: 36 });
-        const dice = this.create(Dice, { size: 64 });
+        const art = this.hasSkin(GOLD, ['laddersBoard']);
+        const board = this.create(LadderBoard, {
+            cell: art ? 35 : 36,
+            inset: BOARD_SQUARES,
+            assets: { boardImage: this.asset('laddersBoard'), pawnImages: [this.asset('laddersPawnRed'), this.asset('laddersPawnBlue')] },
+        });
+        const dice = this.create(Dice, { size: 64, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.asset(role)])) } });
         const you = kit.plate('', 150);
         const bot = kit.plate('', 150);
         const status = kit.line('', 360, 26);

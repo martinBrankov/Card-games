@@ -4,9 +4,9 @@
 
 ✅ **GPT, общо за петте пъзела** (`app/src/game/puzzle-kit/`, пакет `gold`): овалната маса и дървото, бутонът меню, табелите за заглавие и броячи („ГРЕШКИ 0/3“, „ВРЕМЕ“), тъмните и златните бутони (и цифрите 1 – 9 в Судоку), диалозите.
 
-❌ **Самата игра** – дъската, плочките, камъните, бесилката – **е нарисувана с код**: линии и цветни правоъгълници. Тук трябват картини.
+✅ **Самата игра** – дъската, плочките, камъните, бесилката – **е от GPT** (7.12.2026, Codex, `ai-team/data/assets/gpt/`): в пакета `gold`, папка `games/<игра>/`, вкарани със скрипта `app/scripts/gold-games/import.py`. Кодът рисува само мрежите, цифрите / буквите и подсветките. Таблиците долу остават за справка (ако някоя картина трябва да се прерисува).
 
-## Судоку (`sudoku`)
+## Судоку (`sudoku`) – ✅ готово
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@
 
 Цифрите, бележките и избраната клетка остават от кода.
 
-## Миночистач (`minesweeper`)
+## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@
 | `minesweeper/mine-hit` | мината, на която си стъпил | 1:1 | прозрачен | Same mine on a burst of red-orange fire |
 | `minesweeper/flag-wrong` | грешно знаме | 1:1 | прозрачен | The same red pennant with a thin dark cross over it |
 
-## Скъпоценности (`jewels`)
+## Скъпоценности (`jewels`) – ✅ готово
 
 Шест камъка, които се различават **и по цвят, и по форма** (за далтонисти):
 
@@ -42,7 +42,7 @@
 | `jewels/tray` | дъската | 1:1 | прозрачен | Dark walnut tray with gold inner line around an 8 x 8 area of dark-green velvet cells; cells are soft square hollows, evenly spaced, alternating very slightly in shade |
 | `jewels/selected` | избран камък | 1:1 | прозрачен | Thin bright gold ring with a soft glow, transparent centre, drawn around the chosen gem |
 
-## Пъзел 15 (`fifteen`)
+## Пъзел 15 (`fifteen`) – ✅ готово
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@
 | `fifteen/tile-home` | плочка на мястото си | 1:1 | прозрачен | The same tile with a soft warm-gold glow on its face |
 | `fifteen/tray` | таблата | 1:1 | прозрачен | Square walnut tray with a raised rim and a dark recessed floor, no grid (holds 3 x 3, 4 x 4 or 5 x 5 tiles) |
 
-## Бесеница (`hangman`)
+## Бесеница (`hangman`) – ✅ готово
 
 Бесилката се дорисува при всяка грешка (7 грешки). Нарисувай **една и съща сцена в 9 етапа**. Всеки следващ се прави като **редакция на предишната картина**, за да не мърда нищо.
 

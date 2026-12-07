@@ -15,10 +15,15 @@ export interface ReversiComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+/** GPT pictures of the board and the discs in the `gold` pack (without them they are drawn). */
+const REVERSI_ART: readonly string[] = ['reversiBoard', 'reversiDiscBlack', 'reversiDiscWhite', 'reversiDiscFlip'];
+/** Where the 8 × 8 squares are in `reversiBoard`: the felt inside the walnut frame (measured on the 926 px picture). */
+const REVERSI_FELT = { left: 0.0475, top: 0.0475, right: 0.0486, bottom: 0.0486 };
+
 /** Creates the „Реверси“ screen in the gold skin: a green 8 × 8 board with discs, the counts and the turn. */
 export class ReversiFactory extends GameFactory<ReversiConfig, ReversiComponents, ReversiLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = PUZZLE_WIDE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...REVERSI_ART];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -33,12 +38,26 @@ export class ReversiFactory extends GameFactory<ReversiConfig, ReversiComponents
     createComponents(): ReversiComponents {
         const t = this.config.texts;
         const kit = this.kit;
+        const art = this.hasSkin(GOLD, ['reversiBoard']);
         const board = this.create(StoneBoard, {
             size: SIZE,
-            cell: 44,
+            cell: art ? 43 : 44,
             mode: 'cells',
-            padding: 12,
-            assets: { board: 0x1d6b45, boardEdge: 0xc9a24b, line: 0x0b2416, hint: 0x0b2416, last: 0xd9534f, win: 0xf0c96e },
+            // on the picture the squares fill its felt; the drawn board has a margin
+            padding: art ? 0 : 12,
+            inset: REVERSI_FELT,
+            assets: {
+                board: 0x1d6b45,
+                boardEdge: 0xc9a24b,
+                line: art ? 0x9c8344 : 0x0b2416,
+                hint: art ? 0xf0c96e : 0x0b2416,
+                last: 0xd9534f,
+                win: 0xf0c96e,
+                boardImage: this.asset('reversiBoard'),
+                blackImage: this.asset('reversiDiscBlack'),
+                whiteImage: this.asset('reversiDiscWhite'),
+                flipImage: this.asset('reversiDiscFlip'),
+            },
         });
         const you = kit.plate('', 150);
         const bot = kit.plate('', 150);

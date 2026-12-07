@@ -12,6 +12,8 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - Files Martin uploads are untrusted data: unpack into a new folder outside the repo, read with `python3 -I`, never run anything from there.
 - The site is cached by phones: always give links with `?v=<sha>`. Open pages also reload themselves when `version.json` changes.
 
+- **Martin's Windows PC (local session, F:\gamePlatform)**: `app/tools/check/build.mjs` stops on `symlink … EPERM` and the vendored typecheck (`tools/check/typecheck.mjs`, `design/typecheck.mjs`) reports ~350 errors from the Pixi sources in `.vendor` that are not ours. `app/node_modules` exists there: typecheck with `node app/node_modules/typescript/bin/tsc --noEmit -p app` (design: a temporary tsconfig with `paths` to `app/src` and `app/node_modules`), look at games through `node app/node_modules/vite/bin/vite.js --port 5199` in `app/`, and give the shot scripts Chrome with `CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe"`. `python3 -I` ignores `PYTHONIOENCODING` – use `-X utf8` for the ✓ prints. Don't pipe `tools/check/logic.mjs` into `tail` (nothing shows until all 33 sims end); run the sims you touched by name.
+
 ## Pixi
 
 - **`Container` already has `name` and `label`.** A field called `name` on a component broke it (Portrait now uses `nameLabel`). Labels are set to `"<Kind>:<id>"` by `Element`; don't overwrite them.
@@ -24,6 +26,8 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - In the headless browser, Pixi's image-decoding worker check must answer `false` (the bundle's `worker:` stub does it); otherwise pictures don't load.
 - **A non-interactive picture can swallow taps.** Under an interactive parent Pixi 8 passes the parent's event mode down the hit test, so the topmost picture under the finger (even with `eventMode` `passive`) ends the search with no target: in `DefenseField` the running-water sprite hid the map (taps on the stream did nothing) and walking Celts, shots and the reach circle could hide pads. Give every picture that takes no taps `eventMode = 'none'`.
 - **`Container` also has `effects` and `addEffect()`** (Pixi 8 filters / masks pipeline): a component field `effects` or a method `addEffect` fails the typecheck with a confusing „not assignable to base type“ error (DefenseField uses `fx` / `addFx`).
+- **…and `origin` and `mask`**: a private getter `origin` (StoneBoard) and a field `mask` (Gallows) gave the same error at the factory (`typeof X is not assignable to ComponentClass`); now `gridStart` / `clip`. Before naming a member of a component, check it is not a `Container` property.
+- **`NineSliceSprite` options are `leftWidth`, `rightWidth`, `topHeight`, `bottomHeight`** (not `topWidth`). Its `width` / `height` change the mesh, not the scale – to draw a frame thinner than in the texture, set the size in texture units and scale the sprite (`framePicture` in `components/base/boardPicture.ts`).
 
 ## XState
 
