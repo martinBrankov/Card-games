@@ -21,8 +21,10 @@ export interface FieldBody {
     picture?: string | null;
     /** The picture is this much bigger than the shape (a shadow or a glow around it). */
     pictureScale?: number;
-    /** Mirror the picture left ↔ right (the right flipper). */
+    /** Mirror the picture left ↔ right (a right kicker). */
     mirror?: boolean;
+    /** Mirror the picture top ↔ bottom (the right flipper: turned half round it would stand on its head). */
+    flip?: boolean;
     /** Turn the picture by this inside the body (radians; π/2 = a lying plank's picture on a standing one). */
     pictureTurn?: number;
     color?: number;
@@ -237,6 +239,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             sprite.height = (across ? w : h) * k;
             sprite.rotation = turn;
             if (body.mirror) sprite.scale.x *= -1;
+            if (body.flip) sprite.scale.y *= -1;
             view.addChild(sprite);
         } else {
             view.addChild(this.drawn(body));

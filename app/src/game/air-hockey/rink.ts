@@ -11,8 +11,8 @@ export const RINK = {
     width: 290,
     height: 520,
     rail: 14,
-    /** Half the goal mouth. */
-    goal: 56,
+    /** Half the goal mouth (= the slot of GPT's table: x 388–635 of the ice's 140–882 → 87 of 262 px). */
+    goal: 43.5,
     puck: 14,
     mallet: 22,
     hz: 240,
@@ -119,8 +119,8 @@ export function crossingX(puck: Body, y: number): number | null {
  * (px from his defence line) he starts to react to a puck coming at him.
  */
 export const BOT_LEVELS: Record<string, { speed: number; reaction: number; attack: number; reach: number }> = {
-    easy: { speed: 520, reaction: 0.35, attack: 0.4, reach: 190 },
-    medium: { speed: 760, reaction: 0.55, attack: 0.7, reach: 240 },
+    easy: { speed: 400, reaction: 0.15, attack: 0.35, reach: 140 },
+    medium: { speed: 600, reaction: 0.4, attack: 0.65, reach: 190 },
     hard: { speed: 1500, reaction: 1, attack: 1, reach: 1000 },
 };
 

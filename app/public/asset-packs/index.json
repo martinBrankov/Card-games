@@ -146,7 +146,20 @@
     "dotsBoxBlue": "Квадратче на Георги (синьо сукно)",
     "laddersBoard": "Дъска на Змии и стълби 10 × 10 със змиите и стълбите (трябва да съвпадат с правилата на играта), без номера",
     "laddersPawnRed": "Червен пул в Змии и стълби",
-    "laddersPawnBlue": "Син пул в Змии и стълби"
+    "laddersPawnBlue": "Син пул в Змии и стълби",
+    "billiardsTable": "Билярд: цялата маса отгоре (изрязана така, че сукното да е точно сукното на играта)",
+    "billiardsBall<N>": "Билярд: топките 1–15 и бялата (billiardsBallCue) отгоре, без номер (играта го пише)",
+    "billiardsCue": "Билярд: щеката (върхът вдясно)",
+    "plinkoBoard": "Плинко: таблото без пирони (пироните и слотовете ги слага играта)",
+    "plinko<Част>": "Плинко: plinkoPeg, plinkoBall, plinkoSlotLow / Mid / High, plinkoDropper",
+    "airHockeyTable": "Аерохокей: цялата маса отгоре (изрязана така, че ледът да е точно ледът на играта; вратата е 87 px)",
+    "airHockey<Част>": "Аерохокей: airHockeyPuck, airHockeyMalletPlayer, airHockeyMalletBot",
+    "pinballPlayfield": "Пинбол: полето без стени и флипери",
+    "pinball<Част>": "Пинбол: pinballBall, pinballBumper, pinballFlipper (левият; десният е обърнат), pinballKicker, pinballTarget, pinballRail, pinballPlunger",
+    "miniGolf<Част>": "Мини голф: безшевни miniGolfGrass / Sand / Water, miniGolfWall (бордът), miniGolfHole, miniGolfBumper…",
+    "slingshot<Част>": "Прашка: slingshotBackground (полето отстрани), slingshotGround (безшевна ивица), slingshotSling, slingshotJar, блоковете slingshotWoodSquare / Plank, Stone…, Glass…",
+    "mergeItem<N>": "Сливане: съкровищата 1–11 (кръгли), mergeChest, mergeDropper",
+    "<игра>Title": "Заглавието на игра с физика върху орехова табела (billiardsTitle, plinkoTitle, airHockeyTitle…) – вместо табелата с текст"
   },
   "packs": [
     "gold",

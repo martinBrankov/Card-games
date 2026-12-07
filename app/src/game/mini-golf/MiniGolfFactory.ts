@@ -29,12 +29,14 @@ export const MINI_GOLF_ART = {
     arrow: 'miniGolfArrow',
 } as const;
 
+/** The title picture (the name on a walnut plate). */
+const TITLE = 'miniGolfTitle';
 const BACKGROUND = GameFactory.backgroundRole('mini-golf');
 
 /** Creates the „Мини голф“ screen in the gold skin: the course (physics field), the hole and strokes plates and a hint. */
 export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfComponents, MiniGolfLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(MINI_GOLF_ART), BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(MINI_GOLF_ART), TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -58,7 +60,7 @@ export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfCompone
         const strokes = kit.plate('', 176);
         const hint = kit.line(t.hint, 340, 22);
         const backdrop = kit.backdrop();
-        const title = kit.title(t.title);
+        const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {

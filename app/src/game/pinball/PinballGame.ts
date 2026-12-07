@@ -26,6 +26,14 @@ export interface PinballOutput {
 type Emitted<T extends PinballEmitted['type']> = Extract<PinballEmitted, { type: T }>;
 
 const BEST_KEY = 'pinball.best';
+/** Views that are not bodies of the world: the kickers' pictures (over each triangle) and the plunger. */
+const KICKER_VIEW = 600000;
+const PLUNGER_VIEW = 600010;
+/** The kicker triangles' boxes (table.ts: x 32…62, y 345…418; the right one mirrored about the field). */
+const KICKER_BOXES = [
+    { x: 47, y: 381.5, w: 38, h: 81 },
+    { x: PIN.laneX + 6 - 47, y: 381.5, w: 38, h: 81 },
+];
 /** A ball almost still in the lane this long is launched again, s. */
 const LANE_REST_S = 1;
 
@@ -103,7 +111,8 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
     }
 
     private targetLook(lit: boolean): Omit<FieldBody, 'id' | 'shape' | 'x' | 'y'> {
-        return { picture: this.factory.art('target'), color: lit ? 0xf6dc95 : 0xb2223a, edge: 0xc9a24b };
+        // the picture lies (2 : 1), the targets stand on the left wall; lit = brighter
+        return { picture: this.factory.art('target'), pictureTurn: Math.PI / 2, pictureScale: 1.3, color: lit ? 0xf6dc95 : 0xb2223a, edge: 0xc9a24b, alpha: lit ? 1 : 0.75 };
     }
 
     protected wire(): void {
@@ -114,9 +123,14 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         this.table = buildTable(this.world);
         for (const w of this.table.walls) this.show(w, { picture: art('rail'), color: 0xc9a24b, edge: 0x6a4a18 });
         for (const b of this.table.bumpers) this.show(b, { picture: art('bumper'), pictureScale: 1.08, color: 0xb2223a, edge: 0xf0c96e, layer: 2 });
-        this.table.kickers.forEach((k, i) => this.show(k, { picture: art('kicker'), mirror: i === 1, color: 0xf2ece0, edge: 0xc9a24b }));
+        // the kicker's picture is the whole triangle: one view over it (the left one; the right is mirrored)
+        const kicker = art('kicker');
+        this.table.kickers.forEach((k) => this.show(k, kicker ? { alpha: 0 } : { color: 0xf2ece0, edge: 0xc9a24b }));
+        if (kicker) KICKER_BOXES.forEach((b, i) => p.field.commands.emit('addBody', { id: KICKER_VIEW + i, shape: { type: 'box', width: b.w, height: b.h }, x: b.x, y: b.y, picture: kicker, mirror: i === 1, layer: 1 }));
         for (const t of this.table.targets) this.show(t, this.targetLook(false));
-        for (const side of ['left', 'right'] as const) this.show(this.table.flippers[side], { picture: art('flipper'), mirror: side === 'right', color: 0xf2ece0, edge: 0xc9a24b, layer: 2 });
+        // one flipper picture (big end = the pivot): the right one is turned half round, so flipped top ↔ bottom
+        for (const side of ['left', 'right'] as const) this.show(this.table.flippers[side], { picture: art('flipper'), pictureScale: 1.25, flip: side === 'right', color: 0xf2ece0, edge: 0xc9a24b, layer: 2 });
+        if (art('plunger')) p.field.commands.emit('addBody', { id: PLUNGER_VIEW, shape: { type: 'box', width: 20, height: 42 }, x: PIN.start.x, y: PIN.height - 30, picture: art('plunger'), layer: 0 });
 
         this.world.beforeStep = (h) => {
             for (const side of ['left', 'right'] as const) driveFlipper(this.table.flippers[side], side, this.up[side], h);

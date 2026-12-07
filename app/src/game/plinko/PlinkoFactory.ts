@@ -26,12 +26,14 @@ export const PLINKO_ART = {
     dropper: 'plinkoDropper',
 } as const;
 
+/** The title picture (the name on a walnut plate). */
+const TITLE = 'plinkoTitle';
 const BACKGROUND = GameFactory.backgroundRole('plinko');
 
 /** Creates the „Плинко“ screen in the gold skin: the board (physics field), the bank, the bets and the drop buttons. */
 export class PlinkoFactory extends GameFactory<PlinkoConfig, PlinkoComponents, PlinkoLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(PLINKO_ART), BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(PLINKO_ART), TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -75,7 +77,7 @@ export class PlinkoFactory extends GameFactory<PlinkoConfig, PlinkoComponents, P
             { maxWidth: 360, fontSize: 16 },
         );
         const backdrop = kit.backdrop();
-        const title = kit.title(t.title);
+        const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {

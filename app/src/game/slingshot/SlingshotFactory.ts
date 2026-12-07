@@ -30,12 +30,14 @@ export const SLINGSHOT_ART = {
     glassPlank: 'slingshotGlassPlank',
 } as const;
 
+/** The title picture (the name on a walnut plate). */
+const TITLE = 'slingshotTitle';
 const BACKGROUND = GameFactory.backgroundRole('slingshot');
 
 /** Creates the „Прашка“ screen in the gold skin: the range (physics field), level and stones plates, retry / next. */
 export class SlingshotFactory extends GameFactory<SlingshotConfig, SlingshotComponents, SlingshotLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(SLINGSHOT_ART), BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(SLINGSHOT_ART), TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -65,7 +67,7 @@ export class SlingshotFactory extends GameFactory<SlingshotConfig, SlingshotComp
         const stones = kit.plate('', 160);
         const tools = kit.bar([{ id: 'RETRY', label: t.retry }, { id: 'NEXT', label: t.next, gold: true }], { maxWidth: 300, fontSize: 16 });
         const backdrop = kit.backdrop();
-        const title = kit.title(t.title);
+        const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {

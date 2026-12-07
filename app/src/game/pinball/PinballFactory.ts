@@ -15,14 +15,16 @@ export interface PinballComponents extends PuzzleScreen {
 }
 
 /** GPT pictures of „Пинбол“ in the gold pack (`gold/games/pinball/…`; without them: drawn). */
-export const PINBALL_ART = { playfield: 'pinballPlayfield', ball: 'pinballBall', bumper: 'pinballBumper', flipper: 'pinballFlipper', kicker: 'pinballKicker', target: 'pinballTarget', rail: 'pinballRail' } as const;
+export const PINBALL_ART = { playfield: 'pinballPlayfield', ball: 'pinballBall', bumper: 'pinballBumper', flipper: 'pinballFlipper', kicker: 'pinballKicker', target: 'pinballTarget', rail: 'pinballRail', plunger: 'pinballPlunger' } as const;
 
+/** The title picture (the name on a walnut plate). */
+const TITLE = 'pinballTitle';
 const BACKGROUND = GameFactory.backgroundRole('pinball');
 
 /** Creates the „Пинбол“ screen in the gold skin: the table (physics field), score and balls. */
 export class PinballFactory extends GameFactory<PinballConfig, PinballComponents, PinballLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(PINBALL_ART), BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(PINBALL_ART), TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -46,7 +48,7 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
         const balls = kit.plate('', 196);
         const hint = kit.line(t.launch, 340, 22);
         const backdrop = kit.backdrop();
-        const title = kit.title(t.title);
+        const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {

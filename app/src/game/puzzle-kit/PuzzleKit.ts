@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, Modal, TextPlate, type ActionBarItem } from '../../components';
+import { ActionBar, Backdrop, Banner, Modal, Picture, TextPlate, type ActionBarItem } from '../../components';
 import { GoldSkin } from '../skins/GoldSkin';
 
 /** Roles every puzzle takes from the `gold` pack (the skin + the menu button). */
@@ -38,8 +38,9 @@ export class PuzzleKit {
         return this.create(Backdrop, { ...this.gold.backdrop({ wide: this.wide, cover: this.cover, table: !this.cover }) });
     }
 
-    /** The game's name on a gold-edged plate. */
-    title(text: string): TextPlate {
+    /** The game's name on a gold-edged plate – or its own title picture (asset alias) when the pack has one. */
+    title(text: string, picture: string | null = null): TextPlate | Picture {
+        if (picture) return this.create(Picture, { image: picture, width: 236, anchorX: 0, anchorY: 0 });
         return this.create(TextPlate, { width: 236, height: 46, texts: { text }, color: this.gold.cream, fontScale: 0.5, assets: { background: this.gold.namePlate(), icon: null } });
     }
 

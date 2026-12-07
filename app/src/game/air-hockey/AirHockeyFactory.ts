@@ -17,12 +17,14 @@ export interface AirHockeyComponents extends PuzzleScreen {
 /** GPT pictures of „Аерохокей“ in the gold pack (`gold/games/air-hockey/…`; without them: drawn). */
 export const AIR_HOCKEY_ART = { table: 'airHockeyTable', puck: 'airHockeyPuck', malletPlayer: 'airHockeyMalletPlayer', malletBot: 'airHockeyMalletBot' } as const;
 
+/** The title picture (the name on a walnut plate). */
+const TITLE = 'airHockeyTitle';
 const BACKGROUND = GameFactory.backgroundRole('air-hockey');
 
 /** Creates the „Аерохокей“ screen in the gold skin: the rink (physics field) and the score plates. */
 export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComponents, AirHockeyLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(AIR_HOCKEY_ART), BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(AIR_HOCKEY_ART), TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -51,7 +53,7 @@ export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComp
         const bot = kit.plate('', 160);
         const hint = kit.line(t.hint, 340, 22);
         const backdrop = kit.backdrop();
-        const title = kit.title(t.title);
+        const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {

@@ -1,4 +1,4 @@
-import type { ActionBar, Backdrop, Banner, BannerMessage, Modal, Settings, SignalMap, TextPlate } from '../../components';
+import type { ActionBar, Backdrop, Banner, BannerMessage, Modal, Picture, Settings, SignalMap, TextPlate } from '../../components';
 import { Game } from '../base/Game';
 import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
 import { fitFrame, isWide } from '../base/FrameLayout';
@@ -10,7 +10,8 @@ export type PuzzleItem = AnyComponent & { layoutWidth: number; layoutHeight: num
 /** The parts of a puzzle screen (the game's factory makes them). */
 export interface PuzzleScreen {
     backdrop: Backdrop;
-    title: TextPlate;
+    /** The name: a plate with text, or the game's title picture. */
+    title: TextPlate | Picture;
     menu: ActionBar;
     /** Counters in a row under the title. */
     plates: TextPlate[];

@@ -20,12 +20,14 @@ export interface MergeComponents extends PuzzleScreen {
 export const MERGE_ITEM_ROLES: readonly string[] = Array.from({ length: LEVELS }, (_, i) => `mergeItem${i + 1}`);
 export const MERGE_ART = { chest: 'mergeChest', dropper: 'mergeDropper' } as const;
 
+/** The title picture (the name on a walnut plate). */
+const TITLE = 'mergeTitle';
 const BACKGROUND = GameFactory.backgroundRole('merge');
 
 /** Creates the „Сливане“ screen in the gold skin: the chest (physics field), score, record and a new-game button. */
 export class MergeFactory extends GameFactory<MergeConfig, MergeComponents, MergeLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MERGE_ITEM_ROLES, ...Object.values(MERGE_ART), BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MERGE_ITEM_ROLES, ...Object.values(MERGE_ART), TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -59,7 +61,7 @@ export class MergeFactory extends GameFactory<MergeConfig, MergeComponents, Merg
         const hint = kit.line(t.hint, 340, 22);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 16 });
         const backdrop = kit.backdrop();
-        const title = kit.title(t.title);
+        const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {

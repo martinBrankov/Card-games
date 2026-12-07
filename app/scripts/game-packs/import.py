@@ -9,7 +9,9 @@ the gold pack into `gold/games/<game>/background@2x.webp`.
   - `full`: an opaque picture, scaled;
   - `canvas`: the whole canvas kept (a mahjong face: GPT placed the motif on the tile's face), scaled;
   - `narrow`: a full-screen 2 : 3 background made ≈ 1 : 2 like a phone by taking a strip of the plain
-    middle out (the seam cross-faded), so cover-fit keeps the decoration in its corners.
+    middle out (the seam cross-faded), so cover-fit keeps the decoration in its corners;
+  - `box`: cut to a measured box and scaled to an exact size (`BOXES`: a physics game's table or field whose
+    play area must fall on the game's).
 
 The 9-slice edges of buttons, plates, fields and panels are set in the factories (measured on these
 outputs). The source is the delivery folder of GPT (`ai-team/data/assets/gpt/<game>/<name>.png`).
@@ -33,7 +35,19 @@ RUNE_SYMBOLS = ('sun', 'moon', 'star', 'wave', 'seal', 'echo')
 MAHJONG_FACES = (*(f'{s}{n}' for s in 'dbc' for n in range(1, 10)), 'wE', 'wS', 'wW', 'wN', 'rR', 'rG', 'rW', 'f1', 'f2', 'f3', 'f4', 's1', 's2', 's3', 's4')
 # games of the gold pack: their background goes to gold/games/<game>/
 GOLD_GAMES = ('358', 'baccarat', 'belot', 'black-peter', 'blackjack', 'bridge', 'holdem', 'omaha', 'poker', 'santase', 'war',
-              'sudoku', 'minesweeper', 'jewels', 'fifteen', 'hangman', 'go', 'gomoku', 'reversi', 'mancala', 'dots', 'ladders')
+              'sudoku', 'minesweeper', 'jewels', 'fifteen', 'hangman', 'go', 'gomoku', 'reversi', 'mancala', 'dots', 'ladders',
+              'billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge')
+G = 'gold/games'
+# the physics games' whole tables / fields, cut so that their play area falls exactly on the game's
+# (measured on GPT's pictures: the billiard cloth x 176–849, y 108–1422; the air hockey ice x 140–882,
+# y 94–1441 → the game's cloth 18…272 × 18…532 of 290 × 550 and ice 14…276 × 14…506 of 290 × 520)
+BOXES = {
+    'billiards/table': ((128.3, 62.0, 896.7, 1468.0), (580, 1100)),
+    'air-hockey/table': ((100.4, 55.7, 921.6, 1479.3), (580, 1040)),
+    'plinko/board': ((0, 85.3, 1024, 1450.7), (720, 960)),
+    'pinball/playfield': ((85.5, 0, 938.5, 1536), (600, 1080)),
+    'slingshot/background': ((0, 114, 1024, 1536), (720, 1000)),
+}
 ASSOCIATION_CARDS = ('moon-door', 'paper-tide', 'cloud-stairs', 'sun-key', 'lantern-rain', 'fish-moon', 'hourglass-tree',
                      'kite-window', 'mirror-mountain', 'orbit-garden', 'thread-island', 'comet-cup')
 
@@ -85,7 +99,43 @@ PICTURES = {
     # Табла: rows of points along the top and bottom edge – a cut would break them, so the whole picture (cover-fit)
     'tabla/background': ('tabla/background@2x.webp', 'full', 1024),
     **{f'{g}/background': (f'gold/games/{g}/background@2x.webp', 'narrow', 0) for g in GOLD_GAMES},
+
+    # the seven physics games (into the gold pack: the puzzle screen)
+    **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in ('billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge')},
+    'billiards/table': (f'{G}/billiards/table@2x.webp', 'box', 0),
+    **{f'billiards/ball-{n}': (f'{G}/billiards/ball-{n}@2x.webp', 'canvas', 96) for n in [*range(1, 16), 'cue']},
+    'billiards/cue': (f'{G}/billiards/cue@2x.webp', 'crop', 900),
+    'plinko/board': (f'{G}/plinko/board@2x.webp', 'box', 0),
+    'plinko/peg': (f'{G}/plinko/peg@2x.webp', 'square', 64),
+    'plinko/ball': (f'{G}/plinko/ball@2x.webp', 'square', 64),
+    **{f'plinko/slot-{k}': (f'{G}/plinko/slot-{k}@2x.webp', 'crop', 160) for k in ('low', 'mid', 'high')},
+    'plinko/dropper': (f'{G}/plinko/dropper@2x.webp', 'crop', 200),
+    'air-hockey/table': (f'{G}/air-hockey/table@2x.webp', 'box', 0),
+    'air-hockey/puck': (f'{G}/air-hockey/puck@2x.webp', 'canvas', 128),
+    **{f'air-hockey/mallet-{s}': (f'{G}/air-hockey/mallet-{s}@2x.webp', 'canvas', 160) for s in ('player', 'bot')},
+    'pinball/playfield': (f'{G}/pinball/playfield@2x.webp', 'box', 0),
+    'pinball/ball': (f'{G}/pinball/ball@2x.webp', 'canvas', 64),
+    'pinball/bumper': (f'{G}/pinball/bumper@2x.webp', 'square', 128),
+    'pinball/flipper': (f'{G}/pinball/flipper@2x.webp', 'crop', 400),
+    'pinball/kicker': (f'{G}/pinball/kicker@2x.webp', 'crop', 256),
+    'pinball/target': (f'{G}/pinball/target@2x.webp', 'crop', 160),
+    'pinball/rail': (f'{G}/pinball/rail@2x.webp', 'crop', 600),
+    'pinball/plunger': (f'{G}/pinball/plunger@2x.webp', 'crop', 200),
+    **{f'mini-golf/{t}': (f'{G}/mini-golf/{t}@2x.webp', 'full', 512) for t in ('grass', 'sand', 'water')},
+    'mini-golf/wall': (f'{G}/mini-golf/wall@2x.webp', 'crop', 600),
+    'mini-golf/hole': (f'{G}/mini-golf/hole@2x.webp', 'square', 160),
+    'mini-golf/bumper': (f'{G}/mini-golf/bumper@2x.webp', 'square', 128),
+    'slingshot/ground': (f'{G}/slingshot/ground@2x.webp', 'crop', 1024),
+    'slingshot/jar': (f'{G}/slingshot/jar@2x.webp', 'crop', 160),
+    'slingshot/sling': (f'{G}/slingshot/sling@2x.webp', 'crop', 256),
+    **{f'slingshot/{m}-square': (f'{G}/slingshot/{m}-square@2x.webp', 'crop', 128) for m in ('wood', 'stone', 'glass')},
+    **{f'slingshot/{m}-plank': (f'{G}/slingshot/{m}-plank@2x.webp', 'crop', 512) for m in ('wood', 'stone', 'glass')},
+    **{f'merge/item-{n}': (f'{G}/merge/item-{n}@2x.webp', 'canvas', 192) for n in range(1, 12)},
+    'merge/chest': (f'{G}/merge/chest@2x.webp', 'crop', 600),
+    'merge/dropper': (f'{G}/merge/dropper@2x.webp', 'crop', 256),
 }
+# a second picture from the same file: the slingshot's side-view field (its themed cover is `slingshot/background` above)
+ALSO = {'slingshot/background': (f'{G}/slingshot/field@2x.webp', 'box', 0)}
 
 
 def visible(im: Image.Image) -> Image.Image:
@@ -109,9 +159,13 @@ def narrow(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8))
 
 
-def prepare(im: Image.Image, how: str, size: int) -> Image.Image:
+def prepare(im: Image.Image, how: str, size: int, code: str = '') -> Image.Image:
     if how == 'narrow':
         return narrow(im)
+    if how == 'box':
+        box, out = BOXES[code]
+        keep = im.convert('RGBA') if im.mode in ('RGBA', 'LA', 'P') else im.convert('RGB')
+        return keep.crop(tuple(round(v) for v in box)).resize(out, Image.LANCZOS)
     if how == 'full':
         im = im.convert('RGB')
     elif how == 'canvas':
@@ -128,7 +182,7 @@ def prepare(im: Image.Image, how: str, size: int) -> Image.Image:
 
 
 def main(source: Path, only: str = '') -> None:
-    for code, (file, how, size) in PICTURES.items():
+    for code, (file, how, size) in [*PICTURES.items(), *ALSO.items()]:
         if not code.startswith(only):
             continue
         src = source / f'{code}.png'
@@ -137,8 +191,8 @@ def main(source: Path, only: str = '') -> None:
             continue
         out = PACKS / file
         out.parent.mkdir(parents=True, exist_ok=True)
-        im = prepare(Image.open(src), how, size)
-        im.save(out, 'WEBP', quality=84 if how in ('full', 'narrow') else 88, method=6)
+        im = prepare(Image.open(src), how, size, code)
+        im.save(out, 'WEBP', quality=84 if how in ('full', 'narrow', 'box') else 88, method=6)
         print(f'✓ {code:28s} {im.size[0]:4d} × {im.size[1]:<4d} {out.stat().st_size // 1024:4d} KB')
 
 

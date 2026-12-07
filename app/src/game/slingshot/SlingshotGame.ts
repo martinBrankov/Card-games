@@ -29,12 +29,16 @@ const PROGRESS_KEY = 'slingshot.opened';
 const SLING_VIEW = 500000;
 const PRONG_VIEW = 500001;
 const POUCH_VIEW = 500010;
+/** The slingshot's picture (its fork's tips at the pouch, its foot in the ground; GPT's is 573 × 1005). */
+const SLING_SIZE = { w: 58, h: 100 };
+/** Repeat width of the ground strip (GPT's strip is 1536 × 253: so it is ≈ 43 px tall, the ground's height). */
+const GROUND_TILE = 260;
 /** A press this close to the pouch takes the stone, px. */
 const GRAB = 70;
 /** The tips of the fork the band hangs from. */
 const PRONGS = [
-    { x: RANGE.sling.x - 11, y: RANGE.sling.y - 6 },
-    { x: RANGE.sling.x + 11, y: RANGE.sling.y - 6 },
+    { x: RANGE.sling.x - 18, y: RANGE.sling.y - 8 },
+    { x: RANGE.sling.x + 18, y: RANGE.sling.y - 8 },
 ];
 const COLORS: Record<Material | 'jar', number> = { wood: 0x9a6a3a, stone: 0x8a8a86, glass: 0x7ac8d8, jar: 0xc0683a };
 const EDGES: Record<Material | 'jar', number> = { wood: 0x4a2a10, stone: 0x3a3a38, glass: 0x2a7a8a, jar: 0x5a2a10 };
@@ -165,10 +169,10 @@ export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommand
         this.pull = { x: 0, y: 0 };
         const bodies = buildLevel(this.world, LEVELS[index]);
         const f = this.field.commands;
-        f.emit('setAreas', [{ points: [{ x: -10, y: GROUND }, { x: RANGE.width + 10, y: GROUND }, { x: RANGE.width + 10, y: RANGE.height + 10 }, { x: -10, y: RANGE.height + 10 }], picture: this.factory.art('ground'), color: 0x5a4028, tile: 120, edge: 0x6a9a3a }]);
+        f.emit('setAreas', [{ points: [{ x: -10, y: GROUND }, { x: RANGE.width + 10, y: GROUND }, { x: RANGE.width + 10, y: RANGE.height + 10 }, { x: -10, y: RANGE.height + 10 }], picture: this.factory.art('ground'), color: 0x5a4028, tile: GROUND_TILE, edge: this.factory.art('ground') ? undefined : 0x6a9a3a }]);
         for (const b of [...bodies.blocks, ...bodies.jars]) this.show(b, this.look(b));
         const sling = this.factory.art('sling');
-        f.emit('addBody', { id: SLING_VIEW, shape: { type: 'box', width: 34, height: GROUND - RANGE.sling.y + 14 }, x: RANGE.sling.x, y: (GROUND + RANGE.sling.y - 14) / 2, picture: sling, color: 0x6a4424, edge: 0x3a2010, layer: 0, alpha: sling ? 1 : 0 });
+        f.emit('addBody', { id: SLING_VIEW, shape: { type: 'box', width: SLING_SIZE.w, height: SLING_SIZE.h }, x: RANGE.sling.x, y: GROUND - SLING_SIZE.h / 2 + 4, picture: sling, color: 0x6a4424, edge: 0x3a2010, layer: 0, alpha: sling ? 1 : 0 });
         if (!sling) {
             f.emit('addBody', { id: PRONG_VIEW, shape: { type: 'capsule', length: GROUND - RANGE.sling.y, radius: 4 }, x: RANGE.sling.x, y: (GROUND + RANGE.sling.y) / 2 + 6, angle: Math.PI / 2, color: 0x7a4a24, edge: 0x3a2010, layer: 0 });
             PRONGS.forEach((t, i) => f.emit('addBody', { id: PRONG_VIEW + 1 + i, shape: { type: 'capsule', length: 22, radius: 3.5 }, x: (t.x + RANGE.sling.x) / 2, y: t.y + 8, angle: Math.PI / 2 + (i ? -0.5 : 0.5), color: 0x7a4a24, edge: 0x3a2010, layer: 0 }));

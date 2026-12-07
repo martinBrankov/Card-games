@@ -20,12 +20,14 @@ export interface BilliardsComponents extends PuzzleScreen {
 export const BILLIARDS_BALL_ROLES: readonly string[] = ['billiardsBallCue', ...BALLS.map((n) => `billiardsBall${n}`)];
 export const BILLIARDS_ART = { table: 'billiardsTable', cue: 'billiardsCue' } as const;
 
+/** The title picture (the name on a walnut plate). */
+const TITLE = 'billiardsTitle';
 const BACKGROUND = GameFactory.backgroundRole('billiards');
 
 /** Creates the „Билярд“ screen in the gold skin: the table (physics field), the two players, power and the shot button. */
 export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComponents, BilliardsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...BILLIARDS_BALL_ROLES, ...Object.values(BILLIARDS_ART), BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...BILLIARDS_BALL_ROLES, ...Object.values(BILLIARDS_ART), TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -67,7 +69,7 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
         );
         const shoot = kit.bar([{ id: 'SHOOT', label: t.shoot, gold: true }], { maxWidth: 220, height: 44, fontSize: 17 });
         const backdrop = kit.backdrop();
-        const title = kit.title(t.title);
+        const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
