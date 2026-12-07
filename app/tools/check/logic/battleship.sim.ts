@@ -1,7 +1,7 @@
 /** „Морска битка“ logic: placing rules, random fleets, shots, turns, sinking, the bot, new game, leaving. Run with `node tools/check/logic.mjs battleship`. */
 import { BattleshipLogic } from '../../../src/game/battleship/BattleshipLogic';
 import { chooseShot } from '../../../src/game/battleship/bot';
-import { botFires, createContext, placeShip, playerFires, randomizeFleet, selectShip, setTarget } from '../../../src/game/battleship/moves';
+import { botFires, canMove, createContext, moveShip, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, turnedShips } from '../../../src/game/battleship/moves';
 import { CELLS, FLEET, allSunk, canPlace, cellOf, emptyShots, fire, randomFleet, shipCells, validFleet, type Placement } from '../../../src/game/battleship/rules';
 import type { BattleshipEmitted } from '../../../src/game/battleship/types';
 
@@ -52,6 +52,35 @@ check('the fixed fleet is valid; a missing or doubled ship is not', validFleet(F
     check('placing a placed ship again moves it', ctx.placements.filter(Boolean).length === 1 && ctx.placements[0]!.row === 5);
     const all = randomizeFleet(ctx);
     check('„Случайно подреждане“ fills the fleet', validFleet(all.context.placements));
+}
+
+// ---- moving and turning placed ships (drag and drop, tap on a ship, „Завърти“)
+{
+    let ctx = { ...createContext({ random: lcg(11) }), placements: [...FIXED] as (Placement | null)[], selected: 4 };
+    const okEvent = (s: { events: BattleshipEmitted[] }) => s.events[0]?.type === 'placed' && (s.events[0] as { ok: boolean }).ok;
+    check('canMove: free water yes, touching / outside no', canMove(ctx, 4, 9, 5) && !canMove(ctx, 4, 7, 0) && !canMove(ctx, 4, 9, 9) && !canMove(ctx, 0, 1, 0));
+    const moved = moveShip(ctx, 4, 9, 5);
+    check('a drop on free water moves the ship and selects it', okEvent(moved) && moved.context.placements[4]!.row === 9 && moved.context.placements[4]!.col === 5 && moved.context.selected === 4);
+    const blocked = moveShip(ctx, 3, 5, 0); // the 3-ship next to the 3-ship at row 4
+    check('a drop next to another ship changes nothing', !okEvent(blocked) && blocked.context.placements[3]!.row === 6 && blocked.context.selected === 3);
+    check('moving a ship that is not placed changes nothing', moveShip({ ...ctx, placements: [...FIXED.slice(0, 4), null] }, 4, 9, 5).events.length === 0);
+    // turning: the 2-ship at (8,0) horizontal has room downwards only after it is moved away from the 3-ship
+    ctx = moved.context; // 2-ship at (9,5)
+    const turned = rotateShip(ctx, 4);
+    const t = turned.context.placements[4]!;
+    check('a tap turns a ship (pushed inside the board)', okEvent(turned) && !t.horizontal && t.row === 8 && validFleet(turned.context.placements));
+    check('turning back gives a horizontal ship again', rotateShip(turned.context, 4).context.placements[4]!.horizontal);
+    const big = { ...ctx, placements: [ship(5, 0, 0), ship(4, 9, 6), ship(3, 9, 0), ship(3, 2, 9, false), ship(2, 6, 6)] as (Placement | null)[] };
+    const turnedBig = rotateShip(big, 0);
+    check('the 5-ship in the top-left corner turns around its first cell', okEvent(turnedBig) && turnedBig.context.placements[0]!.row === 0 && turnedBig.context.placements[0]!.col === 0 && !turnedBig.context.placements[0]!.horizontal);
+    const crowded = { ...ctx, placements: [ship(5, 4, 2), ship(4, 2, 0), ship(3, 6, 0), ship(3, 2, 5), ship(2, 6, 5)] as (Placement | null)[] };
+    const stuck = rotateShip(crowded, 0);
+    check('no room to turn → nothing changes', !okEvent(stuck) && stuck.context.placements[0]!.horizontal && stuck.context.placements[0]!.row === 4);
+    check('the ways to turn: first cell, middle, the rest; all inside the board', turnedShips(ship(5, 9, 5)).every((s) => !s.horizontal && s.row + s.size <= 10 && s.row >= 0) && turnedShips(ship(5, 9, 5))[0].col === 5);
+    const viaButton = rotate({ ...ctx, selected: 4 });
+    check('„Завърти“ turns the selected ship when it is placed', !viaButton.context.placements[4]!.horizontal && viaButton.context.horizontal === ctx.horizontal);
+    const notPlaced = rotate({ ...ctx, placements: [...FIXED.slice(0, 4), null], selected: 4 });
+    check('„Завърти“ with a ship not placed yet only turns the next placement', notPlaced.context.horizontal === !ctx.horizontal && notPlaced.events.length === 0);
 }
 
 // ---- shots
@@ -130,6 +159,27 @@ async function setup(seed: number, botDelay = 0) {
         check('a valid fleet starts the battle with the player', tag(logic) === 'playerTurn');
         logic.send({ type: 'PLACE', cell: 0 });
         check('placing is closed during the battle', logic.snapshot!.context.placements.every((p) => p !== null));
+        const fleet = JSON.stringify(logic.snapshot!.context.placements);
+        logic.send({ type: 'ROTATE_SHIP', slot: 0 });
+        logic.send({ type: 'MOVE_SHIP', slot: 4, row: 0, col: 0 });
+        check('moving / turning ships is closed during the battle', JSON.stringify(logic.snapshot!.context.placements) === fleet);
+        logic.destroy();
+    }
+    {
+        const { logic, events } = await setup(4);
+        logic.send({ type: 'RANDOMIZE' });
+        const ctx = logic.snapshot!.context;
+        // find a drop that fits and one that does not, for the 2-ship
+        let good: [number, number] | null = null;
+        for (let cell = 0; cell < 100 && !good; cell++) if (canMove(ctx, 4, Math.floor(cell / 10), cell % 10) && (Math.floor(cell / 10) !== ctx.placements[4]!.row || cell % 10 !== ctx.placements[4]!.col)) good = [Math.floor(cell / 10), cell % 10];
+        logic.send({ type: 'MOVE_SHIP', slot: 4, row: good![0], col: good![1] });
+        const after = logic.snapshot!.context.placements[4]!;
+        check('MOVE_SHIP (a drop) moves a placed ship while placing', after.row === good![0] && after.col === good![1] && validFleet(logic.snapshot!.context.placements));
+        const turnedBefore = logic.snapshot!.context.placements[2]!.horizontal;
+        logic.send({ type: 'ROTATE_SHIP', slot: 2 });
+        const okTurn = (events.at(-1) as { ok?: boolean }).ok;
+        check('ROTATE_SHIP (a tap on a ship) turns it, or says no and keeps it', okTurn ? logic.snapshot!.context.placements[2]!.horizontal !== turnedBefore : logic.snapshot!.context.placements[2]!.horizontal === turnedBefore);
+        check('… the fleet stays valid and „Започни“ still works', validFleet(logic.snapshot!.context.placements) && (logic.send({ type: 'START' }), tag(logic) === 'playerTurn'));
         logic.destroy();
     }
     {

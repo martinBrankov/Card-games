@@ -6,8 +6,8 @@ import { fitFrame, isWide } from '../base/FrameLayout';
 import { BattleshipFactory, shipButtonId, type BattleshipComponents } from './BattleshipFactory';
 import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
-import { fleetReady } from './moves';
-import { FLEET, sunkShips, type Placement } from './rules';
+import { canMove, fleetReady } from './moves';
+import { FLEET, shipCells, sunkShips, type Placement } from './rules';
 import type { BattleshipEmitted, BattleshipPhase } from './types';
 
 export interface BattleshipCommands {
@@ -31,10 +31,12 @@ const FLASH_MS = 1200;
 
 /**
  * „Морска битка“ against the bot Георги.
- * Place the fleet (pick a ship, „Завърти“, tap the cell where it starts – or „Случайно подреждане“),
- * press „Започни“; then tap a cell of „Противник“ to move the golden aim and press „Стреляй“. Every shot
- * passes the turn. The factory builds the components and the logic; this class connects them:
- * - board taps → PLACE / TARGET; buttons → SELECT_SHIP / ROTATE / RANDOMIZE / START / FIRE / NEW_GAME
+ * Place the fleet (pick a ship, „Завърти“, tap the cell where it starts – or „Случайно подреждане“; a
+ * placed ship is dragged to move it and tapped to turn it), press „Започни“; then tap a cell of
+ * „Противник“ to move the golden aim and press „Стреляй“. Every shot passes the turn. The factory builds
+ * the components and the logic; this class connects them:
+ * - board taps → PLACE / ROTATE_SHIP (a tap on a placed ship) / TARGET; drags → the green / red shadow
+ *   (`canMove`) and MOVE_SHIP on drop; buttons → SELECT_SHIP / ROTATE / RANDOMIZE / START / FIRE / NEW_GAME
  * - the logic's state → both charts (ships, shots, aim), the plates, the buttons
  * - announcements (shot, gameOver) → banner and output signals
  */
@@ -103,7 +105,12 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private bindInput(): void {
         const p = this.parts;
-        this.listen(p.fleetBoard.output.on('tapCell'), (cell) => this.logic.send({ type: 'PLACE', cell }));
+        this.listen(p.fleetBoard.output.on('tapCell'), (cell) => this.onFleetTap(cell));
+        this.listen(p.fleetBoard.output.on('dragShip'), ({ id, row, col }) => this.showDragShadow(id, row, col));
+        this.listen(p.fleetBoard.output.on('dropShip'), ({ id, row, col }) => {
+            p.fleetBoard.commands.emit('setPreview', null);
+            this.logic.send({ type: 'MOVE_SHIP', slot: id, row, col });
+        });
         this.listen(p.enemyBoard.output.on('tapCell'), (cell) => this.logic.send({ type: 'TARGET', cell }));
         this.listen(p.fire.output.on('action'), () => this.logic.send({ type: 'FIRE' }));
         this.listen(p.ships.output.on('action'), (id) => {
@@ -117,6 +124,22 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
             if (id === 'NEW_GAME') this.restart();
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+    }
+
+    /** While placing: a tap on a placed ship turns it, a tap on the water places the selected ship there. */
+    private onFleetTap(cell: number): void {
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx) return;
+        const slot = ctx.placements.findIndex((s) => s !== null && (shipCells(s) ?? []).includes(cell));
+        this.logic.send(slot >= 0 ? { type: 'ROTATE_SHIP', slot } : { type: 'PLACE', cell });
+    }
+
+    /** The shadow of a dragged ship (ids are FLEET slots): green where it may go, red where it may not. */
+    private showDragShadow(slot: number, row: number, col: number): void {
+        const ctx = this.logic.snapshot?.context;
+        const ship = ctx?.placements[slot];
+        if (!ctx || !ship) return;
+        this.parts.fleetBoard.commands.emit('setPreview', { ship: { ...ship, row, col }, valid: canMove(ctx, slot, row, col) });
     }
 
     // ---------------------------------------------------------------- logic → components
@@ -145,7 +168,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     }
 
     /** The ships of a fleet as the chart draws them, the sunk ones marked. */
-    private shipViews(ships: readonly Placement[], sunk: readonly number[]) {
+    private shipViews(ships: readonly (Placement & { id?: number })[], sunk: readonly number[]) {
         return ships.map((s, i) => ({ ...s, sunk: sunk.includes(i) }));
     }
 
@@ -160,10 +183,13 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         if (phase) this.notify('phase', phase);
 
         // the charts: your fleet with Georgi's shots; Georgi's board shows shots and the ships already sunk only
-        const mine = ctx.placements.filter((x): x is Placement => x !== null);
+        // ids = FLEET slots, so a drag names the ship the logic knows
+        const mine = ctx.placements.flatMap((x, slot) => (x ? [{ ...x, id: slot }] : []));
         p.fleetBoard.commands.emit('setShips', this.shipViews(mine, sunkShips(mine, ctx.shotsAtPlayer)));
         p.fleetBoard.commands.emit('setShots', ctx.shotsAtPlayer.flatMap((shot, cell) => (shot ? [{ cell, hit: shot === 'hit' }] : [])));
         p.fleetBoard.commands.emit('setInteractive', phase === 'placing');
+        p.fleetBoard.commands.emit('setDraggable', phase === 'placing');
+        p.fleetBoard.commands.emit('setSelected', phase === 'placing' && ctx.placements[ctx.selected] ? ctx.selected : null);
         const sunkBot = sunkShips(ctx.botShips, ctx.shotsAtBot);
         p.enemyBoard.commands.emit('setShips', sunkBot.map((i) => ({ ...ctx.botShips[i], sunk: true })));
         p.enemyBoard.commands.emit('setShots', ctx.shotsAtBot.flatMap((shot, cell) => (shot ? [{ cell, hit: shot === 'hit' }] : [])));
@@ -187,7 +213,8 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         FLEET.forEach((size, slot) => p.ships.commands.emit('setLabel', { id: shipButtonId(slot), label: slot === ctx.selected ? `‹${size}›` : ctx.placements[slot] ? `${size}✓` : String(size) }));
         p.tools.visible = placing || phase === 'over';
         p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['ROTATE', 'RANDOM', 'START']);
-        p.tools.commands.emit('setLabel', { id: 'ROTATE', label: `${t.rotate} ${ctx.horizontal ? '↔' : '↕'}` });
+        const turned = ctx.placements[ctx.selected]?.horizontal ?? ctx.horizontal;
+        p.tools.commands.emit('setLabel', { id: 'ROTATE', label: `${t.rotate} ${turned ? '↔' : '↕'}` });
         p.tools.commands.emit('setEnabled', { id: 'START', enabled: fleetReady(ctx) });
         this.layout(this.size);
     }

@@ -348,6 +348,13 @@ export const COMPONENTS: LibraryEntry[] = [
         const mine = create(BattleshipBoard, { assets: look });
         mine.commands.emit('setShips', [{ size: 5, row: 0, col: 1, horizontal: true }, { size: 3, row: 3, col: 4, horizontal: true }, { size: 4, row: 6, col: 9, horizontal: false, sunk: true }]);
         mine.commands.emit('setShots', [{ cell: 34, hit: true }, { cell: 14, hit: false }, { cell: 69, hit: true }, { cell: 79, hit: true }]);
+        const placing = create(BattleshipBoard, { assets: look });
+        placing.commands.emit('setShips', [{ size: 5, row: 0, col: 0, horizontal: true }, { size: 4, row: 2, col: 6, horizontal: false }, { size: 2, row: 8, col: 1, horizontal: true }]);
+        placing.commands.emit('setSelected', 1);
+        placing.commands.emit('setPreview', { ship: { size: 3, row: 5, col: 2, horizontal: true }, valid: true });
+        const refused = create(BattleshipBoard, { assets: look });
+        refused.commands.emit('setShips', [{ size: 5, row: 0, col: 0, horizontal: true }, { size: 3, row: 4, col: 3, horizontal: true }]);
+        refused.commands.emit('setPreview', { ship: { size: 3, row: 1, col: 2, horizontal: true }, valid: false });
         const enemy = create(BattleshipBoard, { assets: look });
         enemy.commands.emit('setShots', [{ cell: 33, hit: true }, { cell: 36, hit: false }, { cell: 77, hit: false }]);
         enemy.commands.emit('setTarget', 54);
@@ -358,6 +365,8 @@ export const COMPONENTS: LibraryEntry[] = [
         return [
             { caption: 'твоят флот · кораби, попадения, пропуски, потопен кораб', part: mine },
             { caption: 'противник · само изстрелите и златният мерник', part: enemy },
+            { caption: 'подреждане · избраният кораб в златна рамка, влачен кораб със зелена сянка', part: placing },
+            { caption: 'влачен кораб до друг · червена сянка', part: refused },
             { caption: 'нарисувана карта (без картинки)', part: drawn },
         ];
     }),

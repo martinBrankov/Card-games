@@ -13,7 +13,7 @@ export interface BattleshipContext {
     placements: (Placement | null)[];
     /** The slot the next tap places. */
     selected: number;
-    /** Orientation of the ship being placed. */
+    /** Orientation of the next ship placed by a tap (a placed ship keeps its own). */
     horizontal: boolean;
     /** Georgi's fleet (hidden from the player's view until sunk). */
     botShips: Placement[];
@@ -29,6 +29,8 @@ export type BattleshipEvent =
     | { type: 'SELECT_SHIP'; slot: number }
     | { type: 'ROTATE' }
     | { type: 'PLACE'; cell: number }
+    | { type: 'MOVE_SHIP'; slot: number; row: number; col: number }
+    | { type: 'ROTATE_SHIP'; slot: number }
     | { type: 'RANDOMIZE' }
     | { type: 'START' }
     | { type: 'TARGET'; cell: number }

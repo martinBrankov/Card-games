@@ -1,5 +1,5 @@
 import { chooseShot, cellsOf } from './bot';
-import { FLEET, allSunk, canPlace, emptyShots, fire, randomFleet, sunkShips, validFleet, type Placement } from './rules';
+import { FLEET, SIZE, allSunk, canPlace, emptyShots, fire, randomFleet, sunkShips, validFleet, type Placement } from './rules';
 import type { BattleshipContext, BattleshipEmitted, BattleshipRules } from './types';
 
 /** Every change to a game as a pure function: context in → next context + announcements out. */
@@ -41,7 +41,58 @@ export function selectShip(ctx: BattleshipContext, slot: number): Step {
     return slot >= 0 && slot < FLEET.length ? { context: { ...ctx, selected: slot }, events: [] } : unchanged(ctx);
 }
 
-export const rotate = (ctx: BattleshipContext): Step => ({ context: { ...ctx, horizontal: !ctx.horizontal }, events: [] });
+/** „Завърти“: turns the selected ship on the board when it is placed, otherwise the next one to place. */
+export function rotate(ctx: BattleshipContext): Step {
+    return ctx.placements[ctx.selected] ? rotateShip(ctx, ctx.selected) : { context: { ...ctx, horizontal: !ctx.horizontal }, events: [] };
+}
+
+/** The other ships of the fleet (all but `slot`). */
+const othersThan = (ctx: BattleshipContext, slot: number) => ctx.placements.flatMap((p, i) => (p && i !== slot ? [p] : []));
+
+/** Puts `ship` in `slot` if it fits the others; the slot becomes the selected one either way. */
+function putShip(ctx: BattleshipContext, slot: number, ship: Placement): Step {
+    if (!canPlace(othersThan(ctx, slot), ship)) return { context: { ...ctx, selected: slot }, events: [{ type: 'placed', ok: false }] };
+    const placements = ctx.placements.map((p, i) => (i === slot ? ship : p));
+    return { context: { ...ctx, placements, selected: slot }, events: [{ type: 'placed', ok: true }] };
+}
+
+/** May the placed ship in `slot` move so it starts on (`row`, `col`)? (Same orientation; for the green / red shadow while dragging.) */
+export function canMove(ctx: BattleshipContext, slot: number, row: number, col: number): boolean {
+    const ship = ctx.placements[slot];
+    return Boolean(ship) && canPlace(othersThan(ctx, slot), { ...ship!, row, col });
+}
+
+/** Drag and drop: the placed ship in `slot` now starts on (`row`, `col`). A wrong place changes nothing (`placed: false`). */
+export function moveShip(ctx: BattleshipContext, slot: number, row: number, col: number): Step {
+    const ship = ctx.placements[slot];
+    return ship ? putShip(ctx, slot, { ...ship, row, col }) : unchanged(ctx);
+}
+
+/**
+ * The ways a ship can turn by 90°, best first: around its first cell, its middle, then the other cells;
+ * each pushed back inside the board when it would stick out.
+ */
+export function turnedShips(ship: Placement): Placement[] {
+    const pivots = [0, Math.floor(ship.size / 2), ...Array.from({ length: ship.size }, (_, i) => i)];
+    const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max));
+    const out: Placement[] = [];
+    for (const k of new Set(pivots)) {
+        const turned = ship.horizontal
+            ? { ...ship, horizontal: false, row: clamp(ship.row - k, SIZE - ship.size), col: ship.col + k }
+            : { ...ship, horizontal: true, row: ship.row + k, col: clamp(ship.col - k, SIZE - ship.size) };
+        if (!out.some((o) => o.row === turned.row && o.col === turned.col)) out.push(turned);
+    }
+    return out;
+}
+
+/** A tap on a placed ship: it turns by 90° (the first of `turnedShips` that fits). No room → nothing changes (`placed: false`). */
+export function rotateShip(ctx: BattleshipContext, slot: number): Step {
+    const ship = ctx.placements[slot];
+    if (!ship) return unchanged(ctx);
+    const others = othersThan(ctx, slot);
+    const turned = turnedShips(ship).find((t) => canPlace(others, t));
+    return putShip(ctx, slot, turned ?? turnedShips(ship)[0]);
+}
 
 /** First slot after `from` (wrapping) that is not placed yet, or `from`. */
 function nextFree(placements: (Placement | null)[], from: number): number {

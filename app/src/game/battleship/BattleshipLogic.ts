@@ -1,6 +1,6 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botFires, canTarget, createContext, fleetReady, newGame, placeShip, playerFires, randomizeFleet, rotate, selectShip, setTarget, type BattleshipInput, type Step } from './moves';
+import { botFires, canTarget, createContext, fleetReady, moveShip, newGame, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, type BattleshipInput, type Step } from './moves';
 import type { BattleshipContext, BattleshipEmitted, BattleshipEvent, BattleshipPhase } from './types';
 
 interface Enqueue {
@@ -39,6 +39,8 @@ const machine = setup({
         select: enqueueActions(({ context, event, enqueue }) => event.type === 'SELECT_SHIP' && commit(enqueue, selectShip(context, event.slot))),
         rotate: enqueueActions(({ context, enqueue }) => commit(enqueue, rotate(context))),
         place: enqueueActions(({ context, event, enqueue }) => event.type === 'PLACE' && commit(enqueue, placeShip(context, event.cell))),
+        moveShip: enqueueActions(({ context, event, enqueue }) => event.type === 'MOVE_SHIP' && commit(enqueue, moveShip(context, event.slot, event.row, event.col))),
+        rotateShip: enqueueActions(({ context, event, enqueue }) => event.type === 'ROTATE_SHIP' && commit(enqueue, rotateShip(context, event.slot))),
         randomize: enqueueActions(({ context, enqueue }) => commit(enqueue, randomizeFleet(context))),
         aim: enqueueActions(({ context, event, enqueue }) => event.type === 'TARGET' && commit(enqueue, setTarget(context, event.cell))),
         playerFires: enqueueActions(({ context, enqueue }) => commit(enqueue, playerFires(context))),
@@ -59,6 +61,8 @@ const machine = setup({
                 SELECT_SHIP: { actions: 'select' },
                 ROTATE: { actions: 'rotate' },
                 PLACE: { actions: 'place' },
+                MOVE_SHIP: { actions: 'moveShip' },
+                ROTATE_SHIP: { actions: 'rotateShip' },
                 RANDOMIZE: { actions: 'randomize' },
                 START: { guard: 'fleetReady', target: 'playerTurn' },
             },
@@ -89,7 +93,7 @@ const machine = setup({
 /**
  * „Морска битка“ against the bot Георги, as a state machine:
  *
- *   placing (SELECT_SHIP / ROTATE / PLACE / RANDOMIZE; START when the fleet is valid)
+ *   placing (SELECT_SHIP / ROTATE / PLACE / MOVE_SHIP (drag) / ROTATE_SHIP (tap on a ship) / RANDOMIZE; START when the fleet is valid)
  *     → playerTurn (TARGET moves the aim; FIRE shoots it) → botTurn (one shot after a delay) → playerTurn …
  *     → over (a whole fleet is sunk)
  *   NEW_GAME from any state goes back to placing with clean shots and a new fleet for Георги.
