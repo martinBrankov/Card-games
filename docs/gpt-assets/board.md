@@ -45,11 +45,38 @@
 
 ❌ **Claude (скрипт `app/scripts/ludo/build.py`):** фонът (сукно с бледи зарове).
 
+**Поръчано (7.12.2026):** фонът, дъската и 4-те пула (6 кода). Заглавието остава засега. Как се дават на Codex – [README → „Поръчка за Codex“](README.md#поръчка-за-codex-съзвучия-руни-не-се-сърди-човече).
+
+**Картата на дъската:** 11 × 11 еднакви квадрата, около 4,5 % поле до ръба от всяка страна. Играта слага пуловете в средата на квадратите. Горе е ред 0, ляво е колона 0. Легенда:
+
+- `o` – поле от пътя (крем, 40 на брой);
+- `R` `B` `G` `Y` – „къщичките“ в ъглите (по 4: червени долу вляво, сини горе вляво, зелени горе вдясно, жълти долу вдясно);
+- `r` `b` `g` `y` – финалните редове, по 4 полета към средата;
+- `1` – старт на червения, `2` – на синия, `3` – на зеления, `4` – на жълтия (полето е в цвета на играча, със стрелка по посоката на хода);
+- `*` – средата (звезда, не е поле);
+- `.` – празно дърво.
+
+```text
+B B . . o o 3 . . G G
+B B . . o g o . . G G
+. . . . o g o . . . .
+. . . . o g o . . . .
+2 o o o o g o o o o o
+o b b b b * y y y y o
+o o o o o r o o o o 4
+. . . . o r o . . . .
+. . . . o r o . . . .
+R R . . o r o . . Y Y
+R R . . 1 o o . . Y Y
+```
+
+Ходът е по часовника: червеният тръгва от `1` нагоре.
+
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
 | `ludo/background` | фон | 2:3 | цял | Green felt full screen with very faint embossed dice and pawn shapes near the edges, calm in the middle (the board covers it) |
-| `ludo/board` | дъската | 1:1 | цял | Classic cross-shaped ludo board from above on warm wood with gold edging: an 11 x 11 grid of round fields (4.5 % margin on every side, all fields the same size, evenly spaced), four coloured yards in the corners (red bottom-left, blue top-left, green top-right, yellow bottom-right), coloured start fields and home rows leading to the centre |
-| `ludo/pawn-red` `-blue` `-green` `-yellow` | пуловете | 1:1 | прозрачен | Glossy wooden pawn seen from above as a round piece with a raised rim; each colour has its own small gold symbol on top for colour-blind players: red – circle, blue – diamond, green – triangle, yellow – square |
+| `ludo/board` | дъската | 1:1 | цял | Classic cross-shaped ludo board from above on warm polished wood with a gold edge: an invisible 11 x 11 grid of equal squares with a 4.5 % margin on every side; a round inlaid field in the centre of each square that the map below marks (all fields the same size, evenly spaced): cream track fields, four coloured yards in the corners (red bottom-left, blue top-left, green top-right, yellow bottom-right), each colour's start field with an arrow and its home row of 4 leading to a star in the centre. Follow the map square by square; no numbers or letters |
+| `ludo/pawn-red` `-blue` `-green` `-yellow` | пуловете | 1:1 | прозрачен | Glossy lacquered wooden pawn seen from above as a round piece with a raised rim, filling the canvas; each colour has its own small gold symbol on top for colour-blind players: red – circle, blue – diamond, green – triangle, yellow – square. One set: same light and size; readable at 28 px |
 
 ## Го (`go`) · пакет `gold` – ✅ готово
 

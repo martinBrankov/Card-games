@@ -76,12 +76,17 @@
 
 ❌ **Липсва** (пакетът има само картите; всичко друго е нарисувано с код – инициали в кръгове, сиви бутони, гладко синьо):
 
+**Поръчано (7.12.2026):** всичките 34 кода по-долу. Как се дават на Codex – [README → „Поръчка за Codex“](README.md#поръчка-за-codex-съзвучия-руни-не-се-сърди-човече).
+
+Как ги ползва играта: картите в ръката са 76 px широки на телефона, тестето и откритата карта – 104 px (5 : 7). Затова символът трябва да е голям и ясен, а цветът да се познава от пръв поглед. Портретите са кръгове 44 px, бройката карти е малко кръгче (около 22 px) с цифра, която пише играта.
+
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `runes/<цвят>-<символ>` × 24 | лицата | 2:3 | прозрачен | Rune card 5:7, rounded corners. Colour: amber / teal (mint) / iris (violet) / rose. Symbol: sun / moon / star / wave / seal (a wax-seal stamp) / echo (concentric rings). The colour's Roman numeral (I amber, II teal, III iris, IV rose) small in two opposite corners – the ONLY text allowed. Codes: `runes/amber-sun`, `runes/amber-moon` … `runes/rose-echo` |
+| `runes/<цвят>-<символ>` × 24 | лицата | 2:3 | прозрачен | Rune card 5:7, rounded corners. Colour: amber / teal (mint) / iris (violet) / rose. Symbol: sun / moon / star / wave / seal (a wax-seal stamp) / echo (concentric rings). The colour's Roman numeral (I amber, II teal, III iris, IV rose) small in two opposite corners – the ONLY text allowed. Codes: `runes/amber-sun`, `runes/amber-moon` … `runes/rose-echo`. The symbol fills about half of the card and reads at 76 px wide; all 24 are one set (same paper, border, glow) |
 | `runes/back` | гръб | 2:3 | прозрачен | Card back: dark navy with a silver border and four small glowing stars in the four colours arranged in a diamond, no words |
 | `runes/table` | фон | 2:3 | цял | Dark navy table / night sky background with faint constellation lines and a subtle radial glow in the middle, calm (cards and text go on top) |
-| `runes/avatar-player` `-georgi` `-maria` `-ivan` | 4 портрета | 1:1 | прозрачен | The same four people as the gold portraits (you – young man; Георги – grey-haired man; Мария – woman with light-brown hair; Иван – bearded man) in a round silver frame with a faint rune glow |
+| `runes/avatar-player` `-georgi` `-maria` `-ivan` | 4 портрета | 1:1 | прозрачен | Four portraits in a round silver frame with a faint rune glow, the same painting style as the gold portraits (`app/public/asset-packs/gold/avatar-*@2x.webp`): you – young man; Георги – grey-haired man with a beard (as in the gold portraits); Мария – woman with light-brown hair; Иван – bearded young man. Face and shoulders, readable at 44 px |
+| `runes/badge` | бройка карти | 1:1 | прозрачен | Small round token of dark navy enamel with a thin silver-amber rim and a faint glow, plain face (the game writes the number) |
 | `runes/button` | бутон | 3:2 широко | прозрачен | Navy rounded button with a thin silver-teal glowing edge, plain middle (9-slice) |
 | `runes/button-main` | главен бутон | 3:2 широко | прозрачен | Same button glowing warm amber (main action „Тегли“) |
 | `runes/plate` | табелка | 3:2 широко | прозрачен | Navy plate with a silver edge for names and „Твой ход“, plain middle (9-slice) |

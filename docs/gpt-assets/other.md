@@ -61,13 +61,24 @@
 
 🟡 **Плоско (Codex, AT-30):** 12-те илюстрации на картите (`art/*.png`) – плоски кръгове и знаци.
 
-❌ **Claude:** фонът (генерирано индигово небе със звезди). **Кодът рисува:** панела със стаите, бутоните, рамката на избраната карта.
+❌ **Claude:** фонът (генерирано индигово небе със звезди). **Кодът рисува:** панела със стаите и прозореца „Нова стая“, полетата за текст, бутоните, табелките (стая, рунд, часовник, подсказки), жетоните 1 / 2 върху избраните карти, рамката на избраната карта, кръговете с инициалите на играчите.
+
+**Поръчано (7.12.2026):** всичките 24 кода по-долу. Как се дават на Codex – [README → „Поръчка за Codex“](README.md#поръчка-за-codex-съзвучия-руни-не-се-сърди-човече).
+
+Как ги ползва играта: шестте карти са в мрежа 3 × 2, всяка е 108 px широка на телефона (5 : 7). Затова всяка илюстрация има един голям ясен обект, който се разпознава и толкова малък. Жетонът е кръг 30 px с цифра, която пише играта. Играчите са истински хора онлайн, затова вместо портрети има кръг с техните инициали.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `associations/<име>` × 12 | картите | 2:3 | прозрачен | Illustrated card 5:7 with rounded corners filled edge to edge by the picture; no text. Pictures: `moon-door` a door standing in the moon; `paper-tide` a tide of folded paper waves with a paper boat; `cloud-stairs` stairs made of clouds; `sun-key` a key shaped like the sun; `lantern-rain` a glowing lantern in the rain; `fish-moon` a fish swimming beside the moon; `hourglass-tree` a tree growing inside an hourglass; `kite-window` a kite seen behind a window; `mirror-mountain` a mountain inside a hand mirror; `orbit-garden` a small garden on an orbit around a planet; `thread-island` an island hanging on a thread; `comet-cup` a comet inside a cup |
+| `associations/<име>` × 12 | картите | 2:3 | прозрачен | Illustrated card 5:7 with rounded corners filled edge to edge by the picture; no text; one big clear subject that still reads at 108 px wide. All 12 are one set (same palette, brush and rounded corners). Pictures: `moon-door` a door standing in the moon; `paper-tide` a tide of folded paper waves with a paper boat; `cloud-stairs` stairs made of clouds; `sun-key` a key shaped like the sun; `lantern-rain` a glowing lantern in the rain; `fish-moon` a fish swimming beside the moon; `hourglass-tree` a tree growing inside an hourglass; `kite-window` a kite seen behind a window; `mirror-mountain` a mountain inside a hand mirror; `orbit-garden` a small garden on an orbit around a planet; `thread-island` an island hanging on a thread; `comet-cup` a comet inside a cup |
 | `associations/background` | фон | 2:3 | цял | Night sky in indigo and violet gouache with soft peach clouds and a few gold stars, calm in the middle (panels and cards go on top) |
-| `associations/panel` | панел | 1:1 | прозрачен | Rounded panel of deep-indigo frosted glass with a thin gold edge, plain middle (9-slice) |
+| `associations/panel` | панел | 1:1 | прозрачен | Rounded panel of deep-indigo frosted glass with a thin gold edge, plain middle (9-slice); used for the list of rooms and the „new room“ dialog |
+| `associations/field` | поле за текст | 3:2 широко | прозрачен | Long low text-input bar of dark indigo glass with a thin soft-lavender edge and rounded ends, plain even middle (9-slice) |
+| `associations/plate` | табелка | 3:2 широко | прозрачен | Long low plate of indigo glass with a thin gold edge and tiny star ornaments only at the two ends, plain middle (9-slice); holds the room name, the round, the timer and the two clues |
 | `associations/button` | главен бутон | 3:2 широко | прозрачен | Rounded warm-amber button with a soft glow, plain middle (9-slice) |
 | `associations/button-dark` | бутон | 3:2 широко | прозрачен | The same button in deep indigo with a thin gold edge |
-| `associations/chosen` | избрана карта | 2:3 | прозрачен | Glowing gold outline of a 5:7 rounded card with a soft halo, transparent inside |
+| `associations/button-danger` | бутон „Напусни“ | 3:2 широко | прозрачен | The same button in muted rose-red with a thin gold edge |
+| `associations/chosen` | избрана карта | 2:3 | прозрачен | Glowing amber-gold outline of a 5:7 rounded card with a soft halo, transparent inside |
+| `associations/correct` | позната карта | 2:3 | прозрачен | The same outline glowing soft green (a right guess when the answers are shown) |
+| `associations/token` | жетон | 1:1 | прозрачен | Round amber-gold token like a small glowing coin with a thin dark rim, plain face (the game writes 1 or 2 on it) |
+| `associations/token-right` | жетон (познато) | 1:1 | прозрачен | The same token in soft green |
+| `associations/avatar` | кръг за играч | 1:1 | прозрачен | Round avatar disc of deep indigo with a thin gold ring and a few tiny stars near the edge, plain middle (the game writes the player's initials) |
