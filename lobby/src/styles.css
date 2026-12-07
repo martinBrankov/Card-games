@@ -1,13 +1,10 @@
 /* The lobby – colours and font of the gold skin (app/public/asset-packs/gold/pack.json → theme).
    Effects: animated background (aurora + canvas .backdrop), title letters + shimmer, gliding tab pill,
    spotlight carousel, banners: wave entrance, slow zoom, shine, tilt + gloss, running golden border,
-   badges, golden burst on opening a game, the pages of the tabs slide horizontally. All still with reduced motion. */
-
-@property --spin {
-    syntax: "<angle>";
-    inherits: false;
-    initial-value: 0deg;
-}
+   badges, golden burst on opening a game, the pages of the tabs slide horizontally. All still with reduced motion.
+   Endless effects animate only transform and opacity: the GPU moves those layers without repainting, so
+   they cost nothing while the page scrolls (a box-shadow, background-position or custom-property
+   animation repaints on every frame, and a phone then stutters). */
 
 :root {
     --bg: #0b1a12;
@@ -516,15 +513,19 @@ body::after {
     transform: scaleX(0);
 }
 
-.kind-title.revealed {
+.kind-title.arrive {
     animation: heading-in 0.7s var(--ease-out) backwards;
+}
+
+/* shown ahead of the scroll (fx/reveal.ts): already in place, no entrance */
+.kind-title.revealed:not(.arrive)::after {
+    transition: none;
 }
 
 @keyframes heading-in {
     from {
         opacity: 0;
         transform: translateX(-18px);
-        letter-spacing: 0.25em;
     }
 }
 
@@ -555,25 +556,40 @@ body::after {
     isolation: isolate;
 }
 
-/* a light running around the frame */
-.spot-stage::after {
-    content: "";
+/* a light running around a frame (the spotlight, the big banners): a 2px ring (mask) shows a conic
+   gradient that turns behind it – a turn of a layer, which the GPU does without repainting anything */
+.ring {
     position: absolute;
     inset: 0;
     z-index: 5;
     border-radius: inherit;
     padding: 2px;
-    background: conic-gradient(from var(--spin), transparent 0 55%, rgba(255, 241, 200, 0.95) 66%, #e2b85a 74%, transparent 86%);
+    overflow: hidden;
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: spin 6s linear infinite;
     pointer-events: none;
 }
 
-@keyframes spin {
+/* a square around the middle, as big as the frame's diagonal, so it covers the frame at every angle */
+.ring::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--ring-size, 125%);
+    aspect-ratio: 1;
+    background: conic-gradient(transparent 0 55%, rgba(255, 241, 200, 0.95) 66%, #e2b85a 74%, transparent 86%);
+    transform: translate(-50%, -50%);
+    animation: turn 6s linear infinite;
+}
+
+@keyframes turn {
+    from {
+        transform: translate(-50%, -50%) rotate(0deg);
+    }
     to {
-        --spin: 360deg;
+        transform: translate(-50%, -50%) rotate(360deg);
     }
 }
 
@@ -755,19 +771,30 @@ body::after {
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
-/* the button breathes a golden ring */
+/* the button of the game on screen breathes a golden ring (it grows and fades: transform + opacity, no repaint) */
 .spot-play::after {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: -1px;
     border-radius: inherit;
-    box-shadow: 0 0 0 0 rgba(240, 201, 110, 0.7);
+    border: 2px solid rgba(240, 201, 110, 0.8);
+    box-shadow: 0 0 10px rgba(240, 201, 110, 0.45);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.spot-slide.is-active .spot-play::after {
     animation: pulse 2s ease-out infinite;
 }
 
 @keyframes pulse {
+    from {
+        transform: scale(1);
+        opacity: 1;
+    }
     to {
-        box-shadow: 0 0 0 14px rgba(240, 201, 110, 0);
+        transform: scale(1.16, 1.65);
+        opacity: 0;
     }
 }
 
@@ -782,7 +809,7 @@ body::after {
 .spot-slide.is-active .spot-name {
     animation:
         rise 0.8s var(--ease-out) 0.25s backwards,
-        shimmer 4.5s linear 1s infinite;
+        shimmer 2.4s ease-in-out 1s;
 }
 
 .spot-slide.is-active .spot-tagline {
@@ -853,7 +880,9 @@ body::after {
 .spotlight.paused .spot-dot-fill,
 .spotlight.paused .spot-img,
 .spotlight.stopped .spot-dot-fill,
-.spotlight.stopped .spot-img {
+.spotlight.stopped .spot-img,
+.spotlight.stopped .spot-play::after,
+.spotlight.stopped .ring::before {
     animation-play-state: paused !important;
 }
 
@@ -883,7 +912,6 @@ body::after {
     text-decoration: none;
     container-type: size;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
     transition:
         transform 0.6s var(--ease-out),
         border-color 0.25s ease,
@@ -893,8 +921,9 @@ body::after {
     -webkit-touch-callout: none;
 }
 
+/* 3D only while it is tilted: a 3D transform makes a layer of its own, and 30 resting layers cost a phone every frame */
 .tile.tilting {
-    --lift: -3px;
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
     transition:
         transform 0.08s linear,
         border-color 0.25s ease,
@@ -907,12 +936,12 @@ body::after {
     scale: 0.97;
 }
 
-/* entrance: the wave */
+/* entrance: the wave (only while the page rests – below the screen they are shown ahead, fx/reveal.ts) */
 .tile.pending {
     opacity: 0;
 }
 
-.tile.revealed {
+.tile.arrive {
     animation: tile-in 0.85s var(--spring) backwards;
     animation-delay: var(--reveal-delay, 0ms);
 }
@@ -936,21 +965,21 @@ body::after {
     pointer-events: none;
 }
 
-/* big banners: a light runs around the frame */
-.tile.is-featured::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    border-radius: inherit;
-    padding: 2px;
-    background: conic-gradient(from var(--spin), transparent 0 60%, rgba(255, 241, 200, 0.95) 70%, #e2b85a 77%, transparent 88%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    animation: spin 5s linear infinite;
+/* big banners: a light runs around the frame (.ring); the diagonal of the banner (container units) */
+.tile .ring {
+    display: none;
+}
+
+.tile.is-featured .ring {
+    display: block;
+}
+
+.tile .ring::before {
+    width: calc(100cqw + 100cqh);
+    width: hypot(100cqw, 100cqh);
+    background: conic-gradient(transparent 0 60%, rgba(255, 241, 200, 0.95) 70%, #e2b85a 77%, transparent 88%);
+    animation-duration: 5s;
     animation-delay: var(--beat, 0s);
-    pointer-events: none;
 }
 
 .tile-art {
@@ -1035,14 +1064,13 @@ body::after {
     }
 }
 
-/* the gloss follows the phone's tilt / the mouse; under a finger it follows the finger */
+/* the gloss rests in the middle; under a finger / the mouse it follows it */
 .tile-gloss {
     position: absolute;
     inset: -40%;
     z-index: 2;
     background: radial-gradient(circle at 50% 50%, rgba(255, 240, 200, 0.22), rgba(255, 240, 200, 0) 38%);
     opacity: 0.6;
-    transform: translate(calc(var(--look-x, 0) * -16%), calc(var(--look-y, 0) * -16%));
     transition: opacity 0.3s ease;
     pointer-events: none;
 }
@@ -1052,26 +1080,11 @@ body::after {
     transform: translate(calc((var(--mx, 0.5) - 0.5) * 55%), calc((var(--my, 0.5) - 0.5) * 55%));
 }
 
-/* while the page scrolls the endless decorations hold still (fx/scrolling.ts): the running borders and
-   the pulse are repainted on every frame, the others still cost the compositor */
-.is-scrolling .tile-art img,
-.is-scrolling .tile-shine::before,
-.is-scrolling .tile.is-featured::before,
-.is-scrolling .tile-mark,
-.is-scrolling .tile-badge::after,
-.is-scrolling .spot-stage::after,
-.is-scrolling .spot-play::after,
-.is-scrolling .top-rays,
-.is-scrolling .tab-glider::after,
-.is-scrolling body::before,
-.is-scrolling body::after {
-    animation-play-state: paused;
-}
-
-/* the endless effects run only on screen */
+/* the endless effects run only on screen (each running one is updated on every frame the page draws) */
 .tile:not(.in-view) .tile-art img,
 .tile:not(.in-view) .tile-shine::before,
-.tile:not(.in-view)::before,
+.tile:not(.in-view) .ring::before,
+.tile:not(.in-view) .tile-badge::after,
 .tile:not(.in-view) .tile-mark {
     animation-play-state: paused;
 }
@@ -1116,7 +1129,6 @@ body::after {
     gap: 2px;
     padding: 28px 10px 9px;
     background: linear-gradient(180deg, transparent 0%, rgba(4, 10, 7, 0.72) 45%, rgba(4, 10, 7, 0.9) 100%);
-    transform: translateZ(0);
 }
 
 .tile-name {
@@ -1164,7 +1176,7 @@ body::after {
     white-space: nowrap;
 }
 
-.tile.has-logo.revealed .tile-logo {
+.tile.has-logo.arrive .tile-logo {
     animation: logo-in 0.9s var(--spring) backwards;
     animation-delay: calc(var(--reveal-delay, 0ms) + 250ms);
 }

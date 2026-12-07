@@ -1,9 +1,10 @@
 /**
- * Knows when the lobby scrolls: `is-scrolling` on `<html>` from the first scroll event of the page or
- * of the pager until `IDLE_MS` after the last one, and listeners are told. Meanwhile the endless
- * decorations hold still (styles.css) and the gold dust stops drawing (`Backdrop`), so a phone spends
- * its frames on the scroll itself. A class on `<html>` costs one style pass at the start and the end of
- * a scroll, not one per frame.
+ * Knows when the lobby scrolls: from the first scroll event of the page or of the pager until
+ * `IDLE_MS` after the last one; listeners are told when it starts and ends. The gold dust stops
+ * drawing meanwhile (`Backdrop`). Nothing on the page changes: a class on `<html>` (to pause the CSS
+ * decorations) made the browser restyle the whole lobby right when a finger starts and stops a
+ * scroll – a visible stutter on a phone. The CSS decorations animate only transform / opacity, so the
+ * GPU runs them during a scroll at no cost.
  */
 
 /** Ms without a scroll event after which the scroll counts as over. */
@@ -33,6 +34,5 @@ export function watchScrolling(target: EventTarget): void {
 
 function set(value: boolean): void {
     scrolling = value;
-    document.documentElement.classList.toggle('is-scrolling', value);
     for (const listener of listeners) listener(value);
 }

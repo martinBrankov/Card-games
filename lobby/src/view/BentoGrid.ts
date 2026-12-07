@@ -127,6 +127,7 @@ export class BentoGrid {
             art,
             h('span', { class: 'tile-shine', 'aria-hidden': 'true' }),
             h('span', { class: 'tile-gloss', 'aria-hidden': 'true' }),
+            h('span', { class: 'ring', 'aria-hidden': 'true' }),
             game.badge ? h('span', { class: 'tile-badge' }, game.badge) : null,
             h(
                 'div',

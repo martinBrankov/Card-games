@@ -161,6 +161,7 @@ export class Backdrop {
     }
 
     private step(dt: number): void {
+        this.look.follow(dt);
         this.motes.forEach((m, i) => {
             m.y -= m.speed * dt;
             m.angle += m.spin * dt;

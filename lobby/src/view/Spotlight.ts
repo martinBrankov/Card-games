@@ -48,7 +48,7 @@ export class Spotlight {
         this.games = [...games];
         this.index = 0;
         this.slides = this.games.map((game, i) => this.makeSlide(game, i));
-        this.stage.replaceChildren(...this.slides);
+        this.stage.replaceChildren(...this.slides, h('span', { class: 'ring', 'aria-hidden': 'true' }));
         this.dots.replaceChildren(
             ...this.games.map((game, i) => {
                 const dot = h('button', { class: 'spot-dot', type: 'button', role: 'tab', 'aria-label': game.name }, h('span', { class: 'spot-dot-fill' }));
