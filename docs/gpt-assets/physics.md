@@ -60,7 +60,7 @@
 | `air-hockey/background` | фон | 2:3 | цял | A night game room for a phone screen: soft red and blue neon glows, dark walls, chrome; the middle calm |
 | `air-hockey/title` | заглавие „АЕРОХОКЕЙ“ | 3:2 широко | прозрачен | The title plate with the word „АЕРОХОКЕЙ“ |
 
-## Мини голф (`mini-golf`) · пакет `mini-golf` – ❌ всичко
+## Мини голф (`mini-golf`) · пакет `gold` (`gold/games/mini-golf/`) – ❌ всичко, играта е готова и рисува всичко сама
 
 Свят: слънчева градина. Кодът чертае 9-те дупки от тези картини (тревата, пясъкът и водата се повтарят като плочки).
 
