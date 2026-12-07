@@ -7,6 +7,8 @@
 3. Запази всяка картинка с името на кода: `belot-wide.png`, `belot-tall.png`… и ми ги върни (папка или zip). Ако имената са други, пак става – ще ги разпозная.
 4. Минимумът е по един `-wide` за игра; `-tall` прави вертикалните банери по-хубави (иначе лобито реже хоризонталната картинка).
 
+**Нови (7.12.2026):** игрите 33–39 (с физика: Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол) – по 5 вида банери + лого; фонът на новата секция `section-physics-panorama` (като другите секции: 2048 × 1024, тъмен, без текст, украса само в горните ъгли – маса за билярд и пинбол) и сцената на шапката `header-physics` (раздел „Шапката на лобито – поръчка“).
+
 **Сега (6.12, 23 ч):** всички 32 игри имат и петте вида в пълен размер и лого; лобито има свое лого (`lobby-logo`), а всеки вид – фон на раздела си (`section-<вид>-panorama`: cards, casino, puzzles, board, more; 2048 × 1024, тъмен, без текст, украса само в горните ъгли). Нов вид → нов `section-<вид>-panorama`.
 
 **Шапката** (7.12.2026): по една сцена за всяка секция (Карти, Казино, Настолни, Пъзели, Други) + зала, по два слоя, искра и орнамент – 14 картини. Нарисува ги Codex и са вкарани. Шапката показва сцената на секцията на играта в „Препоръчани“. Виж „Шапката на лобито – поръчка“ най-долу.
@@ -84,6 +86,13 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 30. mancala - Mancala: a carved wooden mancala board with two rows of pits and large end stores, colourful glass seeds in the pits, seeds being dropped one by one. Accent: walnut + glass colours.
 31. ladders - Snakes and ladders: an illustrated 10 x 10 board with numbered squares, golden ladders and friendly green snakes, two pawns and a die. Accent: cream + green + gold.
 32. dots - Dots and boxes: golden dots on a dark green board, red and blue lines between them, boxes filled with the colour of who closed them. Accent: emerald + red and blue.
+33. billiards - Billiards (eight-ball pool): a pool table from a low dramatic angle, the cue ball just struck and racing towards a tight triangle of colourful balls that is bursting apart, a cue in the foreground, green-shaded lamps above. Accent: emerald cloth + walnut + brass.
+34. plinko - Plinko: an upright board of brass pins on burgundy velvet, a glowing gold ball bouncing down through the pins leaving a light trail, a row of enamel prize cups at the bottom (emerald, amber, ruby). Accent: burgundy + gold.
+35. air-hockey - Air hockey: a glossy white air hockey table from a low angle, a red puck flying with a motion trail between a red and a blue mallet, soft red and blue neon glows. Accent: ice white + red and blue neon.
+36. mini-golf - Mini golf: a sunny garden mini golf hole with a winding green between wooden borders, a small windmill obstacle, a white ball rolling towards the cup with a red flag. Accent: fresh green + sunny gold.
+37. slingshot - Slingshot (an original physics game): a wooden slingshot pulled back on a Thracian hill at golden hour, a stone flying towards a tower of wooden, stone and glass blocks with painted ceramic amphorae on it, some blocks tumbling. Accent: sunset orange + terracotta.
+38. merge - Merge (drop and merge treasures): an open walnut treasure crate full of round treasures - copper, silver and gold coins, pearls, rubies, sapphires, emeralds - two equal rubies merging into a bigger sapphire with a burst of light, a golden claw above. Accent: walnut + jewel colours + gold.
+39. pinball - Pinball: a pinball playfield seen from above at an angle, deep midnight blue with gold art deco ornaments, ruby pop bumpers flashing, a chrome ball shooting up from a flipper with a light trail. Accent: midnight blue + gold + ruby.
 
 Reply to each code with the image only.
 ```
@@ -115,6 +124,8 @@ Reply to each code with the image only.
 | `lobby/header-puzzles-front` | `header-puzzles-front.png` | предметите | същото | прозрачен |
 | `lobby/header-quest-back` | `header-quest-back.png` | Приключения (Други) | 2048 × 1024 | цял |
 | `lobby/header-quest-front` | `header-quest-front.png` | предметите | същото | прозрачен |
+| `lobby/header-physics-back` | `header-physics-back.png` | Физика (секцията на игрите с физика) | 2048 × 1024 | цял |
+| `lobby/header-physics-front` | `header-physics-front.png` | предметите | същото | прозрачен |
 | `lobby/spark` | `spark.png` | златна искра | 1024 × 1024 | прозрачен |
 | `lobby/divider` | `divider.png` | златен орнамент под шапката | 1536 × 1024, „3:2 широко“ | прозрачен |
 
@@ -160,6 +171,7 @@ SCENES
 4. board - Board games. BACK: a walnut study by a glowing fireplace, a polished chess board in perspective with its pieces softly out of focus, an open backgammon board at the side. Accent: walnut + fire orange. FRONT: on the left a gold chess king and an ivory knight standing tall; on the right a pair of ivory dice and two draughts pieces (one ivory, one ebony with a gold crown) standing on edge.
 5. puzzles - Puzzles. BACK: a teal-blue scholar's desk at night under a brass lamp: old maps, a puzzle grid sheet with no readable numbers, a fountain pen, a magnifying glass, faint constellations in the dark window. Accent: teal + brass. FRONT: on the left three glowing faceted gems (emerald, ruby, sapphire) with small sparkles; on the right three ivory mahjong tiles with jade-green backs and bamboo / dot motifs (no characters) floating at angles.
 6. quest - Adventures. BACK: a twilight landscape: a laurel-wreathed Roman stone gate on a mountain pass to the left, a calm sea with a distant warship silhouette to the right, a violet-gold sky with the first stars. Accent: violet + gold. FRONT: on the left three glowing rune cards (amber, teal and violet, with simple sun / moon / star symbols) floating in a fan; on the right a golden laurel wreath and a brass spyglass.
+7. physics - Physics games. BACK: a game room at night where physical games meet: the edge of a pool table with brass lamps on the left, a glowing pinball cabinet on the right, a soft golden glow in the middle. Accent: emerald + midnight blue + gold. FRONT: on the left a white cue ball and two striped pool balls flying; on the right a chrome pinball and a gold plinko ball bouncing, with light trails.
 
 EXTRAS
 - "lobby/spark": one four-pointed golden glint star, long thin rays and a soft warm glow, centred, symmetric, on a REAL transparent background, 1024 x 1024; nothing else.

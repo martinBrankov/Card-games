@@ -11,7 +11,8 @@
             { "id": "casino" },
             { "id": "board" },
             { "id": "puzzles" },
-            { "id": "quest", "kind": "more" }
+            { "id": "quest", "kind": "more" },
+            { "id": "physics" }
         ]
     },
     "spotlight": {
@@ -75,6 +76,20 @@
                 { "id": "ladders", "shape": "tall", "mark": "↗" },
                 { "id": "gomoku", "shape": "square", "mark": "✚" },
                 { "id": "battleship", "shape": "wide", "mark": "⚓︎" }
+            ]
+        },
+        {
+            "id": "physics",
+            "name": "Физика",
+            "color": "#1d2f4f",
+            "games": [
+                { "id": "billiards", "shape": "hero", "mark": "🎱" },
+                { "id": "plinko", "shape": "tall", "mark": "●" },
+                { "id": "air-hockey", "shape": "square", "mark": "◉" },
+                { "id": "pinball", "shape": "tower", "mark": "✦" },
+                { "id": "mini-golf", "shape": "square", "mark": "⛳" },
+                { "id": "merge", "shape": "square", "mark": "◎" },
+                { "id": "slingshot", "shape": "landscape", "mark": "➶" }
             ]
         },
         {
