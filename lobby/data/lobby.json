@@ -3,6 +3,17 @@
     "allLabel": "Всички",
     "defaultShape": "square",
     "play": "Играй",
+    "header": {
+        "intervalMs": 6500,
+        "scenes": [
+            { "id": "hall" },
+            { "id": "cards", "fallback": "santase" },
+            { "id": "casino", "fallback": "poker" },
+            { "id": "board", "fallback": "dama" },
+            { "id": "puzzles", "fallback": "minesweeper" },
+            { "id": "quest", "fallback": "battleship" }
+        ]
+    },
     "spotlight": {
         "games": ["belot", "laurel-pass", "sudoku", "chess", "go", "holdem", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500

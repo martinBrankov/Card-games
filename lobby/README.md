@@ -12,4 +12,4 @@ python3 lobby/scripts/small.py       # малките копия на карти
 python3 lobby/perf.py --finger       # колко плавно се скролва с пръст (телефон, 4× по-бавен процесор)
 ```
 
-Картините на банерите: `banners/<id>-<wide|panorama|square|tall|tower>.webp` (+ `<id>-logo.webp`); фон на раздел `banners/section-<вид>-panorama.webp`, лого на лобито `banners/lobby-logo.webp`; промптът за GPT – `banners/PROMPT.md`.
+Картините на банерите: `banners/<id>-<wide|panorama|square|tall|tower>.webp` (+ `<id>-logo.webp`); фон на раздел `banners/section-<вид>-panorama.webp`, лого на лобито `banners/lobby-logo.webp`; сцените на шапката `banners/header-<сцена>-panorama.webp` + `-front.webp` (+ `lobby-spark`, `lobby-divider`); промптът за GPT – `banners/PROMPT.md` (там е и поръчката за шапката).

@@ -11,8 +11,12 @@ export type BannerKind = 'wide' | 'tall' | 'square' | 'panorama' | 'tower';
 /** Width / height of each kind of picture. */
 export const BANNER_ASPECT: Record<BannerKind, number> = { wide: 3 / 2, tall: 2 / 3, square: 1, panorama: 2, tower: 1 / 2 };
 
-/** A banner picture or the logo. */
-export type PictureKind = BannerKind | 'logo';
+/**
+ * A banner picture or another of the lobby's pictures: `logo` (a game's crest, the lobby's title), `front`
+ * (the objects in front of a header scene, 2:1, transparent), `spark` (the header's glint) and `divider` (the
+ * gold ornament under the header).
+ */
+export type PictureKind = BannerKind | 'logo' | 'front' | 'spark' | 'divider';
 
 /**
  * The pictures a game has: kind → URL, its logo (`<id>-logo.webp`: the name in a crest, transparent)
@@ -28,6 +32,9 @@ export const FULL_SIZE: Record<PictureKind, [number, number]> = {
     panorama: [2048, 1024],
     tower: [1024, 2048],
     logo: [960, 640],
+    front: [2048, 1024],
+    spark: [256, 256],
+    divider: [2048, 256],
 };
 
 /** Denser screens count as this many device px per CSS px for pictures: sharper is not visible in a painting, but costs decoding time and memory. */

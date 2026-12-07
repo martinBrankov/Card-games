@@ -10,7 +10,7 @@
  * The pager is as tall as the page on screen. The chosen tab is in the address (`#cards`) and
  * remembered for the visit, so „‹ Игри“ in a game comes back to the same page.
  *
- * Effects: the title's letters (or the lobby's logo) drop in and shimmer, the count runs up, headings and banners enter
+ * Effects: the header's scenes take turns behind the title (`Masthead`), headings and banners enter
  * as they come into view (`Reveal` – also when a page slides in), opening a game bursts into gold
  * (`leave.ts`).
  */
@@ -22,13 +22,15 @@ import { spotlightGames, type LobbyCategory, type LobbyConfig } from '../model/l
 import { BentoGrid } from './BentoGrid';
 import { gamesCount, h } from './dom';
 import { KindBackdrop } from './KindBackdrop';
+import { Masthead, type MastheadOptions } from './Masthead';
 import { Spotlight } from './Spotlight';
+
+/** What the header gets besides the title and the count (`Masthead`). */
+export type HeaderOptions = Omit<MastheadOptions, 'title' | 'total'>;
 
 const ALL = 'all';
 const STORAGE_KEY = 'lobby.tab';
-const COUNT_UP_MS = 1100;
 const SETTLE_MS = 140;
-const SUITS = ['♠', '♥', '♦', '♣'];
 
 interface Section {
     category: LobbyCategory;
@@ -54,6 +56,8 @@ export class LobbyPage {
     private readonly reveal = new Reveal();
     /** The kinds' pictures behind the page; `main.ts` mounts it. */
     readonly scenes: KindBackdrop;
+    /** The title over the header's scenes. */
+    readonly header: Masthead;
     private heights: number[] = [];
     private current = -1;
     private pressed = -1;
@@ -65,8 +69,8 @@ export class LobbyPage {
         private readonly categories: readonly LobbyCategory[],
         private readonly config: LobbyConfig,
         private readonly version: string | null,
-        /** The lobby's own logo (`lobby/banners/lobby-logo.webp`): shown instead of the title's letters; null = the letters. */
-        logo: string | null = null,
+        /** The header: the lobby's logo, its scenes and pictures (`Masthead`); none = the title's letters with rays. */
+        header: HeaderOptions = { logo: null, scenes: [] },
     ) {
         const total = categories.reduce((n, c) => n + c.games.length, 0);
         this.glider = h('span', { class: 'tab-glider', 'aria-hidden': 'true' });
@@ -86,26 +90,9 @@ export class LobbyPage {
         this.pager = h('main', { class: 'pager' }, ...this.pages.map((p) => p.element));
         this.bar = h('nav', { class: 'tabs-bar', 'aria-label': 'Видове игри' }, this.tabRow);
 
-        const subtitle = h('p', { class: 'subtitle' }, gamesCount(total));
-        const header = h(
-            'header',
-            { class: 'top' },
-            h('div', { class: 'top-rays', 'aria-hidden': 'true' }),
-            h(
-                'h1',
-                { class: logo ? 'title has-logo' : 'title', 'aria-label': config.title },
-                h('span', { class: 'title-line', 'aria-hidden': 'true' }),
-                logo ? h('img', { class: 'title-logo', src: logo, alt: '', decoding: 'async', draggable: 'false' }) : null,
-                logo ? null : h('span', { class: 'title-word', 'aria-hidden': 'true' }, ...[...config.title].map((letter, i) => h('span', { class: 'title-letter', style: `--i: ${i}` }, letter === ' ' ? ' ' : letter))),
-                h('span', { class: 'title-line', 'aria-hidden': 'true' }),
-            ),
-            // the logo already has the suits
-            logo ? null : h('div', { class: 'title-suits', 'aria-hidden': 'true' }, ...SUITS.map((suit, i) => h('span', { style: `--i: ${i}` }, suit))),
-            subtitle,
-        );
-        root.replaceChildren(header, this.bar, this.pager);
+        this.header = new Masthead({ ...header, title: config.title, total });
+        root.replaceChildren(this.header.element, this.bar, this.pager);
         leaveOnClick(root);
-        this.countUp(subtitle, total);
         this.listen();
         window.addEventListener('hashchange', () => this.go(this.indexOf(this.fromHash())));
         const start = this.indexOf(this.fromHash() ?? sessionStorage.getItem(STORAGE_KEY));
@@ -240,18 +227,6 @@ export class LobbyPage {
         // a new page starts at its top
         const top = this.pager.getBoundingClientRect().top + window.scrollY - this.bar.offsetHeight;
         if (scrollUp && window.scrollY > top + 4) window.scrollTo({ top, behavior: reducedMotion() ? 'auto' : 'smooth' });
-    }
-
-    /** „0 игри“ → „21 игри“. */
-    private countUp(element: HTMLElement, total: number): void {
-        if (reducedMotion()) return;
-        const start = performance.now();
-        const tick = (now: number) => {
-            const k = Math.min(1, (now - start) / COUNT_UP_MS);
-            element.textContent = gamesCount(Math.round(total * (1 - Math.pow(1 - k, 3))));
-            if (k < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
     }
 
     private fromHash(): string | null {

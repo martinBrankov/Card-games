@@ -84,6 +84,8 @@
 
 Поръчката за Морска битка е в [board.md](board.md#поръчка-за-codex-морска-битка).
 
+Поръчката за шапката на лобито (14 картини) е в [`lobby/banners/PROMPT.md`](../../lobby/banners/PROMPT.md) → „Шапката на лобито – поръчка“, с готов текст за Codex.
+
 ## Правила за всяка картина
 
 - **PNG.** Обект (пул, плочка, бутон, иконка) → **истински прозрачен фон** (алфа), без шахматна дъска, бяла рамка или сянка до ръба. Фон или дъска на цял екран → картината стига до всички ръбове.
@@ -122,5 +124,5 @@ Reply to each code with the image only.
 - Пакетите с картини: `app/public/asset-packs/<пакет>/` (`pack.json` казва коя роля кой файл е; ролите са описани в `app/public/asset-packs/index.json`).
 - Оригиналният дизайн от GPT (референция за стила): `app/public/asset-packs/gold/extras/reference.webp` и листовете в `gold/extras/sheets/`.
 - Предишни доставки от Codex: `ai-team/data/assets/AT-<номер>/`.
-- Банерите на лобито имат свой промпт: `lobby/banners/PROMPT.md`.
+- Банерите на лобито имат свой промпт: `lobby/banners/PROMPT.md`. Там е и поръчката за **шапката на лобито** (7.12.2026: 6 сцени по два слоя – сцена и предмети отпред –, искра и орнамент; доставка в `ai-team/data/assets/gpt/lobby/`).
 - Как Claude вкарва картините: `docs/agents/recipes.md` → „Add or replace a picture in a pack“ и „GPT pictures for a game“.

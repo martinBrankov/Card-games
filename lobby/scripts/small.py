@@ -3,7 +3,7 @@ Small copies of the lobby's pictures for the banners on a phone: lobby/banners/s
 
     python3 lobby/scripts/small.py        # writes the missing / older ones, removes copies whose original is gone
 
-Every `<id>-<wide|tall|square|panorama|tower|logo>.webp` of lobby/banners gets a copy at half its width
+Every `<id>-<wide|tall|square|panorama|tower|logo|front>.webp` of lobby/banners gets a copy at half its width
 and height (a quarter of the pixels: four times faster to decode, a quarter of the memory). The
 section backgrounds (`section-…`) fill the whole screen and keep only their full size. The lobby picks
 the small copy when it is sharp enough for the tile (`smallFits` in src/model/banners.ts).
@@ -14,7 +14,7 @@ from PIL import Image
 
 BANNERS = Path(__file__).resolve().parent.parent / 'banners'
 SMALL = BANNERS / 'small'
-KINDS = ('wide', 'tall', 'square', 'panorama', 'tower', 'logo')
+KINDS = ('wide', 'tall', 'square', 'panorama', 'tower', 'logo', 'front')
 QUALITY = 80
 
 

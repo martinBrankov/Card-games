@@ -7,6 +7,7 @@
  * (or no longer) games are skipped. Pure – tested in `lobby/tests`.
  */
 import type { BannerManifest, BannerSet } from './banners';
+import type { HeaderConfig } from './header';
 import { parseShape, SHAPES, type Shape } from './shapes';
 
 /** One game as listed in a kind of lobby.json. */
@@ -41,6 +42,8 @@ export interface LobbyConfig {
     defaultShape: string;
     /** The label of the button that opens a game (in the spotlight). */
     play: string;
+    /** The scenes taking turns behind the title (`headerScenes`); none = the plain title with rays. */
+    header?: HeaderConfig;
     /** The big rotating banner at the top. */
     spotlight?: SpotlightConfig;
     categories: LobbyCategoryConfig[];

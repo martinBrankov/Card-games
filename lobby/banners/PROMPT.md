@@ -9,6 +9,8 @@
 
 **Сега (6.12, 23 ч):** всички 32 игри имат и петте вида в пълен размер и лого; лобито има свое лого (`lobby-logo`), а всеки вид – фон на раздела си (`section-<вид>-panorama`: cards, casino, puzzles, board, more; 2048 × 1024, тъмен, без текст, украса само в горните ъгли). Нов вид → нов `section-<вид>-panorama`.
 
+**Шапката** (7.12.2026): поръчани 14 картини – 6 сцени по два слоя, искра и орнамент. Виж „Шапката на лобито – поръчка“ най-долу.
+
 **Логата** (по желание, за всяка игра): името в златен герб, **прозрачен фон**, около 1536 × 1024, текстът точно като името на играта в лобито („Шашки“, не „Дама“ за шашките; „Дама“ е мелницата). Файл `<код>-logo.png`.
 
 ## Размери – 5 вида банери
@@ -82,6 +84,86 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 30. mancala - Mancala: a carved wooden mancala board with two rows of pits and large end stores, colourful glass seeds in the pits, seeds being dropped one by one. Accent: walnut + glass colours.
 31. ladders - Snakes and ladders: an illustrated 10 x 10 board with numbered squares, golden ladders and friendly green snakes, two pawns and a die. Accent: cream + green + gold.
 32. dots - Dots and boxes: golden dots on a dark green board, red and blue lines between them, boxes filled with the colour of who closed them. Accent: emerald + red and blue.
+
+Reply to each code with the image only.
+```
+
+## Шапката на лобито – поръчка (7.12.2026)
+
+Мартин: „шапката на лобито не ми харесва, искам няколко различни картини в тематиката, които да се сменят с фенси анимации; асетите трябва да са фенси“.
+
+**Как работи шапката** (`lobby/src/view/Masthead.ts`, сцените в `lobby/data/lobby.json` → `header`): над табовете е цялата ширина на екрана (телефон ≈ 390 × 290, компютър ≈ 1280 × 360). Сцените се сменят на 6,5 s: златен кръг, който се отваря от логото; 3D ленти; наклонен лъч светлина; зуум. През това време сцената бавно се движи (Ken Burns), предметите отпред долитат с пружина и леко се носят, проблясват златни искри, а по логото „Игри“ минава отблясък. Логото стои долу в средата.
+
+**Всяка сцена е от два слоя:**
+
+- `-back` – самата сцена, непрозрачна, на цялото платно;
+- `-front` – само главните предмети на сцената, на **същото платно, с прозрачен фон**. Слагат се върху сцената и се движат отделно от нея (дълбочина, паралакс, долитане).
+
+Докато ги няма, шапката върти временни картини: панорамите на Сантасе, Покер, Шашки, Миночистач и Морска битка.
+
+| код | файл | какво | размер | фон |
+|---|---|---|---|---|
+| `lobby/header-hall-back` | `header-hall-back.png` | Зала на клуба (първата сцена) | 2048 × 1024 (или 1536 × 1024) | цял |
+| `lobby/header-hall-front` | `header-hall-front.png` | предметите на залата | същото | прозрачен |
+| `lobby/header-cards-back` | `header-cards-back.png` | Карти | 2048 × 1024 | цял |
+| `lobby/header-cards-front` | `header-cards-front.png` | предметите | същото | прозрачен |
+| `lobby/header-casino-back` | `header-casino-back.png` | Казино | 2048 × 1024 | цял |
+| `lobby/header-casino-front` | `header-casino-front.png` | предметите | същото | прозрачен |
+| `lobby/header-board-back` | `header-board-back.png` | Настолни игри | 2048 × 1024 | цял |
+| `lobby/header-board-front` | `header-board-front.png` | предметите | същото | прозрачен |
+| `lobby/header-puzzles-back` | `header-puzzles-back.png` | Пъзели | 2048 × 1024 | цял |
+| `lobby/header-puzzles-front` | `header-puzzles-front.png` | предметите | същото | прозрачен |
+| `lobby/header-quest-back` | `header-quest-back.png` | Приключения (Други) | 2048 × 1024 | цял |
+| `lobby/header-quest-front` | `header-quest-front.png` | предметите | същото | прозрачен |
+| `lobby/spark` | `spark.png` | златна искра | 1024 × 1024 | прозрачен |
+| `lobby/divider` | `divider.png` | златен орнамент под шапката | 1536 × 1024, „3:2 широко“ | прозрачен |
+
+**Внасяне (Claude):**
+
+1. `python3 -I lobby/scripts/import_art.py header ai-team/data/assets/gpt/lobby` – прави `header-<сцена>-panorama.webp` / `-front.webp` (2:1; задната картина и предметите се режат еднакво), `lobby-spark.webp` и `lobby-divider.webp`.
+2. `python3 lobby/scripts/small.py`.
+3. В `lobby.json` → `header` махни `fallback` на сцените, които вече имат свои картини. Ако трябва, нагласи `focus`.
+
+### Текст за Codex
+
+```text
+Нарисувай картините на шапката на лобито по lobby/banners/PROMPT.md → „Шапката на лобито – поръчка“: 14 картини (6 сцени по 2 слоя – back и front –, искра и орнамент). Ползвай английския блок „Header style“ от същия раздел и описанията на сцените в него. Рисувай истински картини с ImageGen, не фигури с код. Всеки front е на същото платно и в същия кадър като своя back, с истински прозрачен фон, и съдържа само предметите, описани за него. Шестте сцени са една серия: еднаква светлина отгоре вляво, едно и също качество, златни детайли. Запиши ги като ai-team/data/assets/gpt/lobby/<файл> (header-hall-back.png, header-hall-front.png, …, spark.png, divider.png) и добави README.md със списък: код, размер в px, какво е. Не пипай други файлове и не прави commit.
+```
+
+### Header style (за GPT – постави веднъж, после кодовете един по един)
+
+```text
+You are painting the animated header of the lobby of a premium mobile game collection (Bulgarian card, casino, board and puzzle games). The header shows one SCENE at a time and changes scenes with cinematic transitions; the lobby's gold crest logo with the word "Игри" is laid over the lower middle by the app. Every scene comes as TWO separate images: "-back" (the scene) and "-front" (its hero objects on a transparent background, which the app floats in front of the scene, flies in and moves in parallax). I will ask for ONE image at a time by its code. One reply = one image; never a sheet or collage.
+
+FORMAT - BACK ("lobby/header-<scene>-back")
+- 2048 x 1024 (2:1). If you can only make 1536 x 1024: keep everything important in the middle band 1536 x 768.
+- Full-bleed painting to every edge, opaque. NO text, letters, numbers, logos or watermarks anywhere (playing cards may show only their corner indices and pips).
+- Phones show only the middle two thirds of the width, computers only the middle 60 % of the height: keep the scene's interest inside the middle two thirds of the width and between 15 % and 80 % of the height; the rest continues the scene naturally.
+- The lower middle (middle third of the width, from 45 % to 90 % of the height) is where the logo sits: keep it calm - a soft warm glow, table surface or haze, no important detail there.
+- The bottom 12 % gets darker (it melts into the page). Strong depth: a sharp middle ground, a softly blurred background with warm bokeh lights.
+- The back must NOT contain the hero objects of its front (they are painted separately); it is the stage they float in front of.
+
+FORMAT - FRONT ("lobby/header-<scene>-front")
+- The SAME canvas size and framing as its back (2048 x 1024, or 1536 x 1024 if the back was), a REAL transparent background (alpha), no checkerboard, no ground, no background colour.
+- Only the hero objects described for that scene, crisp and highly detailed, lit like the back (warm key light from the upper left, gold rim light), with a soft shadow of their own only where they touch each other.
+- Place them where the back leaves room: in the upper half and to the LEFT and RIGHT of the middle (roughly 18-40 % and 60-82 % of the width); never in the logo area (lower middle third). Objects may be tilted and caught in motion (cards fanning, chips flying, dice tumbling) - they will float.
+
+STYLE (the whole series)
+- Premium, polished mobile-game key art, semi-realistic digital painting, cinematic warm light, rich but not oversaturated colours, a touch of magic sparkle.
+- House look: deep emerald felt, dark polished walnut, warm gold rims and filigree, ivory highlights - a luxury Bulgarian game club at night. Each scene has its own accent colour (below), the gold and the lighting tie them together.
+- No real people, no faces, no hands, no brands, no casino names.
+
+SCENES
+1. hall - "Welcome to the club". BACK: the grand hall of a luxurious game club at night seen from the entrance: rows of emerald card tables fading into the distance, gold chandeliers, walnut panelling, arched windows with a deep blue night, warm golden bokeh, a soft golden glow in the middle where the logo will be. Accent: emerald + gold. FRONT: on the left a fan of five ornate playing cards (Ace of spades, King of hearts, Queen of diamonds, Jack of clubs, 10 of hearts) tilted and spreading; on the right a gold chess king and two ivory dice tumbling in the air.
+2. cards - Card games. BACK: close-up of an emerald felt card table whose gold-rimmed edge curves across the picture, brass table lamps and candles glowing in the dark background, a few cards lying face down on the felt. Accent: emerald + candle gold. FRONT: on the left a fanned hand of five cards of clubs (Jack, 9, Ace, 10, King of clubs) floating; on the right a deck with its top card flipping up (Queen of hearts) and three gold coins in the air.
+3. casino - Casino. BACK: a velvet crimson casino room, a roulette wheel and crystal chandeliers softly blurred behind a glossy blackjack table edge with a gold arc (no text). Accent: crimson + gold. FRONT: on the left two translucent red dice tumbling (showing five and six); on the right tall stacks of casino chips (gold, red, black, ivory) with two chips flying off the top.
+4. board - Board games. BACK: a walnut study by a glowing fireplace, a polished chess board in perspective with its pieces softly out of focus, an open backgammon board at the side. Accent: walnut + fire orange. FRONT: on the left a gold chess king and an ivory knight standing tall; on the right a pair of ivory dice and two draughts pieces (one ivory, one ebony with a gold crown) standing on edge.
+5. puzzles - Puzzles. BACK: a teal-blue scholar's desk at night under a brass lamp: old maps, a puzzle grid sheet with no readable numbers, a fountain pen, a magnifying glass, faint constellations in the dark window. Accent: teal + brass. FRONT: on the left three glowing faceted gems (emerald, ruby, sapphire) with small sparkles; on the right three ivory mahjong tiles with jade-green backs and bamboo / dot motifs (no characters) floating at angles.
+6. quest - Adventures. BACK: a twilight landscape: a laurel-wreathed Roman stone gate on a mountain pass to the left, a calm sea with a distant warship silhouette to the right, a violet-gold sky with the first stars. Accent: violet + gold. FRONT: on the left three glowing rune cards (amber, teal and violet, with simple sun / moon / star symbols) floating in a fan; on the right a golden laurel wreath and a brass spyglass.
+
+EXTRAS
+- "lobby/spark": one four-pointed golden glint star, long thin rays and a soft warm glow, centred, symmetric, on a REAL transparent background, 1024 x 1024; nothing else.
+- "lobby/divider": an ornate gold filigree divider for the bottom edge of the header: a long thin horizontal ornament - a small central jewel knot (an emerald in gold) with symmetric scrolls and laurel leaves thinning out towards both ends - lying across the middle of a 1536 x 1024 canvas with transparent space above and below; REAL transparent background.
 
 Reply to each code with the image only.
 ```

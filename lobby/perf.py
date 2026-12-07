@@ -7,8 +7,8 @@ of its height in 5 s and prints the frame times and the main thread's time.
     python3 lobby/perf.py base nocanvas        # several runs: base + switched-off parts, to compare
     python3 lobby/perf.py --finger             # five drags with a finger (touch events), as on a phone
 
-Variants switch parts off with CSS: nocanvas (gold dust), noscenes (kind backgrounds), pauseall (every
-animation). A good result on a PC: average ≈ 25–30 ms, few frames over 50 ms; with --finger ≈ 30–35 ms
+Variants switch parts off with CSS: nocanvas (gold dust), noscenes (kind backgrounds), noheader (the
+header's scenes), pauseall (every animation). A good result on a PC: average ≈ 25–30 ms, few frames over 50 ms; with --finger ≈ 30–35 ms
 (the press, the browser's hit tests and the start / end of each drag cost more; `pauseall` ≈ 22 ms is
 the floor). The finger run is the one that showed a stutter at the start and the end of every drag.
 """
@@ -25,6 +25,7 @@ CSS = {
     'nocanvas': '.backdrop{display:none!important}',
     'noscenes': '.kind-backdrop{display:none!important}',
     'pauseall': '*,*::before,*::after{animation-play-state:paused!important}',
+    'noheader': '.mh-stage{display:none!important}',
 }
 START = """() => { window.__frames = []; let last = performance.now(); const tick = (now) => { window.__frames.push(now - last); last = now; if (!window.__stop) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 STOP = """() => { window.__stop = true; const f = window.__frames.slice(1).sort((a, b) => a - b); const avg = f.reduce((a, b) => a + b, 0) / f.length;
