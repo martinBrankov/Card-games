@@ -121,21 +121,36 @@
 
 ## Морска битка (`battleship`) · пакет `battleship`
 
-✅ **GPT:** фонът, портретите, бутоните, табелите (от „Шах“ / „Злато“).
+✅ **GPT:** портретите, бутоните, табелите (от „Злато“).
 
 🟡 **Плоско (Codex, AT-16):** морската карта, златната рамка, 4-те кораба, попадение, пропуск, мерник, бутонът „Стреляй“.
 
-Препоръчително е да се прерисуват:
+❌ **Фонът** е копие на фона на „Шах“ (с конете и пешките), не е морски.
+
+**Поръчано (7.12.2026):** всичките 11 картини по-долу, за да стане играта като Судоку или Го (всичко от GPT). Как се дават на Codex – [„Поръчка за Codex“](#поръчка-за-codex-морска-битка).
+
+Как ги ползва играта: полето е 10 × 10 квадрата; морето лежи под мрежата, която играта рисува сама. Корабът за N полета е дълъг N квадрата и дебел 0,9 квадрат; вертикалните са същата картина, завъртяна на 90°. Попадението и пропускът са 0,86 от квадрата, мерникът е цял квадрат. На телефон един квадрат е около 25 px, затова маркерите трябва да се четат и толкова малки.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `battleship/ocean` | морето | 1:1 | цял | Deep navy ocean seen straight from above with gentle waves and a faint old nautical chart texture (compass rose in one corner), NO grid and NO letters (the game draws 10 x 10 and А – К) |
-| `battleship/frame` | рамка | 1:1 | прозрачен | Gold frame with a thin inner line and small corner ornaments, transparent inside (9-slice, border about 4 % of the width) |
-| `battleship/ship-2` | кораб за 2 полета | 3:2 широко | прозрачен | Grey steel patrol boat seen straight from above, bow to the right, length = 2 x its width |
-| `battleship/ship-3` | кораб за 3 полета | 3:2 широко | прозрачен | Grey destroyer from above, bow right, length = 3 x width |
-| `battleship/ship-4` | кораб за 4 полета | 3:2 широко | прозрачен | Grey cruiser from above, bow right, length = 4 x width |
-| `battleship/ship-5` | кораб за 5 полета | 3:2 широко | прозрачен | Grey battleship from above, bow right, length = 5 x width |
-| `battleship/hit` | попадение | 1:1 | прозрачен | Fiery explosion with dark smoke seen from above, compact, fits in one square |
-| `battleship/miss` | пропуск | 1:1 | прозрачен | White water splash ring seen from above |
-| `battleship/target` | мерник | 1:1 | прозрачен | Brass targeting reticle: circle with cross hairs and four corner brackets |
-| `battleship/fire-button` | бутон „Стреляй“ | 3:2 широко | прозрачен | Wide green button with a gold double rim, plain middle (9-slice) |
+| `battleship/background` | фон на екрана | 2:3 високо | цял | Full-screen portrait background for a naval battle game in the Gold house style: deep emerald-green felt with a soft dark vignette; very faint gold engravings only in the side margins and corners - an antique compass rose, an anchor with rope, a ship's wheel, a few small old sailing ships and wave lines like on an old sea chart. The middle (where two square boards sit, from about 15 % to 90 % of the height) stays calm, plain felt. Same mood as the chess background with faint pieces at the sides. No text |
+| `battleship/ocean` | морето | 1:1 | цял | Deep navy-blue sea seen straight from above, gentle waves with soft highlights, a faint antique sea-chart texture (a thin compass rose in one corner, a few faded contour lines); even brightness everywhere so small white and red marks read on every square. NO grid, NO letters or numbers (the game draws the 10 x 10 grid and А – К, 1 – 10) |
+| `battleship/frame` | рамка на полето | 1:1 | прозрачен | Square frame of polished gold moulding, like the frame of the chess board: a thin inner line and small ornaments only in the four corners, the same width on all four sides (about 5 % of the width). The inside is fully transparent (9-slice) |
+| `battleship/ship-2` | кораб за 2 полета | 3:2 широко | прозрачен | Patrol boat, the first of a set of four grey steel warships seen straight from above (top-down, orthographic), bow pointing right, lying across the middle. Hull length = 2.2 x hull width. Wooden-grey deck, small bridge, one small gun at the bow. No numbers, flags or text |
+| `battleship/ship-3` | кораб за 3 полета | 3:2 широко | прозрачен | Destroyer of the same set (same steel, light, deck and scale of details), from above, bow right. Length = 3.3 x width. Bridge, one funnel, two gun turrets |
+| `battleship/ship-4` | кораб за 4 полета | 3:2 широко | прозрачен | Cruiser of the same set, from above, bow right. Length = 4.4 x width. Bridge, two funnels, three turrets |
+| `battleship/ship-5` | кораб за 5 полета | 3:2 широко | прозрачен | Battleship of the same set, from above, bow right. Length = 5.6 x width. Large superstructure, two funnels, four big turrets |
+| `battleship/hit` | попадение | 1:1 | прозрачен | Hit marker seen from above: a compact round burst of orange-red fire with dark smoke and a few sparks, strong silhouette, readable at 25 px both on the dark sea and on top of a grey ship |
+| `battleship/miss` | пропуск | 1:1 | прозрачен | Miss marker seen from above: a white water splash - a small ring of foam with droplets and a darker hole in the middle, readable at 25 px on deep blue water |
+| `battleship/target` | мерник | 1:1 | прозрачен | Brass gun-sight reticle filling the canvas edge to edge: a thin circle, cross-hairs with a gap in the middle and four corner brackets of a square; polished gold with a soft glow, transparent everywhere else |
+| `battleship/fire-button` | бутон „Стреляй“ | 3:2 широко | прозрачен | Main action button in the Gold style but green: glossy emerald-green face with a polished gold double rim and rounded corners, plain even middle without text (the game writes „Стреляй“); 9-slice - decoration only on the rim |
+
+### Поръчка за Codex (Морска битка)
+
+Текстът, който Мартин дава на Codex (приложението на компютъра, отворено в папката на проекта):
+
+```text
+Нарисувай картините на „Морска битка“: docs/gpt-assets/board.md → раздел „Морска битка“, всичките 11 кода (battleship/background … battleship/fire-button). Правилата и стилът са в docs/gpt-assets/README.md („Правила за всяка картина“ и „Блок за стила“). Рисувай истински картини с ImageGen, не фигури с код; корабите са един комплект (еднаква светлина, стомана и мащаб на детайлите). Запиши всяка като ai-team/data/assets/gpt/battleship/<име>.png (battleship/ship-5 → ship-5.png) и добави там README.md със списък: код, размер в px, какво е. Не пипай други файлове и не прави commit.
+```
+
+В ChatGPT е същото като при другите игри: първо блока за стила, после този раздел, и кодовете един по един. Файловете се казват `battleship-ship-5.png` и т.н.
