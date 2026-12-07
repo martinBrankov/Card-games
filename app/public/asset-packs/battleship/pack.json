@@ -2,7 +2,7 @@
   "id": "battleship",
   "name": "Морска битка",
   "skin": "gold",
-  "description": "Дизайн на „Морска битка“ (AT-16): морска карта със златна рамка върху зелено сукно, сиви бойни кораби, червени кръстове и бели точки, зелен бутон „Стреляй“; сукното, портретите и табелките са от златния скин.",
+  "description": "Дизайн на „Морска битка“: картините от GPT (7.12.2026) – морски фон със златни гравюри, нощно море, златна рамка, четирите кораба, огън, пръски, месингов мерник, зелен бутон „Стреляй“; портретите и табелките са от златния скин.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -38,16 +38,16 @@
     "buttonDark": "button-dark@2x.webp",
     "buttonGold": "button-gold@2x.webp",
     "label": "label@2x.webp",
-    "ocean": "ocean-chart.png",
-    "boardFrame": "board-frame.png",
-    "fireButton": "fire-button.png",
-    "hit": "hit.png",
-    "miss": "miss.png",
-    "target": "target.png",
-    "ship2": "ships/ship-2.png",
-    "ship3": "ships/ship-3.png",
-    "ship4": "ships/ship-4.png",
-    "ship5": "ships/ship-5.png"
+    "ocean": "ocean@2x.webp",
+    "boardFrame": "frame@2x.webp",
+    "fireButton": "fire-button@2x.webp",
+    "hit": "hit@2x.webp",
+    "miss": "miss@2x.webp",
+    "target": "target@2x.webp",
+    "ship2": "ships/ship-2@2x.webp",
+    "ship3": "ships/ship-3@2x.webp",
+    "ship4": "ships/ship-4@2x.webp",
+    "ship5": "ships/ship-5@2x.webp"
   },
   "extras": {
     "reference": {

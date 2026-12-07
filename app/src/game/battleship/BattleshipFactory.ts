@@ -25,6 +25,15 @@ export interface BattleshipComponents {
     banner: Banner;
 }
 
+/**
+ * The 9-slice edges of the GPT pictures (texture points: the files are @2x), measured on them by
+ * `app/scripts/battleship/import.py`'s output: the frame's moulding is ≈ 15 points wide (corner ornaments
+ * inside 16), drawn at `scale` so it stays ≈ 11 px, inside the board's padding; the fire button's
+ * round ends and gold rim fit in 40 × 30.
+ */
+export const BATTLESHIP_FRAME = { slice: [16, 16, 16, 16] as [number, number, number, number], scale: 0.72 };
+const FIRE_SLICE: [number, number, number, number] = [40, 30, 40, 30];
+
 /** Id of the button that picks the ship in FLEET slot `slot`. */
 export const shipButtonId = (slot: number) => `SHIP_${slot}`;
 
@@ -63,7 +72,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
                 buttonHeight: 48,
                 font: 'serif',
                 fontSize: 20,
-                actions: [{ id: 'FIRE', label: t.fire, assets: gold.pictureButton('fireButton', [24, 24, 24, 24], gold.cream) }],
+                actions: [{ id: 'FIRE', label: t.fire, assets: gold.pictureButton('fireButton', FIRE_SLICE, gold.cream) }],
             }),
             ships: this.create(ActionBar, {
                 maxWidth: 380,
@@ -90,7 +99,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
     private boardAssets() {
         return {
             ocean: this.asset('ocean'),
-            frame: { texture: this.asset('boardFrame'), slice: [28, 28, 28, 28] as [number, number, number, number] },
+            frame: { texture: this.asset('boardFrame'), ...BATTLESHIP_FRAME },
             ships: { 2: this.asset('ship2'), 3: this.asset('ship3'), 4: this.asset('ship4'), 5: this.asset('ship5') },
             hit: this.asset('hit'),
             miss: this.asset('miss'),

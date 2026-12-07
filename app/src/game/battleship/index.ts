@@ -1,5 +1,5 @@
 export { BattleshipGame, type BattleshipCommands, type BattleshipOutput } from './BattleshipGame';
-export { BattleshipFactory, type BattleshipComponents } from './BattleshipFactory';
+export { BATTLESHIP_FRAME, BattleshipFactory, type BattleshipComponents } from './BattleshipFactory';
 export { BattleshipLogic } from './BattleshipLogic';
 export { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
 export type { BattleshipContext, BattleshipEvent, BattleshipEmitted, BattleshipPhase, BattleshipRules } from './types';

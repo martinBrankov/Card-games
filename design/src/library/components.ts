@@ -3,7 +3,7 @@ import {
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
-import { ASSOCIATION_CARDS, associationCardRole, faceRole, RUNE_COLORS, NORMAL_SYMBOLS, SPECIAL_SYMBOLS, faceOf, runeFaceRole } from '@app/game';
+import { ASSOCIATION_CARDS, associationCardRole, BATTLESHIP_FRAME, faceRole, RUNE_COLORS, NORMAL_SYMBOLS, SPECIAL_SYMBOLS, faceOf, runeFaceRole } from '@app/game';
 import { column, fixed, row, type Sample } from './samples';
 import type { BuildContext, LibraryEntry } from './types';
 
@@ -344,7 +344,7 @@ export const COMPONENTS: LibraryEntry[] = [
         ];
     }),
     component('BattleshipBoard', ({ create }) => {
-        const look = { ocean: 'battleship/ocean', frame: { texture: 'battleship/boardFrame', slice: [28, 28, 28, 28] as [number, number, number, number] }, ships: { 2: 'battleship/ship2', 3: 'battleship/ship3', 4: 'battleship/ship4', 5: 'battleship/ship5' }, hit: 'battleship/hit', miss: 'battleship/miss', target: 'battleship/target' };
+        const look = { ocean: 'battleship/ocean', frame: { texture: 'battleship/boardFrame', ...BATTLESHIP_FRAME }, ships: { 2: 'battleship/ship2', 3: 'battleship/ship3', 4: 'battleship/ship4', 5: 'battleship/ship5' }, hit: 'battleship/hit', miss: 'battleship/miss', target: 'battleship/target' };
         const mine = create(BattleshipBoard, { assets: look });
         mine.commands.emit('setShips', [{ size: 5, row: 0, col: 1, horizontal: true }, { size: 3, row: 3, col: 4, horizontal: true }, { size: 4, row: 6, col: 9, horizontal: false, sunk: true }]);
         mine.commands.emit('setShots', [{ cell: 34, hit: true }, { cell: 14, hit: false }, { cell: 69, hit: true }, { cell: 79, hit: true }]);
