@@ -80,7 +80,7 @@
 | `mini-golf/background` | фон | 2:3 | цял | A sunny garden around a mini golf course for a phone screen: hedges, flowers, a small pond, stone paths; the middle calm (the course lies there) |
 | `mini-golf/title` | заглавие „МИНИ ГОЛФ“ | 3:2 широко | прозрачен | The title plate with the words „МИНИ ГОЛФ“ |
 
-## Прашка (`slingshot`) · пакет `slingshot` – ❌ всичко
+## Прашка (`slingshot`) · пакет `gold` (`gold/games/slingshot/`) – ❌ всичко, играта е готова и рисува всичко сама
 
 Свят: тракийски хълмове по залез. С прашка събаряш кули от дърво, камък и стъкло и чупиш керамичните амфори по тях. Всичко е **отстрани**, без перспектива.
 

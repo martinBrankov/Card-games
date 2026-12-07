@@ -23,6 +23,8 @@ export interface FieldBody {
     pictureScale?: number;
     /** Mirror the picture left ↔ right (the right flipper). */
     mirror?: boolean;
+    /** Turn the picture by this inside the body (radians; π/2 = a lying plank's picture on a standing one). */
+    pictureTurn?: number;
     color?: number;
     edge?: number;
     /** A striped ball: a band of `color` on white. */
@@ -229,8 +231,11 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             sprite.anchor.set(0.5);
             const [w, h] = this.boxOf(body.shape);
             const k = body.pictureScale ?? 1;
-            sprite.width = w * k;
-            sprite.height = h * k;
+            const turn = body.pictureTurn ?? 0;
+            const across = Math.abs(Math.sin(turn)) > 0.7;
+            sprite.width = (across ? h : w) * k;
+            sprite.height = (across ? w : h) * k;
+            sprite.rotation = turn;
             if (body.mirror) sprite.scale.x *= -1;
             view.addChild(sprite);
         } else {
