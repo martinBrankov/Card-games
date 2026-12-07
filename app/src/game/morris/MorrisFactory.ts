@@ -22,8 +22,8 @@ export interface MorrisComponents {
     banner: Banner;
 }
 
-/** Part of the board picture around the 7 × 7 grid of points (scripts/morris/build.py uses the same number). */
-export const BOARD_MARGIN = 0.08;
+/** Part of the board picture around the 7 × 7 grid of points (measured on the GPT board: studs at 83 … 941 of 1024 px). */
+export const BOARD_MARGIN = 0.081;
 /** Board fields: 0 … 23 the points, then 9 hand places for white (under the board) and 9 for black (above it). */
 export const HAND_FIELD = { w: 24, b: 24 + PIECES } as const;
 

@@ -2,7 +2,7 @@
   "id": "morris",
   "name": "Дама",
   "skin": "gold",
-  "description": "Дизайн на „Дама“ (AT-7): орехова рамка, светла дървена дъска с месингови точки, гравирани пулове от слонова кост и абанос и общи елементи от „Шах“.",
+  "description": "Видът на „Дама“ (мелница): от GPT (app/scripts/game-packs/import.py) дъската от светъл клен в орехова рамка с 24 месингови точки (решетка 7 × 7, 8,1 % поле до ръба), пуловете от слонова кост и абанос с гравиран квадрат в квадрат, заглавието ДАМА и фонът; портретите, бутоните и табелите – от „Шах“.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -31,22 +31,22 @@
     "disabledText": "#8a8066"
   },
   "assets": {
-    "morrisBoard": "board@2x.png",
+    "morrisBoard": "board@2x.webp",
     "background": "background@2x.webp",
-    "title": "title@2x.png",
+    "title": "title@2x.webp",
     "menuButton": "menu@2x.webp",
     "avatarPlayer": "avatar-player@2x.webp",
     "avatarOpponent": "avatar-opponent@2x.webp",
     "buttonDark": "button-dark@2x.webp",
     "buttonGold": "button-gold@2x.webp",
     "label": "label@2x.webp",
-    "pieceWhite": "pieces/white@2x.png",
-    "pieceBlack": "pieces/black@2x.png"
+    "pieceWhite": "pieces/white@2x.webp",
+    "pieceBlack": "pieces/black@2x.webp"
   },
   "extras": {
     "reference": {
-      "file": "extras/reference.png",
-      "note": "Референция на началния екран, 390 × 844 @2x"
+      "file": "extras/reference.webp",
+      "note": "Началният екран, 390 × 844 @2x (снимка на играта с тези картинки)"
     }
   }
 }

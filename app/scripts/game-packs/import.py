@@ -1,6 +1,6 @@
 """
 Imports GPT pictures into the packs, as WebP `@2x`: everything of „Не се сърди, човече“, „Руни“, „Съзвучия“,
-„Маджонг“ (tile, 42 faces, title) and „Шашки“ (pieces, title) into their own packs, and the themed
+„Маджонг“ (tile, 42 faces, title), „Шашки“ (pieces, title) and „Дама“ (board, pieces, title) into their own packs, and the themed
 full-screen background of every other game (`<game>/background`): into its own pack, or for the games of
 the gold pack into `gold/games/<game>/background@2x.webp`.
 
@@ -77,6 +77,10 @@ PICTURES = {
 
     'chess/background': ('chess/background@2x.webp', 'narrow', 0),
     'morris/background': ('morris/background@2x.webp', 'narrow', 0),
+    # the 24 studs on a 7 × 7 grid with an 8.1 % margin (MorrisFactory.BOARD_MARGIN, measured on this board)
+    'morris/board': ('morris/board@2x.webp', 'full', 1024),
+    'morris/title': ('morris/title@2x.webp', 'crop', 600),
+    **{f'morris/piece-{c}': (f'morris/pieces/{c}@2x.webp', 'square', 160) for c in ('white', 'black')},
     'laurel-pass/background': ('laurel-pass/background@2x.webp', 'narrow', 0),
     # Табла: rows of points along the top and bottom edge – a cut would break them, so the whole picture (cover-fit)
     'tabla/background': ('tabla/background@2x.webp', 'full', 1024),

@@ -1,4 +1,6 @@
 """
+LEGACY for the board, the pieces, the title and the background (7.12.2026: GPT pictures – app/scripts/game-packs/import.py,
+the board's margin is now 0.081; do not run: it would overwrite them and pack.json).
 Builds the AT-7 „Дама“ asset pack using the shared gold skin.
 The 24 inlaid points must match the game’s 7 × 7 grid and BOARD_MARGIN.
 The full-screen reference is kept in extras.
