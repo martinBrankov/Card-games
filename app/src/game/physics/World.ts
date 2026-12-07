@@ -9,7 +9,7 @@
  *   1. finds the touching pairs (a quick bounding-circle test, then the exact shapes),
  *   2. adds gravity, damping (exponential) and drag (a constant slow-down: rolling resistance),
  *   3. solves the contacts with sequential impulses – normal impulses kept ≥ 0, friction within μ·normal,
- *      restitution for fast hits, a gentle push out of overlaps (Baumgarte) – starting from the impulses
+ *      restitution for fast hits, a gentle push out of overlaps (Baumgarte, at most MAX_PUSH) – starting from the impulses
  *      of the step before (warm starting: stacks stand still),
  *   4. moves the bodies.
  *
@@ -182,6 +182,8 @@ const BOUNCE_SPEED = 40;
 /** Overlap left alone, px; the rest is pushed out at `PUSH_OUT` of it per step. */
 const SLOP = 0.5;
 const PUSH_OUT = 0.2;
+/** The push out of an overlap is never faster than this, px/s (a new, larger body appearing among others separates calmly instead of flinging them away). */
+const MAX_PUSH = 400;
 /** At most this many fixed steps per frame (a slow frame does not snowball). */
 const MAX_STEPS = 12;
 
@@ -389,7 +391,7 @@ export class World {
             c.massT = 1 / (a.invMass + b.invMass + a.invInertia * rtA * rtA + b.invInertia * rtB * rtB);
             const vn = dot(relativeVelocity(a, b, c.rA, c.rB), n);
             // apart: they may close the gap this step; overlapping: pushed out gently; fast: bounce
-            c.target = c.separation > 0 ? -c.separation / h : (PUSH_OUT / h) * Math.max(0, -c.separation - SLOP);
+            c.target = c.separation > 0 ? -c.separation / h : Math.min(MAX_PUSH, (PUSH_OUT / h) * Math.max(0, -c.separation - SLOP));
             if (vn < -BOUNCE_SPEED) c.target = Math.max(c.target, -arbiter.restitution * vn);
         }
     }
