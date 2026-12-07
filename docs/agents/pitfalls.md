@@ -124,3 +124,7 @@ Measure with `python3 lobby/perf.py --finger` (phone, CPU 4× slower, five finge
 - **No entrances during a scroll**: tiles below the screen are shown a screen ahead (`fx/reveal.ts`, second observer), the wave plays only while the page rests.
 - **A picture in a shrink-to-fit box with a percentage `max-width` gets squeezed**: the lobby's logo in its glint box (`.title-logo-box`) became half as wide, letterboxed (`object-fit: contain`) with empty space under it – a percentage max-width on a replaced element makes its min-content width 0, so the flex row shrinks the box. The box is `flex: 0 0 auto` and the logo's height alone sizes it.
 - No permanent 3D transforms (each is a layer: the tiles' resting `perspective()`), no `translateZ(0)` per tile, no `backdrop-filter` on the sticky bar, `will-change` only while needed, no layout reads in scroll handlers, half-size pictures for small tiles (`lobby/banners/small/`), the canvas at 1× / 30 fps.
+
+## Vite dies while a new game.json is being written
+The dev server (and `app/scripts/games.mjs`) reads every `src/game/*/game.json` on change; a game.json written in pieces (a shell heredoc, an editor's slow save) is read half-done and vite exits with „not valid JSON (Unexpected end of JSON input)“. Write a new game.json in one go (Write tool, or to a temp file and `mv`), and restart vite if it died (`curl localhost:5199` → 000).
+

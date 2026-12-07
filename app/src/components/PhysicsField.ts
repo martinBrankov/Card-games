@@ -70,6 +70,8 @@ export interface PhysicsFieldConfig {
     height: number;
     /** Corner radius of the drawn background. */
     radius: number;
+    /** Nothing is drawn outside the field (a long cue, sparks at the edge). */
+    clip: boolean;
     assets: {
         /** The surface (asset alias), stretched to the field; null = drawn. */
         background: string | null;
@@ -117,6 +119,7 @@ const DEFAULTS: PhysicsFieldConfig = {
     width: 360,
     height: 560,
     radius: 14,
+    clip: true,
     assets: {
         background: null,
         color: 0x10241a,
@@ -152,12 +155,13 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     private readonly guides = new Graphics();
     private readonly sparks = new Container({ label: 'sparks' });
     private readonly bodies = new Map<number, BodyView>();
+    private readonly clipMask = new Graphics();
     private pressable = true;
     private down = false;
 
     constructor(settings?: Settings<PhysicsFieldConfig>, context?: ComponentContext) {
         super('PhysicsField', DEFAULTS, settings, context);
-        this.addChild(this.surface, this.picture, this.areaLayer, ...this.layers, this.guides, this.sparks);
+        this.addChild(this.surface, this.picture, this.areaLayer, ...this.layers, this.guides, this.sparks, this.clipMask);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.press(e));
         this.on('globalpointermove', (e: FederatedPointerEvent) => this.down && this.notify('drag', this.point(e)));
@@ -198,6 +202,9 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     protected render(): void {
         const { width, height, radius, assets } = this.config;
         this.hitArea = new Rectangle(0, 0, width, height);
+        this.clipMask.clear().rect(0, 0, width, height).fill(0xffffff);
+        this.mask = this.config.clip ? this.clipMask : null;
+        this.clipMask.visible = this.config.clip;
         const texture = this.loadedTexture(assets.background);
         this.surface.clear();
         if (texture) {
