@@ -28,14 +28,17 @@ const BOARD_PLACES: MancalaArt = {
     storeHeight: 316 / 413,
 };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('mancala');
+
 /** Creates the „Манкала“ screen in the gold skin: the wooden board with two rows of pits and two stores. */
 export class MancalaFactory extends GameFactory<MancalaConfig, MancalaComponents, MancalaLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MANCALA_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MANCALA_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

@@ -33,13 +33,16 @@ export type ActionId = (typeof ACTION_IDS)[number];
 
 export const TABLE_SLOTS = { georgi: { x: -58, y: 0, rotation: -0.03 }, you: { x: 58, y: 0, rotation: 0.03 } };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('war');
+
 /**
  * Creates and configures the War components and the logic, and names the asset roles they use.
  * Only existing components are used: with a pack of the gold skin the table, plates, buttons and banner take its pictures.
  */
 export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> {
     protected readonly assetRoles = ['table', 'cardBack'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles];
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -74,7 +77,7 @@ export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> 
         return this.create(Backdrop, {
             texts: { title, subtitle },
             textY: 0.3,
-            ...(gold ? { textAlpha: 0.16, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles) }) } : { assets: { background: { texture: this.asset('table') } } }),
+            ...(gold ? { textAlpha: 0.16, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) }) } : { assets: { background: { texture: this.asset('table') } } }),
         });
     }
 

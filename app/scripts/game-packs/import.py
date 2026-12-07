@@ -1,10 +1,13 @@
 """
-Imports the GPT pictures of „Не се сърди, човече“, „Руни“ and „Съзвучия“ (codes of `docs/gpt-assets/`) into
-their own packs (`app/public/asset-packs/ludo|runes|associations/`), as WebP `@2x`:
+Imports GPT pictures into the packs, as WebP `@2x`: everything of „Не се сърди, човече“, „Руни“, „Съзвучия“,
+„Маджонг“ (tile, 42 faces, title) and „Шашки“ (pieces, title) into their own packs, and the themed
+full-screen background of every other game (`<game>/background`): into its own pack, or for the games of
+the gold pack into `gold/games/<game>/background@2x.webp`.
 
   - `crop`: cut to the visible part (alpha > 16), then scaled so the longest side is `size`;
   - `square`: cut, centred on a transparent square (pieces of a set keep one size and centre);
   - `full`: an opaque picture, scaled;
+  - `canvas`: the whole canvas kept (a mahjong face: GPT placed the motif on the tile's face), scaled;
   - `narrow`: a full-screen 2 : 3 background made ≈ 1 : 2 like a phone by taking a strip of the plain
     middle out (the seam cross-faded), so cover-fit keeps the decoration in its corners.
 
@@ -27,6 +30,10 @@ FEATHER = 30
 
 RUNE_COLORS = ('amber', 'teal', 'iris', 'rose')
 RUNE_SYMBOLS = ('sun', 'moon', 'star', 'wave', 'seal', 'echo')
+MAHJONG_FACES = (*(f'{s}{n}' for s in 'dbc' for n in range(1, 10)), 'wE', 'wS', 'wW', 'wN', 'rR', 'rG', 'rW', 'f1', 'f2', 'f3', 'f4', 's1', 's2', 's3', 's4')
+# games of the gold pack: their background goes to gold/games/<game>/
+GOLD_GAMES = ('358', 'baccarat', 'belot', 'black-peter', 'blackjack', 'bridge', 'holdem', 'omaha', 'poker', 'santase', 'war',
+              'sudoku', 'minesweeper', 'jewels', 'fifteen', 'hangman', 'go', 'gomoku', 'reversi', 'mancala', 'dots', 'ladders')
 ASSOCIATION_CARDS = ('moon-door', 'paper-tide', 'cloud-stairs', 'sun-key', 'lantern-rain', 'fish-moon', 'hourglass-tree',
                      'kite-window', 'mirror-mountain', 'orbit-garden', 'thread-island', 'comet-cup')
 
@@ -58,6 +65,22 @@ PICTURES = {
     'associations/token': ('associations/token@2x.webp', 'square', 96),
     'associations/token-right': ('associations/token-right@2x.webp', 'square', 96),
     'associations/avatar': ('associations/avatar-disc@2x.webp', 'square', 160),
+
+    'mahjong/background': ('mahjong/background@2x.webp', 'narrow', 0),
+    'mahjong/tile': ('mahjong/tile@2x.webp', 'crop', 256),
+    'mahjong/title': ('mahjong/title@2x.webp', 'crop', 600),
+    **{f'mahjong/{f}': (f'mahjong/faces/{f}@2x.webp', 'canvas', 240) for f in MAHJONG_FACES},
+
+    'dama/background': ('dama/background@2x.webp', 'narrow', 0),
+    'dama/title': ('dama/title@2x.webp', 'crop', 600),
+    **{f'dama/{n}': (f'dama/pieces/{p}@2x.webp', 'square', 160) for n, p in (('man-white', 'wM'), ('king-white', 'wK'), ('man-black', 'bM'), ('king-black', 'bK'))},
+
+    'chess/background': ('chess/background@2x.webp', 'narrow', 0),
+    'morris/background': ('morris/background@2x.webp', 'narrow', 0),
+    'laurel-pass/background': ('laurel-pass/background@2x.webp', 'narrow', 0),
+    # Табла: rows of points along the top and bottom edge – a cut would break them, so the whole picture (cover-fit)
+    'tabla/background': ('tabla/background@2x.webp', 'full', 1024),
+    **{f'{g}/background': (f'gold/games/{g}/background@2x.webp', 'narrow', 0) for g in GOLD_GAMES},
 }
 
 
@@ -87,6 +110,8 @@ def prepare(im: Image.Image, how: str, size: int) -> Image.Image:
         return narrow(im)
     if how == 'full':
         im = im.convert('RGB')
+    elif how == 'canvas':
+        im = im.convert('RGBA')
     else:
         im = visible(im.convert('RGBA'))
     if how == 'square':

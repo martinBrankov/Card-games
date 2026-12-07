@@ -43,15 +43,21 @@ export class GoldSkin {
 
     constructor(private readonly asset: (role: string) => string) {}
 
-    /** Wooden surround with the green table centered on it. */
-    backdrop(options: { wide?: boolean } = {}): Pick<BackdropConfig, 'boardPadding'> & { assets: BackdropConfig['assets'] } {
+    /**
+     * Wooden surround with the green table centered on it. `cover`: the game's own themed background (asset
+     * name) over the surround; `table: false` leaves the green table out (a puzzle sits right on its themed
+     * background).
+     */
+    backdrop(options: { wide?: boolean; cover?: string | null; table?: boolean } = {}): Pick<BackdropConfig, 'boardPadding'> & { assets: BackdropConfig['assets'] } {
         const wide = options.wide ?? false;
+        const table = options.table ?? true;
         return {
             assets: {
                 background: { texture: this.asset('surround') },
-                board: this.asset('board'),
+                cover: options.cover ?? null,
+                board: table ? this.asset('board') : null,
                 // landscape table for desktop, only for games that have a wide layout
-                boardWide: wide ? this.asset('boardWide') : null,
+                boardWide: table && wide ? this.asset('boardWide') : null,
                 backgroundWide: wide ? { texture: this.asset('surroundWide') } : null,
             },
             boardPadding: 2,

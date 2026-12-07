@@ -21,14 +21,17 @@ const JEWELS_ART: readonly string[] = ['jewelsTray', ...GEMS, 'jewelsSelected'];
 /** Where the 8 × 8 wells are in `jewelsTray` (measured on the 955 × 977 px picture: wells from 81 to 866 across, 86 to 889 down). */
 const TRAY_WELLS = { left: 0.0848, top: 0.088, right: 0.0932, bottom: 0.0901 };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('jewels');
+
 /** Creates the „Скъпоценности“ screen in the gold skin: the gem board, three counters, hint / next / retry. */
 export class JewelsFactory extends GameFactory<JewelsConfig, JewelsComponents, JewelsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...JEWELS_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...JEWELS_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

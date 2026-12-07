@@ -31,11 +31,14 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
     east: { avatar: 'right', size: 74, bubbleSide: 'left' },
 };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('belot');
+
 /** Creates and configures the Belot components (the GPT design, gold skin) and its logic. */
 export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, BelotLogic> {
     /** Belot is made for the gold skin: it needs the skin's pictures plus its own. */
     protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'title', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
-    protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): BelotLogic {
@@ -44,7 +47,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
 
     createComponents(): BelotComponents {
         return {
-            backdrop: this.create(Backdrop, this.gold.backdrop({ wide: true })),
+            backdrop: this.create(Backdrop, this.gold.backdrop({ wide: true, cover: this.optionalAsset(BACKGROUND) })),
             title: this.create(Picture, { image: this.asset('title'), width: 170 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             score: this.createScore(),

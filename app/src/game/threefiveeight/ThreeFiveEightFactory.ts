@@ -39,10 +39,13 @@ const TRICK_SLOTS = {
     west: { x: -58, y: -26, rotation: -0.06 },
 };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('358');
+
 /** Creates the 3-5-8 components in the gold skin (the GPT design) and its logic. */
 export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, ThreeFiveEightComponents, ThreeFiveEightLogic> {
     protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
-    protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): ThreeFiveEightLogic {
@@ -52,7 +55,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
     createComponents(): ThreeFiveEightComponents {
         const t = this.config.texts;
         return {
-            backdrop: this.create(Backdrop, { ...this.gold.backdrop({ wide: true }), texts: { title: t.title, subtitle: t.subtitle }, textY: 0.36 }),
+            backdrop: this.create(Backdrop, { ...this.gold.backdrop({ wide: true, cover: this.optionalAsset(BACKGROUND) }), texts: { title: t.title, subtitle: t.subtitle }, textY: 0.36 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             portraits: this.createPortraits(),
             kitty: this.create(Hand, { maxWidth: 4 * 50, cardWidth: 46, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),

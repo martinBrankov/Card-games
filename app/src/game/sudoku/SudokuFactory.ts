@@ -20,14 +20,17 @@ export interface SudokuComponents extends PuzzleScreen {
 /** GPT pictures in the `gold` pack: the parchment panel and the glow over a completed row / column / box (without them: drawn). */
 const SUDOKU_ART: readonly string[] = ['sudokuBoard', 'sudokuBoxDone'];
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('sudoku');
+
 /** Creates the „Судоку“ screen in the gold skin: the grid, the digit pad 1–9 and the tools. */
 export class SudokuFactory extends GameFactory<SudokuConfig, SudokuComponents, SudokuLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...SUDOKU_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...SUDOKU_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

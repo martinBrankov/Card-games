@@ -21,17 +21,20 @@ const LADDERS_ART: readonly string[] = ['laddersBoard', 'laddersPawnRed', 'ladde
 /** Where the 10 × 10 squares are in `laddersBoard` (43 … 980 px of 1024 each way). */
 const BOARD_SQUARES = { left: 0.042, top: 0.042, right: 0.043, bottom: 0.043 };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('ladders');
+
 /**
  * Creates the „Змии и стълби“ screen in the gold skin: the board (the picture's ladders and snakes are
  * the ones in `LINKS`), a die over it, roll / new game.
  */
 export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents, LaddersLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...LADDERS_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...LADDERS_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

@@ -37,6 +37,8 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
         'tablaBoard', 'felt', 'title', 'plate', 'yourTurn', 'checkerWhite', 'checkerBlack', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6',
         'buttonRoll', 'buttonDouble', 'buttonAccept', 'buttonDecline', 'buttonUndo', 'buttonNewGame', 'buttonRematch', 'menuButton', 'settingsButton', 'avatarPlayer', 'avatarOpponent',
     ];
+    /** The themed background over the felt (cover-fit; without it the felt alone). */
+    protected readonly optionalAssetRoles = ['background'];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): TablaLogic {
@@ -52,7 +54,7 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
         const bar = (maxWidth: number, height: number, actions: { id: string; label?: string; assets: DeepPartial<ButtonAssets> }[]) =>
             this.create(ActionBar, { maxWidth, buttonHeight: height, gap: 12, font: 'serif', fontSize: 18, actions: actions.map((a) => ({ label: '', ...a })), visible: actions.map((a) => a.id) });
         return {
-            backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('felt') } } }),
+            backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('felt') }, cover: this.optionalAsset('background') } }),
             title: this.create(Picture, { image: this.asset('title'), width: 230 }),
             score: this.create(TextPlate, { width: 110, height: 34, texts: { text: '0 : 0' }, fontScale: 0.58, color: this.gold.cream, assets: { background: plate } }),
             menu: bar(42, 34, [{ id: 'MENU', assets: picture('menuButton') }]),

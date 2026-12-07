@@ -43,11 +43,14 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
     east: { avatar: 'right', size: 52, bubbleSide: 'top' },
 };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('bridge');
+
 /** Creates and configures the Bridge components (the GPT design, gold skin) and its logic. */
 export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, BridgeLogic> {
     /** Bridge is made for the gold skin: it needs the skin's pictures plus its own. */
     protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
-    protected readonly optionalAssetRoles = DECK.map(cardFaceRole);
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): BridgeLogic {
@@ -56,7 +59,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
 
     createComponents(): BridgeComponents {
         return {
-            backdrop: this.create(Backdrop, this.gold.backdrop({ wide: true })),
+            backdrop: this.create(Backdrop, this.gold.backdrop({ wide: true, cover: this.optionalAsset(BACKGROUND) })),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             header: this.plate(300, 24, 0.62),
             portraits: this.createPortraits(),

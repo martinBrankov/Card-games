@@ -47,7 +47,8 @@
     "iconReinforce": "icon-reinforce.webp",
     "iconRepair": "icon-repair.webp",
     "iconUpgrade": "icon-upgrade.webp",
-    "iconDemolish": "icon-demolish.webp"
+    "iconDemolish": "icon-demolish.webp",
+    "background": "background@2x.webp"
   },
   "extras": {}
 }

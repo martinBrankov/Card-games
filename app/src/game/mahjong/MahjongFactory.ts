@@ -45,9 +45,10 @@ export class MahjongFactory extends GameFactory<MahjongConfig, MahjongComponents
             pairs: plate(t.pairs),
             time: plate(t.time),
             board: this.create(TileBoard, {
-                tileWidth: 45,
+                // the GPT tile: an ivory face 909 × 1320 with a thin jade side (≈ 5 % right, 4 % below)
+                tileWidth: 42,
                 tileHeight: 61,
-                thickness: 7,
+                thickness: 2.5,
                 lift: 6,
                 ...extent,
                 assets: { tile: this.asset('tile'), faces: Object.fromEntries(FACES.map((f) => [f, this.asset(faceRole(f))])) },

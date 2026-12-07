@@ -18,14 +18,17 @@ export interface GoComponents extends PuzzleScreen {
 /** GPT pictures of the board and the stones in the `gold` pack (without them they are drawn). Пет в редица uses the stones too. */
 const GO_ART: readonly string[] = ['goBoard', 'goStoneBlack', 'goStoneWhite'];
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('go');
+
 /** Creates the „Го“ screen in the gold skin: a wooden 9 × 9 board with star points, the captures, pass / new game. */
 export class GoFactory extends GameFactory<GoConfig, GoComponents, GoLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...GO_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...GO_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

@@ -1,4 +1,6 @@
 """
+LEGACY for the pieces, the title and the background (7.12.2026: GPT pictures – app/scripts/game-packs/import.py;
+do not run: it would overwrite them and pack.json).
 Builds the `dama` asset pack (Шашки – Russian draughts, „руска дама“) from the pictures the other games already have,
 so Дама looks like Шах and Табла until GPT's own design for it arrives:
 

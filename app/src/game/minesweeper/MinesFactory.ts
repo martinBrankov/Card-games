@@ -23,14 +23,17 @@ export interface MinesComponents extends PuzzleScreen {
 /** GPT pictures in the `gold` pack: the tray, covered / open cells and the marks (without them: drawn). */
 const MINES_ART: readonly string[] = ['minesTray', 'minesTile', 'minesTileOpen', 'minesFlag', 'minesFlagWrong', 'minesMine', 'minesMineHit'];
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('minesweeper');
+
 /** Creates the „Миночистач“ screen in the gold skin: the field and the mode / new game buttons. */
 export class MinesFactory extends GameFactory<MinesConfig, MinesComponents, MinesLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MINES_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MINES_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

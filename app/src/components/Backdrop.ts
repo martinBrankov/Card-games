@@ -12,6 +12,11 @@ export interface BackdropConfig {
     textAlpha: number;
     assets: {
         background: SkinAsset;
+        /**
+         * A picture over the background that fills the whole backdrop keeping its shape (edges may be cut) –
+         * a game's themed background, under its table; null or not loaded = only `background`.
+         */
+        cover?: string | null;
         /** A table picture centered on the background, scaled to fit or to cover (`boardFit`, keeps its shape). */
         board: string | null;
         /** Landscape versions (desktop): used instead when the backdrop is at least `wideRatio` times wider than tall. */
@@ -39,17 +44,19 @@ const DEFAULTS: BackdropConfig = {
     texts: { title: '', subtitle: '' },
     textY: 0.5,
     textAlpha: 0.35,
-    assets: { background: { fill: 0x0d5c3a, radius: 0 }, board: null, boardWide: null, backgroundWide: null },
+    assets: { background: { fill: 0x0d5c3a, radius: 0 }, cover: null, board: null, boardWide: null, backgroundWide: null },
     wideRatio: 1.15,
     boardPadding: 6,
     boardFit: 'contain',
 };
 
-/** Full-screen background (table felt, or a table picture on a surround) with text printed on it. Origin = top-left. */
+/** Full-screen background (table felt, or a table picture on a surround or on a themed picture) with text printed on it. Origin = top-left. */
 export class Backdrop extends Component<BackdropConfig, BackdropCommands, BackdropOutput> {
     private readonly panel: Panel;
     private readonly title: Label;
     private readonly subtitle: Label;
+    private readonly cover = new Sprite();
+    private readonly coverMask = new Graphics();
     private readonly board = new Sprite();
     private readonly boardMask = new Graphics();
 
@@ -58,8 +65,9 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         this.panel = this.make(Panel, { background: this.config.assets.background, width: this.config.width, height: this.config.height });
         this.title = this.make(Label, { size: 22, weight: '800', anchorX: 0.5, anchorY: 0.5, color: 0xffffff });
         this.subtitle = this.make(Label, { size: 14, weight: '600', anchorX: 0.5, anchorY: 0.5, color: 0xffffff });
-        this.addChild(this.panel, this.board, this.boardMask, this.title, this.subtitle);
+        this.addChild(this.panel, this.cover, this.coverMask, this.board, this.boardMask, this.title, this.subtitle);
         this.board.mask = this.boardMask;
+        this.cover.mask = this.coverMask;
 
         this.onCommand('setSize', (size) => this.configure(size));
         this.onCommand('setTexts', (texts) => this.configure({ texts }));
@@ -86,7 +94,23 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         this.subtitle.position.set(width / 2, y + 14);
         this.title.alpha = textAlpha;
         this.subtitle.alpha = textAlpha;
+        this.boardMask.clear().rect(0, 0, width, height).fill(0xffffff);
+        this.coverMask.clear().rect(0, 0, width, height).fill(0xffffff);
+        this.placeCover();
         this.placeBoard();
+    }
+
+    /** The themed picture: centred, scaled to cover the whole backdrop. */
+    private placeCover(): void {
+        const alias = this.config.assets.cover;
+        const texture = alias ? this.context.assets.texture(alias) : null;
+        this.cover.visible = Boolean(texture);
+        if (!texture) return;
+        const { width, height } = this.config;
+        const scale = Math.max(width / texture.width, height / texture.height);
+        this.cover.texture = texture;
+        this.cover.scale.set(scale);
+        this.cover.position.set((width - texture.width * scale) / 2, (height - texture.height * scale) / 2);
     }
 
     /** True when the backdrop is landscape enough for the wide pictures. */
@@ -101,7 +125,6 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         this.board.visible = Boolean(texture);
         if (!texture) return;
         const { width, height, boardPadding, boardFit } = this.config;
-        this.boardMask.clear().rect(0, 0, width, height).fill(0xffffff);
         const pick = boardFit === 'cover' ? Math.max : Math.min;
         const pad = boardFit === 'cover' ? 0 : boardPadding;
         const scale = pick((width - pad * 2) / texture.width, (height - pad * 2) / texture.height);

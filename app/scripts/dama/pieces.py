@@ -1,4 +1,5 @@
 """
+LEGACY (7.12.2026: the pieces are GPT pictures now – app/scripts/game-packs/import.py; do not run).
 Draws the four draughts pieces of the `dama` pack (Шашки) – a light man, a dark man, and the two kings –
 seen from the top, in the Шах / Табла look: ivory and ebony discs with a turned rim, grooves and a thin gold ring;
 a king carries a large gold crown and a second gold ring, so it reads as a king from across the table.

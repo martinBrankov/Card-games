@@ -49,6 +49,16 @@ export abstract class GameFactory<Config extends GameConfigWithAssets, Component
         return this.pack?.roles.has(role) ?? false;
     }
 
+    /** Asset name of an optional role, or null when the pack lacks it (the component then draws its own look). */
+    protected optionalAsset(role: string): string | null {
+        return this.hasRole(role) ? this.asset(role) : null;
+    }
+
+    /** Role of a gold-pack game's themed background (`gold/games/<game>/background@2x.webp`): „black-peter“ → „backgroundBlackPeter“. */
+    static backgroundRole(game: string): string {
+        return 'background' + game.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+    }
+
     /** Asset name of a role in the chosen pack, for component configs. */
     protected asset(role: string): string {
         return packAsset(this.config.assetPack, role);

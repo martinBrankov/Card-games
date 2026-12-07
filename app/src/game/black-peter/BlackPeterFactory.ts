@@ -30,10 +30,13 @@ export interface BlackPeterComponents {
 const CARD_WIDTH = 62;
 const ROW_WIDTH = 350;
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('black-peter');
+
 /** Creates and configures the Black Peter components and logic, and names the asset roles they use. */
 export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterComponents, BlackPeterLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles];
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     /** The second pack: the picture of Black Peter. Load it before `createComponents()`. */
     get peterPack(): AssetPackRequest {
@@ -57,7 +60,7 @@ export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterC
             backdrop: this.create(Backdrop, {
                 texts: { title: t.title, subtitle: t.subtitle },
                 textY: 0.04,
-                ...(gold ? { textAlpha: 0.9, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles) }) } : { assets: { background: { texture: this.asset('table') } } }),
+                ...(gold ? { textAlpha: 0.9, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) }) } : { assets: { background: { texture: this.asset('table') } } }),
             }),
             seats: [1, 2, 3].map((i) => this.createSeat(names[i], avatars[i - 1] ?? this.asset('opponent'), gold)),
             playerSeat: this.createSeat(names[0], gold ? gold.avatar('player') : null, gold),

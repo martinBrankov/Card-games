@@ -22,14 +22,17 @@ const DOTS_ART: readonly string[] = ['dotsBoard', 'dotsDot', 'dotsLineRed', 'dot
 /** Where the dots go in `dotsBoard`: a margin inside its felt (the frame is 45 px of 934). */
 const BOARD_DOTS = { left: 0.1, top: 0.1, right: 0.1, bottom: 0.1 };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('dots');
+
 /** Creates the „Точки и квадратчета“ screen in the gold skin: the dots, the boxes each holds, the turn. */
 export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DOTS_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DOTS_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

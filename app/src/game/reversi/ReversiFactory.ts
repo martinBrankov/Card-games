@@ -20,14 +20,17 @@ const REVERSI_ART: readonly string[] = ['reversiBoard', 'reversiDiscBlack', 'rev
 /** Where the 8 × 8 squares are in `reversiBoard`: the felt inside the walnut frame (measured on the 926 px picture). */
 const REVERSI_FELT = { left: 0.0475, top: 0.0475, right: 0.0486, bottom: 0.0486 };
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('reversi');
+
 /** Creates the „Реверси“ screen in the gold skin: a green 8 × 8 board with discs, the counts and the turn. */
 export class ReversiFactory extends GameFactory<ReversiConfig, ReversiComponents, ReversiLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...REVERSI_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...REVERSI_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

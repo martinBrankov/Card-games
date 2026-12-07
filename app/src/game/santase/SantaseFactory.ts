@@ -29,13 +29,16 @@ const BOT_CARD_WIDTH = 46;
 const TALON_CARD_WIDTH = 54;
 const TRICKS_CARD_WIDTH = 40;
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('santase');
+
 /**
  * Creates and configures the Santase components and logic, and names the asset roles they use.
  * With a pack of the gold skin the table, seats, buttons and banner take the skin's pictures.
  */
 export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents, SantaseLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles];
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     /** The gold skin, when the pack is of it (known once the pack is loaded). */
     private get gold(): GoldSkin | null {
@@ -76,7 +79,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
             texts: { title, subtitle },
             textY: gold ? 0.25 : 0.215,
             textAlpha: gold ? 0.22 : 0.3,
-            ...(gold ? gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles) }) : { assets: { background: { texture: this.asset('table') } } }),
+            ...(gold ? gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) }) : { assets: { background: { texture: this.asset('table') } } }),
         });
     }
 

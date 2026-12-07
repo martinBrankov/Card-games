@@ -33,7 +33,7 @@
   "assets": {
     "chessBoard": "board@2x.webp",
     "background": "background@2x.webp",
-    "title": "title@2x.png",
+    "title": "title@2x.webp",
     "menuButton": "menu@2x.webp",
     "avatarPlayer": "avatar-player@2x.webp",
     "avatarOpponent": "avatar-opponent@2x.webp",
@@ -41,10 +41,10 @@
     "buttonGold": "button-gold@2x.webp",
     "label": "label@2x.webp",
     "scorePlate": "scoreboard@2x.webp",
-    "pieceWM": "pieces/wM@2x.png",
-    "pieceWK": "pieces/wK@2x.png",
-    "pieceBM": "pieces/bM@2x.png",
-    "pieceBK": "pieces/bK@2x.png"
+    "pieceWM": "pieces/wM@2x.webp",
+    "pieceWK": "pieces/wK@2x.webp",
+    "pieceBM": "pieces/bM@2x.webp",
+    "pieceBK": "pieces/bK@2x.webp"
   },
   "extras": {
     "reference": {

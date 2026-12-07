@@ -27,12 +27,15 @@ export class PuzzleKit {
         private readonly create: Create,
         asset: (role: string) => string,
         private readonly wide: boolean,
+        /** The puzzle's themed background (asset name), or null = the wooden surround with the green table. */
+        private readonly cover: string | null = null,
     ) {
         this.gold = new GoldSkin(asset);
     }
 
+    /** The themed background on its own (the board sits right on it), or the green table on the surround. */
     backdrop(): Backdrop {
-        return this.create(Backdrop, { ...this.gold.backdrop({ wide: this.wide }) });
+        return this.create(Backdrop, { ...this.gold.backdrop({ wide: this.wide, cover: this.cover, table: !this.cover }) });
     }
 
     /** The game's name on a gold-edged plate. */

@@ -20,14 +20,17 @@ export interface HangmanComponents extends PuzzleScreen {
 const STAGES = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => `hangmanStage${n}`);
 const HANGMAN_ART: readonly string[] = [...STAGES, 'hangmanWon', 'hangmanKey', 'hangmanKeyHit', 'hangmanKeyMiss'];
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('hangman');
+
 /** Creates the „Бесеница“ screen in the gold skin: the gallows, the word, the letter keys, a new-word button. */
 export class HangmanFactory extends GameFactory<HangmanConfig, HangmanComponents, HangmanLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...HANGMAN_ART];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...HANGMAN_ART, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 

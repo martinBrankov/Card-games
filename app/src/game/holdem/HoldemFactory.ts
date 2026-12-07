@@ -29,13 +29,16 @@ const CARD_WIDTH = 64;
 const BOT_CARD_WIDTH = 40;
 const BOARD_CARD_WIDTH = 56;
 
+/** The game's themed background (optional role of the gold pack, under its table). */
+const BACKGROUND = GameFactory.backgroundRole('holdem');
+
 /**
  * Creates and configures the poker components and logic, and names the asset roles they use.
  * With a pack of the gold skin the table, seats, buttons and banner take the skin's pictures.
  */
 export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, HoldemLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles];
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -74,7 +77,7 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
         return this.create(Backdrop, {
             texts: { title, subtitle },
             textY: 0.47,
-            ...(gold ? { textAlpha: 0.18, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles) }) } : { assets: { background: { texture: this.asset('table') } } }),
+            ...(gold ? { textAlpha: 0.18, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) }) } : { assets: { background: { texture: this.asset('table') } } }),
         });
     }
 

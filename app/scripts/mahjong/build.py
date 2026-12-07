@@ -1,4 +1,6 @@
 """
+LEGACY (7.12.2026: the tile, the 42 faces, the title and the background are GPT pictures now – app/scripts/game-packs/import.py;
+do not run: it would overwrite them and pack.json).
 Builds the `mahjong` asset pack (Маджонг – mahjong solitaire):
 
 - tile@2x.png: the empty tile – ivory face, ivory edge and a jade back below / right of it (TileBoard draws
