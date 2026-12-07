@@ -14,6 +14,8 @@
 
 Всичко отива в `ai-team/data/assets/gpt/<игра>/<име>.png` (кодът без игра + `.png`: `billiards/ball-1` → `ai-team/data/assets/gpt/billiards/ball-1.png`).
 
+**Къде отиват в играта (Claude):** игрите стоят на екрана на пъзелите в скина „Злато“, затова картините им влизат в пакета `gold` като незадължителни роли – в `app/public/asset-packs/gold/games/<игра>/`, ролите `<игра><Име>` (`plinko/peg` → `plinkoPeg`, `plinko/slot-high` → `plinkoSlotHigh`), фонът – `background<Игра>`. Докато ги няма, полето рисува всичко само. Заглавията засега са табелите на „Злато“ с текста.
+
 ## Билярд (`billiards`) · пакет `billiards` – ❌ всичко
 
 Свят: клубна билярдна зала нощем – зелено сукно, полиран орех, месинг, лампи със зелени абажури. Масата е за „осмица“ (15 топки + бяла).
@@ -29,7 +31,7 @@
 | `billiards/background` | фон | 2:3 (1024 × 1536) | цял | A dim billiard club room for a phone screen: green-shaded brass lamps glowing at the top, walnut panelling, a cue rack on the wall, warm bokeh; the middle is calm and darker (the table lies there) |
 | `billiards/title` | заглавие „БИЛЯРД“ | 3:2 широко | прозрачен | The title plate with the word „БИЛЯРД“ |
 
-## Плинко (`plinko`) · пакет `plinko` – ❌ всичко
+## Плинко (`plinko`) · пакет `gold` (`gold/games/plinko/`) – ❌ всичко, играта е готова и рисува всичко сама
 
 Свят: казино – бордо кадифе, злато, арт деко. Топчето пада през пироните в слотове с множители (кодът пише числата и слага пироните).
 

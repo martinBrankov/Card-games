@@ -1,0 +1,402 @@
+import { Container, Graphics, Rectangle, Sprite, TilingSprite, type FederatedPointerEvent } from 'pixi.js';
+import { Label, ease, tween, type Settings } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
+
+/** The shape of a body on the field (the same as the physics world's). */
+export type FieldShape = { type: 'circle'; radius: number } | { type: 'box'; width: number; height: number } | { type: 'capsule'; length: number; radius: number };
+
+export interface FieldPoint {
+    x: number;
+    y: number;
+}
+
+/** A body to show: its shape, where it is and how it looks. */
+export interface FieldBody {
+    id: number;
+    shape: FieldShape;
+    x: number;
+    y: number;
+    angle?: number;
+    /** Its picture (asset alias); null / missing = drawn with `color` / `edge`. */
+    picture?: string | null;
+    /** The picture is this much bigger than the shape (a shadow or a glow around it). */
+    pictureScale?: number;
+    /** Mirror the picture left ↔ right (the right flipper). */
+    mirror?: boolean;
+    color?: number;
+    edge?: number;
+    /** A striped ball: a band of `color` on white. */
+    striped?: boolean;
+    /** Text on it (a ball's number, a slot's prize). */
+    label?: string;
+    labelColor?: number;
+    /** Lower layers are drawn first: 0 floor marks, 1 fixed things (default), 2 moving things, 3 on top. */
+    layer?: number;
+    alpha?: number;
+}
+
+/** Where a body is now (every frame). */
+export interface FieldPose {
+    id: number;
+    x: number;
+    y: number;
+    angle?: number;
+}
+
+/** A filled area of the floor: a texture repeated inside the polygon (grass, sand, water), or a colour. */
+export interface FieldArea {
+    points: FieldPoint[];
+    picture?: string | null;
+    color: number;
+    /** Repeat size of the texture, px. */
+    tile?: number;
+    edge?: number;
+    alpha?: number;
+}
+
+/** A line or a circle drawn over the field (aim, path, ghost ball). */
+export interface FieldGuide {
+    points?: FieldPoint[];
+    circle?: { x: number; y: number; radius: number };
+    color: number;
+    width?: number;
+    alpha?: number;
+    dashed?: boolean;
+}
+
+export interface PhysicsFieldConfig {
+    /** Size of the field, px (= the physics world's units). */
+    width: number;
+    height: number;
+    /** Corner radius of the drawn background. */
+    radius: number;
+    assets: {
+        /** The surface (asset alias), stretched to the field; null = drawn. */
+        background: string | null;
+        /** Drawn surface and its edge. */
+        color: number;
+        edge: number;
+        /** Default drawn colours of bodies. */
+        body: number;
+        bodyEdge: number;
+        label: number;
+    };
+}
+
+export interface PhysicsFieldCommands {
+    /** All bodies anew. */
+    setBodies: FieldBody[];
+    addBody: FieldBody;
+    removeBody: number;
+    /** New places of moving bodies. */
+    moveBodies: FieldPose[];
+    /** New text on a body. */
+    setLabel: { id: number; label: string };
+    /** The floor areas anew. */
+    setAreas: FieldArea[];
+    /** The lines and circles over the field anew ([] = none). */
+    setGuides: FieldGuide[];
+    /** Sparks flying out of a point. */
+    burst: { x: number; y: number; color: number; count?: number; size?: number };
+    /** A body swells and settles (a bumper that was hit). */
+    pulse: number;
+    /** Whether presses are reported. */
+    setInteractive: boolean;
+}
+
+export interface PhysicsFieldOutput {
+    /** A finger / the mouse went down on the field (field px). */
+    press: FieldPoint;
+    /** It moved while down. */
+    drag: FieldPoint;
+    /** It came up (also outside the field). */
+    release: FieldPoint;
+}
+
+const DEFAULTS: PhysicsFieldConfig = {
+    width: 360,
+    height: 560,
+    radius: 14,
+    assets: {
+        background: null,
+        color: 0x10241a,
+        edge: 0xc9a24b,
+        body: 0xe2b85a,
+        bodyEdge: 0x7a5a20,
+        label: 0x1a1208,
+    },
+};
+
+/** How long sparks fly and a pulse lasts, ms. */
+const BURST_MS = 520;
+const PULSE_MS = 260;
+
+interface BodyView {
+    data: FieldBody;
+    view: Container;
+}
+
+/**
+ * The field of a game with physics (Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол): a
+ * surface, textured floor areas (grass, sand, water) and the bodies – each its picture, or drawn when the
+ * pack has none yet (a glossy ball with its number or band, a box, a rail) – that the game moves every
+ * frame from its physics world (`moveBodies`). Over them: guides (aim line, path, ghost ball), sparks and
+ * a pulse on hits. Presses, drags and releases come out in field px (the world's units), so the game
+ * aims, pulls and flicks. Origin = top-left; `width` × `height` px.
+ */
+export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldCommands, PhysicsFieldOutput> {
+    private readonly surface = new Graphics();
+    private readonly picture = new Sprite();
+    private readonly areaLayer = new Container({ label: 'areas' });
+    private readonly layers = [0, 1, 2, 3].map((i) => new Container({ label: `layer${i}` }));
+    private readonly guides = new Graphics();
+    private readonly sparks = new Container({ label: 'sparks' });
+    private readonly bodies = new Map<number, BodyView>();
+    private pressable = true;
+    private down = false;
+
+    constructor(settings?: Settings<PhysicsFieldConfig>, context?: ComponentContext) {
+        super('PhysicsField', DEFAULTS, settings, context);
+        this.addChild(this.surface, this.picture, this.areaLayer, ...this.layers, this.guides, this.sparks);
+        this.eventMode = 'static';
+        this.on('pointerdown', (e: FederatedPointerEvent) => this.press(e));
+        this.on('globalpointermove', (e: FederatedPointerEvent) => this.down && this.notify('drag', this.point(e)));
+        this.on('pointerup', (e: FederatedPointerEvent) => this.release(e));
+        this.on('pointerupoutside', (e: FederatedPointerEvent) => this.release(e));
+        this.onCommand('setBodies', (list) => {
+            for (const id of [...this.bodies.keys()]) this.dropBody(id);
+            for (const body of list) this.addBody(body);
+        });
+        this.onCommand('addBody', (body) => this.addBody(body));
+        this.onCommand('removeBody', (id) => this.dropBody(id));
+        this.onCommand('moveBodies', (poses) => this.move(poses));
+        this.onCommand('setLabel', ({ id, label }) => {
+            const body = this.bodies.get(id);
+            if (!body) return;
+            this.dropBody(id);
+            this.addBody({ ...body.data, label });
+        });
+        this.onCommand('setAreas', (areas) => this.drawAreas(areas));
+        this.onCommand('setGuides', (guides) => this.drawGuides(guides));
+        this.onCommand('burst', (b) => this.burst(b.x, b.y, b.color, b.count ?? 10, b.size ?? 3));
+        this.onCommand('pulse', (id) => this.pulse(id));
+        this.onCommand('setInteractive', (on) => {
+            this.pressable = on;
+            this.down = false;
+        });
+        this.render();
+    }
+
+    get layoutWidth(): number {
+        return this.config.width;
+    }
+
+    get layoutHeight(): number {
+        return this.config.height;
+    }
+
+    protected render(): void {
+        const { width, height, radius, assets } = this.config;
+        this.hitArea = new Rectangle(0, 0, width, height);
+        const texture = this.loadedTexture(assets.background);
+        this.surface.clear();
+        if (texture) {
+            this.picture.texture = texture;
+            this.picture.width = width;
+            this.picture.height = height;
+            this.picture.visible = true;
+        } else {
+            this.picture.visible = false;
+            this.surface.roundRect(0, 0, width, height, radius).fill(assets.color).stroke({ color: assets.edge, width: 2, alpha: 0.8 });
+        }
+    }
+
+    // ---------------------------------------------------------------- bodies
+
+    private addBody(body: FieldBody): void {
+        this.dropBody(body.id);
+        const view = new Container({ label: `body${body.id}` });
+        const texture = this.loadedTexture(body.picture);
+        if (texture) {
+            const sprite = new Sprite(texture);
+            sprite.anchor.set(0.5);
+            const [w, h] = this.boxOf(body.shape);
+            const k = body.pictureScale ?? 1;
+            sprite.width = w * k;
+            sprite.height = h * k;
+            if (body.mirror) sprite.scale.x *= -1;
+            view.addChild(sprite);
+        } else {
+            view.addChild(this.drawn(body));
+        }
+        if (body.label) {
+            // as big as fits: a ball's number fills it, a box's text fits its width
+            const [w, h] = this.boxOf(body.shape);
+            const fit = (w * 1.55) / Math.max(1, body.label.length);
+            const size = body.shape.type === 'circle' ? Math.min(body.shape.radius * 0.95, fit) : Math.min(h * 0.5, fit, 16);
+            view.addChild(this.make(Label, { texts: { text: body.label }, size, weight: '800', font: 'serif', color: body.labelColor ?? this.config.assets.label, anchorX: 0.5, anchorY: 0.5 }));
+        }
+        view.position.set(body.x, body.y);
+        view.rotation = body.angle ?? 0;
+        view.alpha = body.alpha ?? 1;
+        this.layers[Math.max(0, Math.min(3, body.layer ?? 1))].addChild(view);
+        this.bodies.set(body.id, { data: body, view });
+    }
+
+    private dropBody(id: number): void {
+        const body = this.bodies.get(id);
+        if (!body) return;
+        this.bodies.delete(id);
+        body.view.destroy({ children: true });
+    }
+
+    private move(poses: FieldPose[]): void {
+        for (const pose of poses) {
+            const body = this.bodies.get(pose.id);
+            if (!body) continue;
+            body.view.position.set(pose.x, pose.y);
+            if (pose.angle !== undefined) body.view.rotation = pose.angle;
+        }
+    }
+
+    /** Width and height of the box around a shape. */
+    private boxOf(shape: FieldShape): [number, number] {
+        if (shape.type === 'circle') return [shape.radius * 2, shape.radius * 2];
+        if (shape.type === 'box') return [shape.width, shape.height];
+        return [shape.length + shape.radius * 2, shape.radius * 2];
+    }
+
+    /** A body without a picture: a glossy ball (with a band when striped), a box, a rail. */
+    private drawn(body: FieldBody): Graphics {
+        const g = new Graphics();
+        const color = body.color ?? this.config.assets.body;
+        const edge = body.edge ?? this.config.assets.bodyEdge;
+        const s = body.shape;
+        if (s.type === 'circle') {
+            const r = s.radius;
+            g.circle(0, 0, r).fill(color);
+            if (body.striped) {
+                // white caps above and below the band (|y| > h)
+                const h = r * 0.52;
+                const a = Math.asin(h / r);
+                g.moveTo(-Math.cos(a) * r, -h).arc(0, 0, r, Math.PI + a, 2 * Math.PI - a).closePath().fill(0xf4efe2);
+                g.moveTo(Math.cos(a) * r, h).arc(0, 0, r, a, Math.PI - a).closePath().fill(0xf4efe2);
+            }
+            if (body.label) g.circle(0, 0, r * 0.5).fill(0xf8f4ea);
+            g.circle(0, 0, r).stroke({ color: edge, width: Math.max(1, r * 0.12), alpha: 0.9 });
+            g.ellipse(-r * 0.32, -r * 0.38, r * 0.34, r * 0.22).fill({ color: 0xffffff, alpha: 0.38 });
+            return g;
+        }
+        const [w, h] = this.boxOf(s);
+        const radius = s.type === 'capsule' ? s.radius : Math.min(4, w / 6, h / 6);
+        g.roundRect(-w / 2, -h / 2, w, h, radius).fill(color).stroke({ color: edge, width: Math.max(1, Math.min(w, h) * 0.08) });
+        g.roundRect(-w / 2 + 2, -h / 2 + 1.5, w - 4, Math.max(1, h * 0.18), radius / 2).fill({ color: 0xffffff, alpha: 0.18 });
+        return g;
+    }
+
+    // ---------------------------------------------------------------- floor, guides, effects
+
+    private drawAreas(areas: FieldArea[]): void {
+        for (const child of this.areaLayer.removeChildren()) child.destroy({ children: true });
+        for (const area of areas) {
+            const shape = new Graphics().poly(area.points.flatMap((p) => [p.x, p.y]));
+            const texture = this.loadedTexture(area.picture);
+            if (texture) {
+                const xs = area.points.map((p) => p.x);
+                const ys = area.points.map((p) => p.y);
+                const left = Math.min(...xs);
+                const top = Math.min(...ys);
+                const tiling = new TilingSprite({ texture, width: Math.max(...xs) - left, height: Math.max(...ys) - top });
+                tiling.position.set(left, top);
+                const k = (area.tile ?? 128) / texture.width;
+                tiling.tileScale.set(k);
+                tiling.tilePosition.set(-left, -top);
+                const mask = shape.fill(0xffffff);
+                tiling.mask = mask;
+                tiling.alpha = area.alpha ?? 1;
+                this.areaLayer.addChild(tiling, mask);
+            } else {
+                shape.fill({ color: area.color, alpha: area.alpha ?? 1 });
+                this.areaLayer.addChild(shape);
+            }
+            if (area.edge !== undefined) this.areaLayer.addChild(new Graphics().poly(area.points.flatMap((p) => [p.x, p.y])).stroke({ color: area.edge, width: 2, alpha: 0.7 }));
+        }
+    }
+
+    private drawGuides(guides: FieldGuide[]): void {
+        const g = this.guides;
+        g.clear();
+        for (const guide of guides) {
+            const style = { color: guide.color, width: guide.width ?? 2, alpha: guide.alpha ?? 0.85 };
+            if (guide.circle) g.circle(guide.circle.x, guide.circle.y, guide.circle.radius).stroke(style);
+            const pts = guide.points ?? [];
+            if (pts.length < 2) continue;
+            if (!guide.dashed) {
+                g.moveTo(pts[0].x, pts[0].y);
+                for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+                g.stroke({ ...style, cap: 'round', join: 'round' });
+                continue;
+            }
+            // dashes of 7 px with gaps of 6 px along the whole polyline
+            let on = true;
+            let left = 7;
+            for (let i = 1; i < pts.length; i++) {
+                let a = pts[i - 1];
+                const b = pts[i];
+                let length = Math.hypot(b.x - a.x, b.y - a.y);
+                while (length > 0) {
+                    const d = Math.min(left, length);
+                    const t = d / length;
+                    const c = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+                    if (on) g.moveTo(a.x, a.y).lineTo(c.x, c.y);
+                    length -= d;
+                    left -= d;
+                    a = c;
+                    if (left <= 0) {
+                        on = !on;
+                        left = on ? 7 : 6;
+                    }
+                }
+            }
+            g.stroke({ ...style, cap: 'round' });
+        }
+    }
+
+    private burst(x: number, y: number, color: number, count: number, size: number): void {
+        for (let i = 0; i < count; i++) {
+            const spark = new Graphics().circle(0, 0, size * (0.6 + Math.random() * 0.6)).fill(color);
+            spark.position.set(x, y);
+            this.sparks.addChild(spark);
+            const angle = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+            const reach = 18 + Math.random() * 22;
+            tween(spark.position, { x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach }, BURST_MS, ease.outQuad);
+            tween(spark, { alpha: 0 }, BURST_MS, ease.inQuad).done.then(() => spark.destroy());
+        }
+    }
+
+    private pulse(id: number): void {
+        const view = this.bodies.get(id)?.view;
+        if (!view) return;
+        view.scale.set(1.18);
+        tween(view.scale, { x: 1, y: 1 }, PULSE_MS, ease.outQuad);
+    }
+
+    // ---------------------------------------------------------------- pointer
+
+    private point(e: FederatedPointerEvent): FieldPoint {
+        const p = e.getLocalPosition(this);
+        return { x: p.x, y: p.y };
+    }
+
+    private press(e: FederatedPointerEvent): void {
+        if (!this.pressable) return;
+        this.down = true;
+        this.notify('press', this.point(e));
+    }
+
+    private release(e: FederatedPointerEvent): void {
+        if (!this.down) return;
+        this.down = false;
+        this.notify('release', this.point(e));
+    }
+}

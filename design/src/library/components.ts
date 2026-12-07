@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, CapturedTray, CellGrid, SlidingBoard, GemBoard, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, CapturedTray, CellGrid, SlidingBoard, GemBoard, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -416,6 +416,18 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'с картините от GPT · судоку', part: sudokuArt },
             { caption: 'с картините от GPT · миночистач', part: minesArt },
         ];
+    }),
+    component('PhysicsField', ({ create }) => {
+        const field = create(PhysicsField, { width: 300, height: 220 });
+        field.commands.emit('setAreas', [{ points: [{ x: 16, y: 150 }, { x: 284, y: 150 }, { x: 284, y: 206 }, { x: 16, y: 206 }], color: 0x1d4a33, edge: 0xc9a24b }]);
+        field.commands.emit('setBodies', [
+            ...[1, 9, 8, 14].map((n, i) => ({ id: n, shape: { type: 'circle' as const, radius: 13 }, x: 60 + i * 34, y: 60, color: [0xd9a43a, 0xd9a43a, 0x1a1a1a, 0x3f8a52][i], striped: n > 8, label: String(n), layer: 2 })),
+            { id: 20, shape: { type: 'box' as const, width: 70, height: 26 }, x: 220, y: 130, angle: -0.2, color: 0x8a5a2b },
+            { id: 21, shape: { type: 'capsule' as const, length: 120, radius: 5 }, x: 150, y: 110, angle: 0.15, color: 0xc9a24b },
+            ...Array.from({ length: 5 }, (_, i) => ({ id: 30 + i, shape: { type: 'circle' as const, radius: 4 }, x: 50 + i * 50, y: 175, color: 0xe2b85a })),
+        ]);
+        field.commands.emit('setGuides', [{ points: [{ x: 60, y: 60 }, { x: 200, y: 30 }], color: 0xfff4d6, dashed: true }]);
+        return [{ caption: 'топки с номера и ивици, блок, релса, пирони, пунктир за прицел (без картини – нарисувани)', part: field }];
     }),
     component('SlidingBoard', ({ create }) => {
         const board = create(SlidingBoard, { size: 4, tile: 60 });
