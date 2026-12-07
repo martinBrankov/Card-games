@@ -112,7 +112,7 @@
 | `merge/background` | фон | 2:3 | цял | A treasure vault for a phone screen: stone arches, gold coins glinting in the dark, warm torch light; the middle calm |
 | `merge/title` | заглавие „СЛИВАНЕ“ | 3:2 широко | прозрачен | The title plate with the word „СЛИВАНЕ“ |
 
-## Пинбол (`pinball`) · пакет `pinball` – ❌ всичко
+## Пинбол (`pinball`) · пакет `gold` (`gold/games/pinball/`) – ❌ всичко, играта е готова и рисува всичко сама
 
 Свят: нощно небе и арт деко – тъмносиньо, злато, рубин. Кодът слага стените, бъмперите и флиперите върху полето.
 
