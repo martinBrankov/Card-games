@@ -1,0 +1,68 @@
+import { Modal, PhysicsField, TextPlate } from '../../components';
+import { GameFactory } from '../base/GameFactory';
+import { GOLD, GoldSkin } from '../skins/GoldSkin';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
+import { AirHockeyLogic } from './AirHockeyLogic';
+import type { AirHockeyConfig } from './config';
+import { RINK } from './rink';
+
+export interface AirHockeyComponents extends PuzzleScreen {
+    field: PhysicsField;
+    you: TextPlate;
+    bot: TextPlate;
+    hint: TextPlate;
+}
+
+/** GPT pictures of „Аерохокей“ in the gold pack (`gold/games/air-hockey/…`; without them: drawn). */
+export const AIR_HOCKEY_ART = { table: 'airHockeyTable', puck: 'airHockeyPuck', malletPlayer: 'airHockeyMalletPlayer', malletBot: 'airHockeyMalletBot' } as const;
+
+const BACKGROUND = GameFactory.backgroundRole('air-hockey');
+
+/** Creates the „Аерохокей“ screen in the gold skin: the rink (physics field) and the score plates. */
+export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComponents, AirHockeyLogic> {
+    protected readonly assetRoles = PUZZLE_ROLES;
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(AIR_HOCKEY_ART), BACKGROUND];
+    private kitCache: PuzzleKit | null = null;
+
+    private get kit(): PuzzleKit {
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
+        return this.kitCache;
+    }
+
+    art(key: keyof typeof AIR_HOCKEY_ART): string | null {
+        return this.optionalAsset(AIR_HOCKEY_ART[key]);
+    }
+
+    createLogic(): AirHockeyLogic {
+        return new AirHockeyLogic();
+    }
+
+    createComponents(): AirHockeyComponents {
+        const t = this.config.texts;
+        const kit = this.kit;
+        const field = this.create(PhysicsField, {
+            width: RINK.width,
+            height: RINK.height,
+            radius: 26,
+            assets: { background: this.art('table'), color: 0x141c26, edge: 0xc9a24b },
+        });
+        const you = kit.plate('', 160);
+        const bot = kit.plate('', 160);
+        const hint = kit.line(t.hint, 340, 22);
+        const backdrop = kit.backdrop();
+        const title = kit.title(t.title);
+        const menu = kit.menuButton();
+        const banner = kit.banner();
+        return {
+            backdrop, title, menu, banner, field, you, bot, hint,
+            plates: [bot, you],
+            body: [field, hint],
+            all: [backdrop, title, menu, bot, you, field, hint, banner],
+        };
+    }
+
+    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
+        return this.kit.dialog(settings);
+    }
+}

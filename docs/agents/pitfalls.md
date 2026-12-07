@@ -126,5 +126,5 @@ Measure with `python3 lobby/perf.py --finger` (phone, CPU 4× slower, five finge
 - No permanent 3D transforms (each is a layer: the tiles' resting `perspective()`), no `translateZ(0)` per tile, no `backdrop-filter` on the sticky bar, `will-change` only while needed, no layout reads in scroll handlers, half-size pictures for small tiles (`lobby/banners/small/`), the canvas at 1× / 30 fps.
 
 ## Vite dies while a new game.json is being written
-The dev server (and `app/scripts/games.mjs`) reads every `src/game/*/game.json` on change; a game.json written in pieces (a shell heredoc, an editor's slow save) is read half-done and vite exits with „not valid JSON (Unexpected end of JSON input)“. Write a new game.json in one go (Write tool, or to a temp file and `mv`), and restart vite if it died (`curl localhost:5199` → 000).
+The dev server (and `app/scripts/games.mjs`) reads every `src/game/*/game.json` on change: a game.json written in pieces (a shell heredoc, an editor's slow save) is read half-done („not valid JSON (Unexpected end of JSON input)“), and a game.json in a folder without `entry.ts` yet throws („entry.ts is missing“) – either way vite exits. Write the game's other files first and its game.json **last, in one go** (Write tool, or a temp file + `mv`); restart vite if it died (`curl localhost:5199` → 000).
 

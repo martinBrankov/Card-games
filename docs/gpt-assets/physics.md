@@ -47,7 +47,7 @@
 | `plinko/background` | фон | 2:3 | цял | A casino hall for a phone screen: crimson velvet, gold chandeliers, blurred tables; the middle calm |
 | `plinko/title` | заглавие „ПЛИНКО“ | 3:2 широко | прозрачен | The title plate with the word „ПЛИНКО“ |
 
-## Аерохокей (`air-hockey`) · пакет `air-hockey` – ❌ всичко
+## Аерохокей (`air-hockey`) · пакет `gold` (`gold/games/air-hockey/`) – ❌ всичко, играта е готова и рисува всичко сама
 
 Свят: луксозна игрална зала – бяла лъскава маса, хром, червено и синьо, мека неонова светлина.
 
