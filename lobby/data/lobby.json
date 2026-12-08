@@ -16,7 +16,7 @@
         ]
     },
     "spotlight": {
-        "games": ["belot", "laurel-pass", "sudoku", "chess", "go", "holdem", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["belot", "flight", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
