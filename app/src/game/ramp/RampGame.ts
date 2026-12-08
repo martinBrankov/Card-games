@@ -12,8 +12,8 @@ const CAR_VIEW = 40000;
 const WHEEL_VIEW = 40001;
 const FLAG_VIEW = 40010;
 const FLAG = { w: 16, h: 30 };
-/** The car's picture stands this far above its frame (the roof), px. */
-const LIFT = 3;
+/** The car's picture (GPT's, 2 : 1) around its frame's middle: its wheel arches over the axles (measured: 22 % and 78 % of its width, the wheels' centres at 81 % of its height). */
+const CAR_PICTURE = { width: 46, height: 23, lift: 0 };
 
 /**
  * „Рампа“: a car comes down the hill; build a ramp from road, wood and steel within the budget so that it
@@ -44,7 +44,7 @@ export class RampGame extends BuildGame<RampConfig, RampLevel> {
     }
 
     private carLook(x: number, y: number, angle: number): FieldBody {
-        return { id: CAR_VIEW, shape: { type: 'box', width: CAR.length + 6, height: CAR.height + 8 }, x, y: y - LIFT, angle, picture: this.factory.own('car'), color: 0xc83a2a, edge: 0x5a1a10, layer: 3 };
+        return { id: CAR_VIEW, shape: { type: 'box', width: CAR_PICTURE.width, height: CAR_PICTURE.height }, x, y: y - CAR_PICTURE.lift, angle, picture: this.factory.own('car'), color: 0xc83a2a, edge: 0x5a1a10, layer: 3 };
     }
 
     private wheelLook(i: number, x: number, y: number, angle = 0): FieldBody {
@@ -74,7 +74,7 @@ export class RampGame extends BuildGame<RampConfig, RampLevel> {
         const car = this.jump?.car;
         if (!car) return;
         const pose = vehiclePose(car);
-        const poses = [{ id: CAR_VIEW, x: pose.x + Math.sin(pose.angle) * LIFT, y: pose.y - Math.cos(pose.angle) * LIFT, angle: pose.angle }];
+        const poses = [{ id: CAR_VIEW, x: pose.x + Math.sin(pose.angle) * CAR_PICTURE.lift, y: pose.y - Math.cos(pose.angle) * CAR_PICTURE.lift, angle: pose.angle }];
         car.wheels.forEach((w, i) => poses.push({ id: WHEEL_VIEW + 1 + i, x: w.x, y: w.y, angle: w.angle }));
         this.field.commands.emit('moveBodies', poses);
     }

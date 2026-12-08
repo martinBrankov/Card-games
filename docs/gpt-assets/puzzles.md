@@ -50,11 +50,11 @@
 | `fifteen/tile-home` | плочка на мястото си | 1:1 | прозрачен | The same tile with a soft warm-gold glow on its face |
 | `fifteen/tray` | таблата | 1:1 | прозрачен | Square walnut tray with a raised rim and a dark recessed floor, no grid (holds 3 x 3, 4 x 4 or 5 x 5 tiles) |
 
-## Плъзни и слей (`slide-merge`) · пакет `gold` (`gold/games/slide-merge/`) – 🟡 временни (8.12.2026)
+## Плъзни и слей (`slide-merge`) · пакет `gold` (`gold/games/slide-merge/`) – ✅ готово (8.12.2026)
 
 Свят: трезор със съкровища – орехова табла с бордо кадифе, злато, топла светлина. Съкровищата на дъската са **тези на Сливане** (`merge/item-1` … `merge/item-11`, [physics.md](physics.md)); тук се рисуват само таблата, празното място, фонът и заглавието. Таблата държи 3 × 3, 4 × 4 или 5 × 5 места, затова е **без мрежа**: играта реди празните места (`cell`) сама.
 
-**Сега:** `tray`, `cell` и `background` са 🟡 – временни от Claude (Pillow, `app/scripts/game-packs/placeholders.py slide-merge`); GPT рисува истинските със същите кодове и те заменят временните по име. Заглавието липсва (❌): играта пише името на табела.
+**Сега:** ✅ всичко е от GPT (8.12.2026). Местата лежат вътре в златната линия на таблата (`TRAY_FLOOR` в `SlideMergeFactory`, премерено на картината на GPT).
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|

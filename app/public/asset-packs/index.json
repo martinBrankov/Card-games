@@ -164,7 +164,7 @@
     "pairs<Част>": "Двойки: pairsAnimal1–8 (котка, куче, мече, жаба, прасе, пиле, зайче, лъв – лица, прозрачен фон), pairsBack (гръб на картата), pairsFront (лице без картинка)",
     "shapes<Част>": "Форми: shapesCircle / Square / Triangle / Star / Heart / Hexagon (цветни дървени форми; дупките са сенките им), shapesBoard (дървената дъска)",
     "balloons<Част>": "Балони: balloonsRed / Yellow / Green / Blue / Purple / Orange (балон с конец, 2:3), balloonsSky (небето на полето)",
-    "<игра>Title": "Заглавието на игра с физика или от казиното върху табела (billiardsTitle, plinkoTitle, slotsTitle, rouletteTitle…) – вместо табелата с текст",
+    "<игра>Title": "Заглавието на игра (физика, казино, строене, пъзел, детска) върху табела (billiardsTitle, slotsTitle, bridgeBuilderTitle, slideMergeTitle, pairsTitle…) – вместо табелата с текст",
     "slotsCabinet": "Слот: кабината около барабаните (прозорецът е прозрачен; барабаните са на играта)",
     "slots<Символ>": "Слот: символите slotsCherry, slotsLemon, slotsBell, slotsStar, slotsDiamond, slotsCrown и бутонът slotsSpin",
     "rouletteWheel": "Рулетка: колелото отгоре с празен пръстен (джобовете и числата ги рисува играта)",

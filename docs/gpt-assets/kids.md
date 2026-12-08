@@ -2,7 +2,7 @@
 
 Три игри за деца на 3–6 години, поръчани на 8.12.2026. В лобито имат своя секция „Деца“.
 
-**Сега:** всички картини по-долу са 🟡 – **временни, нарисувани от Claude** с код (Pillow, `app/scripts/game-packs/placeholders.py kids pairs shapes balloons`), за да може играта да се играе. GPT рисува истинските **със същите кодове** и те заменят временните по име. В играта не се променя нищо друго. Заглавията (`…/title`) още ги няма (❌): дотогава играта пише името на табела „Злато“.
+**Сега:** ✅ всички картини по-долу са от GPT (8.12.2026), със заглавията. Временните на Claude (Pillow, `app/scripts/game-packs/placeholders.py kids pairs shapes balloons`) бяха заменени по име.
 
 **Стил – различен от другите игри:** светъл, весел, детски. Като илюстрация в хубава детска книжка или детско приложение: меки закръглени форми, ярки чисти цветове, мека светлина, без страшни неща и без текст. Златото и орехът на „Злато“ остават само в рамките (гръб на картата, дъската). Животните са **сладки, приятелски, с големи очи**, гледани отпред, всички в **един и същ стил и размер**.
 
@@ -15,13 +15,13 @@
 
 Всичко отива в `ai-team/data/assets/gpt/<игра>/<име>.png`. Кодът без играта плюс `.png`: `pairs/animal-1` → `ai-team/data/assets/gpt/pairs/animal-1.png`. Claude ги вкарва с `python3 -I app/scripts/game-packs/import.py` (таблицата `KIDS` там). Те отиват в `app/public/asset-packs/gold/games/<игра>/<име>@2x.webp`, на мястото на временните.
 
-## Общо (`kids`) · пакет `gold` (`gold/games/kids/`) – 🟡 временно
+## Общо (`kids`) · пакет `gold` (`gold/games/kids/`) – ✅ готово
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
 | `kids/star` | звездата на брояча | 1:1 | прозрачен | A plump, shiny gold star with soft rounded points, a gentle highlight top-left, cheerful; no face |
 
-## Двойки (`pairs`) · `gold/games/pairs/` – 🟡 временни
+## Двойки (`pairs`) · `gold/games/pairs/` – ✅ готово
 
 Игра на памет: квадратни карти с гръб нагоре; под всяка има животно. Животното се рисува **само** (лице или цяло, седнало), **без картата**: играта го слага върху лицето на картата (`pairs/front`).
 
@@ -40,7 +40,7 @@
 | `pairs/background` | фон | 2:3 | цял | A light pastel nursery wall: sky blue fading to soft pink, little clouds, stars and confetti dots; the middle calm |
 | `pairs/title` | заглавие „ДВОЙКИ“ | 3:2 широко | прозрачен | The title plate with the word „ДВОЙКИ“ in a playful style |
 
-## Форми (`shapes`) · `gold/games/shapes/` – 🟡 временни
+## Форми (`shapes`) · `gold/games/shapes/` – ✅ готово
 
 Сортер на форми: дървена дъска с дупки и цветни дървени форми. **Дупките играта ги прави сама** от сянката на формата, затова се рисуват само формите и празната дъска.
 
@@ -56,7 +56,7 @@
 | `shapes/background` | фон | 2:3 | цял | A bright, cosy playroom: a warm cream wall with colourful polka dots and a light wooden floor at the bottom; the middle calm |
 | `shapes/title` | заглавие „ФОРМИ“ | 3:2 широко | прозрачен | The title plate with the word „ФОРМИ“ in a playful style |
 
-## Балони (`balloons`) · `gold/games/balloons/` – 🟡 временни
+## Балони (`balloons`) · `gold/games/balloons/` – ✅ готово
 
 Балоните летят нагоре по небето. Всеки балон е **с конеца**, изправен, а кръглата му част е в горните две трети на картинката. Върху някои балони играта пише число, затова средата на балона трябва да е **гладка, без шарки**.
 

@@ -5,6 +5,8 @@ import { GoldSkin } from '../skins/GoldSkin';
 export const PUZZLE_ROLES: readonly string[] = [...GoldSkin.roles, 'menuButton'];
 /** Landscape table pictures (optional: only for the wide layout). */
 export const PUZZLE_WIDE_ROLES: readonly string[] = GoldSkin.wideRoles;
+/** The title picture: this wide, but never taller than this (a tall one – a crane over the name, animals around it – gets narrower so the counters under it stay clear). */
+const TITLE_PICTURE = { width: 236, maxHeight: 60 };
 
 type Create = <T>(type: new (...args: never[]) => T, settings: object) => T;
 
@@ -40,7 +42,12 @@ export class PuzzleKit {
 
     /** The game's name on a gold-edged plate – or its own title picture (asset alias) when the pack has one. */
     title(text: string, picture: string | null = null): TextPlate | Picture {
-        if (picture) return this.create(Picture, { image: picture, width: 236, anchorX: 0, anchorY: 0 });
+        if (picture) {
+            const title = this.create(Picture, { image: picture, width: TITLE_PICTURE.width, anchorX: 0, anchorY: 0 });
+            const height = title.layoutHeight;
+            if (height > TITLE_PICTURE.maxHeight) title.commands.emit('setSize', { width: (TITLE_PICTURE.width * TITLE_PICTURE.maxHeight) / height });
+            return title;
+        }
         return this.create(TextPlate, { width: 236, height: 46, texts: { text }, color: this.gold.cream, fontScale: 0.5, assets: { background: this.gold.namePlate(), icon: null } });
     }
 

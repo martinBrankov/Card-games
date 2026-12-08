@@ -72,7 +72,7 @@
 | Скратч | `scratch` | `scratchTicket`, `scratchFoil`, `scratchCoin`, `scratchClover`, `scratchStar`, `scratchGem`, `scratchTitle`, `backgroundScratch` |
 | Полет | `flight` | `flightPlayer`, `flightRivalBlue`, `flightRivalIvory`, `flightContrail`, `flightCloud`, `flightPanel`, `flightTitle`, `backgroundFlight` |
 
-🟡 **Банерите и логата в лобито** са временни – сглобени от картините на игрите (`lobby/scripts/compose_banners.py`, логото = табелата със заглавието). Истинските: игрите 40–46 в `lobby/banners/PROMPT.md`. По желание, ако Мартин иска още по-богат вид:
+✅ **Банерите и логата в лобито** са от GPT (8.12.2026; игрите 40–46 в `lobby/banners/PROMPT.md`). По желание, ако Мартин иска още по-богат вид:
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|

@@ -20,8 +20,8 @@ export interface SlideMergeComponents extends PuzzleScreen {
 const PIECES: readonly string[] = Array.from({ length: TOP_LEVEL }, (_, i) => `mergeItem${i + 1}`);
 /** The board's own pictures (`gold/games/slide-merge/…`; without them: drawn). */
 const ART = { tray: 'slideMergeTray', cell: 'slideMergeCell' } as const;
-/** Where the places lie in `slideMergeTray`: inside its walnut rim (measured on the picture). */
-const TRAY_FLOOR = { left: 0.06, top: 0.06, right: 0.06, bottom: 0.06 };
+/** Where the places lie in `slideMergeTray`: inside its gold inner line (measured on GPT's tray, 8.12.2026). */
+const TRAY_FLOOR = { left: 0.064, top: 0.069, right: 0.068, bottom: 0.068 };
 /** The title picture (the name on a walnut plate). */
 const TITLE = 'slideMergeTitle';
 const BACKGROUND = GameFactory.backgroundRole('slide-merge');

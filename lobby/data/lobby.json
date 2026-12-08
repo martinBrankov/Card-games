@@ -13,8 +13,8 @@
             { "id": "puzzles" },
             { "id": "quest", "kind": "more" },
             { "id": "physics" },
-            { "id": "build", "fallback": "section-build" },
-            { "id": "kids", "fallback": "section-kids" }
+            { "id": "build" },
+            { "id": "kids" }
         ]
     },
     "spotlight": {

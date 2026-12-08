@@ -2,7 +2,7 @@
 
 Осемте строителни игри, поръчани на 8.12.2026: Мостостроител, Земетресение, Рампа, Камион с товар, Кран, Начертай пътя, Верижна машина и Релси. В лобито имат своя секция „Строене“.
 
-**Сега:** всички картини по-долу са 🟡 – **временни, нарисувани от Claude** с код (Pillow), за да може играта да се играе. GPT рисува истинските **със същите кодове**, а те заменят временните по име. В играта не се променя нищо друго. Заглавията (`…/title`) още ги няма (❌): дотогава играта пише името на табела „Злато“.
+**Сега:** ✅ всички картини по-долу са от GPT (8.12.2026), със заглавията. Временните на Claude (Pillow, `app/scripts/game-packs/placeholders.py`) бяха заменени по име. Камионът и количката са премерени: арките за колелата са над колелата (`TRUCK_BOX` в `CargoTruckGame`, `CAR_PICTURE` в `RampGame`).
 
 **Стил:** „Злато“ ([README.md](README.md) → „Блок за стила“): истински картини, топла светлина отгоре вляво, злато, орех, слонова кост. Всяка игра има свой свят, описан в началото на раздела ѝ. Правилата за прозрачност, „без текст“ и комплекти са същите.
 
@@ -17,7 +17,7 @@
 
 Всичко отива в `ai-team/data/assets/gpt/<игра>/<име>.png`. Кодът без играта плюс `.png`: `build/road` → `ai-team/data/assets/gpt/build/road.png`. Claude ги вкарва с `python3 -I app/scripts/game-packs/import.py` (таблицата `BUILD` там). Те отиват в `app/public/asset-packs/gold/games/<игра>/<име>@2x.webp`, на мястото на временните.
 
-## Общи (`build`) · пакет `gold` (`gold/games/build/`) – 🟡 временни (8.12.2026)
+## Общи (`build`) · пакет `gold` (`gold/games/build/`) – ✅ готово (8.12.2026)
 
 Ползват ги Мостостроител, Земетресение и Рампа (гредите, болтовете, скалата, водата, флагът), както и Камион с товар (камионът, колелото, дървото за мостчетата, водата, флагът).
 
@@ -35,7 +35,7 @@
 | `build/truck` | камион с каросерия | 3:2 широко (камионът 2.4:1) | прозрачен | A yellow flatbed truck seen exactly from the side, facing right: the cab at the front (right), an open flat wooden bed at the back with low side boards, a short tailgate at the rear. WITHOUT wheels: only dark wheel arches (the game puts turning wheels there). The bed floor at about two thirds of the height |
 | `build/wheel` | колело | 1:1 | прозрачен | A truck wheel seen straight from the side: black tyre, a silver hub with spokes so that its turning shows, perfectly round |
 
-## Мостостроител (`bridge-builder`) · `gold/games/bridge-builder/` – 🟡 временни (8.12.2026)
+## Мостостроител (`bridge-builder`) · `gold/games/bridge-builder/` – ✅ готово (8.12.2026)
 
 Свят: планински проходи – скали, реки и каньони в златен следобед. Мостът се строи от гредите (общи).
 
@@ -45,7 +45,7 @@
 | `bridge-builder/background` | фон | 2:3 | цял | The same mountains at dusk for a phone screen around the field; the middle calm and darker |
 | `bridge-builder/title` | заглавие „МОСТОСТРОИТЕЛ“ | 3:2 широко | прозрачен | The title plate with the word „МОСТОСТРОИТЕЛ“ |
 
-## Земетресение (`quake`) · `gold/games/quake/` – 🟡 временни (8.12.2026)
+## Земетресение (`quake`) · `gold/games/quake/` – ✅ готово (8.12.2026)
 
 Свят: строителна площадка в голям град – бетон, прах, небостъргачи в далечината.
 
@@ -57,7 +57,7 @@
 | `quake/background` | фон | 2:3 | цял | The city at dusk with dust in the air, for a phone screen; the middle calm and darker |
 | `quake/title` | заглавие „ЗЕМЕТРЕСЕНИЕ“ | 3:2 широко | прозрачен | The title plate with the word „ЗЕМЕТРЕСЕНИЕ“ |
 
-## Рампа (`ramp`) · `gold/games/ramp/` – 🟡 временни (8.12.2026)
+## Рампа (`ramp`) · `gold/games/ramp/` – ✅ готово (8.12.2026)
 
 Свят: каньон и реки в топла следобедна светлина. Количката скача от рампата.
 
@@ -68,7 +68,7 @@
 | `ramp/background` | фон | 2:3 | цял | The canyon at sunset for a phone screen; the middle calm and darker |
 | `ramp/title` | заглавие „РАМПА“ | 3:2 широко | прозрачен | The title plate with the word „РАМПА“ |
 
-## Камион с товар (`cargo-truck`) · `gold/games/cargo-truck/` – 🟡 временни (8.12.2026)
+## Камион с товар (`cargo-truck`) · `gold/games/cargo-truck/` – ✅ готово (8.12.2026)
 
 Свят: слънчева провинция – поляни, хълмове, дървени мостчета. Камионът, колелото и дървото са общите.
 
@@ -80,7 +80,7 @@
 | `cargo-truck/background` | фон | 2:3 | цял | The countryside at golden hour for a phone screen; the middle calm and darker |
 | `cargo-truck/title` | заглавие „КАМИОН С ТОВАР“ | 3:2 широко | прозрачен | The title plate with the words „КАМИОН С ТОВАР“ |
 
-## Кран (`crane`) · `gold/games/crane/` – 🟡 временни (8.12.2026)
+## Кран (`crane`) · `gold/games/crane/` – ✅ готово (8.12.2026)
 
 Свят: над покривите на града – небе, облаци, жълт кулокран.
 
@@ -94,7 +94,7 @@
 | `crane/background` | фон | 2:3 | цял | The city from high above at dusk for a phone screen; the middle calm and darker |
 | `crane/title` | заглавие „КРАН“ | 3:2 широко | прозрачен | The title plate with the word „КРАН“ |
 
-## Начертай пътя (`draw-path`) · `gold/games/draw-path/` – 🟡 временни (8.12.2026)
+## Начертай пътя (`draw-path`) · `gold/games/draw-path/` – ✅ готово (8.12.2026)
 
 Свят: тетрадка на дървено бюро – хартия на редове, мастило, златна чашка.
 
@@ -108,7 +108,7 @@
 | `draw-path/background` | фон | 2:3 | цял | A walnut desk with a fountain pen and an inkpot at the edges, for a phone screen; the middle calm and darker |
 | `draw-path/title` | заглавие „НАЧЕРТАЙ ПЪТЯ“ | 3:2 широко | прозрачен | The title plate with the words „НАЧЕРТАЙ ПЪТЯ“ |
 
-## Верижна машина (`contraption`) · `gold/games/contraption/` – 🟡 временни (8.12.2026)
+## Верижна машина (`contraption`) · `gold/games/contraption/` – ✅ готово (8.12.2026)
 
 Свят: уютна работилница – дъска с дупки на стената, месинг, дърво, инструменти.
 
@@ -126,7 +126,7 @@
 | `contraption/background` | фон | 2:3 | цял | The workshop around the wall, tools on shelves, for a phone screen; the middle calm and darker |
 | `contraption/title` | заглавие „ВЕРИЖНА МАШИНА“ | 3:2 широко | прозрачен | The title plate with the words „ВЕРИЖНА МАШИНА“ |
 
-## Релси (`rails`) · `gold/games/rails/` – 🟡 временни (8.12.2026)
+## Релси (`rails`) · `gold/games/rails/` – ✅ готово (8.12.2026)
 
 Свят: поляна, гледана отгоре – плочки с релси, малки гари, парен локомотив. **Всичко отгоре**, като дъска.
 

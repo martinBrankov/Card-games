@@ -220,15 +220,17 @@ BUILD = {
     'rails/train': (f'{G}/rails/train@2x.webp', 'crop', 150),
     'rails/station': (f'{G}/rails/station@2x.webp', 'crop', 128),
     # „Плъзни и слей“ (docs/gpt-assets/puzzles.md): the tray (then measure TRAY_FLOOR in SlideMergeFactory again), an empty place, the title
-    'slide-merge/tray': (f'{G}/slide-merge/tray@2x.webp', 'full', 1024),
-    'slide-merge/cell': (f'{G}/slide-merge/cell@2x.webp', 'full', 256),
+    # (GPT's tray and place have rounded corners: cut to what is visible, transparency kept)
+    'slide-merge/tray': (f'{G}/slide-merge/tray@2x.webp', 'crop', 1024),
+    'slide-merge/cell': (f'{G}/slide-merge/cell@2x.webp', 'crop', 256),
     'slide-merge/title': (f'{G}/slide-merge/title@2x.webp', 'crop', 600),
 }
 # the games for small children (docs/gpt-assets/kids.md), over Claude's placeholders of the same name
 KIDS = {
     'kids/star': (f'{G}/kids/star@2x.webp', 'square', 128),
     **{f'pairs/animal-{n}': (f'{G}/pairs/animal-{n}@2x.webp', 'square', 256) for n in range(1, 9)},
-    **{f'pairs/{n}': (f'{G}/pairs/{n}@2x.webp', 'full', 256) for n in ('back', 'front')},
+    # the card's back and front have rounded corners: cut, transparency kept
+    **{f'pairs/{n}': (f'{G}/pairs/{n}@2x.webp', 'crop', 256) for n in ('back', 'front')},
     **{f'shapes/{k}': (f'{G}/shapes/{k}@2x.webp', 'square', 256) for k in ('circle', 'square', 'triangle', 'star', 'heart', 'hexagon')},
     'shapes/board': (f'{G}/shapes/board@2x.webp', 'crop', 720),
     **{f'balloons/{c}': (f'{G}/balloons/{c}@2x.webp', 'crop', 160) for c in ('red', 'yellow', 'green', 'blue', 'purple', 'orange')},

@@ -32,8 +32,8 @@ const WHEEL_VIEW = 2;
 const FLAG_VIEW = 5;
 const CRATE_VIEW = 10;
 const PLANK_VIEW = 100;
-/** The truck's picture: its box over the frame (from the rear-bottom), px. */
-const TRUCK_BOX = { x: 37, y: -15, w: 78, h: 32 };
+/** The truck's picture: its box over the frame (its middle from the rear-bottom), px – GPT's truck (2.55 : 1) with its wheel arches over the wheels (measured: 20 % and 83 % of its width, the wheels' centres on its bottom edge). */
+const TRUCK_BOX = { x: 35.4, y: -13.3, w: 77.5, h: 30.4 };
 /** The camera keeps the truck this far from the left edge, px. */
 const LEAD = 120;
 
