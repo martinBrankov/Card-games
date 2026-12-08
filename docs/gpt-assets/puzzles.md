@@ -1,4 +1,4 @@
-# Пъзели: Судоку, Миночистач, Скъпоценности, Пъзел 15, Бесеница, Маджонг
+# Пъзели: Судоку, Миночистач, Скъпоценности, Пъзел 15, Плъзни и слей, Бесеница, Маджонг
 
 Стил: „Злато“ ([README.md](README.md)), Маджонг – със свои цветове (виж долу).
 
@@ -49,6 +49,19 @@
 | `fifteen/tile` | плочка | 1:1 | прозрачен | Square dark-green wooden tile with a rounded gold bevel edge, plain face (the game writes the gold number), seen from above |
 | `fifteen/tile-home` | плочка на мястото си | 1:1 | прозрачен | The same tile with a soft warm-gold glow on its face |
 | `fifteen/tray` | таблата | 1:1 | прозрачен | Square walnut tray with a raised rim and a dark recessed floor, no grid (holds 3 x 3, 4 x 4 or 5 x 5 tiles) |
+
+## Плъзни и слей (`slide-merge`) · пакет `gold` (`gold/games/slide-merge/`) – 🟡 временни (8.12.2026)
+
+Свят: трезор със съкровища – орехова табла с бордо кадифе, злато, топла светлина. Съкровищата на дъската са **тези на Сливане** (`merge/item-1` … `merge/item-11`, [physics.md](physics.md)); тук се рисуват само таблата, празното място, фонът и заглавието. Таблата държи 3 × 3, 4 × 4 или 5 × 5 места, затова е **без мрежа**: играта реди празните места (`cell`) сама.
+
+**Сега:** `tray`, `cell` и `background` са 🟡 – временни от Claude (Pillow, `app/scripts/game-packs/placeholders.py slide-merge`); GPT рисува истинските със същите кодове и те заменят временните по име. Заглавието липсва (❌): играта пише името на табела.
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `slide-merge/tray` | таблата | 1:1 | прозрачен | Square walnut tray seen from straight above: a raised polished rim about 4 % of the width with a thin gold inner line, and a flat dark burgundy velvet floor. NO grid, NO places drawn (the game lays out 3 x 3 to 5 x 5 places itself); the floor starts at about 5 % from each edge |
+| `slide-merge/cell` | празно място | 1:1 | прозрачен | One empty place on the tray seen from above: a square velvet hollow with rounded corners (radius about 15 %), a soft inner shadow at the top, a thin worn gold edge; darker burgundy than the floor. Fills the canvas |
+| `slide-merge/background` | фон | 2:3 | цял | A treasure vault for a phone screen: dark burgundy and walnut, faint damask pattern, gold coins glinting softly in the dark, warm light; the middle calm |
+| `slide-merge/title` | заглавие „ПЛЪЗНИ И СЛЕЙ“ | 3:2 широко | прозрачен | The title plate with the words „ПЛЪЗНИ И СЛЕЙ“ |
 
 ## Бесеница (`hangman`) – ✅ готово
 

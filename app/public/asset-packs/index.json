@@ -159,6 +159,7 @@
     "miniGolf<Част>": "Мини голф: безшевни miniGolfGrass / Sand / Water, miniGolfWall (бордът), miniGolfHole, miniGolfBumper…",
     "slingshot<Част>": "Прашка: slingshotBackground (полето отстрани), slingshotGround (безшевна ивица), slingshotSling, slingshotJar, блоковете slingshotWoodSquare / Plank, Stone…, Glass…",
     "mergeItem<N>": "Сливане: съкровищата 1–11 (кръгли), mergeChest, mergeDropper",
+    "slideMerge<Част>": "Плъзни и слей: slideMergeTray (табла: орехова рамка и кадифено дъно, без места), slideMergeCell (едно празно място); съкровищата са mergeItem1–11 на Сливане",
     "<игра>Title": "Заглавието на игра с физика или от казиното върху табела (billiardsTitle, plinkoTitle, slotsTitle, rouletteTitle…) – вместо табелата с текст",
     "slotsCabinet": "Слот: кабината около барабаните (прозорецът е прозрачен; барабаните са на играта)",
     "slots<Символ>": "Слот: символите slotsCherry, slotsLemon, slotsBell, slotsStar, slotsDiamond, slotsCrown и бутонът slotsSpin",

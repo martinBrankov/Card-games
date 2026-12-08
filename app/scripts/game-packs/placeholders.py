@@ -1,11 +1,11 @@
-"""Placeholder pictures for the eight building games (Claude's, until GPT draws the real ones).
+"""Placeholder pictures for the eight building games and „Плъзни и слей“ (Claude's, until GPT draws the real ones).
 
     python3 -I scripts/game-packs/placeholders.py            # all, into public/asset-packs/gold/games/
     python3 -I scripts/game-packs/placeholders.py rails      # one game (or "build" for the shared ones)
 
 Each picture is drawn with Pillow in the house colours (walnut, gold, ivory, soft light from the upper
 left) at the size and shape the game uses, under the file name GPT's picture will replace
-(docs/gpt-assets/build.md lists them with their codes). Nothing here is final art: the games look the same
+(docs/gpt-assets/build.md and puzzles.md list them with their codes). Nothing here is final art: the games look the same
 with GPT's pictures, only nicer. A file already marked as GPT's in `KEEP` is never overwritten.
 """
 import math
@@ -533,6 +533,84 @@ def rails() -> None:
     save(g, 'station', shine(station))
 
 
+def slide_merge() -> None:
+    """„Плъзни и слей“: the walnut tray with a velvet floor, an empty place, the vault behind; and the
+    medallion (level 10) that „Сливане“ still lacks, which both games show."""
+    g = 'slide-merge'
+    size = 1024
+    grain = noise(size, size, 3, 21)
+    yy = np.arange(size)[:, None]
+    wood = tint(0.55 * grain + 0.45 * (0.5 + 0.5 * np.sin(yy * 0.09 + grain * 14)), (64, 40, 22), (132, 88, 50))
+    velvet = tint(noise(size, size, 6, 22), (44, 14, 26), (74, 26, 42))
+    tray = wood.convert('RGBA')
+    d = ImageDraw.Draw(tray)
+    rim = int(size * 0.036)
+    d.rounded_rectangle((rim - 6, rim - 6, size - rim + 5, size - rim + 5), 26, fill=GOLD + (255,))
+    inner = rounded(size, size, 20, rim + 4)
+    tray.paste(velvet, (0, 0), inner)
+    # a soft shadow under the rim on the velvet
+    shade = Image.new('L', (size, size), 0)
+    ImageDraw.Draw(shade).rounded_rectangle((rim + 4, rim + 4, size - rim - 5, size - rim - 5), 20, outline=150, width=18)
+    shade = shade.filter(ImageFilter.GaussianBlur(14))
+    dark = Image.new('RGBA', (size, size), (0, 0, 0, 255))
+    dark.putalpha(Image.fromarray((np.array(shade, float) * (np.array(inner, float) / 255)).astype('uint8')))
+    tray.alpha_composite(dark)
+    tray.putalpha(rounded(size, size, 40))
+    save(g, 'tray', shine(tray, 0.12, 0.16))
+
+    cell = rgba(256, 256)
+    well = tint(noise(256, 256, 5, 23), (26, 8, 16), (46, 16, 28)).convert('RGBA')
+    cell.paste(well, (0, 0), rounded(256, 256, 40, 4))
+    d = ImageDraw.Draw(cell)
+    d.rounded_rectangle((4, 4, 251, 251), 40, outline=(150, 112, 52, 255), width=3)
+    inset = Image.new('L', (256, 256), 0)
+    ImageDraw.Draw(inset).rounded_rectangle((8, 8, 247, 247), 36, outline=170, width=16)
+    inset = inset.filter(ImageFilter.GaussianBlur(9)).crop((0, 0, 256, 256))
+    top = np.clip(1.4 - np.linspace(0, 1.6, 256)[:, None], 0, 1)
+    shadow = Image.new('RGBA', (256, 256), (0, 0, 0, 255))
+    shadow.putalpha(Image.fromarray((np.array(inset, float) * top * (np.array(rounded(256, 256, 40, 6), float) / 255)).astype('uint8')))
+    cell.alpha_composite(shadow)
+    save(g, 'cell', cell)
+
+    w, h = 760, 1536
+    vault = tint(noise(w, h, 3, 24), (52, 22, 28), (118, 58, 52)).convert('RGBA')
+    d = ImageDraw.Draw(vault)
+    for y in range(-40, h + 80, 96):
+        for x in range(-40, w + 80, 96):
+            ox = 48 if (y // 96) % 2 else 0
+            d.regular_polygon((x + ox, y, 22), 4, fill=(140, 84, 46, 80), outline=(200, 150, 70, 110))
+    vault = vault.filter(ImageFilter.GaussianBlur(1.2))
+    rng = random.Random(25)
+    glints = rgba(w, h)
+    d = ImageDraw.Draw(glints)
+    for _ in range(46):
+        x, y, r = rng.randrange(w), rng.randrange(h), rng.randrange(2, 6)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(250, 214, 130, rng.randrange(60, 150)))
+    vault.alpha_composite(glints.filter(ImageFilter.GaussianBlur(2)))
+    save(g, 'background', backdrop(vault))
+
+    # the medallion: a gold disc with a ring of beads, red enamel and a gold star
+    n = 192
+    med = rgba(n, n)
+    d = ImageDraw.Draw(med)
+    c = n / 2
+    d.ellipse((4, 4, n - 5, n - 5), fill=(176, 128, 42, 255))
+    d.ellipse((12, 12, n - 13, n - 13), fill=(232, 186, 84, 255))
+    for k in range(24):
+        a = math.tau * k / 24
+        x, y = c + math.cos(a) * (c - 22), c + math.sin(a) * (c - 22)
+        d.ellipse((x - 4, y - 4, x + 4, y + 4), fill=(250, 226, 150, 255))
+    d.ellipse((34, 34, n - 35, n - 35), fill=(150, 24, 40, 255))
+    d.ellipse((42, 42, n - 43, n - 43), fill=(186, 36, 54, 255))
+    star = [(c + math.cos(-math.pi / 2 + k * math.pi / 5) * (38 if k % 2 == 0 else 16), c + math.sin(-math.pi / 2 + k * math.pi / 5) * (38 if k % 2 == 0 else 16)) for k in range(10)]
+    d.polygon(star, fill=(246, 206, 110, 255), outline=(150, 104, 30, 255))
+    med = shine(med, 0.28, 0.3)
+    glow = rgba(n, n)
+    ImageDraw.Draw(glow).ellipse((40, 24, 96, 60), fill=(255, 255, 255, 90))
+    med.alpha_composite(glow.filter(ImageFilter.GaussianBlur(8)))
+    save('merge', 'item-10', med)
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -543,6 +621,7 @@ GAMES = {
     'draw-path': draw_path,
     'contraption': contraption,
     'rails': rails,
+    'slide-merge': slide_merge,
 }
 
 if __name__ == '__main__':

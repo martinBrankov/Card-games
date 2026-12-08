@@ -63,6 +63,7 @@
                 { "id": "minesweeper", "shape": "square", "mark": "⚑" },
                 { "id": "jewels", "shape": "wide", "mark": "◆" },
                 { "id": "fifteen", "shape": "square", "mark": "15" },
+                { "id": "slide-merge", "shape": "square", "mark": "◎", "badge": "Ново" },
                 { "id": "hangman", "shape": "square", "mark": "А" },
                 { "id": "mahjong", "shape": "hero", "mark": "🀄︎" }
             ]

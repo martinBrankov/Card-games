@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -39,6 +39,8 @@ export const GOLD_BOARD_SAMPLE_ROLES = [
     'kenoFrame', 'kenoBall', 'kenoTileIdle', 'kenoTileSelected', 'kenoTileHit', 'bingoFrame', 'bingoBall', 'bingoCell', 'bingoDaub', 'bingoWin',
     'scratchTicket', 'scratchFoil', 'scratchCoin', 'scratchClover', 'scratchStar', 'scratchGem',
     'flightPlayer', 'flightRivalBlue', 'flightRivalIvory', 'flightContrail', 'flightCloud', 'flightPanel', 'backgroundFlight',
+    // „Плъзни и слей“: the tray, an empty place and the eleven treasures of „Сливане“
+    'slideMergeTray', 'slideMergeCell', ...Array.from({ length: 11 }, (_, i) => `mergeItem${i + 1}`),
 ];
 const art = (role: string) => `gold/${role}`;
 /** Back and faces of „Руни“ as picture-card assets (aliases runes/<role>). */
@@ -455,6 +457,31 @@ export const COMPONENTS: LibraryEntry[] = [
         return [
             { caption: 'шестте камъка: рубин, изумруд, сапфир, топаз, аметист, звезда · подсказка', part: fixed(board, board.layoutWidth, board.layoutHeight) },
             { caption: 'с картините от GPT', part: fixed(pictured, pictured.layoutWidth, pictured.layoutHeight) },
+        ];
+    }),
+    component('MergeGrid', ({ create }) => {
+        const tiles = [1, 1, 2, 3, 0, 4, 5, 2, 6, 0, 7, 8, 9, 10, 11, 1].flatMap((level, place) => (level ? [{ id: place + 1, level, place }] : []));
+        const board = create(MergeGrid, { size: 4, tile: 52 });
+        board.commands.emit('setTiles', tiles);
+        const pieces = Array.from({ length: 11 }, (_, i) => art(`mergeItem${i + 1}`));
+        const pictured = create(MergeGrid, { size: 4, tile: 60, inset: { left: 0.06, top: 0.06, right: 0.06, bottom: 0.06 }, assets: { trayImage: art('slideMergeTray'), cellImage: art('slideMergeCell'), pieces } });
+        pictured.commands.emit('setTiles', tiles);
+        return [
+            { caption: 'нарисувани: нивото на всяко парче · плъзгане с пръст или стрелки', part: fixed(board, board.layoutWidth, board.layoutHeight) },
+            { caption: 'с картините: съкровищата на Сливане', part: fixed(pictured, pictured.layoutWidth, pictured.layoutHeight) },
+        ];
+    }),
+    component('LevelChain', ({ create }) => {
+        const chain = create(LevelChain, { width: 300 });
+        chain.commands.emit('setReached', 6);
+        chain.commands.emit('setGoal', 10);
+        const pieces = Array.from({ length: 11 }, (_, i) => art(`mergeItem${i + 1}`));
+        const pictured = create(LevelChain, { width: 300, assets: { pieces } });
+        pictured.commands.emit('setReached', 8);
+        pictured.commands.emit('setGoal', 11);
+        return [
+            { caption: 'стигнато ниво 6, цел 10 (златният кръг)', part: chain },
+            { caption: 'с картините: стигнат сапфир, цел диамантено кълбо', part: pictured },
         ];
     }),
     component('LetterPicker', ({ create }) => {

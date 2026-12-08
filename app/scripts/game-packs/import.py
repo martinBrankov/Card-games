@@ -39,7 +39,7 @@ MAHJONG_FACES = (*(f'{s}{n}' for s in 'dbc' for n in range(1, 10)), 'wE', 'wS', 
 GOLD_GAMES = ('358', 'baccarat', 'belot', 'black-peter', 'blackjack', 'bridge', 'holdem', 'omaha', 'poker', 'santase', 'war',
               'sudoku', 'minesweeper', 'jewels', 'fifteen', 'hangman', 'go', 'gomoku', 'reversi', 'mancala', 'dots', 'ladders',
               'billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge',
-              'bridge-builder', 'quake', 'ramp', 'cargo-truck', 'crane', 'draw-path', 'contraption', 'rails')
+              'bridge-builder', 'quake', 'ramp', 'cargo-truck', 'crane', 'draw-path', 'contraption', 'rails', 'slide-merge')
 G = 'gold/games'
 # the casino games of December: GPT folder → game id (their pictures go to gold/games/<id>/)
 CASINO = {'slots': 'slots', 'roulette': 'roulette', 'wheel-of-fortune': 'wheel-of-fortune', 'keno': 'keno', 'bingo': 'bingo',
@@ -211,6 +211,10 @@ BUILD = {
     'rails/bolt': (f'{G}/rails/bolt@2x.webp', 'square', 32),
     'rails/train': (f'{G}/rails/train@2x.webp', 'crop', 150),
     'rails/station': (f'{G}/rails/station@2x.webp', 'crop', 128),
+    # „Плъзни и слей“ (docs/gpt-assets/puzzles.md): the tray (then measure TRAY_FLOOR in SlideMergeFactory again), an empty place, the title
+    'slide-merge/tray': (f'{G}/slide-merge/tray@2x.webp', 'full', 1024),
+    'slide-merge/cell': (f'{G}/slide-merge/cell@2x.webp', 'full', 256),
+    'slide-merge/title': (f'{G}/slide-merge/title@2x.webp', 'crop', 600),
 }
 PICTURES.update(BUILD)
 

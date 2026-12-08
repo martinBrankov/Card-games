@@ -249,6 +249,7 @@
     "mergeItem7": "games/merge/item-7@2x.webp",
     "mergeItem8": "games/merge/item-8@2x.webp",
     "mergeItem9": "games/merge/item-9@2x.webp",
+    "mergeItem10": "games/merge/item-10@2x.webp",
     "mergeItem11": "games/merge/item-11@2x.webp",
     "mergeChest": "games/merge/chest@2x.webp",
     "mergeDropper": "games/merge/dropper@2x.webp",
@@ -373,7 +374,10 @@
     "railsBolt": "games/rails/bolt@2x.webp",
     "railsTrain": "games/rails/train@2x.webp",
     "railsStation": "games/rails/station@2x.webp",
-    "backgroundRails": "games/rails/background@2x.webp"
+    "backgroundRails": "games/rails/background@2x.webp",
+    "slideMergeTray": "games/slide-merge/tray@2x.webp",
+    "slideMergeCell": "games/slide-merge/cell@2x.webp",
+    "backgroundSlideMerge": "games/slide-merge/background@2x.webp"
   },
   "extras": {
     "reference": {

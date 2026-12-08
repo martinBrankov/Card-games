@@ -7,6 +7,8 @@
 3. Запази всяка картинка с името на кода: `belot-wide.png`, `belot-tall.png`… и ми ги върни (папка или zip). Ако имената са други, пак става – ще ги разпозная.
 4. Минимумът е по един `-wide` за игра; `-tall` прави вертикалните банери по-хубави (иначе лобито реже хоризонталната картинка).
 
+**Нови (8.12.2026, късно):** игра 55 – „Плъзни и слей“ (пъзел, в секция „Пъзели“) – 5 вида банери + лого. Докато ги няма, лобито ползва банери, сглобени от картините на играта (`lobby/scripts/compose_slide_merge_banners.py`); истинските ги заменят по име.
+
 **Нови (8.12.2026, вечерта):** игрите 47–54 – строителните (Мостостроител, Земетресение, Рампа, Камион с товар, Кран, Начертай пътя, Верижна машина, Релси) – по 5 вида банери + лого; фонът на новата секция `section-build-panorama` (2048 × 1024, тъмен, без текст, украса само в горните ъгли – греди и болтове) и сцената на шапката `header-build` (два слоя, като другите в „Шапката на лобито – поръчка“). Докато ги няма, лобито ползва банери, сглобени от временните картинки на самите игри (`lobby/scripts/compose_build_banners.py`); истинските ги заменят по име.
 
 **Нови (8.12.2026):** игрите 40–46 от казиното (Рулетка, Слот, Колело на късмета, Кено, Бинго, Скратч, Полет) – по 5 вида банери + лого. Докато ги няма, лобито ползва банери, сглобени от картините на самите игри (`lobby/scripts/compose_banners.py`); истинските от GPT ги заменят по име. Секцията „Казино“ вече има фон, а шапката – сцена.
@@ -112,6 +114,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 52. draw-path - Draw the path: a sheet of lined notebook paper with a bold ink line drawn by a fountain pen, a red ball rolling along the line towards a small golden cup, a few spikes at the bottom. Accent: ivory paper + navy ink + gold.
 53. contraption - Chain machine (Rube Goldberg style): a cosy workshop wall with a brass pipe dropping a gold ball onto a tilted wooden plank, a red spring trampoline and a blue fan blowing it on towards a wicker basket. Accent: walnut + brass + red and blue.
 54. rails - Rails: a top-down board of square tiles with railway tracks - straights, curves and a crossing - on green meadow, a navy and gold steam locomotive riding the joined track from one small station to another. Accent: meadow green + navy + gold.
+55. slide-merge - Slide and merge (an original treasure puzzle): a square walnut tray with burgundy velvet places seen from above at a slight angle, round treasures on it - copper, silver and gold coins, a pearl, amber, jade, a ruby, a sapphire, an emerald, a gold medallion and a radiant diamond orb -, two copper coins sliding into each other with light streaks and a golden burst. Accent: burgundy velvet + walnut + jewel colours + gold.
 
 Reply to each code with the image only.
 ```

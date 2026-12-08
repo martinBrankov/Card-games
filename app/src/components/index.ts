@@ -42,6 +42,8 @@ export { DrawRow, type DrawRowConfig, type DrawRowCommands, type DrawRowOutput }
 export { CellGrid, type CellGridConfig, type CellGridCommands, type CellGridOutput, type GridCell, type CellIcon } from './CellGrid';
 export { SlidingBoard, type SlidingBoardConfig, type SlidingBoardCommands, type SlidingBoardOutput } from './SlidingBoard';
 export { GemBoard, type GemBoardConfig, type GemBoardCommands, type GemBoardOutput, type Gem, type GemStage } from './GemBoard';
+export { MergeGrid, type MergeGridConfig, type MergeGridCommands, type MergeGridOutput, type MergeTile, type MergeMove, type SwipeDirection } from './MergeGrid';
+export { LevelChain, type LevelChainConfig, type LevelChainCommands } from './LevelChain';
 export { LetterPicker, type LetterPickerConfig, type LetterPickerCommands, type LetterPickerOutput, type LetterState } from './LetterPicker';
 export { Gallows, type GallowsConfig, type GallowsCommands, type GallowsOutput } from './Gallows';
 export { StoneBoard, type StoneBoardConfig, type StoneBoardCommands, type StoneBoardOutput, type Stone } from './StoneBoard';
