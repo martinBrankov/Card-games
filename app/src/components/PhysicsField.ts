@@ -21,6 +21,8 @@ export interface FieldBody {
     picture?: string | null;
     /** The picture is this much bigger than the shape (a shadow or a glow around it). */
     pictureScale?: number;
+    /** The picture's own size, px, instead of the shape's box (a windmill's square cross on one long sail). */
+    pictureSize?: { width: number; height: number };
     /** Mirror the picture left ↔ right (a right kicker). */
     mirror?: boolean;
     /** Mirror the picture top ↔ bottom (the right flipper: turned half round it would stand on its head). */
@@ -253,7 +255,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         if (texture) {
             const sprite = new Sprite(texture);
             sprite.anchor.set(0.5);
-            const [w, h] = this.boxOf(body.shape);
+            const [w, h] = body.pictureSize ? [body.pictureSize.width, body.pictureSize.height] : this.boxOf(body.shape);
             const k = body.pictureScale ?? 1;
             const turn = body.pictureTurn ?? 0;
             const across = Math.abs(Math.sin(turn)) > 0.7;

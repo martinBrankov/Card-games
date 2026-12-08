@@ -31,7 +31,15 @@ const CUP_VIEW = 400000;
 const FLAG_VIEW = 400001;
 const POLE_VIEW = 400002;
 const TEE_VIEW = 400003;
+/** The slope arrows (pictures) take ids from here. */
+const ARROW_VIEWS = 400100;
 const SPLASH_MS = 700;
+/** The flag picture (GPT's, cut): its size on the course and where the pole's foot is (share of the width). */
+const FLAG = { width: 16, height: 35, foot: 0.11 };
+/** The tee mat picture (≈ 3 : 1). */
+const TEE = { width: 34, height: 11 };
+/** A slope arrow picture (a chevron pointing right, ≈ 3 : 5). */
+const ARROW = { width: 10, height: 17, alpha: 0.6 };
 
 function loadBest(): number | null {
     try {
@@ -50,8 +58,8 @@ function saveBest(best: number): void {
     }
 }
 
-/** Chevrons drawn along a slope's push (the slope pictures come later). */
-function slopeChevrons(hole: Hole): FieldGuide[] {
+/** Where the marks of a slope go (six, across its middle) and which way it pushes (a unit vector). */
+function slopeMarks(hole: Hole): { at: Point; d: Point }[] {
     return (hole.slopes ?? []).flatMap((s) => {
         const xs = s.area.map((p) => p.x);
         const ys = s.area.map((p) => p.y);
@@ -60,12 +68,15 @@ function slopeChevrons(hole: Hole): FieldGuide[] {
         const f = Math.hypot(s.force.x, s.force.y) || 1;
         const d = { x: s.force.x / f, y: s.force.y / f };
         const n = { x: -d.y, y: d.x };
-        return [-40, 0, 40].flatMap((k) =>
-            [-1, 1].map((side) => {
-                const at = { x: cx + n.x * k * side * 0.9 + d.x * k * 0.3, y: cy + n.y * k * side * 0.9 + d.y * k * 0.3 };
-                return { points: [{ x: at.x - d.x * 8 + n.x * 9, y: at.y - d.y * 8 + n.y * 9 }, at, { x: at.x - d.x * 8 - n.x * 9, y: at.y - d.y * 8 - n.y * 9 }], color: 0xffffff, width: 2.5, alpha: 0.45 };
-            }),
-        );
+        return [-40, 0, 40].flatMap((k) => [-1, 1].map((side) => ({ at: { x: cx + n.x * k * side * 0.9 + d.x * k * 0.3, y: cy + n.y * k * side * 0.9 + d.y * k * 0.3 }, d })));
+    });
+}
+
+/** Chevrons drawn along a slope's push (when there is no arrow picture). */
+function slopeChevrons(hole: Hole): FieldGuide[] {
+    return slopeMarks(hole).map(({ at, d }) => {
+        const n = { x: -d.y, y: d.x };
+        return { points: [{ x: at.x - d.x * 8 + n.x * 9, y: at.y - d.y * 8 + n.y * 9 }, at, { x: at.x - d.x * 8 - n.x * 9, y: at.y - d.y * 8 - n.y * 9 }], color: 0xffffff, width: 2.5, alpha: 0.45 };
     });
 }
 
@@ -83,6 +94,8 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
     private shotFrom: Point = HOLES[0].tee;
     private pullStart: Point | null = null;
     private staticGuides: FieldGuide[] = [];
+    /** How many slope arrow pictures are on the course (their ids from ARROW_VIEWS). */
+    private arrows = 0;
     private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
     constructor(settings: Settings<MiniGolfConfig> | undefined, host: GameHost) {
@@ -186,20 +199,44 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         for (const b of bodies.borders) this.show(b, { picture: art('wall'), color: 0x8a5a2b, edge: 0x4a2a10 });
         for (const b of bodies.bumpers) this.show(b, { picture: art('bumper'), pictureScale: 1.05, color: 0x9a9a92, edge: 0x4a4a44 });
         for (const b of bodies.blocks) this.show(b, { color: 0x7a4a24, edge: 0x3a2010 });
+        // the windmill picture is the whole cross (square, as long as a sail) on the first sail; the second is hidden
         const millPicture = art('windmill');
-        bodies.windmill.forEach((b, i) => this.show(b, millPicture ? { picture: i === 0 ? millPicture : null, pictureScale: 1, alpha: i === 0 ? 1 : 0, layer: 3 } : { color: 0xf2ece0, edge: 0x6a5a40, layer: 3 }));
-        f.emit('addBody', { id: TEE_VIEW, shape: { type: 'box', width: 26, height: 16 }, x: hole.tee.x, y: hole.tee.y, picture: art('tee'), color: 0x2f7a3a, edge: 0xf2ece0, layer: 0 });
+        const reach = (hole.windmill?.length ?? 0) + 8;
+        bodies.windmill.forEach((b, i) => this.show(b, millPicture ? { picture: i === 0 ? millPicture : null, pictureSize: { width: reach, height: reach }, alpha: i === 0 ? 1 : 0, layer: 3 } : { color: 0xf2ece0, edge: 0x6a5a40, layer: 3 }));
+        const tee = art('tee');
+        f.emit('addBody', { id: TEE_VIEW, shape: { type: 'box', width: tee ? TEE.width : 26, height: tee ? TEE.height : 16 }, x: hole.tee.x, y: hole.tee.y, picture: tee, color: 0x2f7a3a, edge: 0xf2ece0, layer: 0 });
         f.emit('addBody', { id: CUP_VIEW, shape: { type: 'circle', radius: COURSE.cup }, x: hole.cup.x, y: hole.cup.y, picture: art('hole'), pictureScale: 1.2, color: 0x101010, edge: 0xf2ece0, layer: 0 });
-        f.emit('addBody', { id: POLE_VIEW, shape: { type: 'capsule', length: 22, radius: 1.2 }, x: hole.cup.x + 1, y: hole.cup.y - 11, angle: Math.PI / 2, color: 0xf2ece0, edge: 0x8a8a8a, layer: 3, alpha: art('flag') ? 0 : 1 });
-        f.emit('addBody', { id: FLAG_VIEW, shape: { type: 'box', width: 14, height: 9 }, x: hole.cup.x + 9, y: hole.cup.y - 18, picture: art('flag'), pictureScale: 2.2, color: 0xd2453a, edge: 0x8a1a10, layer: 3 });
-        this.staticGuides = art('arrow') ? [] : slopeChevrons(hole);
-        this.field.commands.emit('setGuides', this.staticGuides);
+        this.showFlag(hole.cup, art('flag'));
+        this.showSlopes(hole, art('arrow'));
         this.putBall(hole.tee);
+    }
+
+    /** The flag in the cup: GPT's picture (its pole's foot in the cup) or a drawn pole and pennant. */
+    private showFlag(cup: Point, picture: string | null): void {
+        const f = this.field.commands;
+        if (picture) {
+            f.emit('removeBody', POLE_VIEW);
+            f.emit('addBody', { id: FLAG_VIEW, shape: { type: 'box', width: FLAG.width, height: FLAG.height }, x: cup.x + FLAG.width * (0.5 - FLAG.foot), y: cup.y + 1 - FLAG.height / 2, picture, layer: 3 });
+            return;
+        }
+        f.emit('addBody', { id: POLE_VIEW, shape: { type: 'capsule', length: 22, radius: 1.2 }, x: cup.x + 1, y: cup.y - 11, angle: Math.PI / 2, color: 0xf2ece0, edge: 0x8a8a8a, layer: 3 });
+        f.emit('addBody', { id: FLAG_VIEW, shape: { type: 'box', width: 14, height: 9 }, x: cup.x + 9, y: cup.y - 18, color: 0xd2453a, edge: 0x8a1a10, layer: 3 });
+    }
+
+    /** Which way the slopes push: arrow pictures on the floor, or drawn chevrons. */
+    private showSlopes(hole: Hole, picture: string | null): void {
+        const f = this.field.commands;
+        for (let k = 0; k < this.arrows; k++) f.emit('removeBody', ARROW_VIEWS + k);
+        const marks = picture ? slopeMarks(hole) : [];
+        marks.forEach(({ at, d }, k) => f.emit('addBody', { id: ARROW_VIEWS + k, shape: { type: 'box', width: ARROW.width, height: ARROW.height }, x: at.x - d.x * 4, y: at.y - d.y * 4, angle: Math.atan2(d.y, d.x), picture, alpha: ARROW.alpha, layer: 0 }));
+        this.arrows = marks.length;
+        this.staticGuides = picture ? [] : slopeChevrons(hole);
+        f.emit('setGuides', this.staticGuides);
     }
 
     private putBall(at: Point): void {
         this.ball = placeBall(this.world, at);
-        this.show(this.ball, { picture: this.factory.art('ball'), pictureScale: 1.1, color: 0xf8f8f4, edge: 0x9a9a9a, layer: 2 });
+        this.show(this.ball, { picture: this.factory.art('ball'), pictureScale: 1.05, color: 0xf8f8f4, edge: 0x9a9a9a, layer: 2 });
         this.shotFrom = at;
         this.watch.reset();
     }

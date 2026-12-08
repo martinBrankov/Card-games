@@ -60,7 +60,7 @@
 | `air-hockey/background` | фон | 2:3 | цял | A night game room for a phone screen: soft red and blue neon glows, dark walls, chrome; the middle calm |
 | `air-hockey/title` | заглавие „АЕРОХОКЕЙ“ | 3:2 широко | прозрачен | The title plate with the word „АЕРОХОКЕЙ“ |
 
-## Мини голф (`mini-golf`) · пакет `gold` (`gold/games/mini-golf/`) – 🟡 частично: ✅ трева, пясък, вода, борд, дупка, препятствие, заглавие; ❌ още `flag`, `ball`, `tee`, `windmill`, `arrow`, `background` (засега нарисувани)
+## Мини голф (`mini-golf`) · пакет `gold` (`gold/games/mini-golf/`) – ✅ готово (последните 6 – флагче, топка, старт, мелница, стрелка, фон – на 8.12.2026)
 
 Свят: слънчева градина. Кодът чертае 9-те дупки от тези картини (тревата, пясъкът и водата се повтарят като плочки).
 
@@ -80,7 +80,7 @@
 | `mini-golf/background` | фон | 2:3 | цял | A sunny garden around a mini golf course for a phone screen: hedges, flowers, a small pond, stone paths; the middle calm (the course lies there) |
 | `mini-golf/title` | заглавие „МИНИ ГОЛФ“ | 3:2 широко | прозрачен | The title plate with the words „МИНИ ГОЛФ“ |
 
-## Прашка (`slingshot`) · пакет `gold` (`gold/games/slingshot/`) – 🟡 почти: ✅ фон, земя, прашка, амфора, 5 блока, заглавие; ❌ още `stone`, `glass-plank`, `jar-gold` (засега нарисувани)
+## Прашка (`slingshot`) · пакет `gold` (`gold/games/slingshot/`) – ✅ готово (камъкът и стъклената плоча на 8.12.2026). `jar-gold` е дадена (в `ai-team/data/assets/gpt/slingshot/`), но не е вкарана: играта още няма златна амфора
 
 Свят: тракийски хълмове по залез. С прашка събаряш кули от дърво, камък и стъкло и чупиш керамичните амфори по тях. Всичко е **отстрани**, без перспектива.
 
@@ -100,7 +100,7 @@
 | `slingshot/jar-gold` | златна амфора | 1:1 | прозрачен | The same amphora in gold with engraved ornaments (bonus) |
 | `slingshot/title` | заглавие „ПРАШКА“ | 3:2 широко | прозрачен | The title plate with the word „ПРАШКА“ |
 
-## Сливане (`merge`) · пакет `gold` (`gold/games/merge/`) – 🟡 почти: ✅ съкровища 1–9 и 11, сандък, хватка; 🟡 `item-10` (медальонът – временен от Claude, 8.12.2026: златен диск с червен емайл и звезда; да се различава от златната монета); ❌ още `background`, `title` (засега табела с текст). Съкровищата ги ползва и „Плъзни и слей“ ([puzzles.md](puzzles.md))
+## Сливане (`merge`) · пакет `gold` (`gold/games/merge/`) – ✅ готово (медальонът `item-10`, фонът и заглавието на 8.12.2026). Съкровищата ги ползва и „Плъзни и слей“ ([puzzles.md](puzzles.md))
 
 Свят: съкровища. Пускаш съкровища в сандък; две еднакви се сливат в по-голямото следващо. 11 нива, от малко към голямо. Всяко е **съвсем кръгло**, отпред, запълва платното и има свой цвят.
 
