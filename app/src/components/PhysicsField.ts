@@ -108,6 +108,13 @@ export interface PhysicsFieldCommands {
     pulse: number;
     /** Whether presses are reported. */
     setInteractive: boolean;
+    /** Tints of bodies (white = none): a beam reddening under load. */
+    tintBodies: { id: number; tint: number }[];
+    /**
+     * The part of the world shown (a camera following a truck): `x`, `y` = the world point at the field's
+     * top-left, `scale` = zoom (default 1). Presses still come out in world px.
+     */
+    setView: { x: number; y: number; scale?: number };
 }
 
 export interface PhysicsFieldOutput {
@@ -144,12 +151,14 @@ interface BodyView {
 }
 
 /**
- * The field of a game with physics (Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол): a
+ * The field of a game with physics (Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол) and of the
+ * building games (Мостостроител, Земетресение, Рампа, Камион с товар, Кран, Начертай пътя, Верижна машина, Релси): a
  * surface, textured floor areas (grass, sand, water) and the bodies – each its picture, or drawn when the
  * pack has none yet (a glossy ball with its number or band, a box, a rail) – that the game moves every
  * frame from its physics world (`moveBodies`). Over them: guides (aim line, path, ghost ball), sparks and
- * a pulse on hits. Presses, drags and releases come out in field px (the world's units), so the game
- * aims, pulls and flicks. Origin = top-left; `width` × `height` px.
+ * a pulse on hits; tints (a beam reddening under load). Presses, drags and releases come out in field px
+ * (the world's units), so the game aims, pulls and flicks. The view can follow a part of a larger world
+ * (`setView`: a truck driving on). Origin = top-left; `width` × `height` px.
  */
 export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldCommands, PhysicsFieldOutput> {
     private readonly surface = new Graphics();
@@ -160,12 +169,15 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     private readonly sparks = new Container({ label: 'sparks' });
     private readonly bodies = new Map<number, BodyView>();
     private readonly clipMask = new Graphics();
+    /** Everything that lives in the world (moves with the view). */
+    private readonly world = new Container({ label: 'world' });
     private pressable = true;
     private down = false;
 
     constructor(settings?: Settings<PhysicsFieldConfig>, context?: ComponentContext) {
         super('PhysicsField', DEFAULTS, settings, context);
-        this.addChild(this.surface, this.picture, this.areaLayer, ...this.layers, this.guides, this.sparks, this.clipMask);
+        this.world.addChild(this.areaLayer, ...this.layers, this.guides, this.sparks);
+        this.addChild(this.surface, this.picture, this.world, this.clipMask);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.press(e));
         this.on('globalpointermove', (e: FederatedPointerEvent) => this.down && this.notify('drag', this.point(e)));
@@ -191,6 +203,16 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         this.onCommand('setInteractive', (on) => {
             this.pressable = on;
             this.down = false;
+        });
+        this.onCommand('tintBodies', (tints) => {
+            for (const { id, tint } of tints) {
+                const body = this.bodies.get(id);
+                if (body) body.view.tint = tint;
+            }
+        });
+        this.onCommand('setView', ({ x, y, scale = 1 }) => {
+            this.world.scale.set(scale);
+            this.world.position.set(-x * scale, -y * scale);
         });
         this.render();
     }
@@ -399,7 +421,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     // ---------------------------------------------------------------- pointer
 
     private point(e: FederatedPointerEvent): FieldPoint {
-        const p = e.getLocalPosition(this);
+        const p = e.getLocalPosition(this.world);
         return { x: p.x, y: p.y };
     }
 

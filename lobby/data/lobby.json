@@ -12,11 +12,12 @@
             { "id": "board" },
             { "id": "puzzles" },
             { "id": "quest", "kind": "more" },
-            { "id": "physics" }
+            { "id": "physics" },
+            { "id": "build", "fallback": "section-build" }
         ]
     },
     "spotlight": {
-        "games": ["belot", "flight", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -97,6 +98,21 @@
                 { "id": "mini-golf", "shape": "square", "mark": "⛳" },
                 { "id": "merge", "shape": "square", "mark": "◎" },
                 { "id": "slingshot", "shape": "landscape", "mark": "➶" }
+            ]
+        },
+        {
+            "id": "build",
+            "name": "Строене",
+            "color": "#3a3424",
+            "games": [
+                { "id": "bridge-builder", "shape": "hero", "mark": "⌒", "badge": "Ново" },
+                { "id": "cargo-truck", "shape": "landscape", "mark": "▭" },
+                { "id": "crane", "shape": "tall", "mark": "▤" },
+                { "id": "quake", "shape": "square", "mark": "△" },
+                { "id": "ramp", "shape": "square", "mark": "⟋" },
+                { "id": "rails", "shape": "wide", "mark": "╬" },
+                { "id": "draw-path", "shape": "square", "mark": "✎" },
+                { "id": "contraption", "shape": "square", "mark": "⚙" }
             ]
         },
         {

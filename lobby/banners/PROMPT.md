@@ -7,6 +7,8 @@
 3. Запази всяка картинка с името на кода: `belot-wide.png`, `belot-tall.png`… и ми ги върни (папка или zip). Ако имената са други, пак става – ще ги разпозная.
 4. Минимумът е по един `-wide` за игра; `-tall` прави вертикалните банери по-хубави (иначе лобито реже хоризонталната картинка).
 
+**Нови (8.12.2026, вечерта):** игрите 47–54 – строителните (Мостостроител, Земетресение, Рампа, Камион с товар, Кран, Начертай пътя, Верижна машина, Релси) – по 5 вида банери + лого; фонът на новата секция `section-build-panorama` (2048 × 1024, тъмен, без текст, украса само в горните ъгли – греди и болтове) и сцената на шапката `header-build` (два слоя, като другите в „Шапката на лобито – поръчка“). Докато ги няма, лобито ползва банери, сглобени от временните картинки на самите игри (`lobby/scripts/compose_build_banners.py`); истинските ги заменят по име.
+
 **Нови (8.12.2026):** игрите 40–46 от казиното (Рулетка, Слот, Колело на късмета, Кено, Бинго, Скратч, Полет) – по 5 вида банери + лого. Докато ги няма, лобито ползва банери, сглобени от картините на самите игри (`lobby/scripts/compose_banners.py`); истинските от GPT ги заменят по име. Секцията „Казино“ вече има фон, а шапката – сцена.
 
 **Нови (7.12.2026, вкарани същия ден без: Аерохокей square / tall, Мини голф panorama / square / tall / tower, Сливане и Пинбол – всичко освен wide, и логата им):** игрите 33–39 (с физика: Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол) – по 5 вида банери + лого; фонът на новата секция `section-physics-panorama` (като другите секции: 2048 × 1024, тъмен, без текст, украса само в горните ъгли – маса за билярд и пинбол) и сцената на шапката `header-physics` (раздел „Шапката на лобито – поръчка“).
@@ -102,6 +104,14 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 44. bingo - Bingo: two cream bingo cards with ruby ink daubs marking a full line, ivory bingo balls with red rings tumbling, a velvet-curtained hall with chandeliers. Accent: burgundy + cream + gold.
 45. scratch - Scratch card: an ornate emerald-and-gold lottery ticket, a gold coin scratching off silver foil to reveal three glittering emeralds, silver flakes flying. Accent: emerald + silver + gold.
 46. flight - "Flight" (a crash game for several players): three vintage propeller racing planes - burgundy, royal blue and ivory - climbing steeply into a twilight sky on a glowing gold curve, clouds below, distant mountains. Accent: twilight navy + gold + burgundy.
+47. bridge-builder - Bridge builder: a wooden truss bridge with an asphalt deck spanning a river gorge between two rocky cliffs, a yellow flatbed truck driving across it, some beams glowing faintly orange with strain, a red flag on the far side, mountains at golden hour. Accent: walnut + steel red + gold.
+48. quake - Earthquake tower: a tall tower of wooden and red steel beams braced with ropes standing on a cracking concrete slab, a copper water tank on its top, dust rising from the shaking ground, a city skyline behind under a dramatic sky. Accent: steel red + walnut + dusty gold.
+49. ramp - Ramp jump: a small red car flying high off a wooden ramp over a deep gorge with a river far below, dust trailing from its wheels, the landing bank with a red flag ahead, warm late-afternoon light. Accent: red + sky blue + gold.
+50. cargo-truck - Cargo truck: a yellow flatbed truck loaded with stacked wooden crates bouncing over green hills and a swaying wooden plank bridge, one crate tilting off the edge, sunny countryside. Accent: grass green + yellow + walnut.
+51. crane - Crane tower: a yellow tower crane swinging an apartment floor block on its hook above a growing tower of perfectly stacked floors, a city far below, clouds around. Accent: crane yellow + brick + sky blue.
+52. draw-path - Draw the path: a sheet of lined notebook paper with a bold ink line drawn by a fountain pen, a red ball rolling along the line towards a small golden cup, a few spikes at the bottom. Accent: ivory paper + navy ink + gold.
+53. contraption - Chain machine (Rube Goldberg style): a cosy workshop wall with a brass pipe dropping a gold ball onto a tilted wooden plank, a red spring trampoline and a blue fan blowing it on towards a wicker basket. Accent: walnut + brass + red and blue.
+54. rails - Rails: a top-down board of square tiles with railway tracks - straights, curves and a crossing - on green meadow, a navy and gold steam locomotive riding the joined track from one small station to another. Accent: meadow green + navy + gold.
 
 Reply to each code with the image only.
 ```
@@ -135,6 +145,9 @@ Reply to each code with the image only.
 | `lobby/header-quest-front` | `header-quest-front.png` | предметите | същото | прозрачен |
 | `lobby/header-physics-back` | `header-physics-back.png` | Физика (секцията на игрите с физика) | 2048 × 1024 | цял |
 | `lobby/header-physics-front` | `header-physics-front.png` | предметите | същото | прозрачен |
+| `lobby/header-build-back` | `header-build-back.png` | Строене (секцията на строителните игри: мост, кран, камион) | 2048 × 1024 | цял |
+| `lobby/header-build-front` | `header-build-front.png` | предметите (греди, болтове, количка) | същото | прозрачен |
+| `lobby/section-build-panorama` | `section-build-panorama.png` | фонът на секцията „Строене“ | 2048 × 1024 | цял |
 | `lobby/spark` | `spark.png` | златна искра | 1024 × 1024 | прозрачен |
 | `lobby/divider` | `divider.png` | златен орнамент под шапката | 1536 × 1024, „3:2 широко“ | прозрачен |
 

@@ -1,0 +1,231 @@
+import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
+import type { GameHost } from '../base/GameHost';
+import type { Body, StepEvents } from '../physics';
+import { PhysicsGame } from '../physics/PhysicsGame';
+import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { CraneFactory, type CraneComponents } from './CraneFactory';
+import type { CraneLogic } from './CraneLogic';
+import { DEFAULT_CRANE_CONFIG, type CraneConfig } from './config';
+import type { CraneEmitted, CranePhase } from './moves';
+import { Drop, MODES, SITE, dropBlock, fixBlock, hook, newSite, type CraneMode } from './site';
+
+export interface CraneCommands {
+    restart: void;
+}
+
+export interface CraneOutput {
+    phase: CranePhase;
+    dropped: void;
+    landed: { perfect: boolean };
+    missed: void;
+    over: void;
+}
+
+type Emitted<T extends CraneEmitted['type']> = Extract<CraneEmitted, { type: T }>;
+
+const STORE = 'crane.record';
+/** Views that are not bodies: the block on the hook, the arm, the trolley. */
+const HANG_VIEW = 900000;
+const ARM_VIEW = 900001;
+const TROLLEY_VIEW = 900002;
+/** The tower's top stays this far below the view's top, px. */
+const TOP_IN_VIEW = 300;
+
+/**
+ * „Кран“: a crane swings a floor over the tower; tap to let it go. It falls with real physics (`site.ts`):
+ * on the tower it becomes a floor (snapped over the one below when it lands right on it – a combo of
+ * perfect drops scores more); hanging too far over the edge it tips off and a life is lost. The view rises
+ * with the tower. Three modes (menu levels) with their own record; `CraneLogic` counts.
+ */
+export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutput> {
+    private readonly factory: CraneFactory;
+    private logic!: CraneLogic;
+    private tower: Body[] = [];
+    private falling: Drop | null = null;
+    private top: number = SITE.ground;
+    private clock = 0;
+    private viewY = 0;
+
+    constructor(settings: Settings<CraneConfig> | undefined, host: GameHost) {
+        super('Crane', DEFAULT_CRANE_CONFIG, settings, host);
+        this.factory = new CraneFactory(host, this.config);
+    }
+
+    protected get assetPack() {
+        return this.factory.assetPack;
+    }
+
+    private get p(): CraneComponents {
+        return this.parts as CraneComponents;
+    }
+
+    protected get field(): PhysicsField {
+        return this.p.field;
+    }
+
+    protected screen(): CraneComponents {
+        return this.factory.createComponents();
+    }
+
+    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
+        return this.factory.dialog(settings);
+    }
+
+    private get mode(): CraneMode {
+        return MODES[this.logic.snapshot?.context.mode ?? 0];
+    }
+
+    private get phase(): CranePhase {
+        const s = this.logic.snapshot;
+        return s?.hasTag('swinging') ? 'swinging' : s?.hasTag('falling') ? 'falling' : 'over';
+    }
+
+    protected startLogic(level: string): void {
+        const mode = Math.max(0, Math.min(MODES.length - 1, Number(level) || 0));
+        this.logic.start({ mode, record: this.record(mode) });
+        this.startLoop();
+    }
+
+    protected newGame(level: string): void {
+        const mode = Math.max(0, Math.min(MODES.length - 1, Number(level) || 0));
+        this.logic.send({ type: 'PLAY', mode });
+    }
+
+    protected stopLogic(): void {
+        this.logic?.destroy();
+    }
+
+    protected wire(): void {
+        const p = this.p;
+        this.logic = this.factory.createLogic();
+        this.listen(p.field.output.on('press'), () => this.drop());
+        this.listen(p.tools.output.on('action'), (id) => (id === 'DROP' ? this.drop() : this.logic.send({ type: 'RETRY' })));
+        const on = <T extends CraneEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        on('start', () => this.openSite());
+        on('landed', (e) => {
+            if (e.perfect && e.combo > 0) {
+                this.showBanner({ title: this.config.texts.perfect.replace('{combo}', String(e.combo)), tone: 'success' });
+                setTimeout(() => this.phase !== 'over' && this.hideBanner(), 700);
+            }
+            this.notify('landed', { perfect: e.perfect });
+        });
+        on('missed', () => this.notify('missed'));
+        on('over', (e) => {
+            const t = this.config.texts;
+            const ctx = this.logic.snapshot?.context;
+            if (ctx && e.record) this.saveRecord(ctx.mode, ctx.score);
+            const details = (e.record ? t.record : t.overDetails).replace('{floors}', String(e.floors)).replace('{score}', String(e.score));
+            this.showBanner({ title: t.over, subtitle: details, tone: e.record ? 'success' : 'warning' });
+            this.notify('over');
+        });
+        this.listen(this.logic.state$, () => this.showState());
+    }
+
+    // ---------------------------------------------------------------- the site
+
+    private openSite(): void {
+        this.hideBanner();
+        this.clearWorld();
+        const { world, foundation } = newSite();
+        this.world = world;
+        this.tower = [];
+        this.falling = null;
+        this.top = SITE.ground;
+        this.clock = 0;
+        this.viewY = 0;
+        this.field.commands.emit('setView', { x: 0, y: 0 });
+        this.field.commands.emit('setAreas', [{ points: [{ x: -20, y: SITE.ground + 30 }, { x: SITE.width + 20, y: SITE.ground + 30 }, { x: SITE.width + 20, y: SITE.ground + 400 }, { x: -20, y: SITE.ground + 400 }], color: 0x6a5a40, edge: 0x3a2a18 }]);
+        this.show(foundation, { picture: this.factory.art('foundation'), color: 0x8a8478, edge: 0x3a3630, layer: 1 });
+        this.showCrane();
+    }
+
+    private blockLook(): Omit<FieldBody, 'id' | 'shape' | 'x' | 'y' | 'angle'> {
+        return { picture: this.factory.art('block'), color: 0xc8a070, edge: 0x5a3a20, layer: 2 };
+    }
+
+    /** The arm across the top of the view, the trolley and the block on the hook (while swinging). */
+    private showCrane(): void {
+        const f = this.field.commands;
+        const at = hook(this.mode, this.clock, this.top);
+        const arm = this.viewY + 10;
+        f.emit('addBody', { id: ARM_VIEW, shape: { type: 'box', width: SITE.width + 40, height: 14 }, x: SITE.width / 2, y: arm, picture: this.factory.art('arm'), color: 0xd8a020, edge: 0x5a4010, layer: 3 });
+        f.emit('addBody', { id: TROLLEY_VIEW, shape: { type: 'box', width: 30, height: 20 }, x: at.x, y: arm + 8, picture: this.factory.art('trolley'), color: 0x4a4a4a, edge: 0x1a1a1a, layer: 3 });
+        const swinging = this.phase === 'swinging';
+        if (swinging) f.emit('addBody', { id: HANG_VIEW, shape: { type: 'box', width: this.mode.block, height: SITE.blockH }, x: at.x, y: at.y, ...this.blockLook(), layer: 3 });
+        else f.emit('removeBody', HANG_VIEW);
+        f.emit('setGuides', swinging ? [{ points: [{ x: at.x, y: arm + 16 }, { x: at.x, y: at.y - SITE.blockH / 2 }], color: 0x2a2a2a, width: 2 }] : []);
+    }
+
+    private drop(): void {
+        if (this.phase !== 'swinging') return;
+        const at = hook(this.mode, this.clock, this.top);
+        const block = dropBlock(this.world, this.mode, at);
+        this.falling = new Drop(block, this.top, this.tower[this.tower.length - 1]?.x ?? SITE.width / 2);
+        this.show(block, this.blockLook());
+        this.logic.send({ type: 'DROP' });
+        this.notify('dropped');
+    }
+
+    // ---------------------------------------------------------------- every frame
+
+    protected frame(dt: number): void {
+        this.clock += dt;
+        super.frame(dt);
+        // the view rises with the tower
+        const want = Math.min(0, this.top - TOP_IN_VIEW);
+        this.viewY += (want - this.viewY) * Math.min(1, dt * 3);
+        this.field.commands.emit('setView', { x: 0, y: this.viewY });
+        this.showCrane();
+    }
+
+    protected afterStep(_events: StepEvents, dt: number): void {
+        const drop = this.falling;
+        if (!drop || this.phase !== 'falling') return;
+        const result = drop.update(dt);
+        if (!result) return;
+        this.falling = null;
+        if (!result.landed) return this.miss(drop.block);
+        this.forget(drop.block);
+        const fixed = fixBlock(this.world, drop.block, this.mode, result.perfect ? drop.centre : null);
+        this.show(fixed, this.blockLook());
+        this.tower.push(fixed);
+        this.top = Math.min(this.top, fixed.y - SITE.blockH / 2);
+        if (result.perfect) this.field.commands.emit('burst', { x: fixed.x, y: fixed.y - SITE.blockH / 2, color: 0xffd860, count: 14, size: 3 });
+        this.logic.send({ type: 'LANDED', perfect: result.perfect });
+    }
+
+    private miss(block: Body): void {
+        this.field.commands.emit('burst', { x: block.x, y: Math.min(block.y, this.top + 40), color: 0xc8a070, count: 12, size: 3 });
+        this.forget(block);
+        this.logic.send({ type: 'MISSED' });
+    }
+
+    // ---------------------------------------------------------------- state on screen
+
+    private showState(): void {
+        const s = this.logic.snapshot;
+        if (!s) return;
+        const t = this.config.texts;
+        this.notify('phase', this.phase);
+        const ctx = s.context;
+        this.p.floors.commands.emit('setText', t.floors.replace('{floors}', String(ctx.floors)).replace('{score}', String(ctx.score)));
+        this.p.lives.commands.emit('setText', t.lives.replace('{lives}', '♥'.repeat(ctx.lives) + '♡'.repeat(Math.max(0, 3 - ctx.lives))));
+        this.p.tools.commands.emit('showOnly', this.phase === 'over' ? ['RETRY'] : ['DROP', 'RETRY']);
+    }
+
+    private record(mode: number): number {
+        try {
+            return Number(globalThis.localStorage?.getItem(`${STORE}.${mode}`)) || 0;
+        } catch {
+            return 0;
+        }
+    }
+
+    private saveRecord(mode: number, score: number): void {
+        try {
+            globalThis.localStorage?.setItem(`${STORE}.${mode}`, String(score));
+        } catch {
+            // no storage: the record lasts this visit
+        }
+    }
+}
