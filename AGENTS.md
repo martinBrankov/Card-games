@@ -10,7 +10,7 @@ The repo holds **two projects in two top-level folders**:
 | `mcp/` | MCP server for agents (`.mcp.json`): design comments / changes / scenes, live inspection of every frame (parts, positions, config), screenshots, asset packs | – |
 | `design/` | the design tool: renders the real `app/src` classes on a canvas; Martin moves / edits / comments; saves `design/data/design.json`; **you carry those changes into `app/`** | `…/Card-games/design/` |
 | `lobby/` | the **lobby**: every game of the catalog as banners, by kind (Карти / Казино / Настолни / Други); kinds and banner shapes in `lobby/data/lobby.json`, pictures in `lobby/banners/`; DOM + CSS grid, no Pixi; reads the app's catalog (`@app/core/game/catalog`) | `…/Card-games/lobby/` |
-| `server/` | real game servers (Node, no npm deps): `server/associations/` = WebSocket server of „Съзвучия“ (the same `AssociationsServer` the page runs for the demo); `start.mjs`, `test.mjs`, README with hosting | – (not deployed; needs a host) |
+| `server/` | real game servers (Node, no npm deps): `server/associations/` = WebSocket server of „Съзвучия“ (the same `AssociationsServer` the page runs for the demo), `server/flight/` = the same for „Полет“ (`FlightServer`); each has `start.mjs`, `test.mjs`, README with hosting | – (not deployed; needs a host) |
 | `ai-team/` | **AI Team Manager**: GPT/Codex + Claude working through GitHub issues / PRs / Actions; protocol `ai-team/AGENTS.md`, panel (static PWA) `ai-team/web/`, workflow `.github/workflows/ai-team.yml` | `…/Card-games/team/` |
 
 Paths below are relative to the repo root. Nothing from earlier sessions is in your context: this file and `docs/agents/` are the memory of the project for agents. Read them before you change anything.

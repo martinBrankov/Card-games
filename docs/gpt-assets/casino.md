@@ -1,4 +1,4 @@
-# Казино: Тексас холдем, Омаха, Покер, Бакара, Блекджек
+# Казино: Тексас холдем, Омаха, Покер, Бакара, Блекджек · Рулетка, Слот, Колело на късмета, Кено, Бинго, Скратч, Полет
 
 Стил: „Злато“ ([README.md](README.md)). Всички пет ползват масата, портретите, бутоните и табелките от „Злато“ (✅ GPT). Общото, което липсва, е в [shared.md](shared.md):
 
@@ -57,3 +57,25 @@
 ✅ **GPT:** маса, бутони, табелки.
 
 ❌ **Липсва:** `shared/avatar-dealer` („Крупие“ – сега е портретът на Георги) и общите: чипове, ±, `shared/card-slot`, `shared/badge`.
+
+## Седемте нови (8.12.2026) · пакет `gold`
+
+Нарисувани от GPT (ImageGen) и вкарани в игрите (`app/scripts/game-packs/import.py` → `gold/games/<игра>/`). Папките на доставката: `ai-team/data/assets/gpt/<папка>/` (Полет е в `plane-multiplayer/`).
+
+| игра | id | ✅ GPT (роли) |
+|---|---|---|
+| Рулетка | `roulette` | `rouletteWheel`, `rouletteFelt`, `rouletteBall`, `rouletteChip`, `rouletteDolly`, `rouletteTitle`, `backgroundRoulette` |
+| Слот | `slots` | `slotsCabinet`, `slotsCherry`, `slotsLemon`, `slotsBell`, `slotsStar`, `slotsDiamond`, `slotsCrown`, `slotsSpin`, `slotsTitle`, `backgroundSlots` |
+| Колело на късмета | `wheel-of-fortune` | `wheelOfFortuneWheel`, `…Hub`, `…Pointer`, `…Panel`, `…Spin`, `…Glint`, `wheelOfFortuneTitle`, `backgroundWheelOfFortune` |
+| Кено | `keno` | `kenoFrame`, `kenoBall`, `kenoTileIdle`, `kenoTileSelected`, `kenoTileHit`, `kenoTitle`, `backgroundKeno` |
+| Бинго | `bingo` | `bingoFrame`, `bingoBall`, `bingoCell`, `bingoDaub`, `bingoWin`, `bingoTitle`, `backgroundBingo` |
+| Скратч | `scratch` | `scratchTicket`, `scratchFoil`, `scratchCoin`, `scratchClover`, `scratchStar`, `scratchGem`, `scratchTitle`, `backgroundScratch` |
+| Полет | `flight` | `flightPlayer`, `flightRivalBlue`, `flightRivalIvory`, `flightContrail`, `flightCloud`, `flightPanel`, `flightTitle`, `backgroundFlight` |
+
+❌ **Липсват само банерите и логата в лобито** (игрите 40–46 в `lobby/banners/PROMPT.md`). По желание, ако Мартин иска още по-богат вид:
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `scratch/symbol-coin` | четвърти символ (сега е монетата-стъргалка) | 1:1 | прозрачен | A stack of three gold coins with an emerald inlay, same style as the clover / star / gem symbols |
+| `slots/symbol-seven` | седмица (ако се добави жокер) | 1:1 | прозрачен | A ruby-red lucky seven with a gold bevelled edge, art deco, same style as the other symbols |
+

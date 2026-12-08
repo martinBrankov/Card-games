@@ -1,9 +1,9 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, CapturedTray, CellGrid, SlidingBoard, GemBoard, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
-import { ASSOCIATION_CARDS, associationCardRole, BATTLESHIP_FRAME, faceRole, RUNE_COLORS, NORMAL_SYMBOLS, SPECIAL_SYMBOLS, faceOf, runeFaceRole } from '@app/game';
+import { ASSOCIATION_CARDS, associationCardRole, BATTLESHIP_FRAME, faceRole, RUNE_COLORS, NORMAL_SYMBOLS, SPECIAL_SYMBOLS, faceOf, runeFaceRole, ROULETTE_WHEEL, rouletteSpots, ROULETTE_TABLE } from '@app/game';
 import { column, fixed, row, type Sample } from './samples';
 import type { BuildContext, LibraryEntry } from './types';
 
@@ -33,6 +33,12 @@ export const GOLD_BOARD_SAMPLE_ROLES = [
     'goBoard', 'goStoneBlack', 'goStoneWhite', 'reversiBoard', 'reversiDiscBlack', 'reversiDiscWhite', 'reversiDiscFlip',
     'mancalaBoard', ...[1, 2, 3, 4, 5, 6].map((n) => `mancalaSeed${n}`),
     'dotsBoard', 'dotsDot', 'dotsLineRed', 'dotsLineBlue', 'dotsBoxRed', 'dotsBoxBlue', 'laddersBoard', 'laddersPawnRed', 'laddersPawnBlue',
+    // the casino games
+    'slotsCabinet', 'slotsCherry', 'slotsLemon', 'slotsBell', 'slotsStar', 'slotsDiamond', 'slotsCrown',
+    'wheelOfFortuneWheel', 'wheelOfFortuneHub', 'wheelOfFortunePointer', 'rouletteWheel', 'rouletteBall', 'rouletteFelt', 'rouletteChip', 'rouletteDolly',
+    'kenoFrame', 'kenoBall', 'kenoTileIdle', 'kenoTileSelected', 'kenoTileHit', 'bingoFrame', 'bingoBall', 'bingoCell', 'bingoDaub', 'bingoWin',
+    'scratchTicket', 'scratchFoil', 'scratchCoin', 'scratchClover', 'scratchStar', 'scratchGem',
+    'flightPlayer', 'flightRivalBlue', 'flightRivalIvory', 'flightContrail', 'flightCloud', 'flightPanel', 'backgroundFlight',
 ];
 const art = (role: string) => `gold/${role}`;
 /** Back and faces of „Руни“ as picture-card assets (aliases runes/<role>). */
@@ -557,5 +563,126 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'точки и квадратчета · линии в цвета на играча, затворено квадратче', part: board },
             { caption: 'с картините от GPT', part: pictured },
         ];
+    }),
+    component('SlotReels', ({ create }) => {
+        const plain = create(SlotReels, { width: 300 });
+        plain.commands.emit('setGrid', [[0, 1, 2], [3, 1, 4], [5, 1, 0], [2, 3, 4], [1, 0, 5]]);
+        plain.commands.emit('showWins', [{ cells: [[0, 1], [1, 1], [2, 1]] }]);
+        const pictured = create(SlotReels, {
+            width: 340,
+            assets: { cabinet: art('slotsCabinet'), window: { left: 0.068, top: 0.214, right: 0.07, bottom: 0.094 }, symbols: ['slotsCherry', 'slotsLemon', 'slotsBell', 'slotsStar', 'slotsDiamond', 'slotsCrown'].map(art) },
+        });
+        pictured.commands.emit('setGrid', [[5, 1, 2], [5, 0, 4], [5, 3, 0], [2, 3, 4], [1, 0, 3]]);
+        pictured.commands.emit('showWins', [{ cells: [[0, 0], [1, 0], [2, 0]] }]);
+        return [
+            { caption: 'барабани 5 × 3, печеливша линия (нарисувани)', part: fixed(plain, plain.layoutWidth, plain.layoutHeight) },
+            { caption: 'с картините от GPT · слот', part: fixed(pictured, pictured.layoutWidth, pictured.layoutHeight) },
+        ];
+    }),
+    component('SpinWheel', ({ create }) => {
+        const look = (m: number) => ({ label: `×${m}`, color: m === 0 ? 0x14201c : m >= 5 ? 0xc8641a : m >= 2 ? 0x6a2a8a : 0x1f6b4a });
+        const prizes = [3, 0, 1.5, 0, 2, 0, 1.5, 0, 2, 0, 3, 0, 1.5, 0, 2, 0, 1.2, 0, 1.5, 0].map(look);
+        const fortune = create(SpinWheel, { size: 240, sectors: prizes, band: { inner: 0.2, outer: 0.88 }, labelRadius: 0.62, labelSize: 12, assets: { wheel: art('wheelOfFortuneWheel'), hub: art('wheelOfFortuneHub'), hubSize: 0.3, pointer: art('wheelOfFortunePointer') } });
+        fortune.commands.emit('highlight', 0);
+        const roulette = create(SpinWheel, {
+            size: 220,
+            sectors: ROULETTE_WHEEL.map((n) => ({ label: String(n), color: n === 0 ? 0x1a7a3a : [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36].includes(n) ? 0xa8202a : 0x161616 })),
+            band: { inner: 0.65, outer: 0.86 },
+            labelRadius: 0.8,
+            labelSize: 8,
+            labelTurn: 'tangent',
+            pointer: false,
+            ball: { track: 0.9, rest: 0.7, size: 9 },
+            assets: { wheel: art('rouletteWheel'), ball: art('rouletteBall'), hubSize: 0 },
+        });
+        return [
+            { caption: 'колело на късмета: сектори, стрелка, главина', part: fixed(fortune, 240, 240) },
+            { caption: 'рулетка: 37 джоба, топче (играта го завърта)', part: fixed(roulette, 220, 220) },
+        ];
+    }),
+    component('BetTable', ({ create }) => {
+        const table = create(BetTable, {
+            width: ROULETTE_TABLE.width,
+            height: ROULETTE_TABLE.height,
+            spots: rouletteSpots({ dozens: ['1–12', '13–24', '25–36'], low: '1–18', high: '19–36', even: 'ЧЕТ', odd: 'НЕЧЕТ', red: 'ЧЕРВ', black: 'ЧЕРНО', column: '2:1' }),
+            assets: { felt: art('rouletteFelt'), chip: art('rouletteChip'), dolly: art('rouletteDolly') },
+        });
+        table.commands.emit('setChips', { n17: 25, red: 100, doz2: 10 });
+        table.commands.emit('setWinners', ['n17', 'doz2']);
+        table.commands.emit('setDolly', 'n17');
+        return [{ caption: 'маса за рулетка: жетони, печеливши полета, маркер на числото', part: fixed(table, table.layoutWidth, table.layoutHeight) }];
+    }),
+    component('NumberBoard', ({ create }) => {
+        const keno = create(NumberBoard, {
+            columns: 10,
+            rows: 8,
+            cell: 30,
+            gap: 2,
+            padding: 4,
+            frame: { picture: art('kenoFrame'), slice: [46, 44, 46, 44], window: [30.5, 34.5, 31, 35], scale: 0.52 },
+            assets: { tiles: { idle: art('kenoTileIdle'), picked: art('kenoTileSelected'), hit: art('kenoTileHit') }, back: 0x060a1c },
+        });
+        keno.commands.emit('setStates', { 4: 'picked', 16: 'hit', 25: 'picked', 40: 'drawn', 61: 'hit', 77: 'drawn' });
+        const card = [3, 21, 37, 53, 71, 12, 19, 31, 54, 64, 2, 27, 0, 51, 69, 15, 30, 35, 47, 72, 7, 28, 45, 52, 67];
+        const bingo = create(NumberBoard, {
+            columns: 5,
+            rows: 5,
+            numbers: card.map((n) => (n === 0 ? null : n)),
+            cell: 30,
+            gap: 2,
+            headers: ['Б', 'И', 'Н', 'Г', 'О'],
+            padding: 6,
+            assets: { tiles: { idle: art('bingoCell'), marked: art('bingoCell') }, daub: art('bingoDaub'), win: art('bingoWin'), text: { idle: 0x5a1018, picked: 0x5a1018, hit: 0x5a1018, drawn: 0x5a1018, marked: 0x3a0810 }, back: 0x2a0810 },
+        });
+        bingo.commands.emit('setStates', { 2: 'marked', 7: 'marked', 12: 'marked', 17: 'marked', 22: 'marked', 5: 'marked' });
+        bingo.commands.emit('setWinning', [2, 7, 12, 17, 22]);
+        return [
+            { caption: 'кено: избрани (сини), уцелени (златни), изтеглени чужди (с кръг)', part: fixed(keno, keno.layoutWidth, keno.layoutHeight) },
+            { caption: 'бинго: отбелязани с мастило, печеливша колона', part: fixed(bingo, bingo.layoutWidth, bingo.layoutHeight) },
+        ];
+    }),
+    component('BallTray', ({ create }) => {
+        const keno = create(BallTray, { width: 300, size: 48, small: 30, assets: { ball: art('kenoBall'), back: 0x141c44, edge: 0xc9a24b } });
+        keno.commands.emit('setBalls', [17, 4, 60, 33, 72, 9, 41].map((n) => ({ text: String(n) })));
+        const bingo = create(BallTray, { width: 300, size: 48, small: 30, assets: { ball: art('bingoBall'), text: 0x5a1018, back: 0x2a0810, edge: 0xc9a24b } });
+        bingo.commands.emit('setBalls', [['Г', 51], ['Б', 7], ['О', 68], ['Н', 40]].map(([l, n]) => ({ text: `${l}\n${n}` })));
+        return [
+            { caption: 'изтеглени топки: последната голяма', part: fixed(keno, 300, 48) },
+            { caption: 'бинго: буква и число', part: fixed(bingo, 300, 48) },
+        ];
+    }),
+    component('ScratchCard', ({ create }) => {
+        const ticket = create(ScratchCard, { width: 320, assets: { ticket: art('scratchTicket'), window: { left: 0.098, top: 0.188, right: 0.099, bottom: 0.168 }, foil: art('scratchFoil'), coin: art('scratchCoin') } });
+        const symbols = ['scratchStar', 'scratchClover', 'scratchStar', 'scratchGem', 'scratchStar', 'scratchClover'].map((role) => ({ picture: art(role), label: '', color: 0xd4a020 }));
+        ticket.commands.emit('cover', symbols);
+        const open = create(ScratchCard, { width: 320, assets: { ticket: art('scratchTicket'), window: { left: 0.098, top: 0.188, right: 0.099, bottom: 0.168 }, foil: art('scratchFoil'), coin: art('scratchCoin') } });
+        open.commands.emit('cover', symbols);
+        open.commands.emit('revealAll');
+        open.commands.emit('highlight', [0, 2, 4]);
+        return [
+            { caption: 'билет под сребро (изтрива се с пръст)', part: fixed(ticket, ticket.layoutWidth, ticket.layoutHeight) },
+            { caption: 'открит: три звезди печелят', part: fixed(open, open.layoutWidth, open.layoutHeight) },
+        ];
+    }),
+    component('FlightSky', ({ create }) => {
+        const sky = create(FlightSky, { width: 340, height: 230, planeWidth: 66, assets: { sky: art('backgroundFlight'), cloud: art('flightCloud'), contrail: art('flightContrail'), planes: [art('flightPlayer'), art('flightRivalBlue'), art('flightRivalIvory')] } });
+        sky.commands.emit('setFormation', [
+            { id: 'a', plane: 0, name: 'Ти' },
+            { id: 'b', plane: 1, name: 'Мария' },
+            { id: 'c', plane: 2, name: 'Иван' },
+        ]);
+        sky.commands.emit('takeOff');
+        sky.commands.emit('fly', { elapsed: 6, multiplier: 2.05 });
+        sky.commands.emit('setCaption', { big: '×2,05', small: 'Вземи, преди да отлети!' });
+        return [{ caption: 'полет: строй самолети по кривата на множителя', part: fixed(sky, 340, 230) }];
+    }),
+    component('RosterPanel', ({ create }) => {
+        const panel = create(RosterPanel, { width: 320, rows: 4, texts: { title: 'В СТАЯТА', empty: '' }, assets: { panel: art('flightPanel'), slice: [48, 36, 48, 36], scale: 0.5, padding: [20, 8] } });
+        panel.commands.emit('setRows', [
+            { cells: ['Ти', '50', '×1,85 +92'], color: 0x9be08a, strong: true },
+            { cells: ['Мария', '20', '✈ лети'] },
+            { cells: ['Иван', '100', 'отлетя'], color: 0xf08070 },
+        ]);
+        return [{ caption: 'кой е в стаята: залог и резултат', part: panel }];
     }),
 ];

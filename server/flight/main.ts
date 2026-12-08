@@ -1,0 +1,91 @@
+/**
+ * The real „Полет“ server: the same FlightServer the page runs for the demo, behind a WebSocket, so people
+ * on different phones fly in one room (bots fill the empty seats). Start: `node server/flight/start.mjs`.
+ * Settings come from the environment:
+ *
+ *   PORT=8788  HOST=0.0.0.0
+ *   TLS_CERT=…/fullchain.pem TLS_KEY=…/privkey.pem   → wss:// directly (else run it behind an HTTPS proxy)
+ *   ALLOWED_ORIGINS=https://martinbrankov.github.io,http://localhost:5173   (pages that may connect; "*" = any)
+ *   BOTS=4   (bots in every room)
+ */
+import { readFileSync } from 'node:fs';
+import { createServer as createHttp, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer as createHttps } from 'node:https';
+import type { WireMessage } from '../../app/src/game/base/GameNetwork';
+import { FlightServer } from '../../app/src/game/flight/server';
+import { acceptUpgrade } from '../associations/ws';
+
+const PORT = Number(process.env.PORT ?? 8788);
+const HOST = process.env.HOST ?? '0.0.0.0';
+const ORIGINS = (process.env.ALLOWED_ORIGINS ?? 'https://martinbrankov.github.io,http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+/** Messages a connection may send per window before it is closed (a round needs a few). */
+const RATE = { messages: 60, window: 10_000 };
+
+const log = (line: string) => console.log(`${new Date().toISOString()} ${line}`);
+const game = new FlightServer({ log, bots: Number(process.env.BOTS ?? 4) });
+
+function originAllowed(origin: string | undefined): boolean {
+    if (ORIGINS.includes('*')) return true;
+    return !origin || ORIGINS.includes(origin);
+}
+
+/** A frame from the client: an object with a type, small payload; anything else is ignored. */
+function parse(text: string): WireMessage | null {
+    let data: unknown;
+    try {
+        data = JSON.parse(text);
+    } catch {
+        return null;
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const msg = data as Partial<WireMessage>;
+    if (typeof msg.type !== 'string' || msg.type.length > 40) return null;
+    if (msg.id !== undefined && (typeof msg.id !== 'string' || msg.id.length > 40)) return null;
+    return { type: msg.type, payload: msg.payload, id: msg.id, ts: Date.now() };
+}
+
+function onRequest(req: IncomingMessage, res: ServerResponse): void {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' });
+    res.end(`Полет – сървър работи (${game.roomCount} стаи)\n`);
+}
+
+const tls = process.env.TLS_CERT && process.env.TLS_KEY ? { cert: readFileSync(process.env.TLS_CERT), key: readFileSync(process.env.TLS_KEY) } : null;
+const http = tls ? createHttps(tls, onRequest) : createHttp(onRequest);
+
+http.on('upgrade', (req, socket) => {
+    if (!originAllowed(req.headers.origin)) {
+        log(`refused origin ${req.headers.origin}`);
+        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        return;
+    }
+    const ws = acceptUpgrade(req, socket, { maxMessage: 4 * 1024, heartbeat: 25_000 });
+    if (!ws) return;
+    const session = game.connect({ send: (msg) => ws.send(JSON.stringify(msg)) });
+    let windowStart = Date.now();
+    let count = 0;
+    ws.onMessage((text) => {
+        const now = Date.now();
+        if (now - windowStart > RATE.window) {
+            windowStart = now;
+            count = 0;
+        }
+        if (++count > RATE.messages) return ws.close(1008, 'Too many messages');
+        const msg = parse(text);
+        if (msg) session.receive(msg);
+    });
+    ws.onClose(() => session.close());
+});
+
+http.listen(PORT, HOST, () => log(`Полет: ${tls ? 'wss' : 'ws'}://${HOST}:${PORT} (origins: ${ORIGINS.join(' ')})`));
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(signal, () => {
+        log('stopping');
+        game.dispose();
+        http.close();
+        process.exit(0);
+    });
+}

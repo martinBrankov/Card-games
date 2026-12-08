@@ -128,3 +128,9 @@ Measure with `python3 lobby/perf.py --finger` (phone, CPU 4× slower, five finge
 ## Vite dies while a new game.json is being written
 The dev server (and `app/scripts/games.mjs`) reads every `src/game/*/game.json` on change: a game.json written in pieces (a shell heredoc, an editor's slow save) is read half-done („not valid JSON (Unexpected end of JSON input)“), and a game.json in a folder without `entry.ts` yet throws („entry.ts is missing“) – either way vite exits. Write the game's other files first and its game.json **last, in one go** (Write tool, or a temp file + `mv`); restart vite if it died (`curl localhost:5199` → 000).
 
+
+## An inverse mask shows only the scratched part (or nothing)
+`container.setMask({ mask, inverse: true })` with a Graphics mask is a stencil mask. Any **other mask inside it** (a sprite with `mask = roundRect`) runs its own stencil level and turns the result around: the foil of „Скратч“ was visible only where it had been scratched. Draw the inner shape as a textured Graphics (`roundRect(…).fill({ texture })`) instead of masking it. And an **empty** Graphics as an inverse mask hides everything – start it with a tiny shape outside the area (`rect(-6, -6, 2, 2)`).
+
+## A game field with the name of a base-class member
+Pixi `Container` and the app's base classes already own many names: a private `timer` (PuzzleGame), `connect()` (Game – connects a bus), `origin` / `effects` (Container). A component or game that declares one of them fails the typecheck with „incorrectly extends“ or „not assignable to the same property“; pick another name (`ballTimer`, `connectRoom`, `start`, `sparkles`).

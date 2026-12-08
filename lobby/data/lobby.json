@@ -43,7 +43,14 @@
                 { "id": "baccarat", "shape": "slim", "mark": "9" },
                 { "id": "blackjack", "shape": "square", "mark": "21" },
                 { "id": "poker", "shape": "square", "mark": "♣" },
-                { "id": "omaha", "shape": "hero", "mark": "♦" }
+                { "id": "omaha", "shape": "hero", "mark": "♦" },
+                { "id": "flight", "shape": "landscape", "mark": "✈", "badge": "Ново" },
+                { "id": "roulette", "shape": "tall", "mark": "0" },
+                { "id": "slots", "shape": "square", "mark": "7" },
+                { "id": "wheel-of-fortune", "shape": "square", "mark": "◎" },
+                { "id": "keno", "shape": "wide", "mark": "80" },
+                { "id": "bingo", "shape": "square", "mark": "Б" },
+                { "id": "scratch", "shape": "slim", "mark": "★" }
             ]
         },
         {

@@ -12,4 +12,5 @@ python3 lobby/shot.py --name smoke
 node mcp/check.mjs
 node ai-team/check.mjs
 node server/associations/test.mjs
+node server/flight/test.mjs
 echo "✓ app + design + lobby + ai-team: all checks passed – look at app/tools/check/.shots, design/.shots, lobby/.shots and ai-team/tests/.shots"

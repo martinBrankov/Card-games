@@ -7,6 +7,8 @@
 3. Запази всяка картинка с името на кода: `belot-wide.png`, `belot-tall.png`… и ми ги върни (папка или zip). Ако имената са други, пак става – ще ги разпозная.
 4. Минимумът е по един `-wide` за игра; `-tall` прави вертикалните банери по-хубави (иначе лобито реже хоризонталната картинка).
 
+**Нови (8.12.2026):** игрите 40–46 от казиното (Рулетка, Слот, Колело на късмета, Кено, Бинго, Скратч, Полет) – по 5 вида банери + лого. Докато ги няма, лобито показва плочки с името. Секцията „Казино“ вече има фон, а шапката – сцена.
+
 **Нови (7.12.2026, вкарани същия ден без: Аерохокей square / tall, Мини голф panorama / square / tall / tower, Сливане и Пинбол – всичко освен wide, и логата им):** игрите 33–39 (с физика: Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол) – по 5 вида банери + лого; фонът на новата секция `section-physics-panorama` (като другите секции: 2048 × 1024, тъмен, без текст, украса само в горните ъгли – маса за билярд и пинбол) и сцената на шапката `header-physics` (раздел „Шапката на лобито – поръчка“).
 
 **Сега (6.12, 23 ч):** всички 32 игри имат и петте вида в пълен размер и лого; лобито има свое лого (`lobby-logo`), а всеки вид – фон на раздела си (`section-<вид>-panorama`: cards, casino, puzzles, board, more; 2048 × 1024, тъмен, без текст, украса само в горните ъгли). Нов вид → нов `section-<вид>-panorama`.
@@ -93,6 +95,13 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 37. slingshot - Slingshot (an original physics game): a wooden slingshot pulled back on a Thracian hill at golden hour, a stone flying towards a tower of wooden, stone and glass blocks with painted ceramic amphorae on it, some blocks tumbling. Accent: sunset orange + terracotta.
 38. merge - Merge (drop and merge treasures): an open walnut treasure crate full of round treasures - copper, silver and gold coins, pearls, rubies, sapphires, emeralds - two equal rubies merging into a bigger sapphire with a burst of light, a golden claw above. Accent: walnut + jewel colours + gold.
 39. pinball - Pinball: a pinball playfield seen from above at an angle, deep midnight blue with gold art deco ornaments, ruby pop bumpers flashing, a chrome ball shooting up from a flipper with a light trail. Accent: midnight blue + gold + ruby.
+40. roulette - European roulette: a polished mahogany roulette wheel seen from a low angle, the ivory ball bouncing between red and black pockets with a light trail, a felt betting layout with stacks of chips blurred behind, a cut-crystal marker on a number. Accent: burgundy + emerald + gold.
+41. slots - Slot machine: an art deco brass-and-burgundy slot cabinet with three visible reels showing three golden crowns in a row, coins bursting out of the tray, marquee bulbs glowing. Accent: burgundy + brass + ruby.
+42. wheel-of-fortune - Wheel of fortune (a casino money wheel): a big upright wheel with coloured sectors and gold rims, a ruby-tipped gold pointer at the top, the wheel spinning with motion blur, stage curtains and spotlights behind. Accent: emerald + gold + purple.
+43. keno - Keno: a brass lottery cage full of ivory balls in the foreground, balls rolling out down a chute, a grid of glowing navy number tiles behind with some lit gold. Accent: midnight navy + gold.
+44. bingo - Bingo: two cream bingo cards with ruby ink daubs marking a full line, ivory bingo balls with red rings tumbling, a velvet-curtained hall with chandeliers. Accent: burgundy + cream + gold.
+45. scratch - Scratch card: an ornate emerald-and-gold lottery ticket, a gold coin scratching off silver foil to reveal three glittering emeralds, silver flakes flying. Accent: emerald + silver + gold.
+46. flight - "Flight" (a crash game for several players): three vintage propeller racing planes - burgundy, royal blue and ivory - climbing steeply into a twilight sky on a glowing gold curve, clouds below, distant mountains. Accent: twilight navy + gold + burgundy.
 
 Reply to each code with the image only.
 ```

@@ -159,7 +159,16 @@
     "miniGolf<Част>": "Мини голф: безшевни miniGolfGrass / Sand / Water, miniGolfWall (бордът), miniGolfHole, miniGolfBumper…",
     "slingshot<Част>": "Прашка: slingshotBackground (полето отстрани), slingshotGround (безшевна ивица), slingshotSling, slingshotJar, блоковете slingshotWoodSquare / Plank, Stone…, Glass…",
     "mergeItem<N>": "Сливане: съкровищата 1–11 (кръгли), mergeChest, mergeDropper",
-    "<игра>Title": "Заглавието на игра с физика върху орехова табела (billiardsTitle, plinkoTitle, airHockeyTitle…) – вместо табелата с текст"
+    "<игра>Title": "Заглавието на игра с физика или от казиното върху табела (billiardsTitle, plinkoTitle, slotsTitle, rouletteTitle…) – вместо табелата с текст",
+    "slotsCabinet": "Слот: кабината около барабаните (прозорецът е прозрачен; барабаните са на играта)",
+    "slots<Символ>": "Слот: символите slotsCherry, slotsLemon, slotsBell, slotsStar, slotsDiamond, slotsCrown и бутонът slotsSpin",
+    "rouletteWheel": "Рулетка: колелото отгоре с празен пръстен (джобовете и числата ги рисува играта)",
+    "roulette<Част>": "Рулетка: rouletteFelt (сукното на масата), rouletteBall, rouletteChip, rouletteDolly (маркерът на печелившото число)",
+    "wheelOfFortune<Част>": "Колело на късмета: wheelOfFortuneWheel (основата; секторите са на играта), Hub, Pointer, Panel (табелата на резултата), Spin (бутонът), Glint",
+    "keno<Част>": "Кено: kenoFrame (рамката на 80-те числа), kenoBall, плочките kenoTileIdle / Selected / Hit",
+    "bingo<Част>": "Бинго: bingoFrame (рамката на два талона), bingoBall, bingoCell, bingoDaub (мастилото), bingoWin (златният контур)",
+    "scratch<Част>": "Скратч: scratchTicket (билетът с прозорец), scratchFoil (сребърното покритие), scratchCoin (монетата – и символ), scratchClover / Star / Gem",
+    "flight<Част>": "Полет: flightPlayer, flightRivalBlue, flightRivalIvory (самолетите, надясно), flightContrail, flightCloud, flightPanel (таблото на стаята)"
   },
   "packs": [
     "gold",

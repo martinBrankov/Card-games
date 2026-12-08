@@ -60,3 +60,11 @@ export { DefenseField, type DefenseFieldConfig, type DefenseFieldCommands, type 
 export { DefenseHud, type DefenseHudConfig, type DefenseHudCommands, type DefenseHudOutput } from './DefenseHud';
 export { DefenseShop, type DefenseShopConfig, type DefenseShopCommands, type DefenseShopOutput, type DefenseShopItem } from './DefenseShop';
 export { TowerMenu, type TowerMenuConfig, type TowerMenuCommands, type TowerMenuOutput, type TowerMenuAction, type TowerMenuView } from './TowerMenu';
+export { SlotReels, type SlotReelsConfig, type SlotReelsCommands, type SlotReelsOutput, type SlotWin } from './SlotReels';
+export { SpinWheel, type SpinWheelConfig, type SpinWheelCommands, type SpinWheelOutput, type WheelSector } from './SpinWheel';
+export { BetTable, type BetTableConfig, type BetTableCommands, type BetTableOutput, type BetSpot } from './BetTable';
+export { NumberBoard, type NumberBoardConfig, type NumberBoardCommands, type NumberBoardOutput, type NumberState, type NumberBoardFrame } from './NumberBoard';
+export { BallTray, type BallTrayConfig, type BallTrayCommands, type BallTrayOutput, type TrayBall } from './BallTray';
+export { ScratchCard, type ScratchCardConfig, type ScratchCardCommands, type ScratchCardOutput, type ScratchSymbol } from './ScratchCard';
+export { FlightSky, type FlightSkyConfig, type FlightSkyCommands, type FlightSkyOutput, type FlightPlane } from './FlightSky';
+export { RosterPanel, type RosterPanelConfig, type RosterPanelCommands, type RosterPanelOutput, type RosterRow } from './RosterPanel';

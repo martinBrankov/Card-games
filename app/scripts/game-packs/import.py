@@ -2,7 +2,8 @@
 Imports GPT pictures into the packs, as WebP `@2x`: everything of „Не се сърди, човече“, „Руни“, „Съзвучия“,
 „Маджонг“ (tile, 42 faces, title), „Шашки“ (pieces, title) and „Дама“ (board, pieces, title) into their own packs, and the themed
 full-screen background of every other game (`<game>/background`): into its own pack, or for the games of
-the gold pack into `gold/games/<game>/background@2x.webp`.
+the gold pack into `gold/games/<game>/background@2x.webp`; the pictures of the physics and the casino games into
+`gold/games/<game>/` (the casino folders by `CASINO`: GPT's `plane-multiplayer` is the game `flight`).
 
   - `crop`: cut to the visible part (alpha > 16), then scaled so the longest side is `size`;
   - `square`: cut, centred on a transparent square (pieces of a set keep one size and centre);
@@ -38,6 +39,9 @@ GOLD_GAMES = ('358', 'baccarat', 'belot', 'black-peter', 'blackjack', 'bridge', 
               'sudoku', 'minesweeper', 'jewels', 'fifteen', 'hangman', 'go', 'gomoku', 'reversi', 'mancala', 'dots', 'ladders',
               'billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge')
 G = 'gold/games'
+# the casino games of December: GPT folder → game id (their pictures go to gold/games/<id>/)
+CASINO = {'slots': 'slots', 'roulette': 'roulette', 'wheel-of-fortune': 'wheel-of-fortune', 'keno': 'keno', 'bingo': 'bingo',
+          'scratch': 'scratch', 'plane-multiplayer': 'flight'}
 # the physics games' whole tables / fields, cut so that their play area falls exactly on the game's
 # (measured on GPT's pictures: the billiard cloth x 176–849, y 108–1422; the air hockey ice x 140–882,
 # y 94–1441 → the game's cloth 18…272 × 18…532 of 290 × 550 and ice 14…276 × 14…506 of 290 × 520)
@@ -133,9 +137,43 @@ PICTURES = {
     **{f'merge/item-{n}': (f'{G}/merge/item-{n}@2x.webp', 'canvas', 192) for n in range(1, 12)},
     'merge/chest': (f'{G}/merge/chest@2x.webp', 'crop', 600),
     'merge/dropper': (f'{G}/merge/dropper@2x.webp', 'crop', 256),
+
+    # the seven casino games of December (GPT folder → game id: plane-multiplayer → flight)
+    **{f'{f}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for f, g in CASINO.items()},
+    **{f'{f}/background': (f'{G}/{g}/background@2x.webp', 'narrow', 0) for f, g in CASINO.items()},
+    'slots/cabinet': (f'{G}/slots/cabinet@2x.webp', 'crop', 1200),
+    'slots/spin-button': (f'{G}/slots/spin-button@2x.webp', 'crop', 600),
+    **{f'slots/symbol-{s}': (f'{G}/slots/symbol-{s}@2x.webp', 'square', 192) for s in ('cherry', 'lemon', 'bell', 'star', 'diamond', 'crown')},
+    'roulette/wheel-ring': (f'{G}/roulette/wheel-ring@2x.webp', 'crop', 720),
+    'roulette/felt': (f'{G}/roulette/felt@2x.webp', 'full', 1024),
+    'roulette/ball': (f'{G}/roulette/ball@2x.webp', 'crop', 64),
+    'roulette/chip': (f'{G}/roulette/chip@2x.webp', 'crop', 128),
+    'roulette/dolly': (f'{G}/roulette/dolly@2x.webp', 'crop', 128),
+    'wheel-of-fortune/wheel-base': (f'{G}/wheel-of-fortune/wheel-base@2x.webp', 'crop', 720),
+    'wheel-of-fortune/hub': (f'{G}/wheel-of-fortune/hub@2x.webp', 'crop', 320),
+    'wheel-of-fortune/pointer': (f'{G}/wheel-of-fortune/pointer@2x.webp', 'crop', 200),
+    'wheel-of-fortune/result-panel': (f'{G}/wheel-of-fortune/result-panel@2x.webp', 'crop', 600),
+    'wheel-of-fortune/spin-button': (f'{G}/wheel-of-fortune/spin-button@2x.webp', 'crop', 600),
+    'wheel-of-fortune/win-glint': (f'{G}/wheel-of-fortune/win-glint@2x.webp', 'crop', 256),
+    'keno/grid-frame': (f'{G}/keno/grid-frame@2x.webp', 'crop', 900),
+    'keno/ball': (f'{G}/keno/ball@2x.webp', 'crop', 160),
+    **{f'keno/tile-{s}': (f'{G}/keno/tile-{s}@2x.webp', 'crop', 128) for s in ('idle', 'selected', 'hit')},
+    'bingo/card-frame': (f'{G}/bingo/card-frame@2x.webp', 'crop', 900),
+    'bingo/ball': (f'{G}/bingo/ball@2x.webp', 'crop', 160),
+    **{f'bingo/{s}': (f'{G}/bingo/{s}@2x.webp', 'crop', 128) for s in ('cell-idle', 'daub', 'win-frame')},
+    'scratch/ticket-frame': (f'{G}/scratch/ticket-frame@2x.webp', 'crop', 1000),
+    'scratch/foil': (f'{G}/scratch/foil@2x.webp', 'full', 512),
+    'scratch/scraper-coin': (f'{G}/scratch/scraper-coin@2x.webp', 'crop', 128),
+    **{f'scratch/symbol-{s}': (f'{G}/scratch/symbol-{s}@2x.webp', 'square', 192) for s in ('clover', 'star', 'gem')},
+    **{f'plane-multiplayer/plane-{s}': (f'{G}/flight/plane-{s}@2x.webp', 'crop', 480) for s in ('player', 'rival-blue', 'rival-ivory')},
+    'plane-multiplayer/contrail': (f'{G}/flight/contrail@2x.webp', 'crop', 800),
+    'plane-multiplayer/cloud': (f'{G}/flight/cloud@2x.webp', 'crop', 900),
+    'plane-multiplayer/flight-panel': (f'{G}/flight/flight-panel@2x.webp', 'crop', 900),
 }
 # a second picture from the same file: the slingshot's side-view field (its themed cover is `slingshot/background` above)
 ALSO = {'slingshot/background': (f'{G}/slingshot/field@2x.webp', 'box', 0)}
+# pictures with a faint haze over the whole canvas (alpha ≈ 17): alpha below this goes to 0, the rest is stretched back to 0–255
+ALPHA_FLOOR = {'plane-multiplayer/contrail': 24}
 
 
 def visible(im: Image.Image) -> Image.Image:
@@ -192,6 +230,10 @@ def main(source: Path, only: str = '') -> None:
         out = PACKS / file
         out.parent.mkdir(parents=True, exist_ok=True)
         im = prepare(Image.open(src), how, size, code)
+        if code in ALPHA_FLOOR:
+            floor = ALPHA_FLOOR[code]
+            im = im.convert('RGBA')
+            im.putalpha(im.getchannel('A').point(lambda v: 0 if v <= floor else round((v - floor) * 255 / (255 - floor))))
         im.save(out, 'WEBP', quality=84 if how in ('full', 'narrow', 'box') else 88, method=6)
         print(f'✓ {code:28s} {im.size[0]:4d} × {im.size[1]:<4d} {out.stat().st_size // 1024:4d} KB')
 
