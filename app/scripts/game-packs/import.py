@@ -39,7 +39,8 @@ MAHJONG_FACES = (*(f'{s}{n}' for s in 'dbc' for n in range(1, 10)), 'wE', 'wS', 
 GOLD_GAMES = ('358', 'baccarat', 'belot', 'black-peter', 'blackjack', 'bridge', 'holdem', 'omaha', 'poker', 'santase', 'war',
               'sudoku', 'minesweeper', 'jewels', 'fifteen', 'hangman', 'go', 'gomoku', 'reversi', 'mancala', 'dots', 'ladders',
               'billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge',
-              'bridge-builder', 'quake', 'ramp', 'cargo-truck', 'crane', 'draw-path', 'contraption', 'rails', 'slide-merge')
+              'bridge-builder', 'quake', 'ramp', 'cargo-truck', 'crane', 'draw-path', 'contraption', 'rails', 'slide-merge',
+              'pairs', 'shapes', 'balloons')
 G = 'gold/games'
 # the casino games of December: GPT folder → game id (their pictures go to gold/games/<id>/)
 CASINO = {'slots': 'slots', 'roulette': 'roulette', 'wheel-of-fortune': 'wheel-of-fortune', 'keno': 'keno', 'bingo': 'bingo',
@@ -216,6 +217,18 @@ BUILD = {
     'slide-merge/cell': (f'{G}/slide-merge/cell@2x.webp', 'full', 256),
     'slide-merge/title': (f'{G}/slide-merge/title@2x.webp', 'crop', 600),
 }
+# the games for small children (docs/gpt-assets/kids.md), over Claude's placeholders of the same name
+KIDS = {
+    'kids/star': (f'{G}/kids/star@2x.webp', 'square', 128),
+    **{f'pairs/animal-{n}': (f'{G}/pairs/animal-{n}@2x.webp', 'square', 256) for n in range(1, 9)},
+    **{f'pairs/{n}': (f'{G}/pairs/{n}@2x.webp', 'full', 256) for n in ('back', 'front')},
+    **{f'shapes/{k}': (f'{G}/shapes/{k}@2x.webp', 'square', 256) for k in ('circle', 'square', 'triangle', 'star', 'heart', 'hexagon')},
+    'shapes/board': (f'{G}/shapes/board@2x.webp', 'crop', 720),
+    **{f'balloons/{c}': (f'{G}/balloons/{c}@2x.webp', 'crop', 160) for c in ('red', 'yellow', 'green', 'blue', 'purple', 'orange')},
+    'balloons/sky': (f'{G}/balloons/sky@2x.webp', 'full', 720),
+    **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in ('pairs', 'shapes', 'balloons')},
+}
+PICTURES.update(KIDS)
 PICTURES.update(BUILD)
 
 ALSO = {'slingshot/background': (f'{G}/slingshot/field@2x.webp', 'box', 0)}

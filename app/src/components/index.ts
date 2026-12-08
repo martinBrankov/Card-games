@@ -44,6 +44,9 @@ export { SlidingBoard, type SlidingBoardConfig, type SlidingBoardCommands, type 
 export { GemBoard, type GemBoardConfig, type GemBoardCommands, type GemBoardOutput, type Gem, type GemStage } from './GemBoard';
 export { MergeGrid, type MergeGridConfig, type MergeGridCommands, type MergeGridOutput, type MergeTile, type MergeMove, type SwipeDirection } from './MergeGrid';
 export { LevelChain, type LevelChainConfig, type LevelChainCommands } from './LevelChain';
+export { PairGrid, type PairGridConfig, type PairGridCommands, type PairGridOutput } from './PairGrid';
+export { ShapeSorter, type ShapeSorterConfig, type ShapeSorterCommands, type ShapeSorterOutput, type ShapeKind, type SortSlot, type SortPiece } from './ShapeSorter';
+export { BalloonSky, type BalloonSkyConfig, type BalloonSkyCommands, type BalloonSkyOutput, type BalloonLaunch, type BalloonGoal } from './BalloonSky';
 export { LetterPicker, type LetterPickerConfig, type LetterPickerCommands, type LetterPickerOutput, type LetterState } from './LetterPicker';
 export { Gallows, type GallowsConfig, type GallowsCommands, type GallowsOutput } from './Gallows';
 export { StoneBoard, type StoneBoardConfig, type StoneBoardCommands, type StoneBoardOutput, type Stone } from './StoneBoard';

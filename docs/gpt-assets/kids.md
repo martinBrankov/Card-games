@@ -1,0 +1,73 @@
+# Игри за малки деца: Двойки, Форми, Балони
+
+Три игри за деца на 3–6 години, поръчани на 8.12.2026. В лобито имат своя секция „Деца“.
+
+**Сега:** всички картини по-долу са 🟡 – **временни, нарисувани от Claude** с код (Pillow, `app/scripts/game-packs/placeholders.py kids pairs shapes balloons`), за да може играта да се играе. GPT рисува истинските **със същите кодове** и те заменят временните по име. В играта не се променя нищо друго. Заглавията (`…/title`) още ги няма (❌): дотогава играта пише името на табела „Злато“.
+
+**Стил – различен от другите игри:** светъл, весел, детски. Като илюстрация в хубава детска книжка или детско приложение: меки закръглени форми, ярки чисти цветове, мека светлина, без страшни неща и без текст. Златото и орехът на „Злато“ остават само в рамките (гръб на картата, дъската). Животните са **сладки, приятелски, с големи очи**, гледани отпред, всички в **един и същ стил и размер**.
+
+**Важно:**
+
+- **Без текст и без числа** по картините (числата на балоните ги пише играта).
+- **Прозрачен фон** за всичко освен фоновете и небето. Нищо не опира в ръба.
+- Формите и балоните са **комплект**: еднаква светлина (отгоре вляво), еднакъв размер, всеки със свой ясен цвят.
+- **Фонът** (`<игра>/background`) е целият екран около играта (2:3, 1024 × 1536). Средата е спокойна, а горе и долу може да има украса. Светъл е, защото играта е за деца.
+
+Всичко отива в `ai-team/data/assets/gpt/<игра>/<име>.png`. Кодът без играта плюс `.png`: `pairs/animal-1` → `ai-team/data/assets/gpt/pairs/animal-1.png`. Claude ги вкарва с `python3 -I app/scripts/game-packs/import.py` (таблицата `KIDS` там). Те отиват в `app/public/asset-packs/gold/games/<игра>/<име>@2x.webp`, на мястото на временните.
+
+## Общо (`kids`) · пакет `gold` (`gold/games/kids/`) – 🟡 временно
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `kids/star` | звездата на брояча | 1:1 | прозрачен | A plump, shiny gold star with soft rounded points, a gentle highlight top-left, cheerful; no face |
+
+## Двойки (`pairs`) · `gold/games/pairs/` – 🟡 временни
+
+Игра на памет: квадратни карти с гръб нагоре; под всяка има животно. Животното се рисува **само** (лице или цяло, седнало), **без картата**: играта го слага върху лицето на картата (`pairs/front`).
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `pairs/animal-1` | котка | 1:1 | прозрачен | A cute ginger kitten face, big shiny eyes, pink nose, small smile, round cheeks; children's book style |
+| `pairs/animal-2` | куче | 1:1 | прозрачен | A cute puppy face with floppy brown ears, big eyes, black nose, tongue out a little |
+| `pairs/animal-3` | мече | 1:1 | прозрачен | A cute brown teddy bear face with round ears and a light muzzle |
+| `pairs/animal-4` | жаба | 1:1 | прозрачен | A cute green frog face with big eyes on top and a wide smile |
+| `pairs/animal-5` | прасе | 1:1 | прозрачен | A cute pink piglet face with a round snout and little ears |
+| `pairs/animal-6` | пиле | 1:1 | прозрачен | A cute round yellow chick with an orange beak and a small tuft |
+| `pairs/animal-7` | зайче | 1:1 | прозрачен | A cute white bunny face with long pink-lined ears and two front teeth |
+| `pairs/animal-8` | лъв | 1:1 | прозрачен | A cute lion cub face with a fluffy orange mane |
+| `pairs/back` | гръб на картата | 1:1 | прозрачен | The back of a square memory card with rounded corners: deep sky blue with a gold border and a big friendly gold star in the middle, tiny stars around; seen straight on |
+| `pairs/front` | лице на картата | 1:1 | прозрачен | The face of the same card: plain warm ivory with a soft gold border, empty (the game puts the animal on it) |
+| `pairs/background` | фон | 2:3 | цял | A light pastel nursery wall: sky blue fading to soft pink, little clouds, stars and confetti dots; the middle calm |
+| `pairs/title` | заглавие „ДВОЙКИ“ | 3:2 широко | прозрачен | The title plate with the word „ДВОЙКИ“ in a playful style |
+
+## Форми (`shapes`) · `gold/games/shapes/` – 🟡 временни
+
+Сортер на форми: дървена дъска с дупки и цветни дървени форми. **Дупките играта ги прави сама** от сянката на формата, затова се рисуват само формите и празната дъска.
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `shapes/circle` | кръг | 1:1 | прозрачен | A chunky painted wooden toy shape seen from above: a red circle with soft bevelled edges and a little wood grain, glossy paint |
+| `shapes/square` | квадрат | 1:1 | прозрачен | The same toy style: a blue square with rounded corners |
+| `shapes/triangle` | триъгълник | 1:1 | прозрачен | The same toy style: a green triangle pointing up |
+| `shapes/star` | звезда | 1:1 | прозрачен | The same toy style: a yellow five-pointed star |
+| `shapes/heart` | сърце | 1:1 | прозрачен | The same toy style: a pink heart |
+| `shapes/hexagon` | шестоъгълник | 1:1 | прозрачен | The same toy style: an orange hexagon |
+| `shapes/board` | дъската | 36:25 (1440 × 1000) | прозрачен | A light birch-wood toy board seen from straight above, rounded corners, a darker wooden rim; EMPTY – no holes (the game cuts them) |
+| `shapes/background` | фон | 2:3 | цял | A bright, cosy playroom: a warm cream wall with colourful polka dots and a light wooden floor at the bottom; the middle calm |
+| `shapes/title` | заглавие „ФОРМИ“ | 3:2 широко | прозрачен | The title plate with the word „ФОРМИ“ in a playful style |
+
+## Балони (`balloons`) · `gold/games/balloons/` – 🟡 временни
+
+Балоните летят нагоре по небето. Всеки балон е **с конеца**, изправен, а кръглата му част е в горните две трети на картинката. Върху някои балони играта пише число, затова средата на балона трябва да е **гладка, без шарки**.
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `balloons/red` | червен балон | 2:3 | прозрачен | A shiny round party balloon, red, with a soft highlight top-left, a little knot and a curly white string hanging below; plain middle (no pattern) |
+| `balloons/yellow` | жълт балон | 2:3 | прозрачен | The same balloon, yellow |
+| `balloons/green` | зелен балон | 2:3 | прозрачен | The same balloon, green |
+| `balloons/blue` | син балон | 2:3 | прозрачен | The same balloon, blue |
+| `balloons/purple` | лилав балон | 2:3 | прозрачен | The same balloon, purple |
+| `balloons/orange` | оранжев балон | 2:3 | прозрачен | The same balloon, orange |
+| `balloons/sky` | небето на полето | 3:4 (768 × 1024) | цял | A bright cartoon sky for children: blue at the top, soft white clouds, a smiling-free simple sun in the top right, rolling green hills along the bottom edge; the middle open sky |
+| `balloons/background` | фон | 2:3 | цял | The same sunny sky and hills, softer and a little blurred, for the phone screen around the field |
+| `balloons/title` | заглавие „БАЛОНИ“ | 3:2 широко | прозрачен | The title plate with the word „БАЛОНИ“ in a playful style |

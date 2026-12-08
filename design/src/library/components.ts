@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -26,6 +26,8 @@ export const MAHJONG_SAMPLE_FACES = ['d1', 'b5', 'c3', 'c7', 'wE', 'rR', 'f2'];
 export const RUNE_SAMPLE_FACES = RUNE_COLORS.flatMap((color) => [...NORMAL_SYMBOLS, ...SPECIAL_SYMBOLS].map((symbol) => ({ color, symbol })));
 export const RUNE_SAMPLE_ROLES = RUNE_SAMPLE_FACES.map((f) => runeFaceRole(f.color, f.symbol));
 /** GPT pictures of the gold puzzles / board games, for the samples „с картините“ (aliases gold/<role>). */
+const KID_SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'hexagon'];
+const KID_BALLOONS = ['red', 'yellow', 'green', 'blue', 'purple', 'orange'];
 export const GOLD_BOARD_SAMPLE_ROLES = [
     'sudokuBoard', 'minesTray', 'minesTile', 'minesTileOpen', 'minesFlag', 'minesMine',
     'jewelsTray', 'jewelRuby', 'jewelEmerald', 'jewelSapphire', 'jewelTopaz', 'jewelAmethyst', 'jewelStar', 'jewelsSelected',
@@ -41,6 +43,10 @@ export const GOLD_BOARD_SAMPLE_ROLES = [
     'flightPlayer', 'flightRivalBlue', 'flightRivalIvory', 'flightContrail', 'flightCloud', 'flightPanel', 'backgroundFlight',
     // „Плъзни и слей“: the tray, an empty place and the eleven treasures of „Сливане“
     'slideMergeTray', 'slideMergeCell', ...Array.from({ length: 11 }, (_, i) => `mergeItem${i + 1}`),
+    // the games for small children
+    'pairsBack', 'pairsFront', ...Array.from({ length: 8 }, (_, i) => `pairsAnimal${i + 1}`),
+    'shapesBoard', ...KID_SHAPES.map((k) => `shapes${k[0].toUpperCase()}${k.slice(1)}`),
+    'balloonsSky', ...KID_BALLOONS.map((c) => `balloons${c[0].toUpperCase()}${c.slice(1)}`),
 ];
 const art = (role: string) => `gold/${role}`;
 /** Back and faces of „Руни“ as picture-card assets (aliases runes/<role>). */
@@ -483,6 +489,39 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'стигнато ниво 6, цел 10 (златният кръг)', part: chain },
             { caption: 'с картините: стигнат сапфир, цел диамантено кълбо', part: pictured },
         ];
+    }),
+    component('PairGrid', ({ create }) => {
+        const faces = Array.from({ length: 8 }, (_, i) => art(`pairsAnimal${i + 1}`));
+        const drawn = create(PairGrid, { cols: 3, rows: 2, card: 70 });
+        drawn.commands.emit('open', { index: 1, face: 2 });
+        const pictured = create(PairGrid, { cols: 4, rows: 2, card: 72, assets: { backImage: art('pairsBack'), frontImage: art('pairsFront'), faces } });
+        for (const [index, face] of [[0, 7], [3, 7], [5, 2]]) pictured.commands.emit('open', { index, face });
+        pictured.commands.emit('match', [0, 3]);
+        return [
+            { caption: 'нарисувани: гръб със звезда, една обърната', part: fixed(drawn, drawn.layoutWidth, drawn.layoutHeight) },
+            { caption: 'с картините: намерена двойка (свети) и още една обърната', part: fixed(pictured, pictured.layoutWidth, pictured.layoutHeight) },
+        ];
+    }),
+    component('ShapeSorter', ({ create }) => {
+        const slots = [{ id: 1, kind: 'circle', x: 0.2, y: 0.5 }, { id: 2, kind: 'star', x: 0.5, y: 0.5 }, { id: 3, kind: 'heart', x: 0.8, y: 0.5 }];
+        const pieces = [{ id: 1, kind: 'heart' }, { id: 2, kind: 'circle' }, { id: 3, kind: 'star' }];
+        const drawn = create(ShapeSorter, { width: 300, boardHeight: 150, trayHeight: 100, piece: 64 });
+        drawn.commands.emit('setRound', { slots, pieces, hint: true });
+        const kinds = Object.fromEntries(KID_SHAPES.map((k) => [k, { color: 0xffffff, image: art(`shapes${k[0].toUpperCase()}${k.slice(1)}`) }]));
+        const pictured = create(ShapeSorter, { width: 300, boardHeight: 150, trayHeight: 100, piece: 64, assets: { kinds, boardImage: art('shapesBoard') } });
+        pictured.commands.emit('setRound', { slots, pieces, hint: false });
+        return [
+            { caption: 'нарисувани · дупките в цвета на формата (малки)', part: fixed(drawn, drawn.layoutWidth, drawn.layoutHeight) },
+            { caption: 'с картините · тъмни дупки; влачи форма с пръст', part: fixed(pictured, pictured.layoutWidth, pictured.layoutHeight) },
+        ];
+    }),
+    component('BalloonSky', ({ create }) => {
+        const kinds = Object.fromEntries(KID_BALLOONS.map((c) => [c, { color: 0xffffff, image: art(`balloons${c[0].toUpperCase()}${c.slice(1)}`) }]));
+        const sky = create(BalloonSky, { width: 300, height: 340, assets: { kinds, skyImage: art('balloonsSky') } });
+        sky.commands.emit('setGoal', { kind: 'blue', text: '3 / 8' });
+        // standing still in the sample (speed 0), at different heights
+        KID_BALLOONS.forEach((kind, i) => sky.commands.emit('spawn', { id: i + 1, kind, label: i % 2 ? String(i) : undefined, x: 0.15 + i * 0.14, y: 0.35 + (i % 3) * 0.2, speed: 0 }));
+        return [{ caption: 'балоните летят нагоре · горе вляво какво да се пука и колко са', part: fixed(sky, sky.layoutWidth, sky.layoutHeight) }];
     }),
     component('LetterPicker', ({ create }) => {
         const keys = create(LetterPicker, {});

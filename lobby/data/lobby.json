@@ -13,11 +13,12 @@
             { "id": "puzzles" },
             { "id": "quest", "kind": "more" },
             { "id": "physics" },
-            { "id": "build", "fallback": "section-build" }
+            { "id": "build", "fallback": "section-build" },
+            { "id": "kids", "fallback": "section-kids" }
         ]
     },
     "spotlight": {
-        "games": ["belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -114,6 +115,16 @@
                 { "id": "rails", "shape": "wide", "mark": "╬" },
                 { "id": "draw-path", "shape": "square", "mark": "✎" },
                 { "id": "contraption", "shape": "square", "mark": "⚙" }
+            ]
+        },
+        {
+            "id": "kids",
+            "name": "Деца",
+            "color": "#2b5d86",
+            "games": [
+                { "id": "balloons", "shape": "hero", "mark": "●", "badge": "Ново" },
+                { "id": "pairs", "shape": "tall", "mark": "♥" },
+                { "id": "shapes", "shape": "tall", "mark": "★" }
             ]
         },
         {

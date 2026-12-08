@@ -1,11 +1,12 @@
-"""Placeholder pictures for the eight building games and „Плъзни и слей“ (Claude's, until GPT draws the real ones).
+"""Placeholder pictures for the eight building games, „Плъзни и слей“ and the three games for small children
+(Двойки, Форми, Балони) – Claude's, until GPT draws the real ones.
 
     python3 -I scripts/game-packs/placeholders.py            # all, into public/asset-packs/gold/games/
     python3 -I scripts/game-packs/placeholders.py rails      # one game (or "build" for the shared ones)
 
 Each picture is drawn with Pillow in the house colours (walnut, gold, ivory, soft light from the upper
 left) at the size and shape the game uses, under the file name GPT's picture will replace
-(docs/gpt-assets/build.md and puzzles.md list them with their codes). Nothing here is final art: the games look the same
+(docs/gpt-assets/build.md, puzzles.md and kids.md list them with their codes). Nothing here is final art: the games look the same
 with GPT's pictures, only nicer. A file already marked as GPT's in `KEEP` is never overwritten.
 """
 import math
@@ -611,6 +612,311 @@ def slide_merge() -> None:
     save('merge', 'item-10', med)
 
 
+
+# ------------------------------------------------------------------ games for small children
+
+
+def soft(im: Image.Image, size: int) -> Image.Image:
+    """Drawn at twice the size, brought down for smooth edges."""
+    return im.resize((size, size) if isinstance(size, int) else size, Image.LANCZOS)
+
+
+def nursery(w: int, h: int, top, bottom, seed: int, dots) -> Image.Image:
+    """A bright children's wall: a soft gradient with round confetti and a few clouds."""
+    im = vgrad(w, h, top, bottom).convert('RGBA')
+    rng = random.Random(seed)
+    layer = rgba(w, h)
+    d = ImageDraw.Draw(layer)
+    for _ in range(70):
+        x, y, r = rng.randrange(w), rng.randrange(h), rng.randrange(6, 18)
+        c = dots[rng.randrange(len(dots))]
+        d.ellipse((x - r, y - r, x + r, y + r), fill=c + (rng.randrange(70, 140),))
+    im.alpha_composite(layer.filter(ImageFilter.GaussianBlur(1.5)))
+    return im
+
+
+def kids_star() -> Image.Image:
+    n = 256
+    im = rgba(n, n)
+    d = ImageDraw.Draw(im)
+    c = n / 2
+    pts = [(c + math.cos(-math.pi / 2 + k * math.pi / 5) * (118 if k % 2 == 0 else 52), c + 6 + math.sin(-math.pi / 2 + k * math.pi / 5) * (118 if k % 2 == 0 else 52)) for k in range(10)]
+    d.polygon(pts, fill=(196, 140, 30, 255))
+    inner = [(c + (x - c) * 0.82, c + 6 + (y - c - 6) * 0.82) for x, y in pts]
+    d.polygon(inner, fill=(252, 206, 74, 255))
+    im = shine(im, 0.3, 0.25)
+    glow = rgba(n, n)
+    ImageDraw.Draw(glow).ellipse((70, 60, 130, 110), fill=(255, 255, 255, 110))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(10)))
+    return soft(im, 128)
+
+
+def kids() -> None:
+    save('kids', 'star', kids_star())
+
+
+def eyes(d: ImageDraw.ImageDraw, cx: float, cy: float, gap: float, r: float) -> None:
+    for sx in (-1, 1):
+        x = cx + sx * gap
+        d.ellipse((x - r, cy - r * 1.15, x + r, cy + r * 1.15), fill=(30, 24, 22, 255))
+        d.ellipse((x - r * 0.15, cy - r * 0.75, x + r * 0.45, cy - r * 0.15), fill=(255, 255, 255, 255))
+
+
+def cheeks(d: ImageDraw.ImageDraw, cx: float, cy: float, gap: float, r: float) -> None:
+    for sx in (-1, 1):
+        x = cx + sx * gap
+        d.ellipse((x - r, cy - r * 0.6, x + r, cy + r * 0.6), fill=(255, 140, 150, 150))
+
+
+def animal(kind: str) -> Image.Image:
+    """A round, friendly animal face (512 px, brought down to 256)."""
+    n = 512
+    im = rgba(n, n)
+    d = ImageDraw.Draw(im)
+    c = n / 2
+    dark = (40, 30, 26, 255)
+    if kind == 'cat':
+        fur, inner = (244, 160, 70, 255), (255, 190, 190, 255)
+        for sx in (-1, 1):
+            d.polygon([(c + sx * 70, 150), (c + sx * 200, 40), (c + sx * 196, 210)], fill=fur)
+            d.polygon([(c + sx * 100, 150), (c + sx * 182, 80), (c + sx * 180, 180)], fill=inner)
+        d.ellipse((66, 110, 446, 460), fill=fur)
+        d.ellipse((150, 300, 362, 440), fill=(255, 236, 214, 255))
+        eyes(d, c, 260, 80, 30)
+        d.polygon([(c - 22, 320), (c + 22, 320), (c, 344)], fill=(240, 110, 130, 255))
+        for sx in (-1, 1):
+            d.arc((c - 50 + sx * 25, 320, c + sx * 25 + 50, 380), 20 if sx > 0 else 90, 90 if sx > 0 else 160, fill=dark, width=6)
+            for k in (-1, 0, 1):
+                d.line((c + sx * 70, 340 + k * 16, c + sx * 180, 330 + k * 30), fill=(90, 60, 40, 255), width=4)
+        cheeks(d, c, 330, 125, 26)
+    elif kind == 'dog':
+        fur, ear = (214, 170, 120, 255), (120, 80, 50, 255)
+        d.ellipse((80, 100, 432, 450), fill=fur)
+        for sx in (-1, 1):
+            d.ellipse((c + sx * 200 - 70, 110, c + sx * 200 + 70, 340), fill=ear)
+        d.ellipse((150, 290, 362, 450), fill=(245, 226, 200, 255))
+        eyes(d, c, 245, 78, 28)
+        d.ellipse((c - 40, 300, c + 40, 350), fill=dark)
+        d.ellipse((c - 18, 306, c + 2, 318), fill=(255, 255, 255, 180))
+        d.line((c, 350, c, 380), fill=dark, width=6)
+        d.arc((c - 60, 340, c, 400), 0, 120, fill=dark, width=6)
+        d.arc((c, 340, c + 60, 400), 60, 180, fill=dark, width=6)
+        d.ellipse((c - 22, 385, c + 22, 440), fill=(240, 100, 110, 255))
+    elif kind == 'bear':
+        fur = (150, 96, 56, 255)
+        for sx in (-1, 1):
+            d.ellipse((c + sx * 150 - 66, 60, c + sx * 150 + 66, 190), fill=fur)
+            d.ellipse((c + sx * 150 - 36, 92, c + sx * 150 + 36, 160), fill=(214, 160, 120, 255))
+        d.ellipse((70, 100, 442, 456), fill=fur)
+        d.ellipse((160, 280, 352, 430), fill=(230, 196, 156, 255))
+        eyes(d, c, 245, 80, 26)
+        d.ellipse((c - 36, 296, c + 36, 340), fill=dark)
+        d.arc((c - 50, 330, c, 390), 0, 120, fill=dark, width=6)
+        d.arc((c, 330, c + 50, 390), 60, 180, fill=dark, width=6)
+        cheeks(d, c, 330, 130, 24)
+    elif kind == 'frog':
+        skin = (110, 196, 90, 255)
+        d.ellipse((50, 160, 462, 470), fill=skin)
+        for sx in (-1, 1):
+            x = c + sx * 120
+            d.ellipse((x - 80, 70, x + 80, 230), fill=skin)
+            d.ellipse((x - 52, 98, x + 52, 202), fill=(255, 255, 255, 255))
+            d.ellipse((x - 28, 120, x + 28, 186), fill=dark)
+            d.ellipse((x - 8, 128, x + 12, 148), fill=(255, 255, 255, 255))
+        d.arc((120, 230, 392, 410), 20, 160, fill=(40, 90, 40, 255), width=10)
+        cheeks(d, c, 330, 150, 28)
+    elif kind == 'pig':
+        skin = (250, 170, 190, 255)
+        for sx in (-1, 1):
+            d.polygon([(c + sx * 80, 140), (c + sx * 200, 70), (c + sx * 180, 210)], fill=(236, 140, 166, 255))
+        d.ellipse((66, 100, 446, 460), fill=skin)
+        eyes(d, c, 230, 90, 24)
+        d.ellipse((c - 80, 280, c + 80, 390), fill=(240, 130, 160, 255))
+        for sx in (-1, 1):
+            d.ellipse((c + sx * 34 - 14, 320, c + sx * 34 + 14, 352), fill=(150, 60, 90, 255))
+        d.arc((c - 50, 380, c + 50, 430), 20, 160, fill=(150, 60, 90, 255), width=6)
+    elif kind == 'chick':
+        body = (255, 214, 64, 255)
+        d.ellipse((60, 80, 452, 470), fill=body)
+        for k in (-1, 0, 1):
+            d.ellipse((c + k * 30 - 22, 50, c + k * 30 + 22, 130), fill=body)
+        eyes(d, c, 230, 80, 26)
+        d.polygon([(c - 50, 290), (c + 50, 290), (c, 360)], fill=(250, 140, 40, 255))
+        d.line((c - 50, 290, c + 50, 290), fill=(200, 100, 20, 255), width=5)
+        cheeks(d, c, 300, 135, 26)
+    elif kind == 'rabbit':
+        fur, inner = (236, 236, 242, 255), (255, 180, 196, 255)
+        for sx in (-1, 1):
+            d.ellipse((c + sx * 80 - 50, 0, c + sx * 80 + 50, 250), fill=fur)
+            d.ellipse((c + sx * 80 - 24, 30, c + sx * 80 + 24, 220), fill=inner)
+        d.ellipse((76, 150, 436, 476), fill=fur)
+        eyes(d, c, 290, 80, 26)
+        d.ellipse((c - 22, 340, c + 22, 368), fill=(240, 120, 150, 255))
+        d.rectangle((c - 24, 380, c - 2, 420), fill=(255, 255, 255, 255), outline=(200, 200, 210, 255), width=3)
+        d.rectangle((c + 2, 380, c + 24, 420), fill=(255, 255, 255, 255), outline=(200, 200, 210, 255), width=3)
+        cheeks(d, c, 370, 125, 24)
+    else:  # lion
+        mane = (214, 120, 40, 255)
+        for k in range(16):
+            a = math.tau * k / 16
+            x, y = c + math.cos(a) * 170, c + 20 + math.sin(a) * 170
+            d.ellipse((x - 70, y - 70, x + 70, y + 70), fill=mane)
+        d.ellipse((100, 120, 412, 440), fill=(250, 200, 90, 255))
+        for sx in (-1, 1):
+            d.ellipse((c + sx * 120 - 34, 120, c + sx * 120 + 34, 180), fill=(250, 200, 90, 255))
+        d.ellipse((170, 290, 342, 420), fill=(255, 236, 190, 255))
+        eyes(d, c, 255, 72, 24)
+        d.polygon([(c - 30, 310), (c + 30, 310), (c, 345)], fill=(120, 60, 40, 255))
+        d.arc((c - 44, 330, c, 380), 0, 120, fill=dark, width=6)
+        d.arc((c, 330, c + 44, 380), 60, 180, fill=dark, width=6)
+        cheeks(d, c, 340, 112, 22)
+    return soft(shine(im, 0.1, 0.12), 256)
+
+
+ANIMALS = ('cat', 'dog', 'bear', 'frog', 'pig', 'chick', 'rabbit', 'lion')
+
+
+def pairs() -> None:
+    g = 'pairs'
+    for k, kind in enumerate(ANIMALS):
+        save(g, f'animal-{k + 1}', animal(kind))
+    n = 512
+    back = rgba(n, n)
+    face = vgrad(n, n, (64, 150, 214), (34, 96, 170)).convert('RGBA')
+    back.paste(face, (0, 0), rounded(n, n, 70, 6))
+    d = ImageDraw.Draw(back)
+    d.rounded_rectangle((6, 6, n - 7, n - 7), 70, outline=(250, 214, 110, 255), width=14)
+    d.rounded_rectangle((40, 40, n - 41, n - 41), 46, outline=(250, 214, 110, 150), width=4)
+    for x in range(96, n - 60, 80):
+        for y in range(96, n - 60, 80):
+            if (x // 80 + y // 80) % 2:
+                d.regular_polygon((x, y, 14), 5, rotation=0, fill=(255, 236, 160, 150))
+    c = n / 2
+    pts = [(c + math.cos(-math.pi / 2 + k * math.pi / 5) * (96 if k % 2 == 0 else 42), c + 8 + math.sin(-math.pi / 2 + k * math.pi / 5) * (96 if k % 2 == 0 else 42)) for k in range(10)]
+    d.polygon(pts, fill=(252, 206, 74, 255), outline=(196, 140, 30, 255))
+    save(g, 'back', soft(shine(back, 0.15, 0.18), 256))
+    front = rgba(n, n)
+    front.paste(vgrad(n, n, (255, 251, 240), (246, 234, 210)).convert('RGBA'), (0, 0), rounded(n, n, 70, 6))
+    ImageDraw.Draw(front).rounded_rectangle((6, 6, n - 7, n - 7), 70, outline=(232, 190, 96, 255), width=12)
+    save(g, 'front', soft(front, 256))
+    wall = nursery(760, 1536, (170, 222, 250), (250, 232, 246), 31, [(255, 255, 255), (255, 214, 110), (255, 170, 190), (150, 210, 255)])
+    save(g, 'background', wall.convert('RGB'))
+
+
+SHAPE_COLORS = {'circle': (229, 57, 53), 'square': (30, 136, 229), 'triangle': (67, 160, 71), 'star': (253, 216, 53), 'heart': (236, 64, 122), 'hexagon': (251, 140, 0)}
+
+
+def shape_mask(kind: str, n: int) -> Image.Image:
+    m = Image.new('L', (n, n), 0)
+    d = ImageDraw.Draw(m)
+    c, r = n / 2, n / 2 * 0.92
+    if kind == 'circle':
+        d.ellipse((c - r, c - r, c + r, c + r), fill=255)
+    elif kind == 'square':
+        d.rounded_rectangle((c - r * 0.9, c - r * 0.9, c + r * 0.9, c + r * 0.9), r * 0.18, fill=255)
+    elif kind == 'triangle':
+        d.polygon([(c, c - r), (c + r * 1.03, c + r * 0.82), (c - r * 1.03, c + r * 0.82)], fill=255)
+    elif kind == 'star':
+        d.polygon([(c + math.cos(-math.pi / 2 + k * math.pi / 5) * (r if k % 2 == 0 else r * 0.46), c + r * 0.06 + math.sin(-math.pi / 2 + k * math.pi / 5) * (r if k % 2 == 0 else r * 0.46)) for k in range(10)], fill=255)
+    elif kind == 'hexagon':
+        d.regular_polygon((c, c, r), 6, fill=255)
+    else:  # heart: two circles and a point
+        d.ellipse((c - r, c - r * 0.75, c + r * 0.06, c + r * 0.3), fill=255)
+        d.ellipse((c - r * 0.06, c - r * 0.75, c + r, c + r * 0.3), fill=255)
+        d.polygon([(c - r * 0.97, c - r * 0.1), (c + r * 0.97, c - r * 0.1), (c, c + r * 0.95)], fill=255)
+    return m
+
+
+def shape_piece(kind: str) -> Image.Image:
+    """A painted wooden shape: its colour, a soft bevel (light top-left, shade bottom-right), faint grain."""
+    n = 512
+    mask = shape_mask(kind, n)
+    base = np.array(SHAPE_COLORS[kind], float)
+    grain = noise(n, n, 5, 40 + len(kind))[..., None]
+    arr = np.ones((n, n, 3)) * base * (0.9 + 0.12 * grain)
+    m = np.array(mask, float) / 255
+    blur = np.array(mask.filter(ImageFilter.GaussianBlur(14)), float) / 255
+    edge = np.clip((m - blur) * 3, 0, 1)
+    light = np.array(mask.transform(mask.size, Image.AFFINE, (1, 0, 8, 0, 1, 8)).filter(ImageFilter.GaussianBlur(10)), float) / 255
+    arr *= (1 + 0.3 * np.clip(m - light, 0, 1)[..., None] - 0.28 * np.clip(light - m, 0, 1)[..., None] * 0)
+    arr = arr * (1 - 0.25 * edge[..., None]) + 255 * 0.12 * np.clip(blur - 0.6, 0, 1)[..., None]
+    out = Image.fromarray(arr.clip(0, 255).astype('uint8')).convert('RGBA')
+    out.putalpha(mask)
+    shine_layer = rgba(n, n)
+    ImageDraw.Draw(shine_layer).ellipse((n * 0.22, n * 0.16, n * 0.52, n * 0.36), fill=(255, 255, 255, 90))
+    shine_layer.putalpha(Image.fromarray((np.array(shine_layer.getchannel('A'), float) * m).astype('uint8')))
+    out.alpha_composite(shine_layer.filter(ImageFilter.GaussianBlur(12)))
+    return soft(shine(out, 0.16, 0.22), 256)
+
+
+def shapes() -> None:
+    g = 'shapes'
+    for kind in SHAPE_COLORS:
+        save(g, kind, shape_piece(kind))
+    w, h = 720, 500
+    grain = noise(w, h, 3, 51)
+    xx = np.arange(w)[None, :]
+    wood = tint(0.5 * grain + 0.5 * (0.5 + 0.5 * np.sin(xx * 0.05 + grain * 9)), (206, 156, 98), (240, 200, 140)).convert('RGBA')
+    board = rgba(w, h)
+    board.paste(wood, (0, 0), rounded(w, h, 44))
+    d = ImageDraw.Draw(board)
+    d.rounded_rectangle((3, 3, w - 4, h - 4), 44, outline=(150, 98, 50, 255), width=10)
+    d.rounded_rectangle((20, 20, w - 21, h - 21), 30, outline=(255, 236, 200, 110), width=3)
+    save(g, 'board', shine(board, 0.08, 0.12))
+    room = nursery(760, 1536, (255, 236, 200), (255, 214, 190), 52, [(255, 160, 120), (120, 200, 255), (160, 220, 120), (255, 220, 100)])
+    floor = vgrad(760, 360, (214, 160, 104), (170, 116, 70)).convert('RGBA')
+    room.alpha_composite(floor, (0, 1536 - 360))
+    save(g, 'background', room.convert('RGB'))
+
+
+BALLOON_COLORS = {'red': (229, 57, 53), 'yellow': (253, 216, 53), 'green': (67, 160, 71), 'blue': (30, 136, 229), 'purple': (142, 36, 170), 'orange': (251, 140, 0)}
+
+
+def balloon(color) -> Image.Image:
+    """A shiny balloon with its knot and a curly string (2:3; the round part in the upper two thirds)."""
+    w, h = 320, 480
+    im = rgba(w, h)
+    d = ImageDraw.Draw(im)
+    pts = []
+    for k in range(60):
+        t = k / 59
+        y = 150 + math.sin(t * math.pi * 4) * 0
+        pts.append((w / 2 + math.sin(t * math.pi * 5) * 14, 330 + t * 148))
+    d.line(pts, fill=(250, 250, 250, 220), width=4)
+    body = Image.new('L', (w, h), 0)
+    ImageDraw.Draw(body).ellipse((26, 10, w - 26, 320), fill=255)
+    ImageDraw.Draw(body).polygon([(w / 2 - 18, 312), (w / 2 + 18, 312), (w / 2, 296)], fill=255)
+    m = np.array(body, float) / 255
+    yy, xx = np.mgrid[0:h, 0:w]
+    shade = np.clip(1.15 - np.sqrt(((xx - w * 0.38) / (w * 0.6)) ** 2 + ((yy - 110) / 260) ** 2) * 0.7, 0.55, 1.15)
+    arr = np.array(color, float)[None, None, :] * shade[..., None]
+    col = Image.fromarray(arr.clip(0, 255).astype('uint8')).convert('RGBA')
+    col.putalpha(body)
+    im.alpha_composite(col)
+    d = ImageDraw.Draw(im)
+    d.polygon([(w / 2 - 16, 330), (w / 2 + 16, 330), (w / 2 + 8, 316), (w / 2 - 8, 316)], fill=tuple(int(c * 0.75) for c in color) + (255,))
+    hi = rgba(w, h)
+    ImageDraw.Draw(hi).ellipse((78, 50, 128, 140), fill=(255, 255, 255, 150))
+    im.alpha_composite(hi.filter(ImageFilter.GaussianBlur(8)))
+    return im.resize((160, 240), Image.LANCZOS)
+
+
+def balloons() -> None:
+    g = 'balloons'
+    for name, color in BALLOON_COLORS.items():
+        save(g, name, balloon(color))
+    w, h = 720, 940
+    im = sky(w, h, (90, 170, 235), (200, 232, 250), seed=61, clouds=6)
+    d = ImageDraw.Draw(im)
+    d.ellipse((540, 60, 660, 180), fill=(255, 230, 120, 255))
+    im = hills(im, 0.86, 0.1, (110, 190, 90), 62, 2)
+    im = hills(im, 0.92, 0.07, (80, 160, 70), 63, 3)
+    save(g, 'sky', im.convert('RGB'))
+    # bright, not the darkened backdrop of the other games: children's games stay sunny
+    bright = cover(im.convert('RGB'), 760, 1536).filter(ImageFilter.GaussianBlur(9))
+    save(g, 'background', Image.fromarray((np.array(bright, float) * 0.92).clip(0, 255).astype('uint8')))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -622,6 +928,10 @@ GAMES = {
     'contraption': contraption,
     'rails': rails,
     'slide-merge': slide_merge,
+    'kids': kids,
+    'pairs': pairs,
+    'shapes': shapes,
+    'balloons': balloons,
 }
 
 if __name__ == '__main__':
