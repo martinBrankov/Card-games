@@ -103,6 +103,12 @@ On Martin's Windows PC another Claude / Codex session can run in `f:\gamePlatfor
 ## GPT pictures „are saved“ but are not in `ai-team/data/assets/gpt/`
 Codex (Martin's GPT agent on the same PC) is often refused writing into `F:\gamePlatform`. Then its pictures are only in its own workspace: `C:/Users/marti/Documents/Codex/<date>/<task folder>/outputs/*.zip` and `…/work/<set>/` (raw images also in `C:/Users/marti/.codex/generated_images/<session>/`). When Martin says there are new assets and the folder has nothing newer, look there (newest files first; its session log `~/.codex/sessions/<y>/<m>/<d>/rollout-*.jsonl` says what he asked for), copy them into `ai-team/data/assets/gpt/<set>/` and import as usual (2026-12-09: the building games' full-screen landscapes).
 
+## A trim strip drew a thin line along its outer edge
+`PhysicsField` trims are `TilingSprite`s (the texture repeats both ways). At the strip's outer edge the shader samples the texture right at its top, wraps to the solid bottom row and draws a 1 px line of rock along every cliff (seen with the placeholder strips, 2026-12-09). `drawTrim` now leaves the top `TRIM_TOP_CUT` (6 %, clear in every strip picture) out of the strip. Any new tiling strip with a clear side needs the same.
+
+## `placeholders.py` without a name redraws everything
+`app/scripts/game-packs/placeholders.py` with no argument runs every group and overwrites files that are GPT's by now (`KEEP` is empty). Always name the group (`dressing`, `rails`, …). On Martin's PC its Python has no Pillow: make a venv in the scratchpad (`python -m venv …; pip install pillow numpy scipy`).
+
 ## Taking a Design Tool screenshot of one frame
 `design/shot.py --js "workspace.focusFrame(…)"` stays on the current page; use the MCP CLI instead: `SAVE_IMAGE=/tmp/x.png node mcp/check.mjs screenshot '{"frame":"components/<name>"}'` (writes the PNG).
 

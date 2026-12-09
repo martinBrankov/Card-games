@@ -3,6 +3,9 @@
 
     python3 -I scripts/game-packs/placeholders.py            # all, into public/asset-packs/gold/games/
     python3 -I scripts/game-packs/placeholders.py rails      # one game (or "build" for the shared ones)
+    python3 -I scripts/game-packs/placeholders.py dressing   # only the building games' edges (grass, bushes, mist…)
+
+Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
 Each picture is drawn with Pillow in the house colours (walnut, gold, ivory, soft light from the upper
 left) at the size and shape the game uses, under the file name GPT's picture will replace
@@ -917,6 +920,533 @@ def balloons() -> None:
     save(g, 'background', Image.fromarray((np.array(bright, float) * 0.92).clip(0, 255).astype('uint8')))
 
 
+# ------------------------------------------------------------------ dressing of the building games
+# The pictures that melt the rock / ground / workbench into each game's landscape (docs/gpt-assets/build.md →
+# „Преливане към пейзажа“): strips along the edges (4:1, the lower 35 % solid, ragged on transparency above),
+# things standing on the edge (side view, flat bottom), mist, and textures in the landscape's colours.
+
+STRIP = (1024, 256)
+SOLID = 0.35
+SS = 2  # drawn this many times bigger, then made smaller: smooth edges
+
+
+def tile_noise(w: int, h: int, scale: float, seed: int, both: bool = False) -> np.ndarray:
+    """`noise` that repeats left-right (and top-bottom with `both`): its far end is cross-faded into its start."""
+    bx, by = w // 4, (h // 4 if both else 0)
+    n = noise(w + bx, h + by, scale, seed)
+    t = np.linspace(0, 1, bx)[None, :]
+    n[:, :bx] = n[:, :bx] * t + n[:, w:w + bx] * (1 - t)
+    n = n[:, :w]
+    if both:
+        t = np.linspace(0, 1, by)[:, None]
+        n[:by] = n[:by] * t + n[h:h + by] * (1 - t)
+    return n[:h]
+
+
+def wave(w: int, seed: int, waves=(1, 2, 3, 5, 8)) -> np.ndarray:
+    """A wavy line 0…1 across `w` that repeats (whole waves only)."""
+    rng = np.random.default_rng(seed)
+    x = np.arange(w) / w
+    y = sum(rng.uniform(0.4, 1) / k ** 0.7 * np.sin(2 * np.pi * (k * x + rng.random())) for k in waves)
+    return (y - y.min()) / max(1e-6, np.ptp(y))
+
+
+def shade(color, k: float):
+    return tuple(int(max(0, min(255, c * k))) for c in color[:3])
+
+
+def wraps(x: float, w: float, margin: float):
+    """`x` and its copies one width left / right when it is near an edge (strips repeat)."""
+    return [x] + ([x + w] if x < margin else []) + ([x - w] if x > w - margin else [])
+
+
+def solid_below(texture: Image.Image, top: np.ndarray) -> Image.Image:
+    """`texture` below the line `top` (px from the top, per column), transparent above it."""
+    rows = np.arange(texture.height)[:, None]
+    alpha = np.clip((rows - top[None, :]) * 1.5 + 0.5, 0, 1) * 255
+    out = texture.convert('RGBA')
+    out.putalpha(Image.fromarray(alpha.astype('uint8')))
+    return out
+
+
+def blade(d: ImageDraw.ImageDraw, x0: float, y0: float, angle: float, length: float, width: float, bend: float, color) -> None:
+    """A grass blade from its foot `x0`, `y0`, leaning `angle` (radians from upright), bending `bend`, tapering."""
+    left, right = [], []
+    for i in range(9):
+        t = i / 8
+        a = angle + bend * t
+        x = x0 + math.sin(angle) * length * t + bend * length * t * t * 0.5
+        y = y0 - math.cos(angle) * length * t
+        half = width * 0.5 * (1 - t) ** 0.8
+        left.append((x - math.cos(a) * half, y - math.sin(a) * half))
+        right.append((x + math.cos(a) * half, y + math.sin(a) * half))
+    d.polygon(left + right[::-1], fill=color)
+
+
+def blob(d: ImageDraw.ImageDraw, cx: float, cy: float, r: float, color, rx: float = 1.0) -> None:
+    """A round shaded lump (a leaf cluster, a stone): dark rim, body, light from the upper left."""
+    d.ellipse((cx - r * rx, cy - r, cx + r * rx, cy + r), fill=shade(color, 0.62))
+    d.ellipse((cx - r * rx * 0.94, cy - r * 0.96, cx + r * rx * 0.86, cy + r * 0.8), fill=shade(color, 1.0))
+    d.ellipse((cx - r * rx * 0.72, cy - r * 0.82, cx + r * rx * 0.1, cy - r * 0.1), fill=shade(color, 1.22))
+
+
+def finish(big: Image.Image, size: int = 256, base: float | None = None) -> Image.Image:
+    """Smaller (smooth), cut flat at `base` (px of the big picture), cut to what shows, at most `size` px."""
+    if base is not None:
+        arr = np.array(big)
+        arr[int(base):, :, 3] = 0
+        big = Image.fromarray(arr, 'RGBA')
+    im = big.resize((big.width // SS, big.height // SS), Image.LANCZOS)
+    box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+    im = im.crop(box) if box else im
+    k = size / max(im.size)
+    return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS) if k < 1 else im
+
+
+def sandstone(w: int, h: int, dark, light, seed: int, bands: int = 5) -> Image.Image:
+    """Layered rock seen from the side, repeating both ways."""
+    n = tile_noise(w, h, 4, seed, both=True)
+    warp = tile_noise(w, h, 2, seed + 1, both=True)
+    yy = np.arange(h)[:, None] / h
+    band = 0.5 + 0.5 * np.sin(2 * np.pi * (yy * bands + warp * 0.6))
+    fine = tile_noise(w, h, 32, seed + 2, both=True)
+    phase = (yy * bands * 2 + warp * 1.2) % 1
+    seams = np.exp(-((phase - 0.5) / 0.035) ** 2)
+    v = 0.42 * n + 0.28 * band + 0.3 * fine - 0.35 * seams
+    v = (v - v.min()) / np.ptp(v)
+    return tint(v, dark, light)
+
+
+def gravel_ground(w: int, h: int, dark, light, seed: int, stones: int = 70) -> Image.Image:
+    """Packed earth with pebbles, repeating both ways."""
+    n = 0.7 * tile_noise(w, h, 5, seed, both=True) + 0.3 * tile_noise(w, h, 20, seed + 1, both=True)
+    im = tint((n - n.min()) / np.ptp(n), dark, light).convert('RGBA')
+    big = rgba(w * SS, h * SS)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    for _ in range(stones):
+        x, y, r = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(2, 6)
+        c = shade(light, rng.uniform(0.75, 1.15))
+        for xx in wraps(x, w, 8):
+            for yy in wraps(y, h, 8):
+                blob(d, xx * SS, yy * SS, r * SS, c, rx=rng.uniform(1.1, 1.5))
+    im.alpha_composite(big.resize((w, h), Image.LANCZOS))
+    return im.convert('RGB')
+
+
+def lip(dark, light, grass, seed: int, blades: int = 140, tall=(0.32, 0.58), flowers=(), pebbles: int = 0, pads: int = 0, texture=None) -> Image.Image:
+    """The strip along a top edge: the rock or earth below, grass (or weeds) growing up out of it."""
+    w, h = STRIP
+    rock = texture if texture is not None else tint(tile_noise(w, h, 6, seed), dark, light)
+    top = h * (1 - SOLID) - wave(w, seed) * h * 0.05
+    base = solid_below(rock, top)
+    big = rgba(w * SS, h * SS)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    for _ in range(pebbles):
+        x = rng.uniform(0, w)
+        r = rng.uniform(6, 13)
+        for xx in wraps(x, w, 20):
+            blob(d, xx * SS, (top[int(x) % w] + r * 0.2) * SS, r * SS, shade(light, rng.uniform(0.85, 1.15)), rx=rng.uniform(1.1, 1.6))
+    for _ in range(pads):
+        x = rng.uniform(0, w)
+        y = top[int(x) % w]
+        for xx in wraps(x, w, 30):
+            blob(d, xx * SS, (y - 16) * SS, 16 * SS, (96, 140, 70), rx=0.7)
+            blob(d, (xx + 14) * SS, (y - 34) * SS, 12 * SS, (110, 152, 78), rx=0.7)
+    for i in range(blades):
+        x = rng.uniform(0, w)
+        y0 = top[int(x) % w] + rng.uniform(4, 12)
+        length = min(h * rng.uniform(*tall), y0 - h * 0.11)
+        color = shade(rng.choice(grass), rng.uniform(0.72, 1.18))
+        angle, width, bend = rng.uniform(-0.42, 0.42), rng.uniform(9, 16), rng.uniform(-0.5, 0.5)
+        for xx in wraps(x, w, 60):
+            blade(d, xx * SS, y0 * SS, angle, length * SS, width * SS, bend, color)
+        if flowers and i % 9 == 0:
+            fx = x + math.sin(angle) * length * 0.8
+            fy = y0 - math.cos(angle) * length * 0.8
+            c = rng.choice(flowers)
+            for xx in wraps(fx, w, 20):
+                d.ellipse(((xx - 7) * SS, (fy - 7) * SS, (xx + 7) * SS, (fy + 7) * SS), fill=c)
+                d.ellipse(((xx - 2.5) * SS, (fy - 2.5) * SS, (xx + 2.5) * SS, (fy + 2.5) * SS), fill=(250, 210, 80))
+    base.alpha_composite(big.resize((w, h), Image.LANCZOS))
+    return base
+
+
+def face(dark, light, seed: int, moss=None) -> Image.Image:
+    """The strip along a cliff's face (drawn lying, its ragged broken edge up): rock, chips, cracks, a little moss."""
+    w, h = STRIP
+    rock = np.array(tint(tile_noise(w, h, 8, seed), dark, light), float)
+    jag = 0.8 * wave(w, seed, (2, 3, 5, 8, 13)) + 0.2 * wave(w, seed + 1, (21, 34, 55))
+    top = h * 0.64 - jag * h * 0.3
+    dist = np.arange(h)[:, None] - top[None, :]
+    light_k = 1 + 0.32 * np.exp(-np.clip(dist, 0, None) / 5) - 0.22 * np.exp(-((dist - 26) / 14) ** 2)
+    rock *= light_k[..., None]
+    base = solid_below(Image.fromarray(rock.clip(0, 255).astype('uint8')), top)
+    big = rgba(w * SS, h * SS)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    for _ in range(18):
+        x = rng.uniform(0, w)
+        y = top[int(x) % w] + 6
+        pts = [(x, y)]
+        for _ in range(4):
+            x += rng.uniform(-10, 10)
+            y += rng.uniform(12, 22)
+            pts.append((x, min(y, h - 2)))
+        for dx in (0, w, -w):
+            d.line([((px + dx) * SS, py * SS) for px, py in pts], fill=(*shade(dark, 0.7), 200), width=3 * SS)
+    if moss:
+        for _ in range(26):
+            x = rng.uniform(0, w)
+            y = top[int(x) % w] + rng.uniform(-2, 8)
+            r = rng.uniform(5, 10)
+            for xx in wraps(x, w, 20):
+                blob(d, xx * SS, y * SS, r * SS, shade(moss, rng.uniform(0.85, 1.15)), rx=1.6)
+    base.alpha_composite(big.resize((w, h), Image.LANCZOS))
+    return base
+
+
+def mist(seed: int) -> Image.Image:
+    """A soft band of pale river mist, fading out on all four sides."""
+    w, h = STRIP
+    n = tile_noise(w, h, 5, seed)
+    yy = np.linspace(-1, 1, h)[:, None]
+    xx = np.linspace(-1, 1, w)[None, :]
+    a = np.exp(-(yy / 0.42) ** 2) * (0.55 + 0.45 * n)
+    a *= np.clip((1 - np.abs(xx)) / 0.2, 0, 1) * np.clip((1 - np.abs(yy)) / 0.25, 0, 1)
+    arr = np.zeros((h, w, 4))
+    arr[..., :3] = (236, 242, 247)
+    arr[..., 3] = a * 215
+    return Image.fromarray(arr.astype('uint8'), 'RGBA')
+
+
+def tuft(seed: int, grass, blades: int = 16, flowers=(), clover: bool = False, heads: bool = False) -> Image.Image:
+    w = h = 256 * SS
+    big = rgba(w, h)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    base = h * 0.96
+    if clover:
+        for _ in range(5):
+            x, y = w / 2 + rng.uniform(-70, 70) * SS, base - rng.uniform(10, 40) * SS
+            for k in range(3):
+                a = k * 2.1 + rng.random()
+                blob(d, x + math.cos(a) * 9 * SS, y + math.sin(a) * 9 * SS, 10 * SS, (70, 128, 52))
+    for i in range(blades):
+        x = w / 2 + rng.uniform(-40, 40) * SS
+        angle = rng.uniform(-0.75, 0.75)
+        length = h * rng.uniform(0.5, 0.92)
+        blade(d, x, base, angle, length, rng.uniform(14, 22) * SS, rng.uniform(-0.6, 0.6) - angle * 0.3, shade(rng.choice(grass), rng.uniform(0.75, 1.15)))
+        if heads and i % 3 == 0:
+            hx, hy = x + math.sin(angle) * length, base - math.cos(angle) * length
+            d.ellipse((hx - 7 * SS, hy - 14 * SS, hx + 7 * SS, hy + 14 * SS), fill=shade(grass[0], 0.8))
+    for k, c in enumerate(flowers):
+        x = w / 2 + (k - (len(flowers) - 1) / 2) * 60 * SS
+        y = base - rng.uniform(0.55, 0.75) * h
+        d.line((x, base, x, y), fill=(80, 130, 50), width=4 * SS)
+        for p in range(5):
+            a = p * 2 * math.pi / 5
+            d.ellipse((x + math.cos(a) * 11 * SS - 9 * SS, y + math.sin(a) * 11 * SS - 9 * SS, x + math.cos(a) * 11 * SS + 9 * SS, y + math.sin(a) * 11 * SS + 9 * SS), fill=c)
+        d.ellipse((x - 7 * SS, y - 7 * SS, x + 7 * SS, y + 7 * SS), fill=(245, 200, 70))
+    return finish(big, base=base)
+
+
+def bush(seed: int, leaf, blobs: int = 26, flowers=(), w: int = 384, h: int = 256, round_: float = 1.0) -> Image.Image:
+    W, H = w * SS, h * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    base = H * 0.97
+    spots = []
+    for _ in range(blobs):
+        a = rng.uniform(math.pi, 2 * math.pi)
+        r = rng.uniform(0.15, 1.0) ** 0.5
+        size = rng.uniform(0.15, 0.24) * H
+        x = W / 2 + math.cos(a) * r * W * 0.36
+        y = min(base - size * 0.5, base + math.sin(a) * r * H * 0.72 * round_)
+        spots.append((y, x, size))
+    for y, x, size in sorted(spots):
+        blob(d, x, y, size, shade(leaf, rng.uniform(0.85, 1.12)))
+    for _ in range(len(flowers) * 4):
+        y, x, size = rng.choice(spots)
+        c = rng.choice(flowers)
+        d.ellipse((x - 9 * SS, y - size * 0.6 - 9 * SS, x + 9 * SS, y - size * 0.6 + 9 * SS), fill=c)
+    return finish(big, base=base)
+
+
+def stones(seed: int, color, kind: str) -> Image.Image:
+    W, H = 384 * SS, 256 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    base = H * 0.95
+    if kind == 'boulders':
+        for x, r in ((0.36, 0.36), (0.62, 0.28), (0.82, 0.18)):
+            blob(d, W * x, base - H * r * 0.75, H * r, shade(color, rng.uniform(0.9, 1.1)), rx=1.25)
+    else:
+        for _ in range(26):
+            r = rng.uniform(0.05, 0.1) * H
+            x = W / 2 + rng.uniform(-0.3, 0.3) * W
+            y = base - r * 0.6 - (0.3 - abs(x / W - 0.5)) * H * 0.5 * rng.random()
+            blob(d, x, y, r, shade(color, rng.uniform(0.8, 1.15)), rx=1.3)
+        blob(d, W * 0.62, base - H * 0.28, H * 0.12, shade(color, 1.05), rx=2.6)
+    return finish(big, base=base)
+
+
+def cone(seed: int, w: int = 128, h: int = 256) -> Image.Image:
+    W, H = w * SS, h * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    orange, white = (238, 112, 34), (246, 244, 236)
+    d.rectangle((W * 0.04, H * 0.9, W * 0.96, H * 0.98), fill=(60, 52, 46))
+    top, bottom = H * 0.06, H * 0.9
+    d.polygon([(W * 0.43, top), (W * 0.57, top), (W * 0.82, bottom), (W * 0.18, bottom)], fill=orange)
+    d.polygon([(W * 0.44, top), (W * 0.48, top), (W * 0.36, bottom), (W * 0.24, bottom)], fill=shade(orange, 1.12))
+    for a, b in ((0.3, 0.42), (0.58, 0.7)):
+        ya, yb = top + (bottom - top) * a, top + (bottom - top) * b
+        xa, xb = 0.07 + 0.25 * a, 0.07 + 0.25 * b
+        d.polygon([(W * (0.5 - xa), ya), (W * (0.5 + xa), ya), (W * (0.5 + xb), yb), (W * (0.5 - xb), yb)], fill=white)
+    return finish(big, base=H * 0.98)
+
+
+def barrier(seed: int) -> Image.Image:
+    W, H = 384 * SS, 256 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    for x in (0.18, 0.82):
+        d.polygon([(W * (x - 0.02), H * 0.3), (W * (x + 0.02), H * 0.3), (W * (x + 0.08), H * 0.97), (W * (x - 0.08), H * 0.97)], fill=(70, 70, 74))
+    top, bottom, left, right = H * 0.24, H * 0.52, W * 0.04, W * 0.96
+    d.rectangle((left, top, right, bottom), fill=(246, 244, 236))
+    stripe = (bottom - top) * 1.1
+    x = left - stripe
+    while x < right:
+        d.polygon([(x, bottom), (x + stripe * 0.55, bottom), (x + stripe * 0.55 + (bottom - top), top), (x + (bottom - top), top)], fill=(206, 40, 36))
+        x += stripe * 1.1
+    big.paste((0, 0, 0, 0), (0, 0, int(left), int(H)))
+    big.paste((0, 0, 0, 0), (int(right), 0, W, int(bottom + 1)))
+    d.rectangle((left, top, right, bottom), outline=(60, 30, 26), width=4 * SS)
+    for x in (0.18, 0.82):
+        d.polygon([(W * (x - 0.02), H * 0.52), (W * (x + 0.02), H * 0.52), (W * (x + 0.08), H * 0.97), (W * (x - 0.08), H * 0.97)], fill=(70, 70, 74))
+    return finish(big, base=H * 0.97)
+
+
+def rubble(seed: int, kind: str) -> Image.Image:
+    W, H = 384 * SS, 256 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    base = H * 0.97
+    if kind == 'bricks':
+        for _ in range(34):
+            x = W / 2 + rng.uniform(-0.38, 0.38) * W
+            y = base - (0.42 - abs(x / W - 0.5)) * H * rng.uniform(0.3, 1.2)
+            bw, bh, a = rng.uniform(40, 70) * SS, rng.uniform(20, 32) * SS, rng.uniform(-0.6, 0.6)
+            c = rng.choice([(168, 72, 48), (150, 60, 42), (176, 170, 160), (140, 136, 128)])
+            pts = [(-bw / 2, -bh / 2), (bw / 2, -bh / 2), (bw / 2, bh / 2), (-bw / 2, bh / 2)]
+            pts = [(x + px * math.cos(a) - py * math.sin(a), min(base, y + px * math.sin(a) + py * math.cos(a))) for px, py in pts]
+            d.polygon(pts, fill=shade(c, rng.uniform(0.85, 1.1)), outline=shade(c, 0.6))
+    else:
+        d.polygon([(W * 0.1, base - H * 0.1), (W * 0.92, base - H * 0.62), (W * 0.95, base - H * 0.56), (W * 0.14, base - H * 0.02)], fill=(176, 128, 72), outline=(110, 74, 40))
+        for row, n in enumerate((3, 2)):
+            for k in range(n):
+                x0 = W * (0.12 + k * 0.26 + row * 0.13)
+                y1 = base - row * H * 0.3
+                d.rectangle((x0, y1 - H * 0.3, x0 + W * 0.25, y1), fill=(150, 148, 142), outline=(90, 88, 84), width=3 * SS)
+                for hole in (0.28, 0.62):
+                    d.rectangle((x0 + W * 0.25 * hole, y1 - H * 0.22, x0 + W * 0.25 * (hole + 0.18), y1 - H * 0.08), fill=(96, 94, 90))
+    return finish(big, base=base)
+
+
+def tree(seed: int, leaf, tall: bool) -> Image.Image:
+    W, H = 256 * SS, 384 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    base = H * 0.98
+    d.polygon([(W * 0.46, base), (W * 0.54, base), (W * 0.52, H * 0.4), (W * 0.48, H * 0.4)], fill=(96, 66, 40))
+    spots = []
+    for _ in range(30):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0, 1) ** 0.5
+        rx, ry, cy = (0.18, 0.38, 0.42) if tall else (0.32, 0.28, 0.36)
+        spots.append((cy * H + math.sin(a) * r * ry * H, W / 2 + math.cos(a) * r * rx * W, rng.uniform(0.07, 0.11) * H))
+    for y, x, size in sorted(spots):
+        blob(d, x, y, size, shade(leaf, rng.uniform(0.85, 1.12)))
+    return finish(big, size=384, base=base)
+
+
+def fence(seed: int) -> Image.Image:
+    W, H = 384 * SS, 128 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    wood = (150, 108, 64)
+    for y in (0.32, 0.62):
+        d.rectangle((W * 0.02, H * y, W * 0.98, H * (y + 0.12)), fill=wood, outline=shade(wood, 0.6), width=2 * SS)
+    for x in (0.08, 0.5, 0.92):
+        d.polygon([(W * (x - 0.035), H * 0.98), (W * (x + 0.035), H * 0.98), (W * (x + 0.035), H * 0.14), (W * x, H * 0.04), (W * (x - 0.035), H * 0.14)], fill=shade(wood, 0.9), outline=shade(wood, 0.55))
+    return finish(big, base=H * 0.98)
+
+
+def reeds(seed: int) -> Image.Image:
+    w = h = 256 * SS
+    big = rgba(w, h)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    base = h * 0.97
+    for _ in range(14):
+        x = w / 2 + rng.uniform(-50, 50) * SS
+        blade(d, x, base, rng.uniform(-0.35, 0.35), h * rng.uniform(0.55, 0.9), rng.uniform(10, 16) * SS, rng.uniform(-0.4, 0.4), shade((92, 132, 60), rng.uniform(0.8, 1.15)))
+    for _ in range(4):
+        x = w / 2 + rng.uniform(-40, 40) * SS
+        top = base - h * rng.uniform(0.7, 0.92)
+        d.line((x, base, x, top), fill=(110, 120, 60), width=4 * SS)
+        d.rounded_rectangle((x - 9 * SS, top + 10 * SS, x + 9 * SS, top + 60 * SS), 9 * SS, fill=(108, 66, 36))
+    return finish(big, base=base)
+
+
+def bricks_pallet(seed: int) -> Image.Image:
+    W, H = 384 * SS, 256 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    base = H * 0.97
+    wood = (170, 124, 72)
+    d.rectangle((W * 0.06, base - H * 0.12, W * 0.94, base - H * 0.07), fill=wood, outline=shade(wood, 0.6))
+    for x in (0.08, 0.47, 0.86):
+        d.rectangle((W * x, base - H * 0.07, W * (x + 0.06), base), fill=shade(wood, 0.85))
+    for row in range(5):
+        y1 = base - H * 0.12 - row * H * 0.13
+        off = (row % 2) * 0.07
+        x = 0.08 + off
+        while x < 0.9:
+            x2 = min(0.92, x + 0.14)
+            d.rectangle((W * x, y1 - H * 0.12, W * x2, y1), fill=(172, 70, 46), outline=(230, 214, 190), width=2 * SS)
+            x = x2
+    return finish(big, base=base)
+
+
+def pipes(seed: int) -> Image.Image:
+    W, H = 384 * SS, 256 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    base = H * 0.97
+    r = H * 0.16
+    for row, n in enumerate((4, 3, 2)):
+        for k in range(n):
+            cx = W / 2 + (k - (n - 1) / 2) * r * 2.02
+            cy = base - r - row * r * 1.74
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(110, 116, 124))
+            d.ellipse((cx - r * 0.92, cy - r * 0.92, cx + r * 0.8, cy + r * 0.8), fill=(176, 182, 190))
+            d.ellipse((cx - r * 0.62, cy - r * 0.62, cx + r * 0.62, cy + r * 0.62), fill=(44, 46, 50))
+    return finish(big, base=base)
+
+
+def flower_patch(seed: int) -> Image.Image:
+    W, H = 384 * SS, 256 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    base = H * 0.97
+    for _ in range(30):
+        x = W / 2 + rng.uniform(-0.4, 0.4) * W
+        blade(d, x, base, rng.uniform(-0.5, 0.5), H * rng.uniform(0.3, 0.6), rng.uniform(10, 16) * SS, rng.uniform(-0.4, 0.4), shade((86, 140, 56), rng.uniform(0.8, 1.15)))
+    for k in range(9):
+        x = W * (0.12 + k * 0.095) + rng.uniform(-10, 10) * SS
+        y = base - H * rng.uniform(0.45, 0.8)
+        d.line((x, base, x, y), fill=(80, 128, 50), width=3 * SS)
+        poppy = k % 2 == 0
+        r = (18 if poppy else 14) * SS
+        if poppy:
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(214, 42, 36))
+            d.ellipse((x - r * 0.3, y - r * 0.3, x + r * 0.3, y + r * 0.3), fill=(40, 30, 30))
+        else:
+            for p in range(7):
+                a = p * 2 * math.pi / 7
+                d.ellipse((x + math.cos(a) * r - 7 * SS, y + math.sin(a) * r - 7 * SS, x + math.cos(a) * r + 7 * SS, y + math.sin(a) * r + 7 * SS), fill=(250, 250, 244))
+            d.ellipse((x - 7 * SS, y - 7 * SS, x + 7 * SS, y + 7 * SS), fill=(246, 196, 60))
+    return finish(big, base=base)
+
+
+def tray_top(seed: int) -> Image.Image:
+    """The workbench's front edge: dark walnut below, the rounded lit oak edge, a few wood shavings."""
+    w, h = STRIP
+    walnut = tint(tile_noise(w, h, 6, seed), (58, 26, 10), (84, 44, 22))
+    top = np.full(w, h * 0.38)
+    base = solid_below(walnut, top)
+    arr = np.array(base, float)
+    rows = np.arange(h)[:, None] / h
+    edge = (rows >= 0.38) & (rows < 0.66)
+    t = np.clip((rows - 0.38) / 0.28, 0, 1)
+    oak = np.array((214, 160, 96))[None, None, :] * (1.15 - 0.55 * t[..., None])
+    grain = tile_noise(w, h, 24, seed + 1)[..., None]
+    arr[..., :3] = np.where(edge[..., None], oak * (0.9 + 0.2 * grain), arr[..., :3])
+    base = Image.fromarray(arr.clip(0, 255).astype('uint8'), 'RGBA')
+    big = rgba(w * SS, h * SS)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(seed)
+    for _ in range(7):
+        x = rng.uniform(0, w)
+        for xx in wraps(x, w, 40):
+            for k in range(3):
+                r = (22 - k * 6) * SS
+                d.arc((xx * SS - r, h * 0.38 * SS - r * 1.6, xx * SS + r, h * 0.38 * SS), 180 + k * 30, 360 + k * 20, fill=(236, 196, 140), width=4 * SS)
+    base.alpha_composite(big.resize((w, h), Image.LANCZOS))
+    return base
+
+
+def dressing() -> None:
+    """The 37 pictures of „Преливане към пейзажа“ (rails' transparent tiles stay as they are: GPT's)."""
+    green = [(64, 116, 40), (92, 146, 52), (130, 170, 64)]
+    dry = [(176, 146, 78), (198, 168, 96), (150, 120, 62)]
+    gold_rock = ((126, 84, 46), (224, 172, 108))
+    red_rock = ((122, 50, 32), (212, 112, 72))
+    quake_earth = ((118, 94, 68), (198, 170, 128))
+    crane_earth = ((104, 74, 48), (188, 140, 92))
+    # the shared ones (Мостостроител): golden sandstone and green grass, like the canyon of its landscape
+    save('build', 'rock-top', lip(*gold_rock, green, 11, flowers=[(250, 250, 240), (246, 214, 70)], pebbles=6))
+    save('build', 'rock-side', face(*gold_rock, 12, moss=(92, 132, 52)))
+    save('build', 'mist', mist(13))
+    save('build', 'tuft-1', tuft(14, green, flowers=[(246, 214, 70), (246, 214, 70)]))
+    save('build', 'tuft-2', tuft(15, green, blades=12, clover=True))
+    save('build', 'bush-1', bush(16, (72, 128, 46)))
+    save('build', 'bush-2', bush(17, (64, 118, 44), blobs=30, flowers=[(250, 250, 244), (248, 236, 236)], round_=0.7))
+    save('build', 'stone-1', stones(18, (196, 150, 98), 'boulders'))
+    save('build', 'stone-2', stones(19, (186, 152, 112), 'heap'))
+    save('bridge-builder', 'rock', sandstone(256, 256, *gold_rock, 20))
+    # Рампа: red canyon at sunset, dry grass
+    save('ramp', 'rock', sandstone(256, 256, *red_rock, 21))
+    save('ramp', 'rock-top', lip(*red_rock, dry, 22, blades=110, pebbles=8, pads=3))
+    save('ramp', 'rock-side', face(*red_rock, 23))
+    save('ramp', 'tuft', tuft(24, dry, blades=18))
+    save('ramp', 'shrub-1', bush(25, (128, 146, 110), blobs=34))
+    save('ramp', 'shrub-2', bush(26, (138, 112, 70), blobs=22, flowers=[(236, 128, 40)], round_=0.8))
+    # Земетресение: dusty building plot
+    save('quake', 'ground', gravel_ground(256, 256, *quake_earth, 27))
+    save('quake', 'ground-top', lip(*quake_earth, dry, 28, blades=40, tall=(0.2, 0.4), pebbles=40, texture=tint(tile_noise(*STRIP, 6, 28), *quake_earth)))
+    save('quake', 'weeds', tuft(29, dry, blades=12, heads=True))
+    save('quake', 'rubble-1', rubble(30, 'bricks'))
+    save('quake', 'rubble-2', rubble(31, 'blocks'))
+    save('quake', 'cone', cone(32, 256, 256))
+    save('quake', 'barrier', barrier(33))
+    # Камион с товар: meadow; the verge's earth is the GPT road's
+    save('cargo-truck', 'ground-top', lip((80, 31, 7), (130, 75, 39), green, 34, blades=170, flowers=[(214, 42, 36), (250, 250, 244)]))
+    save('cargo-truck', 'tree-1', tree(35, (74, 132, 48), tall=False))
+    save('cargo-truck', 'tree-2', tree(36, (110, 154, 60), tall=True))
+    save('cargo-truck', 'fence', fence(37))
+    save('cargo-truck', 'bush', bush(38, (70, 130, 46)))
+    save('cargo-truck', 'flowers', flower_patch(39))
+    save('cargo-truck', 'reeds', reeds(40))
+    # Кран: construction site in the evening
+    save('crane', 'ground', gravel_ground(256, 256, *crane_earth, 41))
+    save('crane', 'ground-top', lip(*crane_earth, dry, 42, blades=50, tall=(0.2, 0.42), pebbles=36, texture=tint(tile_noise(*STRIP, 6, 42), *crane_earth)))
+    save('crane', 'bricks', bricks_pallet(43))
+    save('crane', 'pipes', pipes(44))
+    save('crane', 'barrier', barrier(45))
+    save('crane', 'cone', cone(46))
+    # Верижна машина: the workbench
+    save('contraption', 'tray-top', tray_top(47))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -932,6 +1462,7 @@ GAMES = {
     'pairs': pairs,
     'shapes': shapes,
     'balloons': balloons,
+    'dressing': dressing,
 }
 
 if __name__ == '__main__':

@@ -216,6 +216,11 @@ const PULSE_MS = 260;
 const BLEED_STEP = 4;
 /** Trim strips reach this far past both ends of their edge (no gaps at the corners), px. */
 const TRIM_OVERLAP = 3;
+/**
+ * The top of a trim's picture left out (part of its clear top): a repeating texture sampled right at its edge
+ * wraps round to its solid bottom row and drew a thin line along the strip's outer edge.
+ */
+const TRIM_TOP_CUT = 0.06;
 /** The mouse wheel zooms by e^(−deltaY × this). */
 const WHEEL_ZOOM = 0.0015;
 
@@ -521,10 +526,11 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             const t = { x: -n.y, y: n.x };
             const start = a.x * t.x + a.y * t.y <= b.x * t.x + b.y * t.y ? a : b;
             const along = start.x * t.x + start.y * t.y - TRIM_OVERLAP;
-            const out = trim.height - trim.sink;
-            const strip = new TilingSprite({ texture, width: length + 2 * TRIM_OVERLAP, height: trim.height });
+            const cut = trim.height * TRIM_TOP_CUT;
+            const out = trim.height - trim.sink - cut;
+            const strip = new TilingSprite({ texture, width: length + 2 * TRIM_OVERLAP, height: trim.height - cut });
             strip.tileScale.set(k);
-            strip.tilePosition.set(-along, 0);
+            strip.tilePosition.set(-along, -cut);
             strip.rotation = Math.atan2(n.x, -n.y);
             strip.position.set(start.x + n.x * out - t.x * TRIM_OVERLAP, start.y + n.y * out - t.y * TRIM_OVERLAP);
             this.areaLayer.addChild(strip);

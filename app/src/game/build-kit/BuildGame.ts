@@ -54,8 +54,8 @@ const TAP = 8;
 /** The rock's edges as far as they reach (out of the field: on under the bleed). */
 const ROCK_BOUNDS = { left: 0, right: BUILD_FIELD.width, bottom: BUILD_FIELD.height };
 /** The rock's trims: a grassy lip on top, a ragged face on the cliffs, px. */
-const LIP = { height: 18, sink: 7 };
-const FACE = { height: 12, sink: 5 };
+const LIP = { height: 22, sink: 8 };
+const FACE = { height: 20, sink: 8 };
 const STRESS_LOW = 0x9adf6a;
 const STRESS_MID = 0xffd040;
 const STRESS_HIGH = 0xff3020;
@@ -313,7 +313,8 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         const span = { from: -BUILD_BLEED.x, to: BUILD_FIELD.width + BUILD_BLEED.x };
         const seed = 1 + index * 7919;
         const width = BUILD_FIELD.width + 2 * BUILD_BLEED.x;
-        const mist: FieldDecor[] = this.misty ? [{ picture: d('mist'), x: BUILD_FIELD.width / 2, y: BUILD_FIELD.height + 40, width, alpha: 0.9 }] : [];
+        // behind the rock: it lies in the chasm only, not across the cliffs
+        const mist: FieldDecor[] = this.misty ? [{ picture: d('mist'), x: BUILD_FIELD.width / 2, y: BUILD_FIELD.height + 40, width, alpha: 0.9, depth: 'under' }] : [];
         return [
             ...mist,
             ...brinks(edges, { pictures: [d('bush1'), d('bush2')], width: [30, 40], sink: 4 }, seed, span),
