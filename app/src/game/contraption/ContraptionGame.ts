@@ -31,6 +31,7 @@ const STORE = 'contraption';
 /** Field ids of the views that are not bodies. */
 const PIPE_VIEW = 700000;
 const BASKET_VIEW = 700001;
+const BASKET_FRONT = 700004;
 const WAITING_BALL = 700002;
 const GHOST_VIEW = 700003;
 const SLOT_VIEW = 700010;
@@ -155,6 +156,8 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     private openShop(index: number): void {
         this.hideBanner();
         this.clearWorld();
+        // the views that are not bodies go too: the parts placed in the last puzzle, the box's slots, the basket
+        this.field.commands.emit('setBodies', []);
         this.field.commands.emit('setView', { x: 0, y: 0, scale: 1 });
         this.chosen = null;
         const level = LEVELS[index];
@@ -171,8 +174,13 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         f.emit('setAreas', [{ points: tray, picture: this.factory.art('tray'), color: 0x5a3a20, tile: 120, edge: 0x2a1a0c, trims: [{ picture: this.factory.art('trayTop'), faces: 'up', height: 14, sink: 5 }] }]);
         for (const wall of shop.walls) this.show(wall, { picture: this.factory.art('wall'), color: 0x7a6a58, edge: 0x3a3028, layer: 1 });
         const basket = this.factory.art('basket');
-        if (basket) f.emit('addBody', { id: BASKET_VIEW, shape: { type: 'box', width: BASKET.width + BASKET.wall * 2 + 10, height: BASKET.height + 10 }, x: level.basket.x, y: level.basket.y - BASKET.height / 2 + 2, picture: basket, layer: 1 });
-        else for (const part of shop.basket) this.show(part, { color: 0xc9a24b, edge: 0x6a4a10, layer: 1 });
+        if (basket) {
+            // the whole basket behind the ball, its front wall again in front: the ball falls in, not past it
+            const look = { shape: { type: 'box' as const, width: BASKET.width + BASKET.wall * 2 + 10, height: BASKET.height + 10 }, x: level.basket.x, y: level.basket.y - BASKET.height / 2 + 2 };
+            f.emit('addBody', { id: BASKET_VIEW, ...look, picture: basket, layer: 1 });
+            const front = this.factory.art('basketFront');
+            if (front) f.emit('addBody', { id: BASKET_FRONT, ...look, picture: front, layer: 3 });
+        } else for (const part of shop.basket) this.show(part, { color: 0xc9a24b, edge: 0x6a4a10, layer: 1 });
         f.emit('addBody', { id: PIPE_VIEW, shape: { type: 'box', width: 32, height: 46 }, x: level.pipe.x, y: level.pipe.y - 14, picture: this.factory.art('pipe'), color: 0x6a6a72, edge: 0x2a2a30, layer: 3 });
         this.showWaitingBall();
         this.showTray();

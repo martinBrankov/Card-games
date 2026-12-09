@@ -115,6 +115,7 @@
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
 | `contraption/scene` | стената на работилницата – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A light pegboard workshop wall seen straight on, warm light, nothing hanging on it in the middle |
+| `contraption/basket-front` | предната стена на кошницата (пред топчето) | – | – | ✅ изрязана от `basket` с код (Claude, 9.12.2026): без горния ръб и вътрешността; ако се смени `basket`, изрежи я пак (ред 56 px от 158, без дръжките) |
 | `contraption/ball` | топката | 1:1 | прозрачен | A glossy gold ball, perfectly round |
 | `contraption/basket` | кошницата | 3:2 широко (5:3) | прозрачен | A wicker basket seen from the side, open at the top, flat bottom, short straight walls |
 | `contraption/pipe` | тръбата | 2:3 | прозрачен | A brass pipe coming down from the top, its mouth open at the bottom (the ball drops out of it) |

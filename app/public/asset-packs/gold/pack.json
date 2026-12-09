@@ -373,6 +373,7 @@
     "backgroundDrawPath": "games/draw-path/background@2x.webp",
     "contraptionBall": "games/contraption/ball@2x.webp",
     "contraptionBasket": "games/contraption/basket@2x.webp",
+    "contraptionBasketFront": "games/contraption/basket-front@2x.webp",
     "contraptionPipe": "games/contraption/pipe@2x.webp",
     "contraptionWall": "games/contraption/wall@2x.webp",
     "contraptionPlank": "games/contraption/plank@2x.webp",

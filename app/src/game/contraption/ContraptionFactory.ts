@@ -20,6 +20,8 @@ export interface ContraptionComponents extends PuzzleScreen {
 export const CONTRAPTION_ART = {
     ball: 'contraptionBall',
     basket: 'contraptionBasket',
+    /** The basket's front wall alone, drawn over the ball so that it falls in, not past (cut from `basket`). */
+    basketFront: 'contraptionBasketFront',
     pipe: 'contraptionPipe',
     wall: 'contraptionWall',
     plank: 'contraptionPlank',

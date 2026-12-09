@@ -181,7 +181,7 @@
     "cargoTruck<Част>": "Камион с товар: cargoTruckGround (безшевна пръст под пътя), cargoTruckCrate (кашон), cargoTruckGroundTop (тревата покрай пътя), cargoTruckTree1/2, cargoTruckFence (зад пътя), cargoTruckBush, cargoTruckFlowers, cargoTruckReeds (при водата)",
     "crane<Част>": "Кран: craneBlock (етаж), craneFoundation (основата), craneArm (стрелата горе), craneTrolley (количката на куката), craneGround / craneGroundTop (земята и ръбът ѝ), craneBricks, cranePipes, craneBarrier, craneCone (по земята)",
     "drawPath<Част>": "Начертай пътя: drawPathBall, drawPathCup (чашата), drawPathWall (рафт / стена), drawPathSpikes (шипове)",
-    "contraption<Част>": "Верижна машина: contraptionBall, contraptionBasket, contraptionPipe (тръбата), contraptionWall, частите contraptionPlank / Spring / Fan, contraptionTray (кутията с частите), contraptionTrayTop (предният ръб на тезгяха)",
+    "contraption<Част>": "Верижна машина: contraptionBall, contraptionBasket, contraptionBasketFront (предната стена на кошницата – пред топчето), contraptionPipe (тръбата), contraptionWall, частите contraptionPlank / Spring / Fan, contraptionTray (кутията с частите), contraptionTrayTop (предният ръб на тезгяха)",
     "rails<Част>": "Релси: плочките railsStraight / Curve / Cross / Grass / Rock (гледани отгоре, завоят свързва север и изток; с прозрачна земя – поляната на фона се вижда), railsBolt, railsTrain (влакът отгоре, надясно), railsStation"
   },
   "packs": [
