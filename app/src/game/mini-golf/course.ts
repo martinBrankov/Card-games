@@ -16,7 +16,7 @@ export const COURSE = {
     /** The strongest shot, px/s. */
     maxSpeed: 900,
     /** Rolling resistance on the green / extra in sand, px/s². */
-    greenDrag: 150,
+    greenDrag: 115,
     sandDrag: 760,
     hz: 240,
 } as const;
@@ -66,7 +66,7 @@ export function buildHole(world: World, hole: Hole): CourseBodies {
 }
 
 export function placeBall(world: World, at: Point): Body {
-    return world.add({ shape: { type: 'circle', radius: COURSE.ball }, x: at.x, y: at.y, restitution: 0.6, friction: 0.1, damping: 0.35, drag: COURSE.greenDrag, fixedRotation: true, tag: 'ball' });
+    return world.add({ shape: { type: 'circle', radius: COURSE.ball }, x: at.x, y: at.y, restitution: 0.6, friction: 0.1, damping: 0.27, drag: COURSE.greenDrag, fixedRotation: true, tag: 'ball' });
 }
 
 /** A shot: the pull from the ball (finger – ball, px) → the ball's speed the other way. */

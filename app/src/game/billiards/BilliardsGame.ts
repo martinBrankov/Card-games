@@ -40,7 +40,7 @@ const PULL_AIM = 6;
 /** Released under this power the shot is called off (the finger went back to where it pressed). */
 const MIN_POWER = 0.05;
 /** Power → speed: power^SPEED_CURVE of the strongest shot, so short pulls give the fine soft shots. */
-const SPEED_CURVE = 1.5;
+const SPEED_CURVE = 1.3;
 const FLASH_MS = 1600;
 /** Two clacks closer than this make one sound, ms. */
 const CLACK_MS = 70;

@@ -44,7 +44,8 @@ export const POCKETS = [
     { x: R + 5, y: B + 5, r: 10 },
 ];
 
-const BALL_PHYSICS = { restitution: 0.94, friction: 0.04, damping: 0.25, drag: 130, fixedRotation: true };
+/** Rolling resistance `drag` (px/s²) and air `damping` low enough that the balls roll on like on cloth (Martin: they stopped too soon at 130 / 0.25). */
+const BALL_PHYSICS = { restitution: 0.94, friction: 0.04, damping: 0.18, drag: 85, fixedRotation: true };
 
 /** Ball number of a body (0 = the cue ball), or -1. */
 export const numberOf = (body: Body): number => (body.tag === 'ball' && typeof body.data === 'number' ? body.data : -1);
