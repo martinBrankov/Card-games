@@ -9,7 +9,7 @@ import { ContraptionFactory, type ContraptionComponents } from './ContraptionFac
 import type { ContraptionLogic } from './ContraptionLogic';
 import { DEFAULT_CONTRAPTION_CONFIG, type ContraptionConfig } from './config';
 import { LEVELS, SHOP, type MachineLevel, type PartKind } from './levels';
-import { BALL, BASKET, PART, Run, STREAM, dropBall, fits, newShop, placePart, removePart, type Placed, type Shop } from './machine';
+import { BALL, BASKET, PART, Run, STREAM, dropBall, fits, newShop, placePart, removePart, settle, type Placed, type Shop } from './machine';
 import type { MachineEmitted, MachinePhase } from './moves';
 
 export interface ContraptionCommands {
@@ -39,13 +39,20 @@ const COUNT_VIEW = 700020;
 const PART_VIEW = 710000;
 const KINDS: PartKind[] = ['plank', 'spring', 'fan'];
 const COLORS: Record<PartKind, number> = { plank: 0xa8743a, spring: 0xd84a2a, fan: 0x4a7aa8 };
-/** A press this close to a part's middle takes it, px; moving less than `TAP` turns it. */
+/** A press this close to a part's middle takes it, px. */
 const GRAB = 30;
-/** A press that moves less than this is a tap (it turns the part), px: a finger's tap moves a little. */
+/**
+ * A placed part follows the finger only once the press has moved this far, px; released before that, the
+ * press is a tap and turns the part. A finger's tap moves a little, so this is more than `SNAP`: the part
+ * stays put until then, so what is shown is what a release does.
+ */
 const TAP = 14;
 /** The gold outline round the chosen part (the one „Завърти“ turns): this far out, px. */
 const CHOSEN_PAD = 5;
+/** Parts are placed on this grid, px. */
 const SNAP = 10;
+/** How long a refusal („Няма място…“) stays over the field, ms. */
+const REFUSE_MS = 1500;
 
 interface Drag {
     kind: PartKind;
@@ -54,6 +61,8 @@ interface Drag {
     at: Vec;
     start: Vec;
     angle: number;
+    /** A placed part: it has moved past `TAP` and follows the finger (until then a release turns it). */
+    moving: boolean;
 }
 
 /**
@@ -73,6 +82,8 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     private chosen: Placed | null = null;
     private drag: Drag | null = null;
     private watch: Run | null = null;
+    /** Hides the refusal banner. */
+    private refusal: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<ContraptionConfig> | undefined, host: GameHost) {
         super('Contraption', DEFAULT_CONTRAPTION_CONFIG, settings, host);
@@ -118,6 +129,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     }
 
     protected stopLogic(): void {
+        this.clearRefusal();
         this.logic?.destroy();
     }
 
@@ -128,7 +140,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.listen(p.field.output.on('drag'), (pt) => this.move(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));
         this.listen(p.field.output.on('cancel'), () => this.cancel());
-        this.listen(p.tools.output.on('action'), (id) => (id === 'TURN' ? this.turnChosen() : this.logic.send({ type: id as 'START' | 'RESET' | 'NEXT' })));
+        this.listen(p.tools.output.on('action'), (id) => this.act(id));
         const on = <T extends MachineEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('level', (e) => this.openShop(e.level));
         on('started', () => this.runMachine());
@@ -154,6 +166,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     // ---------------------------------------------------------------- the workshop
 
     private openShop(index: number): void {
+        this.clearRefusal();
         this.hideBanner();
         this.clearWorld();
         // the views that are not bodies go too: the parts placed in the last puzzle, the box's slots, the basket
@@ -263,7 +276,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
             const kinds = this.kinds();
             const i = kinds.findIndex((_, j) => Math.abs(pt.x - this.slotX(j, kinds.length)) < 50);
             if (i < 0 || this.left(kinds[i]) <= 0) return;
-            this.drag = { kind: kinds[i], from: null, at: pt, start: pt, angle: 0 };
+            this.drag = { kind: kinds[i], from: null, at: pt, start: pt, angle: 0, moving: true };
             this.showTray();
             this.showGhost();
             return;
@@ -271,7 +284,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         const hit = [...this.placed].reverse().find((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < Math.max(GRAB, PART[p.kind].w / 2 * 0.8));
         if (!hit) return;
         removePart(this.shop, hit);
-        this.drag = { kind: hit.kind, from: hit, at: { x: hit.x, y: hit.y }, start: pt, angle: hit.angle };
+        this.drag = { kind: hit.kind, from: hit, at: { x: hit.x, y: hit.y }, start: pt, angle: hit.angle, moving: false };
     }
 
     private snapped(pt: Vec): Vec {
@@ -298,6 +311,11 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     private move(pt: FieldPoint): void {
         const d = this.drag;
         if (!d || this.phase !== 'building') return;
+        if (d.from && !d.moving) {
+            // still a tap: the part stays put
+            if (Math.hypot(pt.x - d.start.x, pt.y - d.start.y) < TAP) return;
+            d.moving = true;
+        }
         d.at = d.from ? { x: d.from.x + pt.x - d.start.x, y: d.from.y + pt.y - d.start.y } : pt;
         this.showGhost();
     }
@@ -305,11 +323,15 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     private release(pt: FieldPoint): void {
         const d = this.drag;
         const shop = this.shop;
+        if (!d || !shop) {
+            this.drag = null;
+            return;
+        }
+        // the machine started (or the puzzle changed) under the finger: the part goes back where it was
+        if (this.phase !== 'building') return this.cancel();
         this.drag = null;
-        if (!d || !shop || this.phase !== 'building') return;
         const f = this.field.commands;
-        const moved = Math.hypot(pt.x - d.start.x, pt.y - d.start.y);
-        if (d.from && moved < TAP) {
+        if (d.from && !d.moving) {
             // a tap turns it (when it fits turned)
             this.chosen = this.turn(d.from);
         } else {
@@ -357,7 +379,10 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.add(next);
     }
 
-    /** A second finger came down (a pinch to zoom): the part being moved goes back where it was. */
+    /**
+     * The part being moved goes back where it was (a new one back into the box): a second finger came down
+     * (a pinch to zoom, a button), or the machine started under the finger.
+     */
     private cancel(): void {
         const d = this.drag;
         this.drag = null;
@@ -377,13 +402,15 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
 
     /**
      * Turns a placed part (already out of the world) by its step – or by more steps when the next turn has no
-     * room – and puts it back; with no room at all it stays as it was. Returns the part as it is now.
+     * room – and puts it back; with no room at all it stays as it was and the player is told. Only turns that
+     * change the part count: a plank or a spring half a turn on is the same part (`PART.period`).
+     * Returns the part as it is now.
      */
     private turn(part: Placed): Placed {
-        const step = PART[part.kind].turn;
-        const steps = Math.round((2 * Math.PI) / step);
+        const { turn: step, period } = PART[part.kind];
+        const steps = Math.round(period / step);
         for (let k = 1; k < steps; k++) {
-            const turned = { ...part, angle: part.angle + k * step };
+            const turned = { ...part, angle: settle(part.kind, part.angle + k * step) };
             if (!fits(this.shop!, this.puzzle, turned, part)) continue;
             this.replace(part, turned);
             this.notify('turned');
@@ -394,22 +421,40 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         return part;
     }
 
+    /**
+     * A button of the bar. A part still held by another finger goes back where it was first: turning or
+     * starting under a drag would leave the part half-moved (doubled, or without a body).
+     */
+    private act(id: string): void {
+        if (this.drag) this.cancel();
+        if (id === 'TURN') this.turnChosen();
+        else this.logic.send({ type: id as 'START' | 'RESET' | 'NEXT' });
+    }
+
     /** „Завърти“: the chosen part one step on. */
     private turnChosen(): void {
         const part = this.chosen;
-        if (!part || !this.shop || this.phase !== 'building' || !this.placed.includes(part)) return;
+        if (!part || !this.shop || this.drag || this.phase !== 'building' || !this.placed.includes(part)) return;
         removePart(this.shop, part);
         this.chosen = this.turn(part);
         this.showStreams();
         this.showState();
     }
 
-    /** A short warning over the field. */
+    /** A short warning over the field (a newer one gets its whole time). */
     private refuse(text: string): void {
+        this.clearRefusal();
         this.showBanner({ title: text, tone: 'warning' });
-        setTimeout(() => this.phase === 'building' && this.hideBanner(), 1500);
+        this.refusal = setTimeout(() => {
+            this.refusal = null;
+            if (this.phase === 'building') this.hideBanner();
+        }, REFUSE_MS);
     }
 
+    private clearRefusal(): void {
+        if (this.refusal) clearTimeout(this.refusal);
+        this.refusal = null;
+    }
 
     // ---------------------------------------------------------------- running
 

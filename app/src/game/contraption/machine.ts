@@ -9,11 +9,15 @@ import { SHOP, type MachineLevel, type PartKind } from './levels';
 export const BALL = 9;
 export const BASKET = { width: 46, height: 30, wall: 6 };
 
-/** Sizes of the parts (box), how far each tap turns them, the fan's stream. */
-export const PART: Record<PartKind, { w: number; h: number; turn: number }> = {
-    plank: { w: 88, h: 9, turn: Math.PI / 8 },
-    spring: { w: 52, h: 12, turn: Math.PI / 4 },
-    fan: { w: 30, h: 30, turn: Math.PI / 2 },
+/**
+ * Sizes of the parts (box), how far each tap turns them, and the turn after which a part is the same again
+ * (`period`): a plank or a spring is a box that works the same upside down (half a turn), a fan blows one way
+ * (a whole turn).
+ */
+export const PART: Record<PartKind, { w: number; h: number; turn: number; period: number }> = {
+    plank: { w: 88, h: 9, turn: Math.PI / 8, period: Math.PI },
+    spring: { w: 52, h: 12, turn: Math.PI / 4, period: Math.PI },
+    fan: { w: 30, h: 30, turn: Math.PI / 2, period: 2 * Math.PI },
 };
 export const STREAM = { length: 190, width: 46, push: 1500 };
 const SPRING = 1.25;
@@ -68,6 +72,16 @@ export function newShop(level: MachineLevel): Shop {
         }
     };
     return shop;
+}
+
+/**
+ * The part's angle brought into (-period / 2, period / 2]: a plank or a spring half a turn on is the same
+ * part, so it is kept the right way up (its picture never ends upside down).
+ */
+export function settle(kind: PartKind, angle: number): number {
+    const period = PART[kind].period;
+    const a = angle - Math.round(angle / period) * period;
+    return a <= -period / 2 + 1e-9 ? a + period : a;
 }
 
 /** Puts a part into the workshop (a static body). */

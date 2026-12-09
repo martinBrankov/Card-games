@@ -1,6 +1,6 @@
 /** „Верижна машина“: the rules, the puzzles' data, a reference machine for every puzzle (within its parts, robust to small shifts), and puzzles that need parts. Run with `node tools/check/logic.mjs contraption`. */
-import { LEVELS, type PartKind } from '../../../src/game/contraption/levels';
-import { PART, fits, newShop, placePart, tryMachine, type Placed } from '../../../src/game/contraption/machine';
+import { LEVELS, SHOP, type PartKind } from '../../../src/game/contraption/levels';
+import { PART, fits, newShop, placePart, settle, tryMachine, type Placed } from '../../../src/game/contraption/machine';
 import { basket, createContext, starsFor } from '../../../src/game/contraption/moves';
 
 let failures = 0;
@@ -44,6 +44,20 @@ for (const [i, level] of LEVELS.entries()) {
     for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) if (tryMachine(level, parts.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy }))) === 'basket') ok++;
     check(`…and still does with every part shifted 3 px (at least 3 of 4)`, ok >= 3, `${ok} / 4`);
     check(`…and without parts the ball misses`, tryMachine(level, []) !== 'basket');
+}
+
+{
+    // turning: a plank or a spring half a turn on is the same part, kept the right way up; a fan blows one way
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+    check('turning: a plank or a spring half a turn on is the same, a fan is not', near(settle('plank', Math.PI), 0) && near(settle('spring', Math.PI), 0) && near(settle('fan', Math.PI), Math.PI));
+    check('…a plank past upright comes back the right way up', near(settle('plank', (5 * Math.PI) / 8), (-3 * Math.PI) / 8) && near(settle('plank', Math.PI / 2), Math.PI / 2) && near(settle('fan', (3 * Math.PI) / 2), -Math.PI / 2));
+    // a flat plank just above the box: every tilt reaches into it, and half a turn is no way out („Няма място“)
+    const level = LEVELS[1];
+    const shop = newShop(level);
+    const flat: Placed = { kind: 'plank', x: 120, y: SHOP.tray - 10, angle: 0 };
+    const { turn, period } = PART.plank;
+    const turns = Array.from({ length: Math.round(period / turn) - 1 }, (_, k) => ({ ...flat, angle: settle('plank', (k + 1) * turn) }));
+    check('…a flat plank just over the box fits, but none of its turns do', fits(shop, level, flat) && turns.length === 7 && turns.every((t) => !fits(shop, level, t)));
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall passed');
