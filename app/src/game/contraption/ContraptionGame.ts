@@ -223,7 +223,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
             const x = this.slotX(i, kinds.length);
             const y = (SHOP.tray + SHOP.height) / 2;
             f.emit('addBody', { id: SLOT_VIEW + i, shape: { type: 'box', width: size.w * k, height: size.h * k }, x, y, ...this.partLook(kind), alpha: left > 0 ? 1 : 0.35, layer: 3 });
-            f.emit('addBody', { id: COUNT_VIEW + i, shape: { type: 'circle', radius: 11 }, x: x + 38, y: y - 14, color: 0x1a1208, edge: 0xc9a24b, label: `${left}`, labelColor: 0xfff4d6, layer: 3 });
+            f.emit('addBody', { id: COUNT_VIEW + i, shape: { type: 'circle', radius: 11 }, x: x + 38, y: y - 14, color: 0x1a1208, edge: 0xc9a24b, label: `${left}`, labelColor: 0x1a1208, layer: 3 });
         });
     }
 
