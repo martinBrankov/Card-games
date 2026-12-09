@@ -251,15 +251,15 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         return { x: Math.round(pt.x / SNAP) * SNAP, y: Math.round(pt.y / SNAP) * SNAP };
     }
 
-    private candidate(): Placed {
-        const d = this.drag!;
+    /** Where the part being moved would go (snapped). `release` passes its drag: by then `this.drag` is already cleared. */
+    private candidate(d: Drag): Placed {
         return { kind: d.kind, ...this.snapped(d.at), angle: d.angle };
     }
 
     private showGhost(): void {
         const d = this.drag;
         if (!d || !this.shop) return;
-        const c = this.candidate();
+        const c = this.candidate(d);
         const ok = c.y < SHOP.tray && fits(this.shop, this.puzzle, c, d.from);
         const id = d.from ? this.views.get(d.from)! : GHOST_VIEW;
         const size = PART[d.kind];
@@ -289,7 +289,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
             this.replace(d.from, keep);
             if (keep !== d.from) this.notify('turned');
         } else {
-            const c = this.candidate();
+            const c = this.candidate(d);
             const view = d.from ? this.views.get(d.from)! : GHOST_VIEW;
             if (pt.y > SHOP.tray) {
                 // back in the box
