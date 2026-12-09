@@ -121,6 +121,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.listen(p.field.output.on('press'), (pt) => this.press(pt));
         this.listen(p.field.output.on('drag'), (pt) => this.move(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));
+        this.listen(p.field.output.on('cancel'), () => this.cancel());
         this.listen(p.tools.output.on('action'), (id) => this.logic.send({ type: id as 'START' | 'RESET' | 'NEXT' }));
         const on = <T extends MachineEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('level', (e) => this.openShop(e.level));
@@ -149,6 +150,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     private openShop(index: number): void {
         this.hideBanner();
         this.clearWorld();
+        this.field.commands.emit('setView', { x: 0, y: 0, scale: 1 });
         const level = LEVELS[index];
         const shop = newShop(level);
         this.shop = shop;
@@ -326,6 +328,17 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.placed = this.placed.filter((p) => p !== old);
         this.field.commands.emit('removeBody', id);
         this.add(next);
+    }
+
+    /** A second finger came down (a pinch to zoom): the part being moved goes back where it was. */
+    private cancel(): void {
+        const d = this.drag;
+        this.drag = null;
+        if (!d || !this.shop) return;
+        if (d.from) this.replace(d.from, d.from);
+        else this.field.commands.emit('removeBody', GHOST_VIEW);
+        this.showTray();
+        this.showStreams();
     }
 
     /** A part taken back into the box. */

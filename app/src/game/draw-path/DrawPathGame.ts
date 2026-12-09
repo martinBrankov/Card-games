@@ -118,6 +118,7 @@ export class DrawPathGame extends PhysicsGame<DrawPathConfig, DrawPathCommands, 
         this.listen(p.field.output.on('press'), (pt) => this.press(pt));
         this.listen(p.field.output.on('drag'), (pt) => this.drag(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));
+        this.listen(p.field.output.on('cancel'), () => this.cancel());
         this.listen(p.tools.output.on('action'), (id) => this.tool(id));
         const on = <T extends BuildEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('level', (e) => this.openPage(e.level));
@@ -158,6 +159,7 @@ export class DrawPathGame extends PhysicsGame<DrawPathConfig, DrawPathCommands, 
     private openPage(index: number): void {
         this.hideBanner();
         this.clearWorld();
+        this.field.commands.emit('setView', { x: 0, y: 0, scale: 1 });
         this.strokes = [];
         this.drawing = null;
         this.roll = null;
@@ -261,6 +263,16 @@ export class DrawPathGame extends PhysicsGame<DrawPathConfig, DrawPathCommands, 
             const hit = this.strokes.find((s) => s.points.some((q, i) => i > 0 && toSegment(pt, s.points[i - 1], q) < ERASE));
             if (hit) this.erase(hit);
         }
+    }
+
+    /** A second finger came down (a pinch to zoom): the line being drawn is taken back. */
+    private cancel(): void {
+        const stroke = this.drawing;
+        this.drawing = null;
+        this.pressAt = null;
+        if (!stroke) return;
+        for (const piece of stroke.pieces) this.forget(piece);
+        this.sendInk();
     }
 
     private erase(stroke: Stroke): void {

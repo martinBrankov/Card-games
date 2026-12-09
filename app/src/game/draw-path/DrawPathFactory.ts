@@ -1,5 +1,6 @@
 import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { BUILD_ZOOM } from '../build-kit/dressing';
 import { BuildLogic } from '../build-kit/BuildLogic';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -52,7 +53,7 @@ export class DrawPathFactory extends GameFactory<DrawPathConfig, DrawPathCompone
     createComponents(): DrawPathComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: PAGE.width, height: PAGE.height, surface: false });
+        const field = this.create(PhysicsField, { width: PAGE.width, height: PAGE.height, surface: false, zoom: BUILD_ZOOM });
         const level = kit.plate('', 196);
         const ink = kit.plate('', 164);
         const hint = kit.line(t.hint, 360, 22);

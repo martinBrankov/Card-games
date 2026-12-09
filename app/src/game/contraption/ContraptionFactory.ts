@@ -1,6 +1,6 @@
 import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { BUILD_BLEED } from '../build-kit/dressing';
+import { BUILD_BLEED, BUILD_ZOOM } from '../build-kit/dressing';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
@@ -55,7 +55,7 @@ export class ContraptionFactory extends GameFactory<ContraptionConfig, Contrapti
     createComponents(): ContraptionComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: SHOP.width, height: SHOP.height, surface: false, bleed: BUILD_BLEED });
+        const field = this.create(PhysicsField, { width: SHOP.width, height: SHOP.height, surface: false, bleed: BUILD_BLEED, zoom: BUILD_ZOOM });
         const level = kit.plate('', 210);
         const parts = kit.plate('', 150);
         const hint = kit.line(t.hint, 360, 22);

@@ -1,4 +1,4 @@
-import { Container, DOMAdapter, Graphics, Rectangle, Sprite, Texture, TilingSprite, type FederatedPointerEvent } from 'pixi.js';
+import { Container, DOMAdapter, Graphics, Point, Rectangle, Sprite, Texture, TilingSprite, type FederatedPointerEvent, type FederatedWheelEvent, type PointData } from 'pixi.js';
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -128,6 +128,11 @@ export interface PhysicsFieldConfig {
      */
     bleed: FieldBleed | null;
     /**
+     * The most the player may zoom in, × (two fingers pinch and move the view, the mouse wheel zooms at the
+     * pointer; the view stays on the field): the building games, for precise building. 1 = no zoom.
+     */
+    zoom: number;
+    /**
      * Whether the field draws its own surface (the picture, or the colour with its edge); false = clear, the
      * screen's background shows through (the building games: one landscape from the title to the buttons).
      */
@@ -182,6 +187,8 @@ export interface PhysicsFieldOutput {
     drag: FieldPoint;
     /** It came up (also outside the field). */
     release: FieldPoint;
+    /** The press turned into a pinch (a second finger came down): forget it, nothing was released. */
+    cancel: void;
 }
 
 const DEFAULTS: PhysicsFieldConfig = {
@@ -190,6 +197,7 @@ const DEFAULTS: PhysicsFieldConfig = {
     radius: 14,
     clip: true,
     bleed: null,
+    zoom: 1,
     surface: true,
     assets: {
         background: null,
@@ -208,6 +216,8 @@ const PULSE_MS = 260;
 const BLEED_STEP = 4;
 /** Trim strips reach this far past both ends of their edge (no gaps at the corners), px. */
 const TRIM_OVERLAP = 3;
+/** The mouse wheel zooms by e^(−deltaY × this). */
+const WHEEL_ZOOM = 0.0015;
 
 interface BodyView {
     data: FieldBody;
@@ -219,11 +229,13 @@ interface BodyView {
  * building games (Мостостроител, Земетресение, Рампа, Камион с товар, Кран, Начертай пътя, Верижна машина, Релси): a
  * surface (or none: `surface: false`, the screen's background shows through; with `bleed` the world goes on around
  * the field and melts into it), textured floor areas (grass, sand, water) with trims along their edges, standing
- * pictures (`setDecor`: bushes, tufts) and the bodies – each its picture, or drawn when the pack has none yet (a glossy ball with its number or band, a box, a rail) – that the game moves every
- * frame from its physics world (`moveBodies`). Over them: guides (aim line, path, ghost ball), sparks and
- * a pulse on hits; tints (a beam reddening under load). Presses, drags and releases come out in field px
- * (the world's units), so the game aims, pulls and flicks. The view can follow a part of a larger world
- * (`setView`: a truck driving on). Origin = top-left; `width` × `height` px.
+ * pictures (`setDecor`: bushes, tufts) and the bodies – each its picture, or drawn when the pack has none yet (a
+ * glossy ball with its number or band, a box, a rail) – that the game moves every frame from its physics world
+ * (`moveBodies`). Over them: guides (aim line, path, ghost ball), sparks and a pulse on hits; tints (a beam
+ * reddening under load). Presses, drags and releases come out in field px (the world's units), so the game aims,
+ * pulls and flicks. The view can follow a part of a larger world (`setView`: a truck driving on), or the player
+ * zooms it (`zoom`: two fingers or the wheel; a press cut short by a pinch comes out as `cancel`). Origin =
+ * top-left; `width` × `height` px.
  */
 export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldCommands, PhysicsFieldOutput> {
     private readonly surface = new Graphics();
@@ -241,6 +253,14 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     private readonly world = new Container({ label: 'world' });
     private pressable = true;
     private down = false;
+    /** The finger (pointer) that pressed. */
+    private downId = -1;
+    /** The world point at the field's top-left and the zoom. */
+    private view = { x: 0, y: 0, scale: 1 };
+    /** Fingers down on the field (screen points), for pinching. */
+    private readonly fingers = new Map<number, Point>();
+    /** A pinch going on: the fingers' distance and the zoom when it began, the world point under their middle. */
+    private pinch: { distance: number; scale: number; anchor: FieldPoint } | null = null;
 
     constructor(settings?: Settings<PhysicsFieldConfig>, context?: ComponentContext) {
         super('PhysicsField', DEFAULTS, settings, context);
@@ -248,9 +268,11 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         this.addChild(this.surface, this.picture, this.world, this.clipMask, this.softMask);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.press(e));
-        this.on('globalpointermove', (e: FederatedPointerEvent) => this.down && this.notify('drag', this.point(e)));
+        this.on('globalpointermove', (e: FederatedPointerEvent) => this.pointerMove(e));
         this.on('pointerup', (e: FederatedPointerEvent) => this.release(e));
         this.on('pointerupoutside', (e: FederatedPointerEvent) => this.release(e));
+        this.on('pointercancel', (e: FederatedPointerEvent) => this.lost(e));
+        this.on('wheel', (e: FederatedWheelEvent) => this.wheel(e));
         this.onCommand('setBodies', (list) => {
             for (const id of [...this.bodies.keys()]) this.dropBody(id);
             for (const body of list) this.addBody(body);
@@ -279,10 +301,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
                 if (body) body.view.tint = tint;
             }
         });
-        this.onCommand('setView', ({ x, y, scale = 1 }) => {
-            this.world.scale.set(scale);
-            this.world.position.set(-x * scale, -y * scale);
-        });
+        this.onCommand('setView', ({ x, y, scale = 1 }) => this.look(x, y, scale));
         this.render();
     }
 
@@ -596,14 +615,97 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     }
 
     private press(e: FederatedPointerEvent): void {
-        if (!this.pressable) return;
+        // a mouse has one pointer: nothing of an earlier press can still be down
+        if (e.pointerType === 'mouse') this.fingers.clear();
+        this.fingers.set(e.pointerId, e.global.clone());
+        if (this.config.zoom > 1 && this.fingers.size === 2) {
+            // a second finger: the press becomes a pinch
+            if (this.down) {
+                this.down = false;
+                this.notify('cancel');
+            }
+            this.startPinch();
+            return;
+        }
+        if (this.fingers.size > 1 || !this.pressable) return;
         this.down = true;
+        this.downId = e.pointerId;
         this.notify('press', this.point(e));
     }
 
+    private pointerMove(e: FederatedPointerEvent): void {
+        if (this.fingers.has(e.pointerId)) this.fingers.set(e.pointerId, e.global.clone());
+        if (this.pinch) this.movePinch();
+        else if (this.down && e.pointerId === this.downId) this.notify('drag', this.point(e));
+    }
+
     private release(e: FederatedPointerEvent): void {
-        if (!this.down) return;
+        this.fingers.delete(e.pointerId);
+        if (this.pinch) {
+            // the pinch ends with its first finger up; the other one does nothing until it is lifted
+            if (this.fingers.size < 2) this.pinch = null;
+            return;
+        }
+        if (!this.down || e.pointerId !== this.downId) return;
         this.down = false;
         this.notify('release', this.point(e));
+    }
+
+    /** The browser took a finger away (a system gesture): it is forgotten, and a press it made is cancelled. */
+    private lost(e: FederatedPointerEvent): void {
+        this.fingers.delete(e.pointerId);
+        if (this.fingers.size < 2) this.pinch = null;
+        if (this.down && e.pointerId === this.downId) {
+            this.down = false;
+            this.notify('cancel');
+        }
+    }
+
+    // ---------------------------------------------------------------- the view and zooming
+
+    /** Shows the world from `x`, `y` (its point at the field's top-left) at `scale`; a zoomable field keeps the view on itself. */
+    private look(x: number, y: number, scale: number): void {
+        if (this.config.zoom > 1) {
+            const { width, height } = this.config;
+            x = Math.max(0, Math.min(width - width / scale, x));
+            y = Math.max(0, Math.min(height - height / scale, y));
+        }
+        this.view = { x, y, scale };
+        this.world.scale.set(scale);
+        this.world.position.set(-x * scale, -y * scale);
+    }
+
+    /** The world point under a point of the field. */
+    private worldAt(local: PointData): FieldPoint {
+        return { x: this.view.x + local.x / this.view.scale, y: this.view.y + local.y / this.view.scale };
+    }
+
+    /** Zooms to `scale` keeping the world point `anchor` under the field point `local`. */
+    private zoomAt(anchor: FieldPoint, local: PointData, scale: number): void {
+        const k = Math.max(1, Math.min(this.config.zoom, scale));
+        this.look(anchor.x - local.x / k, anchor.y - local.y / k, k);
+    }
+
+    private middle(): { local: Point; distance: number } {
+        const [a, b] = [...this.fingers.values()];
+        return { local: this.toLocal({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }), distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)) };
+    }
+
+    private startPinch(): void {
+        const { local, distance } = this.middle();
+        this.pinch = { distance, scale: this.view.scale, anchor: this.worldAt(local) };
+    }
+
+    /** The fingers' distance zooms, their middle moves the view. */
+    private movePinch(): void {
+        const pinch = this.pinch!;
+        const { local, distance } = this.middle();
+        this.zoomAt(pinch.anchor, local, (pinch.scale * distance) / pinch.distance);
+    }
+
+    private wheel(e: FederatedWheelEvent): void {
+        if (this.config.zoom <= 1) return;
+        const local = this.toLocal(e.global);
+        this.zoomAt(this.worldAt(local), local, this.view.scale * Math.exp(-e.deltaY * WHEEL_ZOOM));
     }
 }

@@ -5,7 +5,7 @@ import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleConfig, PuzzleScreen, PuzzleTexts } from '../puzzle-kit/PuzzleGame';
 import { BuildLogic } from './BuildLogic';
-import { BUILD_BLEED } from './dressing';
+import { BUILD_BLEED, BUILD_ZOOM } from './dressing';
 import { MATERIAL_ORDER, type MaterialId } from './materials';
 
 /** Texts every building game has (Bulgarian, in the game's config). */
@@ -129,7 +129,7 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
     createComponents(): BuildComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: BUILD_FIELD.width, height: BUILD_FIELD.height, surface: false, bleed: BUILD_BLEED });
+        const field = this.create(PhysicsField, { width: BUILD_FIELD.width, height: BUILD_FIELD.height, surface: false, bleed: BUILD_BLEED, zoom: BUILD_ZOOM });
         const level = kit.plate('', 196);
         const budget = kit.plate('', 164);
         const order = MATERIAL_ORDER.filter((m) => this.materialIds.includes(m));

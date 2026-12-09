@@ -8,6 +8,8 @@ import type { FieldBleed, FieldDecor, FieldPoint } from '../../components';
 
 /** How far a building game's field shows its world around itself, fading out (`PhysicsField.bleed`), px. */
 export const BUILD_BLEED: FieldBleed = { x: 72, top: 16, bottom: 460, fade: 40 };
+/** How far the player may zoom into a field where things are built or placed, × (`PhysicsField.zoom`). */
+export const BUILD_ZOOM = 3;
 /** Floor outside its bounds is pushed this much further out (beyond the bleed: its end is never seen), px. */
 const FAR = { x: 160, y: 700 };
 

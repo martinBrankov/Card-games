@@ -217,6 +217,7 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         this.listen(p.field.output.on('press'), (pt) => this.press(pt));
         this.listen(p.field.output.on('drag'), (pt) => this.drag(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));
+        this.listen(p.field.output.on('cancel'), () => this.cancel());
         this.listen(p.materials.output.on('action'), (id) => {
             this.material = id.replace('*', '') as MaterialId;
             this.showMaterials();
@@ -279,6 +280,7 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         this.history = [];
         this.design = restoreBlueprint(this.loadJson(`design.${index}`), level.anchors);
         const f = this.field.commands;
+        f.emit('setView', { x: 0, y: 0, scale: 1 });
         f.emit('setBodies', []);
         this.shownBeams.clear();
         this.shownJoints.clear();
@@ -445,6 +447,14 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
                 this.notify('removed');
             }
         }
+    }
+
+    /** A second finger came down (a pinch to zoom): the beam being drawn is dropped. */
+    private cancel(): void {
+        this.from = null;
+        this.end = null;
+        this.pressAt = null;
+        if (this.phase === 'building') this.showGuides();
     }
 
     // ---------------------------------------------------------------- the test
