@@ -1,4 +1,4 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { Modal, PhysicsField, PowerMeter, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -12,8 +12,8 @@ export interface BilliardsComponents extends PuzzleScreen {
     field: PhysicsField;
     you: TextPlate;
     bot: TextPlate;
-    power: ActionBar;
-    shoot: ActionBar;
+    /** How strong the shot is (the pull of the finger, or Георги's shot); a hint while no one pulls. */
+    power: PowerMeter;
 }
 
 /** GPT pictures of „Билярд“ in the gold pack (`gold/games/billiards/…`; without them: drawn). */
@@ -24,7 +24,7 @@ export const BILLIARDS_ART = { table: 'billiardsTable', cue: 'billiardsCue' } as
 const TITLE = 'billiardsTitle';
 const BACKGROUND = GameFactory.backgroundRole('billiards');
 
-/** Creates the „Билярд“ screen in the gold skin: the table (physics field), the two players, power and the shot button. */
+/** Creates the „Билярд“ screen in the gold skin: the table (physics field), the two players and the power meter. */
 export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComponents, BilliardsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...BILLIARDS_BALL_ROLES, ...Object.values(BILLIARDS_ART), TITLE, BACKGROUND];
@@ -59,24 +59,16 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
         });
         const you = kit.plate('', 176);
         const bot = kit.plate('', 176);
-        const power = kit.bar(
-            [
-                { id: 'DOWN', label: '−' },
-                { id: 'POWER', label: t.power },
-                { id: 'UP', label: '+' },
-            ],
-            { maxWidth: 260, height: 40, fontSize: 15 },
-        );
-        const shoot = kit.bar([{ id: 'SHOOT', label: t.shoot, gold: true }], { maxWidth: 220, height: 44, fontSize: 17 });
+        const power = kit.meter(t.power, t.hint, 300);
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, field, you, bot, power, shoot,
+            backdrop, title, menu, banner, field, you, bot, power,
             plates: [you, bot],
-            body: [field, power, shoot],
-            all: [backdrop, title, menu, you, bot, field, power, shoot, banner],
+            body: [field, power],
+            all: [backdrop, title, menu, you, bot, field, power, banner],
         };
     }
 

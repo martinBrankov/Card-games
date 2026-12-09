@@ -31,15 +31,25 @@ const CUE_STICK = 300100;
 const POCKET_VIEW = 300200;
 const DIAMOND_VIEW = 300300;
 const STICK_LENGTH = 230;
-/** The stick's gap behind the cue ball at no / full power, px. */
-const STICK_GAP = { min: 6, max: 40 };
+/** The stick's gap behind the cue ball at no / full power, px: it draws back as the finger pulls. */
+const STICK_GAP = { min: 6, max: 64 };
+/** A pull this long is full power, px of the table. */
+export const PULL_FULL = 140;
+/** A pull shorter than this keeps the old aim (the finger has not moved yet), px. */
+const PULL_AIM = 6;
+/** Released under this power the shot is called off (the finger went back to where it pressed). */
+const MIN_POWER = 0.05;
+/** Power → speed: power^SPEED_CURVE of the strongest shot, so short pulls give the fine soft shots. */
+const SPEED_CURVE = 1.5;
 const FLASH_MS = 1600;
 /** Two clacks closer than this make one sound, ms. */
 const CLACK_MS = 70;
 
 /**
- * „Билярд“ (eight-ball) against Георги on a table seen from above. You aim by dragging on the table (a
- * dashed line, the ghost ball and the object ball's way), set the power and shoot; the balls roll and
+ * „Билярд“ (eight-ball) against Георги on a table seen from above. You shoot like in mini golf: press
+ * anywhere, pull back and release – the cue ball goes the other way, as hard as the pull is long (the stick
+ * draws back, the power meter fills; the dashed line, the ghost ball and the object ball's way show the
+ * aim). The balls roll and
  * bounce by physics (`table.ts`), `ShotTracker` notes what fell and what was hit first, and
  * `BilliardsLogic` applies the rules. Георги tries his candidate shots on a copy of the table (`bot.ts`).
  */
@@ -48,7 +58,10 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     private logic!: BilliardsLogic;
     private tracker: ShotTracker | null = null;
     private angle = -Math.PI / 2;
-    private power = 0.6;
+    /** How strong the shot being pulled (or Георги's) is, 0…1; 0 = no one pulls. */
+    private power = 0;
+    /** Where the finger pressed (the pull is measured from there); null = no pull. */
+    private pullStart: { x: number; y: number } | null = null;
     private lastClack = 0;
     private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -117,24 +130,21 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
             ];
             diamonds.forEach((d, i) => p.field.commands.emit('addBody', { id: DIAMOND_VIEW + i, shape: { type: 'circle', radius: 2.2 }, x: d.x, y: d.y, color: 0xf2ece0, edge: 0xb9aa86, layer: 0 }));
         }
-        this.listen(p.field.output.on('press'), (pt) => this.aimAt(pt));
-        this.listen(p.field.output.on('drag'), (pt) => this.aimAt(pt));
-        this.listen(p.power.output.on('action'), (id) => {
-            if (id === 'UP' || id === 'DOWN') {
-                this.power = Math.max(0.1, Math.min(1, Math.round((this.power + (id === 'UP' ? 0.1 : -0.1)) * 10) / 10));
-                this.showPower();
-                this.showAim();
-            }
+        this.listen(p.field.output.on('press'), (pt) => {
+            if (this.phase === 'player' && this.cue) this.pullStart = pt;
         });
-        this.listen(p.shoot.output.on('action'), () => {
-            if (this.phase === 'player') this.shoot(this.angle, this.speedOf(this.power));
-        });
+        this.listen(p.field.output.on('drag'), (pt) => this.pull(pt));
+        this.listen(p.field.output.on('release'), (pt) => this.release(pt));
+        this.listen(p.field.output.on('cancel'), () => this.endPull());
 
         const on = <T extends BilliardsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => {
             this.hideBanner();
             this.rackBalls();
             this.angle = -Math.PI / 2;
+            this.pullStart = null;
+            this.power = 0;
+            this.showPower();
         });
         on('turn', (e) => this.onTurn(e.turn));
         on('settled', (e) => {
@@ -186,15 +196,40 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     // ---------------------------------------------------------------- aiming and shooting
 
     private speedOf(power: number): number {
-        return 220 + power * (TABLE.maxSpeed - 220);
+        return TABLE.maxSpeed * Math.pow(power, SPEED_CURVE);
     }
 
-    private aimAt(pt: { x: number; y: number }): void {
-        const cue = this.cue;
-        if (!cue || this.phase !== 'player') return;
-        if (Math.hypot(pt.x - cue.x, pt.y - cue.y) < 4) return;
-        this.angle = Math.atan2(pt.y - cue.y, pt.x - cue.x);
+    private powerOf(speed: number): number {
+        return Math.max(MIN_POWER, Math.min(1, Math.pow(speed / TABLE.maxSpeed, 1 / SPEED_CURVE)));
+    }
+
+    /** The finger pulls back from where it pressed: the aim is the other way, the power its length. */
+    private pull(pt: { x: number; y: number }): void {
+        const start = this.pullStart;
+        if (!start || this.phase !== 'player') return;
+        const dx = pt.x - start.x;
+        const dy = pt.y - start.y;
+        const length = Math.hypot(dx, dy);
+        if (length >= PULL_AIM) this.angle = Math.atan2(-dy, -dx);
+        this.power = Math.min(1, length / PULL_FULL);
+        this.showPower();
         this.showAim();
+    }
+
+    private release(pt: { x: number; y: number }): void {
+        if (!this.pullStart) return;
+        this.pull(pt);
+        const power = this.power;
+        this.endPull();
+        if (this.phase === 'player' && power >= MIN_POWER) this.shoot(this.angle, this.speedOf(power));
+    }
+
+    /** No pull any more: the stick rests behind the ball, the meter shows the hint. */
+    private endPull(): void {
+        this.pullStart = null;
+        this.power = 0;
+        this.showPower();
+        if (this.phase === 'player') this.showAim();
     }
 
     /** The stick behind the cue ball and the guides; hidden when no one aims. */
@@ -239,6 +274,9 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
 
     private onTurn(turn: Player): void {
         if (turn === 'player') {
+            this.pullStart = null;
+            this.power = 0;
+            this.showPower();
             this.showAim(true);
             return;
         }
@@ -250,11 +288,12 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
             const shot = chooseShot(this.world, group, left(ctx, group), ctx.level, Math.random);
             // Георги takes aim (the stick turns to his shot), then shoots
             this.angle = shot.angle;
-            this.power = Math.max(0.1, Math.min(1, (shot.speed - 220) / (TABLE.maxSpeed - 220)));
+            this.power = this.powerOf(shot.speed);
+            this.showPower();
             this.showAim(true);
             this.later(this.config.botAimMs, () => {
                 if (this.phase === 'bot') this.shoot(shot.angle, shot.speed);
-                this.power = 0.6;
+                this.power = 0;
                 this.showPower();
             });
         });
@@ -284,7 +323,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     // ---------------------------------------------------------------- state
 
     private showPower(): void {
-        this.p.power.commands.emit('setLabel', { id: 'POWER', label: `${this.config.texts.power} ${Math.round(this.power * 100)}%` });
+        this.p.power.commands.emit('setValue', this.power);
     }
 
     private groupText(group: BallGroup | null, ctx: { onTable: number[] }): string {
@@ -303,7 +342,6 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         const mark = (who: Player) => (ctx.winner === null && ctx.turn === who ? '● ' : '');
         this.p.you.commands.emit('setText', `${mark('player')}${t.you}${this.groupText(ctx.groups.player, ctx)}`);
         this.p.bot.commands.emit('setText', `${mark('bot')}${this.config.botName}${this.groupText(ctx.groups.bot, ctx)}`);
-        this.p.shoot.commands.emit('setEnabled', { id: 'SHOOT', enabled: phase === 'player' });
         this.p.field.commands.emit('setInteractive', phase === 'player');
     }
 

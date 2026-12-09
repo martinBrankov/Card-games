@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -397,6 +397,14 @@ export const COMPONENTS: LibraryEntry[] = [
         { caption: 'име · часовник', part: row([create(TextPlate, { width: 160, texts: { text: 'Георги' }, ...(gold ? { color: gold.skin.cream, assets: { background: gold.skin.namePlate() } } : {}) }), create(TextPlate, { width: 100, texts: { text: '04:32' }, ...(gold ? { color: gold.skin.cream, assets: { background: gold.skin.plate('buttonDark') } } : {}) })]) },
         { caption: 'с картинка', part: create(TextPlate, { width: 230, height: 46, texts: { text: 'ТВОЙ ХОД' }, assets: { icon: 'chess/pieceWN', ...(gold ? { background: gold.skin.plate('buttonDark') } : {}) }, ...(gold ? { color: gold.skin.cream } : {}) }) },
     ]),
+    component('PowerMeter', ({ create, gold }) => {
+        const look = gold ? { color: gold.skin.cream, assets: { background: gold.skin.namePlate() } } : {};
+        return [
+            { caption: 'дърпане 64 % (билярд, мини голф)', part: create(PowerMeter, { width: 300, value: 0.64, ...look }) },
+            { caption: 'силен удар · 95 %', part: create(PowerMeter, { width: 300, value: 0.95, ...look }) },
+            { caption: 'никой не дърпа: подсказката', part: create(PowerMeter, { width: 300, texts: { label: 'СИЛА', idle: 'Дръпни назад и пусни' }, ...look }) },
+        ];
+    }),
     component('CapturedTray', ({ create, gold }) => {
         const tray = create(CapturedTray, { width: 200, height: 60, texts: { title: 'Твоите пленени фигури' }, assets: { pieces: { bN: 'chess/pieceBN', bP: 'chess/pieceBP' }, ...(gold ? { background: gold.skin.plate('buttonDark') } : {}) }, ...(gold ? { color: gold.skin.cream } : {}) });
         tray.commands.emit('setPieces', [{ piece: 'bN', count: 1 }, { piece: 'bP', count: 2 }]);

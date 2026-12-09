@@ -9,6 +9,9 @@ export interface MiniGolfConfig extends PuzzleConfig {
         par: string;
         strokes: string;
         total: string;
+        /** The power meter's name. */
+        power: string;
+        /** Under the course while no one pulls. */
         hint: string;
         water: string;
         maxed: string;
@@ -27,7 +30,7 @@ export const DEFAULT_MINI_GOLF_CONFIG: MiniGolfConfig = {
         menu: { title: 'Мини голф', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         levels: {},
         rules: [
-            'Дръпни пръст назад (от която и да е точка) и пусни – топката тръгва на обратната страна. Колкото по-дълго дърпаш, толкова по-силно.',
+            'Дръпни пръст назад (от която и да е точка) и пусни – топката тръгва на обратната страна. Колкото по-дълго дърпаш, толкова по-силно – лентата „Сила“ показва колко. Върни пръста обратно, за да не удариш.',
             'Пясъкът я спира, наклонът я бута (стрелките), водата е +1 удар и топката се връща.',
             'На дупка има най-много 8 удара. 9 дупки; по-малко удари е по-добре.',
         ].join('\n'),
@@ -35,6 +38,7 @@ export const DEFAULT_MINI_GOLF_CONFIG: MiniGolfConfig = {
         par: 'ПАР',
         strokes: 'УДАРИ',
         total: 'ОБЩО',
+        power: 'СИЛА',
         hint: 'Дръпни назад и пусни',
         water: 'Във водата! +1',
         maxed: 'Осем удара – следваща дупка',

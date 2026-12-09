@@ -10,7 +10,8 @@ export interface BilliardsConfig extends PuzzleConfig {
         solids: string;
         stripes: string;
         power: string;
-        shoot: string;
+        /** Under the table while no one pulls. */
+        hint: string;
         yourTurn: string;
         botTurn: string;
         fouls: Record<'scratch' | 'noHit' | 'wrongFirst', string>;
@@ -30,7 +31,7 @@ export const DEFAULT_BILLIARDS_CONFIG: BilliardsConfig = {
         menu: { title: 'Билярд', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         levels: { easy: 'Лесно', medium: 'Средно', hard: 'Трудно' },
         rules: [
-            'Плъзни по масата, за да прицелиш; „−“ и „+“ – сила; „Удар“.',
+            'Натисни някъде по масата, дръпни назад и пусни – бялата тръгва на обратната страна (като щеката). Колкото по-дълго дърпаш, толкова по-силен е ударът (лентата „Сила“). Върни пръста обратно, за да не удариш.',
             'Първата вкарана топка след разбиването решава: плътни (1–7) или с ивица (9–15).',
             'Докато вкарваш свои, играеш пак. Нарушение (бялата в джоб, без докосната топка, първо чужда) – бялата е на другия.',
             'Осмицата е последна: след своите печели, по-рано или с нарушение – губи.',
@@ -39,7 +40,7 @@ export const DEFAULT_BILLIARDS_CONFIG: BilliardsConfig = {
         solids: 'плътни',
         stripes: 'ивици',
         power: 'СИЛА',
-        shoot: 'УДАР',
+        hint: 'Дръпни назад и пусни',
         yourTurn: 'Твой удар',
         botTurn: 'Георги цели…',
         fouls: { scratch: 'Нарушение: бялата падна', noHit: 'Нарушение: не уцели топка', wrongFirst: 'Нарушение: първо чужда топка' },

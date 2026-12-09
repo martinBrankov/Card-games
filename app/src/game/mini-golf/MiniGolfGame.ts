@@ -247,6 +247,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         const ball = this.ball;
         if (!this.pullStart || !ball || this.phase !== 'aiming') return;
         const shot = shotFromPull({ x: pt.x - this.pullStart.x, y: pt.y - this.pullStart.y });
+        this.p.power.commands.emit('setValue', shot.power);
         if (shot.power < 0.03) {
             this.field.commands.emit('setGuides', this.staticGuides);
             return;
@@ -262,6 +263,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         const start = this.pullStart;
         this.pullStart = null;
         this.field.commands.emit('setGuides', this.staticGuides);
+        this.p.power.commands.emit('setValue', 0);
         const ball = this.ball;
         if (!start || !ball || this.phase !== 'aiming') return;
         const shot = shotFromPull({ x: pt.x - start.x, y: pt.y - start.y });

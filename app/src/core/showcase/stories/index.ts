@@ -1,5 +1,6 @@
 import type { Story } from '../types';
 import { gamePartsStory } from './game-parts.story';
+import { powerMeterStory } from './power-meter.story';
 import { gameStories } from './games.story';
 import { buttonStory } from './button.story';
 import { buttonStatesStory } from './button-states.story';
@@ -30,7 +31,7 @@ import { associationGridStory } from './association-grid.story';
 
 /** Every story in menu order (grouped by `group`). Add new stories here. */
 export const stories: Story[] = [
-    ...gameStories, gamePartsStory,
+    ...gameStories, gamePartsStory, powerMeterStory,
     buttonStory, buttonStatesStory, sliderStory, radioStory, toggleStory, checkboxStepperStory, tabsStory, dropdownStory, textInputStory,
     avatarBadgeStory, progressStory, towerDefenseStory,
     layoutStory, scrollStory,

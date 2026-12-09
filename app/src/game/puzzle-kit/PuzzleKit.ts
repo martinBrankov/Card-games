@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, Modal, Picture, TextPlate, type ActionBarItem } from '../../components';
+import { ActionBar, Backdrop, Banner, Modal, Picture, PowerMeter, TextPlate, type ActionBarItem } from '../../components';
 import { GoldSkin } from '../skins/GoldSkin';
 
 /** Roles every puzzle takes from the `gold` pack (the skin + the menu button). */
@@ -64,6 +64,11 @@ export class PuzzleKit {
     /** A line of text without a plate (a hint under the board). */
     line(text = '', width = 360, height = 24): TextPlate {
         return this.create(TextPlate, { width, height, texts: { text }, color: this.gold.cream, fontScale: 0.62, assets: { background: null, icon: null } });
+    }
+
+    /** How strong a shot is („СИЛА [████░░] 64%“ on a plate); `idle` is shown instead while it is 0. */
+    meter(label: string, idle = '', width = 320): PowerMeter {
+        return this.create(PowerMeter, { width, height: 40, texts: { label, idle }, color: this.gold.cream, assets: { background: this.gold.namePlate() } });
     }
 
     /** A row of buttons; `gold` ids get the gold look, the rest the dark one. */

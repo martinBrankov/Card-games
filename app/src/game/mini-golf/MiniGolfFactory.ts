@@ -1,4 +1,4 @@
-import { Modal, PhysicsField, TextPlate } from '../../components';
+import { Modal, PhysicsField, PowerMeter, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -11,7 +11,8 @@ export interface MiniGolfComponents extends PuzzleScreen {
     field: PhysicsField;
     hole: TextPlate;
     strokes: TextPlate;
-    hint: TextPlate;
+    /** How strong the putt is (the pull of the finger); the hint while no one pulls. */
+    power: PowerMeter;
 }
 
 /** GPT pictures of „Мини голф“ in the gold pack (`gold/games/mini-golf/…`; without them: drawn). */
@@ -33,7 +34,7 @@ export const MINI_GOLF_ART = {
 const TITLE = 'miniGolfTitle';
 const BACKGROUND = GameFactory.backgroundRole('mini-golf');
 
-/** Creates the „Мини голф“ screen in the gold skin: the course (physics field), the hole and strokes plates and a hint. */
+/** Creates the „Мини голф“ screen in the gold skin: the course (physics field), the hole and strokes plates and the power meter. */
 export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfComponents, MiniGolfLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(MINI_GOLF_ART), TITLE, BACKGROUND];
@@ -58,16 +59,16 @@ export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfCompone
         const field = this.create(PhysicsField, { width: COURSE.width, height: COURSE.height, radius: 18, assets: { background: null, color: 0x1d3d22, edge: 0xc9a24b } });
         const hole = kit.plate('', 176);
         const strokes = kit.plate('', 176);
-        const hint = kit.line(t.hint, 340, 22);
+        const power = kit.meter(t.power, t.hint, 300);
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, field, hole, strokes, hint,
+            backdrop, title, menu, banner, field, hole, strokes, power,
             plates: [hole, strokes],
-            body: [field, hint],
-            all: [backdrop, title, menu, hole, strokes, field, hint, banner],
+            body: [field, power],
+            all: [backdrop, title, menu, hole, strokes, field, power, banner],
         };
     }
 
