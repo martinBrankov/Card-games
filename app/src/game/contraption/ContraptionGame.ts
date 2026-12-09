@@ -40,7 +40,10 @@ const KINDS: PartKind[] = ['plank', 'spring', 'fan'];
 const COLORS: Record<PartKind, number> = { plank: 0xa8743a, spring: 0xd84a2a, fan: 0x4a7aa8 };
 /** A press this close to a part's middle takes it, px; moving less than `TAP` turns it. */
 const GRAB = 30;
-const TAP = 6;
+/** A press that moves less than this is a tap (it turns the part), px: a finger's tap moves a little. */
+const TAP = 14;
+/** The gold outline round the chosen part (the one „Завърти“ turns): this far out, px. */
+const CHOSEN_PAD = 5;
 const SNAP = 10;
 
 interface Drag {
@@ -65,6 +68,8 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     private placed: Placed[] = [];
     private views = new Map<Placed, number>();
     private nextView = PART_VIEW;
+    /** The part „Завърти“ turns: the last one placed, moved or touched. */
+    private chosen: Placed | null = null;
     private drag: Drag | null = null;
     private watch: Run | null = null;
 
@@ -122,7 +127,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.listen(p.field.output.on('drag'), (pt) => this.move(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));
         this.listen(p.field.output.on('cancel'), () => this.cancel());
-        this.listen(p.tools.output.on('action'), (id) => this.logic.send({ type: id as 'START' | 'RESET' | 'NEXT' }));
+        this.listen(p.tools.output.on('action'), (id) => (id === 'TURN' ? this.turnChosen() : this.logic.send({ type: id as 'START' | 'RESET' | 'NEXT' })));
         const on = <T extends MachineEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('level', (e) => this.openShop(e.level));
         on('started', () => this.runMachine());
@@ -151,6 +156,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.hideBanner();
         this.clearWorld();
         this.field.commands.emit('setView', { x: 0, y: 0, scale: 1 });
+        this.chosen = null;
         const level = LEVELS[index];
         const shop = newShop(level);
         this.shop = shop;
@@ -224,7 +230,20 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
             const corner = (along: number, across: number) => ({ x: part.x + ax * along - ay * across, y: part.y + ay * along + ax * across });
             guides.push({ points: [corner(16, -w), corner(STREAM.length, -w), corner(STREAM.length, w), corner(16, w)], color: 0xe8f4ff, width: 1.5, alpha: 0.7, dashed: true });
         }
+        const chosen = this.chosen;
+        if (chosen && !this.drag && this.phase === 'building' && this.placed.includes(chosen)) guides.push(this.outline(chosen));
         this.field.commands.emit('setGuides', guides);
+    }
+
+    /** A gold line round a part (the chosen one). */
+    private outline(part: Placed): FieldGuide {
+        const { w, h } = PART[part.kind];
+        const c = Math.cos(part.angle);
+        const s = Math.sin(part.angle);
+        const corner = (x: number, y: number) => ({ x: part.x + x * c - y * s, y: part.y + x * s + y * c });
+        const a = w / 2 + CHOSEN_PAD;
+        const b = h / 2 + CHOSEN_PAD;
+        return { points: [corner(-a, -b), corner(a, -b), corner(a, b), corner(-a, b), corner(-a, -b)], color: 0xffd860, width: 2, alpha: 0.95 };
     }
 
     // ---------------------------------------------------------------- moving parts
@@ -284,10 +303,7 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         const moved = Math.hypot(pt.x - d.start.x, pt.y - d.start.y);
         if (d.from && moved < TAP) {
             // a tap turns it (when it fits turned)
-            const turned = { ...d.from, angle: d.from.angle + PART[d.from.kind].turn };
-            const keep = fits(shop, this.puzzle, turned, d.from) ? turned : d.from;
-            this.replace(d.from, keep);
-            if (keep !== d.from) this.notify('turned');
+            this.chosen = this.turn(d.from);
         } else {
             const c = this.candidate(d);
             const view = d.from ? this.views.get(d.from)! : GHOST_VIEW;
@@ -301,9 +317,12 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
                     f.emit('removeBody', GHOST_VIEW);
                     this.add(c);
                 }
+                this.chosen = c;
                 this.notify('placed');
-            } else if (d.from) this.replace(d.from, d.from);
-            else f.emit('removeBody', GHOST_VIEW);
+            } else if (d.from) {
+                this.replace(d.from, d.from);
+                this.chosen = d.from;
+            } else f.emit('removeBody', GHOST_VIEW);
         }
         this.showTray();
         this.showStreams();
@@ -345,7 +364,44 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     private drop(part: Placed): void {
         this.views.delete(part);
         this.placed = this.placed.filter((p) => p !== part);
+        if (this.chosen === part) this.chosen = null;
     }
+
+    /**
+     * Turns a placed part (already out of the world) by its step – or by more steps when the next turn has no
+     * room – and puts it back; with no room at all it stays as it was. Returns the part as it is now.
+     */
+    private turn(part: Placed): Placed {
+        const step = PART[part.kind].turn;
+        const steps = Math.round((2 * Math.PI) / step);
+        for (let k = 1; k < steps; k++) {
+            const turned = { ...part, angle: part.angle + k * step };
+            if (!fits(this.shop!, this.puzzle, turned, part)) continue;
+            this.replace(part, turned);
+            this.notify('turned');
+            return turned;
+        }
+        this.replace(part, part);
+        this.refuse(this.config.texts.noRoom);
+        return part;
+    }
+
+    /** „Завърти“: the chosen part one step on. */
+    private turnChosen(): void {
+        const part = this.chosen;
+        if (!part || !this.shop || this.phase !== 'building' || !this.placed.includes(part)) return;
+        removePart(this.shop, part);
+        this.chosen = this.turn(part);
+        this.showStreams();
+        this.showState();
+    }
+
+    /** A short warning over the field. */
+    private refuse(text: string): void {
+        this.showBanner({ title: text, tone: 'warning' });
+        setTimeout(() => this.phase === 'building' && this.hideBanner(), 1500);
+    }
+
 
     // ---------------------------------------------------------------- running
 
@@ -395,7 +451,9 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.p.level.commands.emit('setText', `${t.level} ${ctx.level + 1} · ${LEVELS[ctx.level].name}${stars}`);
         this.p.parts.commands.emit('setText', t.parts.replace('{used}', String(this.placed.length)));
         const last = ctx.level + 1 >= LEVELS.length;
-        this.p.tools.commands.emit('showOnly', phase === 'building' ? ['START'] : phase === 'won' && !last ? ['RESET', 'NEXT'] : ['RESET']);
+        const turnable = !!this.chosen && this.placed.includes(this.chosen);
+        this.p.tools.commands.emit('showOnly', phase === 'building' ? (turnable ? ['TURN', 'START'] : ['START']) : phase === 'won' && !last ? ['RESET', 'NEXT'] : ['RESET']);
+        this.showStreams();
     }
 
     private save(key: string, value: unknown): void {

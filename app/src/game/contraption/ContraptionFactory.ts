@@ -59,7 +59,7 @@ export class ContraptionFactory extends GameFactory<ContraptionConfig, Contrapti
         const level = kit.plate('', 210);
         const parts = kit.plate('', 150);
         const hint = kit.line(t.hint, 360, 22);
-        const tools = kit.bar([{ id: 'START', label: t.start, gold: true }, { id: 'RESET', label: t.reset }, { id: 'NEXT', label: t.next, gold: true }], { maxWidth: 340, fontSize: 16 });
+        const tools = kit.bar([{ id: 'TURN', label: t.turn }, { id: 'START', label: t.start, gold: true }, { id: 'RESET', label: t.reset }, { id: 'NEXT', label: t.next, gold: true }], { maxWidth: 340, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
