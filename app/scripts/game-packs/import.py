@@ -214,7 +214,8 @@ BUILD = {
     'contraption/spring': (f'{G}/contraption/spring@2x.webp', 'crop', 208),
     'contraption/fan': (f'{G}/contraption/fan@2x.webp', 'square', 120),
     'contraption/tray': (f'{G}/contraption/tray@2x.webp', 'full', 256),
-    **{f'rails/{n}': (f'{G}/rails/{n}@2x.webp', 'full', 128) for n in ('straight', 'curve', 'cross', 'grass', 'rock')},
+    # the tiles keep their whole square (the track meets the middle of each edge) and their transparency (the meadow shows through)
+    **{f'rails/{n}': (f'{G}/rails/{n}@2x.webp', 'canvas', 128) for n in ('straight', 'curve', 'cross', 'grass', 'rock')},
     'rails/bolt': (f'{G}/rails/bolt@2x.webp', 'square', 32),
     'rails/train': (f'{G}/rails/train@2x.webp', 'crop', 150),
     'rails/station': (f'{G}/rails/station@2x.webp', 'crop', 128),
@@ -223,6 +224,21 @@ BUILD = {
     'slide-merge/tray': (f'{G}/slide-merge/tray@2x.webp', 'crop', 1024),
     'slide-merge/cell': (f'{G}/slide-merge/cell@2x.webp', 'crop', 256),
     'slide-merge/title': (f'{G}/slide-merge/title@2x.webp', 'crop', 600),
+}
+# the building games' dressing (docs/gpt-assets/build.md → „Преливане към пейзажа“): the strips keep their whole canvas
+# (4 : 1, the lower 35 % solid – PhysicsField lays them on an edge by that), the mist its soft edges; the standing things
+# are cut to what is visible (their foot = the bottom edge); the textures are opaque. Add their roles to gold/pack.json.
+STRIP, STAND = ('canvas', 1024), ('crop', 256)
+DRESSING = {
+    **{f'build/{n}': (f'{G}/build/{n}@2x.webp', *STRIP) for n in ('rock-top', 'rock-side', 'mist')},
+    **{f'build/{n}': (f'{G}/build/{n}@2x.webp', *STAND) for n in ('tuft-1', 'tuft-2', 'bush-1', 'bush-2', 'stone-1', 'stone-2')},
+    **{f'{g}/{n}': (f'{G}/{g}/{n}@2x.webp', 'full', 256) for g, n in (('bridge-builder', 'rock'), ('ramp', 'rock'), ('quake', 'ground'), ('crane', 'ground'))},
+    **{f'{g}/{n}': (f'{G}/{g}/{n}@2x.webp', *STRIP) for g, n in (('ramp', 'rock-top'), ('ramp', 'rock-side'), ('quake', 'ground-top'), ('cargo-truck', 'ground-top'), ('crane', 'ground-top'), ('contraption', 'tray-top'))},
+    **{f'ramp/{n}': (f'{G}/ramp/{n}@2x.webp', *STAND) for n in ('tuft', 'shrub-1', 'shrub-2')},
+    **{f'quake/{n}': (f'{G}/quake/{n}@2x.webp', *STAND) for n in ('weeds', 'rubble-1', 'rubble-2', 'cone', 'barrier')},
+    **{f'cargo-truck/{n}': (f'{G}/cargo-truck/{n}@2x.webp', 'crop', 384) for n in ('tree-1', 'tree-2')},
+    **{f'cargo-truck/{n}': (f'{G}/cargo-truck/{n}@2x.webp', *STAND) for n in ('fence', 'bush', 'flowers', 'reeds')},
+    **{f'crane/{n}': (f'{G}/crane/{n}@2x.webp', *STAND) for n in ('bricks', 'pipes', 'barrier', 'cone')},
 }
 # the games for small children (docs/gpt-assets/kids.md), over Claude's placeholders of the same name
 KIDS = {
@@ -238,6 +254,7 @@ KIDS = {
 }
 PICTURES.update(KIDS)
 PICTURES.update(BUILD)
+PICTURES.update(DRESSING)
 
 ALSO = {'slingshot/background': (f'{G}/slingshot/field@2x.webp', 'box', 0)}
 # pictures with a faint haze over the whole canvas (alpha ≈ 17): alpha below this goes to 0, the rest is stretched back to 0–255

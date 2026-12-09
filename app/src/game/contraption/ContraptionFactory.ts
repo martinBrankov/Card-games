@@ -1,5 +1,6 @@
 import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { BUILD_BLEED } from '../build-kit/dressing';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
@@ -25,6 +26,8 @@ export const CONTRAPTION_ART = {
     spring: 'contraptionSpring',
     fan: 'contraptionFan',
     tray: 'contraptionTray',
+    /** The front edge of the workbench over the box of parts (without it: none). */
+    trayTop: 'contraptionTrayTop',
 } as const;
 
 const TITLE = 'contraptionTitle';
@@ -52,7 +55,7 @@ export class ContraptionFactory extends GameFactory<ContraptionConfig, Contrapti
     createComponents(): ContraptionComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: SHOP.width, height: SHOP.height, surface: false });
+        const field = this.create(PhysicsField, { width: SHOP.width, height: SHOP.height, surface: false, bleed: BUILD_BLEED });
         const level = kit.plate('', 210);
         const parts = kit.plate('', 150);
         const hint = kit.line(t.hint, 360, 22);

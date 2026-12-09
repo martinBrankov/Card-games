@@ -1,6 +1,7 @@
 import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { BUILD_ART } from '../build-kit/BuildFactory';
+import { BUILD_BLEED } from '../build-kit/dressing';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
@@ -19,6 +20,14 @@ export interface CargoTruckComponents extends PuzzleScreen {
 export const CARGO_TRUCK_ART = {
     ground: 'cargoTruckGround',
     crate: 'cargoTruckCrate',
+    /** The dressing of the road (without it, none): its grassy verge, trees and a fence behind it, bushes and flowers, reeds at the water. */
+    groundTop: 'cargoTruckGroundTop',
+    tree1: 'cargoTruckTree1',
+    tree2: 'cargoTruckTree2',
+    fence: 'cargoTruckFence',
+    bush: 'cargoTruckBush',
+    flowers: 'cargoTruckFlowers',
+    reeds: 'cargoTruckReeds',
 } as const;
 
 const TITLE = 'cargoTruckTitle';
@@ -53,7 +62,7 @@ export class CargoTruckFactory extends GameFactory<CargoTruckConfig, CargoTruckC
     createComponents(): CargoTruckComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: CARGO_FIELD.width, height: CARGO_FIELD.height, surface: false });
+        const field = this.create(PhysicsField, { width: CARGO_FIELD.width, height: CARGO_FIELD.height, surface: false, bleed: BUILD_BLEED });
         const level = kit.plate('', 196);
         const crates = kit.plate('', 164);
         const hint = kit.line(t.hint, 360, 22);

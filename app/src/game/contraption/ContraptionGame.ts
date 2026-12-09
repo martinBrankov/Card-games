@@ -1,5 +1,6 @@
 import type { FieldBody, FieldGuide, FieldPoint, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { reach } from '../build-kit/dressing';
 import type { StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import type { Vec } from '../physics/vec';
@@ -157,7 +158,9 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.drag = null;
         this.watch = null;
         const f = this.field.commands;
-        f.emit('setAreas', [{ points: [{ x: -10, y: SHOP.tray }, { x: SHOP.width + 10, y: SHOP.tray }, { x: SHOP.width + 10, y: SHOP.height + 10 }, { x: -10, y: SHOP.height + 10 }], picture: this.factory.art('tray'), color: 0x5a3a20, tile: 120, edge: 0x2a1a0c }]);
+        // the box of parts reaches on past the field's edges, under the buttons (the field's bleed)
+        const tray = reach([{ x: -10, y: SHOP.tray }, { x: SHOP.width + 10, y: SHOP.tray }, { x: SHOP.width + 10, y: SHOP.height + 10 }, { x: -10, y: SHOP.height + 10 }], { left: 0, right: SHOP.width, bottom: SHOP.height });
+        f.emit('setAreas', [{ points: tray, picture: this.factory.art('tray'), color: 0x5a3a20, tile: 120, edge: 0x2a1a0c, trims: [{ picture: this.factory.art('trayTop'), faces: 'up', height: 14, sink: 5 }] }]);
         for (const wall of shop.walls) this.show(wall, { picture: this.factory.art('wall'), color: 0x7a6a58, edge: 0x3a3028, layer: 1 });
         const basket = this.factory.art('basket');
         if (basket) f.emit('addBody', { id: BASKET_VIEW, shape: { type: 'box', width: BASKET.width + BASKET.wall * 2 + 10, height: BASKET.height + 10 }, x: level.basket.x, y: level.basket.y - BASKET.height / 2 + 2, picture: basket, layer: 1 });

@@ -143,3 +143,108 @@
 | `rails/station` | гара | 1:2 | прозрачен | A small station building seen from above, its roof, standing upright |
 | `rails/background` | фон | 2:3 | цял | Countryside with rail tracks seen from above at dusk, for a phone screen; the middle calm and darker |
 | `rails/title` | заглавие „РЕЛСИ“ | 3:2 широко | прозрачен | The title plate with the word „РЕЛСИ“ |
+
+## Преливане към пейзажа (9.12.2026) – ❌ поръчано
+
+Мартин: „елементите в строителните игри да не са с такава рязка граница спрямо бекграунда; добави различни елементи около тях, които да помогнат за плавното преливане, но не рамки“. Вече е направено с код: скалата, пътят, земята и кутията с частите стигат до ръбовете на екрана и надолу зад бутоните, а встрани меко избледняват в пейзажа (`bleed` на `PhysicsField`). Тези 42 картини заглаждат останалите ръбове:
+
+- **ленти** по ръба на скалата и пътя: трева отгоре, напукан ръб на стените;
+- **неща, стъпили на тях**: туфи, храсти, камъни, купчини;
+- **мъгла** на дъното на пропастта;
+- **текстури**, които са в цвета на пейзажа на всяка игра.
+
+Играта ги слага сама. Докато ги няма, те просто не се виждат.
+
+**Важно за тези картини:**
+
+- **Лентите** (`…-top`, `…-side`) са **4:1 широки и безшевни отляво надясно**: играта ги повтаря по целия ръб. Долните **35 %** са плътни, в цвета и текстурата на скалата или земята. Над тях е украсата: стръкове трева, мъх, камъчета или напуканият ръб. Тя излиза нагоре и свършва назъбено върху **прозрачен** фон. Горните 10 % са само прозрачни. Без големи растения, без нещо само в единия край. Лентата за стена (`…-side`) играта завърта изправена: рисува се легнала, назъбеният ръб е горе.
+- **Нещата, стъпили на земята** (туфи, храсти, камъни, купчини, дървета, ограда) се гледат **отстрани**, на **прозрачен** фон. **Долният им край е равен**: там стъпват на ръба. Без сянка на земята под тях. Светлината е топла, отгоре вляво, като на пейзажите.
+- **Мъглата** е мека ивица. Тя избледнява до напълно прозрачно към **четирите** ръба, без нито една рязка граница.
+- **Текстурите** (`rock`, `ground`) са **безшевни** и в цвета на пейзажа на играта (`build-fullscreen/<игра>`). Скалата трябва да изглежда като част от каньона, не като залепен блок.
+- Всичко отива в `ai-team/data/assets/gpt/<папка>/<име>.png` по кода. Claude ги вкарва с `import.py` (таблицата `DRESSING`) и добавя ролите в `pack.json`.
+
+### Общи (`build`) · `gold/games/build/` – Мостостроител, а и Рампа / Земетресение, докато нямат свои
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `build/rock-top` | `buildRockTop` | трева по горния ръб на скалата | 4:1 | прозрачен отгоре | A seamless horizontal strip to lay along the top edge of a warm golden sandstone cliff seen from the side: the lower 35 % weathered sandstone, above it a lip of short green grass, moss, a few tiny wildflowers and pebbles growing up, ending in ragged grass blades on transparency. Tiles left-right without a seam, even along its whole length |
+| `build/rock-side` | `buildRockSide` | напуканият ръб на стената | 4:1 | прозрачен отгоре | A seamless horizontal strip of a broken, weathered sandstone edge laid horizontally (the face of a cliff, turned): the lower 35 % solid sandstone, above it a ragged chipped edge with small cracks and a few moss spots, ending on transparency. Tiles without a seam |
+| `build/tuft-1` | `buildTuft1` | туфа трева | 1:1 | прозрачен | A small tuft of green grass with two tiny yellow wildflowers, side view, flat bottom |
+| `build/tuft-2` | `buildTuft2` | туфа трева | 1:1 | прозрачен | A small tuft of grass and clover, side view, flat bottom, a little different from tuft-1 |
+| `build/bush-1` | `buildBush1` | храст | 3:2 широко | прозрачен | A round green shrub with small leaves, side view, flat bottom, warm light from top left |
+| `build/bush-2` | `buildBush2` | храст | 3:2 широко | прозрачен | A lower, wider bush with a few white flowers, side view, flat bottom |
+| `build/stone-1` | `buildStone1` | камъни | 3:2 широко | прозрачен | Two or three rounded sandstone boulders lying together, side view, flat bottom |
+| `build/stone-2` | `buildStone2` | камъни | 3:2 широко | прозрачен | A small heap of pebbles and one flat stone, side view, flat bottom |
+| `build/mist` | `buildMist` | мъгла на дъното | 4:1 | прозрачен | A soft band of pale blue-white river mist, densest along the middle, fading to fully transparent on all four sides, no hard edges anywhere |
+
+### Мостостроител (`bridge-builder`)
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `bridge-builder/rock` | `bridgeBuilderRock` | скалата (текстура) | 1:1 | цял, безшевен | Seamless tileable texture of warm golden layered sandstone seen from the side, the same rock and light as the canyon of `build-fullscreen/bridge-builder` |
+
+### Рампа (`ramp`) – червен каньон по залез
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `ramp/rock` | `rampRock` | скалата (текстура) | 1:1 | цял, безшевен | Seamless tileable texture of red-orange desert sandstone in sunset light, side view, the rock of `build-fullscreen/ramp` |
+| `ramp/rock-top` | `rampRockTop` | суха трева по ръба | 4:1 | прозрачен отгоре | Like `build/rock-top`, but red sandstone below and dry golden grass, a few small cactus pads and pebbles above |
+| `ramp/rock-side` | `rampRockSide` | ръбът на стената | 4:1 | прозрачен отгоре | Like `build/rock-side`, in the red sandstone, no moss |
+| `ramp/tuft` | `rampTuft` | суха туфа | 1:1 | прозрачен | A tuft of dry golden desert grass, side view, flat bottom |
+| `ramp/shrub-1` | `rampShrub1` | храст | 3:2 широко | прозрачен | A grey-green sagebrush, side view, flat bottom, sunset light |
+| `ramp/shrub-2` | `rampShrub2` | храст | 3:2 широко | прозрачен | A dry tumbleweed-like shrub with a few tiny orange flowers, side view, flat bottom |
+
+### Земетресение (`quake`) – прашна строителна площадка
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `quake/ground` | `quakeGround` | земята (текстура) | 1:1 | цял, безшевен | Seamless tileable texture of dry packed earth with gravel seen from the side, the dusty ground of `build-fullscreen/quake` |
+| `quake/ground-top` | `quakeGroundTop` | ръбът на земята | 4:1 | прозрачен отгоре | A seamless strip: the lower 35 % packed earth, above it gravel, small stones and a few dry weeds, ending on transparency |
+| `quake/weeds` | `quakeWeeds` | бурени | 1:1 | прозрачен | A few dry weeds, side view, flat bottom |
+| `quake/rubble-1` | `quakeRubble1` | купчина | 3:2 широко | прозрачен | A small pile of broken bricks and concrete chunks, side view, flat bottom |
+| `quake/rubble-2` | `quakeRubble2` | купчина | 3:2 широко | прозрачен | A stack of cinder blocks and a few planks, side view, flat bottom |
+| `quake/cone` | `quakeCone` | конус | 1:1 | прозрачен | An orange traffic cone with white stripes, side view, flat bottom |
+| `quake/barrier` | `quakeBarrier` | преграда | 3:2 широко | прозрачен | A short red-and-white striped construction barrier on two feet, side view, flat bottom |
+
+### Камион с товар (`cargo-truck`) – поляни и хълмове
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `cargo-truck/ground-top` | `cargoTruckGroundTop` | тревата покрай пътя | 4:1 | прозрачен отгоре | A seamless strip along the top of a dirt road seen from the side: the lower 35 % packed brown earth (the same as `cargo-truck/ground`), above it a green grassy verge with tiny flowers, ending in grass blades on transparency |
+| `cargo-truck/tree-1` | `cargoTruckTree1` | дърво | 2:3 | прозрачен | A round leafy deciduous tree, side view, its trunk ending flat at the bottom, bright summer green |
+| `cargo-truck/tree-2` | `cargoTruckTree2` | дърво | 2:3 | прозрачен | A taller tree with a lighter crown (a poplar or a birch), side view, flat bottom |
+| `cargo-truck/fence` | `cargoTruckFence` | ограда | 3:1 | прозрачен | A short rustic wooden fence segment (three posts, two rails), side view, flat bottom |
+| `cargo-truck/bush` | `cargoTruckBush` | храст | 3:2 широко | прозрачен | A round green bush, side view, flat bottom |
+| `cargo-truck/flowers` | `cargoTruckFlowers` | цветя | 3:2 широко | прозрачен | A small patch of wildflowers (red poppies, white daisies) in grass, side view, flat bottom |
+| `cargo-truck/reeds` | `cargoTruckReeds` | тръстика | 1:1 | прозрачен | A clump of reeds and cattails at a pond's edge, side view, flat bottom |
+
+### Кран (`crane`) – строителна площадка
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `crane/ground` | `craneGround` | земята (текстура) | 1:1 | цял, безшевен | Seamless tileable texture of packed construction-site earth with gravel, seen from the side, warm evening light |
+| `crane/ground-top` | `craneGroundTop` | ръбът на земята | 4:1 | прозрачен отгоре | A seamless strip: the lower 35 % packed earth, above it gravel, a few stones and short weeds, ending on transparency |
+| `crane/bricks` | `craneBricks` | палет тухли | 3:2 широко | прозрачен | A wooden pallet stacked with red bricks, side view, flat bottom |
+| `crane/pipes` | `cranePipes` | тръби | 3:2 широко | прозрачен | A neat stack of steel pipes seen from the side (their round ends towards us), flat bottom |
+| `crane/barrier` | `craneBarrier` | преграда | 3:2 широко | прозрачен | A red-and-white striped construction barrier on two feet, side view, flat bottom |
+| `crane/cone` | `craneCone` | конус | 1:2 | прозрачен | An orange traffic cone, side view, flat bottom |
+
+### Верижна машина (`contraption`)
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `contraption/tray-top` | `contraptionTrayTop` | предният ръб на тезгяха | 4:1 | прозрачен отгоре | A seamless strip: the lower 35 % dark walnut (the same as `contraption/tray`), above it the rounded, lit front edge of an oak workbench top with a few curls of wood shavings, ending on transparency |
+
+### Релси (`rails`) – плочките наново, с прозрачна поляна
+
+Сега всяка плочка носи своя трева: дъската изглежда като кърпена на квадрати върху поляната на фона. Същите кодове и правила, както по-горе (гледани отгоре, релсите стигат точно средата на ръба). Само земята е **прозрачна**, а остават релсите, траверсите и малко чакъл под тях.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `rails/straight` | `railsStraight` | права | 1:1 | прозрачен | The straight track of `rails/straight` (top edge middle to bottom edge middle), sleepers, rails and a little gravel only, on transparency |
+| `rails/curve` | `railsCurve` | завой | 1:1 | прозрачен | The curve of `rails/curve` (top middle to right middle), on transparency |
+| `rails/cross` | `railsCross` | кръстовище | 1:1 | прозрачен | The crossing of `rails/cross`, on transparency |
+| `rails/grass` | `railsGrass` | празна | 1:1 | прозрачен | Two or three tiny tufts of grass and a flower scattered on transparency (an empty tile: the meadow shows through) |
+| `rails/rock` | `railsRock` | камък | 1:1 | прозрачен | The big grey boulder of `rails/rock`, on transparency, with a little grass at its foot |
+
+Начертай пътя: нищо (хартията и линиите вече са едно).

@@ -1,5 +1,6 @@
 import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { reach, standing, topEdges } from '../build-kit/dressing';
 import type { Body, StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -134,9 +135,26 @@ export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutp
         this.clock = 0;
         this.viewY = 0;
         this.field.commands.emit('setView', { x: 0, y: 0 });
-        this.field.commands.emit('setAreas', [{ points: [{ x: -20, y: SITE.ground + 30 }, { x: SITE.width + 20, y: SITE.ground + 30 }, { x: SITE.width + 20, y: SITE.ground + 400 }, { x: -20, y: SITE.ground + 400 }], color: 0x6a5a40, edge: 0x3a2a18 }]);
+        this.showGround();
         this.show(foundation, { picture: this.factory.art('foundation'), color: 0x8a8478, edge: 0x3a3630, layer: 1 });
         this.showCrane();
+    }
+
+    /** The ground (on past the field's edges, with its gravel edge) and the things lying about on it. */
+    private showGround(): void {
+        const a = (key: Parameters<CraneFactory['art']>[0]) => this.factory.art(key);
+        const top = SITE.ground + 30;
+        const points = reach([{ x: -20, y: top }, { x: SITE.width + 20, y: top }, { x: SITE.width + 20, y: top + 400 }, { x: -20, y: top + 400 }], { left: 0, right: SITE.width, bottom: SITE.height });
+        const ground = a('ground');
+        this.field.commands.emit('setAreas', [{ points, picture: ground, color: 0x6a5a40, tile: 120, edge: ground ? undefined : 0x3a2a18, trims: [{ picture: a('groundTop'), faces: 'up', height: 16, sink: 6 }] }]);
+        const edges = topEdges(points);
+        const middle = SITE.width / 2;
+        this.field.commands.emit('setDecor', [
+            ...standing(edges, { pictures: [a('barrier')], width: [40, 40], sink: 3 }, [16, SITE.width - 16], 7),
+            ...standing(edges, { pictures: [a('cone')], width: [14, 14], sink: 2 }, [52, SITE.width - 52], 8),
+            ...standing(edges, { pictures: [a('bricks')], width: [46, 46], sink: 3 }, [middle - 100], 9),
+            ...standing(edges, { pictures: [a('pipes')], width: [50, 50], sink: 3 }, [middle + 100], 10),
+        ]);
     }
 
     private blockLook(): Omit<FieldBody, 'id' | 'shape' | 'x' | 'y' | 'angle'> {

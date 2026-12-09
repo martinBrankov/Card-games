@@ -1,5 +1,6 @@
 import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { BUILD_BLEED } from '../build-kit/dressing';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
@@ -21,6 +22,13 @@ export const CRANE_ART = {
     foundation: 'craneFoundation',
     arm: 'craneArm',
     trolley: 'craneTrolley',
+    /** The site's ground and its dressing (without them: a drawn strip, nothing): the gravel edge, bricks and pipes beside the foundation, barriers and cones. */
+    ground: 'craneGround',
+    groundTop: 'craneGroundTop',
+    bricks: 'craneBricks',
+    pipes: 'cranePipes',
+    barrier: 'craneBarrier',
+    cone: 'craneCone',
 } as const;
 
 const TITLE = 'craneTitle';
@@ -48,7 +56,7 @@ export class CraneFactory extends GameFactory<CraneConfig, CraneComponents, Cran
     createComponents(): CraneComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: SITE.width, height: SITE.height, surface: false });
+        const field = this.create(PhysicsField, { width: SITE.width, height: SITE.height, surface: false, bleed: BUILD_BLEED });
         const floors = kit.plate('', 210);
         const lives = kit.plate('', 150);
         const hint = kit.line(t.hint, 360, 22);

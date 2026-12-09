@@ -174,15 +174,15 @@
     "bingo<Част>": "Бинго: bingoFrame (рамката на два талона), bingoBall, bingoCell, bingoDaub (мастилото), bingoWin (златният контур)",
     "scratch<Част>": "Скратч: scratchTicket (билетът с прозорец), scratchFoil (сребърното покритие), scratchCoin (монетата – и символ), scratchClover / Star / Gem",
     "flight<Част>": "Полет: flightPlayer, flightRivalBlue, flightRivalIvory (самолетите, надясно), flightContrail, flightCloud, flightPanel (таблото на стаята)",
-    "build<Част>": "Строителните игри (Мостостроител, Земетресение, Рампа, Камион с товар): buildRoad, buildWood, buildSteel, buildCable (гредите, легнали – разпъват се по дължината), buildJoint, buildAnchor (болт, котва), buildRock, buildWater (безшевни текстури), buildFlag, buildTruck (камион с каросерия, надясно, без колелата), buildWheel. Временни картинки от Claude, докато GPT нарисува истинските",
-    "bridgeBuilder<Част>": "Мостостроител: само заглавието и фонът (каньонът е един пейзаж за целия екран; гредите, скалата и камионът са общите build<Част>)",
-    "quake<Част>": "Земетресение: quakeTank (водната кула на върха), quakeSlab (бетонната основа)",
-    "ramp<Част>": "Рампа: rampCar (количката, надясно, без колелата)",
-    "cargoTruck<Част>": "Камион с товар: cargoTruckGround (безшевна пръст под пътя), cargoTruckCrate (кашон)",
-    "crane<Част>": "Кран: craneBlock (етаж), craneFoundation (основата), craneArm (стрелата горе), craneTrolley (количката на куката)",
+    "build<Част>": "Строителните игри (Мостостроител, Земетресение, Рампа, Камион с товар): buildRoad, buildWood, buildSteel, buildCable (гредите, легнали – разпъват се по дължината), buildJoint, buildAnchor (болт, котва), buildRock, buildWater (безшевни текстури), buildFlag, buildTruck (камион с каросерия, надясно, без колелата), buildWheel. Временни картинки от Claude, докато GPT нарисува истинските; преливането към пейзажа (без тях – нищо): buildRockTop (трева по горния ръб на скалата), buildRockSide (напуканият ръб на стената; ленти 4:1, безшевни, долните 35 % плътни), buildTuft1/2, buildBush1/2, buildStone1/2 (стъпват с равния си долен край), buildMist (мъгла на дъното)",
+    "bridgeBuilder<Част>": "Мостостроител: bridgeBuilderRock (пясъчникът на каньона, безшевен); иначе общите build<Част> (каньонът е един пейзаж за целия екран)",
+    "quake<Част>": "Земетресение: quakeTank (водната кула на върха), quakeSlab (бетонната основа), quakeGround / quakeGroundTop (земята и ръбът ѝ), quakeWeeds, quakeRubble1/2, quakeCone, quakeBarrier (по земята)",
+    "ramp<Част>": "Рампа: rampCar (количката, надясно, без колелата), rampRock / rampRockTop / rampRockSide (червеният каньон), rampTuft, rampShrub1/2",
+    "cargoTruck<Част>": "Камион с товар: cargoTruckGround (безшевна пръст под пътя), cargoTruckCrate (кашон), cargoTruckGroundTop (тревата покрай пътя), cargoTruckTree1/2, cargoTruckFence (зад пътя), cargoTruckBush, cargoTruckFlowers, cargoTruckReeds (при водата)",
+    "crane<Част>": "Кран: craneBlock (етаж), craneFoundation (основата), craneArm (стрелата горе), craneTrolley (количката на куката), craneGround / craneGroundTop (земята и ръбът ѝ), craneBricks, cranePipes, craneBarrier, craneCone (по земята)",
     "drawPath<Част>": "Начертай пътя: drawPathBall, drawPathCup (чашата), drawPathWall (рафт / стена), drawPathSpikes (шипове)",
-    "contraption<Част>": "Верижна машина: contraptionBall, contraptionBasket, contraptionPipe (тръбата), contraptionWall, частите contraptionPlank / Spring / Fan, contraptionTray (кутията с частите)",
-    "rails<Част>": "Релси: плочките railsStraight / Curve / Cross / Grass / Rock (гледани отгоре, завоят свързва север и изток), railsBolt, railsTrain (влакът отгоре, надясно), railsStation"
+    "contraption<Част>": "Верижна машина: contraptionBall, contraptionBasket, contraptionPipe (тръбата), contraptionWall, частите contraptionPlank / Spring / Fan, contraptionTray (кутията с частите), contraptionTrayTop (предният ръб на тезгяха)",
+    "rails<Част>": "Релси: плочките railsStraight / Curve / Cross / Grass / Rock (гледани отгоре, завоят свързва север и изток; с прозрачна земя – поляната на фона се вижда), railsBolt, railsTrain (влакът отгоре, надясно), railsStation"
   },
   "packs": [
     "gold",

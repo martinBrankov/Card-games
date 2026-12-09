@@ -1,5 +1,6 @@
 import { animationFrames, type Subscription } from 'rxjs';
-import type { FieldArea, FieldPoint, FieldPose, Modal, Settings } from '../../components';
+import type { FieldArea, FieldDecor, FieldPoint, FieldPose, Modal, Settings } from '../../components';
+import { BUILD_BLEED, reach, scatter, standing, topEdges } from '../build-kit/dressing';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -34,6 +35,10 @@ const CRATE_VIEW = 10;
 const PLANK_VIEW = 100;
 /** The truck's picture: its box over the frame (its middle from the rear-bottom), px – GPT's truck (2.55 : 1) with its wheel arches over the wheels (measured: 20 % and 83 % of its width, the wheels' centres on its bottom edge). */
 const TRUCK_BOX = { x: 35.4, y: -13.3, w: 77.5, h: 30.4 };
+/** The ground and the water reach this deep (under the buttons, into the field's bleed), px. */
+const DEPTH = 1100;
+/** The road's grassy verge: tall, of it into the ground, px. */
+const VERGE = { height: 16, sink: 6 };
 /** The camera keeps the truck this far from the left edge, px. */
 const LEAD = 120;
 
@@ -143,6 +148,7 @@ export class CargoTruckGame extends PuzzleGame<CargoTruckConfig, CargoTruckComma
         const f = this.p.field.commands;
         f.emit('setBodies', []);
         f.emit('setAreas', this.areas(track));
+        f.emit('setDecor', this.dressing(track));
         f.emit('addBody', { id: FLAG_VIEW, shape: { type: 'box', width: 18, height: 34 }, x: track.finish + 24, y: this.groundY(track, track.finish + 24) - 17, picture: this.factory.shared('flag'), color: 0xd83a2a, edge: 0x6a1a10, layer: 1 });
         run.cargo.planks.forEach((plank, i) => f.emit('addBody', { id: PLANK_VIEW + i, shape: { type: 'box', width: plank.length + 2, height: 7 }, ...plank.pose, picture: this.factory.shared('wood'), color: 0xa8743a, edge: 0x5a3818, layer: 1 }));
         run.cargo.crates.forEach((_, i) => f.emit('addBody', { id: CRATE_VIEW + i, shape: { type: 'box', width: CRATE + 2, height: CRATE + 2 }, ...run.crateAt(i), picture: this.factory.art('crate'), color: 0xc08a48, edge: 0x5a3a18, layer: 3 }));
@@ -158,12 +164,35 @@ export class CargoTruckGame extends PuzzleGame<CargoTruckConfig, CargoTruckComma
         return g[g.length - 1].y;
     }
 
-    /** The water (behind), then the ground over it. */
+    /** The water (behind), then the ground over it – on past both ends of the road and down under the buttons, with its grassy verge. */
     private areas(track: Track): FieldArea[] {
-        const water = track.water.map((w) => ({ points: [{ x: w.x0, y: w.y }, { x: w.x1, y: w.y }, { x: w.x1, y: w.y + 160 }, { x: w.x0, y: w.y + 160 }], picture: this.factory.shared('water'), color: 0x2a6a9a, tile: 120, alpha: 0.92 }));
-        const g = track.ground;
-        const ground = { points: [...g, { x: g[g.length - 1].x, y: 760 }, { x: g[0].x, y: 760 }], picture: this.factory.art('ground'), color: 0x6a8a3a, tile: 120, edge: this.factory.art('ground') ? undefined : 0x3a5a1a };
+        const water = track.water.map((w) => ({ points: [{ x: w.x0, y: w.y }, { x: w.x1, y: w.y }, { x: w.x1, y: w.y + DEPTH }, { x: w.x0, y: w.y + DEPTH }], picture: this.factory.shared('water'), color: 0x2a6a9a, tile: 120, alpha: 0.92 }));
+        const ground = { points: this.groundPolygon(track), picture: this.factory.art('ground'), color: 0x6a8a3a, tile: 120, edge: this.factory.art('ground') ? undefined : 0x3a5a1a, trims: [{ picture: this.factory.art('groundTop'), faces: 'up' as const, ...VERGE }] };
         return [...water, ground];
+    }
+
+    /** The ground under the road, reaching on past its ends (seen in the field's bleed). */
+    private groundPolygon(track: Track): FieldPoint[] {
+        const g = track.ground;
+        const first = g[0].x;
+        const last = g[g.length - 1].x;
+        return reach([...g, { x: last, y: DEPTH }, { x: first, y: DEPTH }], { left: first, right: last, bottom: DEPTH });
+    }
+
+    /** Trees and a fence behind the road, bushes and flowers on it, reeds at the water (the same every time for a road). */
+    private dressing(track: Track): FieldDecor[] {
+        const a = (key: Parameters<CargoTruckFactory['art']>[0]) => this.factory.art(key);
+        const edges = topEdges(this.groundPolygon(track));
+        const keepOut: [number, number][] = [...track.water.map((w): [number, number] => [w.x0 - 14, w.x1 + 14]), ...track.bridges.map((b): [number, number] => [b.from.x - 14, b.to.x + 14])];
+        const span = { from: -BUILD_BLEED.x - 40, to: track.length + 240, keepOut };
+        const seed = 1 + this.track.name.length * 131 + Math.round(track.length);
+        return [
+            ...scatter(edges, { pictures: [a('tree1'), a('tree2')], width: [58, 76], every: 280, sink: 12, depth: 'under' }, seed, span),
+            ...scatter(edges, { pictures: [a('fence')], width: [56, 64], every: 360, sink: 6, depth: 'under' }, seed + 1, span),
+            ...scatter(edges, { pictures: [a('bush')], width: [26, 36], every: 150, sink: 4 }, seed + 2, span),
+            ...scatter(edges, { pictures: [a('flowers')], width: [14, 20], every: 80, sink: 3 }, seed + 3, span),
+            ...standing(edges, { pictures: [a('reeds')], width: [24, 30], sink: 4 }, track.water.flatMap((w) => [w.x0 - 8, w.x1 + 8]), seed + 4),
+        ];
     }
 
     /** Where the truck's picture goes (over its frame). */

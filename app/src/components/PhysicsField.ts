@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Sprite, TilingSprite, type FederatedPointerEvent } from 'pixi.js';
+import { Container, DOMAdapter, Graphics, Rectangle, Sprite, Texture, TilingSprite, type FederatedPointerEvent } from 'pixi.js';
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -49,6 +49,18 @@ export interface FieldPose {
     angle?: number;
 }
 
+/**
+ * A strip of a picture along a floor area's edges, softening them (a grassy lip on rock, a ragged cliff face):
+ * `up` = the edges whose outside faces up, `side` = the steep ones. The picture's top edge faces out of the
+ * area; it is `height` px tall, `sink` px of it inside the area, and repeats along the edge in its own proportions.
+ */
+export interface FieldTrim {
+    picture: string | null;
+    faces: 'up' | 'side';
+    height: number;
+    sink: number;
+}
+
 /** A filled area of the floor: a texture repeated inside the polygon (grass, sand, water), or a colour. */
 export interface FieldArea {
     points: FieldPoint[];
@@ -58,6 +70,37 @@ export interface FieldArea {
     tile?: number;
     edge?: number;
     alpha?: number;
+    /** Strips along its edges (a missing picture = none). */
+    trims?: FieldTrim[];
+}
+
+/**
+ * A picture standing on the field that is not a body – a bush, a tuft of grass, a pile of bricks: it keeps its
+ * proportions, `width` px wide, its foot (the middle of its bottom edge) at `x`, `y`. `depth`: `under` = behind
+ * the floor areas (a tree behind the road), `back` = over them and behind the bodies (default), `front` = over
+ * everything (a tuft in front of the wheels). A missing picture = nothing.
+ */
+export interface FieldDecor {
+    picture: string | null;
+    x: number;
+    y: number;
+    width: number;
+    depth?: 'under' | 'back' | 'front';
+    mirror?: boolean;
+    alpha?: number;
+    /** Turned by this round its foot, radians (a tuft on a slope). */
+    angle?: number;
+}
+
+/**
+ * The world shown beyond the field's edges, px (`x` left and right, `top`, `bottom`), melting into the screen's
+ * background over the outer `fade` px.
+ */
+export interface FieldBleed {
+    x: number;
+    top: number;
+    bottom: number;
+    fade: number;
 }
 
 /** A line or a circle drawn over the field (aim, path, ghost ball). */
@@ -78,6 +121,12 @@ export interface PhysicsFieldConfig {
     radius: number;
     /** Nothing is drawn outside the field (a long cue, sparks at the edge). */
     clip: boolean;
+    /**
+     * The world also shown around the field, fading out (`FieldBleed`): the rock and the road of a building game
+     * reach the screen's edges and melt into the landscape instead of ending in a straight line; presses still
+     * count on the field only. null = the field only (cut at its edge if `clip`).
+     */
+    bleed: FieldBleed | null;
     /**
      * Whether the field draws its own surface (the picture, or the colour with its edge); false = clear, the
      * screen's background shows through (the building games: one landscape from the title to the buttons).
@@ -107,6 +156,8 @@ export interface PhysicsFieldCommands {
     setLabel: { id: number; label: string };
     /** The floor areas anew. */
     setAreas: FieldArea[];
+    /** The pictures standing around anew (bushes, piles; [] = none). */
+    setDecor: FieldDecor[];
     /** The lines and circles over the field anew ([] = none). */
     setGuides: FieldGuide[];
     /** Sparks flying out of a point. */
@@ -138,6 +189,7 @@ const DEFAULTS: PhysicsFieldConfig = {
     height: 560,
     radius: 14,
     clip: true,
+    bleed: null,
     surface: true,
     assets: {
         background: null,
@@ -152,6 +204,10 @@ const DEFAULTS: PhysicsFieldConfig = {
 /** How long sparks fly and a pulse lasts, ms. */
 const BURST_MS = 520;
 const PULSE_MS = 260;
+/** The soft mask of a bleeding field is drawn at 1 pixel per this many px (smooth anyway: it is a gradient). */
+const BLEED_STEP = 4;
+/** Trim strips reach this far past both ends of their edge (no gaps at the corners), px. */
+const TRIM_OVERLAP = 3;
 
 interface BodyView {
     data: FieldBody;
@@ -161,8 +217,9 @@ interface BodyView {
 /**
  * The field of a game with physics (Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол) and of the
  * building games (Мостостроител, Земетресение, Рампа, Камион с товар, Кран, Начертай пътя, Верижна машина, Релси): a
- * surface (or none: `surface: false`, the screen's background shows through), textured floor areas (grass, sand, water) and the bodies – each its picture, or drawn when the
- * pack has none yet (a glossy ball with its number or band, a box, a rail) – that the game moves every
+ * surface (or none: `surface: false`, the screen's background shows through; with `bleed` the world goes on around
+ * the field and melts into it), textured floor areas (grass, sand, water) with trims along their edges, standing
+ * pictures (`setDecor`: bushes, tufts) and the bodies – each its picture, or drawn when the pack has none yet (a glossy ball with its number or band, a box, a rail) – that the game moves every
  * frame from its physics world (`moveBodies`). Over them: guides (aim line, path, ghost ball), sparks and
  * a pulse on hits; tints (a beam reddening under load). Presses, drags and releases come out in field px
  * (the world's units), so the game aims, pulls and flicks. The view can follow a part of a larger world
@@ -172,11 +229,14 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     private readonly surface = new Graphics();
     private readonly picture = new Sprite();
     private readonly areaLayer = new Container({ label: 'areas' });
+    private readonly decor = { under: new Container({ label: 'decorUnder' }), back: new Container({ label: 'decorBack' }), front: new Container({ label: 'decorFront' }) };
     private readonly layers = [0, 1, 2, 3].map((i) => new Container({ label: `layer${i}` }));
     private readonly guides = new Graphics();
     private readonly sparks = new Container({ label: 'sparks' });
     private readonly bodies = new Map<number, BodyView>();
     private readonly clipMask = new Graphics();
+    /** The soft mask of a bleeding field (a grey gradient: white = shown). */
+    private readonly softMask = new Sprite();
     /** Everything that lives in the world (moves with the view). */
     private readonly world = new Container({ label: 'world' });
     private pressable = true;
@@ -184,8 +244,8 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
 
     constructor(settings?: Settings<PhysicsFieldConfig>, context?: ComponentContext) {
         super('PhysicsField', DEFAULTS, settings, context);
-        this.world.addChild(this.areaLayer, ...this.layers, this.guides, this.sparks);
-        this.addChild(this.surface, this.picture, this.world, this.clipMask);
+        this.world.addChild(this.decor.under, this.areaLayer, this.decor.back, ...this.layers, this.decor.front, this.guides, this.sparks);
+        this.addChild(this.surface, this.picture, this.world, this.clipMask, this.softMask);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.press(e));
         this.on('globalpointermove', (e: FederatedPointerEvent) => this.down && this.notify('drag', this.point(e)));
@@ -205,6 +265,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             this.addBody({ ...body.data, label });
         });
         this.onCommand('setAreas', (areas) => this.drawAreas(areas));
+        this.onCommand('setDecor', (decor) => this.drawDecor(decor));
         this.onCommand('setGuides', (guides) => this.drawGuides(guides));
         this.onCommand('burst', (b) => this.burst(b.x, b.y, b.color, b.count ?? 10, b.size ?? 3));
         this.onCommand('pulse', (id) => this.pulse(id));
@@ -236,9 +297,18 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     protected render(): void {
         const { width, height, radius, assets } = this.config;
         this.hitArea = new Rectangle(0, 0, width, height);
-        this.clipMask.clear().rect(0, 0, width, height).fill(0xffffff);
-        this.mask = this.config.clip ? this.clipMask : null;
-        this.clipMask.visible = this.config.clip;
+        const bleed = this.config.bleed;
+        this.softMask.visible = !!bleed;
+        if (bleed) {
+            this.clipMask.clear();
+            this.clipMask.visible = false;
+            this.drawSoftMask(bleed);
+            this.mask = this.softMask;
+        } else {
+            this.clipMask.clear().rect(0, 0, width, height).fill(0xffffff);
+            this.mask = this.config.clip ? this.clipMask : null;
+            this.clipMask.visible = this.config.clip;
+        }
         const texture = this.config.surface ? this.loadedTexture(assets.background) : null;
         this.surface.clear();
         if (!this.config.surface) {
@@ -252,6 +322,41 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             this.picture.visible = false;
             this.surface.roundRect(0, 0, width, height, radius).fill(assets.color).stroke({ color: assets.edge, width: 2, alpha: 0.8 });
         }
+    }
+
+    /** The mask of a bleeding field: white over the field and the bleed, fading to black over the outer `fade` px. */
+    private drawSoftMask({ x, top, bottom, fade }: FieldBleed): void {
+        const { width, height } = this.config;
+        const w = width + 2 * x;
+        const h = height + top + bottom;
+        const cols = Math.ceil(w / BLEED_STEP);
+        const rows = Math.ceil(h / BLEED_STEP);
+        const canvas = DOMAdapter.get().createCanvas(cols, rows);
+        const ctx = canvas.getContext('2d')!;
+        const image = ctx.createImageData(cols, rows);
+        // smoothstep from the outer edge inwards, along each axis
+        const ramp = (d: number) => {
+            const t = Math.max(0, Math.min(1, d / Math.max(1, fade)));
+            return t * t * (3 - 2 * t);
+        };
+        for (let r = 0; r < rows; r++) {
+            const py = (r + 0.5) * BLEED_STEP;
+            const ay = ramp(Math.min(py, h - py));
+            for (let c = 0; c < cols; c++) {
+                const px = (c + 0.5) * BLEED_STEP;
+                const v = Math.round(255 * ay * ramp(Math.min(px, w - px)));
+                const i = (r * cols + c) * 4;
+                image.data[i] = image.data[i + 1] = image.data[i + 2] = v;
+                image.data[i + 3] = 255;
+            }
+        }
+        ctx.putImageData(image, 0, 0);
+        const old = this.softMask.texture;
+        this.softMask.texture = Texture.from(canvas as unknown as HTMLCanvasElement);
+        if (old !== Texture.EMPTY) old.destroy(true);
+        this.softMask.position.set(-x, -top);
+        this.softMask.width = w;
+        this.softMask.height = h;
     }
 
     // ---------------------------------------------------------------- bodies
@@ -367,6 +472,61 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
                 this.areaLayer.addChild(shape);
             }
             if (area.edge !== undefined) this.areaLayer.addChild(new Graphics().poly(area.points.flatMap((p) => [p.x, p.y])).stroke({ color: area.edge, width: 2, alpha: 0.7 }));
+            for (const trim of area.trims ?? []) this.drawTrim(area.points, trim);
+        }
+    }
+
+    /** A trim's strips on the area's edges that face its way (the picture's top edge out of the area). */
+    private drawTrim(points: FieldPoint[], trim: FieldTrim): void {
+        const texture = this.loadedTexture(trim.picture);
+        if (!texture || points.length < 3) return;
+        // the outward normal of an edge a → b depends on which way round the polygon goes
+        let area2 = 0;
+        for (let i = 0; i < points.length; i++) {
+            const a = points[i];
+            const b = points[(i + 1) % points.length];
+            area2 += a.x * b.y - b.x * a.y;
+        }
+        const turn = area2 > 0 ? 1 : -1;
+        const k = trim.height / texture.height;
+        for (let i = 0; i < points.length; i++) {
+            const a = points[i];
+            const b = points[(i + 1) % points.length];
+            const length = Math.hypot(b.x - a.x, b.y - a.y);
+            if (length < 2) continue;
+            const n = { x: (turn * (b.y - a.y)) / length, y: (turn * -(b.x - a.x)) / length };
+            const up = n.y < -0.6;
+            const side = Math.abs(n.y) <= 0.6;
+            if ((trim.faces === 'up' && !up) || (trim.faces === 'side' && !side)) continue;
+            // along the edge so that the picture's top faces out: t = n turned a quarter back
+            const t = { x: -n.y, y: n.x };
+            const start = a.x * t.x + a.y * t.y <= b.x * t.x + b.y * t.y ? a : b;
+            const along = start.x * t.x + start.y * t.y - TRIM_OVERLAP;
+            const out = trim.height - trim.sink;
+            const strip = new TilingSprite({ texture, width: length + 2 * TRIM_OVERLAP, height: trim.height });
+            strip.tileScale.set(k);
+            strip.tilePosition.set(-along, 0);
+            strip.rotation = Math.atan2(n.x, -n.y);
+            strip.position.set(start.x + n.x * out - t.x * TRIM_OVERLAP, start.y + n.y * out - t.y * TRIM_OVERLAP);
+            this.areaLayer.addChild(strip);
+        }
+    }
+
+    /** The standing pictures anew, each in its proportions with its foot on its point. */
+    private drawDecor(list: FieldDecor[]): void {
+        for (const layer of Object.values(this.decor)) for (const child of layer.removeChildren()) child.destroy();
+        for (const item of list) {
+            const texture = this.loadedTexture(item.picture);
+            if (!texture) continue;
+            const sprite = new Sprite(texture);
+            sprite.anchor.set(0.5, 1);
+            sprite.width = item.width;
+            sprite.height = (item.width * texture.height) / texture.width;
+            if (item.mirror) sprite.scale.x *= -1;
+            sprite.position.set(item.x, item.y);
+            sprite.rotation = item.angle ?? 0;
+            sprite.alpha = item.alpha ?? 1;
+            this.decor[item.depth ?? 'back'].addChild(sprite);
         }
     }
 

@@ -25,6 +25,8 @@ export class QuakeGame extends BuildGame<QuakeConfig, QuakeLevel> {
     protected readonly levels = LEVELS;
     protected readonly storeKey = 'quake';
     protected readonly factory: QuakeFactory;
+    /** A flat building plot: no mist. */
+    protected readonly misty = false;
     private shake: Shake | null = null;
     private stage: ShakeStage | null = null;
     private slabX = 0;

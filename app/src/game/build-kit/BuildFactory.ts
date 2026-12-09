@@ -5,6 +5,7 @@ import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleConfig, PuzzleScreen, PuzzleTexts } from '../puzzle-kit/PuzzleGame';
 import { BuildLogic } from './BuildLogic';
+import { BUILD_BLEED } from './dressing';
 import { MATERIAL_ORDER, type MaterialId } from './materials';
 
 /** Texts every building game has (Bulgarian, in the game's config). */
@@ -44,7 +45,11 @@ export interface BuildComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
-/** The pictures every building game shares (`gold/games/build/…`; without them: drawn). */
+/**
+ * The pictures every building game shares (`gold/games/build/…`; without them: drawn). The dressing (`rockTop` …
+ * `mist`: a grassy lip and a ragged face on the rock, tufts, bushes, stones, mist at the bottom) softens where the
+ * rock meets the landscape; without it, none. A game may have its own of any of them (`gameArt`, same key).
+ */
 export const BUILD_ART = {
     road: 'buildRoad',
     wood: 'buildWood',
@@ -57,6 +62,15 @@ export const BUILD_ART = {
     flag: 'buildFlag',
     truck: 'buildTruck',
     wheel: 'buildWheel',
+    rockTop: 'buildRockTop',
+    rockSide: 'buildRockSide',
+    tuft1: 'buildTuft1',
+    tuft2: 'buildTuft2',
+    bush1: 'buildBush1',
+    bush2: 'buildBush2',
+    stone1: 'buildStone1',
+    stone2: 'buildStone2',
+    mist: 'buildMist',
 } as const;
 
 /** The field of a building game, px (= the structure's units). */
@@ -103,6 +117,11 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
         return role ? this.optionalAsset(role) : null;
     }
 
+    /** The game's own picture of a shared kind (its rock, its bushes), else the shared one, else null. */
+    dress(key: keyof typeof BUILD_ART): string | null {
+        return this.own(key) ?? this.art(key);
+    }
+
     createLogic(): BuildLogic {
         return new BuildLogic();
     }
@@ -110,7 +129,7 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
     createComponents(): BuildComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: BUILD_FIELD.width, height: BUILD_FIELD.height, surface: false });
+        const field = this.create(PhysicsField, { width: BUILD_FIELD.width, height: BUILD_FIELD.height, surface: false, bleed: BUILD_BLEED });
         const level = kit.plate('', 196);
         const budget = kit.plate('', 164);
         const order = MATERIAL_ORDER.filter((m) => this.materialIds.includes(m));

@@ -1,5 +1,5 @@
 import { animationFrames, type Subscription } from 'rxjs';
-import type { FieldArea, FieldBody, FieldGuide, FieldPoint, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldArea, FieldBody, FieldDecor, FieldGuide, FieldPoint, FieldTrim, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { Vec } from '../physics/vec';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -8,6 +8,7 @@ import { Truss, type TrussLink, type TrussOptions } from '../truss';
 import { GRID, addBeam, beamAt, beamEnd, costOf, emptyBlueprint, jointAt, jointById, removeBeam, restoreBlueprint, type Beam, type BeamEnd, type Blueprint, type Joint } from './blueprint';
 import { BUILD_FIELD, type BuildComponents, type BuildConfig, type BuildFactory } from './BuildFactory';
 import type { BuildLogic } from './BuildLogic';
+import { BUILD_BLEED, brinks, reach, scatter, topEdges } from './dressing';
 import { MATERIALS, type MaterialId } from './materials';
 import type { BuildEmitted, BuildPhase } from './moves';
 import { addStructure, breakOverloaded, type Structure, type StructureOptions } from './structure';
@@ -50,6 +51,11 @@ const JOINT_VIEW = 20000;
 const MAX_FRAME = 0.05;
 /** A press that moves less than this is a tap (it removes the beam under it), px. */
 const TAP = 8;
+/** The rock's edges as far as they reach (out of the field: on under the bleed). */
+const ROCK_BOUNDS = { left: 0, right: BUILD_FIELD.width, bottom: BUILD_FIELD.height };
+/** The rock's trims: a grassy lip on top, a ragged face on the cliffs, px. */
+const LIP = { height: 18, sink: 7 };
+const FACE = { height: 12, sink: 5 };
 const STRESS_LOW = 0x9adf6a;
 const STRESS_MID = 0xffd040;
 const STRESS_HIGH = 0xff3020;
@@ -103,6 +109,8 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
     /** localStorage prefix (the game's id). */
     protected abstract readonly storeKey: string;
     protected abstract readonly factory: BuildFactory<C>;
+    /** Mist over the bottom of the field (a chasm's depth); false on flat ground. */
+    protected readonly misty: boolean = true;
     protected logic!: BuildLogic;
     protected truss: Truss | null = null;
     protected structure: Structure | null = null;
@@ -276,6 +284,7 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         this.shownJoints.clear();
         this.actorIds.clear();
         f.emit('setAreas', this.areas(level));
+        f.emit('setDecor', this.dressing(level, index));
         this.drawExtras(level);
         this.gridGuides = this.grid(level);
         this.drawDesign();
@@ -287,8 +296,28 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
      * shows in the gap (a band of water would be a patch on it); `level.water` still decides where a load is lost.
      */
     private areas(level: L): FieldArea[] {
-        const rock = this.factory.art('rock');
-        return level.rock.map((points) => ({ points, picture: rock, color: 0x7a6248, tile: 96, edge: rock ? undefined : 0x4a3a28 }));
+        const rock = this.factory.dress('rock');
+        const trims: FieldTrim[] = [
+            { picture: this.factory.dress('rockSide'), faces: 'side', ...FACE },
+            { picture: this.factory.dress('rockTop'), faces: 'up', ...LIP },
+        ];
+        return level.rock.map((points) => ({ points: reach(points, ROCK_BOUNDS), picture: rock, color: 0x7a6248, tile: 96, edge: rock ? undefined : 0x4a3a28, trims }));
+    }
+
+    /** Mist at the bottom, bushes on the brinks, stones and tufts along the rock's top (the same every time for a level). */
+    private dressing(level: L, index: number): FieldDecor[] {
+        const d = (key: Parameters<BuildFactory<C>['dress']>[0]) => this.factory.dress(key);
+        const edges = level.rock.flatMap((points) => topEdges(reach(points, ROCK_BOUNDS)));
+        const span = { from: -BUILD_BLEED.x, to: BUILD_FIELD.width + BUILD_BLEED.x };
+        const seed = 1 + index * 7919;
+        const width = BUILD_FIELD.width + 2 * BUILD_BLEED.x;
+        const mist: FieldDecor[] = this.misty ? [{ picture: d('mist'), x: BUILD_FIELD.width / 2, y: BUILD_FIELD.height + 40, width, alpha: 0.9 }] : [];
+        return [
+            ...mist,
+            ...brinks(edges, { pictures: [d('bush1'), d('bush2')], width: [30, 40], sink: 4 }, seed, span),
+            ...scatter(edges, { pictures: [d('stone1'), d('stone2')], width: [18, 26], every: 150, sink: 3 }, seed + 1, span),
+            ...scatter(edges, { pictures: [d('tuft1'), d('tuft2')], width: [14, 22], every: 46, sink: 3 }, seed + 2, span),
+        ];
     }
 
     /** Whether a new joint may stand at `q`: inside the field, not in the rock or right on its edge. */
