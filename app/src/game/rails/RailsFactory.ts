@@ -16,7 +16,6 @@ export interface RailsComponents extends PuzzleScreen {
 
 /** The pictures of „Релси“ in the gold pack (`gold/games/rails/…`; without them the track is drawn as lines). */
 export const RAILS_ART = {
-    scene: 'railsScene',
     straight: 'railsStraight',
     curve: 'railsCurve',
     cross: 'railsCross',
@@ -54,7 +53,7 @@ export class RailsFactory extends GameFactory<RailsConfig, RailsComponents, Rail
     createComponents(): RailsComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: RAILS_FIELD.width, height: RAILS_FIELD.height, radius: 16, assets: { background: this.art('scene'), color: 0x6a8a4a, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: RAILS_FIELD.width, height: RAILS_FIELD.height, surface: false });
         const puzzle = kit.plate('', 210);
         const moves = kit.plate('', 150);
         const hint = kit.line(t.hint, 360, 22);

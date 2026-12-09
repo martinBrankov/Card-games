@@ -282,16 +282,13 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         this.logic.send({ type: 'COST', cost: costOf(this.design) });
     }
 
-    /** Rock and water as floor areas. */
+    /**
+     * The rock as floor areas. The water is not drawn: the field is clear over the game's landscape, whose river
+     * shows in the gap (a band of water would be a patch on it); `level.water` still decides where a load is lost.
+     */
     private areas(level: L): FieldArea[] {
         const rock = this.factory.art('rock');
-        const list: FieldArea[] = level.rock.map((points) => ({ points, picture: rock, color: 0x7a6248, tile: 96, edge: rock ? undefined : 0x4a3a28 }));
-        if (level.water !== null) {
-            const w = BUILD_FIELD.width + 20;
-            const h = BUILD_FIELD.height + 20;
-            list.unshift({ points: [{ x: -20, y: level.water }, { x: w, y: level.water }, { x: w, y: h }, { x: -20, y: h }], picture: this.factory.art('water'), color: 0x2a6a9a, tile: 120, alpha: 0.92 });
-        }
-        return list;
+        return level.rock.map((points) => ({ points, picture: rock, color: 0x7a6248, tile: 96, edge: rock ? undefined : 0x4a3a28 }));
     }
 
     /** Whether a new joint may stand at `q`: inside the field, not in the rock or right on its edge. */

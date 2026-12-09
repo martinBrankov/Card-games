@@ -63,8 +63,8 @@ export const BUILD_ART = {
 export const BUILD_FIELD = { width: 360, height: 440 };
 
 /**
- * Makes the screen of a building game in the gold skin: the field (the level's scene, rock, water, the
- * design), level and budget plates, the materials (the chosen one gold), a hint line and the tools
+ * Makes the screen of a building game in the gold skin: the field (clear over the game's one full-screen
+ * landscape: the level's rock, water and the design), level and budget plates, the materials (the chosen one gold), a hint line and the tools
  * (undo, clear, test / stop, edit, next). A game's factory names its own pictures (`gameArt`).
  */
 export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C, BuildComponents, BuildLogic> {
@@ -110,7 +110,7 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
     createComponents(): BuildComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: BUILD_FIELD.width, height: BUILD_FIELD.height, radius: 16, assets: { background: this.own('scene'), color: 0x8cb8d8, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: BUILD_FIELD.width, height: BUILD_FIELD.height, surface: false });
         const level = kit.plate('', 196);
         const budget = kit.plate('', 164);
         const order = MATERIAL_ORDER.filter((m) => this.materialIds.includes(m));

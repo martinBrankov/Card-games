@@ -2,7 +2,7 @@
 
 Осемте строителни игри, поръчани на 8.12.2026: Мостостроител, Земетресение, Рампа, Камион с товар, Кран, Начертай пътя, Верижна машина и Релси. В лобито имат своя секция „Строене“.
 
-**Сега:** ✅ всички картини по-долу са от GPT (8.12.2026), със заглавията. Временните на Claude (Pillow, `app/scripts/game-packs/placeholders.py`) бяха заменени по име. Камионът и количката са премерени: арките за колелата са над колелата (`TRUCK_BOX` в `CargoTruckGame`, `CAR_PICTURE` в `RampGame`).
+**Сега:** ✅ всички картини по-долу са от GPT (8.12.2026), със заглавията; фоновете са 8-те пейзажа за целия екран (`build-fullscreen`, 9.12.2026). Временните на Claude (Pillow, `app/scripts/game-packs/placeholders.py`) бяха заменени по име. Камионът и количката са премерени: арките за колелата са над колелата (`TRUCK_BOX` в `CargoTruckGame`, `CAR_PICTURE` в `RampGame`).
 
 **Стил:** „Злато“ ([README.md](README.md) → „Блок за стила“): истински картини, топла светлина отгоре вляво, злато, орех, слонова кост. Всяка игра има свой свят, описан в началото на раздела ѝ. Правилата за прозрачност, „без текст“ и комплекти са същите.
 
@@ -12,8 +12,8 @@
 - **Гредите** (път, дърво, стомана, въже) са **дълги ленти, легнали хоризонтално**. Играта ги разпъва по дължината на всяка греда (от 20 до 160 px), затова украсата трябва да е равномерна по цялата дължина: без краища, болтове или надписи само в единия край.
 - **Колелата са отделни картинки.** Камионът и количката се рисуват **без колела**: колелата се въртят сами. Оставят се само тъмни арки за тях.
 - **Безшевните текстури** (скала, вода, пръст, кутията с частите) трябва да се повтарят без шев. Играта ги реди като плочки.
-- **Полето** (`<игра>/scene`) е 2:3 (1024 × 1536). Играта изрязва от средата му формата на полето (≈ 4:5), затова важното трябва да е в средата. Мястото, където играчът строи, трябва да е спокойно и не много тъмно: гредите се виждат върху него.
-- **Фонът** (`<игра>/background`) е целият екран около полето, както при другите игри.
+- **Един пейзаж за целия екран** (от 9.12.2026): `build-fullscreen/<игра>` (8 картини, 1182 × 1986, RGB, от Codex) е фонът на играта; полето е прозрачно върху него – без своя картина и рамка (Мартин: „бекграунд в бекграунда не ми харесва“). Вкарват се с `import.py` в `gold/games/<игра>/background@2x.webp`. Мястото, където играчът строи, трябва да е спокойно и не много тъмно: гредите се виждат върху него.
+- **Старите** `<игра>/scene` (полето) и `<игра>/background` (фонът около него) вече **не се ползват** (редовете им в таблиците по-долу са история).
 
 Всичко отива в `ai-team/data/assets/gpt/<игра>/<име>.png`. Кодът без играта плюс `.png`: `build/road` → `ai-team/data/assets/gpt/build/road.png`. Claude ги вкарва с `python3 -I app/scripts/game-packs/import.py` (таблицата `BUILD` там). Те отиват в `app/public/asset-packs/gold/games/<игра>/<име>@2x.webp`, на мястото на временните.
 
@@ -41,7 +41,7 @@
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `bridge-builder/scene` | полето | 2:3 | цял | A wide mountain landscape for a side-view bridge game: a bright sky with soft clouds in the upper half, distant blue mountains and a hazy valley lower down. NO cliffs, river or bridge in the foreground (the game draws them); the middle calm and light |
+| `bridge-builder/scene` | полето – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A wide mountain landscape for a side-view bridge game: a bright sky with soft clouds in the upper half, distant blue mountains and a hazy valley lower down. NO cliffs, river or bridge in the foreground (the game draws them); the middle calm and light |
 | `bridge-builder/background` | фон | 2:3 | цял | The same mountains at dusk for a phone screen around the field; the middle calm and darker |
 | `bridge-builder/title` | заглавие „МОСТОСТРОИТЕЛ“ | 3:2 широко | прозрачен | The title plate with the word „МОСТОСТРОИТЕЛ“ |
 
@@ -51,7 +51,7 @@
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `quake/scene` | полето | 2:3 | цял | A city skyline far away under a light sky, seen from street level; the lower fifth a plain dusty ground line. The middle and the upper part calm (the tower is built there) |
+| `quake/scene` | полето – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A city skyline far away under a light sky, seen from street level; the lower fifth a plain dusty ground line. The middle and the upper part calm (the tower is built there) |
 | `quake/tank` | водна кула | 1:1 | прозрачен | A small copper water tank on four short legs with a conical roof, seen from the side; it sits on the top of the tower |
 | `quake/slab` | бетонна основа | 3:2 широко, лента 9:1 | прозрачен | A thick concrete foundation slab seen from the side, slightly cracked, with steel anchor plates; even along its length |
 | `quake/background` | фон | 2:3 | цял | The city at dusk with dust in the air, for a phone screen; the middle calm and darker |
@@ -63,7 +63,7 @@
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `ramp/scene` | полето | 2:3 | цял | A warm sky with clouds and distant soft hills for a side-view jumping game; no foreground ground or ramps (the game draws them); the middle calm |
+| `ramp/scene` | полето – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A warm sky with clouds and distant soft hills for a side-view jumping game; no foreground ground or ramps (the game draws them); the middle calm |
 | `ramp/car` | количката | 3:2 широко (2:1) | прозрачен | A small red sporty car seen exactly from the side, facing right, WITHOUT wheels (only dark wheel arches) |
 | `ramp/background` | фон | 2:3 | цял | The canyon at sunset for a phone screen; the middle calm and darker |
 | `ramp/title` | заглавие „РАМПА“ | 3:2 широко | прозрачен | The title plate with the word „РАМПА“ |
@@ -74,7 +74,7 @@
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `cargo-truck/scene` | небето зад пътя | 2:3 | цял | A sunny countryside sky with soft clouds and far green hills along the lower third (the road and the ground in front are drawn by the game); calm |
+| `cargo-truck/scene` | небето зад пътя – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A sunny countryside sky with soft clouds and far green hills along the lower third (the road and the ground in front are drawn by the game); calm |
 | `cargo-truck/ground` | пръст под пътя (текстура) | 1:1 | цял, безшевен | Seamless tileable texture of brown soil with small stones and roots, seen from the side |
 | `cargo-truck/crate` | кашон | 1:1 | прозрачен | A wooden crate seen straight from the side, square, with a diagonal plank and darker edges |
 | `cargo-truck/background` | фон | 2:3 | цял | The countryside at golden hour for a phone screen; the middle calm and darker |
@@ -86,7 +86,7 @@
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `crane/scene` | полето | 2:3 | цял | A tall blue sky with clouds, a low city skyline along the bottom edge; calm (the tower rises in the middle) |
+| `crane/scene` | полето – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A tall blue sky with clouds, a low city skyline along the bottom edge; calm (the tower rises in the middle) |
 | `crane/block` | етаж | 3:2 широко (2.4:1) | прозрачен | One floor of an apartment block seen straight from the front: warm brick or plaster, four windows in a row, a thin cornice at the top and bottom, flat ends |
 | `crane/foundation` | основата | 3:1 | прозрачен | A concrete foundation block on the ground, seen from the front, wider than a floor |
 | `crane/arm` | стрелата | лента 30:1 | прозрачен | The yellow lattice jib of a tower crane lying horizontally across the canvas, even along its length |
@@ -100,7 +100,7 @@
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `draw-path/scene` | страницата | 2:3 | цял | A sheet of lined notebook paper seen straight from above, faint blue lines and a red margin on the left, slightly warm, nothing written on it |
+| `draw-path/scene` | страницата – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A sheet of lined notebook paper seen straight from above, faint blue lines and a red margin on the left, slightly warm, nothing written on it |
 | `draw-path/ball` | топката | 1:1 | прозрачен | A glossy red ball, perfectly round, a highlight at the upper left |
 | `draw-path/cup` | чашата | 3:2 широко (16:9) | прозрачен | A small golden cup shaped like a U seen from the side: a flat bottom and two short walls, open at the top, the inside empty |
 | `draw-path/wall` | рафт / стена | лента 8:1 | прозрачен | A short wooden shelf seen from the side, even along its length |
@@ -114,7 +114,7 @@
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `contraption/scene` | стената на работилницата | 2:3 | цял | A light pegboard workshop wall seen straight on, warm light, nothing hanging on it in the middle |
+| `contraption/scene` | стената на работилницата – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A light pegboard workshop wall seen straight on, warm light, nothing hanging on it in the middle |
 | `contraption/ball` | топката | 1:1 | прозрачен | A glossy gold ball, perfectly round |
 | `contraption/basket` | кошницата | 3:2 широко (5:3) | прозрачен | A wicker basket seen from the side, open at the top, flat bottom, short straight walls |
 | `contraption/pipe` | тръбата | 2:3 | прозрачен | A brass pipe coming down from the top, its mouth open at the bottom (the ball drops out of it) |
@@ -132,7 +132,7 @@
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `rails/scene` | поляната | 2:3 | цял | A meadow seen straight from above: short grass with tiny flowers, even, nothing else |
+| `rails/scene` | поляната – ❌ не се ползва (9.12.2026: един пейзаж) | 2:3 | цял | A meadow seen straight from above: short grass with tiny flowers, even, nothing else |
 | `rails/straight` | права | 1:1 | цял | A square board tile seen from above: grass with a straight railway track running from the middle of the TOP edge to the middle of the BOTTOM edge (wooden sleepers, two steel rails). The track must meet the edges exactly in the middle |
 | `rails/curve` | завой | 1:1 | цял | The same tile with a quarter-circle curve joining the middle of the TOP edge and the middle of the RIGHT edge |
 | `rails/cross` | кръстовище | 1:1 | цял | The same tile with two straight tracks crossing: top–bottom and left–right |

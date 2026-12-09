@@ -17,7 +17,6 @@ export interface CraneComponents extends PuzzleScreen {
 
 /** The pictures of „Кран“ in the gold pack (`gold/games/crane/…`; without them: drawn). */
 export const CRANE_ART = {
-    scene: 'craneScene',
     block: 'craneBlock',
     foundation: 'craneFoundation',
     arm: 'craneArm',
@@ -49,7 +48,7 @@ export class CraneFactory extends GameFactory<CraneConfig, CraneComponents, Cran
     createComponents(): CraneComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: SITE.width, height: SITE.height, radius: 16, assets: { background: this.art('scene'), color: 0x9cc8e8, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: SITE.width, height: SITE.height, surface: false });
         const floors = kit.plate('', 210);
         const lives = kit.plate('', 150);
         const hint = kit.line(t.hint, 360, 22);

@@ -78,6 +78,11 @@ export interface PhysicsFieldConfig {
     radius: number;
     /** Nothing is drawn outside the field (a long cue, sparks at the edge). */
     clip: boolean;
+    /**
+     * Whether the field draws its own surface (the picture, or the colour with its edge); false = clear, the
+     * screen's background shows through (the building games: one landscape from the title to the buttons).
+     */
+    surface: boolean;
     assets: {
         /** The surface (asset alias), stretched to the field; null = drawn. */
         background: string | null;
@@ -133,6 +138,7 @@ const DEFAULTS: PhysicsFieldConfig = {
     height: 560,
     radius: 14,
     clip: true,
+    surface: true,
     assets: {
         background: null,
         color: 0x10241a,
@@ -155,7 +161,7 @@ interface BodyView {
 /**
  * The field of a game with physics (Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол) and of the
  * building games (Мостостроител, Земетресение, Рампа, Камион с товар, Кран, Начертай пътя, Верижна машина, Релси): a
- * surface, textured floor areas (grass, sand, water) and the bodies – each its picture, or drawn when the
+ * surface (or none: `surface: false`, the screen's background shows through), textured floor areas (grass, sand, water) and the bodies – each its picture, or drawn when the
  * pack has none yet (a glossy ball with its number or band, a box, a rail) – that the game moves every
  * frame from its physics world (`moveBodies`). Over them: guides (aim line, path, ghost ball), sparks and
  * a pulse on hits; tints (a beam reddening under load). Presses, drags and releases come out in field px
@@ -233,9 +239,11 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         this.clipMask.clear().rect(0, 0, width, height).fill(0xffffff);
         this.mask = this.config.clip ? this.clipMask : null;
         this.clipMask.visible = this.config.clip;
-        const texture = this.loadedTexture(assets.background);
+        const texture = this.config.surface ? this.loadedTexture(assets.background) : null;
         this.surface.clear();
-        if (texture) {
+        if (!this.config.surface) {
+            this.picture.visible = false;
+        } else if (texture) {
             this.picture.texture = texture;
             this.picture.width = width;
             this.picture.height = height;

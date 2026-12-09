@@ -4,7 +4,6 @@ import type { RampConfig } from './config';
 
 /** The pictures of „Рампа“ in the gold pack (`gold/games/ramp/…`; without them: drawn). */
 export const RAMP_ART = {
-    scene: 'rampScene',
     car: 'rampCar',
 } as const;
 

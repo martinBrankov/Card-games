@@ -17,7 +17,6 @@ export interface ContraptionComponents extends PuzzleScreen {
 
 /** The pictures of „Верижна машина“ in the gold pack (`gold/games/contraption/…`; without them: drawn). */
 export const CONTRAPTION_ART = {
-    scene: 'contraptionScene',
     ball: 'contraptionBall',
     basket: 'contraptionBasket',
     pipe: 'contraptionPipe',
@@ -53,7 +52,7 @@ export class ContraptionFactory extends GameFactory<ContraptionConfig, Contrapti
     createComponents(): ContraptionComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: SHOP.width, height: SHOP.height, radius: 16, assets: { background: this.art('scene'), color: 0xd8c8a8, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: SHOP.width, height: SHOP.height, surface: false });
         const level = kit.plate('', 210);
         const parts = kit.plate('', 150);
         const hint = kit.line(t.hint, 360, 22);

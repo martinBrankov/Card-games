@@ -4,7 +4,8 @@ Imports GPT pictures into the packs, as WebP `@2x`: everything of „Не се �
 full-screen background of every other game (`<game>/background`): into its own pack, or for the games of
 the gold pack into `gold/games/<game>/background@2x.webp`; the pictures of the physics, the casino and the
 building games into `gold/games/<game>/` (the casino folders by `CASINO`: GPT's `plane-multiplayer` is the game
-`flight`; the building games by `BUILD`, over Claude's placeholders of the same name, the shared ones in `build/`).
+`flight`; the building games by `BUILD`, over Claude's placeholders of the same name, the shared ones in `build/`,
+their full-screen landscapes in `build-fullscreen/`).
 
   - `crop`: cut to the visible part (alpha > 16), then scaled so the longest side is `size`;
   - `square`: cut, centred on a transparent square (pieces of a set keep one size and centre);
@@ -38,9 +39,11 @@ MAHJONG_FACES = (*(f'{s}{n}' for s in 'dbc' for n in range(1, 10)), 'wE', 'wS', 
 # games of the gold pack: their background goes to gold/games/<game>/
 GOLD_GAMES = ('358', 'baccarat', 'belot', 'black-peter', 'blackjack', 'bridge', 'holdem', 'omaha', 'poker', 'santase', 'war',
               'sudoku', 'minesweeper', 'jewels', 'fifteen', 'hangman', 'go', 'gomoku', 'reversi', 'mancala', 'dots', 'ladders',
-              'billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge',
-              'bridge-builder', 'quake', 'ramp', 'cargo-truck', 'crane', 'draw-path', 'contraption', 'rails', 'slide-merge',
+              'billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge', 'slide-merge',
               'pairs', 'shapes', 'balloons')
+# the building games: one landscape for the whole screen each (GPT's `build-fullscreen/<game>`, 1182 × 1986), the
+# field clear over it (`surface: false`); cover-fit, so a phone shows its middle
+BUILD_GAMES = ('bridge-builder', 'quake', 'ramp', 'cargo-truck', 'crane', 'draw-path', 'contraption', 'rails')
 G = 'gold/games'
 # the casino games of December: GPT folder → game id (their pictures go to gold/games/<id>/)
 CASINO = {'slots': 'slots', 'roulette': 'roulette', 'wheel-of-fortune': 'wheel-of-fortune', 'keno': 'keno', 'bingo': 'bingo',
@@ -54,10 +57,6 @@ BOXES = {
     'plinko/board': ((0, 85.3, 1024, 1450.7), (720, 960)),
     'pinball/playfield': ((85.5, 0, 938.5, 1536), (600, 1080)),
     'slingshot/background': ((0, 114, 1024, 1536), (720, 1000)),
-    # the building games' fields (a 2 : 3 picture cut to the field's shape: 360 × 440 / 420 / 460)
-    **{f'{g}/scene': ((0, 142, 1024, 1394), (720, 880)) for g in ('bridge-builder', 'quake', 'ramp')},
-    'cargo-truck/scene': ((0, 170, 1024, 1366), (720, 840)),
-    **{f'{g}/scene': ((0, 114, 1024, 1422), (720, 920)) for g in ('crane', 'draw-path', 'contraption', 'rails')},
 }
 ASSOCIATION_CARDS = ('moon-door', 'paper-tide', 'cloud-stairs', 'sun-key', 'lantern-rain', 'fish-moon', 'hourglass-tree',
                      'kite-window', 'mirror-mountain', 'orbit-garden', 'thread-island', 'comet-cup')
@@ -192,8 +191,8 @@ BUILD = {
     **{f'build/{n}': (f'{G}/build/{n}@2x.webp', 'full', 256) for n in ('rock', 'water')},
     'build/flag': (f'{G}/build/flag@2x.webp', 'crop', 136),
     'build/truck': (f'{G}/build/truck@2x.webp', 'crop', 312),
-    **{f'{g}/scene': (f'{G}/{g}/scene@2x.webp', 'box', 0) for g in ('bridge-builder', 'quake', 'ramp', 'cargo-truck', 'crane', 'draw-path', 'contraption', 'rails')},
-    **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in ('bridge-builder', 'quake', 'ramp', 'cargo-truck', 'crane', 'draw-path', 'contraption', 'rails')},
+    **{f'build-fullscreen/{g}': (f'{G}/{g}/background@2x.webp', 'full', 1700) for g in BUILD_GAMES},
+    **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in BUILD_GAMES},
     'quake/tank': (f'{G}/quake/tank@2x.webp', 'crop', 112),
     'quake/slab': (f'{G}/quake/slab@2x.webp', 'crop', 512),
     'ramp/car': (f'{G}/ramp/car@2x.webp', 'crop', 168),

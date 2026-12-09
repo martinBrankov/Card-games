@@ -17,7 +17,6 @@ export interface DrawPathComponents extends PuzzleScreen {
 
 /** The pictures of „Начертай пътя“ in the gold pack (`gold/games/draw-path/…`; without them: drawn). */
 export const DRAW_PATH_ART = {
-    scene: 'drawPathScene',
     ball: 'drawPathBall',
     cup: 'drawPathCup',
     wall: 'drawPathWall',
@@ -53,7 +52,7 @@ export class DrawPathFactory extends GameFactory<DrawPathConfig, DrawPathCompone
     createComponents(): DrawPathComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: PAGE.width, height: PAGE.height, radius: 16, assets: { background: this.art('scene'), color: 0xf2ead8, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: PAGE.width, height: PAGE.height, surface: false });
         const level = kit.plate('', 196);
         const ink = kit.plate('', 164);
         const hint = kit.line(t.hint, 360, 22);

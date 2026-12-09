@@ -4,7 +4,6 @@ import type { QuakeConfig } from './config';
 
 /** The pictures of „Земетресение“ in the gold pack (`gold/games/quake/…`; without them: drawn). */
 export const QUAKE_ART = {
-    scene: 'quakeScene',
     tank: 'quakeTank',
     slab: 'quakeSlab',
 } as const;

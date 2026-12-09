@@ -17,7 +17,6 @@ export interface CargoTruckComponents extends PuzzleScreen {
 
 /** The pictures of „Камион с товар“ in the gold pack (`gold/games/cargo-truck/…`); the truck, its wheels, the planks and the flag are the building games' (`gold/games/build/…`). */
 export const CARGO_TRUCK_ART = {
-    scene: 'cargoTruckScene',
     ground: 'cargoTruckGround',
     crate: 'cargoTruckCrate',
 } as const;
@@ -54,7 +53,7 @@ export class CargoTruckFactory extends GameFactory<CargoTruckConfig, CargoTruckC
     createComponents(): CargoTruckComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: CARGO_FIELD.width, height: CARGO_FIELD.height, radius: 16, assets: { background: this.art('scene'), color: 0x9cc8e8, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: CARGO_FIELD.width, height: CARGO_FIELD.height, surface: false });
         const level = kit.plate('', 196);
         const crates = kit.plate('', 164);
         const hint = kit.line(t.hint, 360, 22);

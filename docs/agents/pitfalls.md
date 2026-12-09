@@ -100,6 +100,9 @@ Object-form `assign(partial)` treats every function-valued property as an assign
 ## Another agent may work in the same folder (Martin's PC)
 On Martin's Windows PC another Claude / Codex session can run in `f:\gamePlatform` at the same time (session of 2026-12-06: a „Lobby“ session staged files, re-ran `npm install` – `app/node_modules` was empty for a minute – and committed while this one worked). Check `git status` before committing, commit **only your own paths** (`git commit -- <paths>`), and if a shared file (status.md) has their uncommitted lines, stage only your hunk.
 
+## GPT pictures „are saved“ but are not in `ai-team/data/assets/gpt/`
+Codex (Martin's GPT agent on the same PC) is often refused writing into `F:\gamePlatform`. Then its pictures are only in its own workspace: `C:/Users/marti/Documents/Codex/<date>/<task folder>/outputs/*.zip` and `…/work/<set>/` (raw images also in `C:/Users/marti/.codex/generated_images/<session>/`). When Martin says there are new assets and the folder has nothing newer, look there (newest files first; its session log `~/.codex/sessions/<y>/<m>/<d>/rollout-*.jsonl` says what he asked for), copy them into `ai-team/data/assets/gpt/<set>/` and import as usual (2026-12-09: the building games' full-screen landscapes).
+
 ## Taking a Design Tool screenshot of one frame
 `design/shot.py --js "workspace.focusFrame(…)"` stays on the current page; use the MCP CLI instead: `SAVE_IMAGE=/tmp/x.png node mcp/check.mjs screenshot '{"frame":"components/<name>"}'` (writes the PNG).
 
