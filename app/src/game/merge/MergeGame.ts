@@ -1,4 +1,4 @@
-import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldBody, FieldGuide, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
@@ -35,6 +35,18 @@ const GRACE_S = 1.4;
 const OVERFLOW_S = 2;
 /** Between two drops, s. */
 const COOLDOWN_S = 0.45;
+/** The claw's band at the top of the chest (down to the red line): a finger there moves the claw. */
+const BAND_BOTTOM = JAR.dangerY;
+/** A press below the band is a tap (drops) if the finger moved less than this, field px. */
+const TAP_SLOP = 28;
+/** The band's tint: idle and while the claw is held. */
+const BAND_COLOR = 0xc9a24b;
+const BAND_ALPHA = { idle: 0.12, held: 0.24 } as const;
+/** The „‹ ›“ in the band: half-height and distance from the walls, px. */
+const ARROW = { size: 7, inset: 10 } as const;
+
+/** What the finger that is down does: moves the claw (band) or taps to drop (chest). */
+type Grip = { kind: 'claw' } | { kind: 'tap'; x: number; y: number; moved: boolean } | null;
 
 function loadBest(): number {
     try {
@@ -65,6 +77,7 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
     private readonly age = new Map<Body, number>();
     private cooldown = 0;
     private above = 0;
+    private grip: Grip = null;
 
     constructor(settings: Settings<MergeConfig> | undefined, host: GameHost) {
         super('Merge', DEFAULT_MERGE_CONFIG, settings, host);
@@ -125,17 +138,17 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         p.field.commands.emit('addBody', { id: WALL_VIEW + 1, shape: side, x: JAR.width - JAR.wall / 2, y: JAR.floor / 2, ...wood });
         p.field.commands.emit('addBody', { id: WALL_VIEW + 2, shape: { type: 'box', width: JAR.width, height: JAR.height - JAR.floor }, x: JAR.width / 2, y: (JAR.floor + JAR.height) / 2, ...wood });
         p.field.commands.emit('addBody', { id: CLAW_VIEW, shape: { type: 'box', width: 44, height: 16 }, x: this.aimX, y: 14, picture: this.factory.art('dropper'), pictureScale: 1.4, color: 0xc9a24b, edge: 0x6a4a18, layer: 3 });
-        this.listen(p.field.output.on('press'), (pt) => this.aim(pt.x));
-        this.listen(p.field.output.on('drag'), (pt) => this.aim(pt.x));
-        this.listen(p.field.output.on('release'), (pt) => {
-            this.aim(pt.x);
-            if (this.playing && this.cooldown <= 0) this.logic.send({ type: 'DROP' });
-        });
+        this.showBand(false);
+        this.listen(p.field.output.on('press'), (pt) => this.press(pt.x, pt.y));
+        this.listen(p.field.output.on('drag'), (pt) => this.drag(pt.x, pt.y));
+        this.listen(p.field.output.on('release'), (pt) => this.release(pt.x, pt.y));
+        this.listen(p.field.output.on('cancel'), () => this.letGo());
         this.listen(p.tools.output.on('action'), () => this.newGame());
 
         const on = <T extends MergeEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
             this.hideBanner();
+            this.letGo();
             for (const body of [...this.age.keys()]) this.forget(body);
             this.age.clear();
             this.above = 0;
@@ -161,6 +174,46 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
             this.notify('over', { score: e.score, record: e.record });
         });
         this.listen(this.logic.state$, () => this.showState());
+    }
+
+    /** A finger in the band grabs the claw; below it, in the chest, it may become a tap. */
+    private press(x: number, y: number): void {
+        if (y < BAND_BOTTOM) {
+            this.grip = { kind: 'claw' };
+            this.showBand(true);
+            this.aim(x);
+        } else {
+            this.grip = { kind: 'tap', x, y, moved: false };
+        }
+    }
+
+    private drag(x: number, y: number): void {
+        const grip = this.grip;
+        if (grip?.kind === 'claw') this.aim(x);
+        else if (grip?.kind === 'tap' && Math.hypot(x - grip.x, y - grip.y) > TAP_SLOP) grip.moved = true;
+    }
+
+    /** Letting the claw go only leaves it there; a tap in the chest drops the treasure under the claw. */
+    private release(x: number, y: number): void {
+        const grip = this.grip;
+        this.letGo();
+        if (grip?.kind === 'claw') this.aim(x);
+        else if (grip?.kind === 'tap' && !grip.moved && Math.hypot(x - grip.x, y - grip.y) <= TAP_SLOP && this.playing && this.cooldown <= 0) this.logic.send({ type: 'DROP' });
+    }
+
+    private letGo(): void {
+        if (this.grip?.kind === 'claw') this.showBand(false);
+        this.grip = null;
+    }
+
+    /** The claw's band at the top of the chest, brighter while the claw is held. */
+    private showBand(held: boolean): void {
+        const right = JAR.width - JAR.wall;
+        this.field.commands.emit('setAreas', [{
+            points: [{ x: JAR.wall, y: 0 }, { x: right, y: 0 }, { x: right, y: BAND_BOTTOM }, { x: JAR.wall, y: BAND_BOTTOM }],
+            color: BAND_COLOR,
+            alpha: held ? BAND_ALPHA.held : BAND_ALPHA.idle,
+        }]);
     }
 
     private aim(x: number): void {
@@ -190,9 +243,23 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         const x = dropX(this.aimX, level);
         const danger = this.above > 0.2;
         this.field.commands.emit('setGuides', [
+            ...this.bandArrows(),
             { points: [{ x: JAR.wall, y: JAR.dangerY }, { x: JAR.width - JAR.wall, y: JAR.dangerY }], color: 0xd2453a, width: danger ? 3 : 2, alpha: danger ? 0.95 : 0.45, dashed: true },
             { points: [{ x, y: JAR.dropY + radiusOf(level) + 4 }, { x, y: JAR.floor }], color: 0xfff4d6, width: 1.5, alpha: this.playing ? 0.22 : 0, dashed: true },
         ]);
+    }
+
+    /** „‹ ›“ at both ends of the claw's band: it is dragged sideways. */
+    private bandArrows(): FieldGuide[] {
+        const y = BAND_BOTTOM - ARROW.size - 6;
+        const left = JAR.wall + ARROW.inset;
+        const right = JAR.width - JAR.wall - ARROW.inset;
+        const s = ARROW.size;
+        const look = { color: BAND_COLOR, width: 2.5, alpha: this.playing ? 0.75 : 0 };
+        return [
+            { points: [{ x: left + s, y: y - s }, { x: left, y }, { x: left + s, y: y + s }], ...look },
+            { points: [{ x: right - s, y: y - s }, { x: right, y }, { x: right - s, y: y + s }], ...look },
+        ];
     }
 
     private showState(): void {
@@ -204,6 +271,7 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         this.p.score.commands.emit('setText', `${t.score} ${s.context.score}`);
         this.p.best.commands.emit('setText', `${t.best} ${s.context.best}`);
         this.p.field.commands.emit('setInteractive', phase === 'playing');
+        this.showGuides();
     }
 
     protected afterStep(_events: unknown, dt: number): void {
