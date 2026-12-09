@@ -1,4 +1,4 @@
-import type { FieldBody, FieldGuide, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
@@ -35,18 +35,11 @@ const GRACE_S = 1.4;
 const OVERFLOW_S = 2;
 /** Between two drops, s. */
 const COOLDOWN_S = 0.45;
-/** The claw's band at the top of the chest (down to the red line): a finger there moves the claw. */
-const BAND_BOTTOM = JAR.dangerY;
-/** A press below the band is a tap (drops) if the finger moved less than this, field px. */
-const TAP_SLOP = 28;
-/** The band's tint: idle and while the claw is held. */
-const BAND_COLOR = 0xc9a24b;
-const BAND_ALPHA = { idle: 0.12, held: 0.24 } as const;
-/** The „‹ ›“ in the band: half-height and distance from the walls, px. */
-const ARROW = { size: 7, inset: 10 } as const;
+/** A finger that moves farther than this is a drag (moves the claw, drops nothing), field px. */
+const TAP_SLOP = 12;
 
-/** What the finger that is down does: moves the claw (band) or taps to drop (chest). */
-type Grip = { kind: 'claw' } | { kind: 'tap'; x: number; y: number; moved: boolean } | null;
+/** The finger that is down: where it pressed, where the claw was then, and whether it became a drag. */
+type Grip = { x: number; y: number; claw: number; dragging: boolean } | null;
 
 function loadBest(): number {
     try {
@@ -138,7 +131,6 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         p.field.commands.emit('addBody', { id: WALL_VIEW + 1, shape: side, x: JAR.width - JAR.wall / 2, y: JAR.floor / 2, ...wood });
         p.field.commands.emit('addBody', { id: WALL_VIEW + 2, shape: { type: 'box', width: JAR.width, height: JAR.height - JAR.floor }, x: JAR.width / 2, y: (JAR.floor + JAR.height) / 2, ...wood });
         p.field.commands.emit('addBody', { id: CLAW_VIEW, shape: { type: 'box', width: 44, height: 16 }, x: this.aimX, y: 14, picture: this.factory.art('dropper'), pictureScale: 1.4, color: 0xc9a24b, edge: 0x6a4a18, layer: 3 });
-        this.showBand(false);
         this.listen(p.field.output.on('press'), (pt) => this.press(pt.x, pt.y));
         this.listen(p.field.output.on('drag'), (pt) => this.drag(pt.x, pt.y));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt.x, pt.y));
@@ -176,44 +168,31 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         this.listen(this.logic.state$, () => this.showState());
     }
 
-    /** A finger in the band grabs the claw; below it, in the chest, it may become a tap. */
+    /** A finger went down anywhere on the chest: nothing moves yet – it may be a tap or a drag. */
     private press(x: number, y: number): void {
-        if (y < BAND_BOTTOM) {
-            this.grip = { kind: 'claw' };
-            this.showBand(true);
-            this.aim(x);
-        } else {
-            this.grip = { kind: 'tap', x, y, moved: false };
-        }
+        const level = this.logic.snapshot?.context.current ?? 1;
+        this.grip = { x, y, claw: dropX(this.aimX, level), dragging: false };
     }
 
+    /** Once the finger has moved, it is a drag: the claw goes as far sideways as the finger. */
     private drag(x: number, y: number): void {
         const grip = this.grip;
-        if (grip?.kind === 'claw') this.aim(x);
-        else if (grip?.kind === 'tap' && Math.hypot(x - grip.x, y - grip.y) > TAP_SLOP) grip.moved = true;
+        if (!grip) return;
+        if (!grip.dragging && Math.hypot(x - grip.x, y - grip.y) > TAP_SLOP) grip.dragging = true;
+        if (grip.dragging) this.aim(grip.claw + x - grip.x);
     }
 
-    /** Letting the claw go only leaves it there; a tap in the chest drops the treasure under the claw. */
+    /** The end of a drag only leaves the claw there; a tap drops the treasure where the claw is. */
     private release(x: number, y: number): void {
         const grip = this.grip;
         this.letGo();
-        if (grip?.kind === 'claw') this.aim(x);
-        else if (grip?.kind === 'tap' && !grip.moved && Math.hypot(x - grip.x, y - grip.y) <= TAP_SLOP && this.playing && this.cooldown <= 0) this.logic.send({ type: 'DROP' });
+        if (!grip) return;
+        if (grip.dragging || Math.hypot(x - grip.x, y - grip.y) > TAP_SLOP) return;
+        if (this.playing && this.cooldown <= 0) this.logic.send({ type: 'DROP' });
     }
 
     private letGo(): void {
-        if (this.grip?.kind === 'claw') this.showBand(false);
         this.grip = null;
-    }
-
-    /** The claw's band at the top of the chest, brighter while the claw is held. */
-    private showBand(held: boolean): void {
-        const right = JAR.width - JAR.wall;
-        this.field.commands.emit('setAreas', [{
-            points: [{ x: JAR.wall, y: 0 }, { x: right, y: 0 }, { x: right, y: BAND_BOTTOM }, { x: JAR.wall, y: BAND_BOTTOM }],
-            color: BAND_COLOR,
-            alpha: held ? BAND_ALPHA.held : BAND_ALPHA.idle,
-        }]);
     }
 
     private aim(x: number): void {
@@ -243,23 +222,9 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         const x = dropX(this.aimX, level);
         const danger = this.above > 0.2;
         this.field.commands.emit('setGuides', [
-            ...this.bandArrows(),
             { points: [{ x: JAR.wall, y: JAR.dangerY }, { x: JAR.width - JAR.wall, y: JAR.dangerY }], color: 0xd2453a, width: danger ? 3 : 2, alpha: danger ? 0.95 : 0.45, dashed: true },
             { points: [{ x, y: JAR.dropY + radiusOf(level) + 4 }, { x, y: JAR.floor }], color: 0xfff4d6, width: 1.5, alpha: this.playing ? 0.22 : 0, dashed: true },
         ]);
-    }
-
-    /** „‹ ›“ at both ends of the claw's band: it is dragged sideways. */
-    private bandArrows(): FieldGuide[] {
-        const y = BAND_BOTTOM - ARROW.size - 6;
-        const left = JAR.wall + ARROW.inset;
-        const right = JAR.width - JAR.wall - ARROW.inset;
-        const s = ARROW.size;
-        const look = { color: BAND_COLOR, width: 2.5, alpha: this.playing ? 0.75 : 0 };
-        return [
-            { points: [{ x: left + s, y: y - s }, { x: left, y }, { x: left + s, y: y + s }], ...look },
-            { points: [{ x: right - s, y: y - s }, { x: right, y }, { x: right - s, y: y + s }], ...look },
-        ];
     }
 
     private showState(): void {
