@@ -1,4 +1,4 @@
-import type { FieldGuide, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldArea, FieldGuide, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
@@ -29,6 +29,11 @@ type Emitted<T extends BilliardsEmitted['type']> = Extract<BilliardsEmitted, { t
 /** Views that are not bodies of the world. */
 const CUE_STICK = 300100;
 const POCKET_VIEW = 300200;
+/**
+ * The marks on the cloth (Martin: „put the markings on the table“), chalk-pale: the head string across the table
+ * through the head spot (the cue ball is placed behind it), and the head, centre and foot spots, px.
+ */
+const MARKS = { line: 1.2, spot: 2.4, color: 0xf4efe0, alpha: 0.42 };
 const DIAMOND_VIEW = 300300;
 const STICK_LENGTH = 230;
 /** The stick's gap behind the cue ball at no / full power, px: it draws back as the finger pulls. */
@@ -119,9 +124,10 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         this.logic = this.factory.createLogic();
         this.world = new World({ hz: TABLE.hz, iterations: 8 });
         const { cushions } = buildTable(this.world);
+        const cloth: FieldArea[] = this.factory.art('table') ? [] : [{ points: [{ x: CLOTH.left, y: CLOTH.top }, { x: CLOTH.right, y: CLOTH.top }, { x: CLOTH.right, y: CLOTH.bottom }, { x: CLOTH.left, y: CLOTH.bottom }], color: 0x1f6b3c }];
+        p.field.commands.emit('setAreas', [...cloth, ...marks()]);
         if (!this.factory.art('table')) {
-            // drawn table: the cloth, dark cushions, black pockets and pearl diamonds on the rails
-            p.field.commands.emit('setAreas', [{ points: [{ x: CLOTH.left, y: CLOTH.top }, { x: CLOTH.right, y: CLOTH.top }, { x: CLOTH.right, y: CLOTH.bottom }, { x: CLOTH.left, y: CLOTH.bottom }], color: 0x1f6b3c }]);
+            // drawn table: dark cushions, black pockets and pearl diamonds on the rails
             for (const c of cushions) this.show(c, { color: 0x145230, edge: 0x0c3a20 });
             POCKETS.forEach((pk, i) => p.field.commands.emit('addBody', { id: POCKET_VIEW + i, shape: { type: 'circle', radius: 12.5 }, x: pk.x, y: pk.y, color: 0x080808, edge: 0x3a2a14, layer: 0 }));
             const diamonds = [
@@ -181,13 +187,16 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
 
     private showBall(body: Body): void {
         const n = numberOf(body);
+        // a numbered ball rolls (its skin carries its number); without skins its picture and a written number
+        const roll = this.factory.roll(n);
         this.show(body, {
             picture: this.factory.ball(n),
+            roll: roll ?? undefined,
             pictureScale: 1.06,
             color: n === 0 ? 0xf6f1e4 : colorOf(n),
             edge: 0x1a1a1a,
             striped: n > 8,
-            label: n > 0 ? String(n) : undefined,
+            label: n > 0 && !roll ? String(n) : undefined,
             labelColor: 0x141414,
             layer: 2,
         });
@@ -359,4 +368,19 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         }, ms);
         this.timers.add(timer);
     }
+}
+
+/** The chalk marks on the cloth: the head string, the head, centre and foot spots. */
+function marks(): FieldArea[] {
+    const look = { color: MARKS.color, alpha: MARKS.alpha };
+    const y = HEAD_SPOT.y;
+    const line = [
+        { x: CLOTH.left, y: y - MARKS.line / 2 },
+        { x: CLOTH.right, y: y - MARKS.line / 2 },
+        { x: CLOTH.right, y: y + MARKS.line / 2 },
+        { x: CLOTH.left, y: y + MARKS.line / 2 },
+    ];
+    const spot = (c: { x: number; y: number }) => Array.from({ length: 16 }, (_, i) => ({ x: c.x + MARKS.spot * Math.cos((i * Math.PI) / 8), y: c.y + MARKS.spot * Math.sin((i * Math.PI) / 8) }));
+    const middle = { x: TABLE.width / 2, y: TABLE.height / 2 };
+    return [{ points: line, ...look }, ...[HEAD_SPOT, middle, FOOT_SPOT].map((c) => ({ points: spot(c), ...look }))];
 }

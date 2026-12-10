@@ -5,6 +5,7 @@
     python3 -I scripts/game-packs/placeholders.py rails      # one game (or "build" for the shared ones)
     python3 -I scripts/game-packs/placeholders.py dressing   # the building games' edges (GPT's by now: all in KEEP)
     python3 -I scripts/game-packs/placeholders.py crane-tower   # the crane's mast, footing and cab
+    python3 -I scripts/game-packs/placeholders.py billiards-roll rails-frame slingshot-earth
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -19,7 +20,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2] / 'public' / 'asset-packs' / 'gold' / 'games'
 # files that are GPT's by now (filled in as they arrive): never overwritten
@@ -1529,6 +1530,102 @@ def crane_tower() -> None:
     save('crane', 'cab', crane_cab())
 
 
+# ------------------------------------------------------------------ rolling billiard balls, the rails' frame, the slingshot's earth
+
+def ball_colors(n: int) -> tuple:
+    """The colour of GPT's ball `n` (its band on a striped one): the middle of a ring outside its white circle."""
+    a = np.asarray(Image.open(ROOT / 'billiards' / f'ball-{n}@2x.webp').convert('RGBA')).astype(float)
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.hypot(xx - w / 2, yy - h / 2) / (w / 2)
+    ring = (d > 0.45) & (d < 0.62) & (a[..., 3] > 200)
+    if n > 8:
+        ring &= np.abs(yy - h / 2) < h * 0.16  # the band only, not the white caps
+    return tuple(int(v) for v in np.median(a[ring][:, :3], axis=0))
+
+
+def number_font(size: int):
+    """A heavy serif for the numbers (the first font found), else Pillow's own."""
+    for name in ('georgiab.ttf', 'DejaVuSerif-Bold.ttf', 'timesbd.ttf', 'LiberationSerif-Bold.ttf'):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size)
+
+
+def ball_skin(n: int) -> Image.Image:
+    """Ball n's flat skin, repeating both ways (one repeat = half the ball's way round): its colour (or white with
+    its band, 9–15), a white circle with its number in the middle."""
+    S = 128 * SS
+    color = ball_colors(n)
+    white = (242, 236, 222)
+    im = Image.new('RGB', (S, S), white if n > 8 else color)
+    d = ImageDraw.Draw(im)
+    if n > 8:
+        band = S * 0.32
+        d.rectangle((0, S / 2 - band / 2, S, S / 2 + band / 2), fill=color)
+    r = S * 0.115
+    d.ellipse((S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r), fill=(248, 244, 234))
+    font = number_font(int(r * (1.25 if n < 10 else 1.0)))
+    d.text((S / 2, S / 2 + r * 0.04), str(n), font=font, fill=(20, 20, 20), anchor='mm')
+    return im.resize((S // SS, S // SS), Image.LANCZOS)
+
+
+def ball_shade() -> Image.Image:
+    """The light of a ball, laid over a skin: the GPT cue ball's light and shade against its own middle tone
+    (darker = black, lighter = white, both see-through), cut round."""
+    cue = Image.open(ROOT / 'billiards' / 'ball-cue@2x.webp').convert('RGBA')
+    a = np.asarray(cue).astype(float)
+    h, w = a.shape[:2]
+    lum = a[..., :3].mean(axis=2)
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.hypot(xx + 0.5 - w / 2, yy + 0.5 - h / 2) / (w / 2)
+    base = np.median(lum[(d > 0.25) & (d < 0.55) & (a[..., 3] > 200)])
+    k = lum / base
+    out = np.zeros((h, w, 4))
+    dark = k < 1
+    out[dark, 3] = np.clip((1 - k[dark]) * 1.6, 0, 0.85) * 255
+    out[~dark, :3] = 255
+    out[~dark, 3] = np.clip((k[~dark] - 1) * 4, 0, 0.75) * 255
+    out[..., 3] *= a[..., 3] / 255
+    return Image.fromarray(out.astype(np.uint8), 'RGBA')
+
+
+def billiards_roll() -> None:
+    """The rolling balls of „Билярд“: 15 skins and the light over them."""
+    for n in range(1, 16):
+        save('billiards', f'skin-{n}', ball_skin(n))
+    save('billiards', 'ball-shade', ball_shade())
+
+
+def rails_frame() -> None:
+    """The frame round a tile of „Релси“, seen from above: a thin walnut border, a gold line inside, brass rivets in the corners."""
+    S = 256 * SS
+    big = rgba(S, S)
+    d = ImageDraw.Draw(big)
+    t = S * 0.055
+    d.rectangle((0, 0, S - 1, S - 1), outline=(92, 60, 34), width=int(t))
+    d.rectangle((t * 0.25, t * 0.25, S - 1 - t * 0.25, S - 1 - t * 0.25), outline=(124, 84, 48), width=int(t * 0.3))
+    d.rectangle((t, t, S - 1 - t, S - 1 - t), outline=(214, 178, 96), width=max(2, int(t * 0.22)))
+    for cx in (t / 2, S - t / 2):
+        for cy in (t / 2, S - t / 2):
+            r = t * 0.42
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(196, 156, 72))
+            d.ellipse((cx - r * 0.45, cy - r * 0.6, cx + r * 0.1, cy - r * 0.1), fill=(240, 214, 150))
+    save('rails', 'frame', big.resize((S // SS, S // SS), Image.LANCZOS))
+
+
+def slingshot_earth() -> None:
+    """The earth under „Прашка“'s ground strip, repeating both ways, in the colours of the strip's own soil."""
+    strip = np.asarray(Image.open(ROOT / 'slingshot' / 'ground@2x.webp').convert('RGBA')).astype(float)
+    soil = strip[int(strip.shape[0] * 0.62):][..., :3].reshape(-1, 3)
+    lum = soil.mean(axis=1)
+    dark = tuple(int(v) for v in np.percentile(soil[lum < np.median(lum)], 50, axis=0))
+    light = tuple(int(v) for v in np.percentile(soil[lum >= np.median(lum)], 60, axis=0))
+    save('slingshot', 'earth', gravel_ground(256, 256, dark, light, 61, stones=40))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -1546,6 +1643,9 @@ GAMES = {
     'balloons': balloons,
     'dressing': dressing,
     'crane-tower': crane_tower,
+    'billiards-roll': billiards_roll,
+    'rails-frame': rails_frame,
+    'slingshot-earth': slingshot_earth,
 }
 
 if __name__ == '__main__':

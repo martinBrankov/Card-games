@@ -1,4 +1,4 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, Modal, PhysicsField, TextPlate, type FieldBleed } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -17,8 +17,9 @@ export interface SlingshotComponents extends PuzzleScreen {
 
 /** GPT pictures of „Прашка“ in the gold pack (`gold/games/slingshot/…`; without them: drawn). */
 export const SLINGSHOT_ART = {
-    background: 'slingshotBackground',
+    /** The ground's grassy edge (a strip along its top) and the earth under it (repeats both ways). */
     ground: 'slingshotGround',
+    earth: 'slingshotEarth',
     sling: 'slingshotSling',
     stone: 'slingshotStone',
     jar: 'slingshotJar',
@@ -32,6 +33,11 @@ export const SLINGSHOT_ART = {
 
 /** The title picture (the name on a walnut plate). */
 const TITLE = 'slingshotTitle';
+/**
+ * The range is clear over the game's one background (Martin: „a background in the background – only one“): it
+ * shows its ground on around itself, past the screen's sides and down behind the buttons, fading at its sides.
+ */
+export const SLINGSHOT_BLEED: FieldBleed = { x: 72, top: 16, bottom: 460, fade: 40 };
 const BACKGROUND = GameFactory.backgroundRole('slingshot');
 
 /** Creates the „Прашка“ screen in the gold skin: the range (physics field), level and stones plates, retry / next. */
@@ -62,7 +68,7 @@ export class SlingshotFactory extends GameFactory<SlingshotConfig, SlingshotComp
     createComponents(): SlingshotComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: RANGE.width, height: RANGE.height, radius: 18, assets: { background: this.art('background'), color: 0x2c4866, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: RANGE.width, height: RANGE.height, surface: false, bleed: SLINGSHOT_BLEED });
         const level = kit.plate('', 196);
         const stones = kit.plate('', 160);
         const tools = kit.bar([{ id: 'RETRY', label: t.retry }, { id: 'NEXT', label: t.next, gold: true }], { maxWidth: 300, fontSize: 16 });

@@ -33,6 +33,12 @@ export interface FieldBody {
     edge?: number;
     /** A striped ball: a band of `color` on white. */
     striped?: boolean;
+    /**
+     * A ball that rolls (a circle): its `skin` (a square picture that repeats both ways – one repeat is half the
+     * ball's way round) runs under a round mask as the ball moves, as far as it moves, and its `shade` (the
+     * sphere's light and dark rim) stays on top; its turn (`angle`) is not shown. Without a skin: `picture`.
+     */
+    roll?: { skin: string | null; shade?: string | null };
     /** Text on it (a ball's number, a slot's prize). */
     label?: string;
     labelColor?: number;
@@ -227,6 +233,8 @@ const WHEEL_ZOOM = 0.0015;
 interface BodyView {
     data: FieldBody;
     view: Container;
+    /** A rolling ball's skin (it runs as the ball moves). */
+    skin?: TilingSprite;
 }
 
 /**
@@ -389,7 +397,10 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         this.dropBody(body.id);
         const view = new Container({ label: `body${body.id}` });
         const texture = this.loadedTexture(body.picture);
-        if (texture) {
+        const rolling = this.rollingBall(body);
+        if (rolling) {
+            view.addChild(rolling.ball);
+        } else if (texture) {
             const sprite = new Sprite(texture);
             sprite.anchor.set(0.5);
             const [w, h] = body.pictureSize ? [body.pictureSize.width, body.pictureSize.height] : this.boxOf(body.shape);
@@ -413,10 +424,34 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             view.addChild(this.make(Label, { texts: { text: body.label }, size, weight: '800', font: 'serif', color: body.labelColor ?? this.config.assets.label, anchorX: 0.5, anchorY: 0.5 }));
         }
         view.position.set(body.x, body.y);
-        view.rotation = body.angle ?? 0;
+        view.rotation = rolling ? 0 : (body.angle ?? 0);
         view.alpha = body.alpha ?? 1;
         this.layers[Math.max(0, Math.min(3, body.layer ?? 1))].addChild(view);
-        this.bodies.set(body.id, { data: body, view });
+        this.bodies.set(body.id, { data: body, view, skin: rolling?.skin });
+    }
+
+    /** A rolling ball: its skin under a round mask (a repeat's middle on top), its shade over it; null without a skin. */
+    private rollingBall(body: FieldBody): { ball: Container; skin: TilingSprite } | null {
+        const texture = this.loadedTexture(body.roll?.skin);
+        if (!texture || body.shape.type !== 'circle') return null;
+        const r = body.shape.radius * (body.pictureScale ?? 1);
+        const ball = new Container();
+        const skin = new TilingSprite({ texture, width: 2 * r, height: 2 * r });
+        skin.position.set(-r, -r);
+        const k = (Math.PI * body.shape.radius) / texture.width;
+        skin.tileScale.set(k);
+        skin.tilePosition.set(r - (texture.width * k) / 2, r - (texture.height * k) / 2);
+        const mask = new Graphics().circle(0, 0, r).fill(0xffffff);
+        skin.mask = mask;
+        ball.addChild(skin, mask);
+        const shade = this.loadedTexture(body.roll?.shade);
+        if (shade) {
+            const light = new Sprite(shade);
+            light.anchor.set(0.5);
+            light.width = light.height = 2 * r;
+            ball.addChild(light);
+        }
+        return { ball, skin };
     }
 
     private dropBody(id: number): void {
@@ -430,8 +465,12 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         for (const pose of poses) {
             const body = this.bodies.get(pose.id);
             if (!body) continue;
+            if (body.skin) {
+                // rolling: the skin runs as far as the ball went (its top moves forward round its middle)
+                body.skin.tilePosition.x += pose.x - body.view.x;
+                body.skin.tilePosition.y += pose.y - body.view.y;
+            } else if (pose.angle !== undefined) body.view.rotation = pose.angle;
             body.view.position.set(pose.x, pose.y);
-            if (pose.angle !== undefined) body.view.rotation = pose.angle;
         }
     }
 

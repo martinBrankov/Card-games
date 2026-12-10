@@ -52,7 +52,8 @@
                 { "id": "wheel-of-fortune", "shape": "square", "mark": "◎" },
                 { "id": "keno", "shape": "wide", "mark": "80" },
                 { "id": "bingo", "shape": "square", "mark": "Б" },
-                { "id": "scratch", "shape": "slim", "mark": "★" }
+                { "id": "scratch", "shape": "slim", "mark": "★" },
+                { "id": "plinko", "shape": "tall", "mark": "●" }
             ]
         },
         {
@@ -94,7 +95,6 @@
             "color": "#1d2f4f",
             "games": [
                 { "id": "billiards", "shape": "hero", "mark": "🎱" },
-                { "id": "plinko", "shape": "tall", "mark": "●" },
                 { "id": "air-hockey", "shape": "square", "mark": "◉" },
                 { "id": "pinball", "shape": "tower", "mark": "✦" },
                 { "id": "mini-golf", "shape": "square", "mark": "⛳" },

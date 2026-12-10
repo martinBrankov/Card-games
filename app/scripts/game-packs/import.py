@@ -56,7 +56,6 @@ BOXES = {
     'air-hockey/table': ((100.4, 55.7, 921.6, 1479.3), (580, 1040)),
     'plinko/board': ((0, 85.3, 1024, 1450.7), (720, 960)),
     'pinball/playfield': ((85.5, 0, 938.5, 1536), (600, 1080)),
-    'slingshot/background': ((0, 114, 1024, 1536), (720, 1000)),
 }
 ASSOCIATION_CARDS = ('moon-door', 'paper-tide', 'cloud-stairs', 'sun-key', 'lantern-rain', 'fish-moon', 'hourglass-tree',
                      'kite-window', 'mirror-mountain', 'orbit-garden', 'thread-island', 'comet-cup')
@@ -109,6 +108,8 @@ PICTURES = {
     # Табла: rows of points along the top and bottom edge – a cut would break them, so the whole picture (cover-fit)
     'tabla/background': ('tabla/background@2x.webp', 'full', 1024),
     **{f'{g}/background': (f'gold/games/{g}/background@2x.webp', 'narrow', 0) for g in GOLD_GAMES},
+    # Прашка: one landscape for the whole screen, the range clear over it (10.12.2026) – a cut seam in its middle would show
+    'slingshot/background': ('gold/games/slingshot/background@2x.webp', 'full', 1536),
 
     # the seven physics games (into the gold pack: the puzzle screen)
     **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in ('billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge')},
@@ -193,7 +194,8 @@ BUILD = {
     'build/truck': (f'{G}/build/truck@2x.webp', 'crop', 312),
     **{f'build-fullscreen/{g}': (f'{G}/{g}/background@2x.webp', 'full', 1700) for g in BUILD_GAMES},
     **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in BUILD_GAMES},
-    'quake/tank': (f'{G}/quake/tank@2x.webp', 'crop', 112),
+    # three times as big in the game since 10.12.2026 (84 × 78 px): from the full GPT picture again
+    'quake/tank': (f'{G}/quake/tank@2x.webp', 'crop', 336),
     'quake/slab': (f'{G}/quake/slab@2x.webp', 'crop', 512),
     'ramp/car': (f'{G}/ramp/car@2x.webp', 'crop', 168),
     'cargo-truck/ground': (f'{G}/cargo-truck/ground@2x.webp', 'full', 256),
@@ -258,12 +260,18 @@ PICTURES.update(DRESSING)
 # the crane's tower on the right (docs/gpt-assets/build.md → „Кулата на крана“): the mast cut to its steel (its whole
 # height: it repeats upwards), the footing and the cab cut to what shows; over Claude's placeholders of the same name
 PICTURES.update({
+    # the rolling billiard balls: flat skins (whole square: they repeat) and the light over them (whole square: a circle)
+    **{f'billiards/skin-{n}': (f'{G}/billiards/skin-{n}@2x.webp', 'full', 128) for n in range(1, 16)},
+    'billiards/ball-shade': (f'{G}/billiards/ball-shade@2x.webp', 'canvas', 128),
+    'slingshot/earth': (f'{G}/slingshot/earth@2x.webp', 'full', 256),
+    'rails/frame': (f'{G}/rails/frame@2x.webp', 'canvas', 256),
     'crane/mast': (f'{G}/crane/mast@2x.webp', 'crop', 384),
     'crane/base': (f'{G}/crane/base@2x.webp', 'crop', 320),
     'crane/cab': (f'{G}/crane/cab@2x.webp', 'crop', 200),
 })
 
-ALSO = {'slingshot/background': (f'{G}/slingshot/field@2x.webp', 'box', 0)}
+# (the slingshot's side-view field from its cover is gone since 10.12.2026: one background, the range clear over it)
+ALSO: dict = {}
 # pictures with a faint haze over the whole canvas (alpha ≈ 17): alpha below this goes to 0, the rest is stretched back to 0–255
 ALPHA_FLOOR = {'plane-multiplayer/contrail': 24}
 

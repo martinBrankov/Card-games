@@ -31,8 +31,14 @@ const PRONG_VIEW = 500001;
 const POUCH_VIEW = 500010;
 /** The slingshot's picture (its fork's tips at the pouch, its foot in the ground; GPT's is 573 × 1005). */
 const SLING_SIZE = { w: 58, h: 100 };
-/** Repeat width of the ground strip (GPT's strip is 1536 × 253: so it is ≈ 43 px tall, the ground's height). */
-const GROUND_TILE = 260;
+/**
+ * The ground: the earth (repeat size) from the ground's line on past the field, and the grassy strip along its top
+ * (GPT's strip is 1536 × 253: 260 px of it are 43 px tall; its grass stands this far above the line), px.
+ */
+const EARTH_TILE = 120;
+const STRIP = { height: 43, above: 12 };
+/** The ground reaches this far past the field (under the bleed: its end is never seen), px. */
+const GROUND_REACH = { x: 200, y: 700 };
 /** A press this close to the pouch takes the stone, px. */
 const GRAB = 70;
 /** The tips of the fork the band hangs from. */
@@ -169,7 +175,20 @@ export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommand
         this.pull = { x: 0, y: 0 };
         const bodies = buildLevel(this.world, LEVELS[index]);
         const f = this.field.commands;
-        f.emit('setAreas', [{ points: [{ x: -10, y: GROUND }, { x: RANGE.width + 10, y: GROUND }, { x: RANGE.width + 10, y: RANGE.height + 10 }, { x: -10, y: RANGE.height + 10 }], picture: this.factory.art('ground'), color: 0x5a4028, tile: GROUND_TILE, edge: this.factory.art('ground') ? undefined : 0x6a9a3a }]);
+        const left = -GROUND_REACH.x;
+        const right = RANGE.width + GROUND_REACH.x;
+        const bottom = RANGE.height + GROUND_REACH.y;
+        const strip = this.factory.art('ground');
+        f.emit('setAreas', [
+            {
+                points: [{ x: left, y: GROUND }, { x: right, y: GROUND }, { x: right, y: bottom }, { x: left, y: bottom }],
+                picture: this.factory.art('earth'),
+                color: 0x6a4428,
+                tile: EARTH_TILE,
+                edge: strip ? undefined : 0x6a9a3a,
+                trims: [{ picture: strip, faces: 'up', height: STRIP.height, sink: STRIP.height - STRIP.above }],
+            },
+        ]);
         for (const b of [...bodies.blocks, ...bodies.jars]) this.show(b, this.look(b));
         const sling = this.factory.art('sling');
         f.emit('addBody', { id: SLING_VIEW, shape: { type: 'box', width: SLING_SIZE.w, height: SLING_SIZE.h }, x: RANGE.sling.x, y: GROUND - SLING_SIZE.h / 2 + 4, picture: sling, color: 0x6a4424, edge: 0x3a2010, layer: 0, alpha: sling ? 1 : 0 });

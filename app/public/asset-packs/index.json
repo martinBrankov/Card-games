@@ -149,6 +149,7 @@
     "laddersPawnBlue": "Син пул в Змии и стълби",
     "billiardsTable": "Билярд: цялата маса отгоре (изрязана така, че сукното да е точно сукното на играта)",
     "billiardsBall<N>": "Билярд: топките 1–15 и бялата (billiardsBallCue) отгоре, без номер (играта го пише)",
+    "billiardsSkin<N>": "Билярд, търкалящите се топки: плоската кожа на топка 1–15 (цветът ѝ или бяло с лентата ѝ, бял кръг с номера в средата; повтаря се във всички посоки, едно повторение = половин обиколка на топката) – тече под кръгла маска, докато топката се движи; billiardsBallShade – светлината и тъмният ръб на топка, легнали отгоре (временни от Claude, докато GPT ги нарисува)",
     "billiardsCue": "Билярд: щеката (върхът вдясно)",
     "plinkoBoard": "Плинко: таблото без пирони (пироните и слотовете ги слага играта)",
     "plinko<Част>": "Плинко: plinkoPeg, plinkoBall, plinkoSlotLow / Mid / High, plinkoDropper",
@@ -157,7 +158,7 @@
     "pinballPlayfield": "Пинбол: полето без стени и флипери",
     "pinball<Част>": "Пинбол: pinballBall, pinballBumper, pinballFlipper (левият; десният е обърнат), pinballKicker, pinballTarget, pinballRail, pinballPlunger",
     "miniGolf<Част>": "Мини голф: безшевни miniGolfGrass / Sand / Water, miniGolfWall (бордът), miniGolfHole, miniGolfBumper, miniGolfBall, miniGolfFlag (кракът на пръта долу, на 11 % от ширината), miniGolfTee (постелката), miniGolfWindmill (кръстът на перките, отгоре), miniGolfArrow (шеврон надясно)",
-    "slingshot<Част>": "Прашка: slingshotBackground (полето отстрани), slingshotGround (безшевна ивица), slingshotSling, slingshotJar, slingshotStone (камъкът), блоковете slingshotWoodSquare / Plank, Stone…, Glass…",
+    "slingshot<Част>": "Прашка (полето е прозрачно върху единия фон backgroundSlingshot): slingshotGround (безшевна ивица: тревата по ръба на земята), slingshotEarth (пръстта под нея, безшевна; временна от Claude), slingshotSling, slingshotJar, slingshotStone (камъкът), блоковете slingshotWoodSquare / Plank, Stone…, Glass…",
     "mergeItem<N>": "Сливане: съкровищата 1–11 (кръгли), mergeChest, mergeDropper, mergeTitle",
     "slideMerge<Част>": "Плъзни и слей: slideMergeTray (табла: орехова рамка и кадифено дъно, без места), slideMergeCell (едно празно място); съкровищата са mergeItem1–11 на Сливане",
     "kidsStar": "Игрите за малки деца: златната звезда на брояча",
@@ -182,7 +183,7 @@
     "crane<Част>": "Кран: craneBlock (етаж), craneFoundation (основата), craneArm (стрелата горе), craneTrolley (количката на куката), craneGround / craneGroundTop (земята и ръбът ѝ), craneBricks, cranePipes, craneBarrier, craneCone (по земята), craneMast (кулата вдясно: решетка, повтаря се нагоре без шев), craneBase (бетонната ѝ основа на земята), craneCab (кабината на върха, под стрелата; временни от Claude, докато GPT ги нарисува)",
     "drawPath<Част>": "Начертай пътя: drawPathBall, drawPathCup (чашата), drawPathWall (рафт / стена), drawPathSpikes (шипове)",
     "contraption<Част>": "Верижна машина: contraptionBall, contraptionBasket, contraptionBasketFront (предната стена на кошницата – пред топчето), contraptionPipe (тръбата), contraptionWall, частите contraptionPlank / Spring / Fan, contraptionTray (кутията с частите), contraptionTrayTop (предният ръб на тезгяха)",
-    "rails<Част>": "Релси: плочките railsStraight / Curve / Cross / Grass / Rock (гледани отгоре, завоят свързва север и изток; с прозрачна земя – поляната на фона се вижда), railsBolt, railsTrain (влакът отгоре, надясно), railsStation"
+    "rails<Част>": "Релси: плочките railsStraight / Curve / Cross / Grass / Rock (гледани отгоре, завоят свързва север и изток; с прозрачна земя – поляната на фона се вижда), railsBolt, railsTrain (влакът отгоре, надясно), railsStation, railsFrame (рамката около плочка с релси: орех и злато, прозрачна отвътре; временна от Claude)"
   },
   "packs": [
     "gold",

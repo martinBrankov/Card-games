@@ -19,6 +19,12 @@ export interface BilliardsComponents extends PuzzleScreen {
 /** GPT pictures of „Билярд“ in the gold pack (`gold/games/billiards/…`; without them: drawn). */
 export const BILLIARDS_BALL_ROLES: readonly string[] = ['billiardsBallCue', ...BALLS.map((n) => `billiardsBall${n}`)];
 export const BILLIARDS_ART = { table: 'billiardsTable', cue: 'billiardsCue' } as const;
+/**
+ * The rolling balls (Martin: „simulate the balls turning“): each numbered ball's flat skin (it runs under the
+ * ball as it rolls: its colour, its band, its number in a white circle) and the light of a ball laid over it.
+ */
+export const BILLIARDS_SKIN_ROLES: readonly string[] = BALLS.map((n) => `billiardsSkin${n}`);
+export const BILLIARDS_SHADE = 'billiardsBallShade';
 
 /** The title picture (the name on a walnut plate). */
 const TITLE = 'billiardsTitle';
@@ -27,7 +33,7 @@ const BACKGROUND = GameFactory.backgroundRole('billiards');
 /** Creates the „Билярд“ screen in the gold skin: the table (physics field), the two players and the power meter. */
 export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComponents, BilliardsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...BILLIARDS_BALL_ROLES, ...Object.values(BILLIARDS_ART), TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...BILLIARDS_BALL_ROLES, ...BILLIARDS_SKIN_ROLES, BILLIARDS_SHADE, ...Object.values(BILLIARDS_ART), TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -38,6 +44,12 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
     /** The picture of ball `n` (0 = the cue ball), or null (drawn). */
     ball(n: number): string | null {
         return this.optionalAsset(BILLIARDS_BALL_ROLES[n]);
+    }
+
+    /** Ball `n`'s rolling skin and the shade over it (n ≥ 1; the cue ball is plain), or null (its picture, not rolling). */
+    roll(n: number): { skin: string; shade: string | null } | null {
+        const skin = n > 0 ? this.optionalAsset(BILLIARDS_SKIN_ROLES[n - 1]) : null;
+        return skin ? { skin, shade: this.optionalAsset(BILLIARDS_SHADE) } : null;
     }
 
     art(key: keyof typeof BILLIARDS_ART): string | null {

@@ -1,5 +1,5 @@
 import { animationFrames, type Subscription } from 'rxjs';
-import type { FieldArea, FieldGuide, FieldPose, Modal, Settings } from '../../components';
+import type { FieldArea, FieldDecor, FieldGuide, FieldPose, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { Vec } from '../physics/vec';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -35,7 +35,10 @@ const TRAIN_SPEED = 3;
 /** Room for the stations at the sides, px. */
 const SIDE = 28;
 const RAIL = 0x5a4632;
-/** The square round each tile with track (Martin: the tiles must show as squares on the meadow): a faint shade and a pale gold line. */
+/**
+ * The square round each tile with track (Martin: the tiles must show as squares on the meadow, „styled“): a faint
+ * shade under it and its frame picture (`railsFrame`) round it – without the picture a pale gold line.
+ */
 const SQUARE = { fill: 0x2a2010, alpha: 0.16, line: 0xf2dc9a, inset: 1 };
 
 /** The middle of a side of a cell (unit square, 0–1). */
@@ -165,6 +168,7 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         f.emit('setBodies', []);
         const c = this.cell;
         f.emit('setAreas', this.squares());
+        f.emit('setDecor', this.frames());
         board.tiles.forEach((tile, i) => {
             const { x, y } = this.centre(i);
             f.emit('addBody', { id: TILE_VIEW + i, shape: { type: 'box', width: c - 2, height: c - 2 }, x, y, angle: (tile.turn * Math.PI) / 2, picture: this.factory.art(tile.kind), color: tile.kind === 'rock' ? 0x7a7268 : 0x8aa85a, edge: 0x4a5a2a, layer: 0 });
@@ -184,7 +188,18 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
             if (tile.kind === 'grass' || tile.kind === 'rock') return [];
             const { x, y } = this.centre(i);
             const points = [{ x: x - half, y: y - half }, { x: x + half, y: y - half }, { x: x + half, y: y + half }, { x: x - half, y: y + half }];
-            return [{ points, color: SQUARE.fill, alpha: SQUARE.alpha, edge: SQUARE.line }];
+            return [{ points, color: SQUARE.fill, alpha: SQUARE.alpha, edge: this.factory.art('frame') ? undefined : SQUARE.line }];
+        });
+    }
+
+    /** The frame picture round every tile with track, under the tiles (none without the picture). */
+    private frames(): FieldDecor[] {
+        const frame = this.factory.art('frame');
+        if (!frame) return [];
+        return this.board.tiles.flatMap((tile, i) => {
+            if (tile.kind === 'grass' || tile.kind === 'rock') return [];
+            const { x, y } = this.centre(i);
+            return [{ picture: frame, x, y: y + this.cell / 2, width: this.cell }];
         });
     }
 

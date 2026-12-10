@@ -43,6 +43,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 - He reports problems with phone screenshots and short sentences (often with typos). Reproduce the exact screen at 390 × 844 before fixing.
 - He wants to see results live: after every change, commit on `main`, push, wait for the deploy, then reply in the **reply format** below, which ends with **four links** (see „The links“) – the lobby link in **every** reply.
 - He expects everything visual to be real files he can see under Assets (`#/assets`), not drawn-only code, and the look to match the GPT design (`app/public/asset-packs/gold/extras/reference.webp`).
+- **Every new picture is GPT's** (Martin, 10.12.2026: „всички нови асети да се оставят за генериране от GPT“): when something new must be seen, order it in `docs/gpt-assets/` (code, role, shape, background, English description, and a text for Codex in its README) and put only a temporary placeholder of the same name in the game (`app/scripts/game-packs/placeholders.py`), which GPT's picture replaces by name (`import.py`). Never make the final art yourself. Lines and grids stay code (geometry).
 - He decides scope; when a request is ambiguous and expensive, ask one short question, otherwise act.
 
 ## Reply format (Martin, session 2 – every reply, every prompt)

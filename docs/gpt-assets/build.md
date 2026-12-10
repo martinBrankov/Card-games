@@ -250,6 +250,14 @@
 
 Начертай пътя: нищо (хартията и линиите вече са едно).
 
+## Рамката на плочките в Релси (10.12.2026) – ❌ поръчано, 🟡 временна от Claude
+
+Мартин: „рамките на квадратите на релсите трябва да се стилизират“. Около всяка плочка с релси стои рамка (под плочката, отгоре е поляната на фона).
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `rails/frame` | `railsFrame` | рамката на плочка | 1:1 | прозрачен отвътре | A square frame seen straight from above for a tile of a railway puzzle: a thin border (about 6 % of the width) of polished walnut with a fine gold inlay line on its inner edge and a small brass rivet in each corner, the WHOLE inside fully transparent; the frame touches all four edges of the canvas |
+
 ## Кулата на крана (10.12.2026) – ❌ поръчано, 🟡 временни от Claude
 
 Мартин: „за крана направи от дясната страна основата на крана“. Вдясно на Кран вече стои кула до стрелата: решетка, бетонна основа и кабина. Засега са временни картинки на Claude (`placeholders.py crane-tower`). Стилът е като на стрелата и количката (`crane/arm`, `crane/trolley`): жълта стомана, топла вечерна светлина отгоре вляво, гледано отстрани. Стрелата в играта е обърната и коренът ѝ е вдясно, на кулата.

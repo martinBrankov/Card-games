@@ -12,7 +12,8 @@ import { Shake, type ShakeStage } from './shake';
 const SLAB_VIEW = 40000;
 const TANK_VIEW = 40001;
 const FLAG_VIEW = 40010;
-const TANK = { w: 28, h: 26 };
+/** The water tank (Martin: about three times as big as it was, 28 × 26), in its picture's shape, standing on the middle of the platform. */
+const TANK = { w: 68, h: 84 };
 const SLAB_H = 14;
 
 /**
@@ -84,7 +85,7 @@ export class QuakeGame extends BuildGame<QuakeConfig, QuakeLevel> {
 
     protected showActors(): void {
         const tank = this.shake?.tank;
-        if (tank) this.showActor({ id: TANK_VIEW, shape: { type: 'box', width: TANK.w, height: TANK.h }, x: tank.x, y: tank.y - TANK.h / 2 + 2, picture: this.factory.own('tank'), color: 0x8a5a3a, edge: 0x3a2010, layer: 3 });
+        if (tank) this.showActor({ id: TANK_VIEW, shape: { type: 'box', width: TANK.w, height: TANK.h }, ...tankPose(tank), picture: this.factory.own('tank'), color: 0x8a5a3a, edge: 0x3a2010, layer: 3 });
     }
 
     protected moveActors(): void {
@@ -95,8 +96,14 @@ export class QuakeGame extends BuildGame<QuakeConfig, QuakeLevel> {
         const first = this.levelSpec.anchors[0];
         const dx = anchor ? anchor.x - first.x : 0;
         this.field.commands.emit('moveBodies', [
-            { id: TANK_VIEW, x: tank.x, y: tank.y - TANK.h / 2 + 2 },
+            { id: TANK_VIEW, ...tankPose(tank) },
             { id: SLAB_VIEW, x: this.slabX + dx, y: GROUND + SLAB_H / 2 - 2 },
         ]);
     }
+}
+
+/** The tank's middle and turn when it stands on the platform at `at` (its foot 2 px into it, upright to the platform). */
+function tankPose(at: { x: number; y: number; angle: number }): { x: number; y: number; angle: number } {
+    const up = TANK.h / 2 - 2;
+    return { x: at.x + Math.sin(at.angle) * up, y: at.y - Math.cos(at.angle) * up, angle: at.angle };
 }

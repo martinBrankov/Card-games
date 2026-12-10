@@ -22,6 +22,8 @@ export const RAILS_ART = {
     grass: 'railsGrass',
     rock: 'railsRock',
     bolt: 'railsBolt',
+    /** The frame round a tile with track (Martin: the squares styled); without it a pale gold line. */
+    frame: 'railsFrame',
     train: 'railsTrain',
     station: 'railsStation',
 } as const;
