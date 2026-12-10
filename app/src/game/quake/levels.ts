@@ -3,7 +3,7 @@ import type { BuildLevel } from '../build-kit/BuildGame';
 import type { Vec } from '../physics/vec';
 
 export interface QuakeLevel extends BuildLevel {
-    /** The tower's top must reach this line (y) and still be there after the test. */
+    /** The tower must hold the tank's seat on this line (y), and the tank must still be there after the test. */
     mark: number;
     /** The weight put on the top platform (a water tank). */
     weight: number;
