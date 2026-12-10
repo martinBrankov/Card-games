@@ -25,10 +25,23 @@ export interface CraneOutput {
 type Emitted<T extends CraneEmitted['type']> = Extract<CraneEmitted, { type: T }>;
 
 const STORE = 'crane.record';
-/** Views that are not bodies: the block on the hook, the arm, the trolley. */
+/** Views that are not bodies: the block on the hook, the arm, the trolley, the cab. */
 const HANG_VIEW = 900000;
 const ARM_VIEW = 900001;
 const TROLLEY_VIEW = 900002;
+const CAB_VIEW = 900003;
+/**
+ * The crane's tower on the right (Martin: „the crane's base on the right side“): its mast from the ground up past
+ * any tower the view can climb to, px. An area's texture repeats from the field's origin: `left` is a multiple of
+ * `width`, so the lattice lines up with the mast's sides.
+ */
+const MAST = { left: 320, width: 20, top: -8000 };
+const MAST_X = MAST.left + MAST.width / 2;
+/** The mast's footing on the ground and the cab under the arm, px. */
+const BASE_WIDTH = 60;
+const CAB = { width: 40, height: 31 };
+/** The arm: as wide as the view and a little more; its root (the picture's left end, mirrored) this far past the mast's middle, px. */
+const ARM = { width: SITE.width + 40, height: 14, root: 12 };
 /** The tower's top stays this far below the view's top, px. */
 const TOP_IN_VIEW = 300;
 
@@ -146,14 +159,25 @@ export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutp
         const top = SITE.ground + 30;
         const points = reach([{ x: -20, y: top }, { x: SITE.width + 20, y: top }, { x: SITE.width + 20, y: top + 400 }, { x: -20, y: top + 400 }], { left: 0, right: SITE.width, bottom: SITE.height });
         const ground = a('ground');
-        this.field.commands.emit('setAreas', [{ points, picture: ground, color: 0x6a5a40, tile: 120, edge: ground ? undefined : 0x3a2a18, trims: [{ picture: a('groundTop'), faces: 'up', height: 16, sink: 6 }] }]);
+        const mast = [
+            { x: MAST.left, y: MAST.top },
+            { x: MAST.left + MAST.width, y: MAST.top },
+            { x: MAST.left + MAST.width, y: top + 4 },
+            { x: MAST.left, y: top + 4 },
+        ];
+        this.field.commands.emit('setAreas', [
+            { points: mast, picture: a('mast'), color: 0xd69c16, tile: MAST.width },
+            { points, picture: ground, color: 0x6a5a40, tile: 120, edge: ground ? undefined : 0x3a2a18, trims: [{ picture: a('groundTop'), faces: 'up', height: 16, sink: 6 }] },
+        ]);
         const edges = topEdges(points);
         const middle = SITE.width / 2;
+        // the tower's footing stands where the right barrier and cone were
         this.field.commands.emit('setDecor', [
-            ...standing(edges, { pictures: [a('barrier')], width: [40, 40], sink: 3 }, [16, SITE.width - 16], 7),
-            ...standing(edges, { pictures: [a('cone')], width: [14, 14], sink: 2 }, [52, SITE.width - 52], 8),
+            ...standing(edges, { pictures: [a('base')], width: [BASE_WIDTH, BASE_WIDTH], sink: 4 }, [MAST_X], 6),
+            ...standing(edges, { pictures: [a('barrier')], width: [40, 40], sink: 3 }, [16], 7),
+            ...standing(edges, { pictures: [a('cone')], width: [14, 14], sink: 2 }, [52], 8),
             ...standing(edges, { pictures: [a('bricks')], width: [46, 46], sink: 3 }, [middle - 100], 9),
-            ...standing(edges, { pictures: [a('pipes')], width: [50, 50], sink: 3 }, [middle + 100], 10),
+            ...standing(edges, { pictures: [a('pipes')], width: [50, 50], sink: 3 }, [middle + 88], 10),
         ]);
     }
 
@@ -161,12 +185,13 @@ export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutp
         return { picture: this.factory.art('block'), color: 0xc8a070, edge: 0x5a3a20, layer: 2 };
     }
 
-    /** The arm across the top of the view, the trolley and the block on the hook (while swinging). */
+    /** The arm across the top of the view (its root on the tower, right), the cab under it, the trolley and the block on the hook (while swinging). */
     private showCrane(): void {
         const f = this.field.commands;
         const at = hook(this.mode, this.clock, this.top);
         const arm = this.viewY + 10;
-        f.emit('addBody', { id: ARM_VIEW, shape: { type: 'box', width: SITE.width + 40, height: 14 }, x: SITE.width / 2, y: arm, picture: this.factory.art('arm'), color: 0xd8a020, edge: 0x5a4010, layer: 3 });
+        f.emit('addBody', { id: ARM_VIEW, shape: { type: 'box', width: ARM.width, height: ARM.height }, x: MAST_X + ARM.root - ARM.width / 2, y: arm, picture: this.factory.art('arm'), mirror: true, color: 0xd8a020, edge: 0x5a4010, layer: 3 });
+        f.emit('addBody', { id: CAB_VIEW, shape: { type: 'box', width: CAB.width, height: CAB.height }, x: MAST_X, y: arm + ARM.height / 2 + CAB.height / 2 - 2, picture: this.factory.art('cab'), color: 0xd69c16, edge: 0x5a4010, layer: 3 });
         f.emit('addBody', { id: TROLLEY_VIEW, shape: { type: 'box', width: 30, height: 20 }, x: at.x, y: arm + 8, picture: this.factory.art('trolley'), color: 0x4a4a4a, edge: 0x1a1a1a, layer: 3 });
         const swinging = this.phase === 'swinging';
         if (swinging) f.emit('addBody', { id: HANG_VIEW, shape: { type: 'box', width: this.mode.block, height: SITE.blockH }, x: at.x, y: at.y, ...this.blockLook(), layer: 3 });

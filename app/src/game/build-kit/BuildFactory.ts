@@ -5,7 +5,7 @@ import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleConfig, PuzzleScreen, PuzzleTexts } from '../puzzle-kit/PuzzleGame';
 import { BuildLogic } from './BuildLogic';
-import { BUILD_BLEED, BUILD_ZOOM } from './dressing';
+import { BUILD_BLEED, BUILD_FIELD, BUILD_ZOOM } from './dressing';
 import { MATERIAL_ORDER, type MaterialId } from './materials';
 
 /** Texts every building game has (Bulgarian, in the game's config). */
@@ -73,8 +73,8 @@ export const BUILD_ART = {
     mist: 'buildMist',
 } as const;
 
-/** The field of a building game, px (= the structure's units). */
-export const BUILD_FIELD = { width: 360, height: 440 };
+// the field's size lives with the pure dressing (the levels' broken cliffs use it too, in the logic simulations)
+export { BUILD_FIELD };
 
 /**
  * Makes the screen of a building game in the gold skin: the field (clear over the game's one full-screen

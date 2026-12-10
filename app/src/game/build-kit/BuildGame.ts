@@ -8,7 +8,7 @@ import { Truss, type TrussLink, type TrussOptions } from '../truss';
 import { GRID, addBeam, beamAt, beamEnd, costOf, emptyBlueprint, jointAt, jointById, removeBeam, restoreBlueprint, type Beam, type BeamEnd, type Blueprint, type Joint } from './blueprint';
 import { BUILD_FIELD, type BuildComponents, type BuildConfig, type BuildFactory } from './BuildFactory';
 import type { BuildLogic } from './BuildLogic';
-import { BUILD_BLEED, brinks, reach, scatter, topEdges } from './dressing';
+import { BUILD_BLEED, brinks, reach, scatter, topEdges, type FloorBounds } from './dressing';
 import { MATERIALS, type MaterialId } from './materials';
 import type { BuildEmitted, BuildPhase } from './moves';
 import { addStructure, breakOverloaded, type Structure, type StructureOptions } from './structure';
@@ -51,8 +51,6 @@ const JOINT_VIEW = 20000;
 const MAX_FRAME = 0.05;
 /** A press that moves less than this is a tap (it removes the beam under it), px. */
 const TAP = 8;
-/** The rock's edges as far as they reach (out of the field: on under the bleed). */
-const ROCK_BOUNDS = { left: 0, right: BUILD_FIELD.width, bottom: BUILD_FIELD.height };
 /** The rock's trims: a grassy lip on top, a ragged face on the cliffs, px. */
 const LIP = { height: 22, sink: 8 };
 const FACE = { height: 20, sink: 8 };
@@ -113,6 +111,11 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
     protected abstract readonly factory: BuildFactory<C>;
     /** Mist over the bottom of the field (a chasm's depth); false on flat ground. */
     protected readonly misty: boolean = true;
+    /**
+     * The rock's edges as far as they reach (out of the field: on under the bleed). A game whose rock goes down
+     * past the field with broken walls (`cliffs.ts`) puts `bottom` at its rock's bottom: only that is pushed on.
+     */
+    protected readonly rockBounds: FloorBounds = { left: 0, right: BUILD_FIELD.width, bottom: BUILD_FIELD.height };
     protected logic!: BuildLogic;
     protected truss: Truss | null = null;
     protected structure: Structure | null = null;
@@ -305,13 +308,13 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
             { picture: this.factory.dress('rockSide'), faces: 'side', ...FACE },
             { picture: this.factory.dress('rockTop'), faces: 'up', ...LIP },
         ];
-        return level.rock.map((points) => ({ points: reach(points, ROCK_BOUNDS), picture: rock, color: 0x7a6248, tile: 96, edge: rock ? undefined : 0x4a3a28, trims }));
+        return level.rock.map((points) => ({ points: reach(points, this.rockBounds), picture: rock, color: 0x7a6248, tile: 96, edge: rock ? undefined : 0x4a3a28, trims }));
     }
 
     /** Mist at the bottom, bushes on the brinks, stones and tufts along the rock's top, none at the anchors (the same every time for a level). */
     private dressing(level: L, index: number): FieldDecor[] {
         const d = (key: Parameters<BuildFactory<C>['dress']>[0]) => this.factory.dress(key);
-        const edges = level.rock.flatMap((points) => topEdges(reach(points, ROCK_BOUNDS)));
+        const edges = level.rock.flatMap((points) => topEdges(reach(points, this.rockBounds)));
         const keepOut = level.anchors.map((a): [number, number] => [a.x - ANCHOR_CLEAR, a.x + ANCHOR_CLEAR]);
         const span = { from: -BUILD_BLEED.x, to: BUILD_FIELD.width + BUILD_BLEED.x };
         // the bushes stand a little in from the brink (where an anchor often is); the scattered things keep off the anchors

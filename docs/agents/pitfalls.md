@@ -109,6 +109,9 @@ Codex (Martin's GPT agent on the same PC) is often refused writing into `F:\game
 ## `placeholders.py` without a name redraws everything
 `app/scripts/game-packs/placeholders.py` with no argument runs every group and overwrites files that are GPT's by now, except those listed in `KEEP` (only the building games' dressing so far). Always name the group (`dressing`, `rails`, …). On Martin's PC its Python has no Pillow: make a venv in the scratchpad (`python -m venv …; pip install pillow numpy scipy`).
 
+## A building level module must stay pure (the sims load it)
+`tools/check/logic/*.sim.ts` bundle the game logic with the components stubbed: any module a sim reaches that imports `BuildFactory` (or anything with Pixi components) fails to bundle (`No matching export in components-stub.ts`). `levels.ts` and what it imports (`build-kit/cliffs.ts`, `dressing.ts`) take `BUILD_FIELD` from `dressing.ts`, not from `BuildFactory`.
+
 ## `import.py`'s second argument is a prefix
 `import.py <source> build/rock` also re-imports `build/rock-top`, `build/rock-side`; with no prefix it re-imports every game. To import a delivery of exact codes, load the module with `importlib`, keep only those codes in `PICTURES`, clear `ALSO`, call `main`. On Windows run it with `python -I -X utf8` (its ✓ output fails in cp1251, and `-I` ignores `PYTHONIOENCODING`).
 

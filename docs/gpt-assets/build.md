@@ -249,3 +249,15 @@
 | `rails/rock` | `railsRock` | камък | 1:1 | прозрачен | The big grey boulder of `rails/rock`, on transparency, with a little grass at its foot |
 
 Начертай пътя: нищо (хартията и линиите вече са едно).
+
+## Кулата на крана (10.12.2026) – ❌ поръчано, 🟡 временни от Claude
+
+Мартин: „за крана направи от дясната страна основата на крана“. Вдясно на Кран вече стои кула до стрелата: решетка, бетонна основа и кабина. Засега са временни картинки на Claude (`placeholders.py crane-tower`). Стилът е като на стрелата и количката (`crane/arm`, `crane/trolley`): жълта стомана, топла вечерна светлина отгоре вляво, гледано отстрани. Стрелата в играта е обърната и коренът ѝ е вдясно, на кулата.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `crane/mast` | `craneMast` | решетката на кулата | 1:3 висока (1024 × 1536, обектът в средата) | прозрачен | One straight section of a yellow steel lattice tower-crane mast, side view, standing upright: two vertical chords at the left and right edges with horizontal struts and diagonal braces between them (three square bays). It must repeat top to bottom WITHOUT a seam: the top edge continues into the bottom edge. Nothing else: no top, no foot, transparent around and between the steel |
+| `crane/base` | `craneBase` | бетонната основа | 2:1 широко | прозрачен | The footing of a tower crane, side view: a wide concrete slab with a raised pedestal and ballast blocks, the mast's yellow foot brackets and bolts sticking up from the middle (the mast stands in them), flat bottom |
+| `crane/cab` | `craneCab` | кабината | 4:3 | прозрачен | The operator's cab of a tower crane with its slewing ring under it, side view: a yellow steel cab with a big glass window on its LEFT side (towards the jib), a door, a small railing, flat bottom on the dark slewing ring |
+
+Claude ги вкарва с `import.py` (вече са в таблицата: решетката е изрязана до стоманата и запазва цялата си височина, за да се повтаря; основата и кабината – до това, което се вижда). След това проверява на екран: кабината е 40 × 31 px (`CAB` в `CraneGame`), а основата е широка 60 px.

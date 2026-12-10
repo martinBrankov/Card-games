@@ -255,6 +255,13 @@ KIDS = {
 PICTURES.update(KIDS)
 PICTURES.update(BUILD)
 PICTURES.update(DRESSING)
+# the crane's tower on the right (docs/gpt-assets/build.md → „Кулата на крана“): the mast cut to its steel (its whole
+# height: it repeats upwards), the footing and the cab cut to what shows; over Claude's placeholders of the same name
+PICTURES.update({
+    'crane/mast': (f'{G}/crane/mast@2x.webp', 'crop', 384),
+    'crane/base': (f'{G}/crane/base@2x.webp', 'crop', 320),
+    'crane/cab': (f'{G}/crane/cab@2x.webp', 'crop', 200),
+})
 
 ALSO = {'slingshot/background': (f'{G}/slingshot/field@2x.webp', 'box', 0)}
 # pictures with a faint haze over the whole canvas (alpha ≈ 17): alpha below this goes to 0, the rest is stretched back to 0–255

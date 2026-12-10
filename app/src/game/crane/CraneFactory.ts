@@ -29,6 +29,10 @@ export const CRANE_ART = {
     pipes: 'cranePipes',
     barrier: 'craneBarrier',
     cone: 'craneCone',
+    /** The tower on the right (Martin): its lattice mast (repeats upwards), its footing, the cab under the arm. */
+    mast: 'craneMast',
+    base: 'craneBase',
+    cab: 'craneCab',
 } as const;
 
 const TITLE = 'craneTitle';

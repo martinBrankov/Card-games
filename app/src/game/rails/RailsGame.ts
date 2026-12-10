@@ -1,5 +1,5 @@
 import { animationFrames, type Subscription } from 'rxjs';
-import type { FieldGuide, FieldPose, Modal, Settings } from '../../components';
+import type { FieldArea, FieldGuide, FieldPose, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { Vec } from '../physics/vec';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -35,6 +35,8 @@ const TRAIN_SPEED = 3;
 /** Room for the stations at the sides, px. */
 const SIDE = 28;
 const RAIL = 0x5a4632;
+/** The square round each tile with track (Martin: the tiles must show as squares on the meadow): a faint shade and a pale gold line. */
+const SQUARE = { fill: 0x2a2010, alpha: 0.16, line: 0xf2dc9a, inset: 1 };
 
 /** The middle of a side of a cell (unit square, 0–1). */
 const SIDE_AT: Record<Side, Vec> = { 0: { x: 0.5, y: 0 }, 1: { x: 1, y: 0.5 }, 2: { x: 0.5, y: 1 }, 3: { x: 0, y: 0.5 } };
@@ -162,6 +164,7 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         const f = this.p.field.commands;
         f.emit('setBodies', []);
         const c = this.cell;
+        f.emit('setAreas', this.squares());
         board.tiles.forEach((tile, i) => {
             const { x, y } = this.centre(i);
             f.emit('addBody', { id: TILE_VIEW + i, shape: { type: 'box', width: c - 2, height: c - 2 }, x, y, angle: (tile.turn * Math.PI) / 2, picture: this.factory.art(tile.kind), color: tile.kind === 'rock' ? 0x7a7268 : 0x8aa85a, edge: 0x4a5a2a, layer: 0 });
@@ -172,6 +175,17 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         f.emit('addBody', station(STATION_VIEW + 1, board.end, true));
         f.emit('addBody', { id: TRAIN_VIEW, shape: { type: 'box', width: c * 0.78, height: c * 0.42 }, x: this.origin.x - c * 0.3, y: this.origin.y + c * (board.start + 0.5), picture: this.factory.art('train'), color: 0x2a4a6a, edge: 0x101820, layer: 3 });
         this.drawTracks();
+    }
+
+    /** A square round every tile with track on it (grass and rock stay part of the meadow). */
+    private squares(): FieldArea[] {
+        const half = this.cell / 2 - SQUARE.inset;
+        return this.board.tiles.flatMap((tile, i) => {
+            if (tile.kind === 'grass' || tile.kind === 'rock') return [];
+            const { x, y } = this.centre(i);
+            const points = [{ x: x - half, y: y - half }, { x: x + half, y: y - half }, { x: x + half, y: y + half }, { x: x - half, y: y + half }];
+            return [{ points, color: SQUARE.fill, alpha: SQUARE.alpha, edge: SQUARE.line }];
+        });
     }
 
     private centre(i: number): Vec {

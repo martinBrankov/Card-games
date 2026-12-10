@@ -6,7 +6,7 @@ import { vehiclePose, type Truss, type Vehicle } from '../truss';
 import { BridgeBuilderFactory } from './BridgeBuilderFactory';
 import { DEFAULT_BRIDGE_BUILDER_CONFIG, type BridgeBuilderConfig } from './config';
 import { Crossing, TRUCK, addTruck } from './crossing';
-import { FINISH, LEVELS, ROAD, START_X, type BridgeLevel } from './levels';
+import { BOTTOM, FINISH, LEVELS, ROAD, START_X, type BridgeLevel } from './levels';
 
 /** Field ids of the truck, its wheels and the flag. */
 const TRUCK_VIEW = 40000;
@@ -24,6 +24,8 @@ const TRUCK_BOX = { w: TRUCK.length + 10, h: (TRUCK.length + 10) / 2.4 };
 export class BridgeBuilderGame extends BuildGame<BridgeBuilderConfig, BridgeLevel> {
     protected readonly levels = LEVELS;
     protected readonly storeKey = 'bridge-builder';
+    /** The cliffs go down past the field with broken walls: only their bottom is pushed on. */
+    protected readonly rockBounds = { left: 0, right: BUILD_FIELD.width, bottom: BOTTOM };
     protected readonly factory: BridgeBuilderFactory;
     private crossing: Crossing | null = null;
 

@@ -1,10 +1,11 @@
 import type { FieldBody, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { BUILD_FIELD } from '../build-kit/BuildFactory';
 import { BuildGame, type Outcome } from '../build-kit/BuildGame';
 import { vehiclePose, type Truss } from '../truss';
 import { DEFAULT_RAMP_CONFIG, type RampConfig } from './config';
 import { CAR, Jump, addCar } from './jump';
-import { LEVELS, START, type RampLevel } from './levels';
+import { BOTTOM, LEVELS, START, type RampLevel } from './levels';
 import { RampFactory } from './RampFactory';
 
 /** Field ids of the car, its wheels and the flag. */
@@ -23,6 +24,8 @@ const CAR_PICTURE = { width: 46, height: 23, lift: 0 };
 export class RampGame extends BuildGame<RampConfig, RampLevel> {
     protected readonly levels = LEVELS;
     protected readonly storeKey = 'ramp';
+    /** The cliffs go down past the field with broken walls: only their bottom is pushed on. */
+    protected readonly rockBounds = { left: 0, right: BUILD_FIELD.width, bottom: BOTTOM };
     protected readonly factory: RampFactory;
     private jump: Jump | null = null;
 

@@ -6,6 +6,8 @@
  */
 import type { FieldBleed, FieldDecor, FieldPoint } from '../../components';
 
+/** The field of a building game, px (= the structure's units). */
+export const BUILD_FIELD = { width: 360, height: 440 };
 /** How far a building game's field shows its world around itself, fading out (`PhysicsField.bleed`), px. */
 export const BUILD_BLEED: FieldBleed = { x: 72, top: 16, bottom: 460, fade: 40 };
 /** How far the player may zoom into a field where things are built or placed, × (`PhysicsField.zoom`). */

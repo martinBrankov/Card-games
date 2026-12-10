@@ -4,6 +4,7 @@
     python3 -I scripts/game-packs/placeholders.py            # all, into public/asset-packs/gold/games/
     python3 -I scripts/game-packs/placeholders.py rails      # one game (or "build" for the shared ones)
     python3 -I scripts/game-packs/placeholders.py dressing   # the building games' edges (GPT's by now: all in KEEP)
+    python3 -I scripts/game-packs/placeholders.py crane-tower   # the crane's mast, footing and cab
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -1456,6 +1457,78 @@ def dressing() -> None:
     save('contraption', 'tray-top', tray_top(47))
 
 
+# ------------------------------------------------------------------ the crane's tower (Martin: its base on the right)
+
+CRANE_YELLOW = (214, 156, 22)
+
+
+def crane_mast() -> Image.Image:
+    """One section of the tower's lattice mast, side view: it repeats top to bottom without a seam (three bays)."""
+    W, H = 96 * SS, 288 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    bay = H / 3
+    left, right = (W * 0.06, W * 0.2), (W * 0.8, W * 0.94)
+    for k in range(4):
+        y = k * bay
+        d.rectangle((left[0], y - 4 * SS, right[1], y + 4 * SS), fill=shade(CRANE_YELLOW, 0.92))
+        if k < 3:
+            d.line((left[1], y + 3 * SS, right[0], y + bay - 3 * SS), fill=shade(CRANE_YELLOW, 0.82), width=7 * SS)
+    for x0, x1 in (left, right):
+        d.rectangle((x0, 0, x1, H), fill=CRANE_YELLOW)
+        d.rectangle((x0, 0, x0 + (x1 - x0) * 0.35, H), fill=shade(CRANE_YELLOW, 1.14))
+        d.rectangle((x1 - (x1 - x0) * 0.25, 0, x1, H), fill=shade(CRANE_YELLOW, 0.78))
+        for k in range(4):
+            cx, cy = (x0 + x1) / 2, k * bay
+            d.ellipse((cx - 4 * SS, cy - 4 * SS, cx + 4 * SS, cy + 4 * SS), fill=(90, 66, 20))
+    return big.resize((W // SS, H // SS), Image.LANCZOS)
+
+
+def crane_base() -> Image.Image:
+    """The tower's footing: a concrete slab and pedestal with the mast's yellow foot brackets, flat at the bottom."""
+    W, H = 320 * SS, 160 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    concrete = (156, 150, 140)
+    d.polygon([(W * 0.04, H * 0.6), (W * 0.96, H * 0.6), (W, H * 0.97), (0, H * 0.97)], fill=concrete)
+    d.rectangle((W * 0.04, H * 0.6, W * 0.96, H * 0.66), fill=shade(concrete, 1.14))
+    d.rectangle((W * 0.24, H * 0.3, W * 0.76, H * 0.6), fill=shade(concrete, 0.9))
+    d.rectangle((W * 0.24, H * 0.3, W * 0.76, H * 0.35), fill=shade(concrete, 1.1))
+    for x in (0.31, 0.69):
+        d.polygon([(W * (x - 0.05), H * 0.3), (W * (x + 0.05), H * 0.3), (W * (x + 0.02), H * 0.02), (W * (x - 0.02), H * 0.02)], fill=CRANE_YELLOW)
+        d.polygon([(W * (x - 0.05), H * 0.3), (W * (x - 0.02), H * 0.3), (W * (x - 0.02), H * 0.02)], fill=shade(CRANE_YELLOW, 1.14))
+        for bx in (x - 0.035, x + 0.035):
+            d.ellipse((W * bx - 4 * SS, H * 0.26 - 4 * SS, W * bx + 4 * SS, H * 0.26 + 4 * SS), fill=(70, 66, 60))
+    for x in (0.1, 0.9):
+        d.rectangle((W * (x - 0.06), H * 0.42, W * (x + 0.06), H * 0.6), fill=shade(concrete, 0.8))
+        d.rectangle((W * (x - 0.06), H * 0.42, W * (x + 0.06), H * 0.46), fill=shade(concrete, 1.0))
+    return finish(big, size=320, base=H * 0.97)
+
+
+def crane_cab() -> Image.Image:
+    """The operator's cab on the slewing ring at the top of the mast, side view, its window towards the jib (left)."""
+    W, H = 200 * SS, 160 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    d.rounded_rectangle((W * 0.12, H * 0.8, W * 0.88, H * 0.96), radius=6 * SS, fill=(66, 64, 62))
+    d.rectangle((W * 0.12, H * 0.8, W * 0.88, H * 0.84), fill=(110, 106, 100))
+    d.rounded_rectangle((W * 0.06, H * 0.1, W * 0.94, H * 0.8), radius=10 * SS, fill=CRANE_YELLOW)
+    d.rounded_rectangle((W * 0.06, H * 0.1, W * 0.94, H * 0.2), radius=10 * SS, fill=shade(CRANE_YELLOW, 1.14))
+    d.rectangle((W * 0.86, H * 0.2, W * 0.94, H * 0.8), fill=shade(CRANE_YELLOW, 0.8))
+    d.polygon([(W * 0.12, H * 0.26), (W * 0.56, H * 0.26), (W * 0.56, H * 0.62), (W * 0.18, H * 0.62)], fill=(120, 168, 196))
+    d.polygon([(W * 0.2, H * 0.26), (W * 0.3, H * 0.26), (W * 0.22, H * 0.62), (W * 0.16, H * 0.62)], fill=(190, 220, 236))
+    d.rectangle((W * 0.62, H * 0.26, W * 0.8, H * 0.74), outline=shade(CRANE_YELLOW, 0.75), width=3 * SS)
+    d.ellipse((W * 0.75 - 3 * SS, H * 0.5 - 3 * SS, W * 0.75 + 3 * SS, H * 0.5 + 3 * SS), fill=(80, 60, 20))
+    return finish(big, size=200, base=H * 0.96)
+
+
+def crane_tower() -> None:
+    """The tower of „Кран“ on the right: the mast (repeats upwards), its footing and the cab under the jib."""
+    save('crane', 'mast', crane_mast())
+    save('crane', 'base', crane_base())
+    save('crane', 'cab', crane_cab())
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -1472,6 +1545,7 @@ GAMES = {
     'shapes': shapes,
     'balloons': balloons,
     'dressing': dressing,
+    'crane-tower': crane_tower,
 }
 
 if __name__ == '__main__':
