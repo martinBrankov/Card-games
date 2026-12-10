@@ -6,6 +6,7 @@
     python3 -I scripts/game-packs/placeholders.py dressing   # the building games' edges (GPT's by now: all in KEEP)
     python3 -I scripts/game-packs/placeholders.py crane-tower   # the crane's mast, footing and cab
     python3 -I scripts/game-packs/placeholders.py billiards-roll rails-frame slingshot-earth
+    python3 -I scripts/game-packs/placeholders.py cannons      # „Канонада“: cannon, shell, blast, pennants, ground, background
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -1626,6 +1627,116 @@ def slingshot_earth() -> None:
     save('slingshot', 'earth', gravel_ground(256, 256, dark, light, 61, stones=40))
 
 
+# ------------------------------------------------------------------ „Канонада“
+
+
+def cannon_carriage() -> Image.Image:
+    """A wooden gun carriage seen from the side, facing right: a trail beam down to the left, a cheek plate, one big
+    spoked wheel whose hub is where the barrel's pivot sits (15 of 31 px above the ground line, 3 px under it)."""
+    W, H = 256 * SS, 172 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    k = H / 31
+    hub = (W * 0.52, H - (3 + 15) * k)
+    wood, dark, iron = (122, 80, 44), (74, 48, 26), (60, 58, 56)
+    d.polygon([(W * 0.02, H - 4 * k), (W * 0.1, H - 7.5 * k), (hub[0] + 4 * k, hub[1] - 4 * k), (hub[0] + 5 * k, hub[1] + 3 * k), (W * 0.06, H - 2.5 * k)], fill=wood)
+    d.line([(W * 0.06, H - 5 * k), (hub[0], hub[1])], fill=dark, width=int(0.8 * k))
+    d.rounded_rectangle((hub[0] - 9 * k, hub[1] - 6 * k, hub[0] + 8 * k, hub[1] + 4 * k), int(2 * k), fill=wood, outline=dark, width=int(0.6 * k))
+    r = 14 * k
+    d.ellipse((hub[0] - r, hub[1] - r, hub[0] + r, hub[1] + r), outline=iron, width=int(1.8 * k))
+    d.ellipse((hub[0] - r + 1.6 * k, hub[1] - r + 1.6 * k, hub[0] + r - 1.6 * k, hub[1] + r - 1.6 * k), outline=wood, width=int(1.6 * k))
+    for i in range(10):
+        a = i * math.pi / 5
+        d.line([hub, (hub[0] + math.cos(a) * (r - 2.5 * k), hub[1] + math.sin(a) * (r - 2.5 * k))], fill=wood, width=int(1.1 * k))
+    d.ellipse((hub[0] - 3 * k, hub[1] - 3 * k, hub[0] + 3 * k, hub[1] + 3 * k), fill=(196, 156, 72), outline=dark, width=int(0.5 * k))
+    return shine(big.resize((W // SS, H // SS), Image.LANCZOS), 0.18, 0.2)
+
+
+def cannon_barrel() -> Image.Image:
+    """A bronze barrel seen from the side, muzzle to the right: the breech and its knob on the left, the trunnion (where it
+    turns) 24 % from the left, rings, a flared muzzle."""
+    W, H = 288 * SS, 98 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    mid = H / 2
+    bronze, dark, light = (168, 118, 52), (96, 62, 26), (226, 184, 104)
+    d.ellipse((0, mid - H * 0.16, W * 0.07, mid + H * 0.16), fill=bronze, outline=dark, width=SS * 2)
+    d.polygon([(W * 0.05, mid - H * 0.42), (W * 0.92, mid - H * 0.27), (W * 0.92, mid + H * 0.27), (W * 0.05, mid + H * 0.42)], fill=bronze)
+    d.rounded_rectangle((W * 0.88, mid - H * 0.36, W * 0.99, mid + H * 0.36), SS * 6, fill=bronze, outline=dark, width=SS * 2)
+    for x in (0.08, 0.36, 0.62):
+        y = 0.42 - (x - 0.05) * 0.17
+        d.rectangle((W * x, mid - H * (y + 0.03), W * (x + 0.035), mid + H * (y + 0.03)), fill=light, outline=dark, width=SS)
+    d.line([(W * 0.06, mid - H * 0.25), (W * 0.9, mid - H * 0.16)], fill=light, width=SS * 4)
+    d.ellipse((W * 0.237 - H * 0.16, mid - H * 0.16, W * 0.237 + H * 0.16, mid + H * 0.16), fill=dark, outline=(60, 40, 20), width=SS * 2)
+    return big.resize((W // SS, H // SS), Image.LANCZOS)
+
+
+def cannon_shell() -> Image.Image:
+    S = 64 * SS
+    big = rgba(S, S)
+    d = ImageDraw.Draw(big)
+    d.ellipse((SS, SS, S - SS, S - SS), fill=(46, 46, 50))
+    d.ellipse((S * 0.2, S * 0.16, S * 0.52, S * 0.44), fill=(120, 122, 128))
+    d.ellipse((S * 0.27, S * 0.22, S * 0.4, S * 0.33), fill=(196, 198, 204))
+    return big.resize((S // SS, S // SS), Image.LANCZOS)
+
+
+def cannon_blast() -> Image.Image:
+    """A burst of fire and smoke, round, on a clear background."""
+    S = 256 * SS
+    big = rgba(S, S)
+    d = ImageDraw.Draw(big)
+    rng = random.Random(71)
+    c = S / 2
+    for _ in range(14):
+        a = rng.uniform(0, 6.28)
+        r = rng.uniform(0.18, 0.3) * S
+        x, y = c + math.cos(a) * S * 0.2, c + math.sin(a) * S * 0.16
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(84, 72, 62, 210))
+    for color, size in (((232, 96, 30, 235), 0.34), ((250, 170, 50, 240), 0.25), ((255, 232, 150, 250), 0.13)):
+        for _ in range(7):
+            a = rng.uniform(0, 6.28)
+            x, y = c + math.cos(a) * S * size * 0.4, c + math.sin(a) * S * size * 0.35
+            r = size * S * rng.uniform(0.55, 0.8)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=color)
+    return big.filter(ImageFilter.GaussianBlur(SS * 3)).resize((S // SS, S // SS), Image.LANCZOS)
+
+
+def cannon_flag(color, line) -> Image.Image:
+    """A pennant on a thin pole: the pole near the left edge, the pennant flying to the right from its top."""
+    W, H = 96 * SS, 170 * SS
+    big = rgba(W, H)
+    d = ImageDraw.Draw(big)
+    d.rectangle((W * 0.1, H * 0.04, W * 0.17, H), fill=(92, 62, 34))
+    d.ellipse((W * 0.06, 0, W * 0.21, H * 0.06), fill=(214, 178, 96))
+    pts = [(W * 0.17, H * 0.07), (W * 0.62, H * 0.14), (W * 0.96, H * 0.2), (W * 0.6, H * 0.27), (W * 0.17, H * 0.36)]
+    d.polygon(pts, fill=color)
+    d.line(pts + [pts[0]], fill=line, width=SS * 3)
+    return shine(big.resize((W // SS, H // SS), Image.LANCZOS), 0.15, 0.15)
+
+
+def cannons() -> None:
+    g = 'cannons'
+    im = sky(720, 1080, (110, 150, 196), (238, 214, 180), seed=81, clouds=6)
+    im = hills(im, 0.8, 0.22, (128, 140, 120, 255), 82, 1.6)
+    im = hills(im, 0.88, 0.16, (98, 118, 86, 255), 83, 2.4)
+    im = hills(im, 0.96, 0.12, (78, 96, 64, 255), 84, 3.2)
+    save(g, 'background', cover(im.convert('RGB'), 760, 1536))
+    strip = Image.open(ROOT / 'slingshot' / 'ground@2x.webp').convert('RGBA')
+    save(g, 'ground', strip)
+    soil = np.asarray(strip).astype(float)[int(strip.height * 0.62):][..., :3].reshape(-1, 3)
+    lum = soil.mean(axis=1)
+    dark = tuple(int(v) for v in np.percentile(soil[lum < np.median(lum)], 50, axis=0))
+    light = tuple(int(v) for v in np.percentile(soil[lum >= np.median(lum)], 60, axis=0))
+    save(g, 'earth', gravel_ground(256, 256, dark, light, 85, stones=40))
+    save(g, 'carriage', cannon_carriage())
+    save(g, 'barrel', cannon_barrel())
+    save(g, 'shell', cannon_shell())
+    save(g, 'blast', cannon_blast())
+    save(g, 'flag-gold', cannon_flag((214, 172, 64), (120, 88, 24)))
+    save(g, 'flag-red', cannon_flag((184, 46, 40), (96, 20, 16)))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -1646,6 +1757,7 @@ GAMES = {
     'billiards-roll': billiards_roll,
     'rails-frame': rails_frame,
     'slingshot-earth': slingshot_earth,
+    'cannons': cannons,
 }
 
 if __name__ == '__main__':

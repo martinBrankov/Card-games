@@ -120,6 +120,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 56. pairs - Pairs (memory game for small children, bright and cute, not the dark club look): square memory cards on a light pastel table, three turned face up showing cute animal faces - a lion cub, a lion cub (the found pair, glowing gold) and a teddy bear -, the others showing blue backs with a gold star; confetti and soft light. Accent: sky blue + sunny yellow + pastel pink.
 57. shapes - Shapes (shape sorter for small children, bright): a light birch-wood toy board with holes, chunky painted wooden shapes - red circle, blue square, green triangle, yellow star, pink heart, orange hexagon -, one star floating above its hole about to drop in with a sparkle; cosy playroom. Accent: primary colours + light wood.
 58. balloons - Balloons (pop the balloons, for small children, bright): a bunch of shiny party balloons in red, yellow, green, blue, purple and orange rising into a sunny cartoon sky over green hills, one balloon bursting into confetti with a "pop" sparkle (no text). Accent: sky blue + rainbow colours.
+59. cannons - Cannonade (an original artillery duel): two old bronze cannons on wooden carriages on two green hills facing each other, one firing with a puff of smoke, an iron cannonball flying in a high arc with a dotted trail, a fresh crater blown into the hillside with earth flying, small gold and crimson pennants behind the cannons, a clear afternoon sky. Accent: grass green + bronze + crimson and gold.
 
 Reply to each code with the image only.
 ```

@@ -99,7 +99,8 @@
                 { "id": "pinball", "shape": "tower", "mark": "✦" },
                 { "id": "mini-golf", "shape": "square", "mark": "⛳" },
                 { "id": "merge", "shape": "square", "mark": "◎" },
-                { "id": "slingshot", "shape": "landscape", "mark": "➶" }
+                { "id": "slingshot", "shape": "landscape", "mark": "➶" },
+                { "id": "cannons", "shape": "square", "mark": "✹", "badge": "Ново" }
             ]
         },
         {

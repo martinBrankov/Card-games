@@ -1,6 +1,6 @@
 # Игри с физика
 
-Седемте игри с физика (поръчани на 7.12.2026): Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол. В лобито имат своя секция „Физика“.
+Седемте игри с физика (поръчани на 7.12.2026): Билярд, Плинко, Аерохокей, Мини голф, Прашка, Сливане, Пинбол; осмата – Канонада (10.12.2026). В лобито имат своя секция „Физика“ (Плинко е в „Казино“).
 
 **Стил:** „Злато“ ([README.md](README.md) → „Блок за стила“): истински картини, топла светлина отгоре вляво, злато, орех, слонова кост. Всяка игра има свой свят, описан в началото на раздела ѝ. Правилата за прозрачност, „без текст“ и комплекти са същите.
 
@@ -161,6 +161,23 @@
 | код | роля | какво | форма | фон | описание |
 |---|---|---|---|---|---|
 | `slingshot/earth` | `slingshotEarth` | пръстта | 1:1 | цял, безшевен | Seamless tileable texture of the reddish-brown soil with small stones and a few roots seen in cross-section, exactly like the lower half of `slingshot/ground` (same colours and light), so it continues under that strip |
+
+## Канонада (`cannons`) · пакет `gold` (`gold/games/cannons/`) – ❌ поръчано (10.12.2026), 🟡 временни от Claude
+
+Свят: зелени хълмове по ясен следобед, гледани **отстрани**, без перспектива. Две старинни оръдия стрелят едно по друго; гюлетата изравят дупки в земята. Играта рисува земята сама от двете безшевни картини (тревата и пръстта), а оръдието е от две части: лафетът и цевта, която се върти около оста си.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `cannons/background` | `backgroundCannons` | фон | 2:3 | цял | Side view of rolling green hills on a clear afternoon for a phone screen: a pale blue sky with a few soft clouds over most of the picture, layers of distant blue-green hills low down, a faint old fortress on a far hill; the lower third is only far hills (the game draws the near ground) |
+| `cannons/ground` | `cannonsGround` | тревата по ръба | 3:2 широко | прозрачен над нея | A strip of earth with short green grass on top, side view, lying across the canvas; the grass in the upper third, brown soil below it; **seamless left to right** (it repeats) |
+| `cannons/earth` | `cannonsEarth` | пръстта | 1:1 | цял, безшевен | Seamless tileable texture of brown soil with small stones in cross-section, the same colours as the soil of `cannons/ground`, tiles left-right AND top-bottom |
+| `cannons/carriage` | `cannonsCarriage` | лафетът | 3:2 широко | прозрачен | An old wooden gun carriage seen exactly from the side, facing right, WITHOUT the barrel: a sloping trail beam down to the left, a cheek plate, one big spoked wooden wheel with an iron rim; the wheel's hub at the middle of the width and a little above the middle of the height, the wheel's bottom at the bottom edge |
+| `cannons/barrel` | `cannonsBarrel` | цевта | 3:1 широко | прозрачен | A bronze cannon barrel seen exactly from the side, lying flat, muzzle to the right: the breech with a round knob on the left, decorative rings, a flared muzzle on the right, the round trunnion (where it turns) at 24 % from the left edge |
+| `cannons/shell` | `cannonsShell` | гюлето | 1:1 | прозрачен | A black iron cannonball, perfectly round, filling the canvas, a soft highlight up left |
+| `cannons/blast` | `cannonsBlast` | взривът | 1:1 | прозрачен | A round burst of an explosion: bright yellow-orange fire in the middle, dark brown smoke and flying earth around it, roughly round, fading out at the edges |
+| `cannons/flag-gold` | `cannonsFlagGold` | твоето флагче | 1:2 високо | прозрачен | A small pennant on a thin wooden pole: the pole near the left edge from top to bottom with a gold knob, a gold triangular pennant with a dark gold edge flying to the right from the top of the pole |
+| `cannons/flag-red` | `cannonsFlagRed` | флагчето на Георги | 1:2 високо | прозрачен | The same pennant in crimson red with a dark red edge |
+| `cannons/title` | `cannonsTitle` | заглавие „КАНОНАДА“ | 3:2 широко | прозрачен | The title plate with the word „КАНОНАДА“ |
 
 ## Лобито
 
