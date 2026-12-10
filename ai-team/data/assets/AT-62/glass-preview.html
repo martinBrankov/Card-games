@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="bg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Белот · проба на стъкления бутон</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141813;color:#f8eedb;font:16px system-ui;display:grid;justify-items:center}
+p{margin:8px;text-align:center}
+main{width:min(390px,100vw);aspect-ratio:390/844;position:relative;background:url(belot-before.png) center/100% 100% no-repeat}
+button{color:inherit;font:inherit;cursor:pointer}
+#glass{position:absolute;left:28%;top:68%;width:35%;height:6%;border-radius:14px;border:1px solid #e6d9acbd;background:linear-gradient(145deg,#fff3,#ffffff08 48%,#171c2112);backdrop-filter:blur(5px) saturate(1.14);-webkit-backdrop-filter:blur(5px) saturate(1.14);box-shadow:inset 0 1px 2px #fffa,0 2px 6px #0004;color:white;font:bold 19px Georgia;text-shadow:0 1px 3px #201d19,0 0 3px #201d19;touch-action:none;cursor:grab}
+#glass:active{cursor:grabbing}
+label{display:inline-flex;align-items:center;gap:6px;margin:6px}
+</style>
+<p>Плъзни „ПАС“ върху карта или върху сукното.</p>
+<label><input id="blur" type="checkbox" checked> Размазване под бутона</label>
+<main><button id="glass" aria-label="ПАС, плъзни за сравнение">ПАС</button></main>
+<script>
+const glass=document.querySelector('#glass'),stage=document.querySelector('main');
+document.querySelector('#blur').onchange=e=>{
+  const filter=e.target.checked?'blur(5px) saturate(1.14)':'none';
+  glass.style.backdropFilter=filter;glass.style.webkitBackdropFilter=filter;
+};
+let grab;
+glass.onpointerdown=e=>{
+  const r=glass.getBoundingClientRect();
+  grab=[e.clientX-r.left,e.clientY-r.top];
+  glass.setPointerCapture(e.pointerId);
+};
+glass.onpointermove=e=>{
+  if(!grab)return;
+  const r=stage.getBoundingClientRect();
+  glass.style.left=Math.max(0,Math.min(r.width-glass.offsetWidth,e.clientX-r.left-grab[0]))+'px';
+  glass.style.top=Math.max(0,Math.min(r.height-glass.offsetHeight,e.clientY-r.top-grab[1]))+'px';
+};
+glass.onlostpointercapture=()=>{grab=null};
+</script>
+</html>
