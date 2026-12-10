@@ -6,6 +6,8 @@ export interface ActionBarItem {
     id: string;
     label: string;
     icon?: IconAsset | null;
+    /** The icon's size, px (default the button's own). */
+    iconSize?: number;
     variant?: ButtonVariant;
     /** Own looks per state, e.g. images (anything missing comes from `variant`). */
     assets?: DeepPartial<ButtonAssets>;
@@ -71,6 +73,7 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
         const button = this.make(Button, {
             texts: { label: item.label },
             icon: item.icon ?? null,
+            ...(item.iconSize ? { iconSize: item.iconSize } : {}),
             variant: item.variant ?? 'primary',
             assets: item.assets ?? {},
             height: this.config.buttonHeight,

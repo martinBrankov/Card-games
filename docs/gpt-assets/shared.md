@@ -19,7 +19,8 @@
 | `title@2x.webp` | заглавие „БЕЛОТ“ | Белот |
 | `menu@2x.webp` | кръгъл бутон меню | всички игри |
 | `suit-clubs/diamonds/hearts/spades@2x.webp` | бутони с бои | Белот, 3-5-8 |
-| `button-dark@2x.webp`, `button-gold@2x.webp` | тъмен и златен бутон без текст (9-slice) | всички бутони |
+| `glass/normal`, `selected`, `pressed`, `disabled` `@2x.webp` | ✅ стъкленият бутон в 4 състояния (AT-62, GPT/Codex, 10.12.2026) | всички бутони в игрите |
+| `button-dark@2x.webp`, `button-gold@2x.webp` | тъмен и златен бутон без текст (9-slice); от AT-62 – само фон на табели и диалози | табели, банери, диалози |
 | `label@2x.webp` | табелка за име (9-slice) | имена, броячи, заглавия на пъзелите |
 | `scoreboard@2x.webp` | табелка за резултат (9-slice) | резултати |
 | `card-back@2x.webp` | гръб на картите | всички игри с карти |

@@ -45,6 +45,9 @@ export class Stage {
             antialias: true,
             autoDensity: true,
             resolution,
+            // the glass buttons blur the scene behind them (elements/base/backdropBlur): WebGL with a back buffer
+            preference: 'webgl',
+            useBackBuffer: true,
         });
 
         host.appendChild(this.app.canvas);

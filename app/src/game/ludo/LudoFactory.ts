@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, Dice, Modal, Picture, PathBoard, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GLASS_ROLES, GoldSkin } from '../skins/GoldSkin';
 import { LudoLogic } from './LudoLogic';
 import type { LudoConfig } from './config';
 import { fieldPoints } from './geometry';
@@ -29,7 +29,7 @@ const DIE_ROLES = [1, 2, 3, 4, 5, 6].map((n) => `die${n}`);
 
 /** Creates the components (the gold skin, like Шах and Табла) and the logic. */
 export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLogic> {
-    protected readonly assetRoles = ['ludoBoard', 'background', 'title', 'menuButton', 'buttonDark', 'buttonGold', 'label', ...AVATARS, ...PAWN_ROLES, ...DIE_ROLES];
+    protected readonly assetRoles = ['ludoBoard', 'background', 'title', 'menuButton', 'buttonDark', 'buttonGold', ...Object.values(GLASS_ROLES), 'label', ...AVATARS, ...PAWN_ROLES, ...DIE_ROLES];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): LudoLogic {
@@ -42,7 +42,7 @@ export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLog
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
             title: this.create(Picture, { image: this.asset('title'), width: 230 }),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [gold.menuAction()] }),
             portraits: AVATARS.map((role, seat) => this.create(Portrait, { size: 58, image: this.asset(role), showLabel: false, bubbleSide: seat === 0 || seat === 1 ? 'right' : 'left', assets: { glow: gold.glow } })),
             names: this.config.names.map((name) => this.create(TextPlate, { width: 112, height: 34, texts: { text: name }, color: gold.cream, fontScale: 0.5, assets: { background: gold.namePlate(), icon: null } })),
             board: this.create(PathBoard, {

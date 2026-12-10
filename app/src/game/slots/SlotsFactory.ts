@@ -1,6 +1,5 @@
 import { ActionBar, Modal, SlotReels, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { pictureButton } from '../skins/pictureLooks';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
@@ -29,7 +28,6 @@ const TITLE = 'slotsTitle';
 const BACKGROUND = GameFactory.backgroundRole('slots');
 /** The window of the cabinet picture (measured: x 75–1123 of 1200, y 159–697 of 765), a little inside its gold edge. */
 const WINDOW = { left: 0.068, top: 0.214, right: 0.07, bottom: 0.094 };
-const BUTTON_SLICE: [number, number, number, number] = [36, 30, 36, 30];
 
 /** Creates the „Слот“ screen in the gold skin: the reels in their cabinet, the result, the bets and the spin buttons. */
 export class SlotsFactory extends GameFactory<SlotsConfig, SlotsComponents, SlotsLogic> {
@@ -66,7 +64,6 @@ export class SlotsFactory extends GameFactory<SlotsConfig, SlotsComponents, Slot
             ],
             { maxWidth: 300, height: 42, fontSize: 16 },
         );
-        const spinPicture = this.optionalAsset(SLOTS_ART.spin);
         const spins = this.create(ActionBar, {
             maxWidth: 360,
             buttonHeight: 54,
@@ -74,7 +71,8 @@ export class SlotsFactory extends GameFactory<SlotsConfig, SlotsComponents, Slot
             font: 'serif',
             fontSize: 18,
             actions: [
-                { id: 'SPIN', label: t.spin, assets: spinPicture ? pictureButton(spinPicture, BUTTON_SLICE, kit.gold.darkBrown, kit.gold.cream) : kit.gold.button('gold') },
+                // the glass main button (AT-62; GPT's spin picture before)
+                { id: 'SPIN', label: t.spin, assets: kit.gold.button('gold') },
                 { id: 'AUTO', label: t.auto, assets: kit.gold.button('dark') },
                 { id: 'REFILL', label: t.refill, assets: kit.gold.button('gold') },
             ],

@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, BattleshipBoard, Modal, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GLASS_ROLES, GoldSkin } from '../skins/GoldSkin';
 import { BattleshipLogic } from './BattleshipLogic';
 import type { BattleshipConfig } from './config';
 import { COLUMNS, FLEET } from './rules';
@@ -32,14 +32,13 @@ export interface BattleshipComponents {
  * round ends and gold rim fit in 40 × 30.
  */
 export const BATTLESHIP_FRAME = { slice: [16, 16, 16, 16] as [number, number, number, number], scale: 0.72 };
-const FIRE_SLICE: [number, number, number, number] = [40, 30, 40, 30];
 
 /** Id of the button that picks the ship in FLEET slot `slot`. */
 export const shipButtonId = (slot: number) => `SHIP_${slot}`;
 
 /** Creates the components (the gold skin plus the sea pictures of the pack) and the logic. */
 export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipComponents, BattleshipLogic> {
-    protected readonly assetRoles = ['background', 'menuButton', 'avatarPlayer', 'avatarOpponent', 'buttonDark', 'buttonGold', 'label', 'ocean', 'boardFrame', 'fireButton', 'hit', 'miss', 'target', 'ship2', 'ship3', 'ship4', 'ship5'];
+    protected readonly assetRoles = ['background', 'menuButton', 'avatarPlayer', 'avatarOpponent', 'buttonDark', 'buttonGold', ...Object.values(GLASS_ROLES), 'label', 'ocean', 'boardFrame', 'hit', 'miss', 'target', 'ship2', 'ship3', 'ship4', 'ship5'];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): BattleshipLogic {
@@ -57,7 +56,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
             title: plate(t.title, 250, 40, 0.55),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [gold.menuAction()] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName, 110, 30),
             status: darkPlate(t.enemyWaits, 200, 40),
@@ -72,7 +71,8 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
                 buttonHeight: 48,
                 font: 'serif',
                 fontSize: 20,
-                actions: [{ id: 'FIRE', label: t.fire, assets: gold.pictureButton('fireButton', FIRE_SLICE, gold.cream) }],
+                // the glass main button (AT-62; the red `fireButton` picture before)
+                actions: [{ id: 'FIRE', label: t.fire, assets: gold.button('gold') }],
             }),
             ships: this.create(ActionBar, {
                 maxWidth: 380,

@@ -155,3 +155,11 @@ A position solver turns every correction into speed (v = Δx / h, h ≈ 1 ms): a
 - **Friction vs. rolling:** only wheels (`rolls: true`) roll freely; every other round node sticks with static friction. Before the flag, crates slid off a 10° slope.
 - **A wheel's motor on a wall:** a motor that pushes along any surface it touches drives the car up vertical faces. Motors grip only where the ground's normal points up (`CLIMB`), and the cargo truck is pushed by its engine along the ground under its wheels (`engine()`), not by the wheels.
 - **Corners that don't touch:** a crate leaning on the tailgate slipped over it, because the tailgate's top corner was not round (only round nodes touch solid links). Its top nodes have a radius and a mask that touches crates only.
+
+## A custom filter fails with „Could not initialize shader“
+
+Pixi's filter vertex (`blendTemplateVert`) declares `uniform vec4 uInputSize` in high precision; a fragment that reads it with the default (medium) precision fails to link on some GPUs (swiftshader says so in a warning: „Precisions of uniform 'uInputSize' differ“). Declare it `uniform highp vec4 uInputSize;` in the fragment. A filter with `blendRequired` (it reads what is behind) also needs `useBackBuffer: true` in the renderer options, else Pixi skips it with a warning (`core/Stage` sets it).
+
+## Several headless browsers at once time out on Windows
+
+Six Chrome instances (swiftshader) in parallel made half the screenshots time out; take them one after another (≈ 30 s each). The live site loads slower than the dev server – wait ≥ 5 s before the first shot.

@@ -1,7 +1,7 @@
 import { ActionBar, Backdrop, Banner, Hand, Portrait, ScoreBoard, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
-import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
+import { GoldSkin, SUIT_ICON_ROLES, type GoldAvatar } from '../skins/GoldSkin';
 import { ThreeFiveEightLogic } from './ThreeFiveEightLogic';
 import type { ThreeFiveEightConfig } from './config';
 import { SEATS, type Seat } from './rules';
@@ -44,7 +44,7 @@ const BACKGROUND = GameFactory.backgroundRole('358');
 
 /** Creates the 3-5-8 components in the gold skin (the GPT design) and its logic. */
 export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, ThreeFiveEightComponents, ThreeFiveEightLogic> {
-    protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
+    protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', ...Object.values(SUIT_ICON_ROLES)];
     protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
@@ -56,7 +56,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
         const t = this.config.texts;
         return {
             backdrop: this.create(Backdrop, { ...this.gold.backdrop({ wide: true, cover: this.optionalAsset(BACKGROUND) }), texts: { title: t.title, subtitle: t.subtitle }, textY: 0.36 }),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [this.gold.menuAction()] }),
             portraits: this.createPortraits(),
             kitty: this.create(Hand, { maxWidth: 4 * 50, cardWidth: 46, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),
             stage: this.create(Hand, { maxWidth: 4 * 64, cardWidth: 58, fan: 0, arc: 0, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
@@ -107,14 +107,14 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
     }
 
     private createTrumpBar(): ActionBar {
-        const suit = (id: string, role: string) => ({ id, label: '', assets: this.gold.pictureButton(role) });
+        const suit = (id: 'C' | 'D' | 'H' | 'S') => this.gold.suitAction(id, id, 46);
         return this.create(ActionBar, {
             maxWidth: 4 * 46 + 4 * 8 + 96,
             buttonHeight: 46,
             gap: 8,
             font: 'serif',
             fontSize: 14,
-            actions: [suit('C', 'suitClubs'), suit('D', 'suitDiamonds'), suit('H', 'suitHearts'), suit('S', 'suitSpades'), { id: 'NT', label: this.config.texts.noTrumps, assets: this.gold.button('dark') }],
+            actions: [suit('C'), suit('D'), suit('H'), suit('S'), { id: 'NT', label: this.config.texts.noTrumps, assets: this.gold.button('dark') }],
             visible: [],
         });
     }

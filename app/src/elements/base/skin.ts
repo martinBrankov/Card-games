@@ -1,4 +1,5 @@
 import { Container, Graphics, NineSliceSprite, Texture } from 'pixi.js';
+import { BackdropBlur } from './backdropBlur';
 import type { AssetResolver } from './context';
 
 /** Background drawn with vector graphics (no image needed). */
@@ -26,9 +27,17 @@ export interface ImageSkin {
      *   'fit'        the whole picture is scaled down to fit the element (never up), so only its middle
      *                stretches and its frame keeps its proportions. For framed buttons and plates that
      *                were drawn bigger than they are shown.
+     *   'height'     the picture's height becomes the element's (up or down): its corners and frame grow and
+     *                shrink with the element, the same on a wide button and a square one (the glass buttons).
      */
-    scale?: number | 'fit';
+    scale?: number | 'fit' | 'height';
     tint?: number;
+    /**
+     * Frosted glass: what is behind the element shows blurred inside its rounded outline before the picture is
+     * drawn over it. `blur` = how far it blurs, px; `radius` = the outline's corner radius in the picture's own
+     * units (it scales with the picture).
+     */
+    backdrop?: { blur: number; radius: number };
 }
 
 /** A background asset: drawn, image, or just an asset alias / URL (= image, stretched). */
@@ -54,6 +63,7 @@ function isImageSkin(s: SkinAsset): s is ImageSkin | string {
 /** The scale a 9-sliced picture is drawn at (see `ImageSkin.scale`). */
 export function pictureScale(scale: ImageSkin['scale'], texture: Texture, width: number, height: number): number {
     if (scale === 'fit') return Math.min(1, height / texture.height, width / texture.width);
+    if (scale === 'height') return height / texture.height;
     return scale && scale > 0 ? scale : 1;
 }
 
@@ -64,6 +74,8 @@ export function pictureScale(scale: ImageSkin['scale'], texture: Texture, width:
 export class SkinView extends Container {
     private readonly graphics = new Graphics();
     private sprite: NineSliceSprite | null = null;
+    private blur: BackdropBlur | null = null;
+    private blurReach = 0;
 
     constructor(private readonly assets: AssetResolver) {
         super({ label: 'skin' });
@@ -86,6 +98,7 @@ export class SkinView extends Container {
     clear(): void {
         this.graphics.clear();
         if (this.sprite) this.sprite.visible = false;
+        if (this.blur) this.blur.visible = false;
     }
 
     private resolve(skin: ImageSkin | string): Texture | null {
@@ -111,10 +124,28 @@ export class SkinView extends Container {
         s.setSize(width / k, height / k);
         s.tint = skin?.tint ?? 0xffffff;
         s.visible = true;
+        this.drawBackdrop(skin?.backdrop, width, height, k);
+    }
+
+    /** The blurred scene under a glass picture (behind the sprite), or none. */
+    private drawBackdrop(backdrop: ImageSkin['backdrop'], width: number, height: number, k: number): void {
+        if (!backdrop) {
+            if (this.blur) this.blur.visible = false;
+            return;
+        }
+        if (!this.blur || this.blurReach !== backdrop.blur) {
+            this.blur?.destroy();
+            this.blur = new BackdropBlur(backdrop.blur);
+            this.blurReach = backdrop.blur;
+            this.addChildAt(this.blur, 0);
+        }
+        this.blur.setShape(width, height, backdrop.radius * k);
+        this.blur.visible = true;
     }
 
     private drawShape(skin: DrawnSkin, width: number, height: number, defaultRadius: number): void {
         if (this.sprite) this.sprite.visible = false;
+        if (this.blur) this.blur.visible = false;
         const r = Math.min(skin.radius ?? defaultRadius, height / 2, width / 2);
         const g = this.graphics.clear();
         if (skin.shadow) g.roundRect(0, 4, width, height, r).fill({ color: 0x000000, alpha: 0.35 });

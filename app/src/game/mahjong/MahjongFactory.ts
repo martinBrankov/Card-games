@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, Modal, Picture, TextPlate, TileBoard } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GLASS_ROLES, GoldSkin } from '../skins/GoldSkin';
 import { MahjongLogic } from './MahjongLogic';
 import type { MahjongConfig } from './config';
 import { layoutExtent, layoutSpots } from './layouts';
@@ -25,7 +25,7 @@ export const faceRole = (face: string) => `tile${face[0].toUpperCase()}${face.sl
 
 /** Creates the components (the gold skin, like Дама and Шах) and the logic. */
 export class MahjongFactory extends GameFactory<MahjongConfig, MahjongComponents, MahjongLogic> {
-    protected readonly assetRoles = ['background', 'title', 'menuButton', 'buttonDark', 'buttonGold', 'label', 'tile', ...FACES.map(faceRole)];
+    protected readonly assetRoles = ['background', 'title', 'menuButton', 'buttonDark', 'buttonGold', ...Object.values(GLASS_ROLES), 'label', 'tile', ...FACES.map(faceRole)];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): MahjongLogic {
@@ -40,7 +40,7 @@ export class MahjongFactory extends GameFactory<MahjongConfig, MahjongComponents
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [gold.menuAction()] }),
             tilesLeft: plate(t.tiles),
             pairs: plate(t.pairs),
             time: plate(t.time),

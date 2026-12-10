@@ -53,7 +53,7 @@ export class PuzzleKit {
 
     /** The round menu button (top left). */
     menuButton(): ActionBar {
-        return this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] });
+        return this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [this.gold.menuAction()] });
     }
 
     /** A counter plate („ВРЕМЕ 1:05“). */

@@ -1,7 +1,7 @@
 import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, TeamScore, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
-import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
+import { GoldSkin, SUIT_ICON_ROLES, type GoldAvatar } from '../skins/GoldSkin';
 import { BelotLogic } from './BelotLogic';
 import type { BelotConfig } from './config';
 import { BELOT_DECK, type Seat } from './rules';
@@ -37,7 +37,7 @@ const BACKGROUND = GameFactory.backgroundRole('belot');
 /** Creates and configures the Belot components (the GPT design, gold skin) and its logic. */
 export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, BelotLogic> {
     /** Belot is made for the gold skin: it needs the skin's pictures plus its own. */
-    protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'title', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
+    protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'title', 'menuButton', ...Object.values(SUIT_ICON_ROLES)];
     protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
@@ -49,7 +49,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
         return {
             backdrop: this.create(Backdrop, this.gold.backdrop({ wide: true, cover: this.optionalAsset(BACKGROUND) })),
             title: this.create(Picture, { image: this.asset('title'), width: 170 }),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [this.gold.menuAction()] }),
             score: this.createScore(),
             portraits: this.createPortraits(),
             trick: this.create(TrickArea, { cardWidth: 60, assets: this.cardAssets }),
@@ -114,12 +114,12 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     }
 
     private createSuitBar(): ActionBar {
-        const suit = (id: string, role: string) => ({ id, label: '', assets: this.gold.pictureButton(role) });
+        const suit = (id: 'C' | 'D' | 'H' | 'S') => this.gold.suitAction(id, id, 46);
         return this.create(ActionBar, {
             maxWidth: 4 * 46 + 3 * 10,
             buttonHeight: 46,
             gap: 10,
-            actions: [suit('C', 'suitClubs'), suit('D', 'suitDiamonds'), suit('H', 'suitHearts'), suit('S', 'suitSpades')],
+            actions: [suit('C'), suit('D'), suit('H'), suit('S')],
             visible: [],
         });
     }

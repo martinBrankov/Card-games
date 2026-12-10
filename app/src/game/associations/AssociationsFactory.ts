@@ -1,6 +1,6 @@
 import { ActionBar, AssociationGrid, Backdrop, Banner, ConnectionStatus, Lobby, PlayerSeat, ScoreBoard, TextFields, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { pictureButton, pictureField, picturePlate, type Slice } from '../skins/pictureLooks';
+import { GLASS_ROLES, glassButton, pictureButton, pictureField, picturePlate, type GlassPictures, type Slice } from '../skins/pictureLooks';
 import { AssociationsLogic } from './AssociationsLogic';
 import type { AssociationsConfig } from './config';
 import { CARDS, DEFAULT_RULES, cardRole } from './rules';
@@ -34,7 +34,7 @@ export const ACTION_IDS = ['JOIN', 'START', 'BOT', 'INVITE', 'CONFIRM', 'LEAVE']
 export type ActionId = (typeof ACTION_IDS)[number];
 
 /** The pictures of the GPT design beyond the cards; a pack without them is drawn in the theme colours. */
-const LOOK_ROLES = ['panel', 'field', 'plate', 'button', 'buttonDark', 'buttonDanger', 'cardChosen', 'cardCorrect', 'token', 'tokenRight', 'avatarDisc'];
+const LOOK_ROLES = ['panel', 'field', 'plate', 'button', 'buttonDark', 'buttonDanger', 'cardChosen', 'cardCorrect', 'token', 'tokenRight', 'avatarDisc', ...Object.values(GLASS_ROLES)];
 /** 9-slice edges in points (files @2x): pills with a rim (buttons, plate, field) and the panel with vines in its corners. */
 const BUTTON_SLICE: Slice = [40, 28, 40, 28];
 const PLATE_SLICE: Slice = [30, 20, 30, 20];
@@ -46,6 +46,9 @@ const PANEL_SCALE = 0.7;
 const LIGHT = 0xf6f1e7;
 const MUTED = 0xb8b2d8;
 const ON_AMBER = 0x241a05;
+const GLASS_KEYS = Object.keys(GLASS_ROLES) as (keyof typeof GLASS_ROLES)[];
+/** On the glass buttons (AT-62): the main one's warm gold, a leaving one's rose, a faint one's lilac. */
+const ON_GLASS = { main: 0xffdc8a, danger: 0xf4a8a0, muted: 0xa8a2c8 };
 /** Which button picture each action wears. */
 const ACTION_LOOK: Record<ActionId, 'button' | 'buttonDark' | 'buttonDanger'> = { JOIN: 'button', START: 'button', BOT: 'buttonDark', INVITE: 'buttonDark', CONFIRM: 'button', LEAVE: 'buttonDanger' };
 
@@ -166,8 +169,15 @@ export class AssociationsFactory extends GameFactory<AssociationsConfig, Associa
         return this.hasRole('plate') ? picturePlate(this.asset('plate'), PLATE_SLICE, { tint }) : null;
     }
 
-    /** A picture button: amber with dark text, indigo / rose with light text; null = the theme's button. */
+    /**
+     * A button: glass (AT-62) – the main one (amber before) the selected glass with gold text, the others the plain
+     * glass, leaving with rose text; without the glass, the pack's picture (amber / indigo / rose); null = the theme's button.
+     */
     private button(role: 'button' | 'buttonDark' | 'buttonDanger') {
+        if (GLASS_KEYS.every((k) => this.hasRole(GLASS_ROLES[k]))) {
+            const pictures = Object.fromEntries(GLASS_KEYS.map((k) => [k, this.asset(GLASS_ROLES[k])])) as GlassPictures;
+            return glassButton(pictures, role === 'button', role === 'button' ? ON_GLASS.main : role === 'buttonDanger' ? ON_GLASS.danger : LIGHT, ON_GLASS.muted, LIGHT);
+        }
         return this.hasRole(role) ? pictureButton(this.asset(role), BUTTON_SLICE, role === 'button' ? ON_AMBER : LIGHT, LIGHT) : null;
     }
 

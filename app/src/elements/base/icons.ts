@@ -69,6 +69,36 @@ export function checkIcon(size = 24): Graphics {
         .stroke({ width: Math.max(2, size / 7), color: 0xffffff, cap: 'round', join: 'round' });
 }
 
+/** An arrow turning back (undo): the refresh arrow, mirrored. */
+export function undoIcon(size = 24): Graphics {
+    const g = refreshIcon(size);
+    g.scale.x = -1;
+    return g;
+}
+
+/** A gear (settings): a ring with eight teeth. */
+export function gearIcon(size = 24): Graphics {
+    const r = size * 0.3;
+    const g = new Graphics();
+    for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const w = size * 0.09;
+        g.poly([c * r - s * w, s * r + c * w, c * (r + size * 0.14) - s * w, s * (r + size * 0.14) + c * w, c * (r + size * 0.14) + s * w, s * (r + size * 0.14) - c * w, c * r + s * w, s * r - c * w]).fill(0xffffff);
+    }
+    return g.circle(0, 0, r).fill(0xffffff).circle(0, 0, r * 0.42).cut();
+}
+
+/** Three bars (a menu). */
+export function menuIcon(size = 24): Graphics {
+    const w = size * 0.42;
+    const gap = size * 0.28;
+    const g = new Graphics();
+    for (const y of [-gap, 0, gap]) g.moveTo(-w, y).lineTo(w, y);
+    return g.stroke({ width: Math.max(2, size / 8), color: 0xffffff, cap: 'round' });
+}
+
 export function refreshIcon(size = 24): Graphics {
     const r = size * 0.38;
     const w = Math.max(2, size / 8);
@@ -89,6 +119,9 @@ export const BUILTIN_ICONS: Record<string, (size: number) => Graphics> = {
     send: sendIcon,
     check: checkIcon,
     refresh: refreshIcon,
+    menu: menuIcon,
+    undo: undoIcon,
+    settings: gearIcon,
     'chevron-down': (s) => chevronIcon(s, 'down'),
     'chevron-up': (s) => chevronIcon(s, 'up'),
     'chevron-left': (s) => chevronIcon(s, 'left'),

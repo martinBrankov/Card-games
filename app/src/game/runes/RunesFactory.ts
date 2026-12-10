@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, Modal, PictureHand, PicturePile, PlayerSeat, TextPlate, type PictureCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { pictureButton, picturePlate, type Slice } from '../skins/pictureLooks';
+import { pictureButton, picturePlate, type Slice, GLASS_ROLES, glassButton, type GlassPictures } from '../skins/pictureLooks';
 import { RunesLogic } from './RunesLogic';
 import type { RunesConfig } from './config';
 import { NORMAL_SYMBOLS, RUNE_COLORS, SPECIAL_SYMBOLS, faceOf } from './rules';
@@ -43,7 +43,10 @@ const ON_AMBER = 0x1f1405;
 /** Portrait roles of the seats: you, then Георги, Мария, Иван left to right. */
 const AVATAR_ROLES = ['avatarPlayer', 'avatarLeft', 'avatarPartner', 'avatarRight'];
 /** The pictures of the GPT design beyond the cards; a pack without them is drawn in the table colours. */
-const LOOK_ROLES = ['background', ...AVATAR_ROLES, 'button', 'buttonMain', 'plate', 'countBadge'];
+const LOOK_ROLES = ['background', ...AVATAR_ROLES, 'button', 'buttonMain', 'plate', 'countBadge', ...Object.values(GLASS_ROLES)];
+const GLASS_KEYS = Object.keys(GLASS_ROLES) as (keyof typeof GLASS_ROLES)[];
+/** On the glass buttons (AT-62): the main one's warm gold, a faint one's muted. */
+const ON_GLASS = { main: 0xffdc8a, muted: 0x9aa4b8 };
 
 /** Role of the picture of a face: „amber-sun“ → „runeAmberSun“. */
 export function faceRole(color: RuneColor, symbol: RuneSymbol): string {
@@ -108,8 +111,16 @@ export class RunesFactory extends GameFactory<RunesConfig, RunesComponents, Rune
         return plate ? picturePlate(plate, PILL_SLICE, { tint }) : PLATE;
     }
 
-    /** A picture button (`buttonMain` amber with dark text, `button` navy with light text); {} = the theme's button. */
+    /**
+     * A button: glass (AT-62) – `buttonMain` (amber before) the selected glass with gold text, `button` (navy before)
+     * the plain glass; without the glass the pack's picture; {} = the theme's button.
+     */
     private button(role: 'button' | 'buttonMain') {
+        const glass = GLASS_KEYS.map((k) => this.picture(GLASS_ROLES[k]));
+        if (glass.every((g) => g !== null)) {
+            const pictures = Object.fromEntries(GLASS_KEYS.map((k, i) => [k, glass[i]!])) as GlassPictures;
+            return glassButton(pictures, role === 'buttonMain', role === 'buttonMain' ? ON_GLASS.main : RUNES_LOOK.text, ON_GLASS.muted, RUNES_LOOK.text);
+        }
         const picture = this.picture(role);
         return picture ? pictureButton(picture, PILL_SLICE, role === 'buttonMain' ? ON_AMBER : RUNES_LOOK.text, RUNES_LOOK.text) : {};
     }

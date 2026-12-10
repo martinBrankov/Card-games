@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, CapturedTray, ChessBoard, Modal, Picture, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GLASS_ROLES, GoldSkin } from '../skins/GoldSkin';
 import { DamaLogic } from './DamaLogic';
 import type { DamaConfig } from './config';
 import type { Piece } from './rules';
@@ -32,7 +32,7 @@ const pieceRole = (p: Piece) => `piece${p[0].toUpperCase()}${p[1]}`;
 const BOARD_INNER = { x: 74 / 1254, y: 71 / 1254, size: 1108 / 1254 };
 
 /** Plates, buttons, the menu button and the portraits are the gold skin's (Belot's) pictures – the dama pack carries copies. */
-const SKIN_ROLES = ['buttonDark', 'buttonGold', 'label', 'scorePlate'];
+const SKIN_ROLES = ['buttonDark', 'buttonGold', ...Object.values(GLASS_ROLES), 'label', 'scorePlate'];
 
 /** Creates the Шашки components (the chess screen with the drawn draughts pieces of the `dama` pack, AT-5) and its logic. */
 export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLogic> {
@@ -54,7 +54,7 @@ export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLog
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [this.gold.menuAction()] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName),
             botClock: clock(),

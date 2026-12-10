@@ -1,4 +1,4 @@
-import type { ButtonAssets, DeepPartial, SkinAsset, StateLook, TextInputLook } from '../../components';
+import type { ButtonAssets, DeepPartial, ImageSkin, SkinAsset, StateLook, TextInputLook } from '../../components';
 
 /** 9-slice edges of a picture in texture points: [left, top, right, bottom]. */
 export type Slice = [number, number, number, number];
@@ -21,6 +21,34 @@ export function pictureButton(texture: string, slice: Slice | undefined, content
     const disabled = disabledContent === undefined ? look({ alpha: 0.38 }) : look({ background: { ...background, tint: 0x8c8c8c }, content: disabledContent, alpha: 0.6 });
     const looks = { normal: look(), hover: look({ offsetY: -1 }), pressed: look({ offsetY: 2, alpha: 0.85 }), disabled };
     return { active: looks, inactive: looks };
+}
+
+/**
+ * The glass buttons (AT-62, Martin's approved smoked glass with a thin warm edge; GPT's `glass/*@2x` in the gold
+ * pack, 216 × 48 pt, which other packs point to): 9-sliced 18 / 16 pt from the sides and drawn at the button's
+ * height, so a square button keeps the same round corners as a wide one; the scene behind shows blurred inside
+ * the outline (corners ≈ 15 pt).
+ */
+export const GLASS_SLICE: Slice = [18, 16, 18, 16];
+export const GLASS_BACKDROP = { blur: 6, radius: 15 };
+/** The pack roles of the four glass states. */
+export const GLASS_ROLES = { normal: 'glassNormal', selected: 'glassSelected', pressed: 'glassPressed', disabled: 'glassDisabled' } as const;
+export type GlassPictures = Record<keyof typeof GLASS_ROLES, string>;
+
+/**
+ * A glass button: the plain glass (`main` = the selected glass, with its brighter edge) and `content` text;
+ * pressed = the darker glass, sunk a little; disabled = the faint glass with `muted` text. Off (a toggle's
+ * inactive look) = the plain glass with `offContent`.
+ */
+export function glassButton(pictures: GlassPictures, main: boolean, content: number, muted: number, offContent = content): DeepPartial<ButtonAssets> {
+    const pane = (texture: string): ImageSkin => ({ texture, slice: GLASS_SLICE, scale: 'height', backdrop: GLASS_BACKDROP });
+    const looks = (rest: string, text: number): Record<'normal' | 'hover' | 'pressed' | 'disabled', StateLook> => ({
+        normal: { background: pane(rest), content: text, alpha: 1 },
+        hover: { background: pane(rest), content: text, offsetY: -1, alpha: 1 },
+        pressed: { background: pane(pictures.pressed), content: text, offsetY: 1, alpha: 1 },
+        disabled: { background: pane(pictures.disabled), content: muted, alpha: 1 },
+    });
+    return { active: looks(main ? pictures.selected : pictures.normal, content), inactive: looks(pictures.normal, offContent) };
 }
 
 /** A framed picture as a background (plates, banners, dialogs, panels), scaled to fit; a number `scale` draws it at that scale, `tint` colours it. */

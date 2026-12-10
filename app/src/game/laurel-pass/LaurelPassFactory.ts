@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate, TowerMenu } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { GLASS_ROLES, glassButton, type GlassPictures } from '../skins/pictureLooks';
 import { TowerDefenseLogic } from '../tower-defense';
 import { LAUREL_MAP, LAUREL_MARKS, LAUREL_WATER, TOWER_ACTIONS, TOWER_KINDS, type LaurelPassConfig } from './config';
 
@@ -44,8 +45,16 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
         'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
     ];
-    /** The themed background around the map (cover-fit; without it a dark brown fill). */
-    protected readonly optionalAssetRoles = ['background'];
+    /** The themed background around the map (cover-fit; without it a dark brown fill) and the glass buttons (AT-62). */
+    protected readonly optionalAssetRoles = ['background', ...Object.values(GLASS_ROLES)];
+
+    /** A glass button (AT-62; the main one the selected glass with gold text), or {} = the theme's button when the pack has no glass. */
+    private glass(main: boolean) {
+        const keys = Object.keys(GLASS_ROLES) as (keyof typeof GLASS_ROLES)[];
+        if (!keys.every((k) => this.hasRole(GLASS_ROLES[k]))) return {};
+        const pictures = Object.fromEntries(keys.map((k) => [k, this.asset(GLASS_ROLES[k])])) as GlassPictures;
+        return glassButton(pictures, main, main ? 0xffdc8a : 0xf3e6c4, 0xa89a7a, 0xf3e6c4);
+    }
 
     createLogic(): TowerDefenseLogic {
         return new TowerDefenseLogic();
@@ -85,7 +94,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 texts: { soldiers: t.soldiers, building: t.building },
                 assets: { panel: PLATE, card: { ...CARD, fill: 0x2a1f17, radius: 9, borderWidth: 1.5 }, icons: Object.fromEntries(TOWER_ACTIONS.map((a) => [a, this.asset(ACTION_ROLES[a])])) },
             }),
-            start: this.create(ActionBar, { maxWidth: 152, buttonHeight: 58, font: 'serif', fontSize: 16, actions: [{ id: START, label: t.startWave, variant: 'primary' }] }),
+            start: this.create(ActionBar, { maxWidth: 152, buttonHeight: 58, font: 'serif', fontSize: 16, actions: [{ id: START, label: t.startWave, variant: 'primary', assets: this.glass(true) }] }),
             banner: this.create(Banner, { width: 320, height: 92, font: 'serif', textColor: 0xf6ead0, assets: { info: PLATE, success: { ...PLATE, fill: 0x1f6f6b }, warning: PLATE, danger: { ...PLATE, fill: 0xa63a2c } } }),
         };
     }
@@ -135,7 +144,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
     dialog(settings: { title: string; message?: string; dismiss?: string | null; buttons: { label: string; value: string; primary?: boolean; disabled?: boolean }[] }): Modal {
         return this.create(Modal, {
             texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, variant: b.primary ? ('primary' as const) : ('secondary' as const), disabled: b.disabled })),
+            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, variant: b.primary ? ('primary' as const) : ('secondary' as const), disabled: b.disabled, assets: this.glass(!!b.primary) })),
             buttonLayout: 'column',
             font: 'serif',
             dismissValue: settings.dismiss ?? null,

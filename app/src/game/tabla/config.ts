@@ -7,6 +7,8 @@ export interface TablaConfig {
     botName: string;
     texts: {
         commit: string;
+        /** The glass buttons' words (their old pictures had them painted on). */
+        buttons: { roll: string; double: string; accept: string; decline: string; newGame: string; rematch: string };
         /** `{n}`: checkers borne off. */
         off: string;
         thinking: string;
@@ -40,6 +42,7 @@ export const DEFAULT_TABLA_CONFIG: TablaConfig = {
     botName: 'Георги',
     texts: {
         commit: 'ХОД',
+        buttons: { roll: 'ХВЪРЛИ', double: '×2 УДВОИ', accept: 'ПРИЕМИ', decline: 'ОТКАЖИ', newGame: 'НОВА ИГРА', rematch: 'РЕВАНШ' },
         off: 'изнесени: {n}',
         thinking: 'мисли…',
         opening: 'Ти: {you} · Георги: {bot}',

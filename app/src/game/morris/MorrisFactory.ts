@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, CapturedTray, Modal, PathBoard, Picture, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GLASS_ROLES, GoldSkin } from '../skins/GoldSkin';
 import { MorrisLogic } from './MorrisLogic';
 import type { MorrisConfig } from './config';
 import { COORDS, PIECES } from './rules';
@@ -37,7 +37,7 @@ export function boardFields(): { x: number; y: number }[] {
 
 /** Creates the components (the gold skin, like Шах and Шашки) and the logic. */
 export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, MorrisLogic> {
-    protected readonly assetRoles = ['morrisBoard', 'background', 'title', 'menuButton', 'avatarPlayer', 'avatarOpponent', 'buttonDark', 'buttonGold', 'label', 'pieceWhite', 'pieceBlack'];
+    protected readonly assetRoles = ['morrisBoard', 'background', 'title', 'menuButton', 'avatarPlayer', 'avatarOpponent', 'buttonDark', 'buttonGold', ...Object.values(GLASS_ROLES), 'label', 'pieceWhite', 'pieceBlack'];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): MorrisLogic {
@@ -54,7 +54,7 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [gold.menuAction()] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName),
             botCaptures: tray('avatarOpponent'),

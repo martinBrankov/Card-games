@@ -1,6 +1,6 @@
-import { ActionBar, Backdrop, BackgammonBoard, Banner, Dice, Modal, Picture, Portrait, TextPlate, type ButtonAssets, type DeepPartial, type SkinAsset } from '../../components';
+import { ActionBar, Backdrop, BackgammonBoard, Banner, Dice, Modal, Picture, Portrait, TextPlate, type ActionBarItem, type SkinAsset } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin, type Slice } from '../skins/GoldSkin';
+import { GLASS_ROLES, GoldSkin, type Slice } from '../skins/GoldSkin';
 import { TablaLogic } from './TablaLogic';
 import type { TablaConfig } from './config';
 
@@ -35,7 +35,7 @@ const PLATE_SLICE: Slice = [18, 18, 18, 18];
 export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, TablaLogic> {
     protected readonly assetRoles = [
         'tablaBoard', 'felt', 'title', 'plate', 'yourTurn', 'checkerWhite', 'checkerBlack', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6',
-        'buttonRoll', 'buttonDouble', 'buttonAccept', 'buttonDecline', 'buttonUndo', 'buttonNewGame', 'buttonRematch', 'menuButton', 'settingsButton', 'avatarPlayer', 'avatarOpponent',
+        'avatarPlayer', 'avatarOpponent', ...Object.values(GLASS_ROLES),
     ];
     /** The themed background over the felt (cover-fit; without it the felt alone). */
     protected readonly optionalAssetRoles = ['background'];
@@ -46,19 +46,20 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
     }
 
     createComponents(): TablaComponents {
-        const picture = (role: string): DeepPartial<ButtonAssets> => this.gold.pictureButton(role);
+        const b = this.config.texts.buttons;
+        // the glass buttons (AT-62): the words and signs their old pictures had painted on
+        const glass = (id: string, label: string, icon: string | null = null, main = false): ActionBarItem => ({ id, label, icon, iconSize: 20, assets: this.gold.glass(main) });
         const plate = this.plate;
         const text = (value: string, width: number, height = 36) => this.create(TextPlate, { width, height, texts: { text: value }, color: this.gold.cream, assets: { background: plate } });
         const portrait = (role: string) => this.create(Portrait, { size: 60, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
         // every button of a bar shows; the game hides whole bars
-        const bar = (maxWidth: number, height: number, actions: { id: string; label?: string; assets: DeepPartial<ButtonAssets> }[]) =>
-            this.create(ActionBar, { maxWidth, buttonHeight: height, gap: 12, font: 'serif', fontSize: 18, actions: actions.map((a) => ({ label: '', ...a })), visible: actions.map((a) => a.id) });
+        const bar = (maxWidth: number, height: number, actions: ActionBarItem[], fontSize = 18) => this.create(ActionBar, { maxWidth, buttonHeight: height, gap: 12, font: 'serif', fontSize, actions, visible: actions.map((a) => a.id) });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('felt') }, cover: this.optionalAsset('background') } }),
             title: this.create(Picture, { image: this.asset('title'), width: 230 }),
             score: this.create(TextPlate, { width: 110, height: 34, texts: { text: '0 : 0' }, fontScale: 0.58, color: this.gold.cream, assets: { background: plate } }),
-            menu: bar(42, 34, [{ id: 'MENU', assets: picture('menuButton') }]),
-            settings: bar(62, 34, [{ id: 'SETTINGS', assets: picture('settingsButton') }]),
+            menu: bar(42, 34, [this.gold.menuAction()]),
+            settings: bar(62, 34, [glass('SETTINGS', '', 'settings')]),
             botPortrait: portrait('avatarOpponent'),
             botName: text(this.config.botName, 200),
             board: this.create(BackgammonBoard, {
@@ -71,11 +72,12 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
             playerPortrait: portrait('avatarPlayer'),
             playerName: text(this.config.playerName, 136),
             yourTurn: this.create(Picture, { image: this.asset('yourTurn'), width: 160 }),
-            rollBar: bar(2 * 92 + 12, 58, [{ id: 'ROLL', assets: picture('buttonRoll') }, { id: 'DOUBLE', assets: picture('buttonDouble') }]),
-            answerBar: bar(2 * 92 + 12, 58, [{ id: 'TAKE', assets: picture('buttonAccept') }, { id: 'DROP', assets: picture('buttonDecline') }]),
-            undoBar: bar(48, 56, [{ id: 'UNDO', assets: picture('buttonUndo') }]),
-            commitBar: bar(150, 50, [{ id: 'COMMIT', label: this.config.texts.commit, assets: this.gold.pictureButton('plate', PLATE_SLICE) }]),
-            endBar: bar(220, 52, [{ id: 'NEXT_GAME', assets: picture('buttonNewGame') }, { id: 'NEW_MATCH', assets: picture('buttonRematch') }]),
+            // words only on the narrow ones (an icon beside them shrank the words); the undo is its sign
+            rollBar: bar(2 * 92 + 12, 58, [glass('ROLL', b.roll, null, true), glass('DOUBLE', b.double)], 16),
+            answerBar: bar(2 * 92 + 12, 58, [glass('TAKE', b.accept, null, true), glass('DROP', b.decline)], 16),
+            undoBar: bar(48, 56, [glass('UNDO', '', 'undo')]),
+            commitBar: bar(150, 50, [glass('COMMIT', this.config.texts.commit, null, true)]),
+            endBar: bar(220, 52, [glass('NEXT_GAME', b.newGame), glass('NEW_MATCH', b.rematch, null, true)], 15),
             banner: this.create(Banner, { width: 320, height: 100, font: 'serif', textColor: this.gold.cream, assets: { info: plate, success: plate, warning: plate, danger: plate } }),
         };
     }
@@ -87,7 +89,7 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
 
     /** A dialog (menu) in the design's look. */
     dialog(settings: { title: string; message?: string; buttons: { label: string; value: string }[] }): Modal {
-        const button = this.gold.pictureButton('plate', PLATE_SLICE);
+        const button = this.gold.glass();
         return this.create(Modal, {
             texts: { title: settings.title, message: settings.message ?? '' },
             buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: button })),

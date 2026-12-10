@@ -1,7 +1,7 @@
 import { ActionBar, Backdrop, Banner, Hand, Portrait, TextPlate, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
-import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
+import { GoldSkin, SUIT_ICON_ROLES, type GoldAvatar } from '../skins/GoldSkin';
 import { BridgeLogic } from './BridgeLogic';
 import type { BridgeConfig } from './config';
 import { LEVELS, SEATS, STRAINS, type Seat } from './rules';
@@ -49,7 +49,7 @@ const BACKGROUND = GameFactory.backgroundRole('bridge');
 /** Creates and configures the Bridge components (the GPT design, gold skin) and its logic. */
 export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, BridgeLogic> {
     /** Bridge is made for the gold skin: it needs the skin's pictures plus its own. */
-    protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
+    protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', ...Object.values(SUIT_ICON_ROLES)];
     protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
@@ -60,7 +60,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
     createComponents(): BridgeComponents {
         return {
             backdrop: this.create(Backdrop, this.gold.backdrop({ wide: true, cover: this.optionalAsset(BACKGROUND) })),
-            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
+            menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [this.gold.menuAction()] }),
             header: this.plate(300, 24, 0.62),
             portraits: this.createPortraits(),
             history: Object.fromEntries(SEATS.map((seat) => [seat, this.plate(64, 150, 0.1, this.gold.cream, null, true)])) as Record<Seat, TextPlate>,
@@ -127,7 +127,6 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
     }
 
     private createStrains(): ActionBar {
-        const suit = (id: string, role: string) => ({ id, label: '', assets: this.gold.pictureButton(role) });
         return this.create(ActionBar, {
             maxWidth: 5 * 52 + 4 * 6,
             buttonHeight: 40,
@@ -137,7 +136,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
             actions: STRAINS.map((strain) =>
                 strain === 'NT'
                     ? { id: 'NT', label: this.config.texts.strains.NT, assets: this.gold.button('dark') }
-                    : suit(strain, { C: 'suitClubs', D: 'suitDiamonds', H: 'suitHearts', S: 'suitSpades' }[strain]),
+                    : this.gold.suitAction(strain, strain, 40),
             ),
             visible: [],
         });

@@ -1,6 +1,6 @@
 import { ActionBar, Modal, SpinWheel, TextPlate, type WheelSector } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { picturePlate, pictureButton } from '../skins/pictureLooks';
+import { picturePlate } from '../skins/pictureLooks';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
@@ -31,9 +31,8 @@ const TITLE = 'wheelOfFortuneTitle';
 const BACKGROUND = GameFactory.backgroundRole('wheel-of-fortune');
 /** The wheel's diameter, px. */
 export const WHEEL_SIZE = 300;
-/** 9-slice edges of the panel and the button (texture points of the @2x pictures). */
+/** 9-slice edges of the panel (texture points of the @2x picture). */
 const PANEL_SLICE: [number, number, number, number] = [40, 32, 40, 32];
-const BUTTON_SLICE: [number, number, number, number] = [36, 30, 36, 30];
 
 /** The colour of a sector by what it pays (×0 dark … ×10 gold). */
 export function sectorLook(m: number): WheelSector {
@@ -90,7 +89,6 @@ export class WheelFactory extends GameFactory<WheelConfig, WheelComponents, Whee
             ],
             { maxWidth: 300, height: 42, fontSize: 16 },
         );
-        const spinPicture = this.art('spin');
         const spins = this.create(ActionBar, {
             maxWidth: 300,
             buttonHeight: 54,
@@ -98,7 +96,8 @@ export class WheelFactory extends GameFactory<WheelConfig, WheelComponents, Whee
             font: 'serif',
             fontSize: 19,
             actions: [
-                { id: 'SPIN', label: t.spin, assets: spinPicture ? pictureButton(spinPicture, BUTTON_SLICE, kit.gold.darkBrown, kit.gold.cream) : kit.gold.button('gold') },
+                // the glass main button (AT-62; GPT's spin picture before)
+                { id: 'SPIN', label: t.spin, assets: kit.gold.button('gold') },
                 { id: 'REFILL', label: t.refill, assets: kit.gold.button('gold') },
             ],
         });
