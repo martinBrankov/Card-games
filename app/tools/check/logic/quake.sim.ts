@@ -2,8 +2,9 @@
 import { costOf, type Blueprint } from '../../../src/game/build-kit/blueprint';
 import { addStructure, breakOverloaded } from '../../../src/game/build-kit/structure';
 import { GROUND, LEVELS, type QuakeLevel } from '../../../src/game/quake/levels';
-import { END_S, Shake, quakeStrength, topJoint, type ShakeResult } from '../../../src/game/quake/shake';
+import { END_S, MIN_PLATFORM, Shake, platform, quakeStrength, spanOf, topJoint, topOf, type ShakeResult } from '../../../src/game/quake/shake';
 import { Truss } from '../../../src/game/truss';
+import type { MaterialId } from '../../../src/game/build-kit/materials';
 import { design, tower, type BeamSpec } from './build-designs';
 
 let failures = 0;
@@ -33,20 +34,29 @@ function shake(level: QuakeLevel, bp: Blueprint): { result: ShakeResult; stress:
 }
 
 const G = GROUND;
+/** A 40 px wide panel on the columns `a` and `a` + 40, from the row `below` up to `y`: a top for the tank. */
+const cap = (below: number, y: number, m: MaterialId, a = 160): BeamSpec[] => [
+    [a, below, a, y, m],
+    [a + 40, below, a + 40, y, m],
+    [a, y, a + 40, y, m],
+    [a, below, a + 40, y, m],
+];
+
+/** Flat tops, at least `MIN_PLATFORM` wide (the tank stands on its legs). */
 const GOOD: BeamSpec[][] = [
-    tower(G, [140, 220], [140, 180, 220], [340], 'wood', 300),
-    tower(G, [140, 220], [140, 180, 220], [340, 280], 'wood', 240),
-    tower(G, [160, 200], [160, 200], [340, 280], 'wood', 240),
-    tower(G, [120, 180, 240], [120, 160, 200, 240], [340, 280, 220], 'wood', 160),
-    [...tower(G, [160, 200], [160, 200], [340, 280, 220], 'wood', 160), [60, 400, 160, 280, 'cable'], [300, 400, 200, 280, 'cable'], [60, 400, 160, 340, 'cable'], [300, 400, 200, 340, 'cable']],
-    tower(G, [140, 220], [140, 180, 220], [340, 280, 220, 160], 'steel', 100),
+    [...tower(G, [140, 220], [140, 180, 220], [340], 'wood'), [140, 340, 160, 300, 'wood'], [180, 340, 160, 300, 'wood'], [180, 340, 200, 300, 'wood'], [220, 340, 200, 300, 'wood'], [160, 300, 200, 300, 'wood']],
+    tower(G, [140, 220], [140, 180, 220], [340, 280, 240], 'wood'),
+    tower(G, [160, 200], [160, 200], [340, 280, 240], 'wood'),
+    [...tower(G, [120, 180, 240], [120, 160, 200, 240], [340, 280, 220], 'wood'), ...cap(220, 160, 'wood')],
+    [...tower(G, [160, 200], [160, 200], [340, 280, 220, 160], 'wood'), [60, 400, 160, 280, 'cable'], [300, 400, 200, 280, 'cable']],
+    tower(G, [140, 220], [140, 180, 220], [340, 280, 220, 160, 100], 'steel'),
 ];
 
 const BAD: { level: number; beams: BeamSpec[]; why: string }[] = [
-    { level: 0, beams: [[140, 400, 140, 340, 'wood'], [220, 400, 220, 340, 'wood'], [140, 340, 180, 340, 'wood'], [180, 340, 220, 340, 'wood'], [180, 340, 180, 300, 'wood']], why: 'posts without diagonals' },
-    { level: 3, beams: tower(G, [180], [180, 220], [340, 280, 220], 'wood', 160), why: 'a tower on one anchor' },
-    { level: 4, beams: tower(G, [160, 200], [160, 200], [340, 280, 220], 'wood', 160), why: 'the narrow tower without ropes' },
-    { level: 5, beams: tower(G, [140, 220], [140, 180, 220], [340, 280, 220, 160], 'wood', 100), why: 'a wooden skyscraper' },
+    { level: 0, beams: [[140, 400, 140, 340, 'wood'], [220, 400, 220, 340, 'wood'], [140, 340, 180, 340, 'wood'], [180, 340, 220, 340, 'wood'], [180, 340, 180, 300, 'wood'], [220, 340, 220, 300, 'wood'], [180, 300, 220, 300, 'wood']], why: 'posts without diagonals' },
+    { level: 3, beams: tower(G, [180], [180, 220], [340, 280, 220, 160], 'wood'), why: 'a tower on one anchor' },
+    { level: 4, beams: tower(G, [160, 200], [160, 200], [340, 280, 220, 160], 'wood'), why: 'the narrow tower without ropes' },
+    { level: 5, beams: tower(G, [140, 220], [140, 180, 220], [340, 280, 220, 160, 100], 'wood'), why: 'a wooden skyscraper' },
 ];
 
 for (const [i, level] of LEVELS.entries()) {
@@ -54,10 +64,17 @@ for (const [i, level] of LEVELS.entries()) {
     const cost = costOf(bp);
     const top = topJoint(addStructure(new Truss(), bp), 180);
     check(`level ${i + 1} (${level.name}): the reference tower reaches the line`, !!top && top.y <= level.mark, `top ${top?.y}`);
+    const seat = spanOf(platform(addStructure(new Truss(), bp)));
+    check(`…its top is wide enough for the tank's legs`, seat >= MIN_PLATFORM, `${seat} px (at least ${MIN_PLATFORM})`);
     const run = shake(level, bp);
     check(`…stands through the quake and the wind`, run.result === 'stood' && run.broken === 0, `${run.result}, broken ${run.broken}, stress ${run.stress.toFixed(2)}, tank at ${run.top.toFixed(0)} (line ${level.mark})`);
     check(`…and costs ${cost} of the budget ${level.budget} (≤ 95 %)`, cost <= level.budget * 0.95, `${Math.round((cost / level.budget) * 100)} %`);
 }
+
+const spire = design(LEVELS[0].anchors, tower(G, [140, 220], [140, 180, 220], [340], 'wood', 300));
+const spireTop = topOf(spire.joints.filter((j) => !j.anchor));
+check('a tower ending in one joint has too narrow a top for the tank', spireTop.length === 1 && spanOf(spireTop) < MIN_PLATFORM, `${spireTop.length} joint(s), ${spanOf(spireTop)} px`);
+check('the platform: the highest joints, 3 px deep', topOf([{ x: 0, y: 100 }, { x: 40, y: 102 }, { x: 80, y: 104 }]).length === 2 && spanOf([{ x: 20 }, { x: 60 }]) === 40);
 
 for (const bad of BAD) {
     const level = LEVELS[bad.level];

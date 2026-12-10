@@ -5,7 +5,7 @@ import type { Vec } from '../physics/vec';
 export interface QuakeLevel extends BuildLevel {
     /** The tower's top must reach this line (y) and still be there after the test. */
     mark: number;
-    /** The weight put on the top joint (a water tank). */
+    /** The weight put on the top platform (a water tank). */
     weight: number;
     /** The ground's sway at its strongest, px, and how often it sways, Hz. */
     sway: number;
