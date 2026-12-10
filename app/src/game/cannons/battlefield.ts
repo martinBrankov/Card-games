@@ -300,11 +300,13 @@ export function aimAt(c: CannonState, to: Pt, reach: number): Shot {
 
 /** How sure Георги's hand is on a level: his angle and power miss by up to this much at first, and this much less with each shot. */
 export const BOT_HAND = {
-    easy: { angle: 0.16, power: 0.1, learn: 0.88 },
-    medium: { angle: 0.1, power: 0.065, learn: 0.75 },
-    hard: { angle: 0.055, power: 0.04, learn: 0.6 },
+    easy: { angle: 0.3, power: 0.2, learn: 0.95 },
+    medium: { angle: 0.21, power: 0.14, learn: 0.9 },
+    hard: { angle: 0.13, power: 0.09, learn: 0.82 },
 } as const;
 export type BotLevel = keyof typeof BOT_HAND;
+/** His hand never gets steadier than this share of its first miss. */
+const BOT_STEADIEST = 0.45;
 
 /**
  * Георги's shot from cannon `from` at the other: he tries angles and powers in his head (the wind and the hills
@@ -339,7 +341,7 @@ export function botShot(g: Ground, cannons: readonly CannonState[], from: Player
             if (v < bestScore) [best, bestScore] = [s, v];
         }
     const hand = BOT_HAND[level];
-    const k = Math.max(0.25, hand.learn ** tries);
+    const k = Math.max(BOT_STEADIEST, hand.learn ** tries);
     const miss = (size: number) => (rnd() * 2 - 1) * size * k;
     return { angle: best.angle + miss(hand.angle), power: Math.max(FIELD.minPower, Math.min(1, best.power + miss(hand.power))) };
 }
