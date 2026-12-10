@@ -107,4 +107,4 @@ gh api "repos/martinBrankov/Card-games/actions/runs?per_page=1" --jq '.workflow_
 git log --oneline -1                                   # short sha for the link
 ```
 
-Reply to Martin in the reply format of `AGENTS.md` (Заявка / Какво направих (Claude) / Какво трябва да направиш ти (Martin)) and the three links with the deployed sha (`AGENTS.md` → „The three links“). Add a line to the Log in `docs/agents/status.md` (in the same commit when possible).
+Reply to Martin in the reply format of `AGENTS.md` (Заявка / Какво направих (Claude) / Какво трябва да направиш ти (Martin)) and the four links with the deployed sha (`AGENTS.md` → „The links“; the lobby link in every reply). Add a line to the Log in `docs/agents/status.md` (in the same commit when possible).
