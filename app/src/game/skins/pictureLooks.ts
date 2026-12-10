@@ -30,7 +30,7 @@ export function pictureButton(texture: string, slice: Slice | undefined, content
  * the outline (corners ≈ 15 pt).
  */
 export const GLASS_SLICE: Slice = [18, 16, 18, 16];
-export const GLASS_BACKDROP = { blur: 6, radius: 15 };
+export const GLASS_BACKDROP = { blur: 14, radius: 15 };
 /** The pack roles of the four glass states. */
 export const GLASS_ROLES = { normal: 'glassNormal', selected: 'glassSelected', pressed: 'glassPressed', disabled: 'glassDisabled' } as const;
 export type GlassPictures = Record<keyof typeof GLASS_ROLES, string>;

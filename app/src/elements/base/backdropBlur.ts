@@ -1,10 +1,12 @@
 import { Filter, Graphics, blendTemplateVert } from 'pixi.js';
 
 /**
- * Blurs what is behind it, inside its own shape: a weighted 7 × 7 sample of the back texture (what was drawn
- * before), `spread` texels apart, kept only where the shape is (its alpha). WebGL only – on another renderer
- * Pixi skips the filter and the shape shows nothing. Needs the renderer's back buffer (`useBackBuffer: true`,
- * set in `core/Stage`); without it Pixi skips it as well.
+ * The frosted-glass shader: blurs what was drawn behind it (the back texture) and keeps it only inside its own
+ * shape (the shape's alpha). The blur is a Gaussian over a disc of `uRadius` px, sampled along a golden-angle
+ * spiral (48 points + the middle: even coverage without a grid's pattern); `uLift` lifts it a little towards
+ * white, like frosted glass. WebGL only – on another renderer Pixi skips the filter and the shape shows
+ * nothing. Needs the renderer's back buffer (`useBackBuffer: true`, set in `core/Stage`); without it Pixi
+ * skips it as well. The filter runs at resolution 1, so its texels are CSS px.
  */
 const FRAGMENT = `
 in vec2 vTextureCoord;
@@ -13,8 +15,12 @@ out vec4 finalColor;
 uniform sampler2D uTexture;
 uniform sampler2D uBackTexture;
 uniform highp vec4 uInputSize;
-uniform vec4 uInputClamp;
-uniform float uSpread;
+uniform highp vec4 uInputClamp;
+uniform float uRadius;
+uniform float uLift;
+
+const int SAMPLES = 48;
+const float GOLDEN_ANGLE = 2.39996323;
 
 void main(void)
 {
@@ -23,47 +29,56 @@ void main(void)
         finalColor = vec4(0.0);
         return;
     }
-    vec2 texel = uInputSize.zw * uSpread;
-    vec4 sum = vec4(0.0);
-    float total = 0.0;
-    for (int x = -3; x <= 3; x++) {
-        for (int y = -3; y <= 3; y++) {
-            float w = exp(-float(x * x + y * y) / 5.0);
-            vec2 at = clamp(vTextureCoord + vec2(float(x), float(y)) * texel, uInputClamp.xy, uInputClamp.zw);
-            sum += texture(uBackTexture, at) * w;
-            total += w;
-        }
+    vec2 texel = uInputSize.zw;
+    float spread = 2.0 * (uRadius * 0.5) * (uRadius * 0.5);
+    vec4 sum = texture(uBackTexture, vTextureCoord);
+    float total = 1.0;
+    for (int i = 0; i < SAMPLES; i++) {
+        float r = sqrt((float(i) + 0.5) / float(SAMPLES)) * uRadius;
+        float a = float(i) * GOLDEN_ANGLE;
+        vec2 at = clamp(vTextureCoord + vec2(cos(a), sin(a)) * r * texel, uInputClamp.xy, uInputClamp.zw);
+        float w = exp(-(r * r) / spread);
+        sum += texture(uBackTexture, at) * w;
+        total += w;
     }
-    finalColor = (sum / total) * shape;
+    vec4 color = sum / total;
+    // premultiplied: white at this alpha is (a, a, a)
+    color.rgb = mix(color.rgb, vec3(color.a), uLift);
+    finalColor = color * shape;
 }
 `;
 
+/** How much the frost lifts the blurred scene towards white. */
+const LIFT = 0.06;
+
 const filters = new Map<number, Filter>();
 
-/** One shared filter per spread (texels between samples). */
-function backdropFilter(spread: number): Filter {
-    let filter = filters.get(spread);
+/** One shared filter per blur radius (px). */
+function frostFilter(radius: number): Filter {
+    let filter = filters.get(radius);
     if (!filter) {
         filter = Filter.from({
-            gl: { vertex: blendTemplateVert, fragment: FRAGMENT, name: 'backdrop-blur' },
-            resources: { backdropUniforms: { uSpread: { value: spread, type: 'f32' } } },
+            gl: { vertex: blendTemplateVert, fragment: FRAGMENT, name: 'frosted-glass' },
+            resources: { frostUniforms: { uRadius: { value: radius, type: 'f32' }, uLift: { value: LIFT, type: 'f32' } } },
             blendRequired: true,
-            padding: Math.ceil(spread * 3),
+            resolution: 1,
+            // the scene this far around the shape is read too, so its edge blurs with what lies next to it
+            padding: Math.ceil(radius) + 2,
         });
-        filters.set(spread, filter);
+        filters.set(radius, filter);
     }
     return filter;
 }
 
 /**
  * A rounded rectangle that shows the scene behind it blurred (the frosted glass under a glass button): nothing
- * outside the rectangle is touched. `blur` = the reach of the blur, px (on a 2× screen twice as many texels).
+ * outside the rectangle is touched. `blur` = the blur's radius, px.
  */
 export class BackdropBlur extends Graphics {
     constructor(blur: number) {
         super();
         this.label = 'backdrop-blur';
-        this.filters = [backdropFilter(Math.max(0.5, blur / 3))];
+        this.filters = [frostFilter(Math.max(1, blur))];
     }
 
     /** The shape: `width` × `height` from (0, 0), corners of `radius`. */
