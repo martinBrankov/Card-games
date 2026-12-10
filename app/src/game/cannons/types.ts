@@ -14,6 +14,8 @@ export interface CannonsContext {
     turn: Player;
     /** The wind of this turn, px/s² (+ = to the right). */
     wind: number;
+    /** How far the cannon on turn has driven this turn, px. */
+    moved: number;
     /** Shots fired in this battle, and Георги's of them. */
     shots: number;
     botShots: number;
@@ -23,12 +25,14 @@ export interface CannonsContext {
 export type CannonsEvent =
     | { type: 'PLAY'; mode: CannonsMode; seed: number }
     | { type: 'AIM'; shot: Shot }
+    | { type: 'MOVE'; dir: -1 | 1 }
     | { type: 'FIRE' }
     | { type: 'LANDED'; impact: Impact }
     | { type: 'READY' };
 
 export type CannonsEmitted =
     | { type: 'battle'; mode: CannonsMode }
+    | { type: 'moved'; turn: Player; blocked: boolean }
     | { type: 'fired'; turn: Player; shot: Shot }
     | { type: 'blast'; impact: Impact; damage: [number, number] }
     | { type: 'turn'; turn: Player; wind: number }

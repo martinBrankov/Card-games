@@ -36,7 +36,7 @@ const BACKGROUND = GameFactory.backgroundRole('cannons');
 /** The battlefield is clear over the game's background and shows its ground past the screen's sides and down behind the buttons. */
 export const CANNONS_BLEED: FieldBleed = { x: 72, top: 16, bottom: 320, fade: 40 };
 
-/** Creates the „Канонада“ screen in the gold skin: the battlefield (physics field), the two cannons' and the wind's plates, the hint line and „Огън“. */
+/** Creates the „Канонада“ screen in the gold skin: the battlefield (physics field), the two cannons' and the wind's plates, the hint line, ← „Огън“ → and „Нова игра“. */
 export class CannonsFactory extends GameFactory<CannonsConfig, CannonsComponents, CannonsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(CANNONS_ART), TITLE, BACKGROUND];
@@ -63,7 +63,7 @@ export class CannonsFactory extends GameFactory<CannonsConfig, CannonsComponents
         const wind = kit.plate('', 104);
         const right = kit.plate('', 132);
         const hint = kit.line('', 360, 26);
-        const tools = kit.bar([{ id: 'FIRE', label: t.fire, gold: true }, { id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 18 });
+        const tools = kit.bar([{ id: 'LEFT', label: t.back }, { id: 'FIRE', label: t.fire, gold: true }, { id: 'RIGHT', label: t.forward }, { id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 330, fontSize: 18 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();

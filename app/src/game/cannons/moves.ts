@@ -1,5 +1,5 @@
-/** „Канонада“ rules as pure steps: a battle from a seed, aiming, a shot, its blast (crater, damage, cannons settling), the next turn and its wind, the end. */
-import { CANNON_X, FIELD, HEALTH, carve, damageOf, groundAt, makeGround, seeded, standing, type Impact, type Player, type Shot } from './battlefield';
+/** „Канонада“ rules as pure steps: a battle from a seed, aiming, driving, a shot (the recoil shakes the aim), its blast (crater, damage, cannons settling), the next turn and its wind, the end. */
+import { CANNON_X, DRIVE, FIELD, HEALTH, carve, damageOf, drive, groundAt, makeGround, seeded, shaken, standing, type Impact, type Player, type Shot } from './battlefield';
 import type { CannonsContext, CannonsEmitted, CannonsMode } from './types';
 
 export interface Step {
@@ -31,7 +31,7 @@ export const isBot = (ctx: CannonsContext): boolean => ctx.mode !== 'two' && ctx
 export function startBattle(mode: CannonsMode, seed: number): Step {
     const ground = makeGround(seed);
     const cannons = CANNON_X.map((x) => standing(ground, x, HEALTH)) as CannonsContext['cannons'];
-    const context: CannonsContext = { mode, seed, ground, cannons, aims: [FIRST_AIM[0], FIRST_AIM[1]], turn: 0, wind: windOf(seed, 0), shots: 0, botShots: 0, winner: null };
+    const context: CannonsContext = { mode, seed, ground, cannons, aims: [FIRST_AIM[0], FIRST_AIM[1]], turn: 0, wind: windOf(seed, 0), moved: 0, shots: 0, botShots: 0, winner: null };
     return { context, events: [{ type: 'battle', mode }, { type: 'turn', turn: 0, wind: context.wind }] };
 }
 
@@ -46,10 +46,24 @@ export function aim(ctx: CannonsContext, shot: Shot): Step {
     return { context: { ...ctx, aims }, events: [] };
 }
 
-/** The player on turn fires as aimed. */
+/** The cannon on turn drives a step that way (what is left of the turn's drive, on its side; not up a wall). */
+export function move(ctx: CannonsContext, dir: -1 | 1): Step {
+    const left = DRIVE.turn - ctx.moved;
+    const c = ctx.cannons[ctx.turn];
+    const next = left > 0.5 ? drive(ctx.ground, c, ctx.turn, dir * Math.min(DRIVE.step, left)) : null;
+    if (!next) return { context: ctx, events: [{ type: 'moved', turn: ctx.turn, blocked: true }] };
+    const cannons = [...ctx.cannons] as CannonsContext['cannons'];
+    cannons[ctx.turn] = next;
+    return { context: { ...ctx, cannons, moved: ctx.moved + Math.abs(next.x - c.x) }, events: [{ type: 'moved', turn: ctx.turn, blocked: false }] };
+}
+
+/** The player on turn fires as aimed; the recoil knocks the aim off for the next time. */
 export function fire(ctx: CannonsContext): Step {
-    const context = { ...ctx, shots: ctx.shots + 1, botShots: ctx.botShots + (ctx.mode !== 'two' && ctx.turn === 1 ? 1 : 0) };
-    return { context, events: [{ type: 'fired', turn: ctx.turn, shot: ctx.aims[ctx.turn] }] };
+    const shot = ctx.aims[ctx.turn];
+    const aims = [...ctx.aims] as CannonsContext['aims'];
+    aims[ctx.turn] = shaken(shot, seeded((ctx.seed ^ Math.imul(ctx.shots + 7, 0x85ebca6b)) >>> 0));
+    const context = { ...ctx, aims, shots: ctx.shots + 1, botShots: ctx.botShots + (ctx.mode !== 'two' && ctx.turn === 1 ? 1 : 0) };
+    return { context, events: [{ type: 'fired', turn: ctx.turn, shot }] };
 }
 
 /**
@@ -72,5 +86,5 @@ export function landed(ctx: CannonsContext, impact: Impact): Step {
 export function nextTurn(ctx: CannonsContext): Step {
     const turn: Player = ctx.turn === 0 ? 1 : 0;
     const wind = windOf(ctx.seed, ctx.shots);
-    return { context: { ...ctx, turn, wind }, events: [{ type: 'turn', turn, wind }] };
+    return { context: { ...ctx, turn, wind, moved: 0 }, events: [{ type: 'turn', turn, wind }] };
 }

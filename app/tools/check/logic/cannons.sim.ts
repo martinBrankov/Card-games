@@ -1,5 +1,5 @@
 /** „Канонада“: the ground of a seed, craters, the flight under gravity and wind, the damage, Георги's aim, whole battles through the machine. Run with `node tools/check/logic.mjs cannons`. */
-import { BEDROCK, BLAST, CANNON_X, COLUMN, CRATER, DAMAGE, FIELD, HEALTH, body, botShot, carve, damageOf, groundAt, impactOf, launch, makeGround, seeded, standing, type CannonState, type Ground, type Player } from '../../../src/game/cannons/battlefield';
+import { BEDROCK, BLAST, CANNON_X, COLUMN, CRATER, DAMAGE, DRIVE, FIELD, HEALTH, RECOIL, body, botShot, carve, damageOf, drive, groundAt, impactOf, launch, makeGround, reach, seeded, shaken, standing, type CannonState, type Ground, type Player } from '../../../src/game/cannons/battlefield';
 import { CannonsLogic } from '../../../src/game/cannons/CannonsLogic';
 import { isBot, windOf } from '../../../src/game/cannons/moves';
 import type { CannonsMode } from '../../../src/game/cannons/types';
@@ -70,6 +70,21 @@ const near = damageOf({ at: { x: body(pc[1]).x - BLAST / 2, y: body(pc[1]).y }, 
 check('half the blast away: about half of it', Math.abs(near - DAMAGE / 2) <= 1, `${near}`);
 check(`${BLAST} px away and out of the field: nothing`, damageOf({ at: { x: body(pc[1]).x - BLAST - 1, y: body(pc[1]).y }, out: false, hit: null, time: 1 }, pc)[1] === 0 && damageOf({ ...at(1), out: true }, pc)[1] === 0);
 
+// ---------------------------------------------------------------- driving and the recoil
+
+const onPlain = cannonsOn(plain);
+const stepped = drive(plain, onPlain[0], 0, DRIVE.step);
+check('a cannon drives along the ground', !!stepped && stepped.x === onPlain[0].x + DRIVE.step && stepped.y === 300);
+check('…never past its side of the field', drive(plain, { ...onPlain[0], x: DRIVE.zones[0][1] }, 0, DRIVE.step) === null && drive(plain, { ...onPlain[1], x: DRIVE.zones[1][0] }, 1, -DRIVE.step) === null && drive(plain, onPlain[0], 0, -100)!.x === DRIVE.zones[0][0]);
+const wall: Ground = { top: plain.top.map((y, i) => (i * COLUMN >= 60 ? 240 : y)), burnt: plain.burnt };
+check('…and not up a wall, but down into a hole', drive(wall, standing(wall, 52, HEALTH), 0, DRIVE.step) === null && !!drive(carve(plain, { x: 54, y: 300 }), onPlain[0], 0, DRIVE.step));
+const [low, high] = reach(plain, onPlain[0], 0, DRIVE.turn);
+check('how far it can still go this turn: the turn’s drive each way, cut at its side', high === onPlain[0].x + DRIVE.turn && low === DRIVE.zones[0][0], `${low} … ${high}`);
+const rnd = seeded(3);
+const shakes = Array.from({ length: 200 }, () => shaken({ angle: 0.8, power: 0.6 }, rnd));
+check('the recoil knocks the aim off, by up to its limit', shakes.every((s) => Math.abs(s.angle - 0.8) <= RECOIL.angle + 1e-9 && Math.abs(s.power - 0.6) <= RECOIL.power + 1e-9) && shakes.some((s) => Math.abs(s.angle - 0.8) > RECOIL.angle * 0.7) && shakes.some((s) => Math.abs(s.power - 0.6) > RECOIL.power * 0.7));
+check('…never below the horizon or past full power', shaken({ angle: 0.02, power: 1 }, () => 0.99).power <= 1 && shaken({ angle: 0.02, power: 1 }, () => 0).angle >= 0.05);
+
 // ---------------------------------------------------------------- Георги's aim
 
 const levels: { level: 'easy' | 'medium' | 'hard'; within: number; first: number }[] = [
@@ -122,7 +137,7 @@ function battle(mode: CannonsMode, seed: number, left: 'easy' | 'medium' | 'hard
         logic.send({ type: 'AIM', shot });
         logic.send({ type: 'FIRE' });
         ok &&= logic.snapshot!.hasTag('flying');
-        logic.send({ type: 'LANDED', impact: impactOf(ctx.ground, ctx.cannons, ctx.turn, logic.snapshot!.context.aims[ctx.turn], ctx.wind) });
+        logic.send({ type: 'LANDED', impact: impactOf(ctx.ground, ctx.cannons, ctx.turn, shot, ctx.wind) });
         ok &&= logic.snapshot!.hasTag('settling') || logic.snapshot!.hasTag('over');
         const after = logic.snapshot!.context;
         ok &&= after.cannons.every((c) => c.y <= BEDROCK + 0.01 && Math.abs(c.y - groundAt(after.ground, c.x)) < 0.01);
@@ -145,14 +160,25 @@ check('two players: both sides aimed by people, the battle ends', two.winner !==
 
 const logic = new CannonsLogic();
 logic.start({ mode: 'medium', seed: 9 });
+for (let i = 0; i < 8; i++) logic.send({ type: 'MOVE', dir: -1 });
+const drove = logic.snapshot!.context;
+check('MOVE: the cannon drives, at most the turn’s drive, on its side', drove.moved <= DRIVE.turn && drove.cannons[0].x >= DRIVE.zones[0][0] && drove.cannons[0].x < CANNON_X[0], `moved ${drove.moved}, at ${drove.cannons[0].x}`);
+for (let i = 0; i < 8; i++) logic.send({ type: 'MOVE', dir: 1 });
+const used = logic.snapshot!.context;
+check('…and no further once it is used up', used.moved === DRIVE.turn && used.cannons[0].x === drove.cannons[0].x + (DRIVE.turn - drove.moved), `moved ${used.moved}, at ${used.cannons[0].x}`);
 const before = logic.snapshot!.context;
+const aimed = before.aims[0];
 logic.send({ type: 'FIRE' });
+const kicked = logic.snapshot!.context.aims[0];
+check('FIRE: the recoil knocks the aim off', (kicked.angle !== aimed.angle || kicked.power !== aimed.power) && Math.abs(kicked.angle - aimed.angle) <= RECOIL.angle);
+logic.send({ type: 'MOVE', dir: 1 });
+check('no driving while the shell flies', logic.snapshot!.context.cannons[0].x === used.cannons[0].x);
 logic.send({ type: 'FIRE' });
 check('FIRE while a shell flies does nothing', logic.snapshot!.context.shots === 1);
 logic.send({ type: 'LANDED', impact: { at: { x: -100, y: 0 }, out: true, hit: null, time: 3 } });
 check('a shell out of the field: no crater, no damage', logic.snapshot!.context.ground === before.ground && logic.snapshot!.context.cannons.every((c) => c.health === HEALTH));
 logic.send({ type: 'READY' });
-check('then Георги is on turn with a new wind', logic.snapshot!.context.turn === 1 && logic.snapshot!.context.wind === windOf(9, 1));
+check('then Георги is on turn with a new wind and the whole drive', logic.snapshot!.context.turn === 1 && logic.snapshot!.context.wind === windOf(9, 1) && logic.snapshot!.context.moved === 0);
 logic.send({ type: 'PLAY', mode: 'two', seed: 10 });
 check('PLAY: a new battlefield, the left cannon first', logic.snapshot!.context.turn === 0 && logic.snapshot!.context.seed === 10 && logic.snapshot!.hasTag('aiming'));
 logic.destroy();

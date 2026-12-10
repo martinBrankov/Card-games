@@ -3,7 +3,7 @@ import type { FieldArea, FieldGuide, FieldPoint, Modal, PhysicsField, Settings }
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
-import { COLUMN, FIELD, HEALTH, aimAt, aimDots, botShot, fly, launch, pivot, seeded, type BotLevel, type CannonState, type Ground, type Player, type Pt, type Shell, type Shot } from './battlefield';
+import { BLAST, COLUMN, DRIVE, FIELD, HEALTH, aimAt, aimDots, body, botShot, fly, groundAt, launch, pivot, reach, seeded, standing, type BotLevel, type CannonState, type Ground, type Player, type Pt, type Shell, type Shot } from './battlefield';
 import { CANNONS_BLEED, CannonsFactory, type CannonsComponents } from './CannonsFactory';
 import type { CannonsLogic } from './CannonsLogic';
 import { DEFAULT_CANNONS_CONFIG, type CannonsConfig } from './config';
@@ -50,6 +50,12 @@ const HEALTH_BAR = { width: 40, above: 52, thick: 5 };
 /** The smoke trail behind a shell: this many dots. */
 const TRAIL = 24;
 const WIND_ARROW = { y: 20, base: 12, long: 54 };
+/** A cannon rolls to where it drove at this speed, px/s. */
+const ROLL_SPEED = 70;
+/** Where a cannon can still drive this turn: a dashed line along the ground, this far under its surface, px. */
+const TRACK = { below: 3, color: 0xfff4d6, alpha: 0.7 };
+/** Георги drives away when the last blast was this close to him, a press every this many ms. */
+const DODGE = { near: BLAST * 1.6, everyMs: 170 };
 
 /**
  * „Канонада“: two cannons on the hills fire at each other in turn – you on the left against Георги (three
@@ -73,6 +79,13 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
     private waitMs = 0;
     private botMs = 0;
     private botPlan: { from: Shot; to: Shot; ms: number } | null = null;
+    /** Георги's drive away from the last blast: which way, presses left; decided once a turn. */
+    private botDrive: { dir: -1 | 1; presses: number; ms: number } | null = null;
+    private botDecided = false;
+    /** Where the last shell came down (Георги drives away when it was near him). */
+    private lastBlast: Pt | null = null;
+    /** Where each cannon is drawn (it rolls to where it drove); null = where it stands. */
+    private shownX: [number | null, number | null] = [null, null];
 
     constructor(settings: Settings<CannonsConfig> | undefined, host: GameHost) {
         super('Cannons', DEFAULT_CANNONS_CONFIG, settings, host);
@@ -139,7 +152,9 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
         });
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'NEW') this.newGame(this.level);
-            if (id === 'FIRE' && this.humanAims()) this.logic.send({ type: 'FIRE' });
+            if (!this.humanAims()) return;
+            if (id === 'FIRE') this.logic.send({ type: 'FIRE' });
+            if (id === 'LEFT' || id === 'RIGHT') this.logic.send({ type: 'MOVE', dir: id === 'LEFT' ? -1 : 1 });
         });
 
         const on = <T extends CannonsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -148,10 +163,18 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
             this.touched = false;
             this.botMs = 0;
             this.botPlan = null;
+            this.botDrive = null;
+            this.botDecided = false;
             this.trail = [];
         });
+        on('moved', (e) => {
+            if (e.blocked) this.field.commands.emit('pulse', VIEW.carriage + e.turn);
+        });
         on('fired', (e) => this.fired(e.turn, e.shot));
-        on('blast', (e) => this.blast(e.impact.out ? null : e.impact.at));
+        on('blast', (e) => {
+            this.lastBlast = e.impact.out ? null : e.impact.at;
+            this.blast(this.lastBlast);
+        });
         on('over', (e) => this.over(e.winner));
         this.listen(this.logic.state$, () => this.showState());
     }
@@ -180,6 +203,27 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
             if (this.waitMs <= 0) this.logic.send({ type: 'READY' });
         }
         if (phase === 'aiming' && isBot(ctx)) this.botAims(ctx, dt);
+        this.roll(ctx, dt);
+    }
+
+    /** The cannons roll to where they drove. */
+    private roll(ctx: CannonsContext, dt: number): void {
+        for (const p of [0, 1] as const) {
+            const at = this.shownX[p];
+            const to = ctx.cannons[p].x;
+            if (at === null || Math.abs(at - to) < 0.05) continue;
+            const step = Math.sign(to - at) * Math.min(Math.abs(to - at), ROLL_SPEED * dt);
+            this.shownX[p] = at + step;
+            const seen = this.seen(ctx, p);
+            this.showCannon(p, seen, ctx.aims[p], false);
+        }
+    }
+
+    /** Cannon `p` as drawn now (rolling to where it drove: standing on the ground on its way). */
+    private seen(ctx: CannonsContext, p: Player): CannonState {
+        const c = ctx.cannons[p];
+        const x = this.shownX[p];
+        return x === null || Math.abs(x - c.x) < 0.05 ? c : standing(ctx.ground, x, c.health);
     }
 
     private flyShell(ctx: CannonsContext, dt: number): void {
@@ -197,8 +241,22 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
         this.showGuides(ctx);
     }
 
-    /** Георги thinks a moment, turns his barrel to the shot he chose, and fires. */
+    /** Георги drives away if the last blast was near him, thinks a moment, turns his barrel to the shot he chose, and fires. */
     private botAims(ctx: CannonsContext, dt: number): void {
+        if (!this.botDecided) {
+            this.botDecided = true;
+            this.botDrive = this.dodge(ctx);
+        }
+        const drive = this.botDrive;
+        if (drive) {
+            drive.ms += dt * 1000;
+            if (drive.ms < DODGE.everyMs) return;
+            drive.ms = 0;
+            drive.presses--;
+            if (drive.presses <= 0) this.botDrive = null;
+            this.logic.send({ type: 'MOVE', dir: drive.dir });
+            return;
+        }
         this.botMs += dt * 1000;
         if (!this.botPlan) {
             if (this.botMs < this.config.botThinkMs) return;
@@ -215,6 +273,19 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
         this.botPlan = null;
         this.logic.send({ type: 'AIM', shot: plan.to });
         this.logic.send({ type: 'FIRE' });
+    }
+
+    /** Away from the last blast when it came down near Георги (the way he can go further), or not at all. */
+    private dodge(ctx: CannonsContext): { dir: -1 | 1; presses: number; ms: number } | null {
+        const blast = this.lastBlast;
+        const me = body(ctx.cannons[1]);
+        if (!blast || Math.hypot(blast.x - me.x, blast.y - me.y) > DODGE.near) return null;
+        const [low, high] = reach(ctx.ground, ctx.cannons[1], 1, DRIVE.turn);
+        const away: -1 | 1 = blast.x < me.x ? 1 : -1;
+        const room = (dir: -1 | 1) => (dir < 0 ? ctx.cannons[1].x - low : high - ctx.cannons[1].x);
+        const dir = room(away) >= 10 ? away : (-away as -1 | 1);
+        const presses = Math.ceil(Math.min(DRIVE.turn, room(dir)) / DRIVE.step);
+        return presses > 0 ? { dir, presses, ms: 0 } : null;
     }
 
     // ---------------------------------------------------------------- aiming and firing
@@ -283,6 +354,8 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
 
     private newBattle(): void {
         this.hideBanner();
+        this.shownX = [null, null];
+        this.lastBlast = null;
         this.shell = null;
         this.trail = [];
         this.blastMs = 0;
@@ -302,14 +375,23 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
             this.drawnGround = ctx.ground;
             this.field.commands.emit('setAreas', this.groundAreas(ctx.ground));
         }
-        for (const p of [0, 1] as const) this.showCannon(p, ctx.cannons[p], ctx.aims[p], phase === 'over' && ctx.cannons[p].health <= 0);
+        for (const p of [0, 1] as const) {
+            if (this.shownX[p] === null || phase !== 'aiming') this.shownX[p] = ctx.cannons[p].x;
+            this.showCannon(p, this.seen(ctx, p), ctx.aims[p], phase === 'over' && ctx.cannons[p].health <= 0);
+        }
         const [left, right] = this.names(ctx.mode);
         this.p.left.commands.emit('setText', `${left} ${ctx.cannons[0].health}`);
         this.p.right.commands.emit('setText', `${right} ${ctx.cannons[1].health}`);
         const strength = Math.round(Math.abs(ctx.wind) / (FIELD.wind / 10));
         this.p.wind.commands.emit('setText', `${t.wind} ${strength === 0 ? '' : ctx.wind < 0 ? '← ' : '→ '}${strength}`);
         this.p.hint.commands.emit('setText', this.hint(ctx, phase));
-        this.p.tools.commands.emit('showOnly', phase === 'aiming' && !isBot(ctx) ? ['FIRE'] : phase === 'over' ? ['NEW'] : []);
+        const human = phase === 'aiming' && !isBot(ctx);
+        this.p.tools.commands.emit('showOnly', human ? ['LEFT', 'FIRE', 'RIGHT'] : phase === 'over' ? ['NEW'] : []);
+        if (human) {
+            const [low, high] = reach(ctx.ground, ctx.cannons[ctx.turn], ctx.turn, DRIVE.turn - ctx.moved);
+            this.p.tools.commands.emit('setEnabled', { id: 'LEFT', enabled: low < ctx.cannons[ctx.turn].x - 0.5 });
+            this.p.tools.commands.emit('setEnabled', { id: 'RIGHT', enabled: high > ctx.cannons[ctx.turn].x + 0.5 });
+        }
         this.showGuides(ctx);
     }
 
@@ -421,8 +503,9 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
             guides.push({ points: [{ x: tip.x - dir * 8, y: y - 6 }, tip, { x: tip.x - dir * 8, y: y + 6 }], color: 0xfff4d6, width: 3, alpha: 0.9 });
         }
         const phase = this.phase;
+        if (phase === 'aiming' && !isBot(ctx)) guides.push(...this.track(ctx));
         for (const p of [0, 1] as const) {
-            const c = ctx.cannons[p];
+            const c = this.seen(ctx, p);
             const top = c.y - HEALTH_BAR.above;
             const left = c.x - HEALTH_BAR.width / 2;
             guides.push({ points: [{ x: left, y: top }, { x: left + HEALTH_BAR.width, y: top }], color: 0x1a120a, width: HEALTH_BAR.thick + 2, alpha: 0.75 });
@@ -432,6 +515,18 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
         if (phase === 'aiming' && !isBot(ctx)) for (const dot of aimDots(ctx.cannons[ctx.turn], ctx.aims[ctx.turn])) guides.push({ circle: { x: dot.x, y: dot.y, radius: 1.7 }, color: 0xfff4d6, width: 2, alpha: 0.85 });
         this.trail.forEach((q, i) => guides.push({ circle: { x: q.x, y: q.y, radius: 1 + (i / TRAIL) * 1.6 }, color: 0xe8e0d0, width: 1.5, alpha: 0.15 + (i / TRAIL) * 0.45 }));
         this.field.commands.emit('setGuides', guides);
+    }
+
+    /** How far the cannon on turn can still drive: a dashed line along the ground between the two ends, with a tick at each. */
+    private track(ctx: CannonsContext): FieldGuide[] {
+        const c = ctx.cannons[ctx.turn];
+        const [low, high] = reach(ctx.ground, c, ctx.turn, DRIVE.turn - ctx.moved);
+        if (high - low < 1) return [];
+        const points: Pt[] = [];
+        for (let x = low; x < high; x += COLUMN) points.push({ x, y: groundAt(ctx.ground, x) + TRACK.below });
+        points.push({ x: high, y: groundAt(ctx.ground, high) + TRACK.below });
+        const tick = (x: number): FieldGuide => ({ points: [{ x, y: groundAt(ctx.ground, x) + TRACK.below - 5 }, { x, y: groundAt(ctx.ground, x) + TRACK.below + 4 }], color: TRACK.color, width: 2.5, alpha: TRACK.alpha });
+        return [{ points, color: TRACK.color, width: 2, alpha: TRACK.alpha, dashed: true }, tick(low), tick(high)];
     }
 }
 

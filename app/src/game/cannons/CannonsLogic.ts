@@ -1,6 +1,6 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { aim, createContext, fire, landed, nextTurn, startBattle, type CannonsInput, type Step } from './moves';
+import { aim, createContext, fire, landed, move, nextTurn, startBattle, type CannonsInput, type Step } from './moves';
 import type { CannonsContext, CannonsEmitted, CannonsEvent, CannonsPhase } from './types';
 
 interface Enqueue {
@@ -31,6 +31,7 @@ const machine = setup({
         }),
         play: enqueueActions(({ event, enqueue }) => event.type === 'PLAY' && commit(enqueue, startBattle(event.mode, event.seed))),
         aim: enqueueActions(({ context, event, enqueue }) => event.type === 'AIM' && commit(enqueue, aim(context, event.shot))),
+        move: enqueueActions(({ context, event, enqueue }) => event.type === 'MOVE' && commit(enqueue, move(context, event.dir))),
         fire: enqueueActions(({ context, enqueue }) => commit(enqueue, fire(context))),
         landed: enqueueActions(({ context, event, enqueue }) => event.type === 'LANDED' && commit(enqueue, landed(context, event.impact))),
         next: enqueueActions(({ context, enqueue }) => commit(enqueue, nextTurn(context))),
@@ -44,7 +45,7 @@ const machine = setup({
         PLAY: { target: '.aiming', actions: 'play' },
     },
     states: {
-        aiming: { tags: 'aiming', on: { AIM: { actions: 'aim' }, FIRE: { target: 'flying', actions: 'fire' } } },
+        aiming: { tags: 'aiming', on: { AIM: { actions: 'aim' }, MOVE: { actions: 'move' }, FIRE: { target: 'flying', actions: 'fire' } } },
         flying: { tags: 'flying', on: { LANDED: { target: 'settling', actions: 'landed' } } },
         settling: { tags: 'settling', always: { guard: 'over', target: 'over' }, on: { READY: { target: 'aiming', actions: 'next' } } },
         over: { tags: 'over' },
@@ -52,7 +53,8 @@ const machine = setup({
 });
 
 /**
- * „Канонада“ as a state machine: aiming (AIM turns the barrel of the player on turn, FIRE shoots) → flying
+ * „Канонада“ as a state machine: aiming (AIM turns the barrel of the player on turn, MOVE drives the cannon a
+ * step within the turn's limit, FIRE shoots and the recoil shakes the aim) → flying
  * (the game flies the shell and says LANDED) → settling (crater, damage; the game shows the blast, then
  * READY) → aiming of the other player with a new wind, or over (a cannon is gone). PLAY starts a new battle
  * any time. The ground, the flight and the damage are `battlefield.ts`.

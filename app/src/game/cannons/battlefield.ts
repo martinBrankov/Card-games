@@ -2,8 +2,9 @@
  * The battlefield of „Канонада“ (pure: no drawing): the ground as a line of heights over the field (hills from
  * a seed, a flat place for each cannon), craters blown into it (the earth over a hole settles into it, so the
  * ground stays one line), the cannons standing on it, a shell's flight under gravity and wind, what it hits,
- * the damage of a blast, and Георги's aim (he tries shots in his head and picks the nearest, then misses a
- * little – less on the harder levels and with every shot).
+ * the damage of a blast, a cannon driving along the ground (a little each turn, on its own side, not up a
+ * wall), the recoil that shakes its aim after every shot, and Георги's aim (he tries shots in his head and picks
+ * the nearest, then misses a little – less on the harder levels and with every shot).
  */
 
 export interface Pt {
@@ -31,6 +32,13 @@ const PAD = 18;
 /** A cannon: its wheels' half spread (it leans with the ground under them), its body's middle above the ground, its barrel's pivot and length, px. */
 export const CANNON = { half: 9, middle: 11, pivot: 16, barrel: 30, radius: 15 } as const;
 const MAX_LEAN = 0.5;
+/**
+ * Driving (Martin: „move the cannon forward and back, with a limit“): at most `turn` px a turn, `step` px a
+ * press; it cannot climb more than `climb` px over one step; each cannon stays on its side (`zones`, x).
+ */
+export const DRIVE = { turn: 40, step: 10, climb: 8, zones: [[12, 150], [210, 348]] } as const;
+/** The recoil shakes the aim after each shot (Martin: „the sight must be knocked off after each shot“): by up to this much. */
+export const RECOIL = { angle: 0.14, power: 0.1 } as const;
 /** A blast: the crater's radius, how far it hurts, the most it takes (of 100), px. */
 export const CRATER = 22;
 export const BLAST = 44;
@@ -164,6 +172,42 @@ export function standing(g: Ground, x: number, health: number): CannonState {
     const right = groundAt(g, x + CANNON.half);
     const lean = Math.max(-MAX_LEAN, Math.min(MAX_LEAN, Math.atan2(right - left, CANNON.half * 2)));
     return { x, y: groundAt(g, x), lean, health };
+}
+
+/**
+ * Cannon `p` driven by `dx` px (cut to its side of the field): where it stands then, or null when it cannot go
+ * (the ground there is a wall: more than `DRIVE.climb` px higher per step, or nothing left on its side that way).
+ */
+export function drive(g: Ground, c: CannonState, p: Player, dx: number): CannonState | null {
+    const [low, high] = DRIVE.zones[p];
+    const x = Math.max(low, Math.min(high, c.x + dx));
+    const moved = Math.abs(x - c.x);
+    if (moved < 0.5) return null;
+    if (c.y - groundAt(g, x) > (DRIVE.climb * moved) / DRIVE.step) return null;
+    return standing(g, x, c.health);
+}
+
+/** How far cannon `p` can still drive each way this turn (`left` px of the turn's drive left), over ground it can climb. */
+export function reach(g: Ground, c: CannonState, p: Player, left: number): [number, number] {
+    const out: [number, number] = [c.x, c.x];
+    for (const [k, dir] of [[0, -1], [1, 1]] as const) {
+        let at = c;
+        let budget = left;
+        while (budget > 0.5) {
+            const next = drive(g, at, p, dir * Math.min(DRIVE.step, budget));
+            if (!next) break;
+            budget -= Math.abs(next.x - at.x);
+            at = next;
+        }
+        out[k] = at.x;
+    }
+    return out;
+}
+
+/** The aim after the recoil: the angle and the power each knocked off by up to `RECOIL` (still upwards, still within power). */
+export function shaken(s: Shot, rnd: () => number): Shot {
+    const angle = Math.max(0.05, Math.min(Math.PI - 0.05, s.angle + (rnd() * 2 - 1) * RECOIL.angle));
+    return { angle, power: Math.max(FIELD.minPower, Math.min(1, s.power + (rnd() * 2 - 1) * RECOIL.power)) };
 }
 
 /** The middle of a cannon's body (what a blast's distance is measured to). */
