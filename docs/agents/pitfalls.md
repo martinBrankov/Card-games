@@ -107,7 +107,10 @@ Codex (Martin's GPT agent on the same PC) is often refused writing into `F:\game
 `PhysicsField` trims are `TilingSprite`s (the texture repeats both ways). At the strip's outer edge the shader samples the texture right at its top, wraps to the solid bottom row and draws a 1 px line of rock along every cliff (seen with the placeholder strips, 2026-12-09). `drawTrim` now leaves the top `TRIM_TOP_CUT` (6 %, clear in every strip picture) out of the strip. Any new tiling strip with a clear side needs the same.
 
 ## `placeholders.py` without a name redraws everything
-`app/scripts/game-packs/placeholders.py` with no argument runs every group and overwrites files that are GPT's by now (`KEEP` is empty). Always name the group (`dressing`, `rails`, …). On Martin's PC its Python has no Pillow: make a venv in the scratchpad (`python -m venv …; pip install pillow numpy scipy`).
+`app/scripts/game-packs/placeholders.py` with no argument runs every group and overwrites files that are GPT's by now, except those listed in `KEEP` (only the building games' dressing so far). Always name the group (`dressing`, `rails`, …). On Martin's PC its Python has no Pillow: make a venv in the scratchpad (`python -m venv …; pip install pillow numpy scipy`).
+
+## `import.py`'s second argument is a prefix
+`import.py <source> build/rock` also re-imports `build/rock-top`, `build/rock-side`; with no prefix it re-imports every game. To import a delivery of exact codes, load the module with `importlib`, keep only those codes in `PICTURES`, clear `ALSO`, call `main`. On Windows run it with `python -I -X utf8` (its ✓ output fails in cp1251, and `-I` ignores `PYTHONIOENCODING`).
 
 ## Taking a Design Tool screenshot of one frame
 `design/shot.py --js "workspace.focusFrame(…)"` stays on the current page; use the MCP CLI instead: `SAVE_IMAGE=/tmp/x.png node mcp/check.mjs screenshot '{"frame":"components/<name>"}'` (writes the PNG).

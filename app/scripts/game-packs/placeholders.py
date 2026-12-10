@@ -3,7 +3,7 @@
 
     python3 -I scripts/game-packs/placeholders.py            # all, into public/asset-packs/gold/games/
     python3 -I scripts/game-packs/placeholders.py rails      # one game (or "build" for the shared ones)
-    python3 -I scripts/game-packs/placeholders.py dressing   # only the building games' edges (grass, bushes, mist…)
+    python3 -I scripts/game-packs/placeholders.py dressing   # the building games' edges (GPT's by now: all in KEEP)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -22,7 +22,16 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2] / 'public' / 'asset-packs' / 'gold' / 'games'
 # files that are GPT's by now (filled in as they arrive): never overwritten
-KEEP: set[str] = set()
+KEEP: set[str] = {
+    # „Преливане към пейзажа“: GPT's since 10.12.2026
+    *(f'build/{n}' for n in ('rock-top', 'rock-side', 'mist', 'tuft-1', 'tuft-2', 'bush-1', 'bush-2', 'stone-1', 'stone-2')),
+    'bridge-builder/rock',
+    *(f'ramp/{n}' for n in ('rock', 'rock-top', 'rock-side', 'tuft', 'shrub-1', 'shrub-2')),
+    *(f'quake/{n}' for n in ('ground', 'ground-top', 'weeds', 'rubble-1', 'rubble-2', 'cone', 'barrier')),
+    *(f'cargo-truck/{n}' for n in ('ground-top', 'tree-1', 'tree-2', 'fence', 'bush', 'flowers', 'reeds')),
+    *(f'crane/{n}' for n in ('ground', 'ground-top', 'bricks', 'pipes', 'barrier', 'cone')),
+    'contraption/tray-top',
+}
 
 GOLD = (201, 162, 75)
 WALNUT = (74, 52, 32)
@@ -1395,7 +1404,7 @@ def tray_top(seed: int) -> Image.Image:
 
 
 def dressing() -> None:
-    """The 37 pictures of „Преливане към пейзажа“ (rails' transparent tiles stay as they are: GPT's)."""
+    """The 37 pictures of „Преливане към пейзажа“, until GPT's came (10.12.2026: all in `KEEP` now; rails' tiles are GPT's)."""
     green = [(64, 116, 40), (92, 146, 52), (130, 170, 64)]
     dry = [(176, 146, 78), (198, 168, 96), (150, 120, 62)]
     gold_rock = ((126, 84, 46), (224, 172, 108))

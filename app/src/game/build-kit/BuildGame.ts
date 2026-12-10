@@ -56,6 +56,8 @@ const ROCK_BOUNDS = { left: 0, right: BUILD_FIELD.width, bottom: BUILD_FIELD.hei
 /** The rock's trims: a grassy lip on top, a ragged face on the cliffs, px. */
 const LIP = { height: 22, sink: 8 };
 const FACE = { height: 20, sink: 8 };
+/** Nothing of the dressing stands this close (x) to an anchor: its bolt stays clear to see and tap, px. */
+const ANCHOR_CLEAR = 14;
 const STRESS_LOW = 0x9adf6a;
 const STRESS_MID = 0xffd040;
 const STRESS_HIGH = 0xff3020;
@@ -306,11 +308,14 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         return level.rock.map((points) => ({ points: reach(points, ROCK_BOUNDS), picture: rock, color: 0x7a6248, tile: 96, edge: rock ? undefined : 0x4a3a28, trims }));
     }
 
-    /** Mist at the bottom, bushes on the brinks, stones and tufts along the rock's top (the same every time for a level). */
+    /** Mist at the bottom, bushes on the brinks, stones and tufts along the rock's top, none at the anchors (the same every time for a level). */
     private dressing(level: L, index: number): FieldDecor[] {
         const d = (key: Parameters<BuildFactory<C>['dress']>[0]) => this.factory.dress(key);
         const edges = level.rock.flatMap((points) => topEdges(reach(points, ROCK_BOUNDS)));
+        const keepOut = level.anchors.map((a): [number, number] => [a.x - ANCHOR_CLEAR, a.x + ANCHOR_CLEAR]);
         const span = { from: -BUILD_BLEED.x, to: BUILD_FIELD.width + BUILD_BLEED.x };
+        // the bushes stand a little in from the brink (where an anchor often is); the scattered things keep off the anchors
+        const clear = { ...span, keepOut };
         const seed = 1 + index * 7919;
         const width = BUILD_FIELD.width + 2 * BUILD_BLEED.x;
         // behind the rock: it lies in the chasm only, not across the cliffs
@@ -318,8 +323,8 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         return [
             ...mist,
             ...brinks(edges, { pictures: [d('bush1'), d('bush2')], width: [30, 40], sink: 4 }, seed, span),
-            ...scatter(edges, { pictures: [d('stone1'), d('stone2')], width: [18, 26], every: 150, sink: 3 }, seed + 1, span),
-            ...scatter(edges, { pictures: [d('tuft1'), d('tuft2')], width: [14, 22], every: 46, sink: 3 }, seed + 2, span),
+            ...scatter(edges, { pictures: [d('stone1'), d('stone2')], width: [18, 26], every: 150, sink: 3 }, seed + 1, clear),
+            ...scatter(edges, { pictures: [d('tuft1'), d('tuft2')], width: [14, 22], every: 46, sink: 3 }, seed + 2, clear),
         ];
     }
 
