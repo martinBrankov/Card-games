@@ -126,6 +126,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 62. spider - Spider patience (two decks): ten long columns of playing cards fanned down on deep midnight-blue felt, a finished run from king to ace of spades sweeping up to the corner in a golden glow, a delicate gold spider web in the top corner with a small gold spider. Accent: midnight blue + ivory cards + gold.
 63. freecell - FreeCell patience (all cards open): eight columns of face-up playing cards on deep claret felt, four free cells at the top holding a few single cards, aces climbing onto the foundations with a gold glow, a small gold key lying on the felt. Accent: claret + ivory cards + gold.
 64. pyramid - Pyramid patience: a pyramid of face-up playing cards on warm sand-gold felt, rows overlapping, a queen and an ace lifting away together in a golden glow (they make 13), a king fading out alone, a golden desert pyramid silhouette in the soft background light. Accent: sand gold + ivory cards + deep blue.
+65. svara - Svara (the Bulgarian three-card points game): three friends round a green card table in a warm village tavern at night, three cards fanned in a hand – an ace, a king and the seven of clubs glowing as the joker –, a pile of chips in the middle, an oil lamp, a woven red-and-black rug on the wall. Accent: walnut + felt green + gold and red.
 
 Reply to each code with the image only.
 ```

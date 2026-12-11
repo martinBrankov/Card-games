@@ -330,6 +330,7 @@
     "backgroundSpider": "games/spider/background@2x.webp",
     "backgroundFreecell": "games/freecell/background@2x.webp",
     "backgroundPyramid": "games/pyramid/background@2x.webp",
+    "backgroundSvara": "games/svara/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

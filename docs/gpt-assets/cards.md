@@ -66,6 +66,14 @@
 
 Плюс общите: лицата 9 – A, `shared/badge` (броят карти до всеки играч).
 
+## Свара (`svara`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Българската игра на точки с три карти срещу Георги и Мария: масата, портретите, бутоните и картите са на златния скин ✅. Ново: само тематичният фон.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `svara/background` | `backgroundSvara` | фон | 2:3 | цял | A cosy Bulgarian village tavern at night for a phone screen, seen from a little above: dark walnut wood, a warm oil-lamp glow, a woven red-and-black rug pattern at the edges, a few chips and three playing cards on a side table in the corner; calm and dark in the middle (the green card table lies over it) |
+
 ## Клондайк (`klondike`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
 
 Пасиансът на сукно: седем колони, тесте и четири места горе. Картите са златното тесте (✅). Ново: фонът, празното място за карта (общо за всички пасианси) и заглавието.
