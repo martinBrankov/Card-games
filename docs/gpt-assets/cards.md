@@ -78,6 +78,15 @@
 | `solitaire/slot` | `solitaireSlot` | празно място за карта | 5:7 | прозрачен | An empty place for a playing card on the felt: a rounded rectangle exactly the shape of the gold deck's cards, slightly darker than the felt, a thin gold edge and a faint inner line, nothing in the middle (the game writes A / K / ↻ on it) |
 | `klondike/title` | `klondikeTitle` | заглавие „КЛОНДАЙК“ | 3:2 широко | прозрачен | The title plate with the word „КЛОНДАЙК“ in the gold style of the other titles, a few playing cards fanned behind it |
 
+## Паяк (`spider`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Пасиансът с две тестета: десет колони малки карти (златното тесте ✅, празното място `solitaire/slot` – от Клондайк). Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `spider/background` | `backgroundSpider` | фон | 2:3 | цял | A deep midnight-blue card-table felt seen from straight above for a phone screen: fine felt texture, a soft light in the upper middle, darker edges, a thin gold inlay line round the edge and a delicate gold spider-web ornament in two corners only; calm and even in the middle (ten columns of cards lie on it) |
+| `spider/title` | `spiderTitle` | заглавие „ПАЯК“ | 3:2 широко | прозрачен | The title plate with the word „ПАЯК“ in the gold style of the other titles, a small gold spider hanging from one corner on a thread |
+
 ## Руни (`runes`) · пакет `runes` – **свой стил** – ✅ готово
 
 Свят: тъмносиня маса, нощно небе, магически светещи карти в 4 цвята – **кехлибар (I)**, **мента (II)**, **виолетово (III)**, **розово (IV)**. Шест символа: Слънце, Луна, Звезда, Вълна, Печат, Ехо.

@@ -24,6 +24,8 @@ export interface SolitairePile {
     y: number;
     fan?: 'none' | 'down' | 'right';
     spread?: number;
+    /** This pile's step between fanned cards instead of the table's (a `right` row), px. */
+    step?: number;
     /** An empty place shows its outline with this mark („A“, „K“, „↻“); null = nothing at all. */
     mark?: string | null;
     /** Only the top card can be picked (the waste, a foundation); else any face-up card with those above it. */
@@ -268,7 +270,7 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
             const spread = fan === 'right' ? Math.max(1, pile.spread ?? 3) : 1;
             pile.cards.forEach((card, i) => {
                 const fanned = Math.max(0, i - (n - spread));
-                dx = fan === 'right' ? fanned * step.right : 0;
+                dx = fan === 'right' ? fanned * (pile.step ?? step.right) : 0;
                 places.set(card.id, { x: pile.x + dx, y: pile.y, z: Z.pile * p + i, pile: pile.id, index: i });
             });
         });
