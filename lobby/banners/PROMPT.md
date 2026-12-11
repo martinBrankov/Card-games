@@ -154,6 +154,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 90. word-search - Word search: a parchment square of Cyrillic letters with a few words circled in soft colours, a magnifying glass over one of them, old books at the edge, warm lamp light. Accent: olive + parchment + gold.
 91. nonogram - Nonogram: a paper grid with clue numbers along the top and left, half filled in ink so a pixel-art cat is appearing, a brush and an ink stone beside it, lantern light. Accent: plum + ink black + paper.
 92. crossword - Crossword: a newspaper crossword half filled with Cyrillic letters in pencil, a cup of coffee steaming beside it, morning window light. Accent: newsprint + coffee brown + gold.
+93. five-letters - Five letters: rows of ivory letter tiles on green leather, some glowing gold, some teal, some dark, the last row spelling a Cyrillic word in gold, a brass lamp's light; our own colours, not any known game's. Accent: deep green + gold + teal.
 
 Reply to each code with the image only.
 ```

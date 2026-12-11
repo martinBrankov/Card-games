@@ -69,6 +69,15 @@
 | `crossword/background` | `backgroundCrossword` | фон | 2:3 | цял | A Sunday-morning table seen from above for a phone screen: a folded newspaper, a cup of coffee and a pencil at the edges, warm window light; calm in the middle (the grid goes there), no readable words |
 | `crossword/title` | `crosswordTitle` | заглавие „КРЪСТОСЛОВИЦА“ | 3:2 широко | прозрачен | The title plate with the word „КРЪСТОСЛОВИЦА“ in the gold style of the other titles, a tiny pencil on its side |
 
+## Дума от 5 букви (`five-letters`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Редовете и клавишите се рисуват от кода. Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `five-letters/background` | `backgroundFiveLetters` | фон | 2:3 | цял | A library table at night seen from above for a phone screen: deep green leather, a brass lamp's warm circle of light, a few ivory letter tiles scattered at the edges; calm in the middle (the rows go there), no readable words |
+| `five-letters/title` | `fiveLettersTitle` | заглавие „ДУМА ОТ 5 БУКВИ“ | 3:2 широко | прозрачен | The title plate with the words „ДУМА ОТ 5 БУКВИ“ in the gold style of the other titles, five tiny tiles (gold, teal, dark) on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

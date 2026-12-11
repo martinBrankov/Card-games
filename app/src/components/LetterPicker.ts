@@ -2,10 +2,12 @@ import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } fr
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
-/** How a letter key looks: not tried yet, a hit (in the word) or a miss. */
-export type LetterState = 'idle' | 'hit' | 'miss';
+/** How a letter key looks: not tried yet, a hit (in the word / in its place), near (in the word, elsewhere) or a miss. */
+export type LetterState = 'idle' | 'hit' | 'near' | 'miss';
 
 export interface LetterPickerConfig {
+    /** Whether tried keys (hit / near / miss) can still be tapped (word games where letters repeat). */
+    pickTried: boolean;
     /** The keys, one string per row. */
     rows: string[];
     /** Size of a key, px (width; height = `keyHeight`). */
@@ -18,11 +20,14 @@ export interface LetterPickerConfig {
         text: number;
         hit: number;
         hitText: number;
+        near: number;
+        nearText: number;
         miss: number;
         missText: number;
         /** Pictures of a key (asset aliases; missing ones are drawn): not tried, a hit, a miss. The letter is written on it. */
         keyImage: string | null;
         hitImage: string | null;
+        nearImage: string | null;
         missImage: string | null;
     };
 }
@@ -40,11 +45,12 @@ export interface LetterPickerOutput {
 }
 
 const DEFAULTS: LetterPickerConfig = {
+    pickTried: false,
     rows: ['АБВГДЕЖЗ', 'ИЙКЛМНОП', 'РСТУФХЦЧ', 'ШЩЪЬЮЯ'],
     keyWidth: 42,
     keyHeight: 48,
     gap: 6,
-    assets: { key: 0x173322, keyEdge: 0xc9a24b, text: 0xf3e6c4, hit: 0xe2b85a, hitText: 0x2b1a0a, miss: 0x2a2a24, missText: 0x6f6a5c, keyImage: null, hitImage: null, missImage: null },
+    assets: { key: 0x173322, keyEdge: 0xc9a24b, text: 0xf3e6c4, hit: 0xe2b85a, hitText: 0x2b1a0a, near: 0x2f8f8a, nearText: 0xf3f0e4, miss: 0x2a2a24, missText: 0x6f6a5c, keyImage: null, hitImage: null, nearImage: null, missImage: null },
 };
 
 interface Key {
@@ -59,7 +65,8 @@ interface Key {
 
 /**
  * Letter keys for word games („Бесеница“): rows of keys (the Bulgarian alphabet by default), each
- * idle, a hit (gold) or a miss (dark, faded). Tapping an idle key gives `pick`; tried keys do nothing.
+ * idle, a hit (gold), near (teal) or a miss (dark, faded). Tapping an idle key gives `pick`; tried keys do
+ * nothing unless `pickTried`.
  * With pictures the keys are pictures, the letters stay written. Origin = top-left; rows are centred on the widest one.
  */
 export class LetterPicker extends Component<LetterPickerConfig, LetterPickerCommands, LetterPickerOutput> {
@@ -127,10 +134,10 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
     private paint(key: Key, changed: boolean): void {
         const { keyWidth, keyHeight, assets } = this.config;
         const state = this.states[key.letter] ?? 'idle';
-        const fill = state === 'hit' ? assets.hit : state === 'miss' ? assets.miss : assets.key;
-        const text = state === 'hit' ? assets.hitText : state === 'miss' ? assets.missText : assets.text;
+        const fill = state === 'hit' ? assets.hit : state === 'near' ? assets.near : state === 'miss' ? assets.miss : assets.key;
+        const text = state === 'hit' ? assets.hitText : state === 'near' ? assets.nearText : state === 'miss' ? assets.missText : assets.text;
         const r = Math.min(keyWidth, keyHeight) * 0.2;
-        const picture = this.loadedTexture(state === 'hit' ? assets.hitImage : state === 'miss' ? assets.missImage : assets.keyImage);
+        const picture = this.loadedTexture(state === 'hit' ? assets.hitImage : state === 'near' ? assets.nearImage : state === 'miss' ? assets.missImage : assets.keyImage);
         key.face.clear().roundRect(0, 2, keyWidth, keyHeight, r).fill({ color: 0x000000, alpha: 0.4 });
         key.picture.visible = Boolean(picture);
         if (picture) {
@@ -152,7 +159,7 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
         const p = this.toLocal(e.global);
         const { keyWidth, keyHeight } = this.config;
         const key = this.keys.find((k) => p.x >= k.x && p.x <= k.x + keyWidth && p.y >= k.y && p.y <= k.y + keyHeight);
-        if (!key || (this.states[key.letter] ?? 'idle') !== 'idle') return;
+        if (!key || (!this.config.pickTried && (this.states[key.letter] ?? 'idle') !== 'idle')) return;
         this.notify('pick', key.letter);
     }
 }

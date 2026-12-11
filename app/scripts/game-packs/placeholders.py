@@ -40,6 +40,7 @@
     python3 -I scripts/game-packs/placeholders.py word-search  # „Търсене на думи“: an olive felt (the grid is Судоку's)
     python3 -I scripts/game-packs/placeholders.py nonogram     # „Японски кръстословици“: a plum felt (the board is drawn)
     python3 -I scripts/game-packs/placeholders.py crossword    # „Кръстословица“: a newsprint-brown felt (the grid is Судоку's)
+    python3 -I scripts/game-packs/placeholders.py five-letters # „Дума от 5 букви“: a deep green felt (the rows are drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2248,6 +2249,10 @@ def glass_marble(dark, light) -> Image.Image:
     return im.resize((256, 256), Image.LANCZOS)
 
 
+def five_letters() -> None:
+    save('five-letters', 'background', felt(381, base=(16, 36, 26), light=(44, 96, 70)))
+
+
 def crossword() -> None:
     save('crossword', 'background', felt(371, base=(42, 34, 22), light=(110, 92, 62)))
 
@@ -2363,6 +2368,7 @@ GAMES = {
     'word-search': word_search,
     'nonogram': nonogram,
     'crossword': crossword,
+    'five-letters': five_letters,
 }
 
 if __name__ == '__main__':
