@@ -42,6 +42,15 @@
 | `lights-out/background` | `backgroundLightsOut` | фон | 2:3 | цял | A night city seen from a rooftop for a phone screen: deep blue dusk, a few warm windows far below at the edges, calm dark sky in the middle (the lamps go there), no readable words |
 | `lights-out/title` | `lightsOutTitle` | заглавие „ИЗГАСИ СВЕТЛИНИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „ИЗГАСИ СВЕТЛИНИТЕ“ in the gold style of the other titles, a small glowing bulb and a dark one on its sides |
 
+## Търсене на думи (`word-search`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+
+Мрежата е пергаментът на Судоку ✅, буквите ги пише кодът. Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `word-search/background` | `backgroundWordSearch` | фон | 2:3 | цял | A cosy reading corner seen from above for a phone screen: olive-green cloth, a magnifying glass and a stack of old books at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
+| `word-search/title` | `wordSearchTitle` | заглавие „ТЪРСЕНЕ НА ДУМИ“ | 3:2 широко | прозрачен | The title plate with the words „ТЪРСЕНЕ НА ДУМИ“ in the gold style of the other titles, a small magnifying glass on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

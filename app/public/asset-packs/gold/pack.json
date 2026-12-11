@@ -362,6 +362,7 @@
     "backgroundKillerSudoku": "games/killer-sudoku/background@2x.webp",
     "backgroundKakuro": "games/kakuro/background@2x.webp",
     "backgroundLightsOut": "games/lights-out/background@2x.webp",
+    "backgroundWordSearch": "games/word-search/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

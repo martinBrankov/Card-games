@@ -151,6 +151,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 87. killer-sudoku - Killer sudoku: a parchment sudoku grid split into dashed cages with small sums in their corners, a brass pencil writing a digit, dark crimson leather under it, warm lamp light. Accent: crimson + parchment + brass.
 88. kakuro - Kakuro: a parchment cross-sum grid with dark clue squares split by diagonals holding small sums, a fountain pen filling a white cell with a digit, an abacus at the edge, dusk light. Accent: slate blue + parchment + gold.
 89. lights-out - Lights out: a square panel of glowing amber lamp tiles at night, a finger pressing one so it and its four neighbours flip between bright and dark, deep blue dusk around. Accent: night blue + amber.
+90. word-search - Word search: a parchment square of Cyrillic letters with a few words circled in soft colours, a magnifying glass over one of them, old books at the edge, warm lamp light. Accent: olive + parchment + gold.
 
 Reply to each code with the image only.
 ```

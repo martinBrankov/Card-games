@@ -108,6 +108,10 @@ export interface CellGridOutput {
     tap: number;
     /** A cell was held for a moment (long press). */
     hold: number;
+    /** A finger moving over the grid from the cell it went down on to the one it is over now. */
+    sweep: { from: number; to: number };
+    /** A finger slid from one cell to another and was lifted. */
+    swipe: { from: number; to: number };
 }
 
 const DEFAULTS: CellGridConfig = {
@@ -193,6 +197,8 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
     private highlight: number[] = [];
     private tapsOn = true;
     private hold: { index: number; x: number; y: number; timer: ReturnType<typeof setTimeout>; fired: boolean } | null = null;
+    /** A slide in progress: where it started, the cell it is over. */
+    private drag: { from: number; last: number } | null = null;
 
     constructor(settings?: Settings<CellGridConfig>, context?: ComponentContext) {
         super('CellGrid', DEFAULTS, settings, context);
@@ -201,7 +207,10 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         this.on('pointerdown', (e: FederatedPointerEvent) => this.onDown(e));
         this.on('pointermove', (e: FederatedPointerEvent) => this.onMove(e));
         this.on('pointerup', (e: FederatedPointerEvent) => this.onUp(e));
-        this.on('pointerupoutside', () => this.cancelHold());
+        this.on('pointerupoutside', () => {
+            this.cancelHold();
+            this.endDrag();
+        });
         this.onCommand('setCells', (cells) => {
             this.cells = [...cells];
             this.drawCells();
@@ -577,6 +586,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         const index = this.cellAt(e);
         if (index === null) return;
         this.cancelHold();
+        this.drag = { from: index, last: index };
         const hold = { index, x: e.global.x, y: e.global.y, fired: false, timer: setTimeout(() => {
             hold.fired = true;
             this.notify('hold', index);
@@ -586,14 +596,29 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
 
     private onMove(e: FederatedPointerEvent): void {
         if (this.hold && Math.hypot(e.global.x - this.hold.x, e.global.y - this.hold.y) > MOVE_TOLERANCE) this.cancelHold();
+        if (!this.drag || !this.tapsOn) return;
+        const index = this.cellAt(e);
+        if (index === null || index === this.drag.last) return;
+        this.drag.last = index;
+        this.notify('sweep', { from: this.drag.from, to: index });
     }
 
     private onUp(e: FederatedPointerEvent): void {
         const hold = this.hold;
         this.cancelHold();
-        if (!this.tapsOn || !hold || hold.fired) return;
+        const slid = this.endDrag();
+        if (!this.tapsOn || !hold || hold.fired || slid) return;
         const index = this.cellAt(e);
         if (index === hold.index) this.notify('tap', index);
+    }
+
+    /** Ends a slide; one that reached another cell comes out as `swipe` (and is no tap). */
+    private endDrag(): boolean {
+        const drag = this.drag;
+        this.drag = null;
+        if (!drag || drag.last === drag.from || !this.tapsOn) return false;
+        this.notify('swipe', { from: drag.from, to: drag.last });
+        return true;
     }
 
     private cancelHold(): void {
