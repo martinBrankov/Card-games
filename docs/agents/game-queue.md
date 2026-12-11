@@ -56,7 +56,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 32. ✅ Кръстословица (`crossword`) – 12.12.2026 (our clue list; generated grids)
 33. ✅ Дума от 5 букви (`five-letters`) – 12.12.2026 (our look and lists; `LetterPicker` near / pickTried)
 34. ✅ Бутни сандъците (`crates`) – 12.12.2026 (our 12 solver-checked rooms; new component `RoomBoard`)
-35. ⏳ Свържи цветовете (`connect-colours`)
+35. ✅ Свържи цветовете (`connect-colours`) – 12.12.2026 (a new puzzle every time from a random path through every square; new component `LineBoard`)
 36. ⏳ Сортирай течностите (`liquid-sort`)
 37. ⏳ Пъзел с парчета (`jigsaw`)
 38. ⏳ Танграм (`tangram`)

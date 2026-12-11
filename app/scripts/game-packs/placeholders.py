@@ -42,6 +42,7 @@
     python3 -I scripts/game-packs/placeholders.py crossword    # „Кръстословица“: a newsprint-brown felt (the grid is Судоку's)
     python3 -I scripts/game-packs/placeholders.py five-letters # „Дума от 5 букви“: a deep green felt (the rows are drawn)
     python3 -I scripts/game-packs/placeholders.py crates       # „Бутни сандъците“: a warehouse-brown felt (the room is drawn)
+    python3 -I scripts/game-packs/placeholders.py connect-colours # „Свържи цветовете“: an indigo felt (the board is drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2250,6 +2251,10 @@ def glass_marble(dark, light) -> Image.Image:
     return im.resize((256, 256), Image.LANCZOS)
 
 
+def connect_colours() -> None:
+    save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
+
+
 def crates() -> None:
     save('crates', 'background', felt(391, base=(38, 30, 22), light=(98, 80, 58)))
 
@@ -2375,6 +2380,7 @@ GAMES = {
     'crossword': crossword,
     'five-letters': five_letters,
     'crates': crates,
+    'connect-colours': connect_colours,
 }
 
 if __name__ == '__main__':

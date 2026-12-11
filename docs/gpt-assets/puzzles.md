@@ -93,6 +93,15 @@
 | `crates/background` | `backgroundCrates` | фон | 2:3 | цял | A warehouse seen from above for a phone screen: shelves of boxes at the edges, a forklift in a corner, warm lamps; calm in the middle (the room goes there), no readable words |
 | `crates/title` | `cratesTitle` | заглавие „БУТНИ САНДЪЦИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „БУТНИ САНДЪЦИТЕ“ in the gold style of the other titles, a tiny crate on its side |
 
+## Свържи цветовете (`connect-colours`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Дъската, точките и линиите се чертаят от кода (геометрия); от GPT са само фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `connect-colours/background` | `backgroundConnectColours` | фон | 2:3 | цял | A night sky over a calm sea for a phone screen, deep indigo, soft glowing threads of colour (red, blue, green, yellow) weaving like ribbons at the edges; calm in the middle (the board goes there), no readable words |
+| `connect-colours/title` | `connectColoursTitle` | заглавие „СВЪРЖИ ЦВЕТОВЕТЕ“ | 3:2 широко | прозрачен | The title plate with the words „СВЪРЖИ ЦВЕТОВЕТЕ“ in the gold style of the other titles, two small glowing dots joined by a coloured line on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

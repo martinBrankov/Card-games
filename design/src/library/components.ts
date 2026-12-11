@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -777,6 +777,18 @@ export const COMPONENTS: LibraryEntry[] = [
         board.commands.emit('setRoom', { width, height: rows.length, walls: [...cells].map((c) => c === '#'), goals: [...cells].flatMap((c, i) => (c === '.' || c === '*' ? [i] : [])) });
         board.commands.emit('setActors', { player: cells.indexOf('@'), crates: [...cells].flatMap((c, i) => (c === '$' || c === '*' ? [i] : [])) });
         return [{ caption: 'стая · стени, под, цели, сандък и сандък на целта (злато), работникът', part: board }];
+    }),
+    component('LineBoard', ({ create }) => {
+        const board = create(LineBoard, { size: 5, side: 260 });
+        board.commands.emit('setDots', [
+            { cell: 0, colour: 0 }, { cell: 20, colour: 0 },
+            { cell: 1, colour: 1 }, { cell: 21, colour: 1 },
+            { cell: 2, colour: 2 }, { cell: 24, colour: 2 },
+            { cell: 3, colour: 3 }, { cell: 9, colour: 3 },
+        ]);
+        board.commands.emit('setLines', [[0, 5, 10, 15, 20], [1, 6, 11, 16, 21], [2, 7, 12], [3, 4, 9]]);
+        board.commands.emit('setJoined', [0, 1, 3]);
+        return [{ caption: 'точки по двойки, линиите между тях · свързаните двойки са с пръстен, квадратчетата под линията – в цвета ѝ', part: board }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

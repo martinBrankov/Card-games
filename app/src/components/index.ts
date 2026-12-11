@@ -62,6 +62,7 @@ export { LetterGrid, type LetterGridConfig, type LetterGridCommands, type Letter
 export { LetterRack, type LetterRackConfig, type LetterRackCommands, type LetterRackOutput, type RackLetter } from './LetterRack';
 export { NonogramBoard, type NonogramBoardConfig, type NonogramBoardCommands, type NonogramBoardOutput, type NonogramMark } from './NonogramBoard';
 export { RoomBoard, type RoomBoardConfig, type RoomBoardCommands, type RoomBoardOutput, type RoomDir } from './RoomBoard';
+export { LineBoard, type LineBoardConfig, type LineBoardCommands, type LineBoardOutput } from './LineBoard';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';

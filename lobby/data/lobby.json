@@ -18,7 +18,7 @@
         ]
     },
     "spotlight": {
-        "games": ["crates", "five-letters", "crossword", "nonogram", "word-search", "lights-out", "kakuro", "killer-sudoku", "word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["connect-colours", "crates", "five-letters", "crossword", "nonogram", "word-search", "lights-out", "kakuro", "killer-sudoku", "word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -87,6 +87,7 @@
                 { "id": "crossword", "shape": "square", "mark": "✎", "badge": "Ново" },
                 { "id": "five-letters", "shape": "square", "mark": "Аа", "badge": "Ново" },
                 { "id": "crates", "shape": "square", "mark": "▣", "badge": "Ново" },
+                { "id": "connect-colours", "shape": "square", "mark": "◉", "badge": "Ново" },
                 { "id": "minesweeper", "shape": "square", "mark": "⚑" },
                 { "id": "jewels", "shape": "wide", "mark": "◆" },
                 { "id": "fifteen", "shape": "square", "mark": "15" },
