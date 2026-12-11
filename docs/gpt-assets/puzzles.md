@@ -15,6 +15,15 @@
 
 Цифрите, бележките и избраната клетка остават от кода.
 
+## Убийствено судоку (`killer-sudoku`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+
+Мрежата е пергаментът на Судоку ✅ (`sudokuBoard`, `sudokuBoxDone`); групите и сборовете ги чертае кодът. Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `killer-sudoku/background` | `backgroundKillerSudoku` | фон | 2:3 | цял | A puzzle-solver's desk at night seen from above for a phone screen: dark crimson leather, a brass pencil and a small notebook of sums at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
+| `killer-sudoku/title` | `killerSudokuTitle` | заглавие „УБИЙСТВЕНО СУДОКУ“ | 3:2 широко | прозрачен | The title plate with the words „УБИЙСТВЕНО СУДОКУ“ in the gold style of the other titles, a small dashed square with a „+“ on its sides |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

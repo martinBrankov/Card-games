@@ -41,7 +41,7 @@ export { SolitaireTable, type SolitaireTableConfig, type SolitaireTableCommands,
 export { MeldRow, type MeldRowConfig, type MeldRowCommands, type MeldRowOutput, type MeldView } from './MeldRow';
 export { ChessBoard, type ChessBoardConfig, type ChessBoardCommands, type ChessBoardOutput, type BoardPieces, type BoardMove } from './ChessBoard';
 export { DrawRow, type DrawRowConfig, type DrawRowCommands, type DrawRowOutput } from './DrawRow';
-export { CellGrid, type CellGridConfig, type CellGridCommands, type CellGridOutput, type GridCell, type CellIcon } from './CellGrid';
+export { CellGrid, type GridCage, type CellGridConfig, type CellGridCommands, type CellGridOutput, type GridCell, type CellIcon } from './CellGrid';
 export { SlidingBoard, type SlidingBoardConfig, type SlidingBoardCommands, type SlidingBoardOutput } from './SlidingBoard';
 export { GemBoard, type GemBoardConfig, type GemBoardCommands, type GemBoardOutput, type Gem, type GemStage } from './GemBoard';
 export { MergeGrid, type MergeGridConfig, type MergeGridCommands, type MergeGridOutput, type MergeTile, type MergeMove, type SwipeDirection } from './MergeGrid';

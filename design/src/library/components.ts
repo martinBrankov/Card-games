@@ -460,8 +460,17 @@ export const COMPONENTS: LibraryEntry[] = [
             assets: { frameImage: art('minesTray'), raisedImage: art('minesTile'), openImage: art('minesTileOpen'), flagImage: art('minesFlag'), mineImage: art('minesMine') },
         });
         minesArt.commands.emit('setCells', Array.from({ length: 30 }, (_, i) => (i < 12 ? { raised: true, icon: i === 3 ? 'flag' as const : null } : i === 20 ? { icon: 'mine' as const } : i % 5 === 0 ? { text: String(1 + (i % 3)), color: [0x1f5fbf, 0x2e7d32, 0xc62828][i % 3] } : {})));
+        const killer = create(CellGrid, { rows: 3, cols: 3, cell: 44, block: 0, textScale: 0.6 });
+        killer.commands.emit('setCages', [
+            { cells: [0, 1, 3], label: '15' },
+            { cells: [2, 5], label: '9' },
+            { cells: [4, 7, 8], label: '13' },
+            { cells: [6], label: '8' },
+        ]);
+        killer.commands.emit('setCells', [{}, { text: '7' }, {}, { notes: [1, 3] }, {}, {}, { text: '8' }, {}, {}]);
         return [
             { caption: 'судоку · квадрати 3 × 3, избрано поле, осветени ред / колона, бележки', part: sudoku },
+            { caption: 'групи (убийствено судоку) · пунктир и сбор в ъгъла', part: killer },
             { caption: 'миночистач · затворени полета, знаме, числа, мина', part: mines },
             { caption: 'с картините от GPT · судоку', part: sudokuArt },
             { caption: 'с картините от GPT · миночистач', part: minesArt },

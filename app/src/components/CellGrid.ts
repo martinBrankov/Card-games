@@ -64,7 +64,16 @@ export interface CellGridConfig {
         mineImage: string | null;
         mineHitImage: string | null;
         flashImage: string | null;
+        /** The dashed outline of a cage (Убийствено судоку) and its sum. */
+        cage: number;
+        cageText: number;
     };
+}
+
+/** A group of cells outlined together, with its label (the sum of a Убийствено судоку cage). */
+export interface GridCage {
+    cells: number[];
+    label: string;
 }
 
 export interface CellGridCommands {
@@ -84,6 +93,8 @@ export interface CellGridCommands {
     shake: void;
     /** Another size (a new level): the cells are cleared. */
     setSize: { rows: number; cols: number; cell: number };
+    /** Cages drawn as dashed outlines inside their cells, each with its label in its top-left cell; [] = none. */
+    setCages: GridCage[];
 }
 
 export interface CellGridOutput {
@@ -126,6 +137,8 @@ const DEFAULTS: CellGridConfig = {
         mineImage: null,
         mineHitImage: null,
         flashImage: null,
+        cage: 0x5a4632,
+        cageText: 0x3b2a18,
     },
 };
 
@@ -158,6 +171,9 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
     private readonly notes = new Container({ label: 'notes' });
     private readonly chosen = new Graphics();
     private readonly glow = new Graphics();
+    private readonly cageLines = new Graphics();
+    private readonly cageLabels = new Container({ label: 'cages' });
+    private cages: GridCage[] = [];
     private cells: GridCell[] = [];
     private labels: (Label | null)[] = [];
     private noteLabels: (Label[] | null)[] = [];
@@ -168,7 +184,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
 
     constructor(settings?: Settings<CellGridConfig>, context?: ComponentContext) {
         super('CellGrid', DEFAULTS, settings, context);
-        this.addChild(this.frameLayer, this.back, this.tileLayer, this.lit, this.lines, this.icons, this.iconLayer, this.texts, this.notes, this.glow, this.flashLayer, this.chosen);
+        this.addChild(this.frameLayer, this.back, this.tileLayer, this.lit, this.lines, this.cageLines, this.cageLabels, this.icons, this.iconLayer, this.texts, this.notes, this.glow, this.flashLayer, this.chosen);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.onDown(e));
         this.on('pointermove', (e: FederatedPointerEvent) => this.onMove(e));
@@ -196,6 +212,10 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         });
         this.onCommand('flash', (cells) => this.flashCells(cells));
         this.onCommand('shake', () => void shake(this, { intensity: 5, duration: 260 }));
+        this.onCommand('setCages', (cages) => {
+            this.cages = cages.map((c) => ({ cells: [...c.cells], label: c.label }));
+            this.drawCages();
+        });
         this.onCommand('setSize', ({ rows, cols, cell }) => {
             this.cells = [];
             this.selected = null;
@@ -230,8 +250,54 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         this.drawFramePicture();
         this.drawFrameAndLines();
         this.drawCells();
+        this.drawCages();
         this.drawLit();
         this.drawChosen();
+    }
+
+    /**
+     * Each cage as a dashed line a little inside its outer edges (it runs on across the cells of the cage),
+     * and its label on a small patch in its first cell.
+     */
+    private drawCages(): void {
+        const { cols, rows, cell, assets } = this.config;
+        const g = this.cageLines.clear();
+        for (const child of this.cageLabels.removeChildren()) child.destroy();
+        const d = Math.max(2, cell * 0.08);
+        const dash = (x0: number, y0: number, x1: number, y1: number) => {
+            const len = Math.hypot(x1 - x0, y1 - y0);
+            const on = 3;
+            const off = 2.5;
+            for (let t = 0; t < len; t += on + off) {
+                const a = t / len;
+                const b = Math.min(t + on, len) / len;
+                g.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a).lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b);
+            }
+        };
+        for (const cage of this.cages) {
+            const inside = new Set(cage.cells);
+            const has = (r: number, c: number) => r >= 0 && r < rows && c >= 0 && c < cols && inside.has(r * cols + c);
+            for (const i of cage.cells) {
+                const r = Math.floor(i / cols);
+                const c = i % cols;
+                const { x, y } = this.cellOrigin(i);
+                const left = has(r, c - 1);
+                const right = has(r, c + 1);
+                const up = has(r - 1, c);
+                const down = has(r + 1, c);
+                if (!up) dash(x + (left ? 0 : d), y + d, x + cell - (right ? 0 : d), y + d);
+                if (!down) dash(x + (left ? 0 : d), y + cell - d, x + cell - (right ? 0 : d), y + cell - d);
+                if (!left) dash(x + d, y + (up ? 0 : d), x + d, y + cell - (down ? 0 : d));
+                if (!right) dash(x + cell - d, y + (up ? 0 : d), x + cell - d, y + cell - (down ? 0 : d));
+            }
+            const first = Math.min(...cage.cells);
+            const { x, y } = this.cellOrigin(first);
+            const label = this.make(Label, { texts: { text: cage.label }, size: Math.max(8, Math.round(cell * 0.24)), weight: '800', color: assets.cageText, font: 'ui', anchorX: 0, anchorY: 0 });
+            label.position.set(x + d + 0.5, y + d - 0.5);
+            const patch = new Graphics().rect(x + d - 0.5, y + d - 0.5, label.width + 2, label.height).fill({ color: assets.background, alpha: 0.95 });
+            this.cageLabels.addChild(patch, label);
+        }
+        g.stroke({ color: assets.cage, width: 1.2, alpha: 0.85 });
     }
 
     /** The frame picture (nine-slice) around the grid, if there is one. */

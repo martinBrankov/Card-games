@@ -48,7 +48,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 26. ✅ Думи на дъска (`word-board`) – 11.12.2026 (our own board, letters and ~1400-word dictionary; new components `LetterGrid`, `LetterRack`)
 
 ## Пъзели
-27. ⏳ ⚡ Убийствено судоку (`killer-sudoku`)
+27. ✅ ⚡ Убийствено судоку (`killer-sudoku`) – 11.12.2026 (cages in `CellGrid`, a sum solver)
 28. ⏳ ⚡ Какуро (`kakuro`)
 29. ⏳ ⚡ Изгаси светлините (`lights-out`)
 30. ⏳ ⚡ Търсене на думи (`word-search`)
