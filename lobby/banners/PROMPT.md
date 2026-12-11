@@ -124,6 +124,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 60. pearl-snake - Pearl Snake (an original marble shooter, seen from above): a long snake whose body is a chain of glossy coloured glass pearls - ruby, amber, emerald, sapphire, amethyst and white - winding along a spiral groove carved in mossy temple stone towards a gold bowl of treasure, a round bronze-and-gold launcher in the middle firing a pearl, three pearls of one colour bursting in sparkles, warm jungle-temple light. Accent: emerald + gold + jewel colours.
 61. klondike - Klondike patience (the classic solitaire): seven columns of playing cards fanned down on rich green felt, the four foundations at the top with aces and a king, a hand lifting a red queen onto a black king, warm lamp light from above. Accent: felt green + ivory cards + gold.
 62. spider - Spider patience (two decks): ten long columns of playing cards fanned down on deep midnight-blue felt, a finished run from king to ace of spades sweeping up to the corner in a golden glow, a delicate gold spider web in the top corner with a small gold spider. Accent: midnight blue + ivory cards + gold.
+63. freecell - FreeCell patience (all cards open): eight columns of face-up playing cards on deep claret felt, four free cells at the top holding a few single cards, aces climbing onto the foundations with a gold glow, a small gold key lying on the felt. Accent: claret + ivory cards + gold.
 
 Reply to each code with the image only.
 ```

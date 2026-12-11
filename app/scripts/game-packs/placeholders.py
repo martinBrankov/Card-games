@@ -10,6 +10,7 @@
     python3 -I scripts/game-packs/placeholders.py pearl-snake  # „Бисерна змия“: pearls, head, tail, shooter, burrow, treasure, groove, board, background
     python3 -I scripts/game-packs/placeholders.py klondike     # „Клондайк“: the felt background, the patience games' empty card place
     python3 -I scripts/game-packs/placeholders.py spider       # „Паяк“: a blue felt background
+    python3 -I scripts/game-packs/placeholders.py freecell     # „Свободна клетка“: a claret felt background
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2060,6 +2061,10 @@ def spider() -> None:
     save('spider', 'background', felt(71, base=(16, 46, 66), light=(40, 92, 120)))
 
 
+def freecell() -> None:
+    save('freecell', 'background', felt(81, base=(58, 20, 26), light=(118, 44, 50)))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2084,6 +2089,7 @@ GAMES = {
     'pearl-snake': pearl_snake,
     'klondike': klondike,
     'spider': spider,
+    'freecell': freecell,
 }
 
 if __name__ == '__main__':

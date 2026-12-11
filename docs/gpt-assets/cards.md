@@ -87,6 +87,15 @@
 | `spider/background` | `backgroundSpider` | фон | 2:3 | цял | A deep midnight-blue card-table felt seen from straight above for a phone screen: fine felt texture, a soft light in the upper middle, darker edges, a thin gold inlay line round the edge and a delicate gold spider-web ornament in two corners only; calm and even in the middle (ten columns of cards lie on it) |
 | `spider/title` | `spiderTitle` | заглавие „ПАЯК“ | 3:2 широко | прозрачен | The title plate with the word „ПАЯК“ in the gold style of the other titles, a small gold spider hanging from one corner on a thread |
 
+## Свободна клетка (`freecell`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Пасиансът с открити карти: осем колони, четири свободни клетки и четири места горе (златното тесте ✅, празното място `solitaire/slot` – от Клондайк). Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `freecell/background` | `backgroundFreecell` | фон | 2:3 | цял | A deep claret / burgundy card-table felt seen from straight above for a phone screen: fine felt texture, a soft light in the upper middle, darker edges, a thin gold inlay line round the edge, small gold key ornaments in the corners; calm and even in the middle (eight columns of cards lie on it) |
+| `freecell/title` | `freecellTitle` | заглавие „СВОБОДНА КЛЕТКА“ | 3:2 широко | прозрачен | The title plate with the words „СВОБОДНА КЛЕТКА“ in the gold style of the other titles, a small open gold birdcage door or key motif |
+
 ## Руни (`runes`) · пакет `runes` – **свой стил** – ✅ готово
 
 Свят: тъмносиня маса, нощно небе, магически светещи карти в 4 цвята – **кехлибар (I)**, **мента (II)**, **виолетово (III)**, **розово (IV)**. Шест символа: Слънце, Луна, Звезда, Вълна, Печат, Ехо.
