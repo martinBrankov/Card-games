@@ -131,6 +131,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 67. spades - Spades (bid your tricks, spades are trumps): two partners across a green table nodding to each other, a trick in the middle won by a gleaming ace of spades, little bid tokens with numbers by each player, a night-blue club with brass lamps behind. Accent: navy + felt green + silver and gold.
 68. rummy - Gin Rummy for two: a hand of cards fanned out showing a run of hearts and three kings, another hand laying a card on the discard pile, a stock of face-down cards between them, a brass lamp and a teal 1930s lounge behind. Accent: teal + felt green + brass.
 69. macao - Macao (play out your cards first): four friends on a summer veranda at sunset slapping cards onto a pile, a king of hearts landing with a burst of energy, one player holding up a single last card with a grin, grape leaves and string lights. Accent: amber + felt green + red.
+70. canasta - Canasta for two: melds of cards laid in neat fans on a green table, a finished canasta of seven kings squared with a gold ring, a red three glowing as a bonus, a woven basket of fruit and a guitar in a warm plum parlour. Accent: plum + felt green + gold.
 
 Reply to each code with the image only.
 ```

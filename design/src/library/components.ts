@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -159,6 +159,19 @@ export const COMPONENTS: LibraryEntry[] = [
         ]);
         table.commands.emit('setHint', { from: { pile: 't0', index: 2 }, to: 't1' });
         return [{ caption: 'тесте, обърнати по три, място за асо · колони (затворени, открити, празна) · подсказка', part: fixed(table, 228, 220, 0, 0) }];
+    }),
+    component('MeldRow', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const card = (code: string) => ({ rank: code.slice(0, -1) as CardData['rank'], suit: code.slice(-1) as CardData['suit'] });
+        const row = make(MeldRow, { width: 300, cardWidth: 34, step: 10, rows: 2, assets: gold?.cards ?? {} });
+        row.commands.emit('setMelds', [
+            { id: 'red', cards: [card('3H')], label: '+100' },
+            { id: 'k', cards: ['KH', 'KS', 'KD', 'KC', 'KH', 'KS', 'KD'].map(card), closed: 'natural', label: '500' },
+            { id: '7', cards: ['7H', '7S', '2D'].map(card), label: '30' },
+            { id: '9', cards: ['9H', '9S', '9D', '9C', '2C'].map(card), label: '60' },
+        ]);
+        row.commands.emit('setHighlight', ['7']);
+        return [{ caption: 'червена тройка · чиста канаста · комбинации с жокер · светеща може да вземе избраните', part: fixed(row, 300, 140, 0, 0) }];
     }),
     component('CardTable', ({ create }) => {
         const table = create(CardTable, { width: 280, height: 170, cardWidth: 70, texts: { hint: 'Плъзни карта нагоре' } });

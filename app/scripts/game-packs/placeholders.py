@@ -17,6 +17,7 @@
     python3 -I scripts/game-packs/placeholders.py spades       # „Пика“: a night-blue background
     python3 -I scripts/game-packs/placeholders.py rummy        # „Руми“: a teal background
     python3 -I scripts/game-packs/placeholders.py macao        # „Макао“: an amber background
+    python3 -I scripts/game-packs/placeholders.py canasta      # „Канаста“: a plum background
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2095,6 +2096,10 @@ def macao() -> None:
     save('macao', 'background', felt(141, base=(60, 36, 12), light=(132, 86, 30)))
 
 
+def canasta() -> None:
+    save('canasta', 'background', felt(151, base=(44, 20, 52), light=(98, 52, 110)))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2126,6 +2131,7 @@ GAMES = {
     'spades': spades,
     'rummy': rummy,
     'macao': macao,
+    'canasta': canasta,
 }
 
 if __name__ == '__main__':

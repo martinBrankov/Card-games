@@ -106,6 +106,14 @@
 |---|---|---|---|---|---|
 | `macao/background` | `backgroundMacao` | фон | 2:3 | цял | A lively summer veranda at sunset for a phone screen: warm amber light, wooden beams with a string of small lights, a vine with grape leaves in the corners, a few scattered playing cards on a side bench; calm and darker in the middle (the green card table lies over it) |
 
+## Канаста (`canasta`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Канаста за двама: масата, портретите, бутоните и картите са на златния скин ✅ (комбинациите са малки карти от тестето). Ново: само тематичният фон.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `canasta/background` | `backgroundCanasta` | фон | 2:3 | цял | A warm South-American style parlour in plum and gold for a phone screen: patterned plum wallpaper, a woven basket („canasta“) of fruit and a guitar in the corners, soft lamp light; calm and darker in the middle (the green card table lies over it) |
+
 ## Клондайк (`klondike`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
 
 Пасиансът на сукно: седем колони, тесте и четири места горе. Картите са златното тесте (✅). Ново: фонът, празното място за карта (общо за всички пасианси) и заглавието.

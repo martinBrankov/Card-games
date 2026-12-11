@@ -25,7 +25,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 7. ✅ Пика (`spades`) – 11.12.2026
 8. ✅ Руми / Джин руми (`rummy`) – 11.12.2026 (gin rummy for two)
 9. ✅ Макао (`macao`) – 11.12.2026 (one clear version of the folk rules)
-10. ⏳ Канаста (`canasta`)
+10. ✅ Канаста (`canasta`) – 11.12.2026 (for two, the twos wild; new component `MeldRow`)
 
 ## Казино
 11. ⏳ ⚡ Видео покер (`video-poker`)
