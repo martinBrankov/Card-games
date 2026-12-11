@@ -38,6 +38,7 @@
     python3 -I scripts/game-packs/placeholders.py kakuro       # „Какуро“: a slate-blue felt (the grid is Судоку's)
     python3 -I scripts/game-packs/placeholders.py lights-out   # „Изгаси светлините“: a night-blue felt (the lamps are drawn)
     python3 -I scripts/game-packs/placeholders.py word-search  # „Търсене на думи“: an olive felt (the grid is Судоку's)
+    python3 -I scripts/game-packs/placeholders.py nonogram     # „Японски кръстословици“: a plum felt (the board is drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2246,6 +2247,10 @@ def glass_marble(dark, light) -> Image.Image:
     return im.resize((256, 256), Image.LANCZOS)
 
 
+def nonogram() -> None:
+    save('nonogram', 'background', felt(361, base=(36, 24, 40), light=(96, 66, 104)))
+
+
 def word_search() -> None:
     save('word-search', 'background', felt(351, base=(30, 44, 26), light=(82, 112, 64)))
 
@@ -2351,6 +2356,7 @@ GAMES = {
     'kakuro': kakuro,
     'lights-out': lights_out,
     'word-search': word_search,
+    'nonogram': nonogram,
 }
 
 if __name__ == '__main__':

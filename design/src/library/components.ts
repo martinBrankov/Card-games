@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -760,6 +760,14 @@ export const COMPONENTS: LibraryEntry[] = [
         rack.commands.emit('setTiles', [...[...'КОТКАЮ'].map((letter) => ({ letter, value: letter === 'Ю' ? 8 : letter === 'К' ? 2 : 1 })), null]);
         rack.commands.emit('setSelected', 2);
         return [{ caption: 'стойката · избрана буква, празно място', part: rack }];
+    }),
+    component('NonogramBoard', ({ create }) => {
+        const board = create(NonogramBoard, { rows: 5, cols: 5, cell: 40, slots: 3, clueCell: 18, block: 0 });
+        board.commands.emit('setClues', { rows: [[1, 1], [5], [5], [3], [1]], cols: [[2], [4], [4], [4], [2]] });
+        board.commands.emit('setMarks', [2, 1, 2, 1, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 2, 2, 0, 2, 2]);
+        board.commands.emit('setDone', { rows: [true, true, false, false, false], cols: [false, false, false, false, false] });
+        board.commands.emit('setPreview', [10, 11, 12]);
+        return [{ caption: 'числата над колоните и до редовете · запълнени, „X“, изпълнените редове избледняват, плъзгане', part: board }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

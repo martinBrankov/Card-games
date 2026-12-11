@@ -51,6 +51,15 @@
 | `word-search/background` | `backgroundWordSearch` | фон | 2:3 | цял | A cosy reading corner seen from above for a phone screen: olive-green cloth, a magnifying glass and a stack of old books at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
 | `word-search/title` | `wordSearchTitle` | заглавие „ТЪРСЕНЕ НА ДУМИ“ | 3:2 широко | прозрачен | The title plate with the words „ТЪРСЕНЕ НА ДУМИ“ in the gold style of the other titles, a small magnifying glass on its side |
 
+## Японски кръстословици (`nonogram`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Дъската и числата се рисуват от кода. Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `nonogram/background` | `backgroundNonogram` | фон | 2:3 | цял | A Japanese-style writing desk seen from above for a phone screen: plum-coloured silk, an ink stone and a brush at the edges, a small paper lantern's warm glow; calm in the middle (the grid goes there), no readable words |
+| `nonogram/title` | `nonogramTitle` | заглавие „ЯПОНСКИ КРЪСТОСЛОВИЦИ“ | 3:2 широко | прозрачен | The title plate with the words „ЯПОНСКИ КРЪСТОСЛОВИЦИ“ in the gold style of the other titles, a tiny pixel heart on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

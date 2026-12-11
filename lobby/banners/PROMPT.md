@@ -152,6 +152,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 88. kakuro - Kakuro: a parchment cross-sum grid with dark clue squares split by diagonals holding small sums, a fountain pen filling a white cell with a digit, an abacus at the edge, dusk light. Accent: slate blue + parchment + gold.
 89. lights-out - Lights out: a square panel of glowing amber lamp tiles at night, a finger pressing one so it and its four neighbours flip between bright and dark, deep blue dusk around. Accent: night blue + amber.
 90. word-search - Word search: a parchment square of Cyrillic letters with a few words circled in soft colours, a magnifying glass over one of them, old books at the edge, warm lamp light. Accent: olive + parchment + gold.
+91. nonogram - Nonogram: a paper grid with clue numbers along the top and left, half filled in ink so a pixel-art cat is appearing, a brush and an ink stone beside it, lantern light. Accent: plum + ink black + paper.
 
 Reply to each code with the image only.
 ```

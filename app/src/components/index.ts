@@ -60,6 +60,7 @@ export { PointBoard, type PointBoardConfig, type PointBoardCommands, type PointB
 export { TrackBoard, type TrackBoardConfig, type TrackBoardCommands, type TrackBoardOutput, type TrackSpace } from './TrackBoard';
 export { LetterGrid, type LetterGridConfig, type LetterGridCommands, type LetterGridOutput, type GridLetter } from './LetterGrid';
 export { LetterRack, type LetterRackConfig, type LetterRackCommands, type LetterRackOutput, type RackLetter } from './LetterRack';
+export { NonogramBoard, type NonogramBoardConfig, type NonogramBoardCommands, type NonogramBoardOutput, type NonogramMark } from './NonogramBoard';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';
