@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -671,6 +671,33 @@ export const COMPONENTS: LibraryEntry[] = [
         board.commands.emit('setTargets', [7, 8, 13]);
         board.commands.emit('setTrace', [17, 13, 8]);
         return [{ caption: 'дупки и топчета · избрано топче, местата му, следата на последния ход', part: board }];
+    }),
+    component('PointBoard', ({ create }) => {
+        const board = create(PointBoard, {
+            columns: 9,
+            rows: 10,
+            cell: 32,
+            padding: 20,
+            river: 4,
+            palaces: [
+                { col: 3, row: 0, cols: 2, rows: 2 },
+                { col: 3, row: 7, cols: 2, rows: 2 },
+            ],
+            marks: [19, 25, 27, 29, 31, 33, 35, 55, 57, 59, 61, 63, 64, 70],
+            texts: { river: ['楚 河', '漢 界'] },
+        });
+        board.commands.emit('setPieces', [
+            { id: 'a', at: 4, side: 2, label: '將' },
+            { id: 'b', at: 31, side: 2, label: '卒' },
+            { id: 'c', at: 85, side: 1, label: '帥' },
+            { id: 'd', at: 67, side: 1, label: '炮' },
+            { id: 'e', at: 81, side: 1, label: '俥' },
+        ]);
+        board.commands.emit('setSelected', 81);
+        board.commands.emit('setTargets', [72, 63, 54, 82, 83]);
+        board.commands.emit('setLast', { from: 64, to: 67 });
+        board.commands.emit('setCheck', 4);
+        return [{ caption: 'точки, река, дворци · избрана фигура и ходовете ѝ, последният ход, шах', part: board }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

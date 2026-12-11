@@ -142,6 +142,18 @@ R R . . 1 o o . . Y Y
 | `halma/background` | `backgroundHalma` | фон | 2:3 | цял | A dark walnut games table seen from above for a phone screen, a small velvet bag of spare marbles and a brass lamp's warm glow at the edges; calm in the middle (the star board goes there), no readable words |
 | `halma/title` | `halmaTitle` | заглавие „КИТАЙСКА ДАМА“ | 3:2 широко | прозрачен | The title plate with the words „КИТАЙСКА ДАМА“ in the gold style of the other titles, a gold and a blue marble on its sides |
 
+## Китайски шах (`xiangqi`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+
+Линиите, реката и дворците се чертаят; фигурите засега са дискове с надпис от кода. Поръчка: дъската без линии, 14-те фигури, фонът, заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `xiangqi/board` | `xiangqiBoard` | дъската | 9:10 | цял | A lacquered light-wood xiangqi board seen from above, soft grain, a thin dark border; NO lines, no river words (the game draws them) |
+| `xiangqi/red-general` … `red-soldier` | `xiangqiRedGeneral`, `…Advisor`, `…Elephant`, `…Horse`, `…Chariot`, `…Cannon`, `…Soldier` | 7 червени фигури | 1:1 | прозрачен | Round flat wooden xiangqi pieces seen from above: ivory face, a carved red ring, the red character carved in the middle (帥 仕 相 傌 俥 炮 兵), a soft shadow; fill the square |
+| `xiangqi/black-general` … `black-soldier` | `xiangqiBlackGeneral` … `xiangqiBlackSoldier` | 7 черни фигури | 1:1 | прозрачен | The same pieces with a dark ink ring and dark characters (將 士 象 馬 車 砲 卒) |
+| `xiangqi/background` | `backgroundXiangqi` | фон | 2:3 | цял | A tea-house table in red lacquer seen from above for a phone screen, a teapot and cups at the edges, warm lantern light; calm in the middle (the board goes there), no readable words |
+| `xiangqi/title` | `xiangqiTitle` | заглавие „КИТАЙСКИ ШАХ“ | 3:2 широко | прозрачен | The title plate with the words „КИТАЙСКИ ШАХ“ in the gold style of the other titles, two small round pieces (red 帥, black 將) on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.

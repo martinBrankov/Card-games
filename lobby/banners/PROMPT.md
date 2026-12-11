@@ -144,6 +144,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 80. bulls-cows - Bulls and cows: a brass combination padlock with four number dials on a wooden desk, a small gold bull and a cow figurine on either side, a parchment with rows of crossed-out guesses, warm lamp light. Accent: warm brown + brass + parchment.
 81. dominoes - Dominoes: a snaking line of ivory dominoes on green café baize, one hand laying the last tile with a click, a glass of tea and a scorepad at the edge, warm evening light. Accent: green baize + ivory + brass.
 82. halma - Chinese checkers: a six-pointed wooden star board full of holes, amber and sapphire glass marbles racing across it, one marble mid-hop over another, warm lamp light. Accent: walnut + amber + sapphire.
+83. xiangqi - Chinese chess: a light-wood board of points with its river band, round ivory pieces with carved red and black characters, a red chariot sliding across, a teapot and lantern glow at the edge. Accent: lacquer red + ivory + ink black.
 
 Reply to each code with the image only.
 ```

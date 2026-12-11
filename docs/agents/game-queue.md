@@ -42,7 +42,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 20. ✅ ⚡ Бикове и крави (`bulls-cows`) – 11.12.2026 (3 / 4 / 5 digits)
 21. ✅ Домино (`dominoes`) – 11.12.2026 (draw game to 100; new components `DominoLine`, `DominoHand`)
 22. ✅ Китайска дама (`halma`) – 11.12.2026 (for two; new component `PegBoard`)
-23. ⏳ Китайски шах (`xiangqi`)
+23. ✅ Китайски шах (`xiangqi`) – 11.12.2026 (perft-checked rules, alpha-beta bot; new component `PointBoard`)
 24. ⏳ Шоги (`shogi`)
 25. ⏳ Игра с имоти (`estates`)
 26. ⏳ Думи на дъска (`word-board`)
