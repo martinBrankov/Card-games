@@ -624,6 +624,12 @@ Id `video-poker`, пакет `gold` (на екрана на пъзелите: з
 
 Id `caribbean-poker`, пакет `gold` (на екрана на пъзелите: заглавие `caribbeanPokerTitle`, фон `backgroundCaribbeanPoker` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`evaluate` с равенствата, `compare`, `qualifies`, `settle`, `shouldRaise`), `moves.ts`, `CaribbeanLogic` (betting → deciding → betting | broke), `CaribbeanGame` (картите на крупието: `Hand.add` с `faceDown`, после `reveal`). Симулация: `tools/check/logic/caribbean-poker.sim.ts` (ръцете, квалификацията, всеки изход и 40 000 рунда със съвета).
 
+### По-висока / по-ниска
+
+Позна ли следващата карта (11.12.2026, №13 от поредицата): залагаш („Заложи“, общите жетони на казиното, банката на телефона), излиза карта, а ти избираш „▲ По-висока“ или „▼ По-ниска“ (2 е най-малката, А – най-голямата). Всяко познаване умножава печалбата по шанса на избора × 0,96 (бутоните показват по колко: от 7 нагоре ×1,65, надолу ×2,3; над поп само асо – ×11,52); равна карта не променя нищо; грешка губи печалбата. „Вземи“ я прибира по всяко време. Всяка карта е от пълно разбъркано тесте; отдолу стоят картите на серията.
+
+Id `hi-lo`, пакет `gold` (на екрана на пъзелите: заглавие `hiLoTitle`, фон `backgroundHiLo` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`multiplier`, `judge`), `moves.ts`, `HiLoLogic` (idle → playing → idle | broke), `HiLoGame`. Симулация: `tools/check/logic/hi-lo.sim.ts` (множителите, изходите, банката и 30 000 серии).
+
 ### Рулетка
 
 Европейска, една нула. Id `roulette` (картините: `rouletteWheel` – колелото с празен пръстен, джобовете и числата ги рисува `SpinWheel`; `rouletteFelt`, `rouletteBall`, `rouletteChip`, `rouletteDolly`, фон `backgroundRoulette`).

@@ -134,6 +134,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 70. canasta - Canasta for two: melds of cards laid in neat fans on a green table, a finished canasta of seven kings squared with a gold ring, a red three glowing as a bonus, a woven basket of fruit and a guitar in a warm plum parlour. Accent: plum + felt green + gold.
 71. video-poker - Video Poker (Jacks or Better): a glowing vintage video-poker machine screen showing a royal flush of hearts with gold HOLD tags under the cards, a pay table glowing above, coins spilling in the tray, deep blue casino light. Accent: royal blue + gold + red.
 72. caribbean-poker - Caribbean Stud Poker: a dealer's five cards with one turned face up across a turquoise felt table, the player's hand fanned with a flush, chips stacked on the ante and the raise circles, portholes showing a tropical sea at sunset. Accent: turquoise + mahogany + gold.
+73. hi-lo - Higher or Lower: a big playing card in a spotlight on red velvet, the next card flipping in the air above it, glowing gold arrows pointing up and down, a stack of chips growing beside it. Accent: deep red + gold + ivory.
 
 Reply to each code with the image only.
 ```
