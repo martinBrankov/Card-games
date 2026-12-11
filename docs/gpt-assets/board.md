@@ -121,6 +121,16 @@ R R . . 1 o o . . Y Y
 | `bulls-cows/background` | `backgroundBullsCows` | фон | 2:3 | цял | A codebreaker's wooden desk seen from above for a phone screen: warm brown wood, a brass padlock with number dials and a pencil at the top edge, a small bull and cow figurine at the bottom corners, warm lamp light; calm in the middle (the table of tries goes there), no readable words |
 | `bulls-cows/title` | `bullsCowsTitle` | заглавие „БИКОВЕ И КРАВИ“ | 3:2 широко | прозрачен | The title plate with the words „БИКОВЕ И КРАВИ“ in the gold style of the other titles, a small gold bull's head and a cow's head on its sides |
 
+## Домино (`dominoes`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Точките по плочките и сукното на редицата се рисуват от кода. Временни от Claude: празното лице на плочката и фонът.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `dominoes/tile` | `dominoesTile` | празно лице на плочка | 2:1 легнала | прозрачен | A blank ivory domino tile lying across, seen from above: rounded corners, a soft bevel, a thin engraved line across the middle and a small brass pin at its centre; NO pips (the game draws them); fills the frame |
+| `dominoes/background` | `backgroundDominoes` | фон | 2:3 | цял | A café table for dominoes seen from above for a phone screen: deep green baize, a wooden rim at the edges, a glass of tea and a few spare tiles in a corner, warm light; calm in the middle (the line of tiles goes there), no readable words |
+| `dominoes/title` | `dominoesTitle` | заглавие „ДОМИНО“ | 3:2 широко | прозрачен | The title plate with the word „ДОМИНО“ in the gold style of the other titles, two small ivory dominoes on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.

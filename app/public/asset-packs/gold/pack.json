@@ -350,6 +350,8 @@
     "connectFourGold": "games/connect-four/disc-gold@2x.webp",
     "connectFourRed": "games/connect-four/disc-red@2x.webp",
     "backgroundBullsCows": "games/bulls-cows/background@2x.webp",
+    "backgroundDominoes": "games/dominoes/background@2x.webp",
+    "dominoesTile": "games/dominoes/tile@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

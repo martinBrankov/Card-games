@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -630,6 +630,32 @@ export const COMPONENTS: LibraryEntry[] = [
         return [
             { caption: 'четири в редица · пулове, нарисувани от кода', part: plain },
             { caption: 'с картините на пуловете · печеливша четворка', part: won },
+        ];
+    }),
+    component('DominoLine', ({ create }) => {
+        const chain = ['04', '42', '22', '26', '60', '05', '53', '33', '32', '21', '11', '16'].map((s, i) => ({ id: `t${i}`, left: Number(s[0]), right: Number(s[1]) }));
+        const plain = create(DominoLine, { width: 340, rows: 3, tile: 38 });
+        plain.commands.emit('setLine', chain);
+        plain.commands.emit('setLast', 't11');
+        const ends = create(DominoLine, { width: 340, rows: 3, tile: 38, assets: { faceImage: art('dominoesTile') } });
+        ends.commands.emit('setLine', chain.slice(0, 6));
+        ends.commands.emit('setEnds', ['left', 'right']);
+        return [
+            { caption: 'редицата като змия · чифтовете напряко · последната плочка', part: plain },
+            { caption: 'с лицето на плочката · двата края светят за избор', part: ends },
+        ];
+    }),
+    component('DominoHand', ({ create }) => {
+        const tiles = ['01', '23', '35', '44', '56', '66', '12'].map((s) => ({ id: s, a: Number(s[0]), b: Number(s[1]) }));
+        const hand = create(DominoHand, { maxWidth: 340, tile: 64 });
+        hand.commands.emit('setTiles', tiles);
+        hand.commands.emit('setPlayable', ['35', '56', '66']);
+        const chosen = create(DominoHand, { maxWidth: 340, tile: 64, assets: { faceImage: art('dominoesTile') } });
+        chosen.commands.emit('setTiles', tiles);
+        chosen.commands.emit('setSelected', '35');
+        return [
+            { caption: 'ръката · ходовете повдигнати, другите избледнели', part: hand },
+            { caption: 'с лицето на плочката · избраната стои по-високо', part: chosen },
         ];
     }),
     component('MancalaBoard', ({ create }) => {

@@ -28,6 +28,7 @@
     python3 -I scripts/game-packs/placeholders.py tic-tac-toe  # „Морски шах“: a sea-green felt, a gold X and an ivory O
     python3 -I scripts/game-packs/placeholders.py connect-four # „Четири в редица“: a night-blue felt, a gold and a red disc
     python3 -I scripts/game-packs/placeholders.py bulls-cows   # „Бикове и крави“: a warm brown desk felt
+    python3 -I scripts/game-packs/placeholders.py dominoes     # „Домино“: a green café felt, a blank ivory tile
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2197,6 +2198,31 @@ def connect_four() -> None:
     save('connect-four', 'disc-red', connect_four_disc((96, 12, 20), (222, 70, 76)))
 
 
+def domino_face() -> Image.Image:
+    """A blank ivory domino tile lying across (2:1), a groove in the middle and a small brass pin (512 × 256)."""
+    w, h = 1024, 512
+    mask = Image.new('L', (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([6, 6, w - 7, h - 7], radius=64, fill=255)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = np.clip(0.92 - 0.18 * (xx / w * 0.4 + yy / h * 0.6), 0, 1)
+    edge = np.asarray(mask.filter(ImageFilter.GaussianBlur(14)), dtype=np.float32) / 255
+    t = t * (0.82 + 0.18 * edge)
+    dark, light = (196, 178, 140), (252, 247, 232)
+    rgb = np.dstack([dark[k] + (light[k] - dark[k]) * t for k in range(3)])
+    im = Image.fromarray(np.dstack([rgb, np.asarray(mask, dtype=np.float32)]).astype(np.uint8), 'RGBA')
+    d = ImageDraw.Draw(im)
+    d.line([(w / 2, 60), (w / 2, h - 60)], fill=(150, 132, 98, 255), width=10)
+    d.line([(w / 2 + 6, 60), (w / 2 + 6, h - 60)], fill=(255, 252, 240, 200), width=4)
+    d.ellipse([w / 2 - 22, h / 2 - 22, w / 2 + 22, h / 2 + 22], fill=(176, 136, 60, 255), outline=(120, 88, 30, 255), width=4)
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=64, outline=(150, 132, 98, 255), width=6)
+    return im.resize((512, 256), Image.LANCZOS)
+
+
+def dominoes() -> None:
+    save('dominoes', 'background', felt(261, base=(18, 50, 30), light=(48, 110, 70)))
+    save('dominoes', 'tile', domino_face())
+
+
 def bulls_cows() -> None:
     save('bulls-cows', 'background', felt(251, base=(44, 30, 18), light=(110, 80, 46)))
 
@@ -2249,6 +2275,7 @@ GAMES = {
     'tic-tac-toe': tic_tac_toe,
     'connect-four': connect_four,
     'bulls-cows': bulls_cows,
+    'dominoes': dominoes,
 }
 
 if __name__ == '__main__':
