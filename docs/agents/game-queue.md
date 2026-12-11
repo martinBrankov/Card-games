@@ -50,7 +50,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 ## Пъзели
 27. ✅ ⚡ Убийствено судоку (`killer-sudoku`) – 11.12.2026 (cages in `CellGrid`, a sum solver)
 28. ✅ ⚡ Какуро (`kakuro`) – 11.12.2026 (clue cells in `CellGrid`, generated unique puzzles)
-29. ⏳ ⚡ Изгаси светлините (`lights-out`)
+29. ✅ ⚡ Изгаси светлините (`lights-out`) – 11.12.2026 (exact GF(2) solver for the hint)
 30. ⏳ ⚡ Търсене на думи (`word-search`)
 31. ⏳ Японски кръстословици (`nonogram`)
 32. ⏳ Кръстословица (`crossword`)

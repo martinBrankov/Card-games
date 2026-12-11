@@ -33,6 +33,15 @@
 | `kakuro/background` | `backgroundKakuro` | фон | 2:3 | цял | A quiet study at dusk seen from above for a phone screen: slate-blue cloth, an abacus and a fountain pen at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
 | `kakuro/title` | `kakuroTitle` | заглавие „КАКУРО“ | 3:2 широко | прозрачен | The title plate with the word „КАКУРО“ in the gold style of the other titles, a small dark square cut by a diagonal on its sides |
 
+## Изгаси светлините (`lights-out`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+
+Лампите са повдигнати полета от кода. Ново: фонът и заглавието (и по желание лампа – светеща и угаснала).
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `lights-out/background` | `backgroundLightsOut` | фон | 2:3 | цял | A night city seen from a rooftop for a phone screen: deep blue dusk, a few warm windows far below at the edges, calm dark sky in the middle (the lamps go there), no readable words |
+| `lights-out/title` | `lightsOutTitle` | заглавие „ИЗГАСИ СВЕТЛИНИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „ИЗГАСИ СВЕТЛИНИТЕ“ in the gold style of the other titles, a small glowing bulb and a dark one on its sides |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |
