@@ -147,6 +147,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 83. xiangqi - Chinese chess: a light-wood board of points with its river band, round ivory pieces with carved red and black characters, a red chariot sliding across, a teapot and lantern glow at the edge. Accent: lacquer red + ivory + ink black.
 84. shogi - Shogi: a thick wooden shogi board on tatami, pentagon pieces with ink characters pointing at each other, one hand placing a captured piece back on the board, paper-lamp light. Accent: kaya yellow + ink black + vermilion.
 85. estates - A property race of our own: a square track of Bulgarian town cards with colour bands round a dark-green table, two dice tumbling in the middle, a gold house token and a blue one, small model houses on the cards; no logos or look of any known board game. Accent: green + gold + parchment.
+86. word-board - A crossword-tile game of our own: ivory tiles with Cyrillic letters crossing on a dark-green grid with coloured bonus squares, a hand laying the last tile of a word, an open dictionary at the edge; no logos or look of any known word game. Accent: green + ivory + rose.
 
 Reply to each code with the image only.
 ```

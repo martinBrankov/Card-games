@@ -45,7 +45,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 23. ✅ Китайски шах (`xiangqi`) – 11.12.2026 (perft-checked rules, alpha-beta bot; new component `PointBoard`)
 24. ✅ Шоги (`shogi`) – 11.12.2026 (perft-checked incl. drops; `PointBoard` cells + pentagons)
 25. ✅ Игра с имоти (`estates`) – 11.12.2026 (our own 24-space track; new component `TrackBoard`)
-26. ⏳ Думи на дъска (`word-board`)
+26. ✅ Думи на дъска (`word-board`) – 11.12.2026 (our own board, letters and ~1400-word dictionary; new components `LetterGrid`, `LetterRack`)
 
 ## Пъзели
 27. ⏳ ⚡ Убийствено судоку (`killer-sudoku`)

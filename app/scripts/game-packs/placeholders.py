@@ -33,6 +33,7 @@
     python3 -I scripts/game-packs/placeholders.py xiangqi      # „Китайски шах“: a lacquer-red felt (the board and pieces are drawn)
     python3 -I scripts/game-packs/placeholders.py shogi        # „Шоги“: a tatami-green felt (the board and pieces are drawn)
     python3 -I scripts/game-packs/placeholders.py estates      # „Игра с имоти“: a teal felt (the track is drawn)
+    python3 -I scripts/game-packs/placeholders.py word-board   # „Думи на дъска“: a walnut felt (the board and tiles are drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2241,6 +2242,10 @@ def glass_marble(dark, light) -> Image.Image:
     return im.resize((256, 256), Image.LANCZOS)
 
 
+def word_board() -> None:
+    save('word-board', 'background', felt(311, base=(46, 30, 20), light=(120, 84, 52)))
+
+
 def estates() -> None:
     save('estates', 'background', felt(301, base=(20, 46, 40), light=(58, 120, 100)))
 
@@ -2321,6 +2326,7 @@ GAMES = {
     'xiangqi': xiangqi,
     'shogi': shogi,
     'estates': estates,
+    'word-board': word_board,
 }
 
 if __name__ == '__main__':

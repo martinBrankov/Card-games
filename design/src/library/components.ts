@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -721,6 +721,23 @@ export const COMPONENTS: LibraryEntry[] = [
         board.commands.emit('setTokens', [4, 15]);
         board.commands.emit('setHighlight', 4);
         return [{ caption: 'пътят от полета · рамка на собственика, къщи върху лентата, два пула, светнало поле', part: board }];
+    }),
+    component('LetterGrid', ({ create }) => {
+        const premiums = Array.from({ length: 49 }, (_, i) => (i === 24 ? '★' : [0, 6, 42, 48].includes(i) ? '3Д' : [8, 12, 36, 40].includes(i) ? '2Д' : [3, 21, 27, 45].includes(i) ? '3Б' : null));
+        const grid = create(LetterGrid, { size: 7, cell: 40, premiums, premiumColors: { '★': 0xc0607a, '3Д': 0xb8262e, '2Д': 0xc0607a, '3Б': 0x2b4c9b } });
+        const tiles = Array.from({ length: 49 }, () => null as { letter: string; value: number; pending?: boolean } | null);
+        [...'КОТКА'].forEach((letter, i) => (tiles[22 + i] = { letter, value: letter === 'К' ? 2 : 1 }));
+        tiles[16] = { letter: 'Н', value: 1, pending: true };
+        tiles[30] = { letter: 'С', value: 1, pending: true };
+        grid.commands.emit('setTiles', tiles);
+        grid.commands.emit('setLast', [22, 23, 24, 25, 26]);
+        return [{ caption: 'дъска с бонус полета · изиграна дума и две нови букви (злато)', part: grid }];
+    }),
+    component('LetterRack', ({ create }) => {
+        const rack = create(LetterRack, {});
+        rack.commands.emit('setTiles', [...[...'КОТКАЮ'].map((letter) => ({ letter, value: letter === 'Ю' ? 8 : letter === 'К' ? 2 : 1 })), null]);
+        rack.commands.emit('setSelected', 2);
+        return [{ caption: 'стойката · избрана буква, празно място', part: rack }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

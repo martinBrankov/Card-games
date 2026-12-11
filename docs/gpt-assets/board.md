@@ -175,6 +175,16 @@ R R . . 1 o o . . Y Y
 | `estates/background` | `backgroundEstates` | фон | 2:3 | цял | A real-estate office desk seen from above for a phone screen: a town map rolled at the top edge, keys on a ring, a stack of coins and a small model house at the corners, warm light; calm in the middle (the board goes there), no readable words |
 | `estates/title` | `estatesTitle` | заглавие „ИМОТИ“ | 3:2 широко | прозрачен | The title plate with the word „ИМОТИ“ in the gold style of the other titles, a tiny gold house and a key on its sides |
 
+## Думи на дъска (`word-board`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+
+Дъската, бонусите и буквите се рисуват от кода. Поръчка: празната плочка, фонът, заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `word-board/tile` | `wordBoardTile` | празна плочка | 1:1 | прозрачен | A blank square letter tile of warm ivory wood seen from above, softly rounded corners and a slight bevel; NO letter, NO number (the game writes them); fills the square |
+| `word-board/background` | `backgroundWordBoard` | фон | 2:3 | цял | A writer's walnut desk seen from above for a phone screen: an open dictionary and a pencil at the top edge, a cloth bag of letter tiles at a corner, warm lamp light; calm in the middle (the board goes there), no readable words |
+| `word-board/title` | `wordBoardTitle` | заглавие „ДУМИ НА ДЪСКА“ | 3:2 широко | прозрачен | The title plate with the words „ДУМИ НА ДЪСКА“ in the gold style of the other titles, two small ivory letter tiles (Д and Б) on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.

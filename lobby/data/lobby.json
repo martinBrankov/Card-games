@@ -18,7 +18,7 @@
         ]
     },
     "spotlight": {
-        "games": ["estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -112,6 +112,7 @@
                 { "id": "xiangqi", "shape": "tall", "mark": "帥", "badge": "Ново" },
                 { "id": "shogi", "shape": "tall", "mark": "王", "badge": "Ново" },
                 { "id": "estates", "shape": "wide", "mark": "⌂", "badge": "Ново" },
+                { "id": "word-board", "shape": "square", "mark": "Д", "badge": "Ново" },
                 { "id": "battleship", "shape": "wide", "mark": "⚓︎" }
             ]
         },
