@@ -642,6 +642,12 @@ Id `mines`, пакет `gold` (картините `minesTray`, `minesTile`, `min
 
 Id `craps`, пакет `gold` (зарове `die1`–`die6` по избор, заглавие `crapsTitle`, фон `backgroundCraps` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`resolve`, `fieldReturn`), `moves.ts` (`toggle`, `roll`), `CrapsLogic` (comeOut ⇄ point, broke), `CrapsGame` (`Dice` над сукното – `overBoard`). Симулация: `tools/check/logic/craps.sim.ts` (всеки изход, залозите и предимството в 60 000 хвърляния на залог).
 
+### Сик бо
+
+Три зара (11.12.2026, №16 от поредицата): слагаш залози с бутоните (✓ = сложен, всеки колкото „Залог“; общите жетони на казиното, банката на телефона) и „Хвърли“ – трите зара (картините от Змии и стълби). Залозите остават на масата и се плащат при всяко хвърляне, докато не ги махнеш („Махни всички“ или повторно докосване). „Малко“ (сбор 4 – 10) и „Голямо“ (11 – 17) плащат 1:1, но губят при три еднакви; число 1 – 6 плаща 1:1 за всеки зар с него (2:1 на два, 3:1 на три); „Тройка“ (три еднакви) – 30:1. Предимството на казиното: малко / голямо ≈ 2,8 %, число ≈ 7,9 %, тройка ≈ 13,9 %.
+
+Id `sic-bo`, пакет `gold` (зарове `die1`–`die6` по избор, заглавие `sicBoTitle`, фон `backgroundSicBo` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`payout`, `isTriple`), `moves.ts` (`toggle`, `roll`), `SicBoLogic` (betting, broke), `SicBoGame` (`Dice` над сукното – `overBoard`). Симулация: `tools/check/logic/sic-bo.sim.ts` (всеки залог, тройките и предимството в 60 000 хвърляния на залог).
+
 ### Рулетка
 
 Европейска, една нула. Id `roulette` (картините: `rouletteWheel` – колелото с празен пръстен, джобовете и числата ги рисува `SpinWheel`; `rouletteFelt`, `rouletteBall`, `rouletteChip`, `rouletteDolly`, фон `backgroundRoulette`).

@@ -341,6 +341,7 @@
     "backgroundHiLo": "games/hi-lo/background@2x.webp",
     "backgroundMines": "games/mines/background@2x.webp",
     "backgroundCraps": "games/craps/background@2x.webp",
+    "backgroundSicBo": "games/sic-bo/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

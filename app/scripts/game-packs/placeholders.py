@@ -23,6 +23,7 @@
     python3 -I scripts/game-packs/placeholders.py hi-lo        # „По-висока / по-ниска“: a red background
     python3 -I scripts/game-packs/placeholders.py mines        # „Мини“: an olive background
     python3 -I scripts/game-packs/placeholders.py craps        # „Зарове“: a casino-green background
+    python3 -I scripts/game-packs/placeholders.py sic-bo       # „Сик бо“: a red casino felt
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2125,6 +2126,10 @@ def craps() -> None:
     save('craps', 'background', felt(201, base=(18, 60, 34), light=(40, 128, 72)))
 
 
+def sic_bo() -> None:
+    save('sic-bo', 'background', felt(211, base=(70, 16, 22), light=(150, 40, 48)))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2162,6 +2167,7 @@ GAMES = {
     'hi-lo': hi_lo,
     'mines': mines,
     'craps': craps,
+    'sic-bo': sic_bo,
 }
 
 if __name__ == '__main__':
