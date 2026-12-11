@@ -7,6 +7,7 @@
     python3 -I scripts/game-packs/placeholders.py crane-tower   # the crane's mast, footing and cab
     python3 -I scripts/game-packs/placeholders.py billiards-roll rails-frame slingshot-earth
     python3 -I scripts/game-packs/placeholders.py cannons      # „Канонада“: cannon, shell, blast, pennants, ground, background
+    python3 -I scripts/game-packs/placeholders.py pearl-snake  # „Бисерна змия“: pearls, head, tail, shooter, burrow, treasure, groove, board, background
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -1737,6 +1738,285 @@ def cannons() -> None:
     save(g, 'flag-red', cannon_flag((184, 46, 40), (96, 20, 16)))
 
 
+# ------------------------------------------------------------------ Бисерна змия (seen from above)
+
+# ruby, amber, emerald, sapphire, amethyst, pearl – the order of the game's colours (pearlSnakePearl1 … 6)
+PEARLS = [(200, 40, 52), (236, 164, 36), (40, 160, 92), (44, 108, 216), (142, 74, 186), (236, 230, 216)]
+# a small mark on each, so the colours are told apart without colour too: ◆ ● ▲ ■ ★ (pearl: none)
+PEARL_MARKS = ['diamond', 'dot', 'triangle', 'square', 'star', None]
+
+
+def sphere(size: int, color, light=(-0.45, -0.55)) -> Image.Image:
+    """A glossy glass ball filling `size` px: lit from the upper left, a darker rim, a sharp highlight."""
+    yy, xx = np.mgrid[0:size, 0:size]
+    r = size / 2 - 1
+    nx = (xx + 0.5 - size / 2) / r
+    ny = (yy + 0.5 - size / 2) / r
+    d2 = nx * nx + ny * ny
+    inside = d2 <= 1
+    nz = np.sqrt(np.clip(1 - d2, 0, 1))
+    lx, ly = light
+    lz = math.sqrt(max(0.0, 1 - lx * lx - ly * ly))
+    lambert = np.clip(nx * lx + ny * ly + nz * lz, 0, 1)
+    # light through the glass on the far side (lower right), the rim darker
+    glow = np.clip(-(nx * lx + ny * ly), 0, 1) ** 2 * 0.35
+    k = 0.32 + 0.78 * lambert + glow * (1 - nz)
+    rim = np.clip((d2 - 0.78) / 0.22, 0, 1) * 0.35
+    base = np.array(color, float)
+    rgb = base[None, None, :] * (k * (1 - rim))[..., None]
+    spec = np.clip((nx * lx + ny * ly + nz * lz - 0.93) / 0.07, 0, 1) ** 2
+    rgb = rgb + (255 - rgb) * spec[..., None] * 0.95
+    alpha = np.clip((1 - np.sqrt(d2)) * r * 1.5, 0, 1) * 255
+    out = np.dstack([rgb.clip(0, 255), alpha * inside]).astype('uint8')
+    return Image.fromarray(out, 'RGBA')
+
+
+def pearl_mark(im: Image.Image, kind: str | None, color) -> Image.Image:
+    """A small engraved mark in the ball's middle (a lighter shape with a dark edge)."""
+    if kind is None:
+        return im
+    S = im.width
+    layer = rgba(S, S)
+    d = ImageDraw.Draw(layer)
+    c = S / 2
+    r = S * 0.17
+    if kind == 'diamond':
+        pts = [(c, c - r * 1.2), (c + r, c), (c, c + r * 1.2), (c - r, c)]
+    elif kind == 'triangle':
+        pts = [(c, c - r * 1.15), (c + r * 1.1, c + r * 0.8), (c - r * 1.1, c + r * 0.8)]
+    elif kind == 'square':
+        pts = [(c - r * 0.85, c - r * 0.85), (c + r * 0.85, c - r * 0.85), (c + r * 0.85, c + r * 0.85), (c - r * 0.85, c + r * 0.85)]
+    elif kind == 'star':
+        pts = [(c + math.cos(-math.pi / 2 + i * math.pi / 5) * (r * 1.2 if i % 2 == 0 else r * 0.5), c + math.sin(-math.pi / 2 + i * math.pi / 5) * (r * 1.2 if i % 2 == 0 else r * 0.5)) for i in range(10)]
+    else:
+        pts = None
+    light = tuple(min(255, int(v * 0.55 + 255 * 0.45)) for v in color) + (150,)
+    dark = shade(color, 0.45) + (170,)
+    if pts:
+        d.polygon(pts, fill=light, outline=dark, width=max(1, S // 40))
+    else:
+        d.ellipse((c - r * 0.8, c - r * 0.8, c + r * 0.8, c + r * 0.8), fill=light, outline=dark, width=max(1, S // 40))
+    return Image.alpha_composite(im, layer)
+
+
+def snake_scales(w: int, h: int, seed: int) -> np.ndarray:
+    """Scales seen from above: 0…1, a little rounded lump per scale in offset rows."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    s = 9 * SS
+    row = np.floor(yy / s)
+    xo = xx + (row % 2) * s / 2
+    fx = (xo % s) / s - 0.5
+    fy = (yy % s) / s - 0.5
+    lump = np.clip(1 - (fx * fx + fy * fy) * 3.2, 0, 1)
+    rng = np.random.default_rng(seed)
+    return np.clip(lump * 0.8 + rng.random((h, w)) * 0.08, 0, 1)
+
+
+def snake_head() -> Image.Image:
+    """The head from above, snout to the right: wide jaws at the back, emerald scales, a gold stripe, amber eyes, a forked tongue."""
+    W, H = 136 * SS, 112 * SS
+    mask = Image.new('L', (W, H), 0)
+    md = ImageDraw.Draw(mask)
+    md.ellipse((W * 0.02, H * 0.12, W * 0.62, H * 0.88), fill=255)
+    md.ellipse((W * 0.32, H * 0.22, W * 0.86, H * 0.78), fill=255)
+    md.ellipse((W * 0.6, H * 0.3, W * 0.9, H * 0.7), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(SS))
+    scales = snake_scales(W, H, 5)
+    yy = np.mgrid[0:H, 0:W][0] / H
+    stripe = np.exp(-((yy - 0.5) / 0.09) ** 2)
+    base = tint(scales, (22, 92, 52), (70, 170, 92))
+    arr = np.array(base, float)
+    gold = np.array((214, 176, 70), float)
+    arr = arr * (1 - stripe[..., None] * 0.65) + gold * stripe[..., None] * 0.65
+    body = Image.fromarray(arr.clip(0, 255).astype('uint8')).convert('RGBA')
+    body.putalpha(mask)
+    d = ImageDraw.Draw(body)
+    # a darker rim all round (from the mask's edge)
+    edge = mask.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.GaussianBlur(SS))
+    rim = Image.new('RGBA', (W, H), (10, 40, 22, 0))
+    rim.putalpha(edge.point(lambda a: min(255, a * 3)))
+    body = Image.alpha_composite(body, rim)
+    d = ImageDraw.Draw(body)
+    for ey in (0.27, 0.73):
+        cx, cy, r = W * 0.68, H * ey, H * 0.085
+        d.ellipse((cx - r * 1.25, cy - r * 1.1, cx + r * 1.25, cy + r * 1.1), fill=(16, 40, 22))
+        d.ellipse((cx - r, cy - r * 0.85, cx + r, cy + r * 0.85), fill=(240, 176, 40))
+        d.ellipse((cx - r * 0.22, cy - r * 0.8, cx + r * 0.22, cy + r * 0.8), fill=(20, 16, 10))
+        d.ellipse((cx - r * 0.6, cy - r * 0.6, cx - r * 0.2, cy - r * 0.25), fill=(255, 250, 220))
+    # nostrils and the tongue
+    for ny in (0.43, 0.57):
+        d.ellipse((W * 0.85, H * ny - SS * 3, W * 0.87, H * ny + SS * 3), fill=(12, 36, 20))
+    tongue = (196, 40, 52)
+    d.line([(W * 0.88, H * 0.5), (W * 0.95, H * 0.5)], fill=tongue, width=SS * 4)
+    d.line([(W * 0.95, H * 0.5), (W * 0.995, H * 0.43)], fill=tongue, width=SS * 3)
+    d.line([(W * 0.95, H * 0.5), (W * 0.995, H * 0.57)], fill=tongue, width=SS * 3)
+    return shine(body.resize((W // SS, H // SS), Image.LANCZOS), 0.12, 0.12)
+
+
+def snake_tail() -> Image.Image:
+    """The tip of the tail from above: wide at the right (where the last pearl is), a point at the left."""
+    W, H = 120 * SS, 72 * SS
+    mask = Image.new('L', (W, H), 0)
+    pts = [(W * 0.02, H * 0.5)]
+    for i in range(21):
+        t = i / 20
+        x = W * (0.02 + 0.96 * t)
+        half = H * 0.46 * t ** 0.8
+        pts.append((x, H * 0.5 - half))
+    pts += [(W * 0.98, H * 0.5)] + [(x, H - y) for x, y in reversed(pts[1:])]
+    ImageDraw.Draw(mask).polygon(pts, fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(SS))
+    yy = np.mgrid[0:H, 0:W][0] / H
+    stripe = np.exp(-((yy - 0.5) / 0.1) ** 2)
+    arr = np.array(tint(snake_scales(W, H, 6), (22, 92, 52), (70, 170, 92)), float)
+    arr = arr * (1 - stripe[..., None] * 0.6) + np.array((214, 176, 70), float) * stripe[..., None] * 0.6
+    body = Image.fromarray(arr.clip(0, 255).astype('uint8')).convert('RGBA')
+    body.putalpha(mask)
+    return shine(body.resize((W // SS, H // SS), Image.LANCZOS), 0.12, 0.12)
+
+
+def pearl_shooter() -> Image.Image:
+    """The launcher from above: a round bronze body with a gold rim and gems, its open mouth at the top."""
+    S = 128 * SS
+    big = rgba(S, S)
+    d = ImageDraw.Draw(big)
+    c = S / 2
+    # the mouth: a short gold barrel up
+    d.rounded_rectangle((c - S * 0.16, S * 0.01, c + S * 0.16, c), S * 0.05, fill=(150, 112, 40))
+    d.rounded_rectangle((c - S * 0.12, S * 0.03, c + S * 0.12, c), S * 0.04, fill=(214, 176, 82))
+    d.ellipse((c - S * 0.1, S * 0.02, c + S * 0.1, S * 0.12), fill=(40, 28, 14))
+    r = S * 0.4
+    d.ellipse((c - r, c - r, c + r, c + r), fill=(108, 74, 30))
+    d.ellipse((c - r * 0.95, c - r * 0.95, c + r * 0.95, c + r * 0.95), fill=(206, 166, 70))
+    d.ellipse((c - r * 0.8, c - r * 0.8, c + r * 0.8, c + r * 0.8), fill=(128, 88, 36))
+    d.ellipse((c - r * 0.62, c - r * 0.62, c + r * 0.62, c + r * 0.62), fill=(60, 40, 18))
+    # gems round the rim
+    for i, color in enumerate(PEARLS):
+        a = math.pi / 2 + (i + 0.5) * 2 * math.pi / 6
+        x, y = c + math.cos(a) * r * 0.88, c + math.sin(a) * r * 0.88
+        g = S * 0.035
+        d.ellipse((x - g, y - g, x + g, y + g), fill=shade(color, 0.6))
+        d.ellipse((x - g * 0.75, y - g * 0.75, x + g * 0.6, y + g * 0.6), fill=color)
+    return shine(big.resize((S // SS, S // SS), Image.LANCZOS), 0.18, 0.2)
+
+
+def pearl_burrow() -> Image.Image:
+    """The hole the snake comes out of, from above: a ring of mossy stones, dark inside, open to the right."""
+    S = 112 * SS
+    big = rgba(S, S)
+    d = ImageDraw.Draw(big)
+    c = S / 2
+    rng = random.Random(14)
+    d.ellipse((c - S * 0.36, c - S * 0.36, c + S * 0.36, c + S * 0.36), fill=(18, 16, 12, 255))
+    for i in range(13):
+        a = (i / 13) * 2 * math.pi
+        if abs(math.atan2(math.sin(a), math.cos(a))) < 0.55:
+            continue
+        x, y = c + math.cos(a) * S * 0.38, c + math.sin(a) * S * 0.38
+        r = S * rng.uniform(0.08, 0.11)
+        blob(d, x, y, r, rng.choice([(118, 110, 96), (98, 104, 84), (132, 120, 100)]), rx=rng.uniform(0.9, 1.2))
+    for _ in range(9):
+        a = rng.uniform(0.7, 5.6)
+        x, y = c + math.cos(a) * S * 0.42, c + math.sin(a) * S * 0.42
+        r = S * 0.04
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(64, 112, 48, 220))
+    return big.filter(ImageFilter.GaussianBlur(SS * 0.6)).resize((S // SS, S // SS), Image.LANCZOS)
+
+
+def pearl_treasure() -> Image.Image:
+    """The treasure at the track's end, from above: a round gold bowl heaped with coins and gems."""
+    S = 120 * SS
+    big = rgba(S, S)
+    d = ImageDraw.Draw(big)
+    c = S / 2
+    rng = random.Random(21)
+    d.ellipse((c - S * 0.47, c - S * 0.47, c + S * 0.47, c + S * 0.47), fill=(110, 78, 24))
+    d.ellipse((c - S * 0.43, c - S * 0.43, c + S * 0.43, c + S * 0.43), fill=(222, 182, 80))
+    d.ellipse((c - S * 0.36, c - S * 0.36, c + S * 0.36, c + S * 0.36), fill=(150, 108, 34))
+    for _ in range(46):
+        a = rng.uniform(0, 6.28)
+        rr = S * 0.3 * math.sqrt(rng.random())
+        x, y = c + math.cos(a) * rr, c + math.sin(a) * rr
+        r = S * rng.uniform(0.045, 0.06)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(160, 120, 36))
+        d.ellipse((x - r * 0.85, y - r * 0.85, x + r * 0.8, y + r * 0.8), fill=(238, 200, 90))
+    for color in PEARLS[:5]:
+        a = rng.uniform(0, 6.28)
+        rr = S * 0.22 * math.sqrt(rng.random())
+        x, y = c + math.cos(a) * rr, c + math.sin(a) * rr
+        g = S * 0.055
+        d.polygon([(x, y - g), (x + g, y), (x, y + g), (x - g, y)], fill=color)
+        d.polygon([(x, y - g * 0.6), (x + g * 0.4, y - g * 0.1), (x - g * 0.4, y - g * 0.1)], fill=(255, 255, 255, 120))
+    return shine(big.resize((S // SS, S // SS), Image.LANCZOS), 0.15, 0.15)
+
+
+def pearl_groove() -> Image.Image:
+    """The inside of the groove: smooth dark stone, seamless both ways."""
+    n = tile_noise(128, 128, 3, 31, both=True)
+    fine = tile_noise(128, 128, 14, 32, both=True)
+    return tint(n * 0.7 + fine * 0.3, (14, 22, 18), (44, 56, 46))
+
+
+def pearl_board() -> Image.Image:
+    """The field's floor, from above: dark mossy stone slabs with faint carved rings, darker at the edges, a thin gold border, clear corners."""
+    W, H = 760, 1060
+    n = noise(W, H, 5, 41)
+    fine = noise(W, H, 40, 42)
+    arr = np.array(tint(n * 0.65 + fine * 0.35, (18, 40, 30), (52, 82, 60)), float)
+    yy, xx = np.mgrid[0:H, 0:W]
+    # slabs: thin dark joints every 120 px, offset per row
+    row = yy // 120
+    joint = ((yy % 120) < 3) | (((xx + (row % 2) * 60) % 160) < 3)
+    arr[joint] *= 0.6
+    # carved rings round the middle
+    rr = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
+    rings = (np.abs((rr * 9) % 1 - 0.5) < 0.025) & (rr < 0.95)
+    arr[rings] = arr[rings] * 0.7 + np.array((150, 130, 70)) * 0.3
+    v = 1 - 0.5 * np.clip(rr - 0.55, 0, 1)
+    arr *= v[..., None]
+    im = Image.fromarray(arr.clip(0, 255).astype('uint8'))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((3, 3, W - 4, H - 4), 30, outline=(201, 162, 75), width=5)
+    d.rounded_rectangle((12, 12, W - 13, H - 13), 24, outline=(120, 92, 40), width=2)
+    # clear outside the rounded border (the screen's background shows in the corners)
+    return masked(im, rounded(W, H, 32))
+
+
+def pearl_background() -> Image.Image:
+    """Behind the field: a temple in a jungle at dusk – dark green leaves, gold light, a stone arch."""
+    W, H = 760, 1536
+    im = vgrad(W, H, (40, 56, 70), (14, 30, 22)).convert('RGBA')
+    rng = random.Random(51)
+    layer = rgba(W, H)
+    d = ImageDraw.Draw(layer)
+    d.rounded_rectangle((W * 0.12, H * 0.08, W * 0.88, H * 0.95), int(W * 0.36), fill=(70, 66, 52, 255))
+    d.rounded_rectangle((W * 0.2, H * 0.14, W * 0.8, H * 0.97), int(W * 0.3), fill=(26, 34, 28, 255))
+    for _ in range(140):
+        x = rng.choice([rng.uniform(-40, W * 0.28), rng.uniform(W * 0.72, W + 40)]) if rng.random() < 0.8 else rng.uniform(0, W)
+        y = rng.uniform(0, H)
+        r = rng.uniform(18, 60)
+        blob(d, x, y, r, rng.choice([(34, 84, 44), (48, 104, 52), (28, 70, 40), (60, 112, 58)]), rx=rng.uniform(0.8, 1.4))
+    im = Image.alpha_composite(im, layer.filter(ImageFilter.GaussianBlur(2)))
+    glow = rgba(W, H)
+    ImageDraw.Draw(glow).ellipse((W * 0.2, H * 0.25, W * 0.8, H * 0.75), fill=(230, 180, 80, 60))
+    im = Image.alpha_composite(im, glow.filter(ImageFilter.GaussianBlur(80)))
+    return im.convert('RGB')
+
+
+def pearl_snake() -> None:
+    g = 'pearl-snake'
+    for i, (color, mark) in enumerate(zip(PEARLS, PEARL_MARKS)):
+        save(g, f'pearl-{i + 1}', pearl_mark(sphere(96, color), mark, color))
+    save(g, 'head', snake_head())
+    save(g, 'tail', snake_tail())
+    save(g, 'shooter', pearl_shooter())
+    save(g, 'burrow', pearl_burrow())
+    save(g, 'treasure', pearl_treasure())
+    save(g, 'groove', pearl_groove())
+    save(g, 'board', pearl_board())
+    save(g, 'background', pearl_background())
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -1758,6 +2038,7 @@ GAMES = {
     'rails-frame': rails_frame,
     'slingshot-earth': slingshot_earth,
     'cannons': cannons,
+    'pearl-snake': pearl_snake,
 }
 
 if __name__ == '__main__':

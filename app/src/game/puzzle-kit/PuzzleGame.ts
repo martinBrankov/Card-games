@@ -169,6 +169,11 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         dialog.destroy({ children: true });
     }
 
+    /** A dialog (the menu, the rules) is open: a game that runs by itself waits meanwhile. */
+    protected get dialogOpen(): boolean {
+        return this.dialog !== null;
+    }
+
     /** Lays the screen out again (after a part changed its size). */
     protected relayout(): void {
         if (this.parts) this.layout(this.size);
