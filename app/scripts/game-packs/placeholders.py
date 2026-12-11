@@ -19,6 +19,7 @@
     python3 -I scripts/game-packs/placeholders.py macao        # „Макао“: an amber background
     python3 -I scripts/game-packs/placeholders.py canasta      # „Канаста“: a plum background
     python3 -I scripts/game-packs/placeholders.py video-poker  # „Видео покер“: a casino-blue background
+    python3 -I scripts/game-packs/placeholders.py caribbean-poker  # „Карибски покер“: a lagoon background
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2105,6 +2106,10 @@ def video_poker() -> None:
     save('video-poker', 'background', felt(161, base=(14, 22, 48), light=(40, 62, 120)))
 
 
+def caribbean_poker() -> None:
+    save('caribbean-poker', 'background', felt(171, base=(8, 52, 56), light=(24, 120, 120)))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2138,6 +2143,7 @@ GAMES = {
     'macao': macao,
     'canasta': canasta,
     'video-poker': video_poker,
+    'caribbean-poker': caribbean_poker,
 }
 
 if __name__ == '__main__':

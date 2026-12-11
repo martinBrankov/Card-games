@@ -18,7 +18,7 @@
         ]
     },
     "spotlight": {
-        "games": ["video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -60,6 +60,7 @@
                 { "id": "roulette", "shape": "tall", "mark": "0" },
                 { "id": "slots", "shape": "square", "mark": "7" },
                 { "id": "video-poker", "shape": "square", "mark": "♠", "badge": "Ново" },
+                { "id": "caribbean-poker", "shape": "square", "mark": "♦", "badge": "Ново" },
                 { "id": "wheel-of-fortune", "shape": "square", "mark": "◎" },
                 { "id": "keno", "shape": "wide", "mark": "80" },
                 { "id": "bingo", "shape": "square", "mark": "Б" },

@@ -618,6 +618,12 @@ Id `canasta`, пакет `gold` (масата, портретите, бутон�
 
 Id `video-poker`, пакет `gold` (на екрана на пъзелите: заглавие `videoPokerTitle`, фон `backgroundVideoPoker` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`evaluate`, `PAYS`, `suggestHold`), `moves.ts` (банка, залог, раздаване, теглене), `VideoPokerLogic`, `VideoPokerFactory`, `VideoPokerGame` (на `PuzzleGame`). Симулация: `tools/check/logic/video-poker.sim.ts` (видовете ръце, плащането и 20 000 ръце със съвета).
 
+### Карибски покер
+
+Пет карти срещу крупието (11.12.2026, №12 от поредицата): залагаш анте (общите жетони на казиното, банката на телефона), „Раздай“ дава по 5 карти на теб и на крупието – едната негова е открита. „Вдигни“ залага още две антета, „Откажи се“ губи антето. Крупието играе само с А и K или по-добро; ако не може, антето ти се плаща 1:1, а вдигането се връща. Ако може, по-добрата ръка печели: антето 1:1, вдигането по таблицата (чифт 1:1, две двойки 2:1, тройка 3:1, стрейт 4:1, флъш 5:1, фул 7:1, каре 20:1, стрейт флъш 50:1, роял флъш 100:1); равна ръка връща залозите. Под картите пише какво имаш и съвет (вдигай с чифт или по-добро и с А-K) – с него връщането е ≈ 97 %.
+
+Id `caribbean-poker`, пакет `gold` (на екрана на пъзелите: заглавие `caribbeanPokerTitle`, фон `backgroundCaribbeanPoker` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`evaluate` с равенствата, `compare`, `qualifies`, `settle`, `shouldRaise`), `moves.ts`, `CaribbeanLogic` (betting → deciding → betting | broke), `CaribbeanGame` (картите на крупието: `Hand.add` с `faceDown`, после `reveal`). Симулация: `tools/check/logic/caribbean-poker.sim.ts` (ръцете, квалификацията, всеки изход и 40 000 рунда със съвета).
+
 ### Рулетка
 
 Европейска, една нула. Id `roulette` (картините: `rouletteWheel` – колелото с празен пръстен, джобовете и числата ги рисува `SpinWheel`; `rouletteFelt`, `rouletteBall`, `rouletteChip`, `rouletteDolly`, фон `backgroundRoulette`).

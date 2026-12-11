@@ -67,6 +67,15 @@
 | `video-poker/background` | `backgroundVideoPoker` | фон | 2:3 | цял | A row of glowing vintage video-poker machines in a dim casino at night for a phone screen, deep blue and gold light, the screens soft and out of focus at the edges; calm and darker in the middle (the cards and the pay table lie over it) |
 | `video-poker/title` | `videoPokerTitle` | заглавие „ВИДЕО ПОКЕР“ | 3:2 широко | прозрачен | The title plate with the words „ВИДЕО ПОКЕР“ in the gold style of the other titles, a royal flush of five small cards fanned behind it |
 
+## Карибски покер (`caribbean-poker`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+На екрана на пъзелите: петте карти на крупието и твоите (златното тесте ✅), бутони. Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `caribbean-poker/background` | `backgroundCaribbeanPoker` | фон | 2:3 | цял | A Caribbean cruise-ship casino at dusk for a phone screen: deep teal and turquoise light through round portholes showing a calm sea and palm silhouettes, polished mahogany and brass; calm and darker in the middle (the cards lie over it) |
+| `caribbean-poker/title` | `caribbeanPokerTitle` | заглавие „КАРИБСКИ ПОКЕР“ | 3:2 широко | прозрачен | The title plate with the words „КАРИБСКИ ПОКЕР“ in the gold style of the other titles, a small palm leaf and five fanned cards behind it |
+
 ## Седемте нови (8.12.2026) · пакет `gold`
 
 Нарисувани от GPT (ImageGen) и вкарани в игрите (`app/scripts/game-packs/import.py` → `gold/games/<игра>/`). Папките на доставката: `ai-team/data/assets/gpt/<папка>/` (Полет е в `plane-multiplayer/`).
