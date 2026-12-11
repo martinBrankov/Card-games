@@ -55,7 +55,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 31. ✅ Японски кръстословици (`nonogram`) – 12.12.2026 (our pictures + line-solvable patterns; new component `NonogramBoard`)
 32. ✅ Кръстословица (`crossword`) – 12.12.2026 (our clue list; generated grids)
 33. ✅ Дума от 5 букви (`five-letters`) – 12.12.2026 (our look and lists; `LetterPicker` near / pickTried)
-34. ⏳ Бутни сандъците (`crates`)
+34. ✅ Бутни сандъците (`crates`) – 12.12.2026 (our 12 solver-checked rooms; new component `RoomBoard`)
 35. ⏳ Свържи цветовете (`connect-colours`)
 36. ⏳ Сортирай течностите (`liquid-sort`)
 37. ⏳ Пъзел с парчета (`jigsaw`)

@@ -78,6 +78,21 @@
 | `five-letters/background` | `backgroundFiveLetters` | фон | 2:3 | цял | A library table at night seen from above for a phone screen: deep green leather, a brass lamp's warm circle of light, a few ivory letter tiles scattered at the edges; calm in the middle (the rows go there), no readable words |
 | `five-letters/title` | `fiveLettersTitle` | заглавие „ДУМА ОТ 5 БУКВИ“ | 3:2 широко | прозрачен | The title plate with the words „ДУМА ОТ 5 БУКВИ“ in the gold style of the other titles, five tiny tiles (gold, teal, dark) on its side |
 
+## Бутни сандъците (`crates`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Стаите се чертаят от кода; картините ще ги заменят по име (квадратите – повтарящи се плочки).
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `crates/wall` | `cratesWall` | стена | 1:1 | цял | A square tile of old warehouse brick wall seen from above, dark brown, softly lit; tiles seamlessly |
+| `crates/floor` | `cratesFloor` | под | 1:1 | цял | A square tile of worn wooden warehouse floor boards seen from above, warm light; tiles seamlessly |
+| `crates/goal` | `cratesGoal` | целта | 1:1 | прозрачен | A red painted target ring on the floor, seen from above, slightly worn |
+| `crates/crate` | `cratesCrate` | сандък | 1:1 | прозрачен | A sturdy wooden crate seen from above with a cross brace, soft shadow; fills the square |
+| `crates/crate-done` | `cratesCrateDone` | сандък на целта | 1:1 | прозрачен | The same crate with gold-painted edges, glowing slightly – it is in place |
+| `crates/worker` | `cratesWorker` | работникът | 1:1 | прозрачен | A friendly warehouse worker in a blue cap seen from above (top-down), small and round, our own character |
+| `crates/background` | `backgroundCrates` | фон | 2:3 | цял | A warehouse seen from above for a phone screen: shelves of boxes at the edges, a forklift in a corner, warm lamps; calm in the middle (the room goes there), no readable words |
+| `crates/title` | `cratesTitle` | заглавие „БУТНИ САНДЪЦИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „БУТНИ САНДЪЦИТЕ“ in the gold style of the other titles, a tiny crate on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |
