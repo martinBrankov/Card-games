@@ -630,6 +630,12 @@ Id `caribbean-poker`, пакет `gold` (на екрана на пъзелите
 
 Id `hi-lo`, пакет `gold` (на екрана на пъзелите: заглавие `hiLoTitle`, фон `backgroundHiLo` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`multiplier`, `judge`), `moves.ts`, `HiLoLogic` (idle → playing → idle | broke), `HiLoGame`. Симулация: `tools/check/logic/hi-lo.sim.ts` (множителите, изходите, банката и 30 000 серии).
 
+### Мини
+
+Казино играта с мините (11.12.2026, №14 от поредицата): под 25 плочки (5 × 5) има 3, 5 или 10 мини – нивото от менюто. Залагаш („Играй“, общите жетони на казиното, банката на телефона) и отваряш плочки една по една; всяка чиста (показва златен ромб) вдига множителя – шансът да стигнеш дотук × 0,97 (3 мини: първата ×1,10), мина губи залога (мините се показват, избухналата е червена). „Вземи“ прибира залога × множителя по всяко време; отвориш ли всички чисти плочки, печалбата се прибира сама. Полето е от картините на Миночистач (табла, плочки, мини от GPT).
+
+Id `mines`, пакет `gold` (картините `minesTray`, `minesTile`, `minesTileOpen`, `minesMine`, `minesMineHit` по избор; заглавие `casinoMinesTitle`, фон `backgroundMines` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`multiplier`, `placeMines`), `moves.ts`, `CasinoMinesLogic`, `CasinoMinesFactory`, `CasinoMinesGame` (имената са с „Casino“, защото Миночистач вече има `MinesGame`). Симулация: `tools/check/logic/mines.sim.ts`.
+
 ### Рулетка
 
 Европейска, една нула. Id `roulette` (картините: `rouletteWheel` – колелото с празен пръстен, джобовете и числата ги рисува `SpinWheel`; `rouletteFelt`, `rouletteBall`, `rouletteChip`, `rouletteDolly`, фон `backgroundRoulette`).

@@ -85,6 +85,16 @@
 | `hi-lo/background` | `backgroundHiLo` | фон | 2:3 | цял | A dark red velvet casino table seen from above for a phone screen, a soft spotlight in the upper middle, two faint gold arrows (up and down) embossed in the corners; calm and darker in the middle (a big card lies over it) |
 | `hi-lo/title` | `hiLoTitle` | заглавие „ПО-ВИСОКА · ПО-НИСКА“ | 3:2 широко | прозрачен | The title plate with the words „ПО-ВИСОКА · ПО-НИСКА“ in the gold style of the other titles, a gold up arrow and down arrow on its sides |
 
+## Мини (`mines`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Полето 5 × 5 ползва картините на Миночистач ✅ (табла, плочка, отворена плочка, мина, избухнала мина). Ново: фонът, заглавието и камъкът на чистата плочка.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `mines/background` | `backgroundMines` | фон | 2:3 | цял | A treasure hunter's dark wooden table in a lantern-lit mine tunnel for a phone screen: rough rock walls, warm lantern light, a few gold nuggets and an old fuse in the corners; calm and darker in the middle (the field lies over it) |
+| `mines/title` | `casinoMinesTitle` | заглавие „МИНИ“ | 3:2 широко | прозрачен | The title plate with the word „МИНИ“ in the gold style of the other titles, a small black mine with a lit fuse and a cut gem on its sides |
+| `mines/gem` | `casinoMinesGem` | камъкът на чиста плочка | 1:1 | прозрачен | A sparkling cut gold-yellow gem seen from above, filling the canvas, readable at 40 px (the game shows it on an open safe tile – not wired yet: a ◆ is drawn now) |
+
 ## Седемте нови (8.12.2026) · пакет `gold`
 
 Нарисувани от GPT (ImageGen) и вкарани в игрите (`app/scripts/game-packs/import.py` → `gold/games/<игра>/`). Папките на доставката: `ai-team/data/assets/gpt/<папка>/` (Полет е в `plane-multiplayer/`).

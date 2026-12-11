@@ -1,0 +1,172 @@
+import type { GridCell, Modal, Settings } from '../../components';
+import type { GameHost } from '../base/GameHost';
+import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
+import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
+import { CasinoMinesFactory, type CasinoMinesComponents } from './CasinoMinesFactory';
+import type { CasinoMinesLogic } from './CasinoMinesLogic';
+import { DEFAULT_CASINO_MINES_CONFIG, type CasinoMinesConfig } from './config';
+import { MINE_COUNTS, winNow } from './moves';
+import { TILES, multiplier, placeMines } from './rules';
+import type { CasinoMinesContext, CasinoMinesEmitted, CasinoMinesPhase } from './types';
+
+export interface CasinoMinesCommands {
+    restart: void;
+}
+
+export interface CasinoMinesOutput {
+    phase: CasinoMinesPhase;
+    started: void;
+    safe: void;
+    exploded: void;
+    cashed: { win: number };
+    denied: void;
+}
+
+type Emitted<T extends CasinoMinesEmitted['type']> = Extract<CasinoMinesEmitted, { type: T }>;
+
+const BANK_KEY = 'mines.bank';
+/** A win of this many bets is big (a banner). */
+const BIG = 10;
+const LEVEL_MINES: Record<string, number> = { three: 3, five: 5, ten: 10 };
+/** A safe tile shows a gem. */
+const GEM: GridCell = { text: '◆', raised: false };
+
+/**
+ * „Мини“ (the casino game): bet, then open tiles of a 5 × 5 field – every safe one raises the multiplier, a mine
+ * loses the bet; „Вземи“ banks the bet × the multiplier. The mines are placed by the game when a round starts.
+ */
+export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCommands, CasinoMinesOutput> {
+    private readonly factory: CasinoMinesFactory;
+    private logic!: CasinoMinesLogic;
+
+    constructor(settings: Settings<CasinoMinesConfig> | undefined, host: GameHost) {
+        super('CasinoMines', DEFAULT_CASINO_MINES_CONFIG, settings, host);
+        this.factory = new CasinoMinesFactory(host, this.config);
+    }
+
+    protected get assetPack() {
+        return this.factory.assetPack;
+    }
+
+    private get p(): CasinoMinesComponents {
+        return this.parts as CasinoMinesComponents;
+    }
+
+    protected screen(): CasinoMinesComponents {
+        return this.factory.createComponents();
+    }
+
+    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
+        return this.factory.dialog(settings);
+    }
+
+    protected startLogic(level: string): void {
+        this.logic.start({ balance: loadBank(BANK_KEY), mineCount: LEVEL_MINES[level] ?? MINE_COUNTS[0] });
+        this.coverAll();
+        this.p.result.commands.emit('setText', this.config.texts.idle);
+        this.showState();
+    }
+
+    protected newGame(level: string): void {
+        if (this.logic.snapshot?.hasTag('playing')) this.logic.send({ type: 'CASH' });
+        this.logic.send({ type: 'SET_MINES', count: LEVEL_MINES[level] ?? MINE_COUNTS[0] });
+        this.coverAll();
+        this.p.result.commands.emit('setText', this.config.texts.idle);
+        this.showState();
+    }
+
+    protected stopLogic(): void {
+        this.logic?.destroy();
+    }
+
+    private coverAll(): void {
+        this.p.grid.commands.emit('setCells', Array.from({ length: TILES }, () => ({ raised: true })));
+    }
+
+    protected wire(): void {
+        const p = this.p;
+        const t = this.config.texts;
+        this.logic = this.factory.createLogic();
+        this.listen(p.grid.output.on('tap'), (index) => this.logic.send({ type: 'OPEN', index }));
+        this.listen(p.bets.output.on('action'), (id) => {
+            if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
+        });
+        this.listen(p.actions.output.on('action'), (id) => {
+            if (id === 'PLAY') this.logic.send({ type: 'START', mines: placeMines(this.logic.snapshot?.context.mineCount ?? 3, Math.random) });
+            if (id === 'CASH' || id === 'REFILL') this.logic.send({ type: id });
+        });
+        const on = <T extends CasinoMinesEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        on('started', (e) => {
+            saveBank(BANK_KEY, e.balance);
+            this.hideBanner();
+            this.coverAll();
+            p.result.commands.emit('setText', t.playing.replace('{next}', times(this.nextMultiplier())));
+            this.notify('started');
+        });
+        on('opened', (e) => {
+            p.grid.commands.emit('updateCells', [{ index: e.index, cell: GEM }]);
+            p.grid.commands.emit('flash', [e.index]);
+            p.result.commands.emit('setText', t.safe.replace('{x}', times(e.multiplier)).replace('{next}', times(this.nextMultiplier())));
+            this.notify('safe');
+        });
+        on('exploded', (e) => {
+            this.reveal(e.mines, e.index);
+            p.grid.commands.emit('shake');
+            p.result.commands.emit('setText', t.exploded);
+            this.notify('exploded');
+        });
+        on('cashed', (e) => {
+            saveBank(BANK_KEY, e.balance);
+            this.reveal(e.mines, null);
+            const ctx = this.logic.snapshot?.context;
+            const x = ctx ? multiplier(ctx.opened.length, ctx.mineCount) : 1;
+            p.result.commands.emit('setText', e.cleared ? t.cleared : t.cashed.replace('{n}', chips(e.win)).replace('{x}', times(x)));
+            if (ctx && e.win >= ctx.bet * BIG) this.showBanner({ title: t.bigWin, subtitle: `+${chips(e.win)}`, tone: 'success' });
+            this.notify('cashed', { win: e.win });
+        });
+        on('denied', () => {
+            p.result.commands.emit('setText', t.denied);
+            this.notify('denied');
+        });
+        on('broke', () => this.showBanner({ title: t.broke, subtitle: t.brokeDetails, tone: 'warning' }));
+        on('refilled', (e) => {
+            saveBank(BANK_KEY, e.balance);
+            this.hideBanner();
+        });
+        this.listen(this.logic.state$, () => this.showState());
+    }
+
+    private get ctx(): CasinoMinesContext | null {
+        return this.logic?.snapshot?.context ?? null;
+    }
+
+    private nextMultiplier(): number {
+        const ctx = this.ctx;
+        return ctx ? multiplier(ctx.opened.length + 1, ctx.mineCount) : 1;
+    }
+
+    /** The end of a round: the mines show (the one that went off red), the other tiles stay as they are. */
+    private reveal(mines: readonly number[], hit: number | null): void {
+        this.p.grid.commands.emit('updateCells', mines.map((index) => ({ index, cell: { raised: false, icon: index === hit ? 'mineHit' : 'mine' } satisfies GridCell })));
+    }
+
+    private showState(): void {
+        const s = this.logic?.snapshot;
+        if (!s) return;
+        const ctx = s.context;
+        const p = this.p;
+        const t = this.config.texts;
+        const phase: CasinoMinesPhase = s.hasTag('playing') ? 'playing' : s.hasTag('broke') ? 'broke' : 'idle';
+        this.notify('phase', phase);
+        p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
+        const win = phase === 'playing' ? winNow(ctx) : (ctx.lastWin ?? 0);
+        p.win.commands.emit('setText', `${t.win} ${chips(win)}`);
+        p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${chips(ctx.bet)}` });
+        for (const id of ['BET_DOWN', 'BET_UP']) p.bets.commands.emit('setEnabled', { id, enabled: phase !== 'playing' });
+        p.actions.commands.emit('showOnly', phase === 'playing' ? ['CASH'] : phase === 'broke' ? ['REFILL'] : ['PLAY']);
+        p.actions.commands.emit('setLabel', { id: 'CASH', label: t.cash.replace('{n}', chips(winNow(ctx))) });
+        p.actions.commands.emit('setEnabled', { id: 'CASH', enabled: ctx.opened.length > 0 });
+        p.grid.commands.emit('setInteractive', phase === 'playing');
+    }
+}
