@@ -18,7 +18,7 @@
         ]
     },
     "spotlight": {
-        "games": ["hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -34,6 +34,7 @@
                 { "id": "war", "shape": "square", "mark": "⚔" },
                 { "id": "svara", "shape": "square", "mark": "♣", "badge": "Ново" },
                 { "id": "hearts", "shape": "square", "mark": "♥", "badge": "Ново" },
+                { "id": "spades", "shape": "square", "mark": "♠", "badge": "Ново" },
                 { "id": "black-peter", "shape": "square", "mark": "♠" },
                 { "id": "klondike", "shape": "square", "mark": "♣", "badge": "Ново" },
                 { "id": "spider", "shape": "square", "mark": "♠", "badge": "Ново" },
