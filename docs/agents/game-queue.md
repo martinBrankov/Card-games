@@ -28,7 +28,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 10. ✅ Канаста (`canasta`) – 11.12.2026 (for two, the twos wild; new component `MeldRow`)
 
 ## Казино
-11. ⏳ ⚡ Видео покер (`video-poker`)
+11. ✅ ⚡ Видео покер (`video-poker`) – 11.12.2026
 12. ⏳ ⚡ Карибски покер (`caribbean-poker`)
 13. ⏳ ⚡ По-висока / по-ниска карта (`hi-lo`)
 14. ⏳ ⚡ Мини (`mines`)

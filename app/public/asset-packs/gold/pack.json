@@ -336,6 +336,7 @@
     "backgroundRummy": "games/rummy/background@2x.webp",
     "backgroundMacao": "games/macao/background@2x.webp",
     "backgroundCanasta": "games/canasta/background@2x.webp",
+    "backgroundVideoPoker": "games/video-poker/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",
