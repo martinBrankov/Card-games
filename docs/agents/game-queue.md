@@ -34,7 +34,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 14. ✅ ⚡ Мини (`mines`) – 11.12.2026
 15. ✅ Зарове (`craps`) – 11.12.2026 (pass, don't pass, field)
 16. ✅ Сик бо (`sic-bo`) – 11.12.2026 (small / big, numbers, any triple)
-17. ⏳ Лото 6 от 49 (`lotto`)
+17. ✅ Лото 6 от 49 (`lotto`) – 11.12.2026 (6 balls + a bonus, prizes 2–6)
 
 ## Настолни
 18. ⏳ ⚡ Морски шах (`tic-tac-toe`)

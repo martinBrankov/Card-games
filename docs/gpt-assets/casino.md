@@ -113,6 +113,15 @@
 | `sic-bo/background` | `backgroundSicBo` | фон | 2:3 | цял | A sic bo table seen from above for a phone screen: deep red felt with faint gold outlines of the betting boxes at the edges (no readable words), a small glass dice shaker with a gold lid in a corner, warm casino light; calm in the middle (the dice land there) |
 | `sic-bo/title` | `sicBoTitle` | заглавие „СИК БО“ | 3:2 широко | прозрачен | The title plate with the words „СИК БО“ in the gold style of the other titles, three small ivory dice on its sides |
 
+## Лото 6 от 49 (`lotto`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Дъската и топките са на Кено ✅ (`kenoFrame`, `kenoTile*`, `kenoBall`). Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `lotto/background` | `backgroundLotto` | фон | 2:3 | цял | A lottery draw studio for a phone screen: a deep blue stage with soft spotlights, a clear glass drum full of ivory numbered balls blurred at the top edge, gold light dots along the floor; dark and calm in the middle (the ticket goes there), no readable words |
+| `lotto/title` | `lottoTitle` | заглавие „ЛОТО 6/49“ | 3:2 широко | прозрачен | The title plate with the words „ЛОТО 6/49“ in the gold style of the other titles, two small ivory lottery balls on its sides |
+
 ## Седемте нови (8.12.2026) · пакет `gold`
 
 Нарисувани от GPT (ImageGen) и вкарани в игрите (`app/scripts/game-packs/import.py` → `gold/games/<игра>/`). Папките на доставката: `ai-team/data/assets/gpt/<папка>/` (Полет е в `plane-multiplayer/`).

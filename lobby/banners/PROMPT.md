@@ -138,6 +138,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 74. mines - Mines (the casino tile game): a 5 × 5 board of dark green tiles in a wooden frame, a few turned over showing sparkling gold gems, one tile bursting open with a black mine and a puff of orange sparks, a multiplier glowing above, lantern light. Accent: emerald + gold + ember orange.
 75. craps - Craps: two ivory dice tumbling through the air over a long green craps table, chips stacked on the pass line, a crowd's hands raised in cheer at the edge, warm casino lights. Accent: casino green + ivory + gold.
 76. sic-bo - Sic Bo: three ivory dice under a lifted glass dome on a deep red sic bo table, gold-outlined betting boxes and chip stacks around it, warm lantern-like casino light. Accent: deep red + ivory + gold.
+77. lotto - Lotto 6/49: a glass lottery drum spinning under stage spotlights, ivory numbered balls tumbling inside, one ball rising up the gold chute, a ticket with six marked numbers in front. Accent: deep blue + ivory + gold.
 
 Reply to each code with the image only.
 ```

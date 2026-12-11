@@ -648,6 +648,12 @@ Id `craps`, пакет `gold` (зарове `die1`–`die6` по избор, з�
 
 Id `sic-bo`, пакет `gold` (зарове `die1`–`die6` по избор, заглавие `sicBoTitle`, фон `backgroundSicBo` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`payout`, `isTriple`), `moves.ts` (`toggle`, `roll`), `SicBoLogic` (betting, broke), `SicBoGame` (`Dice` над сукното – `overBoard`). Симулация: `tools/check/logic/sic-bo.sim.ts` (всеки залог, тройките и предимството в 60 000 хвърляния на залог).
 
+### Лото 6 от 49
+
+Тираж на лото (11.12.2026, №17 от поредицата): отбелязваш 6 от 49 числа (докосване; „Случайни“ допълва фиша до 6) и избираш залог (общите жетони на казиното, банката на телефона). „Тегли“: излизат 6 топки една след друга, после допълнителна (червено число); отбелязаните числа светват в злато, изтеглените чужди – със златен кръг. Печалби (× залога): 2 познати – залогът обратно, 3 – ×18, 4 – ×250, 5 – ×4000, 5 + допълнителното – ×50 000, 6 – ×1 000 000. Таблицата връща ≈ 85,7 % от залозите (точно от шансовете; 6 от 6 е 1 на 13 983 816). Фишът остава за следващия тираж.
+
+Id `lotto`, пакет `gold` (дъската и топките са картините на Кено – `kenoFrame`, `kenoTile*`, `kenoBall` по избор; заглавие `lottoTitle`, фон `backgroundLotto` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`PAYS`, `prizeOf`, `hitChance`, `returnRate`, `drawNumbers`), `moves.ts` (`toggle`, `quick`, `play`, `settle`), `LottoLogic` (picking → drawing → picking / broke), `LottoGame` (`NumberBoard` 7 × 7, `BallTray`). Симулация: `tools/check/logic/lotto.sim.ts` (шансовете, връщането, 300 000 фиша).
+
 ### Рулетка
 
 Европейска, една нула. Id `roulette` (картините: `rouletteWheel` – колелото с празен пръстен, джобовете и числата ги рисува `SpinWheel`; `rouletteFelt`, `rouletteBall`, `rouletteChip`, `rouletteDolly`, фон `backgroundRoulette`).
