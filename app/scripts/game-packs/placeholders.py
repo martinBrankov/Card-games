@@ -13,6 +13,7 @@
     python3 -I scripts/game-packs/placeholders.py freecell     # „Свободна клетка“: a claret felt background
     python3 -I scripts/game-packs/placeholders.py pyramid      # „Пирамида“: a sand-gold felt background
     python3 -I scripts/game-packs/placeholders.py svara        # „Свара“: a walnut-brown background
+    python3 -I scripts/game-packs/placeholders.py hearts       # „Сърца“: a deep rose background
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2075,6 +2076,10 @@ def svara() -> None:
     save('svara', 'background', felt(101, base=(44, 30, 18), light=(104, 74, 42)))
 
 
+def hearts() -> None:
+    save('hearts', 'background', felt(111, base=(70, 16, 30), light=(140, 40, 64)))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2102,6 +2107,7 @@ GAMES = {
     'freecell': freecell,
     'pyramid': pyramid,
     'svara': svara,
+    'hearts': hearts,
 }
 
 if __name__ == '__main__':
