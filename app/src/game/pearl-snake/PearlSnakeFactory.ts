@@ -17,7 +17,7 @@ export interface PearlSnakeComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
-/** Pictures of „Бисерна змия“ in the gold pack (`gold/games/pearl-snake/…`; Claude's placeholders until GPT's; without them: drawn). */
+/** Pictures of „Бисерна змия“ in the gold pack (`gold/games/pearl-snake/…`, GPT's; without them: drawn). */
 export const PEARL_SNAKE_ART = {
     /** The field's floor (stretched to it) and the groove's inside (repeats both ways). */
     board: 'pearlSnakeBoard',

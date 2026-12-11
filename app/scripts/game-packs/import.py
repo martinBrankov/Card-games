@@ -56,7 +56,19 @@ BOXES = {
     'air-hockey/table': ((100.4, 55.7, 921.6, 1479.3), (580, 1040)),
     'plinko/board': ((0, 85.3, 1024, 1450.7), (720, 960)),
     'pinball/playfield': ((85.5, 0, 938.5, 1536), (600, 1080)),
+    # Канонада: the carriage on the game's 46 × 32 box (CannonsGame.CARRIAGE) at 6 px a point: the wheel's hub
+    # (measured: x 761.8, y 458.9, rim radius 462.3) at 52 % across and 14 px down, the rim 14 px round, so the
+    # barrel's pivot sits on the hub; the grass strip without the empty sky over it and GPT's ragged bottom edge
+    'cannons/carriage': ((-27.94, -3.43, 1491.05, 1053.26), (276, 192)),
+    'cannons/ground': ((0, 526, 1536, 1004), (1024, 319)),
+    # Бисерна змия: the shooter on a square round its disc's middle (x 625, y 700, radius 495) – it turns round it
+    'pearl-snake/shooter': ((-38, 37, 1288, 1363), (256, 256)),
 }
+# the bottom of these fades out over this part of their height (the grass strip's soil melts into the earth under it)
+FADE_BOTTOM = {'cannons/ground': 0.3}
+# repeated textures with GPT's light across them and a frame-like band at the edges (a bright corner and a dark line
+# would show at every repeat): code → (px cut off each edge, blur width px) – cut, made seamless, the light evened out
+TEXTURE = {'pearl-snake/groove': (60, 110)}
 ASSOCIATION_CARDS = ('moon-door', 'paper-tide', 'cloud-stairs', 'sun-key', 'lantern-rain', 'fish-moon', 'hourglass-tree',
                      'kite-window', 'mirror-mountain', 'orbit-garden', 'thread-island', 'comet-cup')
 
@@ -269,6 +281,28 @@ PICTURES.update({
     'crane/base': (f'{G}/crane/base@2x.webp', 'crop', 320),
     'crane/cab': (f'{G}/crane/cab@2x.webp', 'crop', 200),
 })
+# Канонада and Бисерна змия (11.12.2026), over Claude's placeholders of the same name
+PICTURES.update({
+    'cannons/background': (f'{G}/cannons/background@2x.webp', 'full', 1536),
+    'cannons/title': (f'{G}/cannons/title@2x.webp', 'crop', 600),
+    'cannons/carriage': (f'{G}/cannons/carriage@2x.webp', 'box', 0),
+    # the trunnion 9 of 38 px from the breech (CannonsGame.BARREL), the pennants' poles 6 % from their left edge
+    'cannons/barrel': (f'{G}/cannons/barrel@2x.webp', 'crop', 384),
+    **{f'cannons/flag-{c}': (f'{G}/cannons/flag-{c}@2x.webp', 'crop', 192) for c in ('gold', 'red')},
+    'cannons/ground': (f'{G}/cannons/ground@2x.webp', 'box', 0),
+    'cannons/earth': (f'{G}/cannons/earth@2x.webp', 'full', 256),
+    'cannons/shell': (f'{G}/cannons/shell@2x.webp', 'square', 96),
+    'cannons/blast': (f'{G}/cannons/blast@2x.webp', 'square', 256),
+    'pearl-snake/background': (f'{G}/pearl-snake/background@2x.webp', 'full', 1536),
+    'pearl-snake/title': (f'{G}/pearl-snake/title@2x.webp', 'crop', 600),
+    'pearl-snake/board': (f'{G}/pearl-snake/board@2x.webp', 'full', 1064),
+    'pearl-snake/groove': (f'{G}/pearl-snake/groove@2x.webp', 'full', 256),
+    **{f'pearl-snake/pearl-{n}': (f'{G}/pearl-snake/pearl-{n}@2x.webp', 'square', 128) for n in range(1, 7)},
+    'pearl-snake/head': (f'{G}/pearl-snake/head@2x.webp', 'crop', 288),
+    'pearl-snake/tail': (f'{G}/pearl-snake/tail@2x.webp', 'crop', 288),
+    'pearl-snake/shooter': (f'{G}/pearl-snake/shooter@2x.webp', 'box', 0),
+    **{f'pearl-snake/{n}': (f'{G}/pearl-snake/{n}@2x.webp', 'square', 160) for n in ('burrow', 'treasure')},
+})
 
 # (the slingshot's side-view field from its cover is gone since 10.12.2026: one background, the range clear over it)
 ALSO: dict = {}
@@ -297,7 +331,55 @@ def narrow(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8))
 
 
+def fade_bottom(im: Image.Image, part: float) -> Image.Image:
+    """The lowest `part` of the picture fades to transparent (straight down)."""
+    im = im.convert('RGBA')
+    a = np.asarray(im).astype(np.float32)
+    h = a.shape[0]
+    start = round(h * (1 - part))
+    ramp = np.ones(h, dtype=np.float32)
+    ramp[start:] = np.linspace(1, 0, h - start, dtype=np.float32)
+    a[..., 3] *= ramp[:, None]
+    return Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8), 'RGBA')
+
+
+def seamless(im: Image.Image) -> Image.Image:
+    """A picture that repeats without a seam: blended with itself moved half round, first across, then down (the
+    weight of the picture itself is 1 in its middle, 0 at its edges, where the moved copy's middle is)."""
+    a = np.asarray(im.convert('RGB')).astype(np.float64)
+    h, w = a.shape[:2]
+    wx = np.sin(np.pi * (np.arange(w) + 0.5) / w)[None, :, None]
+    a = a * wx + np.roll(a, w // 2, axis=1) * (1 - wx)
+    wy = np.sin(np.pi * (np.arange(h) + 0.5) / h)[:, None, None]
+    a = a * wy + np.roll(a, h // 2, axis=0) * (1 - wy)
+    return Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8))
+
+
+def even_light(im: Image.Image, width: float) -> Image.Image:
+    """A repeated texture without its large light and dark patches: minus its Gaussian blur (σ = `width`, wrapping
+    round, by FFT), plus its mean colour; the fine grain stays."""
+    a = np.asarray(im.convert('RGB')).astype(np.float64)
+    h, w = a.shape[:2]
+    fy = np.fft.fftfreq(h)[:, None]
+    fx = np.fft.fftfreq(w)[None, :]
+    gauss = np.exp(-2 * (np.pi * width) ** 2 * (fx * fx + fy * fy))
+    out = np.empty_like(a)
+    for c in range(3):
+        blur = np.real(np.fft.ifft2(np.fft.fft2(a[..., c]) * gauss))
+        out[..., c] = a[..., c] - blur + a[..., c].mean()
+    return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8))
+
+
 def prepare(im: Image.Image, how: str, size: int, code: str = '') -> Image.Image:
+    if code in TEXTURE:
+        cut, width = TEXTURE[code]
+        im = even_light(seamless(im.convert('RGB').crop((cut, cut, im.width - cut, im.height - cut))), width)
+    if code in FADE_BOTTOM:
+        return fade_bottom(prepare_shape(im, how, size, code), FADE_BOTTOM[code])
+    return prepare_shape(im, how, size, code)
+
+
+def prepare_shape(im: Image.Image, how: str, size: int, code: str = '') -> Image.Image:
     if how == 'narrow':
         return narrow(im)
     if how == 'box':

@@ -35,6 +35,9 @@ KEEP: set[str] = {
     *(f'cargo-truck/{n}' for n in ('ground-top', 'tree-1', 'tree-2', 'fence', 'bush', 'flowers', 'reeds')),
     *(f'crane/{n}' for n in ('ground', 'ground-top', 'bricks', 'pipes', 'barrier', 'cone')),
     'contraption/tray-top',
+    # Канонада and Бисерна змия: GPT's since 11.12.2026
+    *(f'cannons/{n}' for n in ('background', 'ground', 'earth', 'carriage', 'barrel', 'shell', 'blast', 'flag-gold', 'flag-red')),
+    *(f'pearl-snake/{n}' for n in ('background', 'board', 'groove', 'head', 'tail', 'shooter', 'burrow', 'treasure', *(f'pearl-{i}' for i in range(1, 7)))),
 }
 
 GOLD = (201, 162, 75)

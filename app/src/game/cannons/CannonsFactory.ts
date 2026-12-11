@@ -16,7 +16,7 @@ export interface CannonsComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
-/** Pictures of „Канонада“ in the gold pack (`gold/games/cannons/…`; Claude's placeholders until GPT's; without them: drawn). */
+/** Pictures of „Канонада“ in the gold pack (`gold/games/cannons/…`, GPT's; without them: drawn). */
 export const CANNONS_ART = {
     /** The grass along the ground's top (a strip, repeats left to right) and the earth under it (repeats both ways). */
     ground: 'cannonsGround',

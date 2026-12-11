@@ -162,9 +162,11 @@
 |---|---|---|---|---|---|
 | `slingshot/earth` | `slingshotEarth` | пръстта | 1:1 | цял, безшевен | Seamless tileable texture of the reddish-brown soil with small stones and a few roots seen in cross-section, exactly like the lower half of `slingshot/ground` (same colours and light), so it continues under that strip |
 
-## Канонада (`cannons`) · пакет `gold` (`gold/games/cannons/`) – ❌ поръчано (10.12.2026), 🟡 временни от Claude
+## Канонада (`cannons`) · пакет `gold` (`gold/games/cannons/`) – ✅ всичко от GPT (11.12.2026)
 
 Свят: зелени хълмове по ясен следобед, гледани **отстрани**, без перспектива. Две старинни оръдия стрелят едно по друго; гюлетата изравят дупки в земята. Играта рисува земята сама от двете безшевни картини (тревата и пръстта), а оръдието е от две части: лафетът и цевта, която се върти около оста си.
+
+**Сега:** ✅ всичките 10 са от GPT (`import.py cannons/`). Лафетът е изрязан така, че главината на колелото да е на оста на цевта (52 % отляво, 14 от 32 px отгоре); тревата е без празното небе над нея, а пръстта ѝ избледнява надолу в `cannons/earth`.
 
 | код | роля | какво | форма | фон | описание |
 |---|---|---|---|---|---|

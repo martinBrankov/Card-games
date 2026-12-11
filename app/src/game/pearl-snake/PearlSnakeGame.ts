@@ -30,13 +30,19 @@ type Emitted<T extends PearlSnakeEmitted['type']> = Extract<PearlSnakeEmitted, {
 const MAX_FRAME = 0.05;
 /** Field ids: the fixed things, and the pearls / shots (this + their id). */
 const VIEW = { treasure: 1, burrow: 2, tail: 3, head: 4, shooter: 5, load: 6, next: 7, pearl: 1000 };
-/** The shooter (a circle this big, its picture a little bigger), its pearl this far out along the aim, the next pearl behind, px. */
-const SHOOTER = { radius: 23, picture: 1.18, load: 12, next: { back: 15, radius: 6 } };
+/**
+ * The shooter (a circle this big; its picture bigger: the disc is 75 % of it, the spout above), its pearl this far out
+ * along the aim (in the disc's hole), the next pearl behind, px.
+ */
+const SHOOTER = { radius: 23, picture: 1.4, load: 2, next: { back: 15, radius: 6 } };
 /** A press this close to the shooter's middle is a tap on it (swap), px. */
 const SHOOTER_TAP = 30;
-/** The head (its middle this far ahead of the front pearl's, × GAP) and the tail's tip (behind the last pearl), px. */
-const HEAD = { width: 40, height: 33, ahead: 0.86 };
-const TAIL = { width: 32, height: 19, behind: 0.82 };
+/**
+ * The head (its middle this far ahead of the front pearl's, × GAP) and the tail (its middle behind the last pearl), px:
+ * both under the pearls, the front pearl over the back of the head, the last one over the tail's root.
+ */
+const HEAD = { width: 44, height: 29, ahead: 1 };
+const TAIL = { width: 44, height: 14, behind: 1 };
 /** The burrow and the treasure, px. */
 const BURROW = 46;
 const TREASURE = 48;
@@ -334,8 +340,8 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
         const end = pointAt(t, t.length);
         const start = pointAt(t, 0);
         f.emit('addBody', { id: VIEW.treasure, shape: { type: 'circle', radius: TREASURE / 2 }, x: end.x, y: end.y, picture: art('treasure'), color: 0xd8b040, edge: 0x6a4a10, layer: 1 });
-        f.emit('addBody', { id: VIEW.tail, shape: { type: 'box', width: TAIL.width, height: TAIL.height }, x: -100, y: -100, picture: art('tail'), color: 0x3a8a4a, edge: 0x1a3a20, layer: 3 });
-        f.emit('addBody', { id: VIEW.head, shape: { type: 'box', width: HEAD.width, height: HEAD.height }, x: -100, y: -100, picture: art('head'), color: 0x3a8a4a, edge: 0x1a3a20, layer: 3 });
+        f.emit('addBody', { id: VIEW.tail, shape: { type: 'box', width: TAIL.width, height: TAIL.height }, x: -100, y: -100, picture: art('tail'), color: 0x3a8a4a, edge: 0x1a3a20, layer: 1 });
+        f.emit('addBody', { id: VIEW.head, shape: { type: 'box', width: HEAD.width, height: HEAD.height }, x: -100, y: -100, picture: art('head'), color: 0x3a8a4a, edge: 0x1a3a20, layer: 1 });
         f.emit('addBody', { id: VIEW.burrow, shape: { type: 'circle', radius: BURROW / 2 }, x: start.x, y: start.y, angle: start.angle, picture: art('burrow'), color: 0x2a2418, edge: 0x6a5a40, layer: 3 });
         f.emit('addBody', { id: VIEW.shooter, shape: { type: 'circle', radius: SHOOTER.radius }, x: t.shooter.x, y: t.shooter.y, angle: this.aim + Math.PI / 2, picture: art('shooter'), pictureScale: SHOOTER.picture, color: 0xc9a24b, edge: 0x6a4a10, layer: 3 });
         this.shownLoad = '';

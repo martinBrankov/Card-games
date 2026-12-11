@@ -284,6 +284,8 @@
     "pearlSnakeTreasure": "games/pearl-snake/treasure@2x.webp",
     "pearlSnakeGroove": "games/pearl-snake/groove@2x.webp",
     "pearlSnakeBoard": "games/pearl-snake/board@2x.webp",
+    "cannonsTitle": "games/cannons/title@2x.webp",
+    "pearlSnakeTitle": "games/pearl-snake/title@2x.webp",
     "mergeItem1": "games/merge/item-1@2x.webp",
     "mergeItem2": "games/merge/item-2@2x.webp",
     "mergeItem3": "games/merge/item-3@2x.webp",

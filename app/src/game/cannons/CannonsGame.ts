@@ -31,15 +31,15 @@ const AIM_REACH = 150;
 /** Field ids of the cannons' parts (+ the player), the shell and the blast. */
 const VIEW = { carriage: 100, barrel: 110, flag: 120, shell: 130, blast: 140 };
 /** The carriage (its wheels' feet this far into the ground), the barrel (this much of it behind the pivot), the pennant on its pole behind the cannon, px. */
-const CARRIAGE = { w: 46, h: 31, sink: 3 };
+const CARRIAGE = { w: 46, h: 32, sink: 3 };
 const BARREL = { w: 38, h: 13, back: 9 };
-const FLAG = { w: 17, h: 30, behind: 17, up: 17 };
+const FLAG = { w: 14, h: 30, behind: 17, up: 17 };
 const SHELL_R = 5;
 /** The blast's picture: as big as this at its biggest, for this long, ms. */
 const BLAST_PICTURE = { size: 70, ms: 420 };
 /** The earth's repeat, and the grass strip along the ground's top (its grass stands this far above the line), px. */
 const EARTH_TILE = 120;
-const STRIP = { height: 40, above: 11 };
+const STRIP = { height: 36, above: 13 };
 /** A scorched crater's rim: this thick, this dark. */
 const SCORCH = { depth: 5, color: 0x2a1a10, alpha: 0.55 };
 /** The ground reaches this far past the field (under the bleed its end is never seen), px. */
