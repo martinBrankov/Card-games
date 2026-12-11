@@ -70,6 +70,8 @@ export interface SolitaireTableCommands {
     setHint: { from: SolitaireSpot; to: string } | null;
     /** A card that cannot go: it shakes. */
     shake: SolitaireSpot;
+    /** A chosen card (a pair's first in Пирамида) keeps a ring until this is null. */
+    setSelected: SolitaireSpot | null;
     /** Every card jumps once, one after the other (a won game). */
     celebrate: void;
 }
@@ -120,6 +122,9 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
     private readonly slots = new Container();
     private readonly glow = new Graphics();
     private readonly layer = new Container();
+    /** The ring of the chosen card, over the cards. */
+    private readonly ring = new Graphics();
+    private selected: SolitaireSpot | null = null;
     private readonly views = new Map<string, PlayingCard>();
     private piles: SolitairePile[] = [];
     /** Where each card is laid out (table px, its top-left) and its pile / index. */
@@ -135,7 +140,7 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
     constructor(settings?: Settings<SolitaireTableConfig>, context?: ComponentContext) {
         super('SolitaireTable', DEFAULTS, settings, context);
         this.layer.sortableChildren = true;
-        this.addChild(this.slots, this.glow, this.layer);
+        this.addChild(this.slots, this.glow, this.layer, this.ring);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.onDown(e));
         this.on('globalpointermove', (e: FederatedPointerEvent) => this.onMove(e));
@@ -145,6 +150,10 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
         this.onCommand('deal', (piles) => this.setPiles(piles, true));
         this.onCommand('setHint', (hint) => this.setHint(hint));
         this.onCommand('shake', (spot) => this.shake(spot));
+        this.onCommand('setSelected', (spot) => {
+            this.selected = spot;
+            this.drawRing();
+        });
         this.onCommand('celebrate', () => void this.celebrate());
         this.render();
     }
@@ -219,6 +228,22 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
             view.destroy();
             this.views.delete(id);
         }
+        this.drawRing();
+    }
+
+    /** The chosen card's ring where that card is laid out (none when it is gone). */
+    private drawRing(): void {
+        this.ring.clear();
+        const spot = this.selected;
+        const pile = spot ? this.pile(spot.pile) : undefined;
+        const card = pile && spot ? pile.cards[spot.index] : undefined;
+        const place = card ? this.places.get(card.id) : undefined;
+        if (!place) return;
+        const w = this.config.cardWidth;
+        this.ring
+            .roundRect(place.x - 2.5, place.y - 2.5, w + 5, this.cardHeight + 5, w * 0.13)
+            .fill({ color: this.assets().glow, alpha: 0.16 })
+            .stroke({ width: 3, color: this.assets().glow, alpha: 1 });
     }
 
     /** A card to its place: slides there (over the others while it moves) and turns over if its side changed. */
@@ -374,11 +399,11 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
         return this.piles.find((p) => p.id === id);
     }
 
-    /** The card (or empty place) under a point: the top-most card whose face covers it. */
+    /** The card (or empty place) under a point: the top-most card whose face covers it (later piles lie over earlier ones). */
     private spotAt(x: number, y: number): SolitaireSpot | null {
         const w = this.config.cardWidth;
         const h = this.cardHeight;
-        for (const pile of this.piles) {
+        for (const pile of [...this.piles].reverse()) {
             for (let i = pile.cards.length - 1; i >= 0; i--) {
                 const place = this.places.get(pile.cards[i].id);
                 if (place && x >= place.x && x <= place.x + w && y >= place.y && y <= place.y + h) return { pile: pile.id, index: i };
@@ -451,7 +476,8 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
         let best: string | null = null;
         let most = w * h * 0.12;
         for (const pile of this.piles) {
-            if (pile.id === drag.spot.pile || pile.mark === null) continue;
+            // an empty place without an outline is no target; a card on it is (a pair's other card in Пирамида)
+            if (pile.id === drag.spot.pile || (pile.mark === null && !pile.cards.length)) continue;
             const last = pile.cards.length ? this.places.get(pile.cards[pile.cards.length - 1].id) : null;
             const x = last?.x ?? pile.x;
             const y = last?.y ?? pile.y;

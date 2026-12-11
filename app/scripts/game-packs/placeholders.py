@@ -11,6 +11,7 @@
     python3 -I scripts/game-packs/placeholders.py klondike     # „Клондайк“: the felt background, the patience games' empty card place
     python3 -I scripts/game-packs/placeholders.py spider       # „Паяк“: a blue felt background
     python3 -I scripts/game-packs/placeholders.py freecell     # „Свободна клетка“: a claret felt background
+    python3 -I scripts/game-packs/placeholders.py pyramid      # „Пирамида“: a sand-gold felt background
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2065,6 +2066,10 @@ def freecell() -> None:
     save('freecell', 'background', felt(81, base=(58, 20, 26), light=(118, 44, 50)))
 
 
+def pyramid() -> None:
+    save('pyramid', 'background', felt(91, base=(74, 54, 22), light=(150, 116, 56)))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2090,6 +2095,7 @@ GAMES = {
     'klondike': klondike,
     'spider': spider,
     'freecell': freecell,
+    'pyramid': pyramid,
 }
 
 if __name__ == '__main__':

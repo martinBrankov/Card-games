@@ -125,6 +125,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 61. klondike - Klondike patience (the classic solitaire): seven columns of playing cards fanned down on rich green felt, the four foundations at the top with aces and a king, a hand lifting a red queen onto a black king, warm lamp light from above. Accent: felt green + ivory cards + gold.
 62. spider - Spider patience (two decks): ten long columns of playing cards fanned down on deep midnight-blue felt, a finished run from king to ace of spades sweeping up to the corner in a golden glow, a delicate gold spider web in the top corner with a small gold spider. Accent: midnight blue + ivory cards + gold.
 63. freecell - FreeCell patience (all cards open): eight columns of face-up playing cards on deep claret felt, four free cells at the top holding a few single cards, aces climbing onto the foundations with a gold glow, a small gold key lying on the felt. Accent: claret + ivory cards + gold.
+64. pyramid - Pyramid patience: a pyramid of face-up playing cards on warm sand-gold felt, rows overlapping, a queen and an ace lifting away together in a golden glow (they make 13), a king fading out alone, a golden desert pyramid silhouette in the soft background light. Accent: sand gold + ivory cards + deep blue.
 
 Reply to each code with the image only.
 ```

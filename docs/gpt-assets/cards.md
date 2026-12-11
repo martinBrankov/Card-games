@@ -96,6 +96,15 @@
 | `freecell/background` | `backgroundFreecell` | фон | 2:3 | цял | A deep claret / burgundy card-table felt seen from straight above for a phone screen: fine felt texture, a soft light in the upper middle, darker edges, a thin gold inlay line round the edge, small gold key ornaments in the corners; calm and even in the middle (eight columns of cards lie on it) |
 | `freecell/title` | `freecellTitle` | заглавие „СВОБОДНА КЛЕТКА“ | 3:2 широко | прозрачен | The title plate with the words „СВОБОДНА КЛЕТКА“ in the gold style of the other titles, a small open gold birdcage door or key motif |
 
+## Пирамида (`pyramid`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Пасиансът с двойки за 13: пирамида от 28 карти и тесте (златното тесте ✅, празното място `solitaire/slot` – от Клондайк). Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `pyramid/background` | `backgroundPyramid` | фон | 2:3 | цял | A warm sand-gold card-table felt seen from straight above for a phone screen: fine felt texture, a soft light in the upper middle, darker edges, a thin gold inlay line round the edge, faint Egyptian-style gold corner ornaments; calm and even in the middle (a pyramid of cards lies on it) |
+| `pyramid/title` | `pyramidTitle` | заглавие „ПИРАМИДА“ | 3:2 широко | прозрачен | The title plate with the word „ПИРАМИДА“ in the gold style of the other titles, a small golden pyramid behind it |
+
 ## Руни (`runes`) · пакет `runes` – **свой стил** – ✅ готово
 
 Свят: тъмносиня маса, нощно небе, магически светещи карти в 4 цвята – **кехлибар (I)**, **мента (II)**, **виолетово (III)**, **розово (IV)**. Шест символа: Слънце, Луна, Звезда, Вълна, Печат, Ехо.
