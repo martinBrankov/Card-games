@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -145,6 +145,21 @@ export const COMPONENTS: LibraryEntry[] = [
         { caption: 'тесте', part: fixed(create(CardPile, { cards: deckCards('7-A'), cardWidth: 70, texts: { label: 'Тесте' } }), 120, 150, 0.5, 0.42) },
         ...(gold ? [{ caption: 'златен скин', part: fixed(gold.create(CardPile, { cards: deckCards('9-A'), cardWidth: 70, assets: gold.cards }), 120, 130, 0.5, 0.5) }] : []),
     ]),
+    component('SolitaireTable', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const card = (code: string, faceUp = true) => ({ id: code, card: { rank: code.slice(0, -1) as CardData['rank'], suit: code.slice(-1) as CardData['suit'] }, faceUp });
+        const table = make(SolitaireTable, { width: 228, height: 220, cardWidth: 52, assets: { cards: gold?.cards ?? {} } });
+        table.commands.emit('setPiles', [
+            { id: 'stock', x: 0, y: 0, mark: '↻', cards: [card('2C', false), card('9D', false)] },
+            { id: 'waste', x: 58, y: 0, mark: null, fan: 'right', spread: 3, topOnly: true, cards: [card('4S'), card('JH'), card('7C')] },
+            { id: 'f0', x: 176, y: 0, mark: 'A', topOnly: true, cards: [] },
+            { id: 't0', x: 0, y: 86, fan: 'down', mark: 'K', cards: [card('5D', false), card('QS', false), card('9C'), card('8H'), card('7S')] },
+            { id: 't1', x: 58, y: 86, fan: 'down', mark: 'K', cards: [card('KH')] },
+            { id: 't2', x: 116, y: 86, fan: 'down', mark: 'K', cards: [] },
+        ]);
+        table.commands.emit('setHint', { from: { pile: 't0', index: 2 }, to: 't1' });
+        return [{ caption: 'тесте, обърнати по три, място за асо · колони (затворени, открити, празна) · подсказка', part: fixed(table, 228, 220, 0, 0) }];
+    }),
     component('CardTable', ({ create }) => {
         const table = create(CardTable, { width: 280, height: 170, cardWidth: 70, texts: { hint: 'Плъзни карта нагоре' } });
         return [{ caption: 'маса за взятка', part: fixed(table, 280, 170, 0.5, 0.5) }];

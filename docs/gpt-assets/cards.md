@@ -66,6 +66,18 @@
 
 Плюс общите: лицата 9 – A, `shared/badge` (броят карти до всеки играч).
 
+## Клондайк (`klondike`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Пасиансът на сукно: седем колони, тесте и четири места горе. Картите са златното тесте (✅). Ново: фонът, празното място за карта (общо за всички пасианси) и заглавието.
+
+**Сега:** 🟡 фонът и празното място са временни от Claude (`placeholders.py klondike`); заглавието е табела с текст.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `klondike/background` | `backgroundKlondike` | фон | 2:3 | цял | A rich dark-green card-table felt seen from straight above for a phone screen: fine felt texture, a soft warm light in the upper middle, darker towards the edges, a thin gold inlay line round the edge, a few faint gold corner ornaments; calm and even in the middle (seven columns of cards lie on it) |
+| `solitaire/slot` | `solitaireSlot` | празно място за карта | 5:7 | прозрачен | An empty place for a playing card on the felt: a rounded rectangle exactly the shape of the gold deck's cards, slightly darker than the felt, a thin gold edge and a faint inner line, nothing in the middle (the game writes A / K / ↻ on it) |
+| `klondike/title` | `klondikeTitle` | заглавие „КЛОНДАЙК“ | 3:2 широко | прозрачен | The title plate with the word „КЛОНДАЙК“ in the gold style of the other titles, a few playing cards fanned behind it |
+
 ## Руни (`runes`) · пакет `runes` – **свой стил** – ✅ готово
 
 Свят: тъмносиня маса, нощно небе, магически светещи карти в 4 цвята – **кехлибар (I)**, **мента (II)**, **виолетово (III)**, **розово (IV)**. Шест символа: Слънце, Луна, Звезда, Вълна, Печат, Ехо.

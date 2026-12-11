@@ -37,6 +37,7 @@ export { TrickArea, type TrickAreaConfig, type TrickAreaCommands, type TrickArea
 export { TeamScore, type TeamScoreConfig, type TeamScoreCommands, type TeamScoreOutput } from './TeamScore';
 export { PathBoard, type PathBoardConfig, type PathBoardCommands, type PathBoardOutput, type PathPiece, type PathMove } from './PathBoard';
 export { TileBoard, type TileBoardConfig, type TileBoardCommands, type TileBoardOutput, type BoardTile } from './TileBoard';
+export { SolitaireTable, type SolitaireTableConfig, type SolitaireTableCommands, type SolitaireTableOutput, type SolitaireTableAssets, type SolitairePile, type SolitaireCard, type SolitaireSpot } from './SolitaireTable';
 export { ChessBoard, type ChessBoardConfig, type ChessBoardCommands, type ChessBoardOutput, type BoardPieces, type BoardMove } from './ChessBoard';
 export { DrawRow, type DrawRowConfig, type DrawRowCommands, type DrawRowOutput } from './DrawRow';
 export { CellGrid, type CellGridConfig, type CellGridCommands, type CellGridOutput, type GridCell, type CellIcon } from './CellGrid';

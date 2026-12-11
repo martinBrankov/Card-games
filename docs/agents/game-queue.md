@@ -1,0 +1,89 @@
+# The queue of new games (Martin, 11.12.2026)
+
+Martin: „Започвай да ги правиш всички под ред; след всяка почивай по 15 мин и продължи със следващата.“
+The list is the one Claude gave him on 11.12.2026 (games we did not have), in its order. Work on **one game at a time**:
+build it completely (the recipe „Add a game“: logic + sim, factory, game, placeholders + GPT order, lobby, docs),
+commit, push, wait for the deploy, reply to Martin in the reply format with the four links, mark it ✅ here, then
+schedule the next one **15 minutes later** (a one-shot `CronCreate` with the prompt
+„Продължи със следващата игра от docs/agents/game-queue.md“). A new session that finds this file: continue with the
+first ⏳ line.
+
+Rules for all of them: original games of a genre – no names, characters, art or look of a specific existing game
+(the names below are the genre's own or Bulgarian generic names); every picture is a placeholder by Claude, ordered
+from GPT (`docs/gpt-assets/`); reuse a component when one fits, write a general one when it does not (a solitaire
+table serves Клондайк, Паяк, Свободна клетка, Пирамида).
+
+⚡ = most parts exist already.
+
+## Карти
+1. ✅ ⚡ Пасианс „Клондайк“ (`klondike`) – 11.12.2026, new component `SolitaireTable`
+2. ⏳ ⚡ Паяк (`spider`)
+3. ⏳ ⚡ Свободна клетка (`freecell`)
+4. ⏳ ⚡ Пирамида (`pyramid`)
+5. ⏳ ⚡ Свара (`svara`)
+6. ⏳ Сърца (Дама пика) (`hearts`)
+7. ⏳ Пика (`spades`)
+8. ⏳ Руми / Джин руми (`rummy`)
+9. ⏳ Макао (`macao`)
+10. ⏳ Канаста (`canasta`)
+
+## Казино
+11. ⏳ ⚡ Видео покер (`video-poker`)
+12. ⏳ ⚡ Карибски покер (`caribbean-poker`)
+13. ⏳ ⚡ По-висока / по-ниска карта (`hi-lo`)
+14. ⏳ ⚡ Мини (`mines`)
+15. ⏳ Зарове (`craps`)
+16. ⏳ Сик бо (`sic-bo`)
+17. ⏳ Лото 6 от 49 (`lotto`)
+
+## Настолни
+18. ⏳ ⚡ Морски шах (`tic-tac-toe`)
+19. ⏳ ⚡ Четири в редица (`connect-four`)
+20. ⏳ ⚡ Бикове и крави (`bulls-cows`)
+21. ⏳ Домино (`dominoes`)
+22. ⏳ Китайска дама (`halma`)
+23. ⏳ Китайски шах (`xiangqi`)
+24. ⏳ Шоги (`shogi`)
+25. ⏳ Игра с имоти (`estates`)
+26. ⏳ Думи на дъска (`word-board`)
+
+## Пъзели
+27. ⏳ ⚡ Убийствено судоку (`killer-sudoku`)
+28. ⏳ ⚡ Какуро (`kakuro`)
+29. ⏳ ⚡ Изгаси светлините (`lights-out`)
+30. ⏳ ⚡ Търсене на думи (`word-search`)
+31. ⏳ Японски кръстословици (`nonogram`)
+32. ⏳ Кръстословица (`crossword`)
+33. ⏳ Дума от 5 букви (`five-letters`)
+34. ⏳ Бутни сандъците (`crates`)
+35. ⏳ Свържи цветовете (`connect-colours`)
+36. ⏳ Сортирай течностите (`liquid-sort`)
+37. ⏳ Пъзел с парчета (`jigsaw`)
+38. ⏳ Танграм (`tangram`)
+39. ⏳ Мостове между острови (`islands`)
+40. ⏳ Падащи блокчета (`falling-blocks`)
+41. ⏳ Блоков пъзел 10 × 10 (`block-puzzle`)
+42. ⏳ Балончета (`bubbles`)
+
+## Аркадни и физика
+43. ⏳ ⚡ Змия (`snake`)
+44. ⏳ ⚡ Тухлички (`bricks`)
+45. ⏳ ⚡ Тенис на маса (`table-tennis`)
+46. ⏳ Боулинг (`bowling`)
+47. ⏳ Дартс (`darts`)
+48. ⏳ Баскетбол (`basketball`)
+49. ⏳ Дузпи (`penalties`)
+50. ⏳ Кърлинг (`curling`)
+51. ⏳ Стрелба с лък (`archery`)
+52. ⏳ Риболов (`fishing`)
+53. ⏳ Летящо птиче (`flappy`)
+54. ⏳ Космически стрелец (`space-shooter`)
+55. ⏳ Безкрайно бягане (`runner`)
+
+## За деца
+56. ⏳ Оцветяване (`colouring`)
+57. ⏳ Азбука (`alphabet`)
+58. ⏳ Броене (`counting`)
+59. ⏳ Лабиринт (`maze`)
+60. ⏳ Звуци на животни (`animal-sounds`)
+61. ⏳ Пъзел от 4–9 парчета (`kids-jigsaw`)

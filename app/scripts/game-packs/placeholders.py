@@ -8,6 +8,7 @@
     python3 -I scripts/game-packs/placeholders.py billiards-roll rails-frame slingshot-earth
     python3 -I scripts/game-packs/placeholders.py cannons      # „Канонада“: cannon, shell, blast, pennants, ground, background
     python3 -I scripts/game-packs/placeholders.py pearl-snake  # „Бисерна змия“: pearls, head, tail, shooter, burrow, treasure, groove, board, background
+    python3 -I scripts/game-packs/placeholders.py klondike     # „Клондайк“: the felt background, the patience games' empty card place
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2020,6 +2021,40 @@ def pearl_snake() -> None:
     save(g, 'background', pearl_background())
 
 
+
+# ------------------------------------------------------------------ the patience games (Клондайк, …)
+
+def felt(seed: int, base=(18, 74, 46), light=(44, 120, 74)) -> Image.Image:
+    """A card table's felt for a phone screen: fine fibres, light from above in the middle, dark edges, a thin gold line round it."""
+    W, H = 760, 1536
+    n = noise(W, H, 6, seed) * 0.5 + noise(W, H, 90, seed + 1) * 0.5
+    arr = np.array(tint(n, base, light), float)
+    yy, xx = np.mgrid[0:H, 0:W]
+    rr = np.sqrt(((xx - W / 2) / (W * 0.62)) ** 2 + ((yy - H * 0.42) / (H * 0.55)) ** 2)
+    arr *= (1.12 - 0.55 * np.clip(rr, 0, 1.3))[..., None]
+    im = Image.fromarray(arr.clip(0, 255).astype('uint8'))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((18, 18, W - 19, H - 19), 40, outline=(201, 162, 75), width=3)
+    d.rounded_rectangle((28, 28, W - 29, H - 29), 34, outline=(120, 92, 40), width=1)
+    return im
+
+
+def card_slot() -> Image.Image:
+    """An empty place for a card (5 : 7): a faint darker felt with a thin gold rounded edge and small corner ticks."""
+    W, H = 104, 146
+    big = rgba(W * SS, H * SS)
+    d = ImageDraw.Draw(big)
+    r = 10 * SS
+    d.rounded_rectangle((SS, SS, W * SS - SS, H * SS - SS), r, fill=(0, 0, 0, 52), outline=(201, 162, 75, 170), width=2 * SS)
+    d.rounded_rectangle((6 * SS, 6 * SS, W * SS - 6 * SS, H * SS - 6 * SS), r - 4 * SS, outline=(201, 162, 75, 70), width=SS)
+    return big.resize((W, H), Image.LANCZOS)
+
+
+def klondike() -> None:
+    save('solitaire', 'slot', card_slot())
+    save('klondike', 'background', felt(61))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2042,6 +2077,7 @@ GAMES = {
     'slingshot-earth': slingshot_earth,
     'cannons': cannons,
     'pearl-snake': pearl_snake,
+    'klondike': klondike,
 }
 
 if __name__ == '__main__':

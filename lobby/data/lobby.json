@@ -18,7 +18,7 @@
         ]
     },
     "spotlight": {
-        "games": ["pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -33,6 +33,7 @@
                 { "id": "358", "shape": "wide", "mark": "♣" },
                 { "id": "war", "shape": "square", "mark": "⚔" },
                 { "id": "black-peter", "shape": "square", "mark": "♠" },
+                { "id": "klondike", "shape": "square", "mark": "♣", "badge": "Ново" },
                 { "id": "runes", "shape": "hero", "mark": "✦" }
             ]
         },
