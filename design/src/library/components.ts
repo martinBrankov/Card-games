@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -657,6 +657,20 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'ръката · ходовете повдигнати, другите избледнели', part: hand },
             { caption: 'с лицето на плочката · избраната стои по-високо', part: chosen },
         ];
+    }),
+    component('PegBoard', ({ create }) => {
+        // a hexagon of 19 holes (rows of 3, 4, 5, 4, 3), neighbours 1 apart
+        const rows = [3, 4, 5, 4, 3];
+        const holes = rows.flatMap((n, r) => Array.from({ length: n }, (_, i) => ({ x: i - (n - 1) / 2, y: (r * Math.sqrt(3)) / 2 })));
+        const corners = [0, 2, 11, 18, 16, 7].map((i) => holes[i]);
+        const outline = [corners.map((p) => ({ x: p.x * 1.25, y: (p.y - Math.sqrt(3)) * 1.25 + Math.sqrt(3) }))];
+        const marbles = holes.map((_, i) => ([0, 1, 3].includes(i) ? 2 : [15, 17, 18, 12].includes(i) ? 1 : 0));
+        const board = create(PegBoard, { holes, unit: 40, padding: 34, outline, zones: [{ holes: [15, 16, 17, 18], color: 0xe0b046 }] });
+        board.commands.emit('setMarbles', marbles);
+        board.commands.emit('setSelected', 12);
+        board.commands.emit('setTargets', [7, 8, 13]);
+        board.commands.emit('setTrace', [17, 13, 8]);
+        return [{ caption: 'дупки и топчета · избрано топче, местата му, следата на последния ход', part: board }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

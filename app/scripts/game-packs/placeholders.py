@@ -29,6 +29,7 @@
     python3 -I scripts/game-packs/placeholders.py connect-four # „Четири в редица“: a night-blue felt, a gold and a red disc
     python3 -I scripts/game-packs/placeholders.py bulls-cows   # „Бикове и крави“: a warm brown desk felt
     python3 -I scripts/game-packs/placeholders.py dominoes     # „Домино“: a green café felt, a blank ivory tile
+    python3 -I scripts/game-packs/placeholders.py halma        # „Китайска дама“: a dark wood felt, a gold and a blue marble
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2218,6 +2219,31 @@ def domino_face() -> Image.Image:
     return im.resize((512, 256), Image.LANCZOS)
 
 
+def glass_marble(dark, light) -> Image.Image:
+    """A glass marble seen from above: a deep colour, a darker rim, a bright highlight (256 px)."""
+    n = 1024
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    d = np.hypot(xx - n / 2, yy - n / 2) / (n * 0.47)
+    lit = np.hypot(xx - n * 0.38, yy - n * 0.36) / (n * 0.6)
+    t = np.clip(1.05 - lit, 0, 1) * 0.85 + np.clip(1 - d, 0, 1) * 0.15
+    t = np.where(d > 0.86, t * 0.7, t)
+    rgb = np.dstack([dark[k] + (light[k] - dark[k]) * t for k in range(3)])
+    alpha = np.clip((1 - d) * 60, 0, 1) * 255
+    im = Image.fromarray(np.dstack([rgb, alpha]).astype(np.uint8), 'RGBA')
+    shine = Image.new('L', (n, n), 0)
+    ImageDraw.Draw(shine).ellipse([290, 250, 470, 380], fill=200)
+    glow = Image.new('RGBA', (n, n), (255, 255, 255, 0))
+    glow.putalpha(shine.filter(ImageFilter.GaussianBlur(30)))
+    im.alpha_composite(Image.composite(glow, Image.new('RGBA', (n, n), (0, 0, 0, 0)), im.split()[3]))
+    return im.resize((256, 256), Image.LANCZOS)
+
+
+def halma() -> None:
+    save('halma', 'background', felt(271, base=(40, 22, 14), light=(104, 62, 36)))
+    save('halma', 'marble-gold', glass_marble((120, 76, 10), (255, 214, 110)))
+    save('halma', 'marble-blue', glass_marble((14, 40, 110), (110, 170, 250)))
+
+
 def dominoes() -> None:
     save('dominoes', 'background', felt(261, base=(18, 50, 30), light=(48, 110, 70)))
     save('dominoes', 'tile', domino_face())
@@ -2276,6 +2302,7 @@ GAMES = {
     'connect-four': connect_four,
     'bulls-cows': bulls_cows,
     'dominoes': dominoes,
+    'halma': halma,
 }
 
 if __name__ == '__main__':

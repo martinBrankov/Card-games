@@ -55,6 +55,7 @@ export { StoneBoard, type StoneBoardConfig, type StoneBoardCommands, type StoneB
 export { DropBoard, type DropBoardConfig, type DropBoardCommands, type DropBoardOutput } from './DropBoard';
 export { DominoLine, type DominoLineConfig, type DominoLineCommands, type DominoLineOutput, type DominoPlaced, type DominoEnd } from './DominoLine';
 export { DominoHand, type DominoHandConfig, type DominoHandCommands, type DominoHandOutput, type DominoInHand } from './DominoHand';
+export { PegBoard, type PegBoardConfig, type PegBoardCommands, type PegBoardOutput, type PegPoint } from './PegBoard';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';

@@ -131,6 +131,17 @@ R R . . 1 o o . . Y Y
 | `dominoes/background` | `backgroundDominoes` | фон | 2:3 | цял | A café table for dominoes seen from above for a phone screen: deep green baize, a wooden rim at the edges, a glass of tea and a few spare tiles in a corner, warm light; calm in the middle (the line of tiles goes there), no readable words |
 | `dominoes/title` | `dominoesTitle` | заглавие „ДОМИНО“ | 3:2 широко | прозрачен | The title plate with the word „ДОМИНО“ in the gold style of the other titles, two small ivory dominoes on its sides |
 
+## Китайска дама (`halma`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Звездата и дупките се чертаят (кодът знае точно къде е всяка дупка). Временни от Claude: двете топчета и фонът.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `halma/marble-gold` | `halmaGold` | топчето на играча | 1:1 | прозрачен | A glass marble of warm amber-gold seen from above, a swirl inside, a bright highlight at top left; fills the square |
+| `halma/marble-blue` | `halmaBlue` | топчето на Георги | 1:1 | прозрачен | The same glass marble in deep sapphire blue; fills the square |
+| `halma/background` | `backgroundHalma` | фон | 2:3 | цял | A dark walnut games table seen from above for a phone screen, a small velvet bag of spare marbles and a brass lamp's warm glow at the edges; calm in the middle (the star board goes there), no readable words |
+| `halma/title` | `halmaTitle` | заглавие „КИТАЙСКА ДАМА“ | 3:2 широко | прозрачен | The title plate with the words „КИТАЙСКА ДАМА“ in the gold style of the other titles, a gold and a blue marble on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.
