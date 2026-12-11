@@ -164,6 +164,17 @@ R R . . 1 o o . . Y Y
 | `shogi/background` | `backgroundShogi` | фон | 2:3 | цял | A quiet Japanese room seen from above for a phone screen: tatami mats, a low table edge, a teacup and a small wooden box of pieces at the corners, soft paper-lamp light; calm in the middle (the board goes there), no readable words |
 | `shogi/title` | `shogiTitle` | заглавие „ШОГИ“ | 3:2 широко | прозрачен | The title plate with the word „ШОГИ“ in the gold style of the other titles, two small pentagon shogi pieces (王 and 玉) on its sides |
 
+## Игра с имоти (`estates`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+
+Полетата и надписите се рисуват от кода; заровете са на Змии и стълби ✅. Поръчка: двата пула, фонът, заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `estates/token-gold` | `estatesTokenGold` | пулът на играча | 1:1 | прозрачен | A small polished-gold game token shaped like a tiny house with a round base, seen from above at a slight angle, soft shadow; fills the square |
+| `estates/token-blue` | `estatesTokenBlue` | пулът на Георги | 1:1 | прозрачен | The same token in deep blue enamel with gold edges |
+| `estates/background` | `backgroundEstates` | фон | 2:3 | цял | A real-estate office desk seen from above for a phone screen: a town map rolled at the top edge, keys on a ring, a stack of coins and a small model house at the corners, warm light; calm in the middle (the board goes there), no readable words |
+| `estates/title` | `estatesTitle` | заглавие „ИМОТИ“ | 3:2 широко | прозрачен | The title plate with the word „ИМОТИ“ in the gold style of the other titles, a tiny gold house and a key on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.

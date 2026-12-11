@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -711,6 +711,16 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'точки, река, дворци · избрана фигура и ходовете ѝ, последният ход, шах', part: board },
             { caption: 'в клетки, петоъгълни фигури · обърнатите са на другия, червеният знак е повишена фигура', part: shogi },
         ];
+    }),
+    component('TrackBoard', ({ create }) => {
+        const colors = [0x8b5a2b, 0x7ec8e3, 0xd36ba6, 0xe8873a, 0xd0403a, 0xe8c840, 0x3f9b5a, 0x2b4c9b];
+        const spaces = Array.from({ length: 24 }, (_, i) => (i % 6 === 0 ? { label: ['СТАРТ', 'ПОЧИВКА', 'ПАНАИР', 'МИТНИЦА'][i / 6], sub: '', color: null } : { label: `Град ${i}`, sub: String(60 + i * 14), color: colors[Math.floor(i / 3) % 8] }));
+        const board = create(TrackBoard, { perSide: 7, cell: 46, spaces });
+        board.commands.emit('setOwners', spaces.map((_, i) => (i === 1 || i === 3 ? 1 : i === 20 ? 2 : 0)));
+        board.commands.emit('setHouses', spaces.map((_, i) => (i === 1 ? 2 : i === 3 ? 1 : 0)));
+        board.commands.emit('setTokens', [4, 15]);
+        board.commands.emit('setHighlight', 4);
+        return [{ caption: 'пътят от полета · рамка на собственика, къщи върху лентата, два пула, светнало поле', part: board }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

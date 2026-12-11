@@ -44,7 +44,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 22. ✅ Китайска дама (`halma`) – 11.12.2026 (for two; new component `PegBoard`)
 23. ✅ Китайски шах (`xiangqi`) – 11.12.2026 (perft-checked rules, alpha-beta bot; new component `PointBoard`)
 24. ✅ Шоги (`shogi`) – 11.12.2026 (perft-checked incl. drops; `PointBoard` cells + pentagons)
-25. ⏳ Игра с имоти (`estates`)
+25. ✅ Игра с имоти (`estates`) – 11.12.2026 (our own 24-space track; new component `TrackBoard`)
 26. ⏳ Думи на дъска (`word-board`)
 
 ## Пъзели
