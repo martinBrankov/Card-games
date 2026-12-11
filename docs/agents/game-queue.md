@@ -39,7 +39,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 ## Настолни
 18. ✅ ⚡ Морски шах (`tic-tac-toe`) – 11.12.2026 (vs Мира, minimax; `StoneBoard` gained `shadow` and square glow in cells)
 19. ✅ ⚡ Четири в редица (`connect-four`) – 11.12.2026 (vs Георги, negamax; new component `DropBoard`)
-20. ⏳ ⚡ Бикове и крави (`bulls-cows`)
+20. ✅ ⚡ Бикове и крави (`bulls-cows`) – 11.12.2026 (3 / 4 / 5 digits)
 21. ⏳ Домино (`dominoes`)
 22. ⏳ Китайска дама (`halma`)
 23. ⏳ Китайски шах (`xiangqi`)

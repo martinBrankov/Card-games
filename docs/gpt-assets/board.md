@@ -112,6 +112,15 @@ R R . . 1 o o . . Y Y
 | `connect-four/background` | `backgroundConnectFour` | фон | 2:3 | цял | A cosy games room at night for a phone screen: a dark blue wall, a wooden shelf with board games at the top edge, warm lamp light from top left; calm and dark in the middle (the board stands there), no readable words |
 | `connect-four/title` | `connectFourTitle` | заглавие „ЧЕТИРИ В РЕДИЦА“ | 3:2 широко | прозрачен | The title plate with the words „ЧЕТИРИ В РЕДИЦА“ in the gold style of the other titles, a gold and a red disc on its sides |
 
+## Бикове и крави (`bulls-cows`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Таблицата е пергаментът на Судоку ✅ (`sudokuBoard`), бутоните и табелите са общите. Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `bulls-cows/background` | `backgroundBullsCows` | фон | 2:3 | цял | A codebreaker's wooden desk seen from above for a phone screen: warm brown wood, a brass padlock with number dials and a pencil at the top edge, a small bull and cow figurine at the bottom corners, warm lamp light; calm in the middle (the table of tries goes there), no readable words |
+| `bulls-cows/title` | `bullsCowsTitle` | заглавие „БИКОВЕ И КРАВИ“ | 3:2 широко | прозрачен | The title plate with the words „БИКОВЕ И КРАВИ“ in the gold style of the other titles, a small gold bull's head and a cow's head on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.

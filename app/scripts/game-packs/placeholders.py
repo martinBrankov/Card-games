@@ -27,6 +27,7 @@
     python3 -I scripts/game-packs/placeholders.py lotto        # „Лото 6 от 49“: a deep blue draw-studio felt
     python3 -I scripts/game-packs/placeholders.py tic-tac-toe  # „Морски шах“: a sea-green felt, a gold X and an ivory O
     python3 -I scripts/game-packs/placeholders.py connect-four # „Четири в редица“: a night-blue felt, a gold and a red disc
+    python3 -I scripts/game-packs/placeholders.py bulls-cows   # „Бикове и крави“: a warm brown desk felt
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2196,6 +2197,10 @@ def connect_four() -> None:
     save('connect-four', 'disc-red', connect_four_disc((96, 12, 20), (222, 70, 76)))
 
 
+def bulls_cows() -> None:
+    save('bulls-cows', 'background', felt(251, base=(44, 30, 18), light=(110, 80, 46)))
+
+
 def tic_tac_toe() -> None:
     save('tic-tac-toe', 'background', felt(231, base=(10, 44, 52), light=(30, 104, 116)))
     save('tic-tac-toe', 'x', tic_tac_toe_mark('x'))
@@ -2243,6 +2248,7 @@ GAMES = {
     'lotto': lotto,
     'tic-tac-toe': tic_tac_toe,
     'connect-four': connect_four,
+    'bulls-cows': bulls_cows,
 }
 
 if __name__ == '__main__':
