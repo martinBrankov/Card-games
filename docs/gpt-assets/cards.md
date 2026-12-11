@@ -98,6 +98,14 @@
 |---|---|---|---|---|---|
 | `rummy/background` | `backgroundRummy` | фон | 2:3 | цял | A cosy 1930s lounge in deep teal and brass for a phone screen: a teal wallpaper with a faint art-deco pattern, a brass floor lamp glowing warmly, a leather armchair edge in a corner; calm and darker in the middle (the green card table lies over it) |
 
+## Макао (`macao`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Изхвърляне на картите за четирима: масата, портретите, бутоните и картите са на златния скин ✅. Ново: само тематичният фон.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `macao/background` | `backgroundMacao` | фон | 2:3 | цял | A lively summer veranda at sunset for a phone screen: warm amber light, wooden beams with a string of small lights, a vine with grape leaves in the corners, a few scattered playing cards on a side bench; calm and darker in the middle (the green card table lies over it) |
+
 ## Клондайк (`klondike`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
 
 Пасиансът на сукно: седем колони, тесте и четири места горе. Картите са златното тесте (✅). Ново: фонът, празното място за карта (общо за всички пасианси) и заглавието.
