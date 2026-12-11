@@ -95,6 +95,15 @@
 | `mines/title` | `casinoMinesTitle` | заглавие „МИНИ“ | 3:2 широко | прозрачен | The title plate with the word „МИНИ“ in the gold style of the other titles, a small black mine with a lit fuse and a cut gem on its sides |
 | `mines/gem` | `casinoMinesGem` | камъкът на чиста плочка | 1:1 | прозрачен | A sparkling cut gold-yellow gem seen from above, filling the canvas, readable at 40 px (the game shows it on an open safe tile – not wired yet: a ◆ is drawn now) |
 
+## Зарове (`craps`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Заровете са на Змии и стълби ✅ (`die1`–`die6`). Ново: фонът и заглавието (и по желание сукно с маркировка на залозите).
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `craps/background` | `backgroundCraps` | фон | 2:3 | цял | A busy craps table seen from above for a phone screen: green felt with faint gold lines of the PASS LINE and FIELD areas at the edges (no readable words), a stack of chips and a stick in a corner, warm casino light; calm in the middle (the dice land there) |
+| `craps/title` | `crapsTitle` | заглавие „ЗАРОВЕ“ | 3:2 широко | прозрачен | The title plate with the word „ЗАРОВЕ“ in the gold style of the other titles, two ivory dice showing 6 and 1 on its sides |
+
 ## Седемте нови (8.12.2026) · пакет `gold`
 
 Нарисувани от GPT (ImageGen) и вкарани в игрите (`app/scripts/game-packs/import.py` → `gold/games/<игра>/`). Папките на доставката: `ai-team/data/assets/gpt/<папка>/` (Полет е в `plane-multiplayer/`).

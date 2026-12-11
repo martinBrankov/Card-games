@@ -636,6 +636,12 @@ Id `hi-lo`, пакет `gold` (на екрана на пъзелите: загл
 
 Id `mines`, пакет `gold` (картините `minesTray`, `minesTile`, `minesTileOpen`, `minesMine`, `minesMineHit` по избор; заглавие `casinoMinesTitle`, фон `backgroundMines` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`multiplier`, `placeMines`), `moves.ts`, `CasinoMinesLogic`, `CasinoMinesFactory`, `CasinoMinesGame` (имената са с „Casino“, защото Миночистач вече има `MinesGame`). Симулация: `tools/check/logic/mines.sim.ts`.
 
+### Зарове
+
+Крапс с три залога (11.12.2026, №15 от поредицата): слагаш „Пас“ или „Не пас“ и / или „Поле“ (бутоните, ✓ = сложен, всеки колкото „Залог“; общите жетони на казиното, банката на телефона) и „Хвърли“ – два зара (картините от Змии и стълби). „Пас“: на първото хвърляне 7 или 11 печели, 2, 3, 12 губи, друго число става „точка“; после точката печели, а 7 губи. „Не пас“ е обратното (12 на първото хвърляне връща залога). Двата се слагат само преди точка и остават до решаването си. „Поле“ е за едно хвърляне (докато е включено, се слага на всяко): 3, 4, 9, 10, 11 плащат 1:1, 2 – 2:1, 12 – 3:1, другите губят. Предимството на казиното: пас ≈ 1,4 %, не пас ≈ 1,4 %, поле ≈ 2,8 %.
+
+Id `craps`, пакет `gold` (зарове `die1`–`die6` по избор, заглавие `crapsTitle`, фон `backgroundCraps` – временен от Claude, поръчан от GPT). Файлове: `rules.ts` (`resolve`, `fieldReturn`), `moves.ts` (`toggle`, `roll`), `CrapsLogic` (comeOut ⇄ point, broke), `CrapsGame` (`Dice` над сукното – `overBoard`). Симулация: `tools/check/logic/craps.sim.ts` (всеки изход, залозите и предимството в 60 000 хвърляния на залог).
+
 ### Рулетка
 
 Европейска, една нула. Id `roulette` (картините: `rouletteWheel` – колелото с празен пръстен, джобовете и числата ги рисува `SpinWheel`; `rouletteFelt`, `rouletteBall`, `rouletteChip`, `rouletteDolly`, фон `backgroundRoulette`).

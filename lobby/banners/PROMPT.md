@@ -136,6 +136,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 72. caribbean-poker - Caribbean Stud Poker: a dealer's five cards with one turned face up across a turquoise felt table, the player's hand fanned with a flush, chips stacked on the ante and the raise circles, portholes showing a tropical sea at sunset. Accent: turquoise + mahogany + gold.
 73. hi-lo - Higher or Lower: a big playing card in a spotlight on red velvet, the next card flipping in the air above it, glowing gold arrows pointing up and down, a stack of chips growing beside it. Accent: deep red + gold + ivory.
 74. mines - Mines (the casino tile game): a 5 × 5 board of dark green tiles in a wooden frame, a few turned over showing sparkling gold gems, one tile bursting open with a black mine and a puff of orange sparks, a multiplier glowing above, lantern light. Accent: emerald + gold + ember orange.
+75. craps - Craps: two ivory dice tumbling through the air over a long green craps table, chips stacked on the pass line, a crowd's hands raised in cheer at the edge, warm casino lights. Accent: casino green + ivory + gold.
 
 Reply to each code with the image only.
 ```
