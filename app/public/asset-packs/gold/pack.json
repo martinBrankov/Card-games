@@ -364,6 +364,7 @@
     "backgroundLightsOut": "games/lights-out/background@2x.webp",
     "backgroundWordSearch": "games/word-search/background@2x.webp",
     "backgroundNonogram": "games/nonogram/background@2x.webp",
+    "backgroundCrossword": "games/crossword/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

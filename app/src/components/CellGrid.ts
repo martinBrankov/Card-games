@@ -18,6 +18,8 @@ export interface GridCell {
     raised?: boolean;
     /** Small digits 1–9 placed in a 3 × 3 inside the cell (pencil marks). */
     notes?: number[];
+    /** A small label in the top-left corner (a crossword's word number). */
+    corner?: string;
     /** A dark clue cell (Какуро): split by a diagonal, the sum of the run to the right above it, of the run below under it (null = none). */
     clue?: { across: number | null; down: number | null };
     icon?: CellIcon;
@@ -189,6 +191,8 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
     private readonly clueLabels = new Container({ label: 'clues' });
     /** The clue texts drawn, by cell (kept while the clue stays). */
     private clueTexts = new Map<number, { key: string; labels: Label[] }>();
+    /** The corner labels drawn, by cell. */
+    private cornerTexts = new Map<number, { key: string; label: Label }>();
     private cages: GridCage[] = [];
     private cells: GridCell[] = [];
     private labels: (Label | null)[] = [];
@@ -378,6 +382,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
                 if (look.clue.across !== null || look.clue.down !== null) icons.moveTo(x + 1, y + 1).lineTo(x + cell - 1, y + cell - 1).stroke({ color: assets.clueLine, width: 1.2 });
             } else if (look.fill !== undefined && look.fill !== null) b.rect(x, y, cell, cell).fill(look.fill);
             this.putClue(i, look.clue ?? null, x, y);
+            this.putCorner(i, look.corner ?? '', x, y);
             if (look.icon) {
                 const picture = this.iconPicture(look.icon);
                 if (picture) this.iconSprite(marks++, picture, x + cell / 2, y + cell / 2);
@@ -386,6 +391,11 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
             this.putText(i, look.text ?? '', look.color ?? assets.text, x + cell / 2, y + cell / 2, Math.round(cell * textScale), font);
             this.putNotes(i, look.notes ?? [], x, y);
         }
+        for (const [i, known] of this.cornerTexts)
+            if (i >= count) {
+                known.label.destroy();
+                this.cornerTexts.delete(i);
+            }
         for (const [i, known] of this.clueTexts)
             if (i >= count) {
                 known.labels.forEach((l) => l.destroy());
@@ -395,6 +405,21 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         this.labels.length = Math.min(this.labels.length, count);
         this.hideFrom(this.tileSprites, tiles);
         this.hideFrom(this.iconSprites, marks);
+    }
+
+    /** A small label in a cell's top-left corner (kept while it stays the same). */
+    private putCorner(i: number, text: string, x: number, y: number): void {
+        const { cell, assets } = this.config;
+        const key = text ? `${text}/${x}/${y}/${cell}` : '';
+        const known = this.cornerTexts.get(i);
+        if (known?.key === key) return;
+        known?.label.destroy();
+        this.cornerTexts.delete(i);
+        if (!text) return;
+        const label = this.make(Label, { texts: { text }, size: Math.max(7, Math.round(cell * 0.26)), weight: '700', color: assets.notes, font: 'ui', anchorX: 0, anchorY: 0 });
+        label.position.set(x + cell * 0.07, y + cell * 0.04);
+        this.clueLabels.addChild(label);
+        this.cornerTexts.set(i, { key, label });
     }
 
     /** The sums of a clue cell: the run to the right in the upper-right half, the run below in the lower-left. */

@@ -60,6 +60,15 @@
 | `nonogram/background` | `backgroundNonogram` | фон | 2:3 | цял | A Japanese-style writing desk seen from above for a phone screen: plum-coloured silk, an ink stone and a brush at the edges, a small paper lantern's warm glow; calm in the middle (the grid goes there), no readable words |
 | `nonogram/title` | `nonogramTitle` | заглавие „ЯПОНСКИ КРЪСТОСЛОВИЦИ“ | 3:2 широко | прозрачен | The title plate with the words „ЯПОНСКИ КРЪСТОСЛОВИЦИ“ in the gold style of the other titles, a tiny pixel heart on its side |
 
+## Кръстословица (`crossword`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Мрежата е пергаментът на Судоку ✅, клавишите са на Бесеница ✅. Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `crossword/background` | `backgroundCrossword` | фон | 2:3 | цял | A Sunday-morning table seen from above for a phone screen: a folded newspaper, a cup of coffee and a pencil at the edges, warm window light; calm in the middle (the grid goes there), no readable words |
+| `crossword/title` | `crosswordTitle` | заглавие „КРЪСТОСЛОВИЦА“ | 3:2 широко | прозрачен | The title plate with the word „КРЪСТОСЛОВИЦА“ in the gold style of the other titles, a tiny pencil on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |
