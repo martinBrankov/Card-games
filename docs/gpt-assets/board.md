@@ -154,6 +154,16 @@ R R . . 1 o o . . Y Y
 | `xiangqi/background` | `backgroundXiangqi` | фон | 2:3 | цял | A tea-house table in red lacquer seen from above for a phone screen, a teapot and cups at the edges, warm lantern light; calm in the middle (the board goes there), no readable words |
 | `xiangqi/title` | `xiangqiTitle` | заглавие „КИТАЙСКИ ШАХ“ | 3:2 широко | прозрачен | The title plate with the words „КИТАЙСКИ ШАХ“ in the gold style of the other titles, two small round pieces (red 帥, black 將) on its sides |
 
+## Шоги (`shogi`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+
+Линиите и фигурите се рисуват от кода (петоъгълници с йероглиф). Поръчка: дъската без линии, фонът, заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `shogi/board` | `shogiBoard` | дъската | 1:1 | цял | A thick kaya-wood shogi board seen from above, warm yellow wood with a fine straight grain, a slightly darker edge; NO lines and no dots (the game draws 9 x 9) |
+| `shogi/background` | `backgroundShogi` | фон | 2:3 | цял | A quiet Japanese room seen from above for a phone screen: tatami mats, a low table edge, a teacup and a small wooden box of pieces at the corners, soft paper-lamp light; calm in the middle (the board goes there), no readable words |
+| `shogi/title` | `shogiTitle` | заглавие „ШОГИ“ | 3:2 широко | прозрачен | The title plate with the word „ШОГИ“ in the gold style of the other titles, two small pentagon shogi pieces (王 and 玉) on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.

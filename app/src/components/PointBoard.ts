@@ -11,9 +11,16 @@ export interface PointPiece {
     label: string;
     /** Its picture (asset alias); missing → a drawn disc with the label. */
     image?: string | null;
+    /** Turned round (the far side's pieces in Шоги). */
+    flip?: boolean;
+    /** The label in the accent colour (a promoted piece). */
+    accent?: boolean;
 }
 
 export interface PointBoardConfig {
+    /** `points`: pieces on the line crossings (Китайски шах); `cells`: in the squares (Шоги). */
+    mode: 'points' | 'cells';
+    /** Points (or cells) across and down. */
     columns: number;
     rows: number;
     /** Distance between points, px. */
@@ -25,6 +32,10 @@ export interface PointBoardConfig {
     palaces: { col: number; row: number; cols: number; rows: number }[];
     /** Points marked with small corner ticks (the starting points of soldiers and cannons). */
     marks: number[];
+    /** Line crossings (line across, line down) marked with a dot (the four dots of a Шоги board). */
+    stars: [number, number][];
+    /** How a drawn piece looks: a disc, or a pentagon pointing at the far side. */
+    shape: 'disc' | 'pentagon';
     texts: { river: string[] };
     assets: {
         board: number;
@@ -34,6 +45,8 @@ export interface PointBoardConfig {
         face: number;
         /** Rim and text colour of side 1 and 2. */
         sides: [number, number];
+        /** Text colour of an `accent` piece. */
+        accent: number;
         selected: number;
         target: number;
         last: number;
@@ -62,6 +75,7 @@ export interface PointBoardOutput {
 }
 
 const DEFAULTS: PointBoardConfig = {
+    mode: 'points',
     columns: 9,
     rows: 10,
     cell: 38,
@@ -69,6 +83,8 @@ const DEFAULTS: PointBoardConfig = {
     river: null,
     palaces: [],
     marks: [],
+    stars: [],
+    shape: 'disc',
     texts: { river: [] },
     assets: {
         board: 0xd9b26a,
@@ -77,6 +93,7 @@ const DEFAULTS: PointBoardConfig = {
         riverText: 0x6b4a26,
         face: 0xf3e6c4,
         sides: [0xb8262e, 0x1b1b1b],
+        accent: 0xc0392b,
         selected: 0x2e8b57,
         target: 0x2e8b57,
         last: 0x1f6fd0,
@@ -134,21 +151,31 @@ export class PointBoard extends Component<PointBoardConfig, PointBoardCommands, 
         this.render();
     }
 
+    /** Cells between the outer lines, across and down. */
+    private get span(): { across: number; down: number } {
+        const { mode, columns, rows } = this.config;
+        return mode === 'cells' ? { across: columns, down: rows } : { across: columns - 1, down: rows - 1 };
+    }
+
     get layoutWidth(): number {
-        return (this.config.columns - 1) * this.config.cell + this.config.padding * 2;
+        return this.span.across * this.config.cell + this.config.padding * 2;
     }
 
     get layoutHeight(): number {
-        return (this.config.rows - 1) * this.config.cell + this.config.padding * 2;
+        return this.span.down * this.config.cell + this.config.padding * 2;
     }
 
     private spot(index: number): { x: number; y: number } {
-        const { columns, cell, padding } = this.config;
-        return { x: padding + (index % columns) * cell, y: padding + Math.floor(index / columns) * cell };
+        const { mode, columns, cell, padding } = this.config;
+        const shift = mode === 'cells' ? cell / 2 : 0;
+        return { x: padding + shift + (index % columns) * cell, y: padding + shift + Math.floor(index / columns) * cell };
     }
 
     protected render(): void {
-        const { columns, rows, cell, padding, river, palaces, marks, texts, assets } = this.config;
+        const { mode, cell, padding, palaces, marks, stars, texts, assets } = this.config;
+        const river = mode === 'points' ? this.config.river : null;
+        const lineCols = this.span.across + 1;
+        const lineRows = this.span.down + 1;
         const w = this.layoutWidth;
         const h = this.layoutHeight;
         const g = this.lines.clear();
@@ -160,12 +187,12 @@ export class PointBoard extends Component<PointBoardConfig, PointBoardCommands, 
         } else g.roundRect(0, 0, w, h, 12).fill(assets.board).stroke({ color: assets.boardEdge, width: 4 });
         const x0 = padding;
         const y0 = padding;
-        const x1 = padding + (columns - 1) * cell;
-        const y1 = padding + (rows - 1) * cell;
-        for (let r = 0; r < rows; r++) g.moveTo(x0, y0 + r * cell).lineTo(x1, y0 + r * cell);
-        for (let c = 0; c < columns; c++) {
+        const x1 = padding + this.span.across * cell;
+        const y1 = padding + this.span.down * cell;
+        for (let r = 0; r < lineRows; r++) g.moveTo(x0, y0 + r * cell).lineTo(x1, y0 + r * cell);
+        for (let c = 0; c < lineCols; c++) {
             const x = x0 + c * cell;
-            const edge = c === 0 || c === columns - 1;
+            const edge = c === 0 || c === lineCols - 1;
             if (river === null || edge) g.moveTo(x, y0).lineTo(x, y1);
             else {
                 g.moveTo(x, y0).lineTo(x, y0 + river * cell);
@@ -193,6 +220,7 @@ export class PointBoard extends Component<PointBoardConfig, PointBoardCommands, 
             }
         }
         g.stroke({ color: assets.line, width: 1.2 });
+        for (const [c, r] of stars) g.circle(x0 + c * cell, y0 + r * cell, Math.max(2, cell * 0.06)).fill(assets.line);
         for (const child of this.riverLabels.removeChildren()) child.destroy();
         if (river !== null) {
             const y = y0 + (river + 0.5) * cell;
@@ -211,18 +239,38 @@ export class PointBoard extends Component<PointBoardConfig, PointBoardCommands, 
         this.drawMarks();
     }
 
-    /** A drawn piece: an ivory disc with a coloured rim and its label, or its picture. */
+    /**
+     * A drawn piece: an ivory disc with a coloured rim, or a wooden pentagon pointing at the far side, with its
+     * label; or its picture. A flipped piece is turned round.
+     */
     private drawPiece(view: Container, piece: PointPiece): void {
-        const { cell, assets } = this.config;
+        const { cell, assets, shape } = this.config;
         const r = cell * 0.45;
         for (const child of view.removeChildren()) child.destroy();
-        view.addChild(new Graphics().circle(1, 2.5, r).fill({ color: 0x000000, alpha: 0.35 }));
+        view.rotation = piece.flip ? Math.PI : 0;
+        const shadow = piece.flip ? -1 : 1;
         const picture = this.loadedTexture(piece.image ?? null);
+        const color = piece.accent ? assets.accent : assets.sides[piece.side - 1];
+        if (shape === 'pentagon') {
+            const w = cell * 0.4;
+            const h = cell * 0.46;
+            const pts = [0, -h, w * 0.78, -h * 0.55, w, h, -w, h, -w * 0.78, -h * 0.55];
+            view.addChild(new Graphics().poly(pts.map((v, i) => v + (i % 2 ? 2.5 : 1) * shadow)).fill({ color: 0x000000, alpha: 0.3 }));
+            if (picture) {
+                view.addChild(pieceSprite(picture, w * 2, h * 2));
+                return;
+            }
+            view.addChild(new Graphics().poly(pts).fill(assets.face).stroke({ color: 0x8a6a3a, width: 1.2, join: 'round' }));
+            const label = this.make(Label, { texts: { text: piece.label }, size: cell * 0.46, weight: '800', font: 'serif', color, anchorX: 0.5, anchorY: 0.5, align: 'center' });
+            label.position.set(0, h * 0.12);
+            view.addChild(label);
+            return;
+        }
+        view.addChild(new Graphics().circle(shadow, 2.5 * shadow, r).fill({ color: 0x000000, alpha: 0.35 }));
         if (picture) {
             view.addChild(pieceSprite(picture, r * 2));
             return;
         }
-        const color = assets.sides[piece.side - 1];
         view.addChild(new Graphics().circle(0, 0, r).fill(assets.face).stroke({ color: 0x8a7350, width: 1 }).circle(0, 0, r * 0.82).stroke({ color, width: 1.6 }));
         view.addChild(this.make(Label, { texts: { text: piece.label }, size: r * 1.05, weight: '800', font: 'serif', color, anchorX: 0.5, anchorY: 0.5, align: 'center' }));
     }
@@ -238,7 +286,7 @@ export class PointBoard extends Component<PointBoardConfig, PointBoardCommands, 
         }
         for (const piece of this.pieces) {
             const { x, y } = this.spot(piece.at);
-            const key = `${piece.side}${piece.label}${piece.image ?? ''}`;
+            const key = `${piece.side}${piece.label}${piece.image ?? ''}${piece.flip ? 1 : 0}${piece.accent ? 1 : 0}`;
             const known = this.views.get(piece.id);
             if (!known) {
                 const view = new Container();
@@ -297,10 +345,11 @@ export class PointBoard extends Component<PointBoardConfig, PointBoardCommands, 
 
     private onTap(e: FederatedPointerEvent): void {
         if (!this.tapsOn) return;
-        const { columns, rows, cell, padding } = this.config;
+        const { mode, columns, rows, cell, padding } = this.config;
         const p = this.toLocal(e.global);
-        const c = Math.round((p.x - padding) / cell);
-        const r = Math.round((p.y - padding) / cell);
+        const near = mode === 'cells' ? Math.floor : Math.round;
+        const c = near((p.x - padding) / cell);
+        const r = near((p.y - padding) / cell);
         if (c < 0 || c >= columns || r < 0 || r >= rows) return;
         this.notify('tap', r * columns + c);
     }

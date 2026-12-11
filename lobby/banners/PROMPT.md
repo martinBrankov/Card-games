@@ -145,6 +145,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 81. dominoes - Dominoes: a snaking line of ivory dominoes on green café baize, one hand laying the last tile with a click, a glass of tea and a scorepad at the edge, warm evening light. Accent: green baize + ivory + brass.
 82. halma - Chinese checkers: a six-pointed wooden star board full of holes, amber and sapphire glass marbles racing across it, one marble mid-hop over another, warm lamp light. Accent: walnut + amber + sapphire.
 83. xiangqi - Chinese chess: a light-wood board of points with its river band, round ivory pieces with carved red and black characters, a red chariot sliding across, a teapot and lantern glow at the edge. Accent: lacquer red + ivory + ink black.
+84. shogi - Shogi: a thick wooden shogi board on tatami, pentagon pieces with ink characters pointing at each other, one hand placing a captured piece back on the board, paper-lamp light. Accent: kaya yellow + ink black + vermilion.
 
 Reply to each code with the image only.
 ```

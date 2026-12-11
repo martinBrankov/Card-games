@@ -697,7 +697,20 @@ export const COMPONENTS: LibraryEntry[] = [
         board.commands.emit('setTargets', [72, 63, 54, 82, 83]);
         board.commands.emit('setLast', { from: 64, to: 67 });
         board.commands.emit('setCheck', 4);
-        return [{ caption: 'точки, река, дворци · избрана фигура и ходовете ѝ, последният ход, шах', part: board }];
+        const shogi = create(PointBoard, { mode: 'cells', columns: 9, rows: 9, cell: 30, padding: 8, shape: 'pentagon', stars: [[3, 3], [6, 3], [3, 6], [6, 6]], assets: { board: 0xe2c17a, face: 0xf3dca0, sides: [0x1b1b1b, 0x1b1b1b] } });
+        shogi.commands.emit('setPieces', [
+            { id: 'k', at: 76, side: 1, label: '王' },
+            { id: 'g', at: 4, side: 2, label: '玉', flip: true },
+            { id: 'p', at: 58, side: 1, label: '歩' },
+            { id: 't', at: 22, side: 1, label: 'と', accent: true },
+            { id: 'r', at: 10, side: 2, label: '飛', flip: true },
+        ]);
+        shogi.commands.emit('setSelected', 58);
+        shogi.commands.emit('setTargets', [49]);
+        return [
+            { caption: 'точки, река, дворци · избрана фигура и ходовете ѝ, последният ход, шах', part: board },
+            { caption: 'в клетки, петоъгълни фигури · обърнатите са на другия, червеният знак е повишена фигура', part: shogi },
+        ];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});
