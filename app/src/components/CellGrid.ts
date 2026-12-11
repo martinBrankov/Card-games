@@ -18,6 +18,8 @@ export interface GridCell {
     raised?: boolean;
     /** Small digits 1–9 placed in a 3 × 3 inside the cell (pencil marks). */
     notes?: number[];
+    /** A dark clue cell (Какуро): split by a diagonal, the sum of the run to the right above it, of the run below under it (null = none). */
+    clue?: { across: number | null; down: number | null };
     icon?: CellIcon;
 }
 
@@ -67,6 +69,10 @@ export interface CellGridConfig {
         /** The dashed outline of a cage (Убийствено судоку) and its sum. */
         cage: number;
         cageText: number;
+        /** A clue cell (Какуро), its diagonal and its sums. */
+        clue: number;
+        clueLine: number;
+        clueText: number;
     };
 }
 
@@ -138,6 +144,9 @@ const DEFAULTS: CellGridConfig = {
         mineHitImage: null,
         flashImage: null,
         cage: 0x5a4632,
+        clue: 0x2b1d12,
+        clueLine: 0x8a6a3a,
+        clueText: 0xf3dca0,
         cageText: 0x3b2a18,
     },
 };
@@ -173,6 +182,9 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
     private readonly glow = new Graphics();
     private readonly cageLines = new Graphics();
     private readonly cageLabels = new Container({ label: 'cages' });
+    private readonly clueLabels = new Container({ label: 'clues' });
+    /** The clue texts drawn, by cell (kept while the clue stays). */
+    private clueTexts = new Map<number, { key: string; labels: Label[] }>();
     private cages: GridCage[] = [];
     private cells: GridCell[] = [];
     private labels: (Label | null)[] = [];
@@ -184,7 +196,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
 
     constructor(settings?: Settings<CellGridConfig>, context?: ComponentContext) {
         super('CellGrid', DEFAULTS, settings, context);
-        this.addChild(this.frameLayer, this.back, this.tileLayer, this.lit, this.lines, this.cageLines, this.cageLabels, this.icons, this.iconLayer, this.texts, this.notes, this.glow, this.flashLayer, this.chosen);
+        this.addChild(this.frameLayer, this.back, this.tileLayer, this.lit, this.lines, this.cageLines, this.cageLabels, this.icons, this.clueLabels, this.iconLayer, this.texts, this.notes, this.glow, this.flashLayer, this.chosen);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.onDown(e));
         this.on('pointermove', (e: FederatedPointerEvent) => this.onMove(e));
@@ -352,7 +364,11 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
                 b.rect(x, y, cell, cell).fill(assets.raisedShade);
                 b.roundRect(x + inset, y + inset, cell - inset * 2, cell - inset * 2, cell * 0.12).fill(look.fill ?? assets.raised);
                 b.roundRect(x + inset, y + inset, cell - inset * 2, (cell - inset * 2) * 0.45, cell * 0.12).fill({ color: assets.raisedLight, alpha: 0.35 });
+            } else if (look.clue) {
+                b.rect(x, y, cell, cell).fill(assets.clue);
+                if (look.clue.across !== null || look.clue.down !== null) icons.moveTo(x + 1, y + 1).lineTo(x + cell - 1, y + cell - 1).stroke({ color: assets.clueLine, width: 1.2 });
             } else if (look.fill !== undefined && look.fill !== null) b.rect(x, y, cell, cell).fill(look.fill);
+            this.putClue(i, look.clue ?? null, x, y);
             if (look.icon) {
                 const picture = this.iconPicture(look.icon);
                 if (picture) this.iconSprite(marks++, picture, x + cell / 2, y + cell / 2);
@@ -361,10 +377,37 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
             this.putText(i, look.text ?? '', look.color ?? assets.text, x + cell / 2, y + cell / 2, Math.round(cell * textScale), font);
             this.putNotes(i, look.notes ?? [], x, y);
         }
+        for (const [i, known] of this.clueTexts)
+            if (i >= count) {
+                known.labels.forEach((l) => l.destroy());
+                this.clueTexts.delete(i);
+            }
         for (let i = count; i < this.labels.length; i++) this.labels[i]?.destroy();
         this.labels.length = Math.min(this.labels.length, count);
         this.hideFrom(this.tileSprites, tiles);
         this.hideFrom(this.iconSprites, marks);
+    }
+
+    /** The sums of a clue cell: the run to the right in the upper-right half, the run below in the lower-left. */
+    private putClue(i: number, clue: GridCell['clue'] | null, x: number, y: number): void {
+        const { cell, assets } = this.config;
+        const key = clue ? `${clue.across ?? ''}/${clue.down ?? ''}/${x}/${y}/${cell}` : '';
+        const known = this.clueTexts.get(i);
+        if (known?.key === key) return;
+        known?.labels.forEach((l) => l.destroy());
+        this.clueTexts.delete(i);
+        if (!clue) return;
+        const size = Math.max(8, Math.round(cell * 0.28));
+        const make = (n: number, px: number, py: number) => {
+            const label = this.make(Label, { texts: { text: String(n) }, size, weight: '800', color: assets.clueText, font: 'ui', anchorX: 0.5, anchorY: 0.5 });
+            label.position.set(px, py);
+            this.clueLabels.addChild(label);
+            return label;
+        };
+        const labels: Label[] = [];
+        if (clue.across !== null) labels.push(make(clue.across, x + cell * 0.7, y + cell * 0.3));
+        if (clue.down !== null) labels.push(make(clue.down, x + cell * 0.3, y + cell * 0.72));
+        this.clueTexts.set(i, { key, labels });
     }
 
     /** Sprite number `k` of the cell pictures, put over the cell at (x, y). */

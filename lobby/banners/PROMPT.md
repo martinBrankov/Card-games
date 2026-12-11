@@ -149,6 +149,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 85. estates - A property race of our own: a square track of Bulgarian town cards with colour bands round a dark-green table, two dice tumbling in the middle, a gold house token and a blue one, small model houses on the cards; no logos or look of any known board game. Accent: green + gold + parchment.
 86. word-board - A crossword-tile game of our own: ivory tiles with Cyrillic letters crossing on a dark-green grid with coloured bonus squares, a hand laying the last tile of a word, an open dictionary at the edge; no logos or look of any known word game. Accent: green + ivory + rose.
 87. killer-sudoku - Killer sudoku: a parchment sudoku grid split into dashed cages with small sums in their corners, a brass pencil writing a digit, dark crimson leather under it, warm lamp light. Accent: crimson + parchment + brass.
+88. kakuro - Kakuro: a parchment cross-sum grid with dark clue squares split by diagonals holding small sums, a fountain pen filling a white cell with a digit, an abacus at the edge, dusk light. Accent: slate blue + parchment + gold.
 
 Reply to each code with the image only.
 ```

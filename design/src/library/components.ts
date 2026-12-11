@@ -468,8 +468,21 @@ export const COMPONENTS: LibraryEntry[] = [
             { cells: [6], label: '8' },
         ]);
         killer.commands.emit('setCells', [{}, { text: '7' }, {}, { notes: [1, 3] }, {}, {}, { text: '8' }, {}, {}]);
+        const kakuro = create(CellGrid, { rows: 3, cols: 3, cell: 44, block: 0, textScale: 0.6 });
+        kakuro.commands.emit('setCells', [
+            { clue: { across: null, down: null } },
+            { clue: { across: null, down: 4 } },
+            { clue: { across: null, down: 16 } },
+            { clue: { across: 10, down: null } },
+            { text: '3' },
+            { notes: [7, 9] },
+            { clue: { across: 11, down: null } },
+            {},
+            {},
+        ]);
         return [
             { caption: 'судоку · квадрати 3 × 3, избрано поле, осветени ред / колона, бележки', part: sudoku },
+            { caption: 'полета-подсказки (какуро) · сбор надясно и надолу', part: kakuro },
             { caption: 'групи (убийствено судоку) · пунктир и сбор в ъгъла', part: killer },
             { caption: 'миночистач · затворени полета, знаме, числа, мина', part: mines },
             { caption: 'с картините от GPT · судоку', part: sudokuArt },

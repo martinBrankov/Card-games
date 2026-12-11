@@ -24,6 +24,15 @@
 | `killer-sudoku/background` | `backgroundKillerSudoku` | фон | 2:3 | цял | A puzzle-solver's desk at night seen from above for a phone screen: dark crimson leather, a brass pencil and a small notebook of sums at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
 | `killer-sudoku/title` | `killerSudokuTitle` | заглавие „УБИЙСТВЕНО СУДОКУ“ | 3:2 широко | прозрачен | The title plate with the words „УБИЙСТВЕНО СУДОКУ“ in the gold style of the other titles, a small dashed square with a „+“ on its sides |
 
+## Какуро (`kakuro`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+
+Мрежата е пергаментът на Судоку ✅; тъмните полета и сборовете ги чертае кодът. Ново: фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `kakuro/background` | `backgroundKakuro` | фон | 2:3 | цял | A quiet study at dusk seen from above for a phone screen: slate-blue cloth, an abacus and a fountain pen at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
+| `kakuro/title` | `kakuroTitle` | заглавие „КАКУРО“ | 3:2 широко | прозрачен | The title plate with the word „КАКУРО“ in the gold style of the other titles, a small dark square cut by a diagonal on its sides |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |
