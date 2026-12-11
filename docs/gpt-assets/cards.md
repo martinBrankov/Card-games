@@ -90,6 +90,14 @@
 |---|---|---|---|---|---|
 | `spades/background` | `backgroundSpades` | фон | 2:3 | цял | A night-blue gentlemen's card club for a phone screen: dark navy panelled walls with a faint pattern of small silver spades, brass lamps glowing warmly, a deep blue carpet; calm and darker in the middle (the green card table lies over it) |
 
+## Руми (`rummy`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Джин руми за двама: масата, портретите, бутоните и картите са на златния скин ✅. Ново: само тематичният фон.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `rummy/background` | `backgroundRummy` | фон | 2:3 | цял | A cosy 1930s lounge in deep teal and brass for a phone screen: a teal wallpaper with a faint art-deco pattern, a brass floor lamp glowing warmly, a leather armchair edge in a corner; calm and darker in the middle (the green card table lies over it) |
+
 ## Клондайк (`klondike`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
 
 Пасиансът на сукно: седем колони, тесте и четири места горе. Картите са златното тесте (✅). Ново: фонът, празното място за карта (общо за всички пасианси) и заглавието.

@@ -129,6 +129,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 65. svara - Svara (the Bulgarian three-card points game): three friends round a green card table in a warm village tavern at night, three cards fanned in a hand – an ace, a king and the seven of clubs glowing as the joker –, a pile of chips in the middle, an oil lamp, a woven red-and-black rug on the wall. Accent: walnut + felt green + gold and red.
 66. hearts - Hearts (the trick-taking game where hearts are bad): four hands round a green table, a trick of four cards in the middle, the queen of spades sliding onto it with a dark glow, a few red heart cards scattered like penalty points, a gold moon rising in the soft background light. Accent: deep rose + felt green + gold.
 67. spades - Spades (bid your tricks, spades are trumps): two partners across a green table nodding to each other, a trick in the middle won by a gleaming ace of spades, little bid tokens with numbers by each player, a night-blue club with brass lamps behind. Accent: navy + felt green + silver and gold.
+68. rummy - Gin Rummy for two: a hand of cards fanned out showing a run of hearts and three kings, another hand laying a card on the discard pile, a stock of face-down cards between them, a brass lamp and a teal 1930s lounge behind. Accent: teal + felt green + brass.
 
 Reply to each code with the image only.
 ```

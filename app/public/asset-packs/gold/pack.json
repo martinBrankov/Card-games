@@ -333,6 +333,7 @@
     "backgroundSvara": "games/svara/background@2x.webp",
     "backgroundHearts": "games/hearts/background@2x.webp",
     "backgroundSpades": "games/spades/background@2x.webp",
+    "backgroundRummy": "games/rummy/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

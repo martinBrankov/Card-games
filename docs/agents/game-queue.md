@@ -23,7 +23,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 5. ✅ ⚡ Свара (`svara`) – 11.12.2026 (one clear version of the folk rules)
 6. ✅ Сърца (Дама пика) (`hearts`) – 11.12.2026
 7. ✅ Пика (`spades`) – 11.12.2026
-8. ⏳ Руми / Джин руми (`rummy`)
+8. ✅ Руми / Джин руми (`rummy`) – 11.12.2026 (gin rummy for two)
 9. ⏳ Макао (`macao`)
 10. ⏳ Канаста (`canasta`)
 

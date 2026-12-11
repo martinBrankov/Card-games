@@ -15,6 +15,7 @@
     python3 -I scripts/game-packs/placeholders.py svara        # „Свара“: a walnut-brown background
     python3 -I scripts/game-packs/placeholders.py hearts       # „Сърца“: a deep rose background
     python3 -I scripts/game-packs/placeholders.py spades       # „Пика“: a night-blue background
+    python3 -I scripts/game-packs/placeholders.py rummy        # „Руми“: a teal background
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2085,6 +2086,10 @@ def spades() -> None:
     save('spades', 'background', felt(121, base=(18, 22, 40), light=(48, 58, 96)))
 
 
+def rummy() -> None:
+    save('rummy', 'background', felt(131, base=(22, 48, 44), light=(52, 104, 92)))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2114,6 +2119,7 @@ GAMES = {
     'svara': svara,
     'hearts': hearts,
     'spades': spades,
+    'rummy': rummy,
 }
 
 if __name__ == '__main__':
