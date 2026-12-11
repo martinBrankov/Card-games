@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -617,6 +617,19 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'реверси · пулове в квадратите, точки за възможните ходове', part: reversi },
             { caption: 'с картините от GPT · го', part: goArt },
             { caption: 'с картините от GPT · реверси', part: reversiArt },
+        ];
+    }),
+    component('DropBoard', ({ create }) => {
+        const discs = Array.from({ length: 42 }, (_, i) => ([38, 37, 31, 24].includes(i) ? 1 : [39, 30, 36, 32].includes(i) ? 2 : 0));
+        const plain = create(DropBoard, { cell: 34, padding: 8 });
+        plain.commands.emit('setDiscs', discs);
+        const won = create(DropBoard, { cell: 34, padding: 8, assets: { discImages: [art('connectFourGold'), art('connectFourRed')] } });
+        const line = [35, 36, 37, 38];
+        won.commands.emit('setDiscs', discs.map((d, i) => (line.includes(i) ? 1 : d)));
+        won.commands.emit('setLine', line);
+        return [
+            { caption: 'четири в редица · пулове, нарисувани от кода', part: plain },
+            { caption: 'с картините на пуловете · печеливша четворка', part: won },
         ];
     }),
     component('MancalaBoard', ({ create }) => {

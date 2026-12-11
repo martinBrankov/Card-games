@@ -52,6 +52,7 @@ export { BalloonSky, type BalloonSkyConfig, type BalloonSkyCommands, type Balloo
 export { LetterPicker, type LetterPickerConfig, type LetterPickerCommands, type LetterPickerOutput, type LetterState } from './LetterPicker';
 export { Gallows, type GallowsConfig, type GallowsCommands, type GallowsOutput } from './Gallows';
 export { StoneBoard, type StoneBoardConfig, type StoneBoardCommands, type StoneBoardOutput, type Stone } from './StoneBoard';
+export { DropBoard, type DropBoardConfig, type DropBoardCommands, type DropBoardOutput } from './DropBoard';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';

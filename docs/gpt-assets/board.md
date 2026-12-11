@@ -101,6 +101,17 @@ R R . . 1 o o . . Y Y
 | `tic-tac-toe/background` | `backgroundTicTacToe` | фон | 2:3 | цял | A calm seaside café table for a phone screen: weathered teal-painted wood, a chalk-drawn grid faintly in a corner, a cup and a few shells at the edges, soft daylight; calm in the middle (the board goes there), no readable words |
 | `tic-tac-toe/title` | `ticTacToeTitle` | заглавие „МОРСКИ ШАХ“ | 3:2 широко | прозрачен | The title plate with the words „МОРСКИ ШАХ“ in the gold style of the other titles, a small gold X and an ivory O on its sides |
 
+## Четири в редица (`connect-four`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Рамката с дупките се чертае (кодът знае точно къде са дупките). Временни от Claude: двата пула и фонът.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `connect-four/disc-gold` | `connectFourGold` | пулът на играча | 1:1 | прозрачен | A thick round game disc of polished gold seen straight from the front, a raised rim and a sunk ring in the middle, soft light from top left; fills the square |
+| `connect-four/disc-red` | `connectFourRed` | пулът на Георги | 1:1 | прозрачен | The same disc in deep ruby red with a gold-tinted shine; fills the square |
+| `connect-four/background` | `backgroundConnectFour` | фон | 2:3 | цял | A cosy games room at night for a phone screen: a dark blue wall, a wooden shelf with board games at the top edge, warm lamp light from top left; calm and dark in the middle (the board stands there), no readable words |
+| `connect-four/title` | `connectFourTitle` | заглавие „ЧЕТИРИ В РЕДИЦА“ | 3:2 широко | прозрачен | The title plate with the words „ЧЕТИРИ В РЕДИЦА“ in the gold style of the other titles, a gold and a red disc on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.

@@ -26,6 +26,7 @@
     python3 -I scripts/game-packs/placeholders.py sic-bo       # „Сик бо“: a red casino felt
     python3 -I scripts/game-packs/placeholders.py lotto        # „Лото 6 от 49“: a deep blue draw-studio felt
     python3 -I scripts/game-packs/placeholders.py tic-tac-toe  # „Морски шах“: a sea-green felt, a gold X and an ivory O
+    python3 -I scripts/game-packs/placeholders.py connect-four # „Четири в редица“: a night-blue felt, a gold and a red disc
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2168,6 +2169,33 @@ def tic_tac_toe_mark(kind: str) -> Image.Image:
     return canvas.resize((256, 256), Image.LANCZOS)
 
 
+def connect_four_disc(dark, light) -> Image.Image:
+    """A thick round game disc seen from the front: a raised rim, a sunk centre ring, a shine (256 px)."""
+    n = 1024
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    d = np.hypot(xx - n / 2, yy - n / 2) / (n * 0.46)
+    t = np.clip(1 - (xx * 0.45 + yy * 0.55) / n, 0, 1) * 0.55 + 0.25
+    t = t + np.where((d > 0.62) & (d < 0.72), -0.25, 0) + np.where((d > 0.86) & (d < 1), 0.12, 0)
+    t = np.clip(t, 0, 1)
+    rgb = np.zeros((n, n, 3), dtype=np.float32)
+    for k in range(3):
+        rgb[..., k] = dark[k] + (light[k] - dark[k]) * t
+    alpha = np.clip((1 - d) * 60, 0, 1) * 255
+    im = Image.fromarray(np.dstack([rgb, alpha]).astype(np.uint8), 'RGBA')
+    shine = Image.new('L', (n, n), 0)
+    ImageDraw.Draw(shine).ellipse([300, 250, 520, 400], fill=110)
+    glow = Image.new('RGBA', (n, n), (255, 255, 255, 0))
+    glow.putalpha(shine.filter(ImageFilter.GaussianBlur(40)))
+    im.alpha_composite(Image.composite(glow, Image.new('RGBA', (n, n), (0, 0, 0, 0)), im.split()[3]))
+    return im.resize((256, 256), Image.LANCZOS)
+
+
+def connect_four() -> None:
+    save('connect-four', 'background', felt(241, base=(16, 22, 48), light=(46, 60, 120)))
+    save('connect-four', 'disc-gold', connect_four_disc((128, 84, 14), (250, 210, 112)))
+    save('connect-four', 'disc-red', connect_four_disc((96, 12, 20), (222, 70, 76)))
+
+
 def tic_tac_toe() -> None:
     save('tic-tac-toe', 'background', felt(231, base=(10, 44, 52), light=(30, 104, 116)))
     save('tic-tac-toe', 'x', tic_tac_toe_mark('x'))
@@ -2214,6 +2242,7 @@ GAMES = {
     'sic-bo': sic_bo,
     'lotto': lotto,
     'tic-tac-toe': tic_tac_toe,
+    'connect-four': connect_four,
 }
 
 if __name__ == '__main__':

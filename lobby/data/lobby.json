@@ -18,7 +18,7 @@
         ]
     },
     "spotlight": {
-        "games": ["tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -105,6 +105,7 @@
                 { "id": "ladders", "shape": "tall", "mark": "↗" },
                 { "id": "gomoku", "shape": "square", "mark": "✚" },
                 { "id": "tic-tac-toe", "shape": "square", "mark": "✕", "badge": "Ново" },
+                { "id": "connect-four", "shape": "square", "mark": "◉", "badge": "Ново" },
                 { "id": "battleship", "shape": "wide", "mark": "⚓︎" }
             ]
         },
