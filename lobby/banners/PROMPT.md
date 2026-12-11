@@ -139,6 +139,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 75. craps - Craps: two ivory dice tumbling through the air over a long green craps table, chips stacked on the pass line, a crowd's hands raised in cheer at the edge, warm casino lights. Accent: casino green + ivory + gold.
 76. sic-bo - Sic Bo: three ivory dice under a lifted glass dome on a deep red sic bo table, gold-outlined betting boxes and chip stacks around it, warm lantern-like casino light. Accent: deep red + ivory + gold.
 77. lotto - Lotto 6/49: a glass lottery drum spinning under stage spotlights, ivory numbered balls tumbling inside, one ball rising up the gold chute, a ticket with six marked numbers in front. Accent: deep blue + ivory + gold.
+78. tic-tac-toe - Tic-tac-toe: a 3 × 3 grid chalked on a teal-painted seaside café table, a gold X and an ivory O pieces on it, a winning diagonal of three gold X glowing, a cup and shells at the edge, soft daylight. Accent: teal + gold + ivory.
 
 Reply to each code with the image only.
 ```

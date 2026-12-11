@@ -25,6 +25,7 @@
     python3 -I scripts/game-packs/placeholders.py craps        # „Зарове“: a casino-green background
     python3 -I scripts/game-packs/placeholders.py sic-bo       # „Сик бо“: a red casino felt
     python3 -I scripts/game-packs/placeholders.py lotto        # „Лото 6 от 49“: a deep blue draw-studio felt
+    python3 -I scripts/game-packs/placeholders.py tic-tac-toe  # „Морски шах“: a sea-green felt, a gold X and an ivory O
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2135,6 +2136,44 @@ def lotto() -> None:
     save('lotto', 'background', felt(223, base=(14, 26, 70), light=(44, 72, 150)))
 
 
+def tic_tac_toe_mark(kind: str) -> Image.Image:
+    """A gold X or an ivory O, 256 px, with a soft shadow and a light edge (drawn 4× and scaled down)."""
+    n = 1024
+    shape = Image.new('L', (n, n), 0)
+    d = ImageDraw.Draw(shape)
+    if kind == 'x':
+        w = 150
+        for a, b in (((190, 190), (834, 834)), ((834, 190), (190, 834))):
+            d.line([a, b], fill=255, width=w)
+            for x, y in (a, b):
+                d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
+        dark, light = (120, 78, 16), (246, 206, 112)
+    else:
+        d.ellipse([170, 170, 854, 854], fill=255)
+        d.ellipse([320, 320, 704, 704], fill=0)
+        dark, light = (150, 136, 112), (252, 246, 232)
+    shade_ = np.asarray(shape.filter(ImageFilter.GaussianBlur(28)), dtype=np.float32) / 255
+    ys = np.linspace(0, 1, n)[:, None]
+    xs = np.linspace(0, 1, n)[None, :]
+    t = np.clip(0.15 + 0.85 * (1 - (xs * 0.45 + ys * 0.55)) * (0.55 + 0.45 * shade_), 0, 1)
+    rgb = np.zeros((n, n, 3), dtype=np.float32)
+    for k in range(3):
+        rgb[..., k] = dark[k] + (light[k] - dark[k]) * t
+    out = Image.fromarray(np.dstack([rgb, np.asarray(shape, dtype=np.float32)]).astype(np.uint8), 'RGBA')
+    shadow = Image.new('RGBA', (n, n), (0, 0, 0, 0))
+    shadow.putalpha(shape.filter(ImageFilter.GaussianBlur(18)).point(lambda v: int(v * 0.55)))
+    canvas = Image.new('RGBA', (n, n), (0, 0, 0, 0))
+    canvas.alpha_composite(shadow, (14, 24))
+    canvas.alpha_composite(out)
+    return canvas.resize((256, 256), Image.LANCZOS)
+
+
+def tic_tac_toe() -> None:
+    save('tic-tac-toe', 'background', felt(231, base=(10, 44, 52), light=(30, 104, 116)))
+    save('tic-tac-toe', 'x', tic_tac_toe_mark('x'))
+    save('tic-tac-toe', 'o', tic_tac_toe_mark('o'))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2174,6 +2213,7 @@ GAMES = {
     'craps': craps,
     'sic-bo': sic_bo,
     'lotto': lotto,
+    'tic-tac-toe': tic_tac_toe,
 }
 
 if __name__ == '__main__':

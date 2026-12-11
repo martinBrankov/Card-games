@@ -17,6 +17,8 @@ export interface StoneBoardConfig {
     padding: number;
     /** Places marked with a dot on the board (the star points of Го). */
     stars: number[];
+    /** A soft round shadow under each stone; off for flat marks (the X and O of Морски шах). */
+    shadow: boolean;
     /** Where the grid (with its padding) lies in `assets.boardImage`: the frame of the picture. */
     inset: PictureInset;
     assets: {
@@ -60,6 +62,7 @@ const DEFAULTS: StoneBoardConfig = {
     mode: 'points',
     padding: 24,
     stars: [],
+    shadow: true,
     inset: NO_INSET,
     assets: {
         board: 0xd9b26a,
@@ -199,7 +202,7 @@ export class StoneBoard extends Component<StoneBoardConfig, StoneBoardCommands, 
         const r = this.radius;
         for (const child of view.removeChildren()) child.destroy();
         const g = new Graphics();
-        g.circle(1.5, 2.5, r).fill({ color: 0x000000, alpha: 0.35 });
+        if (this.config.shadow) g.circle(1.5, 2.5, r).fill({ color: 0x000000, alpha: 0.35 });
         view.addChild(g);
         const picture = this.loadedTexture(stone === 1 ? assets.blackImage : assets.whiteImage);
         if (picture) {
@@ -297,12 +300,14 @@ export class StoneBoard extends Component<StoneBoardConfig, StoneBoardCommands, 
         }
     }
 
+    /** The winning line: a glow round each stone on the crossings, a lit square in each cell. */
     private drawGlow(): void {
-        const { cell, assets } = this.config;
+        const { cell, assets, mode } = this.config;
         const g = this.glow.clear();
         for (const p of this.line) {
             const { x, y } = this.spot(p);
-            g.circle(x, y, cell * 0.62).fill({ color: assets.win, alpha: 0.55 });
+            if (mode === 'cells') g.roundRect(x - cell * 0.44, y - cell * 0.44, cell * 0.88, cell * 0.88, cell * 0.12).fill({ color: assets.win, alpha: 0.45 });
+            else g.circle(x, y, cell * 0.62).fill({ color: assets.win, alpha: 0.55 });
         }
     }
 

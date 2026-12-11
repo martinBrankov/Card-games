@@ -37,7 +37,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 17. ✅ Лото 6 от 49 (`lotto`) – 11.12.2026 (6 balls + a bonus, prizes 2–6)
 
 ## Настолни
-18. ⏳ ⚡ Морски шах (`tic-tac-toe`)
+18. ✅ ⚡ Морски шах (`tic-tac-toe`) – 11.12.2026 (vs Мира, minimax; `StoneBoard` gained `shadow` and square glow in cells)
 19. ⏳ ⚡ Четири в редица (`connect-four`)
 20. ⏳ ⚡ Бикове и крави (`bulls-cows`)
 21. ⏳ Домино (`dominoes`)

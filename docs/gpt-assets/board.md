@@ -90,6 +90,17 @@ R R . . 1 o o . . Y Y
 |---|---|---|---|---|
 | `gomoku/board` | дъската | 1:1 | прозрачен | Pale maple-wood board seen from above with a soft grain and a thin dark edge. NO grid lines (the game draws 13 x 13) |
 
+## Морски шах (`tic-tac-toe`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+
+Дъската се чертае (3 × 3 в злато върху зелено сукно). Временни от Claude: X, O и фонът.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `tic-tac-toe/x` | `ticTacToeX` | знакът X | 1:1 | прозрачен | A bold X made of two crossed polished-gold bars with rounded ends, seen from above, soft shadow, fills the square with a small margin |
+| `tic-tac-toe/o` | `ticTacToeO` | знакът O | 1:1 | прозрачен | A thick ring of glossy ivory (like a game piece), seen from above, soft shadow, fills the square with a small margin |
+| `tic-tac-toe/background` | `backgroundTicTacToe` | фон | 2:3 | цял | A calm seaside café table for a phone screen: weathered teal-painted wood, a chalk-drawn grid faintly in a corner, a cup and a few shells at the edges, soft daylight; calm in the middle (the board goes there), no readable words |
+| `tic-tac-toe/title` | `ticTacToeTitle` | заглавие „МОРСКИ ШАХ“ | 3:2 широко | прозрачен | The title plate with the words „МОРСКИ ШАХ“ in the gold style of the other titles, a small gold X and an ivory O on its sides |
+
 ## Реверси (`reversi`) · пакет `gold` – ✅ готово
 
 ✅ **GPT** (7.12.2026, `gold/games/reversi/`): сукното в рамка (кодът чертае 8 × 8 точно по сукното), двата пула и пулът отстрани, през който се обръща.
