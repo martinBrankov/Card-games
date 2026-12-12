@@ -283,6 +283,20 @@
 | `flappy/background` | `backgroundFlappy` | фон | 2:3 | цял | Ruins of an old hilltop fortress at dusk for a phone screen: broken stone columns and walls at the edges, swallows far away, a warm orange-blue sky; calm in the middle (the sky field goes there), no readable words, not the look of any known game |
 | `flappy/title` | `flappyTitle` | заглавие „ЛЕТЯЩО ПТИЧЕ“ | 3:2 широко | прозрачен | The title plate with the words „ЛЕТЯЩО ПТИЧЕ“ in the gold style of the other titles, a small swallow in flight on its side |
 
+## Космически стрелец (`space-shooter`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Полето, корабът и враговете засега са от кода (наш вид); от GPT са фонът, заглавието и – по желание – картините на полето (без тях то рисува своите).
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `space-shooter/background` | `backgroundSpaceShooter` | фон | 2:3 | цял | A quiet corner of deep space for a phone screen: a violet-blue nebula, far stars, a ringed planet half hidden at one edge, a gold-trimmed space station's arm at the other; calm in the middle (the playing field goes there), no readable words, not the look of any known game |
+| `space-shooter/title` | `spaceShooterTitle` | заглавие „КОСМИЧЕСКИ СТРЕЛЕЦ“ | 3:2 широко | прозрачен | The title plate with the words „КОСМИЧЕСКИ СТРЕЛЕЦ“ in the gold style of the other titles, a small gold-edged ship and a trail of stars on its side |
+| `space-shooter/space` | `spaceShooterSpace` | космосът зад полето | 360 × 520 (@2x 720 × 1040) | цял | Deep space seen straight on, dark navy to violet with a faint nebula and scattered small stars, darker in the middle; no planets in the middle third, nothing bright where the ship flies (bottom), no words |
+| `space-shooter/ship` | `spaceShooterShip` | корабът на играча | 48 × 44 (@2x 96 × 88) | прозрачен | The player's small fighter from straight above, nose up: a swallow-tailed dart, dark navy hull with a polished gold edge, a cyan glass cockpit, two engine nozzles at the back (no flames – the game adds them); our own design, not any known ship |
+| `space-shooter/probe` | `spaceShooterProbe` | кристална сонда | 1:1 (@2x 72 × 72) | прозрачен | An alien crystal probe from above: a violet six-sided crystal with a glowing pink core and two thin feelers, light from the top left |
+| `space-shooter/rock` | `spaceShooterRock` | метеор | 1:1 (@2x 96 × 96) | прозрачен | A lumpy grey-brown meteor seen from above with three craters, round enough to turn in place (the game spins it) |
+| `space-shooter/warden` | `spaceShooterWarden` | стражът | 88 × 56 (@2x 176 × 112) | прозрачен | A big wide armoured guardian ship from above, front down: deep teal plates with gold edges, one red glowing eye in the middle, two amber side pods, three short guns pointing down |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

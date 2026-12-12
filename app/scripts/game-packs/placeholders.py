@@ -61,6 +61,7 @@
     python3 -I scripts/game-packs/placeholders.py archery         # „Стрелба с лък“: a forest-green felt (the range is drawn)
     python3 -I scripts/game-packs/placeholders.py fishing         # „Риболов“: a lake-teal felt (the lake is drawn)
     python3 -I scripts/game-packs/placeholders.py flappy          # „Летящо птиче“: a dusk-blue felt (the sky is drawn)
+    python3 -I scripts/game-packs/placeholders.py space-shooter   # „Космически стрелец“: a deep-space felt (the field is drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2273,6 +2274,10 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def space_shooter() -> None:
+    save('space-shooter', 'background', felt(557, base=(8, 10, 28), light=(40, 36, 92)))
+
+
 def flappy() -> None:
     save('flappy', 'background', felt(547, base=(18, 24, 48), light=(60, 72, 128)))
 
@@ -2497,6 +2502,7 @@ GAMES = {
     'archery': archery,
     'fishing': fishing,
     'flappy': flappy,
+    'space-shooter': space_shooter,
 }
 
 if __name__ == '__main__':

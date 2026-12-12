@@ -77,7 +77,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 51. ✅ Стрелба с лък (`archery`) – 12.12.2026 (hold to draw, a swaying sight, wind; new component `ArcheryRange`)
 52. ✅ Риболов (`fishing`) – 12.12.2026 (cast, strike in the bite's window, a tension fight; new component `FishingLake`)
 53. ✅ Летящо птиче (`flappy`) – 12.12.2026 (our swallow and fortress columns, coins, moving gaps; new component `FlyerField`)
-54. ⏳ Космически стрелец (`space-shooter`)
+54. ✅ Космически стрелец (`space-shooter`) – 12.12.2026 (our gold-edged ship, crystal probes, meteors, a warden every fifth wave, pickups; new component `ShooterField`)
 55. ⏳ Безкрайно бягане (`runner`)
 
 ## За деца
