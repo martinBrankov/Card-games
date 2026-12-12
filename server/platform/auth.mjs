@@ -3,10 +3,15 @@ import { address, listen, matches, post, requireThat, secret } from './http.mjs'
 
 const service = secret('SERVICE_KEY');
 const keys = Object.entries(JSON.parse(process.env.OPERATOR_KEYS));
-if (!keys.length || keys.some(([op, key]) => !/^[\w-]{1,48}$/.test(op) || typeof key !== 'string' || key.length < 32)
-    || new Set(keys.map(([, k]) => k)).size !== keys.length) throw Error('Invalid operator keys');
-const tickets = new Map(), sessions = new Map();
-const resolve = data => post(address(process.env.POLICY_PORT) + '/resolve', service, data);
+if (
+    !keys.length ||
+    keys.some(([op, key]) => !/^[\w-]{1,48}$/.test(op) || typeof key !== 'string' || key.length < 32) ||
+    new Set(keys.map(([, k]) => k)).size !== keys.length
+)
+    throw Error('Invalid operator keys');
+const tickets = new Map(),
+    sessions = new Map();
+const resolve = (data) => post(address(process.env.POLICY_PORT) + '/resolve', service, data);
 const random = () => randomBytes(32).toString('base64url');
 const active = new Set(process.env.GAMES.split(','));
 
@@ -17,8 +22,11 @@ setInterval(() => {
 }, 30000).unref();
 
 listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
-    if (route === 'POST /v1/launch') {
-        const operator = keys.find(([, key]) => matches(auth, 'Bearer ' + key))?.[0];
+    const preview = route === 'POST /preview' && process.env.PREVIEW_KEY && matches(auth, 'Bearer ' + process.env.PREVIEW_KEY);
+    if (route === 'POST /v1/launch' || preview) {
+        const operator = preview
+            ? keys.find(([id]) => id === body.operator)?.[0]
+            : keys.find(([, key]) => matches(auth, 'Bearer ' + key))?.[0];
         requireThat(operator, 401);
         const { player, game } = body;
         requireThat(typeof player === 'string' && /^[\w-]{1,80}$/.test(player));

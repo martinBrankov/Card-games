@@ -7,7 +7,8 @@ export function requireThat(condition, status = 400) {
 
 export function matches(a, b) {
     if (!a || !b) return false;
-    const left = Buffer.from(a), right = Buffer.from(b);
+    const left = Buffer.from(a),
+        right = Buffer.from(b);
     return left.length === right.length && timingSafeEqual(left, right);
 }
 
@@ -17,7 +18,7 @@ export function secret(key) {
     return value;
 }
 
-export const address = port => 'http://127.0.0.1:' + port;
+export const address = (port) => 'http://127.0.0.1:' + port;
 
 export function listen(port, handler) {
     const server = createServer(async (req, res) => {
@@ -48,8 +49,10 @@ export function listen(port, handler) {
 
 export async function post(url, key, data) {
     const res = await fetch(url, {
-        method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-        body: JSON.stringify(data), signal: AbortSignal.timeout(2000)
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+        body: JSON.stringify(data),
+        signal: AbortSignal.timeout(2000),
     });
     requireThat(res.ok, res.status);
     return res.json();

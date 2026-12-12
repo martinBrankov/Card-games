@@ -88,7 +88,8 @@ async function machine() {
     await sleep(5);
     logic.send({ type: 'PICK', index: 0 });
     check('pick during the pause ignored', JSON.stringify(logic.snapshot!.context.hands) === before);
-    await sleep(25);
+    const until = Date.now() + 2000;
+    while (!logic.snapshot!.hasTag('botTurn') && Date.now() < until) await sleep(2);
     check('bot turn: pick ignored', logic.snapshot!.hasTag('botTurn') && !logic.can({ type: 'PICK', index: 0 }));
     // restart while a bot waits: clean deal, old timer cancelled
     logic.send({ type: 'NEW_GAME' });

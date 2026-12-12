@@ -44,6 +44,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
     private logic!: FlightLogic;
     private net: GameNetwork | null = null;
     private you: string | null = null;
+    private wallet: { balance: number; enabled: boolean } | null = null;
     private view: FlightView | null = null;
     /** When the last view came (performance.now()). */
     private viewAt = 0;
@@ -102,6 +103,10 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             this.netState = state;
             if (state === 'closed' || state === 'reconnecting') this.p.sky.commands.emit('setCaption', { big: '', small: t.offline });
             if (state === 'open' && before === 'reconnecting') void this.join();
+        });
+        this.listen(net.messages<{ balance: number; enabled: boolean }>('wallet:balance'), (snapshot) => {
+            this.wallet = snapshot;
+            this.logic.send({ type: 'BALANCE', balance: snapshot.balance });
         });
         this.listen(net.messages<FlightView>('flight:view'), (view) => this.onView(view));
         try {
@@ -220,11 +225,11 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         });
         const on = <T extends FlightEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('placing', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            if (!this.wallet) saveBank(BANK_KEY, e.balance);
             this.notify('placed');
             this.net?.request('flight:bet', { amount: e.amount, auto: e.auto }).catch(() => this.logic.send({ type: 'REFUSED' }));
         });
-        on('refunded', (e) => saveBank(BANK_KEY, e.balance));
+        on('refunded', (e) => { if (!this.wallet) saveBank(BANK_KEY, e.balance); });
         on('cashing', () => {
             this.net
                 ?.request<{ multiplier: number }>('flight:cashout')
@@ -232,7 +237,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
                 .catch(() => this.logic.send({ type: 'LATE' }));
         });
         on('cashed', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            if (!this.wallet) saveBank(BANK_KEY, e.balance);
             p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
             this.notify('cashed', { win: e.win });
         });
@@ -246,7 +251,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            if (!this.wallet) saveBank(BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());
@@ -258,7 +263,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         const t = this.config.texts;
         const phase: FlightPhase = ctx.phase;
         this.notify('phase', phase);
-        this.p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
+        this.p.bank.commands.emit('setText', `${t.bank} ${chips(this.wallet?.balance ?? ctx.balance)}`);
         if (ctx.lastWin === null && ctx.stake === null) this.p.win.commands.emit('setText', `${t.win} —`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet}` });
         this.p.autos.commands.emit('setLabel', { id: 'AUTO', label: ctx.auto ? t.auto.replace('{auto}', times(ctx.auto)) : t.autoOff });
@@ -267,11 +272,11 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         for (const id of ['AUTO_DOWN', 'AUTO_UP']) this.p.autos.commands.emit('setEnabled', { id, enabled: canChoose });
         const broke = ctx.balance < ctx.bet && ctx.stake === null && ctx.balance < 10;
         const flyingMine = phase === 'flying' && ctx.stake !== null && ctx.cashedAt === null;
-        const show = broke ? 'REFILL' : flyingMine ? 'CASH' : phase === 'betting' && ctx.stake === null ? 'PLACE' : 'WAIT';
+        const show = broke && !this.wallet ? 'REFILL' : flyingMine ? 'CASH' : phase === 'betting' && ctx.stake === null ? 'PLACE' : 'WAIT';
         this.p.actions.commands.emit('showOnly', [show]);
         this.p.actions.commands.emit('setLabel', { id: 'WAIT', label: phase === 'betting' && ctx.stake !== null ? `${t.placed} ${chips(ctx.stake)}` : t.wait });
         this.p.actions.commands.emit('setEnabled', { id: 'WAIT', enabled: false });
-        this.p.actions.commands.emit('setEnabled', { id: 'PLACE', enabled: ctx.balance >= ctx.bet });
+        this.p.actions.commands.emit('setEnabled', { id: 'PLACE', enabled: (this.wallet?.enabled ?? true) && (this.wallet?.balance ?? ctx.balance) >= ctx.bet });
         this.p.actions.commands.emit('setEnabled', { id: 'CASH', enabled: !ctx.cashing });
     }
 }

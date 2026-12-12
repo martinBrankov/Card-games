@@ -4,6 +4,7 @@ import os
 import secrets
 import subprocess
 import tempfile
+import time
 import sys
 import threading
 from functools import partial
@@ -41,19 +42,20 @@ def call(url, key, data=None, expected=200, method=None):
         return None
 
 
-def launch(op, game='associations', expected=200):
-    return call(auth + '/v1/launch', keys[op], {'game': game, 'player': 'same-id', 'operator': 'X'}, expected)
+def launch(op, game='associations', expected=200, player='same-id'):
+    return call(auth + '/v1/launch', keys[op], {'game': game, 'player': player, 'operator': 'X'}, expected)
 
 
-def connect(browser, op, game='associations'):
-    port = base + (2 if game == 'associations' else 3)
+def connect(browser, op, game='associations', player='same-id'):
+    port = base + {'associations':2, 'flight':3, 'chess':9, 'belot':11}[game]
     url = f'http://127.0.0.1:{port}/games/{game}'
-    ticket = launch(op, game)['ticket']
+    ticket = launch(op, game, player=player)['ticket']
     page = browser.new_page()
     response = page.request.post(url, headers={'authorization': 'Bearer ' + ticket})
     assert response.ok
     call(url, ticket, {}, 403)
-    page.goto((client if '--web' in sys.argv else host) + '/missing')
+    # Give the socket its allowed origin without loading the editor's CSP.
+    page.goto(client+'/associations/version.json' if '--web' in sys.argv else host+'/probe')
     page.evaluate("""url => new Promise((ok, fail) => {
         window.framesReceived = [];
         const ws = window.sock = new WebSocket(url);
@@ -72,13 +74,16 @@ def send(page, command, **payload):
 
 
 def check_client(browser, game):
-    port = base + (2 if game == 'associations' else 3)
+    port = base + {'associations':2, 'flight':3, 'chess':9, 'belot':11}[game]
     page = browser.new_page(viewport={'width': 390, 'height': 844})
     errors, replies = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.on('websocket', lambda ws: ws.on('framereceived', lambda f: replies.append(json.loads(f))))
-    ticket = launch('X', game)['ticket']
+    ticket = launch('X', game, player='seat0' if game=='belot' else 'same-id')['ticket']
+    if game=='chess':
+        rival=connect(browser,'Z','chess','rival')
+        send(rival,'chess:join')
     page.goto(f'http://127.0.0.1:{port}/enter#{ticket}')
     page.wait_for_url('**/play.html?**')
     page.wait_for_selector('canvas', timeout=10000)
@@ -88,10 +93,97 @@ def check_client(browser, game):
         page.wait_for_timeout(200)
     else:
         raise AssertionError((game, errors, replies[:2]))
+    if game in ('belot','chess'):
+        assert any(f.get('type')==game+':view' for f in replies)
+        page.wait_for_timeout(450)
     page.screenshot(path=str(root / f'.build/{game}.png'))
     assert not errors, errors
     page.close()
     print('OK standalone launch', game)
+
+
+def casino_check(ui, xf):
+    endpoint = host + '/v1/networks'
+    config = call(endpoint, admin)
+    config['rows'].extend({'operator': 'X', 'game': g, 'pool': ''} for g in ['slots','roulette'])
+    call(endpoint, admin, config, method='PUT')
+    xf.wait_for_function("framesReceived.some(f=>f.type==='wallet:balance' && f.payload.balance===1000)", timeout=5000)
+    xf.wait_for_function("""framesReceived.filter(f=>f.type==='flight:view').at(-1).payload.phase==='betting'""", timeout=90000)
+    assert 'error' not in send(xf, 'flight:bet', amount=20, auto=1.01)
+    assert 'error' in send(xf, 'flight:bet', amount=20, auto=1.01)
+    # A loss moves escrow to the house. It does not increment the player's balance twice.
+    deadline=time.monotonic()+12
+    while True:
+        rows=call(host+'/v1/report',admin,{'operator':'X'})['wagers']
+        if any(w['game']=='flight' and w['status'] in ['win','loss'] for w in rows):
+            break
+        assert time.monotonic()<deadline, rows
+        xf.wait_for_timeout(150)
+    integration=f'http://127.0.0.1:{base+8}'
+    def start(game, provider):
+        ticket=launch('X',game)['ticket']
+        return call(integration+'/launch',provider,{'ticket':ticket})['session']
+    alpha, beta=provider_keys.values()
+    a=start('roulette',alpha)
+    b=start('slots',beta)
+    callback=integration+'/callback'
+    debit=dict(gameCode='RLT01',currency='CHIP',type='BET',roundId='r1',value=50,transactionId='t1',session=a)
+    call(callback,beta,debit,403)
+    result=call(callback,alpha,debit)
+    assert result['status']=='open'
+    assert call(callback,alpha,debit)==result
+    call(callback,alpha,dict(debit,value=70),409)
+    other=dict(product=781,unit='DEMO',operation='DEBIT',spin='s1',sum='0.25',ref='b1',session=b)
+    assert call(callback,beta,other)['state']=='OPEN'
+    xf.wait_for_function("framesReceived.filter(f=>f.type==='wallet:balance').at(-1).payload.balance<=925",timeout=5000)
+    assert call(callback,beta,dict(other,operation='CREDIT',sum='0.00',ref='b2'))['state']=='CLOSED'
+    assert call(callback,alpha,dict(debit,type='WIN',value=100,transactionId='t2'))['status']=='closed'
+    ui.locator('#refresh').click()
+    ui.locator('#history article').first.wait_for(timeout=4000)
+    ui.locator('#history button').first.click()
+    ui.locator('#step').wait_for(timeout=4000)
+    for _ in range(3):
+        ui.locator('#step').click()
+    ui.locator('#playback').scroll_into_view_if_needed()
+    ui.screenshot(path=str(root / '.build/finance.png'))
+    print('OK live Flight, cross-game balance, two provider formats, financial replay')
+
+
+def belot_check(browser):
+    pages=[connect(browser,op,'belot','seat'+str(i)) for i,op in enumerate('XZXZ')]
+    for page in pages:
+        send(page,'belot:join')
+    def view(page,revision):
+        return page.wait_for_function("""n=>framesReceived.filter(f=>f.type==='belot:view')
+            .map(f=>f.payload).find(v=>v.revision===n)""",arg=revision,timeout=5000).json_value()
+    hands=[]
+    for page in pages:
+        first=view(page,1)
+        assert not any(key in first for key in ['stock','hands','dealQueue','shuffle'])
+        assert len(first['hand'])==5
+        hands.extend((c['suit'],c['rank']) for c in first['hand'])
+    assert len(set(hands))==20
+    assert send(pages[1],'belot:bid',call='S',revision=1)['error']=='turn'
+    for i,player in enumerate(pages):
+        assert 'error' not in send(player,'belot:bid',call='S' if not i else 'PASS',revision=i+1)
+    rev=5
+    for _ in range(8):
+        for _ in range(4):
+            states=[view(page,rev) for page in pages]
+            active=[i for i,s in enumerate(states) if s['turn']=='south']
+            assert len(active)==1
+            index=active[0]
+            card=states[index]['playable'][0]
+            assert 'error' not in send(pages[index],'belot:play',card=card,revision=rev)
+            rev+=1
+        rev+=1
+    final=[view(page,rev) for page in pages]
+    assert all(v['phase']=='handOver' and not v['hand'] for v in final)
+    assert final[0]['points']==final[2]['points']
+    assert final[0]['points']['us']==final[1]['points']['them']
+    assert 'error' not in send(pages[1],'belot:next',revision=rev)
+    assert len(view(pages[3],rev+1)['hand'])==5
+    print('OK Belot 4 seats, private hands, 32 legal plays, team scores, next deal')
 
 
 def check(browser):
@@ -114,6 +206,10 @@ def check(browser):
     assert len(cfg['rows']) == 3
     call(endpoint, admin, dict(cfg, version=1), 409, 'PUT')
     call(endpoint, admin, dict(cfg, rows=cfg['rows'] * 2), 400, 'PUT')
+    for category in ['*',next(g['category'] for g in cfg['games'] if g['id']=='associations')]:
+        cfg.update(call(endpoint,admin,dict(cfg,blocks=[dict(operator='X',category=category)]),method='PUT'))
+        launch('X',expected=403)
+        cfg.update(call(endpoint,admin,dict(cfg,blocks=[]),method='PUT'))
     launch('X', 'flight', 403)
     ticket = launch('X')['ticket']
     call(f'http://127.0.0.1:{base+3}/games/flight', ticket, {}, 403)
@@ -131,6 +227,8 @@ def check(browser):
     print('OK pool isolation, direct join, player-bound resume and single-use tickets')
     rows = [r for r in cfg['rows'] if r['operator'] != 'Z']
     rows.extend(dict(r, game='flight') for r in cfg['rows'])
+    rows.extend(dict(r, game='belot') for r in cfg['rows'])
+    rows.extend(dict(r, game='chess') for r in cfg['rows'])
     call(endpoint, admin, dict(cfg, rows=rows), method='PUT')
     launch('Z', expected=403)
     z.wait_for_function('sock.readyState===3', timeout=6000)
@@ -142,8 +240,29 @@ def check(browser):
             JSON.stringify(f.payload.seats.filter(s=>!s.bot).map(s=>s.name))===JSON.stringify(names))""",
             arg=expected, timeout=3000)
     print('OK revocation, per-game access and flight grouping')
+    xch, nch, zch = [connect(browser, op, 'chess') for op in 'XNZ']
+    for page in [xch, nch, zch]:
+        assert 'error' not in send(page, 'chess:join')
+    assert nch.evaluate("framesReceived.some(f=>f.type==='chess:waiting') && !framesReceived.some(f=>f.type==='chess:view')")
+    def move(page, start, end, revision):
+        return send(page, 'chess:move', **{'from':start, 'to':end, 'revision':revision})
+    assert move(zch,52,36,0)['error']=='turn'
+    assert move(xch,12,44,0)['error']=='move'
+    assert 'error' not in move(xch,12,28,0)
+    assert move(xch,12,28,0)['error']=='stale'
+    assert 'error' not in move(zch,52,36,1)
+    xch.close()
+    xch=connect(browser, 'X', 'chess')
+    send(xch,'chess:join')
+    assert xch.evaluate("framesReceived.find(f=>f.type==='chess:view').payload.revision") == 2
+    assert 'error' not in send(xch,'chess:resign',revision=2)
+    zch.wait_for_function("framesReceived.some(f=>f.payload?.context?.result?.winner==='b')",timeout=3000)
+    print('OK Chess pool, legal moves, side, revision, reconnect and resignation')
+    if '--casino' in sys.argv:
+        casino_check(ui, xf)
+    belot_check(browser)
     if '--web' in sys.argv:
-        for game in ['associations', 'flight']:
+        for game in ['associations', 'flight', 'chess', 'belot']:
             check_client(browser, game)
 
 
@@ -157,13 +276,36 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as temp:
         env = dict(os.environ, POLICY_DB=str(Path(temp) / 'test.db'), ADMIN_KEY=admin,
                    POLICY_PORT=str(base), AUTH_PORT=str(base+1), OPERATOR_KEYS=json.dumps(keys),
-                   SERVICE_KEY=secrets.token_hex(32), CLIENT_URL=host, GAMES='associations,flight')
+                   SERVICE_KEY=secrets.token_hex(32), CLIENT_URL=host, GAMES='associations,flight,chess,belot')
+        schema='test_'+secrets.token_hex(8)
+        databases=[]
+        finance, wallet, casino, replay, report = [secrets.token_hex(32) for _ in range(5)]
+        provider_keys={'alpha':secrets.token_hex(32),'beta':secrets.token_hex(32)}
+        options={}
         try:
-            service('policy.mjs', OPERATORS=json.dumps(list(keys)))
+            if '--casino' in sys.argv:
+                env.update(GAMES='associations,flight,chess,belot,roulette,slots', FINANCE_PORT=str(base+5), CASINO_PORT=str(base+6),
+                           REPLAY_PORT=str(base+7), WALLET_PORT=str(base+10))
+                for name in ['finance','casino']:
+                    subprocess.run(['node','test/fixture.mjs',name,schema,'create'],cwd=root,check=True)
+                    databases.append(name)
+                def cfg(name):
+                    data=json.loads((root/'.local'/(name+'.json')).read_text())
+                    return json.dumps(dict(data,options='-c search_path='+schema))
+                service('finance/simulator.mjs',WALLET_KEY=wallet,SIM_DB=str(Path(temp)/'sim.sqlite'))
+                service('finance/main.mjs',DB_CONFIG=cfg('finance'),FINANCE_KEY=finance,WALLET_KEY=wallet,
+                        REPORT_KEY=report,OPERATORS=json.dumps(list(keys)))
+                service('casino/main.mjs',DB_CONFIG=cfg('casino'),FINANCE_KEY=finance,GAME_KEY=casino,REPLAY_KEY=replay)
+                service('replay/main.mjs',REPLAY_KEY=replay,REPORT_KEY=report)
+                service('providers/main.mjs',PROVIDER_KEYS=json.dumps(provider_keys),PROVIDER_PORT=str(base+8),
+                        PROVIDER_DB=str(Path(temp)/'provider.sqlite'),GAME_KEY=casino)
+                options['REPORT_KEY']=report
+            service('policy.mjs', OPERATORS=json.dumps(list(keys)),**options)
             service('auth.mjs')
-            for i, game in enumerate(['associations', 'flight']):
+            for i, game in [(2,'associations'),(3,'flight'),(9,'chess'),(11,'belot')]:
                 url = client + '/' + game + '/' if '--web' in sys.argv else host
-                service(f'.build/{game}.mjs', GAME_PORT=str(base+2+i), CLIENT_URL=url)
+                service(f'.build/{game}.mjs', GAME_PORT=str(base+i), CLIENT_URL=url, GAME_KEY=casino,
+                        SETTLEMENT_DB=str(Path(temp)/'flight.sqlite') if game=='flight' and '--casino' in sys.argv else '')
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(executable_path=os.getenv('CHROME'))
                 check(browser)
@@ -172,3 +314,5 @@ if __name__ == '__main__':
             for proc in children:
                 proc.terminate()
                 proc.wait()
+            for name in databases:
+                subprocess.run(['node','test/fixture.mjs',name,schema,'drop'],cwd=root,check=True)

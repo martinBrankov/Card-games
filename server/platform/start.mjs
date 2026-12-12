@@ -1,3 +1,5 @@
+import { engineRegistry } from './games.mjs';
+import { casinoStack } from './stack.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -5,23 +7,53 @@ import { fileURLToPath } from 'node:url';
 
 const cwd = fileURLToPath(new URL('.', import.meta.url));
 process.chdir(cwd);
-const games = (process.env.GAMES || 'associations,flight').split(',');
+const games = (process.env.GAMES || Object.keys(engineRegistry).join(',')).split(',');
+const demo = process.argv.includes('--demo');
 const base = Number(process.env.BASE_PORT || 9120);
 const key = () => randomBytes(32).toString('hex');
 mkdirSync('.local', { recursive: true });
 if (!existsSync('.local/keys.json')) {
-    writeFileSync('.local/keys.json', JSON.stringify({
-        admin: key(), operators: { X: key(), Z: key(), N: key() }
-    }, null, 2), { flag: 'wx', mode: 0o600 });
+    writeFileSync(
+        '.local/keys.json',
+        JSON.stringify(
+            {
+                admin: key(),
+                operators: { X: key(), Z: key(), N: key() },
+            },
+            null,
+            2
+        ),
+        { flag: 'wx', mode: 0o600 }
+    );
 }
 const { admin, operators } = JSON.parse(readFileSync('.local/keys.json'));
 execFileSync(process.execPath, ['build.mjs', ...games], { stdio: 'inherit' });
 const common = { SERVICE_KEY: key(), AUTH_PORT: base + 1, POLICY_PORT: base };
+const sandbox = demo ? { PREVIEW_KEY: key() } : {};
+if (demo) {
+    execFileSync(process.execPath, ['postgres.mjs', 'start'], { stdio: 'inherit' });
+    const { writeGameRegistry } = await import('../../app/scripts/games.mjs');
+    writeGameRegistry();
+    const { createServer } = await import('../../app/node_modules/vite/dist/node/index.js');
+    const vite = await createServer({
+        root: fileURLToPath(new URL('../../app/', import.meta.url)),
+        configFile: false,
+        optimizeDeps: { entries: ['play.html'] },
+        define: { __APP_VERSION__: JSON.stringify('dev'), __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()) },
+        server: {
+            host: '127.0.0.1',
+            port: base + 11,
+            strictPort: true,
+            fs: { strict: true, allow: [fileURLToPath(new URL('../../app/', import.meta.url))] },
+        },
+    });
+    await vite.listen();
+}
 const children = [];
 function run(file, env) {
-    const child = spawn(process.execPath, [file], { cwd, env: { ...process.env, ...common, ...env }, stdio: 'inherit' });
+    const child = spawn(process.execPath, [file], { cwd, env: { ...process.env, ...env }, stdio: 'inherit' });
     children.push(child);
-    child.once('exit', code => shutdown(code ?? 1));
+    child.once('exit', (code) => shutdown(code ?? 1));
 }
 function shutdown(code) {
     for (const child of children) child.kill();
@@ -29,10 +61,39 @@ function shutdown(code) {
 }
 process.on('SIGTERM', () => shutdown(0));
 process.on('SIGINT', () => shutdown(0));
-run('policy.mjs', { GAMES: games.join(','), POLICY_DB: '.local/networks.sqlite', ADMIN_KEY: admin, OPERATORS: JSON.stringify(Object.keys(operators)) });
-run('auth.mjs', { GAMES: games.join(','), OPERATOR_KEYS: JSON.stringify(operators) });
-for (const game of games) run('.build/' + game + '.mjs', {
-    GAME_PORT: base + (game === 'flight' ? 3 : 2),
-    CLIENT_URL: process.env.CLIENT_URL || 'http://127.0.0.1:5173/'
+if (process.send) process.on('disconnect', () => shutdown(0));
+if (demo) {
+    process.stdin.resume();
+    process.stdin.on('end', () => shutdown(0));
+}
+const stack = demo || process.env.CASINO_DEMO === '1' ? casinoStack(base, operators, run) : null;
+const enabled = stack ? [...games, 'roulette', 'slots'] : games;
+if (stack) {
+    const file = '.local/providers.json';
+    if (!existsSync(file)) writeFileSync(file, JSON.stringify({ alpha: key(), beta: key() }), { mode: 0o600, flag: 'wx' });
+    run('providers/main.mjs', {
+        ...common,
+        ...stack.game,
+        PROVIDER_PORT: base + 8,
+        PROVIDER_DB: '.local/providers.sqlite',
+        PROVIDER_KEYS: readFileSync(file, 'utf8'),
+    });
+}
+run('policy.mjs', {
+    ...common,
+    ...sandbox,
+    ...stack?.report,
+    GAMES: enabled.join(','),
+    POLICY_DB: '.local/networks.sqlite',
+    ADMIN_KEY: admin,
+    OPERATORS: JSON.stringify(Object.keys(operators)),
 });
+run('auth.mjs', { ...common, ...sandbox, GAMES: enabled.join(','), OPERATOR_KEYS: JSON.stringify(operators) });
+for (const game of games)
+    run('.build/' + game + '.mjs', {
+        ...common,
+        ...(game === 'flight' ? stack?.game : {}),
+        GAME_PORT: base + engineRegistry[game].port,
+        CLIENT_URL: demo ? 'http://127.0.0.1:' + (base + 11) + '/' : process.env.CLIENT_URL || 'http://127.0.0.1:5173/',
+    });
 console.log('Backoffice http://127.0.0.1:' + base + '/ · keys in server/platform/.local/keys.json');

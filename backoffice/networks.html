@@ -25,6 +25,20 @@ select{margin-top:6px}
 footer{justify-content:space-between;margin-top:12px}
 output{display:block;margin-top:16px;color:#80e2c1}
 [hidden]{display:none}
+#finance{margin-top:24px;padding-top:16px;border-top:1px solid #324054}
+#finance h2{font-size:20px;margin:12px 0}
+#finance select{margin:0}
+.route{display:grid;grid-template-columns:1fr minmax(128px,2fr) auto;gap:8px;align-items:center;margin-bottom:10px}
+.route input{width:auto;accent-color:#80e2c1}
+#finance button{padding:10px}
+#finance article{padding:14px 0;border-bottom:1px solid #324054;overflow-wrap:anywhere}
+#finance article button{display:block;margin:10px 0 0;background:#243348;color:#b8eddc}
+#finance small{display:block}
+#timeline{white-space:pre-wrap;overflow-wrap:anywhere}
+#timeline li{padding:6px 0}
+#timeline .now{color:#80e2c1;font-weight:600}
+#filters{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#filters input{flex:1;min-width:120px}
 </style>
 <main>
 <header><span>БЕКОФИС / МРЕЖИ</span><span>Локална среда</span></header>
@@ -34,20 +48,70 @@ output{display:block;margin-top:16px;color:#80e2c1}
 <label>Игра<select></select></label>
 <p>Разреши достъпа с отметка. Въведи еднакво име на група за общи маси. Празното поле запазва играчите само при техния оператор.</p>
 <div id="rows"></div>
+<details><summary>Ограничения за оператор и категория</summary>
+<p>Забраната тук има предимство пред разрешението за отделна игра.</p>
+<div id="blocks"></div>
+</details>
 <footer><small></small><button id="save">Запази промените</button></footer>
 </section>
 <output role="status"></output>
+<div id="preview" hidden>
+<h2>Тестова сесия</h2>
+<p>Използва запазените правила за избраната игра. За втори играч отвори връзката в отделен профил.</p>
+<div class="row"><select id="operator" aria-label="Тестов оператор"></select><input id="player" aria-label="Играч" value="player1"></div>
+<button id="issue">Създай връзка</button>
+<a id="enter" style="color:#80e2c1" hidden target="_blank" rel="noreferrer">Отвори играта</a></div>
+<div id="finance" hidden>
+<h2>Уолети · тестови чипове</h2>
+<p>Отметката разрешава нови залози. Отворените рундове се приключват със същия уолет, с който са започнати.</p>
+<div id="routes"></div>
+<h2>Операции и рундове</h2>
+<div id="filters"><input id="filter" placeholder="Оператор" aria-label="Филтър по оператор"><button id="refresh">Обнови</button></div>
+<p id="totals"></p><p id="info" role="status"></p>
+<div id="playback" hidden><h2>Повторение на събитията</h2>
+<p id="summary"></p><ol id="timeline"></ol>
+<button id="step">Следващо</button> <button id="again">Отначало</button></div>
+<div id="history"></div>
+<footer><button id="prev">Назад</button><small id="page"></small><button id="next">Напред</button></footer>
+</div>
 </main>
 <script>
 const $ = selector => document.querySelector(selector);
 let data, key;
 const game = $('select'), statusLine = $('output');
-async function request(method, body) {
-    const response = await fetch('/v1/networks', {method, headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(body)});
+async function request(method, body, path='networks') {
+    const response = await fetch('/v1/'+path, {method, headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(body)});
     if (!response.ok) throw Error(response.status===409?'Има по-нова версия. Зареди отново.':response.status===401?'Невалиден ключ.':'Провери полетата и връзката.');
     return response.json();
 }
 function render() {
+    $('#blocks').replaceChildren();
+    const category=data.games.find(g=>g.id===game.value);
+    for(const operator of data.operators) {
+        const row=document.createElement('div');
+        row.className='row';
+        row.append(element('label','Оператор '+operator));
+        const actions=element('div','');
+        for(const [scope,title] of [['*','Спри всички'],[category.category,'Спри „'+category.label+'“']]){
+            const button=element('button',title);
+            const blocked=()=>data.blocks.some(b=>b.operator===operator && b.category===scope);
+            function update(){
+                button.textContent=blocked()?title.replace('Спри','Пусни'):title;
+                button.style.background=blocked()?'#ffd19d':'#d0deef';
+                button.style.margin='3px';
+            }
+            update();
+            button.onclick=()=>{
+                if(blocked()) data.blocks=data.blocks.filter(b=>b.operator!==operator || b.category!==scope);
+                else data.blocks.push({operator,category:scope});
+                update();
+                statusLine.textContent='Незапазени промени';
+            };
+            actions.append(button);
+        }
+        row.append(actions);
+        $('#blocks').append(row);
+    }
     $('#rows').replaceChildren();
     $('footer small').textContent='Версия '+data.version;
     for (const operator of data.operators) {
@@ -78,28 +142,151 @@ $('form').onsubmit=async event=>{
     event.preventDefault();
     key=$('form input').value;
     $('section').hidden=true;
+    $('#finance').hidden=true;
+    $('#preview').hidden=true;
+    $('#enter').hidden=true;
+    $('#playback').hidden=true;
     try {
         data=await request('GET');
         game.replaceChildren(...data.games.filter(g=>g.online).map(g=>
-            new Option((g.id==='flight'?'Полет':'Съзвучия')+' · '+g.label+(g.hidden?' · спряна глобално':''),g.id)));
+            new Option(({belot:'Белот',chess:'Шах',flight:'Полет',associations:'Съзвучия',roulette:'Рулетка · Alpha',slots:'Слотове · Beta'}[g.id] || g.id)+' · '+g.label+(g.hidden?' · спряна глобално':''),g.id)));
         if (Array.from(game.options).some(o=>o.value==='associations')) game.value='associations';
         render();
         $('section').hidden=false;
+        $('#operator').replaceChildren(...data.operators.map(op=>new Option(op,op)));
+        $('#preview').hidden=!data.preview;
+        $('#finance').hidden=!data.finance;
+        if (data.finance) await report(0);
         statusLine.textContent='';
     } catch(e) {statusLine.textContent=e.message}
 };
-game.onchange=render;
+game.onchange=()=>{render();$('#enter').hidden=true};
+let expiry;
+$('#issue').onclick=async()=>{
+    $('#enter').hidden=true;
+    clearTimeout(expiry);
+    try {
+        const result=await request('POST',{operator:$('#operator').value,player:$('#player').value,game:game.value},'preview');
+        $('#enter').href=result.url;
+        $('#enter').hidden=false;
+        expiry=setTimeout(()=>{$('#enter').hidden=true;$('#enter').removeAttribute('href')},30000);
+        statusLine.textContent='Връзката е еднократна и важи 30 секунди.';
+    }catch{statusLine.textContent='Провери достъпа и името на играча. Alpha и Beta се стартират от адаптера.'}
+};
 $('#save').onclick=async()=>{
     $('#save').disabled=true;
     $('section').inert=true;
     try {
         if(data.rows.some(r=>!/^[a-zA-Z0-9_-]{0,48}$/.test(r.pool))) throw Error('За групите използвай латиница, цифри, тире или долна черта.');
-        const result=await request('PUT',{version:data.version,rows:data.rows});
+        const result=await request('PUT',{version:data.version,rows:data.rows,blocks:data.blocks});
         data.version=result.version;
         render();
         statusLine.textContent='Промените са запазени.';
     } catch(e){statusLine.textContent=e.message}
     finally {$('#save').disabled=false;$('section').inert=false}
 };
+const api=(name,body)=>request('POST',body,name);
+let page=0;
+function element(type,text) {
+    const el=document.createElement(type);
+    el.textContent=text;
+    return el;
+}
+function failure(e){$('#info').textContent=e.message}
+async function replay(id) {
+    const {round,events,net,verified}=await api('replay',{id});
+    $('#playback').hidden=false;
+    const steps=$('#timeline');
+    let index=0;
+    function draw(){
+        steps.replaceChildren();
+        const labels={requested:'Заявен залог',open:'Приет залог',rejected:'Отказан залог',result:'Резултат',closed:'Приключен'};
+        for (const [i,e] of events.slice(0,index+1).entries()) {
+            const item=element('li',new Date(e.at).toLocaleTimeString('bg')+' · '+labels[e.kind]);
+            if (i===index) item.className='now';
+            const d=e.details;
+            const parts=[];
+            if(d.stake!=null) parts.push(d.stake+' чипа');
+            if(d.provider) parts.push(d.provider==='internal'?'Вътрешен уолет':'Външен уолет');
+            if(d.metadata?.auto) parts.push('Автоматично при ×'+d.metadata.auto);
+            if(d.metadata?.room) parts.push('Стая '+d.metadata.room+' · рунд '+d.metadata.round);
+            if(d.metadata?.provider) parts.push('Доставчик '+d.metadata.provider+' · '+d.metadata.reference);
+            if(d.detail?.multiplier!=null) parts.push(d.detail.multiplier?'Взети при ×'+d.detail.multiplier:'Без изплащане');
+            if(d.detail?.crash) parts.push('Край при ×'+d.detail.crash);
+            if(d.detail?.reason) parts.push(d.detail.reason);
+            if(d.paid!=null) parts.push((d.action==='refund'?'Върнати ':'Изплатени ')+d.paid+' чипа');
+            if(parts.length) item.append(element('small',parts.join(' · ')));
+            steps.append(item);
+        }
+        const done=index===events.length-1;
+        $('#summary').textContent=round.operator+' / '+round.game+' · '+round.player+' · '+round.stake+' чипа'+
+            (done && net!==null?' · Нетно '+net:'')+(done && verified!==null?(verified?' · Сумата съвпада':' · Разлика в сумата'):'');
+        $('#step').disabled=done;
+    }
+    $('#step').onclick=()=>{index++;draw()};
+    $('#again').onclick=()=>{index=0;draw()};
+    draw();
+    $('#playback').scrollIntoView({block:'nearest'});
+}
+async function report(target){
+    const filter=$('#filter').value.trim();
+    const {routes,wagers,reconciliation:r}=await api('report',{operator:filter||undefined,limit:10,offset:target*10});
+    page=target;
+    $('#totals').textContent='Приключени залози '+r.staked+' · Изплатени '+r.paid+' · Разлики в балансите '+r.balance_mismatches+
+        ' · Разлики в резервите '+r.escrow_mismatches+' · Непотвърдени '+r.unknown+' · Просрочени '+r.overdue;
+    $('#routes').replaceChildren();
+    for(const route of routes) {
+        const row=element('div','');
+        row.className='route';
+        const label=element('label',' '+route.operator);
+        const box=element('input','');
+        box.type='checkbox';
+        box.checked=route.enabled;
+        label.prepend(box);
+        const provider=element('select','');
+        provider.setAttribute('aria-label','Уолет '+route.operator);
+        provider.add(new Option('Вътрешен','internal'));
+        provider.add(new Option('Симулатор','external'));
+        provider.value=route.provider;
+        const apply=element('button','Запази');
+        apply.onclick=async()=>{
+            apply.disabled=true;
+            try {
+                await api('configure',{...route,enabled:box.checked,provider:provider.value});
+                await report(page);
+                $('#info').textContent='Запазено за '+route.operator;
+            } catch(e){failure(e)}
+            finally{apply.disabled=false}
+        };
+        row.append(label,provider,apply);
+        $('#routes').append(row);
+    }
+    $('#history').replaceChildren();
+    $('#info').textContent=wagers.length?'':'Няма операции.';
+    const labels={open:'Приет',pending:'Изчаква',loss:'Загубен',win:'Изплатен',refund:'Възстановен',rejected:'Отказан'};
+    for(const w of wagers){
+        const row=element('article',w.operator+' / '+w.player+' · '+w.game+' · '+(w.unknown?'НЕПОТВЪРДЕНА':labels[w.status]||w.status));
+        row.append(element('small',w.id+' · '+w.provider));
+        row.append(element('small','Залог '+w.stake+' · Изплатено '+(w.paid??'—')));
+        const details=element('details','');
+        details.append(element('summary','Счетоводни записи · '+w.entries.length));
+        for (const j of w.entries) {
+            details.append(element('small','№ '+j.reference));
+            details.append(element('small',new Date(j.created).toLocaleString('bg')+' · '+j.amount+' · '+j.source+' → '+j.destination+
+                (j.balance_after===null?'':' · Баланс '+j.balance_after)));
+        }
+        row.append(details);
+        const button=element('button','Виж рунда');
+        button.onclick=()=>replay(w.id).catch(failure);
+        row.append(button);
+        $('#history').append(row);
+    }
+    $('#page').textContent='Страница '+(page+1);
+    $('#prev').disabled=!page;
+    $('#next').disabled=wagers.length<10;
+}
+$('#refresh').onclick=()=>report(0).catch(failure);
+$('#next').onclick=()=>report(page+1).catch(failure);
+$('#prev').onclick=()=>report(page-1).catch(failure);
 </script>
 </html>

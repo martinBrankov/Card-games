@@ -3,7 +3,8 @@ import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
 import { ease, tween } from './base/tween';
 
-export type Suit = 'S' | 'H' | 'D' | 'C';
+import type { Suit } from './base/suits';
+export { SUITS, type Suit } from './base/suits';
 export type Rank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K';
 
 export interface CardData {
@@ -11,7 +12,6 @@ export interface CardData {
     suit: Suit;
 }
 
-export const SUITS: readonly Suit[] = ['S', 'H', 'D', 'C'];
 export const RANKS: readonly Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
 /** "AS", "10H"… */

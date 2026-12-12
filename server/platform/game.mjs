@@ -1,4 +1,5 @@
-import { createHmac } from 'node:crypto';
+import { flightWallet } from './flight-wallet.mjs';
+import { createHmac, randomInt } from 'node:crypto';
 import { acceptUpgrade } from '../associations/ws.ts';
 import { Engine } from 'selected-engine';
 import { address, listen, matches, post, requireThat, secret } from './http.mjs';
@@ -17,7 +18,10 @@ const server = listen(port, async (route, authorization, body, res) => {
     if (route === 'GET /enter') {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Referrer-Policy', 'no-referrer');
-        res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'");
+        res.setHeader(
+            'Content-Security-Policy',
+            "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'"
+        );
         return res.end(`<!doctype html><meta charset="utf-8"><body>Свързване…
         <script>
         const ticket = location.hash.slice(1);
@@ -42,47 +46,63 @@ function seatSignature(identity, token) {
 }
 
 function attach(ws, identity, token) {
-    if (!pools.has(identity.pool)) pools.set(identity.pool, { engine: new Engine(), connections: 0 });
+    if (!pools.has(identity.pool))
+        pools.set(identity.pool, { engine: new Engine({ random: () => randomInt(2 ** 40) / 2 ** 40 }), connections: 0 });
     const group = pools.get(identity.pool);
     group.connections++;
-    let closed = false, queue = Promise.resolve(), pending = 0;
-    let windowStart = Date.now(), messages = 0;
-    const session = group.engine.connect({ send(frame) {
-        if (closed) return;
-        const seat = frame.payload?.token;
-        if (seat) frame = { ...frame, payload: { ...frame.payload, token: seat + '.' + seatSignature(identity, seat) } };
-        ws.send(JSON.stringify(frame));
-    } });
+    let closed = false,
+        queue = Promise.resolve(),
+        pending = 0;
+    let windowStart = Date.now(),
+        messages = 0;
+    const wallet = game === 'flight' && process.env.CASINO_PORT ? flightWallet(identity, (frame) => ws.send(JSON.stringify(frame))) : null;
+    const session = group.engine.connect(
+        {
+            send(frame) {
+                wallet?.onFrame(frame);
+                if (closed) return;
+                const seat = frame.payload?.token;
+                if (seat) frame = { ...frame, payload: { ...frame.payload, token: seat + '.' + seatSignature(identity, seat) } };
+                ws.send(JSON.stringify(frame));
+            },
+        },
+        identity
+    );
     function stop() {
         if (closed) return;
         closed = true;
         clearInterval(timer);
         group.connections--;
-        session.close();
+        if (wallet) wallet.disconnect(() => session.close());
+        else session.close();
         ws.close(1008, 'Session closed');
     }
     function enqueue(text) {
         if (closed) return;
         if (++pending > 16) return stop();
-        queue = queue.then(async () => {
-            if (closed) return;
-            await auth('inspect', token);
-            if (closed || !text) return;
-            const { type, payload, id } = JSON.parse(text);
-            requireThat(typeof type === 'string' && type.length <= 40);
-            requireThat(id === undefined || (typeof id === 'string' && id.length <= 40));
-            if (type === 'room:resume') {
-                const [seat, signature, extra] = String(payload?.token).split('.');
-                if (extra !== undefined || !matches(signature, seatSignature(identity, seat))) {
-                    return ws.send(JSON.stringify({ type, replyTo: id, error: 'expired', ts: Date.now() }));
+        queue = queue
+            .then(async () => {
+                if (closed) return;
+                await auth('inspect', token);
+                if (closed || !text) return;
+                const { type, payload, id } = JSON.parse(text);
+                requireThat(typeof type === 'string' && type.length <= 40);
+                requireThat(id === undefined || (typeof id === 'string' && id.length <= 40));
+                if (type === 'room:resume') {
+                    const [seat, signature, extra] = String(payload?.token).split('.');
+                    if (extra !== undefined || !matches(signature, seatSignature(identity, seat))) {
+                        return ws.send(JSON.stringify({ type, replyTo: id, error: 'expired', ts: Date.now() }));
+                    }
+                    payload.token = seat;
                 }
-                payload.token = seat;
-            }
-            session.receive({ type, payload, id, ts: Date.now() });
-        }).catch(stop).finally(() => pending--);
+                if (wallet && !(await wallet.before({ type, payload, id }))) return;
+                if (!closed) session.receive({ type, payload, id, ts: Date.now() });
+            })
+            .catch(stop)
+            .finally(() => pending--);
     }
     const timer = setInterval(() => enqueue(null), 3000);
-    ws.onMessage(text => {
+    ws.onMessage((text) => {
         if (Date.now() - windowStart >= 10000) {
             messages = 0;
             windowStart = Date.now();

@@ -4,6 +4,9 @@ import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitFrame, isWide, type Placeable } from '../base/FrameLayout';
 import { ChessFactory, type ChessComponents } from './ChessFactory';
+import type { GameNetwork } from '../base/GameNetwork';
+import type { OnlineView } from './server';
+import { inCheck } from './rules';
 import type { ChessLogic } from './ChessLogic';
 import { DEFAULT_CHESS_CONFIG, type ChessConfig } from './config';
 import { capturedCounts, timeLeft } from './moves';
@@ -40,6 +43,58 @@ const FLASH_MS = 1500;
  */
 export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     private readonly factory: ChessFactory;
+    private network: GameNetwork | null = null;
+    private online: OnlineView | null = null;
+    private get context() {
+        return this.network ? this.online?.context : this.logic.snapshot?.context;
+    }
+
+    private join(): void {
+        if (!this.network) return;
+        this.online = null;
+        this.select(null);
+        this.showTurn(null);
+        this.parts.buttons.commands.emit('showOnly', []);
+        this.parts.botName.commands.emit('setText', 'Съперник');
+        this.parts.board.commands.emit('setPosition', Array(64).fill(null));
+        this.showBanner({ title: 'Търсене на съперник…' });
+        void this.network.request('chess:join').catch(() => this.showBanner({ title: 'Няма връзка' }));
+    }
+
+    private remote(action: string, payload: Record<string, number> = {}): void {
+        if (!this.online || this.online.context.result) return;
+        void this.network
+            ?.request('chess:' + action, { ...payload, revision: this.online.revision })
+            .catch(() => this.flash({ title: 'Действието не е прието' }));
+    }
+
+    private displayOnline(view: OnlineView): void {
+        const ctx = view.context;
+        const me = ctx.rules.playerColor;
+        const last = this.online?.context.lastMove;
+        ctx.turnStartedAt += Date.now() - view.now;
+        this.online = view;
+        this.hideBanner();
+        this.select(null);
+        const board = this.parts.board.commands;
+        board.emit('setPosition', ctx.position.board);
+        board.emit('setLastMove', ctx.lastMove ? { from: ctx.lastMove.from, to: ctx.lastMove.to } : null);
+        const check = inCheck(ctx.position);
+        board.emit('setCheck', check ? kingSquare(ctx.position.board, ctx.position.turn) : null);
+        if (ctx.lastMove && (last?.from !== ctx.lastMove.from || last?.to !== ctx.lastMove.to)) {
+            this.notify('moved', { by: ctx.position.turn === me ? 'bot' : 'player', capture: !!ctx.lastMove.captured, check });
+        }
+        this.parts.playerName.commands.emit('setText', me === 'w' ? 'Ти · бели' : 'Ти · черни');
+        this.parts.botName.commands.emit('setText', me === 'w' ? 'Черни' : 'Бели');
+        this.showCaptured();
+        this.showClocks();
+        const phase = ctx.result ? 'over' : ctx.position.turn === me ? 'playerTurn' : 'botTurn';
+        this.showTurn(phase);
+        this.notify('phase', phase);
+        if (ctx.result) this.onGameOver(ctx.result, me);
+        else if (view.offer) this.flash({ title: view.offer === me ? 'Предложи реми' : 'Приеми с „Реми“' });
+        else if (check) this.flash({ title: this.config.texts.check });
+    }
     private parts!: ChessComponents;
     private logic!: ChessLogic;
     private selected: number | null = null;
@@ -72,12 +127,25 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     }
 
     protected run(): void {
+        const url = new URLSearchParams(globalThis.location?.search ?? '').get('server');
+        if (url && /^wss?:\/\//.test(url) && this.host.network) {
+            if (this.network) return this.join();
+            const net = (this.network = this.host.network({ url }));
+            this.listen(net.messages<OnlineView>('chess:view'), (view) => this.displayOnline(view));
+            this.listen(net.state$, (state) => {
+                if (state === 'open') this.join();
+                if (state === 'reconnecting') this.showBanner({ title: 'Възстановяване на връзката…' });
+            });
+            void net.connect().catch(() => this.showBanner({ title: 'Няма връзка' }));
+            return;
+        }
         this.logic.start({ rules: this.config.rules });
     }
 
     protected teardown(): void {
         this.bannerTimer?.unsubscribe();
         this.closeDialog();
+        this.network?.destroy();
         this.logic?.destroy();
         if (!this.parts) return;
         const parts = this.sceneOrder();
@@ -92,7 +160,23 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.title, p.menu, p.botName, p.botClock, p.botPortrait, p.board, p.playerName, p.playerClock, p.playerPortrait, p.playerCaptures, p.botCaptures, p.turn, p.buttons, p.banner];
+        return [
+            p.backdrop,
+            p.title,
+            p.menu,
+            p.botName,
+            p.botClock,
+            p.botPortrait,
+            p.board,
+            p.playerName,
+            p.playerClock,
+            p.playerPortrait,
+            p.playerCaptures,
+            p.botCaptures,
+            p.turn,
+            p.buttons,
+            p.banner,
+        ];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -106,12 +190,14 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
 
     /** Tap: pick one of your pieces (its moves show), tap a target to move, tap elsewhere to drop it. */
     private onSquare(square: number): void {
-        const ctx = this.logic.snapshot?.context;
-        if (!ctx || !this.logic.snapshot?.hasTag('playerTurn')) return;
+        const ctx = this.context;
+        if (!ctx || ctx.result || ctx.position.turn !== ctx.rules.playerColor) return;
+        if (!this.network && !this.logic.snapshot?.hasTag('playerTurn')) return;
         const piece = ctx.position.board[square];
         if (this.selected !== null && this.targetsOf(this.selected).includes(square)) {
             const from = this.selected;
             this.select(null);
+            if (this.network) return this.remote('move', { from, to: square });
             this.logic.send({ type: 'MOVE', from, to: square });
             return;
         }
@@ -119,8 +205,16 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     }
 
     private targetsOf(square: number): number[] {
-        const pos = this.logic.snapshot?.context.position;
-        return pos ? [...new Set(legalMoves(pos).filter((m) => m.from === square).map((m) => m.to))] : [];
+        const pos = this.context?.position;
+        return pos
+            ? [
+                  ...new Set(
+                      legalMoves(pos)
+                          .filter((m) => m.from === square)
+                          .map((m) => m.to)
+                  ),
+              ]
+            : [];
     }
 
     private select(square: number | null): void {
@@ -130,6 +224,8 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     }
 
     private onButton(id: string): void {
+        if (this.network && id === 'DRAW') return this.remote('draw');
+        if (this.network && id === 'NEW_GAME') return this.join();
         if (id === 'DRAW') return this.logic.send({ type: 'OFFER_DRAW' });
         if (id === 'NEW_GAME') return this.logic.send({ type: 'NEW_GAME' });
         if (id === 'RESIGN') this.confirmResign();
@@ -138,7 +234,8 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     // ---------------------------------------------------------------- logic → components
 
     private bindAnnouncements(): void {
-        const on = <T extends ChessEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        const on = <T extends ChessEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) =>
+            this.listen(this.logic.on$(type), handler);
         on('started', (e) => this.onStarted(e));
         on('moved', (e) => this.onMoved(e));
         on('drawDeclined', () => this.flash({ title: this.config.texts.drawDeclined }));
@@ -171,12 +268,16 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const draw = result.winner === null;
         const win = result.winner === playerColor;
         this.select(null);
-        this.showBanner({ title: draw ? t.drawn : win ? t.won : t.lost, subtitle: t.reasons[result.reason], tone: draw ? 'info' : win ? 'success' : 'danger' });
+        this.showBanner({
+            title: draw ? t.drawn : win ? t.won : this.network ? 'Съперникът печели' : t.lost,
+            subtitle: t.reasons[result.reason],
+            tone: draw ? 'info' : win ? 'success' : 'danger',
+        });
         this.notify('gameOver', { win, draw });
     }
 
     private showCaptured(): void {
-        const ctx = this.logic.snapshot?.context;
+        const ctx = this.context;
         if (!ctx) return;
         const me = ctx.rules.playerColor;
         this.parts.playerCaptures.commands.emit('setPieces', capturedCounts(ctx, me));
@@ -184,11 +285,15 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     }
 
     private bindState(): void {
-        const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void) => this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged()), apply);
-        watch((s) => PHASES.find((p) => s.hasTag(p)) ?? null, (phase) => {
-            if (phase) this.notify('phase', phase);
-            this.showTurn(phase);
-        });
+        const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void) =>
+            this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged()), apply);
+        watch(
+            (s) => PHASES.find((p) => s.hasTag(p)) ?? null,
+            (phase) => {
+                if (phase) this.notify('phase', phase);
+                this.showTurn(phase);
+            }
+        );
         this.listen(this.logic.state$, () => {
             this.showCaptured();
             this.showClocks();
@@ -199,7 +304,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     private showTurn(phase: ChessPhase | null): void {
         const t = this.config.texts;
         const p = this.parts;
-        p.turn.commands.emit('setText', phase === 'botTurn' ? t.botTurn : t.yourTurn);
+        p.turn.commands.emit('setText', phase === 'botTurn' ? (this.network ? 'Ход на съперника' : t.botTurn) : t.yourTurn);
         p.turn.visible = phase === 'playerTurn' || phase === 'botTurn';
         p.turn.alpha = phase === 'playerTurn' ? 1 : 0.6;
         p.playerPortrait.commands.emit('setActive', phase === 'playerTurn');
@@ -210,10 +315,10 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
 
     /** mm:ss of both clocks; the side to move counts down. */
     private showClocks(): void {
-        const ctx = this.logic.snapshot?.context;
+        const ctx = this.context;
         if (!ctx) return;
         const now = Date.now();
-        const running = this.logic.snapshot?.hasTag('over') ? null : ctx.position.turn;
+        const running = ctx.result ? null : ctx.position.turn;
         const left = (c: Color) => (c === running ? timeLeft(ctx, now) : ctx.clocks[c]);
         const me = ctx.rules.playerColor;
         this.parts.playerClock.commands.emit('setText', clockText(left(me)));
@@ -241,19 +346,37 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
 
     private confirmResign(): void {
         const m = this.config.texts.menu;
-        this.openDialog(this.factory.dialog({ title: this.config.texts.confirmResign, buttons: [{ label: m.yes, value: 'yes', gold: true }, { label: m.no, value: 'back' }] }), (value) => {
-            if (value === 'yes') this.logic.send({ type: 'RESIGN' });
-        });
+        this.openDialog(
+            this.factory.dialog({
+                title: this.config.texts.confirmResign,
+                buttons: [
+                    { label: m.yes, value: 'yes', gold: true },
+                    { label: m.no, value: 'back' },
+                ],
+            }),
+            (value) => {
+                if (value === 'yes' && this.network) return this.remote('resign');
+                if (value === 'yes') this.logic.send({ type: 'RESIGN' });
+            }
+        );
     }
 
     private openMenu(message = ''): void {
         const m = this.config.texts.menu;
         this.openDialog(
-            this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }),
+            this.factory.dialog({
+                title: m.title,
+                message,
+                buttons: [
+                    { label: m.newGame, value: 'new', gold: true },
+                    { label: m.rules, value: 'rules' },
+                    { label: m.back, value: 'back' },
+                ],
+            }),
             (value) => {
                 if (value === 'new') this.restart();
                 if (value === 'rules') this.rulesNext = true;
-            },
+            }
         );
     }
 
@@ -276,7 +399,9 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     private openRulesIfAsked(): void {
         if (!this.rulesNext) return;
         this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
+        this.openMenu(
+            this.network ? 'Белите започват. Всеки разполага с 5 минути. За реми и двамата потвърждават с „Реми“.' : this.config.texts.rules
+        );
     }
 
     private closeDialog(dialog: Modal | null = this.dialog): void {
@@ -362,4 +487,3 @@ function clockText(ms: number): string {
     const total = Math.ceil(ms / 1000);
     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
-

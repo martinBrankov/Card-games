@@ -24,6 +24,7 @@ const machine = setup({
     id: 'flight',
     context: ({ input }) => createContext(input),
     on: {
+        BALANCE: { actions: enqueueActions(({context,event,enqueue}) => enqueue.assign(() => ({...context,balance:event.balance}))) },
         ROUND: { actions: enqueueActions(({ context, event, enqueue }) => commit(enqueue, round(context, event.round, event.phase))) },
         BET_STEP: { actions: enqueueActions(({ context, event, enqueue }) => commit(enqueue, betStep(context, event.step))) },
         AUTO_STEP: { actions: enqueueActions(({ context, event, enqueue }) => commit(enqueue, autoStep(context, event.step))) },
