@@ -73,7 +73,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 47. ✅ Дартс (`darts`) – 12.12.2026 (301 / 501, double out, a shaking aim; new component `DartBoard`)
 48. ✅ Баскетбол (`basketball`) – 12.12.2026 (a 60 s shoot-out; the slingshot throw in the shared physics `World`)
 49. ✅ Дузпи (`penalties`) – 12.12.2026 (shoot and keep against Ники; metres on the goal plane; new component `PenaltyGoal`)
-50. ⏳ Кърлинг (`curling`)
+50. ✅ Кърлинг (`curling`) – 12.12.2026 (stones in the shared physics `World`, curl and sweeping; a bot that searches its throw)
 51. ⏳ Стрелба с лък (`archery`)
 52. ⏳ Риболов (`fishing`)
 53. ⏳ Летящо птиче (`flappy`)

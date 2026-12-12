@@ -171,6 +171,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 107. darts - Darts: a classic dartboard on a dark green pub wall lit by a brass lamp, three darts with red flights just landed in the treble twenty, a chalk score board beside it, warm glow; no brands, no people. Accent: pub green + board red/cream + gold.
 108. basketball - Basketball: an orange ball arcing through the air into a hoop with a white net in an empty spotlit hall, the net swishing, golden sparks, a glossy wooden floor below; no brands, no teams, no people. Accent: arena blue + ball orange + gold.
 109. penalties - Penalties: a floodlit goal at night seen from behind the penalty spot, a white ball flying into the top corner, a keeper in yellow diving the wrong way, the net bulging, sparks of light; no brands, no clubs, no real people. Accent: pitch green + floodlight white + gold.
+110. curling - Curling: two polished granite stones (red and yellow handles) gliding on shining ice towards a blue-white-red target, one curling with a faint frosty trail, a broom resting at the edge, a warm wooden hall behind; no brands, no people. Accent: ice blue + stone red/yellow + gold.
 
 Reply to each code with the image only.
 ```

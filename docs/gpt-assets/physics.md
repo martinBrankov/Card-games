@@ -247,6 +247,15 @@
 | `penalties/ball` | `penaltiesBall` | топката | 1:1 | прозрачен | A classic white football with dark pentagons, softly lit, no brand marks |
 | `penalties/title` | `penaltiesTitle` | заглавие „ДУЗПИ“ | 3:2 широко | прозрачен | The title plate with the word „ДУЗПИ“ in the gold style of the other titles, a small football hitting the net on its side |
 
+## Кърлинг (`curling`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Полето, къщата и камъните са от кода; от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `curling/background` | `backgroundCurling` | фон | 2:3 | цял | An indoor ice rink in a cosy wooden hall at night for a phone screen: frosty ice at the edges, warm lamps, a few spare stones and brooms by the boards; calm in the middle (the sheet goes there), no readable words, no brands, no people |
+| `curling/title` | `curlingTitle` | заглавие „КЪРЛИНГ“ | 3:2 широко | прозрачен | The title plate with the word „КЪРЛИНГ“ in the gold style of the other titles, a small red granite stone with a handle on its side |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).
