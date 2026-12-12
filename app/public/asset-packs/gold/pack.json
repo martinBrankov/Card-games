@@ -382,6 +382,7 @@
     "backgroundIslands": "games/islands/background@2x.webp",
     "backgroundFallingBlocks": "games/falling-blocks/background@2x.webp",
     "backgroundBlockPuzzle": "games/block-puzzle/background@2x.webp",
+    "backgroundBubbles": "games/bubbles/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

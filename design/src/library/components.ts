@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -847,6 +847,16 @@ export const COMPONENTS: LibraryEntry[] = [
         grid.commands.emit('setBoard', board);
         grid.commands.emit('setTray', [{ cells: [[0, 0], [0, 1]], colour: 1 }, { cells: [[0, 0], [1, 0], [0, 1], [1, 1]], colour: 5 }, null]);
         return [{ caption: 'дъска и тава · камъчета, три парчета (едното вече използвано); влачене на дъската', part: grid }];
+    }),
+    component('BubbleField', ({ create }) => {
+        const cols = 9;
+        const rows = 8;
+        const board = Array(cols * rows).fill(-1);
+        for (let r = 0; r < 3; r++) for (let c = 0; c < (r % 2 ? cols - 1 : cols); c++) board[r * cols + c] = (r * 3 + c * 2) % 4;
+        const field = create(BubbleField, { cols, rows, unit: 26, cannon: [4.5, 8.2] });
+        field.commands.emit('setBoard', { board, parity: 0 });
+        field.commands.emit('setLoaded', { current: 2, next: 0 });
+        return [{ caption: 'пчелна пита от балончета, линията, оръдието с балончето и следващото', part: field }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

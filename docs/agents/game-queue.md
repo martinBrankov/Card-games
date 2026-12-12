@@ -63,7 +63,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 39. ✅ Мостове между острови (`islands`) – 12.12.2026 (grown networks kept when the solver finds one solution; new component `IslandBoard`)
 40. ✅ Падащи блокчета (`falling-blocks`) – 12.12.2026 (our own well 9 × 16 and pieces of 3–5 squares; new component `BlockWell`)
 41. ✅ Блоков пъзел 10 × 10 (`block-puzzle`) – 12.12.2026 (our pieces and look; deals with one piece that fits; new component `BlockGrid`)
-42. ⏳ Балончета (`bubbles`)
+42. ✅ Балончета (`bubbles`) – 12.12.2026 (our look; the flight traced in the pure rules; new component `BubbleField`)
 
 ## Аркадни и физика
 43. ⏳ ⚡ Змия (`snake`)

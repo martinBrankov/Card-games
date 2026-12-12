@@ -163,6 +163,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 99. islands - Bridges between islands: small round green islands with sandy rims in a turquoise sea seen from above, each with a carved wooden number sign, joined by straight wooden plank bridges (some doubled), one bridge being laid with a golden glint, gulls. Accent: turquoise + sand + gold.
 100. falling-blocks - Falling blocks of our own: a tall dark well with a gold rim where shapes made of glowing gem squares (ruby, sapphire, emerald, topaz) fall and stack, one full row bursting into golden light, a night-indigo sky around; not the look of any known game. Accent: indigo + gem colours + gold.
 101. block-puzzle - Block puzzle of our own: a square board of dark velvet cells in a gold frame, gem squares (ruby, emerald, sapphire, topaz) filling it, a full row bursting into golden light, three gem pieces waiting in a tray below, one lifted by an invisible hand; not the look of any known game. Accent: teal + gem colours + gold.
+102. bubbles - Bubbles of our own: a honeycomb of glossy coloured bubbles hanging from a gold-trimmed ceiling over an evening lake, a brass launcher below shooting a bubble that bounces off a side wall, a cluster of three bursting into sparkles while loose ones fall; not the look of any known game. Accent: evening blue + glossy colours + gold.
 
 Reply to each code with the image only.
 ```

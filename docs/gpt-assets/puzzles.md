@@ -165,6 +165,15 @@
 | `block-puzzle/background` | `backgroundBlockPuzzle` | фон | 2:3 | цял | A dark teal-green jewel box seen from above for a phone screen: velvet lining, a few loose gem squares and gold filigree at the edges, warm light; calm in the middle (the board goes there), no readable words, not the look of any known game |
 | `block-puzzle/title` | `blockPuzzleTitle` | заглавие „БЛОКОВ ПЪЗЕЛ“ | 3:2 широко | прозрачен | The title plate with the words „БЛОКОВ ПЪЗЕЛ“ in the gold style of the other titles, a small L-shape of three gem squares on its side |
 
+## Балончета (`bubbles`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Полето и балончетата са от кода; от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `bubbles/background` | `backgroundBubbles` | фон | 2:3 | цял | An evening sky over a calm lake for a phone screen, deep blue, soft glowing soap bubbles drifting up at the edges with rainbow sheen, a few fireflies; calm and dark in the middle (the field goes there), no readable words, not the look of any known game |
+| `bubbles/title` | `bubblesTitle` | заглавие „БАЛОНЧЕТА“ | 3:2 широко | прозрачен | The title plate with the word „БАЛОНЧЕТА“ in the gold style of the other titles, three small glossy bubbles (red, blue, green) on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |
