@@ -274,6 +274,15 @@
 | `fishing/background` | `backgroundFishing` | фон | 2:3 | цял | A calm mountain lake at dawn for a phone screen: misty pines and reeds at the edges, a wooden jetty in a corner, soft pink light on the water; calm in the middle (the lake view goes there), no readable words, no brands, no people |
 | `fishing/title` | `fishingTitle` | заглавие „РИБОЛОВ“ | 3:2 широко | прозрачен | The title plate with the word „РИБОЛОВ“ in the gold style of the other titles, a small red-and-white float and a jumping fish on its side |
 
+## Летящо птиче (`flappy`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Небето, колоните и птицата са от кода (наш вид); от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `flappy/background` | `backgroundFlappy` | фон | 2:3 | цял | Ruins of an old hilltop fortress at dusk for a phone screen: broken stone columns and walls at the edges, swallows far away, a warm orange-blue sky; calm in the middle (the sky field goes there), no readable words, not the look of any known game |
+| `flappy/title` | `flappyTitle` | заглавие „ЛЕТЯЩО ПТИЧЕ“ | 3:2 широко | прозрачен | The title plate with the words „ЛЕТЯЩО ПТИЧЕ“ in the gold style of the other titles, a small swallow in flight on its side |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

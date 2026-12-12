@@ -468,6 +468,7 @@
     "backgroundCurling": "games/curling/background@2x.webp",
     "backgroundArchery": "games/archery/background@2x.webp",
     "backgroundFishing": "games/fishing/background@2x.webp",
+    "backgroundFlappy": "games/flappy/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

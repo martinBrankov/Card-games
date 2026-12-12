@@ -75,6 +75,7 @@ export { DartBoard, type DartBoardConfig, type DartBoardCommands, type DartBoard
 export { PenaltyGoal, type PenaltyGoalConfig, type PenaltyGoalCommands, type PenaltyGoalOutput, type PenaltyMode } from './PenaltyGoal';
 export { ArcheryRange, type ArcheryRangeConfig, type ArcheryRangeCommands, type ArcheryRangeOutput } from './ArcheryRange';
 export { FishingLake, type FishingLakeConfig, type FishingLakeCommands, type FishingLakeOutput, type FishingLakeState, type LakeFishLook } from './FishingLake';
+export { FlyerField, type FlyerFieldConfig, type FlyerFieldCommands, type FlyerFieldOutput, type FlyerFieldState } from './FlyerField';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';
