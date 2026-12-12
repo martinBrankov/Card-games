@@ -15,7 +15,7 @@
 
 Цифрите, бележките и избраната клетка остават от кода.
 
-## Убийствено судоку (`killer-sudoku`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+## Убийствено судоку (`killer-sudoku`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Мрежата е пергаментът на Судоку ✅ (`sudokuBoard`, `sudokuBoxDone`); групите и сборовете ги чертае кодът. Ново: фонът и заглавието.
 
@@ -24,7 +24,7 @@
 | `killer-sudoku/background` | `backgroundKillerSudoku` | фон | 2:3 | цял | A puzzle-solver's desk at night seen from above for a phone screen: dark crimson leather, a brass pencil and a small notebook of sums at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
 | `killer-sudoku/title` | `killerSudokuTitle` | заглавие „УБИЙСТВЕНО СУДОКУ“ | 3:2 широко | прозрачен | The title plate with the words „УБИЙСТВЕНО СУДОКУ“ in the gold style of the other titles, a small dashed square with a „+“ on its sides |
 
-## Какуро (`kakuro`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+## Какуро (`kakuro`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Мрежата е пергаментът на Судоку ✅; тъмните полета и сборовете ги чертае кодът. Ново: фонът и заглавието.
 
@@ -33,7 +33,7 @@
 | `kakuro/background` | `backgroundKakuro` | фон | 2:3 | цял | A quiet study at dusk seen from above for a phone screen: slate-blue cloth, an abacus and a fountain pen at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
 | `kakuro/title` | `kakuroTitle` | заглавие „КАКУРО“ | 3:2 широко | прозрачен | The title plate with the word „КАКУРО“ in the gold style of the other titles, a small dark square cut by a diagonal on its sides |
 
-## Изгаси светлините (`lights-out`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+## Изгаси светлините (`lights-out`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Лампите са повдигнати полета от кода. Ново: фонът и заглавието (и по желание лампа – светеща и угаснала).
 
@@ -42,7 +42,7 @@
 | `lights-out/background` | `backgroundLightsOut` | фон | 2:3 | цял | A night city seen from a rooftop for a phone screen: deep blue dusk, a few warm windows far below at the edges, calm dark sky in the middle (the lamps go there), no readable words |
 | `lights-out/title` | `lightsOutTitle` | заглавие „ИЗГАСИ СВЕТЛИНИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „ИЗГАСИ СВЕТЛИНИТЕ“ in the gold style of the other titles, a small glowing bulb and a dark one on its sides |
 
-## Търсене на думи (`word-search`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+## Търсене на думи (`word-search`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Мрежата е пергаментът на Судоку ✅, буквите ги пише кодът. Ново: фонът и заглавието.
 
@@ -51,7 +51,7 @@
 | `word-search/background` | `backgroundWordSearch` | фон | 2:3 | цял | A cosy reading corner seen from above for a phone screen: olive-green cloth, a magnifying glass and a stack of old books at the edges, warm lamp light; calm in the middle (the grid goes there), no readable words |
 | `word-search/title` | `wordSearchTitle` | заглавие „ТЪРСЕНЕ НА ДУМИ“ | 3:2 широко | прозрачен | The title plate with the words „ТЪРСЕНЕ НА ДУМИ“ in the gold style of the other titles, a small magnifying glass on its side |
 
-## Японски кръстословици (`nonogram`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Японски кръстословици (`nonogram`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Дъската и числата се рисуват от кода. Ново: фонът и заглавието.
 
@@ -60,7 +60,7 @@
 | `nonogram/background` | `backgroundNonogram` | фон | 2:3 | цял | A Japanese-style writing desk seen from above for a phone screen: plum-coloured silk, an ink stone and a brush at the edges, a small paper lantern's warm glow; calm in the middle (the grid goes there), no readable words |
 | `nonogram/title` | `nonogramTitle` | заглавие „ЯПОНСКИ КРЪСТОСЛОВИЦИ“ | 3:2 широко | прозрачен | The title plate with the words „ЯПОНСКИ КРЪСТОСЛОВИЦИ“ in the gold style of the other titles, a tiny pixel heart on its side |
 
-## Кръстословица (`crossword`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Кръстословица (`crossword`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Мрежата е пергаментът на Судоку ✅, клавишите са на Бесеница ✅. Ново: фонът и заглавието.
 
@@ -69,7 +69,7 @@
 | `crossword/background` | `backgroundCrossword` | фон | 2:3 | цял | A Sunday-morning table seen from above for a phone screen: a folded newspaper, a cup of coffee and a pencil at the edges, warm window light; calm in the middle (the grid goes there), no readable words |
 | `crossword/title` | `crosswordTitle` | заглавие „КРЪСТОСЛОВИЦА“ | 3:2 широко | прозрачен | The title plate with the word „КРЪСТОСЛОВИЦА“ in the gold style of the other titles, a tiny pencil on its side |
 
-## Дума от 5 букви (`five-letters`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Дума от 5 букви (`five-letters`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Редовете и клавишите се рисуват от кода. Ново: фонът и заглавието.
 
@@ -78,7 +78,7 @@
 | `five-letters/background` | `backgroundFiveLetters` | фон | 2:3 | цял | A library table at night seen from above for a phone screen: deep green leather, a brass lamp's warm circle of light, a few ivory letter tiles scattered at the edges; calm in the middle (the rows go there), no readable words |
 | `five-letters/title` | `fiveLettersTitle` | заглавие „ДУМА ОТ 5 БУКВИ“ | 3:2 широко | прозрачен | The title plate with the words „ДУМА ОТ 5 БУКВИ“ in the gold style of the other titles, five tiny tiles (gold, teal, dark) on its side |
 
-## Бутни сандъците (`crates`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Бутни сандъците (`crates`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Стаите се чертаят от кода; картините ще ги заменят по име (квадратите – повтарящи се плочки).
 
@@ -93,7 +93,7 @@
 | `crates/background` | `backgroundCrates` | фон | 2:3 | цял | A warehouse seen from above for a phone screen: shelves of boxes at the edges, a forklift in a corner, warm lamps; calm in the middle (the room goes there), no readable words |
 | `crates/title` | `cratesTitle` | заглавие „БУТНИ САНДЪЦИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „БУТНИ САНДЪЦИТЕ“ in the gold style of the other titles, a tiny crate on its side |
 
-## Свържи цветовете (`connect-colours`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Свържи цветовете (`connect-colours`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Дъската, точките и линиите се чертаят от кода (геометрия); от GPT са само фонът и заглавието.
 
@@ -102,7 +102,7 @@
 | `connect-colours/background` | `backgroundConnectColours` | фон | 2:3 | цял | A night sky over a calm sea for a phone screen, deep indigo, soft glowing threads of colour (red, blue, green, yellow) weaving like ribbons at the edges; calm in the middle (the board goes there), no readable words |
 | `connect-colours/title` | `connectColoursTitle` | заглавие „СВЪРЖИ ЦВЕТОВЕТЕ“ | 3:2 широко | прозрачен | The title plate with the words „СВЪРЖИ ЦВЕТОВЕТЕ“ in the gold style of the other titles, two small glowing dots joined by a coloured line on its side |
 
-## Сортирай течностите (`liquid-sort`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Сортирай течностите (`liquid-sort`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Епруветките и течностите се чертаят от кода (геометрия и цветове); от GPT са фонът, рафтът и заглавието.
 
@@ -112,7 +112,7 @@
 | `liquid-sort/shelf` | `liquidSortShelf` | рафтът под епруветките | 8:1 широко | прозрачен | A long polished walnut shelf with a thin gold edge, seen from the front, soft shadow under it; nothing on it |
 | `liquid-sort/title` | `liquidSortTitle` | заглавие „СОРТИРАЙ ТЕЧНОСТИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „СОРТИРАЙ ТЕЧНОСТИТЕ“ in the gold style of the other titles, a small glass tube of coloured layers on its side |
 
-## Пъзел с парчета (`jigsaw`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 картини назаем, фон от Claude
+## Пъзел с парчета (`jigsaw`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Рамката, тавата и рязането на парчета са от кода. Картините се режат на квадратни парчета – трябват **квадратни, богати на детайли и цветове, без надписи**, с различни части навсякъде (небе само горе, без големи еднакви петна). Докато дойдат, играта ползва квадратните банери на лобито.
 
@@ -129,7 +129,7 @@
 | `jigsaw/background` | `backgroundJigsaw` | фон | 2:3 | цял | A wooden table seen from above for a phone screen, dark plum cloth, a few loose puzzle pieces and a cup of tea at the edges, warm lamp light; calm in the middle (the frame goes there), no readable words |
 | `jigsaw/title` | `jigsawTitle` | заглавие „ПЪЗЕЛ С ПАРЧЕТА“ | 3:2 широко | прозрачен | The title plate with the words „ПЪЗЕЛ С ПАРЧЕТА“ in the gold style of the other titles, a single gold puzzle piece on its side |
 
-## Танграм (`tangram`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Танграм (`tangram`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Фигурите и парчетата са геометрия (от кода); от GPT са фонът и заглавието.
 
@@ -138,7 +138,7 @@
 | `tangram/background` | `backgroundTangram` | фон | 2:3 | цял | A lacquered red-brown wooden tabletop seen from above for a phone screen, a few thin gold inlay lines at the edges, a brush and an ink stone in a corner, warm lamp light; calm in the middle (the board goes there), no readable words |
 | `tangram/title` | `tangramTitle` | заглавие „ТАНГРАМ“ | 3:2 широко | прозрачен | The title plate with the word „ТАНГРАМ“ in the gold style of the other titles, a tiny coloured tangram square on its side |
 
-## Мостове между острови (`islands`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Мостове между острови (`islands`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Морето, островите и мостовете са от кода (геометрия); от GPT са фонът и заглавието.
 
@@ -147,7 +147,7 @@
 | `islands/background` | `backgroundIslands` | фон | 2:3 | цял | A calm archipelago seen from high above for a phone screen: deep blue sea, a few small green islands with sandy rims and tiny wooden bridges at the edges, gulls, soft morning light; calm open water in the middle (the board goes there), no readable words |
 | `islands/title` | `islandsTitle` | заглавие „МОСТОВЕ МЕЖДУ ОСТРОВИ“ | 3:2 широко | прозрачен | The title plate with the words „МОСТОВЕ МЕЖДУ ОСТРОВИ“ in the gold style of the other titles (two lines if needed), a tiny wooden bridge between two round islands on its side |
 
-## Падащи блокчета (`falling-blocks`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Падащи блокчета (`falling-blocks`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Кладенецът и плочките са от кода (геометрия, наш вид със скъпоценни камъчета); от GPT са фонът и заглавието.
 
@@ -156,7 +156,7 @@
 | `falling-blocks/background` | `backgroundFallingBlocks` | фон | 2:3 | цял | A night sky of deep indigo for a phone screen with softly glowing coloured gem-blocks drifting down at the edges like snow, faint gold sparkles; calm and dark in the middle (the well goes there), no readable words, not the look of any known game |
 | `falling-blocks/title` | `fallingBlocksTitle` | заглавие „ПАДАЩИ БЛОКЧЕТА“ | 3:2 широко | прозрачен | The title plate with the words „ПАДАЩИ БЛОКЧЕТА“ in the gold style of the other titles, three small gem squares falling beside it |
 
-## Блоков пъзел 10 × 10 (`block-puzzle`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Блоков пъзел 10 × 10 (`block-puzzle`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Дъската, тавата и плочките са от кода (геометрия, наш вид със скъпоценни камъчета); от GPT са фонът и заглавието.
 
@@ -165,7 +165,7 @@
 | `block-puzzle/background` | `backgroundBlockPuzzle` | фон | 2:3 | цял | A dark teal-green jewel box seen from above for a phone screen: velvet lining, a few loose gem squares and gold filigree at the edges, warm light; calm in the middle (the board goes there), no readable words, not the look of any known game |
 | `block-puzzle/title` | `blockPuzzleTitle` | заглавие „БЛОКОВ ПЪЗЕЛ“ | 3:2 широко | прозрачен | The title plate with the words „БЛОКОВ ПЪЗЕЛ“ in the gold style of the other titles, a small L-shape of three gem squares on its side |
 
-## Балончета (`bubbles`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Балончета (`bubbles`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Полето и балончетата са от кода; от GPT са фонът и заглавието.
 

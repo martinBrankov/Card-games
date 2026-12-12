@@ -30,7 +30,7 @@ const BANK_KEY = 'mines.bank';
 const BIG = 10;
 const LEVEL_MINES: Record<string, number> = { three: 3, five: 5, ten: 10 };
 /** A safe tile shows a gem. */
-const GEM: GridCell = { text: '◆', raised: false };
+const GEM: GridCell = { icon: 'gem', raised: false };
 
 /**
  * „Мини“ (the casino game): bet, then open tiles of a 5 × 5 field – every safe one raises the multiplier, a mine

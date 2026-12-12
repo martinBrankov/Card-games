@@ -24,7 +24,7 @@ const BACKGROUND = GameFactory.backgroundRole('mines');
 /** Creates the „Мини“ screen in the gold skin: the 5 × 5 field, the result, the bet and play / take buttons. */
 export class CasinoMinesFactory extends GameFactory<CasinoMinesConfig, CasinoMinesComponents, CasinoMinesLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...ART, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...ART, 'casinoMinesGem', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -54,6 +54,7 @@ export class CasinoMinesFactory extends GameFactory<CasinoMinesConfig, CasinoMin
                 frameImage: this.optionalAsset('minesTray'),
                 raisedImage: this.optionalAsset('minesTile'),
                 openImage: this.optionalAsset('minesTileOpen'),
+                gemImage: this.optionalAsset('casinoMinesGem'),
                 mineImage: this.optionalAsset('minesMine'),
                 mineHitImage: this.optionalAsset('minesMineHit'),
             },

@@ -4,7 +4,7 @@ import { Component, type ComponentContext } from './base/Component';
 import { fitInside, framePicture } from './base/boardPicture';
 
 /** A mark in a cell: a flag, a mine, the mine that went off, a wrong flag (`cross`). */
-export type CellIcon = 'flag' | 'mine' | 'mineHit' | 'cross' | null;
+export type CellIcon = 'flag' | 'mine' | 'mineHit' | 'gem' | 'cross' | null;
 
 /** What one cell shows. Everything is optional: an empty object is an empty cell. */
 export interface GridCell {
@@ -63,6 +63,7 @@ export interface CellGridConfig {
         frameImage: string | null;
         raisedImage: string | null;
         openImage: string | null;
+        gemImage: string | null;
         flagImage: string | null;
         crossImage: string | null;
         mineImage: string | null;
@@ -144,6 +145,7 @@ const DEFAULTS: CellGridConfig = {
         frameImage: null,
         raisedImage: null,
         openImage: null,
+        gemImage: null,
         flagImage: null,
         crossImage: null,
         mineImage: null,
@@ -469,7 +471,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
 
     private iconPicture(icon: NonNullable<CellIcon>): Texture | null {
         const { assets } = this.config;
-        const alias = { flag: assets.flagImage, cross: assets.crossImage, mine: assets.mineImage, mineHit: assets.mineHitImage ?? assets.mineImage }[icon];
+        const alias = { gem: assets.gemImage, flag: assets.flagImage, cross: assets.crossImage, mine: assets.mineImage, mineHit: assets.mineHitImage ?? assets.mineImage }[icon];
         return this.loadedTexture(alias);
     }
 
@@ -512,7 +514,9 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
     private drawIcon(g: Graphics, icon: NonNullable<CellIcon>, cx: number, cy: number): void {
         const { cell, assets } = this.config;
         const s = cell * 0.32;
-        if (icon === 'flag') {
+        if (icon === 'gem') {
+            g.poly([cx, cy - s, cx + s, cy, cx, cy + s, cx - s, cy]).fill(assets.text);
+        } else if (icon === 'flag') {
             g.rect(cx - s * 0.55, cy + s * 0.75, s * 1.3, s * 0.18).fill(assets.mine);
             g.rect(cx - s * 0.12, cy - s * 0.9, s * 0.16, s * 1.7).fill(assets.mine);
             g.poly([cx + 0.04 * s, cy - s * 0.92, cx + s * 0.95, cy - s * 0.5, cx + 0.04 * s, cy - s * 0.08]).fill(assets.flag);

@@ -90,7 +90,7 @@ R R . . 1 o o . . Y Y
 |---|---|---|---|---|
 | `gomoku/board` | дъската | 1:1 | прозрачен | Pale maple-wood board seen from above with a soft grain and a thin dark edge. NO grid lines (the game draws 13 x 13) |
 
-## Морски шах (`tic-tac-toe`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Морски шах (`tic-tac-toe`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Дъската се чертае (3 × 3 в злато върху зелено сукно). Временни от Claude: X, O и фонът.
 
@@ -101,7 +101,7 @@ R R . . 1 o o . . Y Y
 | `tic-tac-toe/background` | `backgroundTicTacToe` | фон | 2:3 | цял | A calm seaside café table for a phone screen: weathered teal-painted wood, a chalk-drawn grid faintly in a corner, a cup and a few shells at the edges, soft daylight; calm in the middle (the board goes there), no readable words |
 | `tic-tac-toe/title` | `ticTacToeTitle` | заглавие „МОРСКИ ШАХ“ | 3:2 широко | прозрачен | The title plate with the words „МОРСКИ ШАХ“ in the gold style of the other titles, a small gold X and an ivory O on its sides |
 
-## Четири в редица (`connect-four`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Четири в редица (`connect-four`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Рамката с дупките се чертае (кодът знае точно къде са дупките). Временни от Claude: двата пула и фонът.
 
@@ -112,7 +112,7 @@ R R . . 1 o o . . Y Y
 | `connect-four/background` | `backgroundConnectFour` | фон | 2:3 | цял | A cosy games room at night for a phone screen: a dark blue wall, a wooden shelf with board games at the top edge, warm lamp light from top left; calm and dark in the middle (the board stands there), no readable words |
 | `connect-four/title` | `connectFourTitle` | заглавие „ЧЕТИРИ В РЕДИЦА“ | 3:2 широко | прозрачен | The title plate with the words „ЧЕТИРИ В РЕДИЦА“ in the gold style of the other titles, a gold and a red disc on its sides |
 
-## Бикове и крави (`bulls-cows`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Бикове и крави (`bulls-cows`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Таблицата е пергаментът на Судоку ✅ (`sudokuBoard`), бутоните и табелите са общите. Ново: фонът и заглавието.
 
@@ -121,7 +121,7 @@ R R . . 1 o o . . Y Y
 | `bulls-cows/background` | `backgroundBullsCows` | фон | 2:3 | цял | A codebreaker's wooden desk seen from above for a phone screen: warm brown wood, a brass padlock with number dials and a pencil at the top edge, a small bull and cow figurine at the bottom corners, warm lamp light; calm in the middle (the table of tries goes there), no readable words |
 | `bulls-cows/title` | `bullsCowsTitle` | заглавие „БИКОВЕ И КРАВИ“ | 3:2 широко | прозрачен | The title plate with the words „БИКОВЕ И КРАВИ“ in the gold style of the other titles, a small gold bull's head and a cow's head on its sides |
 
-## Домино (`dominoes`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Домино (`dominoes`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Точките по плочките и сукното на редицата се рисуват от кода. Временни от Claude: празното лице на плочката и фонът.
 
@@ -131,7 +131,7 @@ R R . . 1 o o . . Y Y
 | `dominoes/background` | `backgroundDominoes` | фон | 2:3 | цял | A café table for dominoes seen from above for a phone screen: deep green baize, a wooden rim at the edges, a glass of tea and a few spare tiles in a corner, warm light; calm in the middle (the line of tiles goes there), no readable words |
 | `dominoes/title` | `dominoesTitle` | заглавие „ДОМИНО“ | 3:2 широко | прозрачен | The title plate with the word „ДОМИНО“ in the gold style of the other titles, two small ivory dominoes on its sides |
 
-## Китайска дама (`halma`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Китайска дама (`halma`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Звездата и дупките се чертаят (кодът знае точно къде е всяка дупка). Временни от Claude: двете топчета и фонът.
 
@@ -142,7 +142,7 @@ R R . . 1 o o . . Y Y
 | `halma/background` | `backgroundHalma` | фон | 2:3 | цял | A dark walnut games table seen from above for a phone screen, a small velvet bag of spare marbles and a brass lamp's warm glow at the edges; calm in the middle (the star board goes there), no readable words |
 | `halma/title` | `halmaTitle` | заглавие „КИТАЙСКА ДАМА“ | 3:2 широко | прозрачен | The title plate with the words „КИТАЙСКА ДАМА“ in the gold style of the other titles, a gold and a blue marble on its sides |
 
-## Китайски шах (`xiangqi`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+## Китайски шах (`xiangqi`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Линиите, реката и дворците се чертаят; фигурите засега са дискове с надпис от кода. Поръчка: дъската без линии, 14-те фигури, фонът, заглавието.
 
@@ -154,7 +154,7 @@ R R . . 1 o o . . Y Y
 | `xiangqi/background` | `backgroundXiangqi` | фон | 2:3 | цял | A tea-house table in red lacquer seen from above for a phone screen, a teapot and cups at the edges, warm lantern light; calm in the middle (the board goes there), no readable words |
 | `xiangqi/title` | `xiangqiTitle` | заглавие „КИТАЙСКИ ШАХ“ | 3:2 широко | прозрачен | The title plate with the words „КИТАЙСКИ ШАХ“ in the gold style of the other titles, two small round pieces (red 帥, black 將) on its sides |
 
-## Шоги (`shogi`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+## Шоги (`shogi`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Линиите и фигурите се рисуват от кода (петоъгълници с йероглиф). Поръчка: дъската без линии, фонът, заглавието.
 
@@ -164,7 +164,7 @@ R R . . 1 o o . . Y Y
 | `shogi/background` | `backgroundShogi` | фон | 2:3 | цял | A quiet Japanese room seen from above for a phone screen: tatami mats, a low table edge, a teacup and a small wooden box of pieces at the corners, soft paper-lamp light; calm in the middle (the board goes there), no readable words |
 | `shogi/title` | `shogiTitle` | заглавие „ШОГИ“ | 3:2 широко | прозрачен | The title plate with the word „ШОГИ“ in the gold style of the other titles, two small pentagon shogi pieces (王 and 玉) on its sides |
 
-## Игра с имоти (`estates`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+## Игра с имоти (`estates`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Полетата и надписите се рисуват от кода; заровете са на Змии и стълби ✅. Поръчка: двата пула, фонът, заглавието.
 
@@ -175,7 +175,7 @@ R R . . 1 o o . . Y Y
 | `estates/background` | `backgroundEstates` | фон | 2:3 | цял | A real-estate office desk seen from above for a phone screen: a town map rolled at the top edge, keys on a ring, a stack of coins and a small model house at the corners, warm light; calm in the middle (the board goes there), no readable words |
 | `estates/title` | `estatesTitle` | заглавие „ИМОТИ“ | 3:2 широко | прозрачен | The title plate with the word „ИМОТИ“ in the gold style of the other titles, a tiny gold house and a key on its sides |
 
-## Думи на дъска (`word-board`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 фон от Claude
+## Думи на дъска (`word-board`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Дъската, бонусите и буквите се рисуват от кода. Поръчка: празната плочка, фонът, заглавието.
 

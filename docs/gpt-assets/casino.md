@@ -58,7 +58,7 @@
 
 ❌ **Липсва:** `shared/avatar-dealer` („Крупие“ – сега е портретът на Георги) и общите: чипове, ±, `shared/card-slot`, `shared/badge`.
 
-## Видео покер (`video-poker`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Видео покер (`video-poker`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 На екрана на пъзелите: таблица с плащанията, пет карти от златното тесте ✅, бутони. Ново: фонът и заглавието.
 
@@ -67,7 +67,7 @@
 | `video-poker/background` | `backgroundVideoPoker` | фон | 2:3 | цял | A row of glowing vintage video-poker machines in a dim casino at night for a phone screen, deep blue and gold light, the screens soft and out of focus at the edges; calm and darker in the middle (the cards and the pay table lie over it) |
 | `video-poker/title` | `videoPokerTitle` | заглавие „ВИДЕО ПОКЕР“ | 3:2 широко | прозрачен | The title plate with the words „ВИДЕО ПОКЕР“ in the gold style of the other titles, a royal flush of five small cards fanned behind it |
 
-## Карибски покер (`caribbean-poker`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Карибски покер (`caribbean-poker`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 На екрана на пъзелите: петте карти на крупието и твоите (златното тесте ✅), бутони. Ново: фонът и заглавието.
 
@@ -76,7 +76,7 @@
 | `caribbean-poker/background` | `backgroundCaribbeanPoker` | фон | 2:3 | цял | A Caribbean cruise-ship casino at dusk for a phone screen: deep teal and turquoise light through round portholes showing a calm sea and palm silhouettes, polished mahogany and brass; calm and darker in the middle (the cards lie over it) |
 | `caribbean-poker/title` | `caribbeanPokerTitle` | заглавие „КАРИБСКИ ПОКЕР“ | 3:2 широко | прозрачен | The title plate with the words „КАРИБСКИ ПОКЕР“ in the gold style of the other titles, a small palm leaf and five fanned cards behind it |
 
-## По-висока / по-ниска (`hi-lo`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## По-висока / по-ниска (`hi-lo`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 На екрана на пъзелите: една голяма карта, серията под нея (златното тесте ✅), бутони. Ново: фонът и заглавието.
 
@@ -85,7 +85,7 @@
 | `hi-lo/background` | `backgroundHiLo` | фон | 2:3 | цял | A dark red velvet casino table seen from above for a phone screen, a soft spotlight in the upper middle, two faint gold arrows (up and down) embossed in the corners; calm and darker in the middle (a big card lies over it) |
 | `hi-lo/title` | `hiLoTitle` | заглавие „ПО-ВИСОКА · ПО-НИСКА“ | 3:2 широко | прозрачен | The title plate with the words „ПО-ВИСОКА · ПО-НИСКА“ in the gold style of the other titles, a gold up arrow and down arrow on its sides |
 
-## Мини (`mines`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Мини (`mines`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Полето 5 × 5 ползва картините на Миночистач ✅ (табла, плочка, отворена плочка, мина, избухнала мина). Ново: фонът, заглавието и камъкът на чистата плочка.
 
@@ -95,7 +95,7 @@
 | `mines/title` | `casinoMinesTitle` | заглавие „МИНИ“ | 3:2 широко | прозрачен | The title plate with the word „МИНИ“ in the gold style of the other titles, a small black mine with a lit fuse and a cut gem on its sides |
 | `mines/gem` | `casinoMinesGem` | камъкът на чиста плочка | 1:1 | прозрачен | A sparkling cut gold-yellow gem seen from above, filling the canvas, readable at 40 px (the game shows it on an open safe tile – not wired yet: a ◆ is drawn now) |
 
-## Зарове (`craps`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Зарове (`craps`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Заровете са на Змии и стълби ✅ (`die1`–`die6`). Ново: фонът и заглавието (и по желание сукно с маркировка на залозите).
 
@@ -104,7 +104,7 @@
 | `craps/background` | `backgroundCraps` | фон | 2:3 | цял | A busy craps table seen from above for a phone screen: green felt with faint gold lines of the PASS LINE and FIELD areas at the edges (no readable words), a stack of chips and a stick in a corner, warm casino light; calm in the middle (the dice land there) |
 | `craps/title` | `crapsTitle` | заглавие „ЗАРОВЕ“ | 3:2 широко | прозрачен | The title plate with the word „ЗАРОВЕ“ in the gold style of the other titles, two ivory dice showing 6 and 1 on its sides |
 
-## Сик бо (`sic-bo`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Сик бо (`sic-bo`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Заровете са на Змии и стълби ✅ (`die1`–`die6`). Ново: фонът и заглавието.
 
@@ -113,7 +113,7 @@
 | `sic-bo/background` | `backgroundSicBo` | фон | 2:3 | цял | A sic bo table seen from above for a phone screen: deep red felt with faint gold outlines of the betting boxes at the edges (no readable words), a small glass dice shaker with a gold lid in a corner, warm casino light; calm in the middle (the dice land there) |
 | `sic-bo/title` | `sicBoTitle` | заглавие „СИК БО“ | 3:2 широко | прозрачен | The title plate with the words „СИК БО“ in the gold style of the other titles, three small ivory dice on its sides |
 
-## Лото 6 от 49 (`lotto`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Лото 6 от 49 (`lotto`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Дъската и топките са на Кено ✅ (`kenoFrame`, `kenoTile*`, `kenoBall`). Ново: фонът и заглавието.
 

@@ -66,7 +66,7 @@
 
 Плюс общите: лицата 9 – A, `shared/badge` (броят карти до всеки играч).
 
-## Свара (`svara`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Свара (`svara`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Българската игра на точки с три карти срещу Георги и Мария: масата, портретите, бутоните и картите са на златния скин ✅. Ново: само тематичният фон.
 
@@ -74,7 +74,7 @@
 |---|---|---|---|---|---|
 | `svara/background` | `backgroundSvara` | фон | 2:3 | цял | A cosy Bulgarian village tavern at night for a phone screen, seen from a little above: dark walnut wood, a warm oil-lamp glow, a woven red-and-black rug pattern at the edges, a few chips and three playing cards on a side table in the corner; calm and dark in the middle (the green card table lies over it) |
 
-## Сърца (`hearts`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Сърца (`hearts`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Взятки за четирима: масата, портретите, бутоните и картите са на златния скин ✅. Ново: само тематичният фон.
 
@@ -82,7 +82,7 @@
 |---|---|---|---|---|---|
 | `hearts/background` | `backgroundHearts` | фон | 2:3 | цял | An elegant card room in deep rose and burgundy for a phone screen: velvet walls with a faint pattern of small gold hearts, warm lamp light from the upper left, a dark polished floor; calm and darker in the middle (the green card table lies over it) |
 
-## Пика (`spades`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Пика (`spades`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Взятки по двойки: масата, портретите, бутоните и картите са на златния скин ✅. Ново: само тематичният фон.
 
@@ -90,7 +90,7 @@
 |---|---|---|---|---|---|
 | `spades/background` | `backgroundSpades` | фон | 2:3 | цял | A night-blue gentlemen's card club for a phone screen: dark navy panelled walls with a faint pattern of small silver spades, brass lamps glowing warmly, a deep blue carpet; calm and darker in the middle (the green card table lies over it) |
 
-## Руми (`rummy`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Руми (`rummy`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Джин руми за двама: масата, портретите, бутоните и картите са на златния скин ✅. Ново: само тематичният фон.
 
@@ -98,7 +98,7 @@
 |---|---|---|---|---|---|
 | `rummy/background` | `backgroundRummy` | фон | 2:3 | цял | A cosy 1930s lounge in deep teal and brass for a phone screen: a teal wallpaper with a faint art-deco pattern, a brass floor lamp glowing warmly, a leather armchair edge in a corner; calm and darker in the middle (the green card table lies over it) |
 
-## Макао (`macao`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Макао (`macao`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Изхвърляне на картите за четирима: масата, портретите, бутоните и картите са на златния скин ✅. Ново: само тематичният фон.
 
@@ -106,7 +106,7 @@
 |---|---|---|---|---|---|
 | `macao/background` | `backgroundMacao` | фон | 2:3 | цял | A lively summer veranda at sunset for a phone screen: warm amber light, wooden beams with a string of small lights, a vine with grape leaves in the corners, a few scattered playing cards on a side bench; calm and darker in the middle (the green card table lies over it) |
 
-## Канаста (`canasta`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Канаста (`canasta`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Канаста за двама: масата, портретите, бутоните и картите са на златния скин ✅ (комбинациите са малки карти от тестето). Ново: само тематичният фон.
 
@@ -114,7 +114,7 @@
 |---|---|---|---|---|---|
 | `canasta/background` | `backgroundCanasta` | фон | 2:3 | цял | A warm South-American style parlour in plum and gold for a phone screen: patterned plum wallpaper, a woven basket („canasta“) of fruit and a guitar in the corners, soft lamp light; calm and darker in the middle (the green card table lies over it) |
 
-## Клондайк (`klondike`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Клондайк (`klondike`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Пасиансът на сукно: седем колони, тесте и четири места горе. Картите са златното тесте (✅). Ново: фонът, празното място за карта (общо за всички пасианси) и заглавието.
 
@@ -126,7 +126,7 @@
 | `solitaire/slot` | `solitaireSlot` | празно място за карта | 5:7 | прозрачен | An empty place for a playing card on the felt: a rounded rectangle exactly the shape of the gold deck's cards, slightly darker than the felt, a thin gold edge and a faint inner line, nothing in the middle (the game writes A / K / ↻ on it) |
 | `klondike/title` | `klondikeTitle` | заглавие „КЛОНДАЙК“ | 3:2 широко | прозрачен | The title plate with the word „КЛОНДАЙК“ in the gold style of the other titles, a few playing cards fanned behind it |
 
-## Паяк (`spider`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Паяк (`spider`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Пасиансът с две тестета: десет колони малки карти (златното тесте ✅, празното място `solitaire/slot` – от Клондайк). Ново: фонът и заглавието.
 
@@ -135,7 +135,7 @@
 | `spider/background` | `backgroundSpider` | фон | 2:3 | цял | A deep midnight-blue card-table felt seen from straight above for a phone screen: fine felt texture, a soft light in the upper middle, darker edges, a thin gold inlay line round the edge and a delicate gold spider-web ornament in two corners only; calm and even in the middle (ten columns of cards lie on it) |
 | `spider/title` | `spiderTitle` | заглавие „ПАЯК“ | 3:2 широко | прозрачен | The title plate with the word „ПАЯК“ in the gold style of the other titles, a small gold spider hanging from one corner on a thread |
 
-## Свободна клетка (`freecell`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Свободна клетка (`freecell`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Пасиансът с открити карти: осем колони, четири свободни клетки и четири места горе (златното тесте ✅, празното място `solitaire/slot` – от Клондайк). Ново: фонът и заглавието.
 
@@ -144,7 +144,7 @@
 | `freecell/background` | `backgroundFreecell` | фон | 2:3 | цял | A deep claret / burgundy card-table felt seen from straight above for a phone screen: fine felt texture, a soft light in the upper middle, darker edges, a thin gold inlay line round the edge, small gold key ornaments in the corners; calm and even in the middle (eight columns of cards lie on it) |
 | `freecell/title` | `freecellTitle` | заглавие „СВОБОДНА КЛЕТКА“ | 3:2 широко | прозрачен | The title plate with the words „СВОБОДНА КЛЕТКА“ in the gold style of the other titles, a small open gold birdcage door or key motif |
 
-## Пирамида (`pyramid`) · пакет `gold` – ❌ поръчано (11.12.2026), 🟡 временни от Claude
+## Пирамида (`pyramid`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Пасиансът с двойки за 13: пирамида от 28 карти и тесте (златното тесте ✅, празното място `solitaire/slot` – от Клондайк). Ново: фонът и заглавието.
 
