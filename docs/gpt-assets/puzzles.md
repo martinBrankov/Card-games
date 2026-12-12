@@ -138,6 +138,15 @@
 | `tangram/background` | `backgroundTangram` | фон | 2:3 | цял | A lacquered red-brown wooden tabletop seen from above for a phone screen, a few thin gold inlay lines at the edges, a brush and an ink stone in a corner, warm lamp light; calm in the middle (the board goes there), no readable words |
 | `tangram/title` | `tangramTitle` | заглавие „ТАНГРАМ“ | 3:2 широко | прозрачен | The title plate with the word „ТАНГРАМ“ in the gold style of the other titles, a tiny coloured tangram square on its side |
 
+## Мостове между острови (`islands`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Морето, островите и мостовете са от кода (геометрия); от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `islands/background` | `backgroundIslands` | фон | 2:3 | цял | A calm archipelago seen from high above for a phone screen: deep blue sea, a few small green islands with sandy rims and tiny wooden bridges at the edges, gulls, soft morning light; calm open water in the middle (the board goes there), no readable words |
+| `islands/title` | `islandsTitle` | заглавие „МОСТОВЕ МЕЖДУ ОСТРОВИ“ | 3:2 широко | прозрачен | The title plate with the words „МОСТОВЕ МЕЖДУ ОСТРОВИ“ in the gold style of the other titles (two lines if needed), a tiny wooden bridge between two round islands on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

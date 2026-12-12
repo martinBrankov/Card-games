@@ -60,7 +60,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 36. ✅ Сортирай течностите (`liquid-sort`) – 12.12.2026 (random deals kept when the solver solves them; new component `TubeRack`)
 37. ✅ Пъзел с парчета (`jigsaw`) – 12.12.2026 (real tabbed pieces cut by masks; 8 pictures – lobby banners on loan until GPT draws its own; new component `JigsawTable`)
 38. ✅ Танграм (`tangram`) – 12.12.2026 (pieces on a lattice, quarter turns; generated figures checked by quarter-cells; new component `TangramBoard`)
-39. ⏳ Мостове между острови (`islands`)
+39. ✅ Мостове между острови (`islands`) – 12.12.2026 (grown networks kept when the solver finds one solution; new component `IslandBoard`)
 40. ⏳ Падащи блокчета (`falling-blocks`)
 41. ⏳ Блоков пъзел 10 × 10 (`block-puzzle`)
 42. ⏳ Балончета (`bubbles`)

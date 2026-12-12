@@ -46,6 +46,7 @@
     python3 -I scripts/game-packs/placeholders.py liquid-sort     # „Сортирай течностите“: a deep teal felt (the tubes are drawn)
     python3 -I scripts/game-packs/placeholders.py jigsaw          # „Пъзел с парчета“: a plum felt + 8 pictures borrowed from GPT's square lobby banners
     python3 -I scripts/game-packs/placeholders.py tangram         # „Танграм“: a deep red-brown felt (the pieces are drawn)
+    python3 -I scripts/game-packs/placeholders.py islands         # „Мостове между острови“: a deep sea-blue felt (the sea is drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2258,6 +2259,10 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def islands() -> None:
+    save('islands', 'background', felt(433, base=(8, 26, 40), light=(30, 78, 104)))
+
+
 def tangram() -> None:
     save('tangram', 'background', felt(421, base=(36, 14, 12), light=(96, 44, 34)))
 
@@ -2407,6 +2412,7 @@ GAMES = {
     'liquid-sort': liquid_sort,
     'jigsaw': jigsaw,
     'tangram': tangram,
+    'islands': islands,
 }
 
 if __name__ == '__main__':
