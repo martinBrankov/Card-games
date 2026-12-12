@@ -81,3 +81,40 @@
 | `colouring/background` | фон | 2:3 | цял | A bright, cosy children's art corner: a light wall with a few children's drawings pinned up at the top, crayons and paint pots on a shelf at the bottom; the middle calm and light; no text |
 | `colouring/title` | заглавие „ОЦВЕТЯВАНЕ“ | 3:2 широко | прозрачен | The title plate with the word „ОЦВЕТЯВАНЕ“ in a playful style, a few crayons and a paint splash beside it |
 | `colouring/paper` | листът | 360 × 340 (@2x 720 × 680) | цял | A sheet of thick cream drawing paper seen straight on, a very soft texture, slightly lighter in the middle, empty (the game draws the picture on it); no frame (the game adds the gold edge) |
+
+## Азбука (`alphabet`) · `gold/games/alphabet/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude, знаци вместо картинки
+
+Карта с картинка и дума за всяка буква (без Ъ и Ь). Докато картинките ги няма, картата показва знак (емоджи) – той не е наш вид. Всички 28 картинки са **комплект**: един стил, една светлина (отгоре вляво), предметът сам и в средата, без текст и без букви. Думите са в `app/src/game/alphabet/rules.ts` → `WORDS`.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `alphabet/background` | `backgroundAlphabet` | фон | 2:3 | цял | A light, cheerful classroom corner for small children: an alphabet garland of wooden letter blocks at the top, crayons and books at the bottom; the middle calm and light; no readable words |
+| `alphabet/title` | `alphabetTitle` | заглавие „АЗБУКА“ | 3:2 широко | прозрачен | The title plate with the word „АЗБУКА“ in a playful style, three wooden letter blocks (А, Б, В) beside it |
+| `alphabet/bus` | `alphabetBus` | А – автобус | 1:1 | прозрачен | A friendly yellow city bus seen from the side, alone, centred, children's book style |
+| `alphabet/banana` | `alphabetBanana` | Б – банан | 1:1 | прозрачен | A ripe yellow banana, alone, centred, children's book style |
+| `alphabet/train` | `alphabetTrain` | В – влак | 1:1 | прозрачен | A small red toy steam train, alone, centred, children's book style |
+| `alphabet/mushroom` | `alphabetMushroom` | Г – гъба | 1:1 | прозрачен | A red mushroom with white spots, alone, centred, children's book style |
+| `alphabet/watermelon` | `alphabetWatermelon` | Д – диня | 1:1 | прозрачен | A slice of watermelon with black seeds, alone, centred, children's book style |
+| `alphabet/fir` | `alphabetFir` | Е – елха | 1:1 | прозрачен | A green fir tree, alone, centred, children's book style |
+| `alphabet/frog` | `alphabetFrog` | Ж – жаба | 1:1 | прозрачен | A cute green frog sitting, alone, centred, children's book style |
+| `alphabet/bunny` | `alphabetBunny` | З – зайче | 1:1 | прозрачен | A cute white bunny sitting, alone, centred, children's book style |
+| `alphabet/toy` | `alphabetToy` | И – играчка | 1:1 | прозрачен | A soft brown teddy bear toy, alone, centred, children's book style |
+| `alphabet/yo-yo` | `alphabetYoYo` | Й – йо-йо | 1:1 | прозрачен | A red yo-yo on its string, alone, centred, children's book style |
+| `alphabet/cat` | `alphabetCat` | К – котка | 1:1 | прозрачен | A cute ginger cat sitting, alone, centred, children's book style |
+| `alphabet/lion` | `alphabetLion` | Л – лъв | 1:1 | прозрачен | A cute lion cub with a fluffy mane, alone, centred, children's book style |
+| `alphabet/carrot` | `alphabetCarrot` | М – морков | 1:1 | прозрачен | An orange carrot with green leaves, alone, centred, children's book style |
+| `alphabet/scissors` | `alphabetScissors` | Н – ножица | 1:1 | прозрачен | A pair of children's scissors with round blue handles, alone, centred, children's book style |
+| `alphabet/cloud` | `alphabetCloud` | О – облак | 1:1 | прозрачен | A soft white fluffy cloud, alone, centred, children's book style |
+| `alphabet/chick` | `alphabetChick` | П – пиле | 1:1 | прозрачен | A cute round yellow chick, alone, centred, children's book style |
+| `alphabet/fish` | `alphabetFish` | Р – риба | 1:1 | прозрачен | A cute blue fish, alone, centred, children's book style |
+| `alphabet/sun` | `alphabetSun` | С – слънце | 1:1 | прозрачен | A bright yellow sun with short rays (no face), alone, centred, children's book style |
+| `alphabet/cake` | `alphabetCake` | Т – торта | 1:1 | прозрачен | A birthday cake with candles, alone, centred, children's book style |
+| `alphabet/ear` | `alphabetEar` | У – ухо | 1:1 | прозрачен | A child's ear, simple and friendly, alone, centred, children's book style |
+| `alphabet/flamingo` | `alphabetFlamingo` | Ф – фламинго | 1:1 | прозрачен | A pink flamingo standing on one leg, alone, centred, children's book style |
+| `alphabet/bread` | `alphabetBread` | Х – хляб | 1:1 | прозрачен | A round loaf of bread, alone, centred, children's book style |
+| `alphabet/flower` | `alphabetFlower` | Ц – цвете | 1:1 | прозрачен | A pink flower with a green stem, alone, centred, children's book style |
+| `alphabet/umbrella` | `alphabetUmbrella` | Ч – чадър | 1:1 | прозрачен | An open red umbrella, alone, centred, children's book style |
+| `alphabet/chocolate` | `alphabetChocolate` | Ш – шоколад | 1:1 | прозрачен | A bar of chocolate, a corner unwrapped, alone, centred, children's book style |
+| `alphabet/shield` | `alphabetShield` | Щ – щит | 1:1 | прозрачен | A knight's round shield, blue with a gold rim, alone, centred, children's book style |
+| `alphabet/top` | `alphabetTop` | Ю – юла | 1:1 | прозрачен | A wooden spinning top (a child's toy), red and yellow stripes, alone, centred, children's book style |
+| `alphabet/apple` | `alphabetApple` | Я – ябълка | 1:1 | прозрачен | A shiny red apple with a leaf, alone, centred, children's book style |

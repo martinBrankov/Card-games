@@ -164,3 +164,7 @@ A position solver turns every correction into speed (v = Δx / h, h ≈ 1 ms): a
 
 ## A real-time game in headless Chrome runs far slower than real time
 On Martin's PC SwiftShader draws ≈ 3 frames a second, and the games cap a frame at 50 ms, so game time runs at ≈ 0.15 × real time (Бисерна змия, 2026-12-11: 900 ms of game in 6.2 s). Waiting for a snake / a timer to reach an end state takes minutes. Change the state instead: `globalThis.game` is the running game – `game.logic.snapshot.context.run.speed = 4000` or `….pearls = []` in `page.evaluate` (the next TICK copies the mutated context) – and wait with `page.waitForFunction("game.logic.snapshot.value === 'won'")`, not with fixed sleeps.
+
+## `timer` is taken in PuzzleGame
+
+`PuzzleGame` has a private `timer` (its clock). A game class that declares its own `private timer` fails the typecheck with „Types have separate declarations of a private property 'timer'“ – name it `wait` (Азбука) or `nextTimer` (the kids games). Same family as `start` (PuzzleGame) and `shown` (PhysicsGame).

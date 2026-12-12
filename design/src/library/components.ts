@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, AlphabetCard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -956,6 +956,17 @@ export const COMPONENTS: LibraryEntry[] = [
         return [
             { caption: 'книжка за оцветяване · избраната боя е повдигната; слънцето и покривът са оцветени', part: free },
             { caption: 'по образец · малкото копие в ъгъла показва цветовете', part: sample },
+        ];
+    }),
+    component('AlphabetCard', ({ create }) => {
+        const letter = create(AlphabetCard, { width: 320, cardHeight: 300, tilesHeight: 110 });
+        letter.commands.emit('setQuestion', { mode: 'letter', letter: 'Б', word: 'БАНАН', image: null, sign: '🍌', choices: ['М', 'Б', 'Р'], at: 2, of: 6 });
+        const blank = create(AlphabetCard, { width: 320, cardHeight: 300, tilesHeight: 110 });
+        blank.commands.emit('setQuestion', { mode: 'blank', letter: 'Ж', word: 'ЖАБА', image: null, sign: '🐸', choices: ['Ж', 'Ш', 'З'], at: 4, of: 8 });
+        blank.commands.emit('answer', { index: 1, right: false });
+        return [
+            { caption: 'малки · голямата буква и думата, намери същата плочка', part: letter },
+            { caption: 'средни · липсва първата буква; грешната плочка е избледняла', part: blank },
         ];
     }),
     component('MancalaBoard', ({ create }) => {

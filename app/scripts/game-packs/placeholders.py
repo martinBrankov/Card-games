@@ -64,6 +64,7 @@
     python3 -I scripts/game-packs/placeholders.py space-shooter   # „Космически стрелец“: a deep-space felt (the field is drawn)
     python3 -I scripts/game-packs/placeholders.py runner          # „Безкрайно бягане“: an autumn-dusk felt (the track is drawn)
     python3 -I scripts/game-packs/placeholders.py colouring       # „Оцветяване“: a bright children's wall with crayon dots (the page is drawn)
+    python3 -I scripts/game-packs/placeholders.py alphabet        # „Азбука“: a light children's wall (the card is drawn; the word pictures are signs until GPT's)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2276,6 +2277,11 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def alphabet() -> None:
+    wall = nursery(760, 1536, (232, 244, 255), (255, 238, 214), 71, [(255, 214, 110), (248, 187, 208), (179, 229, 252), (197, 225, 165)])
+    save('alphabet', 'background', wall)
+
+
 def colouring() -> None:
     wall = nursery(760, 1536, (255, 240, 214), (214, 236, 255), 63, [(229, 57, 53), (253, 216, 53), (67, 160, 71), (30, 136, 229), (240, 98, 146)])
     save('colouring', 'background', wall)
@@ -2516,6 +2522,7 @@ GAMES = {
     'space-shooter': space_shooter,
     'runner': runner,
     'colouring': colouring,
+    'alphabet': alphabet,
 }
 
 if __name__ == '__main__':
