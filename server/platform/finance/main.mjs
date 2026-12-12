@@ -127,16 +127,27 @@ async function reconcile(operator) {
     );
 }
 
-async function report({ operator, id, limit = 100, offset = 0 }) {
+async function report({ operator, id, player, directory, limit = 100, offset = 0 }) {
     requireThat(Number.isInteger(limit) && limit > 0 && limit <= 200 && Number.isInteger(offset) && offset >= 0);
-    const routes = (await db.query('SELECT * FROM routes ORDER BY operator')).rows;
+    const routes = (await db.query('SELECT * FROM routes WHERE ($1::text IS NULL OR operator=$1) ORDER BY operator', [operator])).rows;
+    if (directory) {
+        requireThat(routes.length === 1 && routes[0].operator === operator);
+        const players = (await db.query(
+            `SELECT player, count(*) AS attempts, max(created) AS latest, a.balance
+             FROM wagers w LEFT JOIN accounts a ON a.account='internal:'||w.operator||':'||w.player
+             WHERE w.operator=$1 GROUP BY player, a.balance ORDER BY latest DESC, player LIMIT $2 OFFSET $3`,
+            [operator, limit, offset]
+        )).rows;
+        return { players };
+    }
     const wagers = (
         await db.query(
             `SELECT w.*, COALESCE((SELECT json_agg(j ORDER BY j.created) FROM journal j WHERE j.wager=w.id),'[]') entries,
         EXISTS(SELECT 1 FROM remote_operations r WHERE r.wager=w.id AND response IS NULL) AS unknown
         FROM wagers w WHERE ($1::text IS NULL OR w.operator=$1) AND ($2::uuid IS NULL OR w.id=$2)
+        AND ($5::text IS NULL OR w.player=$5)
         ORDER BY w.created DESC, w.id LIMIT $3 OFFSET $4`,
-            [operator, id, limit, offset]
+            [operator, id, limit, offset, player]
         )
     ).rows;
     return { routes, wagers, reconciliation: await reconcile(operator) };

@@ -65,7 +65,11 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
     }
     requireThat(matches(auth, 'Bearer ' + admin), 401);
     if (route === 'GET /v1/networks')
-        return { version, rows, blocks, operators, games, finance: !!process.env.REPORT_KEY, preview: !!process.env.PREVIEW_KEY };
+        return { version, rows, blocks, operators, games, sessions: true, finance: !!process.env.REPORT_KEY, preview: !!process.env.PREVIEW_KEY };
+    if (route === 'POST /v1/sessions') {
+        requireThat(operators.includes(body.operator));
+        return post(address(process.env.AUTH_PORT) + '/sessions', service, { operator: body.operator });
+    }
     if (route === 'POST /v1/preview' && process.env.PREVIEW_KEY) {
         requireThat(Object.hasOwn(engineRegistry, body.game));
         return post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY, body).then(({ game, ticket }) => ({

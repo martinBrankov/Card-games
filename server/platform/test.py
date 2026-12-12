@@ -138,7 +138,23 @@ def casino_check(ui, xf):
     xf.wait_for_function("framesReceived.filter(f=>f.type==='wallet:balance').at(-1).payload.balance<=925",timeout=5000)
     assert call(callback,beta,dict(other,operation='CREDIT',sum='0.00',ref='b2'))['state']=='CLOSED'
     assert call(callback,alpha,dict(debit,type='WIN',value=100,transactionId='t2'))['status']=='closed'
-    ui.locator('#refresh').click()
+    ui.locator('nav [data-go="wallet"]').click()
+    ui.locator('#enabled').uncheck()
+    ui.locator('#save').click()
+    ui.get_by_text('Запазено за оператор X.').wait_for(timeout=4000)
+    assert not call(host+'/v1/report',admin,{'operator':'X'})['routes'][0]['enabled']
+    assert call(host+'/v1/report',admin,{'operator':'N'})['routes'][0]['enabled']
+    ui.locator('#enabled').check()
+    ui.locator('#save').click()
+    ui.get_by_text('Запазено за оператор X.').wait_for(timeout=4000)
+    ui.locator('nav [data-go="players"]').click()
+    ui.locator('[data-player]').first.wait_for(timeout=5000)
+    assert call(host+'/v1/sessions',admin,{'operator':'X'})['sessions']
+    call(host+'/v1/sessions',keys['X'],{'operator':'X'},401)
+    ui.locator('#operator').select_option('N')
+    ui.get_by_text('Няма играчи със залози.').wait_for(timeout=4000)
+    ui.locator('#operator').select_option('X')
+    ui.locator('[data-player]').first.click()
     ui.locator('#history article').first.wait_for(timeout=4000)
     ui.locator('#history button').first.click()
     ui.locator('#step').wait_for(timeout=4000)
@@ -193,16 +209,29 @@ def check(browser):
     ui = browser.new_page(viewport={'width': 390, 'height': 844})
     ui.goto(host)
     ui.get_by_label('Административен ключ').fill(admin)
-    ui.get_by_text('Зареди').click()
-    for i, op in enumerate('XZN'):
-        ui.get_by_role('checkbox').nth(i).check(timeout=3000)
+    ui.get_by_text('Вход', exact=True).click()
+    ui.locator('nav [data-go="games"]').click()
+    for op in 'XZN':
+        ui.locator('#operator').select_option(op)
+        ui.locator('[data-game="associations"] input[type=checkbox]').check(timeout=4000)
         if op != 'N':
-            ui.get_by_label('Група ' + op).fill('EU')
-    ui.get_by_text('Запази промените').click()
-    ui.get_by_text('Промените са запазени.').wait_for(timeout=3000)
-    ui.locator('form input').fill('')
+            ui.get_by_label('Група associations').fill('EU')
+        ui.locator('#save').click()
+        ui.get_by_text('Запазено за оператор '+op+'.').wait_for(timeout=4000)
+    ui.locator('#operator').select_option('X')
+    ui.get_by_text('С оператори Z').wait_for(timeout=4000)
+    assert ui.evaluate("document.documentElement.scrollWidth <= innerWidth")
     ui.screenshot(path=str(root / '.build/networks.png'))
+    ui.locator('nav [data-go="blocks"]').click()
+    ui.locator('[data-block="*"]').check()
+    ui.once('dialog', lambda d: d.dismiss())
+    ui.locator('#operator').select_option('N')
+    assert ui.locator('#operator').input_value() == 'X'
+    ui.once('dialog', lambda d: d.accept())
+    ui.locator('nav [data-go="home"]').click()
+    ui.locator('.stats').wait_for(timeout=4000)
     cfg = call(endpoint, admin)
+    assert not cfg['blocks']
     assert len(cfg['rows']) == 3
     call(endpoint, admin, dict(cfg, version=1), 409, 'PUT')
     call(endpoint, admin, dict(cfg, rows=cfg['rows'] * 2), 400, 'PUT')

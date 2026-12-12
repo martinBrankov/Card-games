@@ -87,7 +87,11 @@ test('Postgres clusters: concurrent stakes, replay, provider rotation, crash ret
     await once(casino.child, 'exit');
     run('finance/simulator.mjs', sim.env);
     run('casino/main.mjs', casino.env);
-    await sleep(4500);
+    await Promise.all([processes['finance/simulator.mjs'].ready, processes['casino/main.mjs'].ready]);
+    const deadline = Date.now() + 15000;
+    while ((await read('report', { operator: 'X' })).wagers.some((w) => w.unknown) && Date.now() < deadline) {
+        await sleep(200);
+    }
     assert.equal((await balance()).balance, 950);
     assert.equal((await bet(request('timeout', 50))).status, 'open');
     assert.equal((await balance()).balance, 950);
@@ -105,11 +109,17 @@ test('Postgres clusters: concurrent stakes, replay, provider rotation, crash ret
     process.env.CASINO_PORT = String(game.CASINO_PORT);
     queue.close();
     const recovered = settlementOutbox(path);
-    await sleep(2300);
+    const deliveryDeadline = Date.now() + 15000;
+    while (count() && Date.now() < deliveryDeadline) await sleep(200);
     recovered.close();
     assert.equal(count(), 0);
     assert.equal((await balance()).balance, 1000);
     pending.close();
+    const directory = await read('report', { operator: 'X', directory: true });
+    assert.deepEqual(directory.players.map((p) => p.player), ['u1']);
+    assert.equal(Number(directory.players[0].balance), 350);
+    assert.deepEqual((await read('report', { operator: 'N', directory: true })).players, []);
+    assert.deepEqual((await read('report', { operator: 'X', player: 'other' })).wagers, []);
     const ledger = clients.finance;
     const reconcile = async () => (await read('report', { operator: 'X' })).reconciliation;
     assert.equal((await reconcile()).balance_mismatches, '0');

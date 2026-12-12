@@ -38,6 +38,14 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
         return { ticket, game, mode: 'demo', expiresIn: 30 };
     }
     requireThat(matches(auth, 'Bearer ' + service), 401);
+    if (route === 'POST /sessions') {
+        requireThat(keys.some(([id]) => id === body.operator));
+        const active = [];
+        for (const { operator, player, game, expires } of sessions.values()) {
+            if (operator === body.operator && expires > Date.now()) active.push({ player, game, expires });
+        }
+        return { sessions: active };
+    }
     const redeem = route === 'POST /redeem';
     requireThat(redeem || route === 'POST /inspect', 404);
     const record = (redeem ? tickets : sessions).get(body.token);

@@ -1,292 +1,948 @@
 <!doctype html>
 <html lang="bg">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мултиплейър · Бекофис</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101723;color:#f5f7fb;font:15px/1.5 system-ui}
-main{width:min(720px,92%);margin:38px auto}
-h1{font-size:clamp(24px,5vw,32px);letter-spacing:-.04em;margin:8px 0}
-small,p,header{color:#acbbd1}
-header{display:flex;justify-content:space-between;font-size:13px}
-label,button{font-weight:600}
-input,select,button{background:#1b2739;color:inherit;padding:12px;border:1px solid #3b4b64;border-radius:9px;font:inherit;min-width:0}
-input,select{width:100%}
-button{flex:none;color:#102b27;background:#80e2c1;border:0;font-weight:650;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}
-form,footer,.row{display:flex;align-items:center;gap:12px}
-form,section{margin-top:24px}
-select{margin-top:6px}
-.row{border-top:1px solid #324054;padding:18px 0;display:grid;grid-template-columns:1fr 1.35fr}
-.row label{overflow-wrap:anywhere}
-.row input[type=checkbox]{accent-color:#80e2c1;width:18px;height:18px;vertical-align:middle;margin:0 6px 0 0}
-.row small{display:block;margin:4px 0 0 24px}
-footer{justify-content:space-between;margin-top:12px}
-output{display:block;margin-top:16px;color:#80e2c1}
-[hidden]{display:none}
-#finance{margin-top:24px;padding-top:16px;border-top:1px solid #324054}
-#finance h2{font-size:20px;margin:12px 0}
-#finance select{margin:0}
-.route{display:grid;grid-template-columns:1fr minmax(128px,2fr) auto;gap:8px;align-items:center;margin-bottom:10px}
-.route input{width:auto;accent-color:#80e2c1}
-#finance button{padding:10px}
-#finance article{padding:14px 0;border-bottom:1px solid #324054;overflow-wrap:anywhere}
-#finance article button{display:block;margin:10px 0 0;background:#243348;color:#b8eddc}
-#finance small{display:block}
-#timeline{white-space:pre-wrap;overflow-wrap:anywhere}
-#timeline li{padding:6px 0}
-#timeline .now{color:#80e2c1;font-weight:600}
-#filters{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-#filters input{flex:1;min-width:120px}
-</style>
-<main>
-<header><span>БЕКОФИС / МРЕЖИ</span><span>Локална среда</span></header>
-<h1>Мултиплейър групи</h1>
-<form><input aria-label="Административен ключ" type="password" autocomplete="off" placeholder="Административен ключ" required><button>Зареди</button></form>
-<section hidden>
-<label>Игра<select></select></label>
-<p>Разреши достъпа с отметка. Въведи еднакво име на група за общи маси. Празното поле запазва играчите само при техния оператор.</p>
-<div id="rows"></div>
-<details><summary>Ограничения за оператор и категория</summary>
-<p>Забраната тук има предимство пред разрешението за отделна игра.</p>
-<div id="blocks"></div>
-</details>
-<footer><small></small><button id="save">Запази промените</button></footer>
-</section>
-<output role="status"></output>
-<div id="preview" hidden>
-<h2>Тестова сесия</h2>
-<p>Използва запазените правила за избраната игра. За втори играч отвори връзката в отделен профил.</p>
-<div class="row"><select id="operator" aria-label="Тестов оператор"></select><input id="player" aria-label="Играч" value="player1"></div>
-<button id="issue">Създай връзка</button>
-<a id="enter" style="color:#80e2c1" hidden target="_blank" rel="noreferrer">Отвори играта</a></div>
-<div id="finance" hidden>
-<h2>Уолети · тестови чипове</h2>
-<p>Отметката разрешава нови залози. Отворените рундове се приключват със същия уолет, с който са започнати.</p>
-<div id="routes"></div>
-<h2>Операции и рундове</h2>
-<div id="filters"><input id="filter" placeholder="Оператор" aria-label="Филтър по оператор"><button id="refresh">Обнови</button></div>
-<p id="totals"></p><p id="info" role="status"></p>
-<div id="playback" hidden><h2>Повторение на събитията</h2>
-<p id="summary"></p><ol id="timeline"></ol>
-<button id="step">Следващо</button> <button id="again">Отначало</button></div>
-<div id="history"></div>
-<footer><button id="prev">Назад</button><small id="page"></small><button id="next">Напред</button></footer>
-</div>
-</main>
-<script>
-const $ = selector => document.querySelector(selector);
-let data, key;
-const game = $('select'), statusLine = $('output');
-async function request(method, body, path='networks') {
-    const response = await fetch('/v1/'+path, {method, headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(body)});
-    if (!response.ok) throw Error(response.status===409?'Има по-нова версия. Зареди отново.':response.status===401?'Невалиден ключ.':'Провери полетата и връзката.');
-    return response.json();
-}
-function render() {
-    $('#blocks').replaceChildren();
-    const category=data.games.find(g=>g.id===game.value);
-    for(const operator of data.operators) {
-        const row=document.createElement('div');
-        row.className='row';
-        row.append(element('label','Оператор '+operator));
-        const actions=element('div','');
-        for(const [scope,title] of [['*','Спри всички'],[category.category,'Спри „'+category.label+'“']]){
-            const button=element('button',title);
-            const blocked=()=>data.blocks.some(b=>b.operator===operator && b.category===scope);
-            function update(){
-                button.textContent=blocked()?title.replace('Спри','Пусни'):title;
-                button.style.background=blocked()?'#ffd19d':'#d0deef';
-                button.style.margin='3px';
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Оператори · Администрация</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    :root {
+      font:
+        15px/1.5 'Segoe UI',
+        Arial,
+        sans-serif;
+      color: #17283f;
+      background: #f2f5fa;
+      --teal: #007669;
+      --line: #dfe6ee;
+    }
+    body,
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 29px;
+      letter-spacing: -0.7px;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    p,
+    small,
+    summary {
+      color: #576a80;
+    }
+    small {
+      display: block;
+      font-size: 13px;
+    }
+    button,
+    input,
+    select,
+    a {
+      font: inherit;
+      border: 1px solid #cdd8e4;
+      background: white;
+      border-radius: 9px;
+      color: inherit;
+      padding: 10px 14px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    button,
+    a {
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+    }
+    button:hover,
+    a:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+    button:disabled {
+      opacity: 0.52;
+      cursor: default;
+    }
+    .primary,
+    a {
+      color: white;
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+    .primary:hover,
+    a:hover {
+      color: white;
+      background: #07564d;
+    }
+    input[type='checkbox'] {
+      accent-color: var(--teal);
+      width: 19px;
+      height: 19px;
+      vertical-align: middle;
+    }
+    label {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    svg {
+      width: 20px;
+      height: 20px;
+      flex: none;
+    }
+    #login {
+      width: min(420px, 92%);
+      margin: 14vh auto;
+      padding: 32px;
+      box-shadow: 0 12px 50px #17315112;
+    }
+    form,
+    .stack,
+    main {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+    #shell {
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    aside {
+      background: #102039;
+      color: white;
+      padding: 25px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .brand {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      background: #26d3b3;
+      color: #0b2940;
+      border-radius: 11px;
+      width: 37px;
+      height: 37px;
+    }
+    aside small {
+      color: #a6bad3;
+      margin: 0 8px 7px;
+    }
+    aside select {
+      width: 100%;
+      border-color: #405371;
+      background: #213551;
+      font-weight: 600;
+    }
+    nav {
+      display: grid;
+      gap: 4px;
+    }
+    aside button {
+      justify-content: flex-start;
+      background: none;
+      color: #c5d3e6;
+      border: none;
+      padding: 12px;
+      gap: 13px;
+    }
+    aside button:hover,
+    aside button.sel {
+      background: #203d52;
+      color: #69f2d6;
+    }
+    #exit {
+      margin-top: auto;
+    }
+    header,
+    .row,
+    footer,
+    .between {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .between,
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid var(--line);
+      padding: 16px 4%;
+      font-size: 14px;
+    }
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding: 30px 4% 60px;
+      align-content: start;
+    }
+    .card,
+    article {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 21px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      box-shadow: 0 2px 3px #16244304;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: 14px;
+    }
+    .stat b {
+      display: block;
+      font-size: 26px;
+      margin: 9px 0 3px;
+      letter-spacing: -0.5px;
+    }
+    .stat svg,
+    .icon {
+      color: var(--teal);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #edf1f7;
+      color: #52637d;
+      border-radius: 20px;
+      font-size: 13px;
+      padding: 5px 11px;
+      font-weight: 600;
+    }
+    .tag:before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .good {
+      background: #dcf7ee;
+      color: #00725a;
+    }
+    .warn {
+      background: #fff1d8;
+      color: #8d5004;
+    }
+    .line {
+      display: grid;
+      align-items: center;
+      gap: 14px;
+      grid-template-columns: minmax(150px, 1fr) minmax(140px, 0.85fr) minmax(150px, 1.3fr);
+      border-top: 1px solid #e8edf3;
+      padding: 15px 0;
+    }
+    .line:last-child {
+      padding-bottom: 0;
+    }
+    .line:first-child {
+      border: 0;
+    }
+    .line input[type='text'] {
+      width: 100%;
+    }
+    .icon {
+      display: grid;
+      place-items: center;
+      background: #e8f6f5;
+      width: 39px;
+      height: 39px;
+      border-radius: 11px;
+      font-size: 20px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    details small {
+      margin: 6px 0;
+    }
+    .now {
+      font-weight: bold;
+      color: var(--teal);
+    }
+    output {
+      position: fixed;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #142c45;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 11px;
+      z-index: 3;
+      max-width: 94%;
+      width: max-content;
+    }
+    output:empty {
+      display: none;
+    }
+    .save {
+      position: sticky;
+      bottom: 6px;
+      box-shadow: 0 4px 20px #27406119;
+    }
+    @media (max-width: 980px) {
+      #shell {
+        grid-template-columns: 1fr;
+      }
+      aside {
+        padding: 14px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+      }
+      nav {
+        grid-column: 1/-1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1px;
+      }
+      aside button {
+        padding: 8px;
+        font-size: 14px;
+        gap: 6px;
+      }
+      aside small {
+        display: none;
+      }
+      #exit {
+        position: absolute;
+        right: 8px;
+        top: 15px;
+      }
+      aside label {
+        grid-column: 1/-1;
+      }
+      header {
+        padding: 10px 4%;
+      }
+      main {
+        padding-top: 15px;
+      }
+    }
+    @media (max-width: 720px) {
+      .line {
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+      .card,
+      article {
+        padding: 15px;
+      }
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .stat b {
+        font-size: 20px;
+      }
+      .stat svg {
+        display: none;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      nav svg {
+        display: none;
+      }
+    }
+  </style>
+  <form id="login" class="card">
+    <div class="brand"><span class="mark">◆</span> Игрова платформа</div>
+    <h1>Вход в бекофиса</h1>
+    <p>Управлявай игрите, играчите и тестовите плащания за всеки оператор.</p>
+    <label for="key">Административен ключ</label>
+    <input id="key" type="password" autocomplete="off" required />
+    <button class="primary">Вход</button>
+    <small>Локална среда · Само виртуални чипове</small>
+  </form>
+  <div id="shell" hidden>
+    <aside>
+      <div class="brand"><span class="mark">◆</span> Бекофис</div>
+      <label
+        ><small>Избран оператор</small
+        ><select id="operator" aria-label="Оператор"></select
+      ></label>
+      <nav></nav>
+      <button id="exit">Изход</button>
+    </aside>
+    <div>
+      <header>
+        <div class="row"><b id="crumb"></b><span class="tag warn">Демо</span></div>
+        <button id="refresh">Обнови</button>
+      </header>
+      <main></main>
+    </div>
+  </div>
+  <output role="status"></output>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      main = $('main'),
+      select = $('#operator');
+    const titles = {
+      home: 'Обзор',
+      games: 'Игри и групи',
+      players: 'Играчи',
+      wallet: 'Уолет',
+      history: 'Транзакции',
+      providers: 'Интеграции',
+      blocks: 'Ограничения',
+      test: 'Тестова сесия',
+    };
+    const paths = {
+      home: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+      games: 'M9 6h6 Q20 4 21 12L22 18Q21 22 16 16H8Q3 22 2 18L3 12Q4 4 9 6 M6 11h5 M8.5 8.5v5 M15 12h.2 M18 10h.2',
+      players: 'M5 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M2 21q0 -7 7 -7t7 7 M16 5q6 3 0 6 M18 14q4 1 4 6',
+      wallet: 'M21 8H5Q1 8 4 4L18 2V8 M3 6V20H21V8 M21 12H15V16H21',
+      history: 'M2 10a10 10 0 1 1 1 7 M2 4v6h6 M12 7v6l4 2',
+      providers: 'M10 14l4 -4 M8 10l-4 4a4 4 0 0 0 6 6l4 -4 M10 8l4 -4a4 4 0 0 1 6 6l-4 4',
+      blocks: 'M12 2l9 4v6q-1 6 -9 10Q4 18 3 12V6z M8 12h8',
+      test: 'M6 3l14 9L6 21z',
+    };
+    const icon = (k) =>
+      '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      paths[k] +
+      '"/></svg>';
+    const names = {
+      belot: 'Белот',
+      chess: 'Шах',
+      flight: 'Полет',
+      associations: 'Съзвучия',
+      roulette: 'Рулетка',
+      slots: 'Слотове',
+    };
+    const vendor = { roulette: 'Alpha', slots: 'Beta' };
+    const esc = (v) =>
+      String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    const tag = (text, cls = '') => `<span class="tag ${cls}">${esc(text)}</span>`;
+    const number = (n) => Number(n).toLocaleString('bg-BG');
+    let key,
+      data,
+      op,
+      view = 'home',
+      reportData,
+      page = 0,
+      dirty = false,
+      filter = '',
+      timer,
+      serial = 0;
+    function notify(msg) {
+      clearTimeout(timer);
+      $('output').textContent = msg;
+      timer = setTimeout(() => ($('output').textContent = ''), 6000);
+    }
+    async function request(method, body, path = 'networks') {
+      const res = await fetch('/v1/' + path, {
+        method,
+        headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok)
+        throw Error(
+          {
+            401: 'Невалиден ключ.',
+            403: 'Достъпът е отказан.',
+            409: 'Настройките са променени. Обнови страницата и опитай отново.',
+            400: 'Провери въведените данни.',
+          }[res.status] || 'Услугата не отговаря. Опитай отново.',
+        );
+      return res.json();
+    }
+    const api = (name, body) => request('POST', body, name);
+    const games = () => data.games.filter((g) => g.online);
+    const row = (g, id = op) => data.rows.find((r) => r.game === g.id && r.operator === id);
+    const blocked = (category, id = op) => data.blocks.some((b) => b.operator === id && b.category === category);
+    const reason = (g, id = op) =>
+      g.hidden
+        ? 'Спряна глобално'
+        : blocked('*', id)
+          ? 'Спрян оператор'
+          : blocked(g.category, id)
+            ? 'Спряна категория'
+            : !row(g, id)
+              ? 'Изключена'
+              : '';
+    const poolText = (g) => {
+      if (vendor[g.id]) return 'Чрез ' + vendor[g.id];
+      const pool = row(g)?.pool;
+      if (!pool) return 'Само ' + op;
+      const peers = data.operators.filter((id) => id !== op && !reason(g, id) && row(g, id)?.pool === pool);
+      return pool + (peers.length ? ' · заедно с ' + peers.join(', ') : ' · без други оператори');
+    };
+    const gameTitle = (g) =>
+      `<div class="row"><span class="icon">${{ chess: '♞', belot: '♠', flight: '✈', associations: '◎', roulette: '◉', slots: '⁂' }[g.id] || '◆'}</span><div><b>${esc(names[g.id] || g.id)}</b><small>${esc(g.label)}</small></div></div>`;
+    const route = () => reportData?.routes.find((x) => x.operator === op);
+    const walletName = (w) => (w.provider === 'internal' ? 'Вътрешен' : 'Външен симулатор');
+    const stat = (k, label, value, hint) =>
+      `<div class="card stat"><div class="between"><small>${label}</small>${icon(k)}</div><b>${esc(value)}</b><small>${esc(hint)}</small></div>`;
+    function home() {
+      const list = games(),
+        enabled = list.filter((g) => !reason(g)),
+        w = route(),
+        r = reportData?.reconciliation;
+      return `<div class="stats">${stat('games', 'Достъпни игри', enabled.length + ' / ' + list.length, 'за оператор ' + op)}${stat('wallet', 'Уолет', w ? walletName(w) : '—', w ? (w.enabled ? 'Приема залози' : 'Залозите са спрени') : 'Няма данни')}${stat('history', 'Заложени чипове', r ? number(r.staked) : '—', 'Приключени залози')}${stat('history', 'Изплатени чипове', r ? number(r.paid) : '—', 'Приключени залози')}</div>
+<div class="card"><div class="between"><h2>Достъп до игри</h2><button data-go="games">Управлявай игрите →</button></div>
+<p>Кои игри виждат играчите на ${op} и с кого могат да играят.</p><br>
+${list.map((g) => `<div class="line">${gameTitle(g)}<div>${tag(reason(g) || 'Разрешена', reason(g) ? '' : 'good')}</div><small>${esc(reason(g) ? '—' : poolText(g))}</small></div>`).join('')}</div>
+${r ? `<div class="card between"><div><h2>Финансова проверка</h2><p>Разлики в баланси · ${r.balance_mismatches} &nbsp; В резерви · ${r.escrow_mismatches} &nbsp; Непотвърдени · ${r.unknown} &nbsp; Просрочени · ${r.overdue}</p></div><button data-go="history">Виж транзакциите</button></div>` : ''}`;
+    }
+    const saveBar = () =>
+      `<footer class="card save"><small id="pending">Няма промени</small><button class="primary" id="save" disabled>Запази промените</button></footer>`;
+    function settings() {
+      const list = games();
+      if (view === 'blocks') {
+        const categories = new Map([['*', 'Всички игри'], ...list.map((g) => [g.category, g.label])]);
+        main.insertAdjacentHTML(
+          'beforeend',
+          `<p>Забраната има предимство пред разрешенията за отделни игри. След премахването ѝ предишните настройки се запазват.</p><div class="card">${Array.from(
+            categories,
+            ([id, label]) =>
+              `<div class="line"><b>${esc(label)}</b><small>${esc(
+                list
+                  .filter((g) => id === '*' || g.category === id)
+                  .map((g) => names[g.id])
+                  .join(', '),
+              )}</small><label><input type="checkbox" data-block="${esc(id)}" ${blocked(id) ? 'checked' : ''}>Забрани за ${op}</label></div>`,
+          ).join('')}</div>${saveBar()}`,
+        );
+      } else {
+        main.insertAdjacentHTML(
+          'beforeend',
+          `<p>Отметни игрите за ${op}. За обща маса въведи същата група при всеки участващ оператор за същата игра. Празното поле означава отделни маси.</p>
+<div class="card">${list
+            .map(
+              (
+                g,
+              ) => `<div class="line" data-game="${esc(g.id)}">${gameTitle(g)}<div><label><input type="checkbox" ${row(g) ? 'checked' : ''}>Разреши</label><small>${esc(reason(g) === 'Изключена' ? '' : reason(g))}</small></div>
+${
+  vendor[g.id]
+    ? esc(vendor[g.id])
+    : `<div><small>Група за общи маси</small><input type="text" list="pools-${esc(g.id)}" aria-label="Група ${esc(g.id)}" value="${esc(row(g)?.pool || '')}" placeholder="Само ${op}" maxlength="48"><small></small><datalist id="pools-${esc(g.id)}">${data.rows
+        .filter((r) => r.game === g.id && r.operator !== op && r.pool && !reason(g, r.operator))
+        .map((r) => `<option value="${esc(r.pool)}">Оператор ${esc(r.operator)}</option>`)
+        .join('')}</datalist></div>`
+}</div>`,
+            )
+            .join('')}</div>${saveBar()}`,
+        );
+        for (const line of main.querySelectorAll('[data-game]')) {
+          const g = list.find((g) => g.id === line.dataset.game),
+            box = line.querySelector('input'),
+            input = line.querySelector('[type=text]');
+          if (!input) continue;
+          function update() {
+            input.disabled = !box.checked;
+            input.parentElement.hidden = !box.checked;
+            const peers = data.operators.filter(
+              (id) => id !== op && !reason(g, id) && input.value && row(g, id)?.pool === input.value,
+            );
+            input.nextElementSibling.textContent = !box.checked
+              ? 'Без достъп'
+              : !input.value
+                ? 'Само играчи на ' + op
+                : peers.length
+                  ? 'С оператори ' + peers.join(', ')
+                  : 'Няма други оператори в групата';
+          }
+          line.oninput = update;
+          update();
+        }
+      }
+      watch();
+      $('#save').onclick = () =>
+        save(async () => {
+          let rows = data.rows,
+            blocks = data.blocks;
+          if (view === 'blocks') {
+            const controls = [...main.querySelectorAll('[data-block]')];
+            blocks = blocks.filter((b) => b.operator !== op || !controls.some((c) => c.dataset.block === b.category));
+            for (const c of controls) if (c.checked) blocks.push({ operator: op, category: c.dataset.block });
+          } else {
+            rows = rows.filter((r) => r.operator !== op || !list.some((g) => g.id === r.game));
+            for (const line of main.querySelectorAll('[data-game]')) {
+              if (!line.querySelector('input').checked) continue;
+              const pool = line.querySelector('[type=text]')?.value.trim() || '';
+              if (!/^[a-zA-Z0-9_-]{0,48}$/.test(pool))
+                throw Error('За групите използвай латиница, цифри, тире или долна черта.');
+              rows.push({ operator: op, game: line.dataset.game, pool });
             }
-            update();
-            button.onclick=()=>{
-                if(blocked()) data.blocks=data.blocks.filter(b=>b.operator!==operator || b.category!==scope);
-                else data.blocks.push({operator,category:scope});
-                update();
-                statusLine.textContent='Незапазени промени';
-            };
-            actions.append(button);
-        }
-        row.append(actions);
-        $('#blocks').append(row);
+          }
+          await request('PUT', { version: data.version, rows, blocks });
+        });
     }
-    $('#rows').replaceChildren();
-    $('footer small').textContent='Версия '+data.version;
-    for (const operator of data.operators) {
-        const row = document.createElement('div');
-        row.className='row';
-        row.innerHTML='<label><input type="checkbox"><span></span><small></small></label><input placeholder="Самостоятелна" maxlength="48">';
-        const [access, group] = row.querySelectorAll('input');
-        row.querySelector('span').textContent=operator;
-        group.setAttribute('aria-label','Група '+operator);
-        const current = data.rows.find(r=>r.game===game.value && r.operator===operator);
-        access.checked=!!current;
-        group.value=current?.pool || '';
-        function update() {
-            group.disabled=!access.checked;
-            row.querySelector('small').textContent=!access.checked?'Спряна':group.value?'Споделена':'Изолирана';
-        }
-        update();
-        row.oninput=()=>{
-            update();
-            data.rows=data.rows.filter(r=>r.game!==game.value || r.operator!==operator);
-            if(access.checked) data.rows.push({game:game.value,operator,pool:group.value});
-            statusLine.textContent='Незапазени промени';
-        };
-        $('#rows').append(row);
+    function watch() {
+      main.oninput = () => {
+        dirty = true;
+        $('#pending').textContent = 'Незапазени промени за ' + op;
+        $('#save').disabled = false;
+      };
     }
-}
-$('form').onsubmit=async event=>{
-    event.preventDefault();
-    key=$('form input').value;
-    $('section').hidden=true;
-    $('#finance').hidden=true;
-    $('#preview').hidden=true;
-    $('#enter').hidden=true;
-    $('#playback').hidden=true;
-    try {
-        data=await request('GET');
-        game.replaceChildren(...data.games.filter(g=>g.online).map(g=>
-            new Option(({belot:'Белот',chess:'Шах',flight:'Полет',associations:'Съзвучия',roulette:'Рулетка · Alpha',slots:'Слотове · Beta'}[g.id] || g.id)+' · '+g.label+(g.hidden?' · спряна глобално':''),g.id)));
-        if (Array.from(game.options).some(o=>o.value==='associations')) game.value='associations';
-        render();
-        $('section').hidden=false;
-        $('#operator').replaceChildren(...data.operators.map(op=>new Option(op,op)));
-        $('#preview').hidden=!data.preview;
-        $('#finance').hidden=!data.finance;
-        if (data.finance) await report(0);
-        statusLine.textContent='';
-    } catch(e) {statusLine.textContent=e.message}
-};
-game.onchange=()=>{render();$('#enter').hidden=true};
-let expiry;
-$('#issue').onclick=async()=>{
-    $('#enter').hidden=true;
-    clearTimeout(expiry);
-    try {
-        const result=await request('POST',{operator:$('#operator').value,player:$('#player').value,game:game.value},'preview');
-        $('#enter').href=result.url;
-        $('#enter').hidden=false;
-        expiry=setTimeout(()=>{$('#enter').hidden=true;$('#enter').removeAttribute('href')},30000);
-        statusLine.textContent='Връзката е еднократна и важи 30 секунди.';
-    }catch{statusLine.textContent='Провери достъпа и името на играча. Alpha и Beta се стартират от адаптера.'}
-};
-$('#save').onclick=async()=>{
-    $('#save').disabled=true;
-    $('section').inert=true;
-    try {
-        if(data.rows.some(r=>!/^[a-zA-Z0-9_-]{0,48}$/.test(r.pool))) throw Error('За групите използвай латиница, цифри, тире или долна черта.');
-        const result=await request('PUT',{version:data.version,rows:data.rows,blocks:data.blocks});
-        data.version=result.version;
-        render();
-        statusLine.textContent='Промените са запазени.';
-    } catch(e){statusLine.textContent=e.message}
-    finally {$('#save').disabled=false;$('section').inert=false}
-};
-const api=(name,body)=>request('POST',body,name);
-let page=0;
-function element(type,text) {
-    const el=document.createElement(type);
-    el.textContent=text;
-    return el;
-}
-function failure(e){$('#info').textContent=e.message}
-async function replay(id) {
-    const {round,events,net,verified}=await api('replay',{id});
-    $('#playback').hidden=false;
-    const steps=$('#timeline');
-    let index=0;
-    function draw(){
+    async function save(fn) {
+      $('#shell').inert = true;
+      try {
+        await fn();
+        dirty = false;
+        await navigate(view);
+        notify('Запазено за оператор ' + op + '.');
+      } catch (e) {
+        notify(e.message);
+      } finally {
+        $('#shell').inert = false;
+      }
+    }
+    function wallet() {
+      const w = route();
+      if (!w) return;
+      main.insertAdjacentHTML(
+        'beforeend',
+        `<div class="card stack"><h2>Плащания за ${op}</h2><label>Доставчик<select id="provider"><option value="internal">Вътрешен уолет</option><option value="external">Външен симулатор</option></select></label>
+<label><input type="checkbox" id="enabled" ${w.enabled ? 'checked' : ''}>Приемай нови залози</label>
+<p>Смяната на доставчика не прехвърля балансите. Започнатите рундове се приключват при първоначалния доставчик дори при спрени залози.</p></div>${saveBar()}`,
+      );
+      $('#provider').value = w.provider;
+      watch();
+      $('#save').onclick = () =>
+        save(() =>
+          api('configure', {
+            operator: op,
+            version: w.version,
+            provider: $('#provider').value,
+            enabled: $('#enabled').checked,
+          }),
+        );
+    }
+    function providers() {
+      const w = route();
+      main.insertAdjacentHTML(
+        'beforeend',
+        `<div class="card stack"><h2>Платформа на оператор ${op}</h2><p>Вход за играчи през POST /v1/launch с ключа на ${op}. Ключът се пази на сървъра на оператора.</p>
+<div class="between"><b>Разплащания · ${w ? walletName(w) : 'Няма данни'}</b><button data-go="wallet">Настройки на уолета</button></div></div>
+<div class="card"><div class="between"><h2>Доставчици на игри</h2><button data-go="games">Промени достъпа</button></div>
+${games()
+  .map(
+    (g) =>
+      `<div class="line">${gameTitle(g)}<div>${vendor[g.id] ? vendor[g.id] + ' · тестов адаптер' : 'Собствен сървър'}</div><div>${tag(reason(g) || 'Разрешена', reason(g) ? '' : 'good')}</div></div>`,
+  )
+  .join('')}</div>`,
+      );
+    }
+    function preview() {
+      const available = games().filter((g) => !reason(g) && !vendor[g.id]);
+      if (!data.preview || !available.length) {
+        main.insertAdjacentHTML(
+          'beforeend',
+          '<p>Няма разрешени собствени игри за тест или тестовата услуга е изключена.</p><button data-go="games">Виж игрите</button>',
+        );
+        return;
+      }
+      main.insertAdjacentHTML(
+        'beforeend',
+        `<div class="card stack"><label>Игра<select id="game">${available.map((g) => `<option value="${esc(g.id)}">${esc(names[g.id])}</option>`).join('')}</select></label><label>Играч<input id="player" value="player1"></label><p>Връзката е еднократна и важи 30 секунди. За втори играч я отвори в друг профил на браузъра.</p><div class="row"><button id="issue" class="primary">Създай връзка</button><a id="enter" hidden target="_blank" rel="noopener noreferrer">Отвори играта ↗</a></div></div>`,
+      );
+      const link = $('#enter'),
+        id = serial;
+      let attempt = 0;
+      main.oninput = () => {
+        attempt++;
+        link.hidden = true;
+      };
+      $('#issue').onclick = async () => {
+        const current = ++attempt;
+        link.hidden = true;
+        try {
+          const result = await api('preview', { operator: op, game: $('#game').value, player: $('#player').value.trim() });
+          if (id !== serial || current !== attempt) return;
+          link.href = result.url;
+          link.hidden = false;
+          link.onclick = () => (link.hidden = true);
+          setTimeout(() => {
+            if (current === attempt) link.hidden = true;
+          }, 30000);
+        } catch (e) {
+          notify(e.message);
+        }
+      };
+    }
+    function pager(more) {
+      main.insertAdjacentHTML(
+        'beforeend',
+        `<footer><button id="prev" ${page ? '' : 'disabled'}>Назад</button><small>Страница ${page + 1}</small><button id="next" ${more ? '' : 'disabled'}>Напред</button></footer>`,
+      );
+      $('#prev').onclick = () => navigate(view, op, page - 1, filter);
+      $('#next').onclick = () => navigate(view, op, page + 1, filter);
+    }
+    async function players(id) {
+      const [s, d] = await Promise.allSettled([
+        data.sessions ? api('sessions', { operator: op }) : null,
+        data.finance && data.sessions
+          ? api('report', { operator: op, directory: true, limit: 21, offset: page * 20 })
+          : null,
+      ]);
+      if (id !== serial) return;
+      const sessions = s.value?.sessions,
+        players = d.value?.players;
+      main.insertAdjacentHTML(
+        'beforeend',
+        `<div class="card stack"><div class="between"><h2>Валидни сесии</h2><button data-go="test">Тестова сесия</button></div><p>Играчът може да е затворил играта преди изтичането на сесията.</p>
+${sessions ? sessions.map((x) => `<div class="line"><b>${esc(x.player)}</b><span>${esc(names[x.game])}</span><small>До ${new Date(x.expires).toLocaleTimeString('bg')}</small></div>`).join('') || 'Няма валидни сесии.' : data.sessions ? 'Няма връзка със сесиите.' : 'За списъка с играчи рестартирай локалното демо.'}</div>
+<div class="card stack"><h2>Играчи със залози</h2><p>Показан е балансът само на вътрешната сметка в тестови чипове.</p>
+${
+  players
+    ? players
+        .slice(0, 20)
+        .map(
+          (x) =>
+            `<div class="line"><div><b>${esc(x.player)}</b><small>${x.attempts} заявки за залог</small></div><span>Баланс · ${x.balance == null ? '—' : number(x.balance)}</span><button data-player="${esc(x.player)}">Виж транзакциите</button></div>`,
+        )
+        .join('') || 'Няма играчи със залози.'
+    : 'Списъкът е недостъпен.'
+}</div>`,
+      );
+      if (players) pager(players.length > 20);
+    }
+    function element(type, text) {
+      const el = document.createElement(type);
+      el.textContent = text;
+      return el;
+    }
+    function failure(e) {
+      notify(e.message);
+    }
+    async function replay(id) {
+      const token = ++playId,
+        screen = serial;
+      const { round, events, net, verified } = await api('replay', { id });
+      if (token !== playId || screen !== serial || round.operator !== op) return;
+      $('#playback').hidden = false;
+      const steps = $('#timeline');
+      let index = 0;
+      function draw() {
         steps.replaceChildren();
-        const labels={requested:'Заявен залог',open:'Приет залог',rejected:'Отказан залог',result:'Резултат',closed:'Приключен'};
-        for (const [i,e] of events.slice(0,index+1).entries()) {
-            const item=element('li',new Date(e.at).toLocaleTimeString('bg')+' · '+labels[e.kind]);
-            if (i===index) item.className='now';
-            const d=e.details;
-            const parts=[];
-            if(d.stake!=null) parts.push(d.stake+' чипа');
-            if(d.provider) parts.push(d.provider==='internal'?'Вътрешен уолет':'Външен уолет');
-            if(d.metadata?.auto) parts.push('Автоматично при ×'+d.metadata.auto);
-            if(d.metadata?.room) parts.push('Стая '+d.metadata.room+' · рунд '+d.metadata.round);
-            if(d.metadata?.provider) parts.push('Доставчик '+d.metadata.provider+' · '+d.metadata.reference);
-            if(d.detail?.multiplier!=null) parts.push(d.detail.multiplier?'Взети при ×'+d.detail.multiplier:'Без изплащане');
-            if(d.detail?.crash) parts.push('Край при ×'+d.detail.crash);
-            if(d.detail?.reason) parts.push(d.detail.reason);
-            if(d.paid!=null) parts.push((d.action==='refund'?'Върнати ':'Изплатени ')+d.paid+' чипа');
-            if(parts.length) item.append(element('small',parts.join(' · ')));
-            steps.append(item);
-        }
-        const done=index===events.length-1;
-        $('#summary').textContent=round.operator+' / '+round.game+' · '+round.player+' · '+round.stake+' чипа'+
-            (done && net!==null?' · Нетно '+net:'')+(done && verified!==null?(verified?' · Сумата съвпада':' · Разлика в сумата'):'');
-        $('#step').disabled=done;
-    }
-    $('#step').onclick=()=>{index++;draw()};
-    $('#again').onclick=()=>{index=0;draw()};
-    draw();
-    $('#playback').scrollIntoView({block:'nearest'});
-}
-async function report(target){
-    const filter=$('#filter').value.trim();
-    const {routes,wagers,reconciliation:r}=await api('report',{operator:filter||undefined,limit:10,offset:target*10});
-    page=target;
-    $('#totals').textContent='Приключени залози '+r.staked+' · Изплатени '+r.paid+' · Разлики в балансите '+r.balance_mismatches+
-        ' · Разлики в резервите '+r.escrow_mismatches+' · Непотвърдени '+r.unknown+' · Просрочени '+r.overdue;
-    $('#routes').replaceChildren();
-    for(const route of routes) {
-        const row=element('div','');
-        row.className='route';
-        const label=element('label',' '+route.operator);
-        const box=element('input','');
-        box.type='checkbox';
-        box.checked=route.enabled;
-        label.prepend(box);
-        const provider=element('select','');
-        provider.setAttribute('aria-label','Уолет '+route.operator);
-        provider.add(new Option('Вътрешен','internal'));
-        provider.add(new Option('Симулатор','external'));
-        provider.value=route.provider;
-        const apply=element('button','Запази');
-        apply.onclick=async()=>{
-            apply.disabled=true;
-            try {
-                await api('configure',{...route,enabled:box.checked,provider:provider.value});
-                await report(page);
-                $('#info').textContent='Запазено за '+route.operator;
-            } catch(e){failure(e)}
-            finally{apply.disabled=false}
+        const labels = {
+          requested: 'Заявен залог',
+          open: 'Приет залог',
+          rejected: 'Отказан залог',
+          result: 'Резултат',
+          closed: 'Приключен',
         };
-        row.append(label,provider,apply);
-        $('#routes').append(row);
+        for (const [i, e] of events.slice(0, index + 1).entries()) {
+          const item = element('li', new Date(e.at).toLocaleTimeString('bg') + ' · ' + labels[e.kind]);
+          if (i === index) item.className = 'now';
+          const d = e.details;
+          const parts = [];
+          if (d.stake != null) parts.push(d.stake + ' чипа');
+          if (d.provider) parts.push(d.provider === 'internal' ? 'Вътрешен уолет' : 'Външен уолет');
+          if (d.metadata?.auto) parts.push('Автоматично при ×' + d.metadata.auto);
+          if (d.metadata?.room) parts.push('Стая ' + d.metadata.room + ' · рунд ' + d.metadata.round);
+          if (d.metadata?.provider) parts.push('Доставчик ' + d.metadata.provider + ' · ' + d.metadata.reference);
+          if (d.detail?.multiplier != null)
+            parts.push(d.detail.multiplier ? 'Взети при ×' + d.detail.multiplier : 'Без изплащане');
+          if (d.detail?.crash) parts.push('Край при ×' + d.detail.crash);
+          if (d.detail?.reason) parts.push(d.detail.reason);
+          if (d.paid != null) parts.push((d.action === 'refund' ? 'Върнати ' : 'Изплатени ') + d.paid + ' чипа');
+          if (parts.length) item.append(element('small', parts.join(' · ')));
+          steps.append(item);
+        }
+        const done = index === events.length - 1;
+        $('#summary').textContent =
+          round.operator +
+          ' / ' +
+          round.game +
+          ' · ' +
+          round.player +
+          ' · ' +
+          round.stake +
+          ' чипа' +
+          (done && net !== null ? ' · Нетно ' + net : '') +
+          (done && verified !== null ? (verified ? ' · Сумата съвпада' : ' · Разлика в сумата') : '');
+        $('#step').disabled = done;
+      }
+      $('#step').onclick = () => {
+        index++;
+        draw();
+      };
+      $('#again').onclick = () => {
+        index = 0;
+        draw();
+      };
+      draw();
+      $('#playback').scrollIntoView({ block: 'nearest' });
     }
-    $('#history').replaceChildren();
-    $('#info').textContent=wagers.length?'':'Няма операции.';
-    const labels={open:'Приет',pending:'Изчаква',loss:'Загубен',win:'Изплатен',refund:'Възстановен',rejected:'Отказан'};
-    for(const w of wagers){
-        const row=element('article',w.operator+' / '+w.player+' · '+w.game+' · '+(w.unknown?'НЕПОТВЪРДЕНА':labels[w.status]||w.status));
-        row.append(element('small',w.id+' · '+w.provider));
-        row.append(element('small','Залог '+w.stake+' · Изплатено '+(w.paid??'—')));
-        const details=element('details','');
-        details.append(element('summary','Счетоводни записи · '+w.entries.length));
+
+    let playId = 0;
+    function historyView() {
+      const wagers = reportData.wagers;
+      main.insertAdjacentHTML(
+        'beforeend',
+        `<p>Залози, изплащания и счетоводни записи за ${op} · виртуални чипове</p>
+${filter ? `<div class="between"><b>Играч · ${esc(filter)}</b><button data-go="history">Всички играчи</button></div>` : ''}
+<div id="playback" class="card stack" hidden><h2>Повторение на рунда</h2><p id="summary"></p><ol id="timeline"></ol><div class="row"><button id="step" class="primary">Следващо</button><button id="again">Отначало</button></div></div>
+<div class="stack" id="history">${wagers.length ? '' : 'Няма операции за този избор.'}</div>`,
+      );
+      const labels = {
+        open: 'Приет',
+        pending: 'Изчаква',
+        loss: 'Загубен',
+        win: 'Изплатен',
+        refund: 'Възстановен',
+        rejected: 'Отказан',
+      };
+      for (const w of wagers.slice(0, 10)) {
+        const row = element(
+          'article',
+          w.player + ' · ' + (names[w.game] || w.game) + ' · ' + (w.unknown ? 'НЕПОТВЪРДЕНА' : labels[w.status] || w.status),
+        );
+        row.append(element('small', new Date(w.created).toLocaleString('bg') + ' · ' + walletName(w) + ' · ' + w.id));
+        row.append(element('small', 'Залог ' + w.stake + ' · Изплатено ' + (w.paid ?? '—')));
+        const details = element('details', '');
+        details.append(element('summary', 'Счетоводни записи · ' + w.entries.length));
         for (const j of w.entries) {
-            details.append(element('small','№ '+j.reference));
-            details.append(element('small',new Date(j.created).toLocaleString('bg')+' · '+j.amount+' · '+j.source+' → '+j.destination+
-                (j.balance_after===null?'':' · Баланс '+j.balance_after)));
+          details.append(element('small', '№ ' + j.reference));
+          details.append(
+            element(
+              'small',
+              new Date(j.created).toLocaleString('bg') +
+                ' · ' +
+                j.amount +
+                ' · ' +
+                j.source +
+                ' → ' +
+                j.destination +
+                (j.balance_after === null ? '' : ' · Баланс ' + j.balance_after),
+            ),
+          );
         }
         row.append(details);
-        const button=element('button','Виж рунда');
-        button.onclick=()=>replay(w.id).catch(failure);
+        const button = element('button', 'Виж рунда');
+        button.onclick = () => replay(w.id).catch(failure);
         row.append(button);
         $('#history').append(row);
+      }
+
+      pager(wagers.length > 10);
     }
-    $('#page').textContent='Страница '+(page+1);
-    $('#prev').disabled=!page;
-    $('#next').disabled=wagers.length<10;
-}
-$('#refresh').onclick=()=>report(0).catch(failure);
-$('#next').onclick=()=>report(page+1).catch(failure);
-$('#prev').onclick=()=>report(page-1).catch(failure);
-</script>
+    async function navigate(next, operator = op, target = 0, player = '') {
+      if (dirty && !confirm('Да отхвърля ли незапазените промени за ' + op + '?')) {
+        select.value = op;
+        return;
+      }
+      const id = ++serial;
+      dirty = false;
+      view = next;
+      op = operator;
+      page = target;
+      filter = player;
+      reportData = null;
+      main.oninput = null;
+      main.innerHTML = '<p>Зареждане…</p>';
+      $('output').textContent = '';
+      $('#crumb').textContent = 'Оператор ' + (op || '') + ' / ' + titles[view];
+      for (const btn of document.querySelectorAll('nav button')) btn.classList.toggle('sel', btn.dataset.go === view);
+      try {
+        const cfg = await request('GET');
+        if (id !== serial) return;
+        data = cfg;
+        if (!op) op = data.operators[0];
+        if (!data.operators.includes(op)) throw Error('Операторът не е наличен.');
+        select.replaceChildren(...data.operators.map((x) => new Option('Оператор ' + x, x)));
+        select.value = op;
+        $('#login').hidden = true;
+        $('#key').value = '';
+        $('#shell').hidden = false;
+        $('#crumb').textContent = 'Оператор ' + op + ' / ' + titles[view];
+        if (data.finance && ['home', 'wallet', 'history', 'providers'].includes(view)) {
+          try {
+            const result = await api('report', { operator: op, limit: 11, offset: page * 10, player: filter || undefined });
+            if (id !== serial) return;
+            reportData = result;
+          } catch (e) {
+            if (id !== serial) return;
+            notify(e.message);
+          }
+        }
+        main.innerHTML = `<div class="between"><h1>${view === 'home' ? 'Оператор ' + op : titles[view]}</h1>${blocked('*') ? tag('Всички игри са спрени', 'warn') : view === 'home' ? tag('Операторът е включен', 'good') : ''}</div>`;
+        if (!reportData && ['home', 'wallet', 'history', 'providers'].includes(view))
+          main.insertAdjacentHTML('beforeend', '<p>Финансовите данни са недостъпни.</p>');
+        window.scrollTo(0, 0);
+        switch (view) {
+          case 'home':
+            main.insertAdjacentHTML('beforeend', home());
+            break;
+          case 'games':
+          case 'blocks':
+            settings();
+            break;
+          case 'players':
+            await players(id);
+            break;
+          case 'wallet':
+            wallet();
+            break;
+          case 'history':
+            if (reportData) historyView();
+            break;
+          case 'providers':
+            providers();
+            break;
+          case 'test':
+            preview();
+        }
+      } catch (e) {
+        if (id === serial) {
+          main.textContent = e.message;
+          notify(e.message);
+        }
+      }
+    }
+    $('nav').innerHTML = Object.entries(titles)
+      .map(([k, v]) => `<button data-go="${k}">${icon(k)}${v}</button>`)
+      .join('');
+    $('#login').onsubmit = (e) => {
+      e.preventDefault();
+      key = $('#key').value;
+      navigate('home');
+    };
+    select.onchange = () => navigate(view, select.value);
+    $('#shell').onclick = (e) => {
+      const btn = e.target.closest('button');
+      if (btn?.dataset.go) navigate(btn.dataset.go);
+      if (btn?.dataset.player) navigate('history', op, 0, btn.dataset.player);
+    };
+    $('#refresh').onclick = () => navigate(view, op, page, filter);
+    $('#exit').onclick = () => location.reload();
+    window.onbeforeunload = (e) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+  </script>
 </html>
