@@ -102,6 +102,16 @@
 | `connect-colours/background` | `backgroundConnectColours` | фон | 2:3 | цял | A night sky over a calm sea for a phone screen, deep indigo, soft glowing threads of colour (red, blue, green, yellow) weaving like ribbons at the edges; calm in the middle (the board goes there), no readable words |
 | `connect-colours/title` | `connectColoursTitle` | заглавие „СВЪРЖИ ЦВЕТОВЕТЕ“ | 3:2 широко | прозрачен | The title plate with the words „СВЪРЖИ ЦВЕТОВЕТЕ“ in the gold style of the other titles, two small glowing dots joined by a coloured line on its side |
 
+## Сортирай течностите (`liquid-sort`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Епруветките и течностите се чертаят от кода (геометрия и цветове); от GPT са фонът, рафтът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `liquid-sort/background` | `backgroundLiquidSort` | фон | 2:3 | цял | An old alchemist's laboratory at night for a phone screen, deep teal, glass flasks and copper pipes softly blurred at the edges, warm candle light; calm in the middle (the tubes go there), no readable words |
+| `liquid-sort/shelf` | `liquidSortShelf` | рафтът под епруветките | 8:1 широко | прозрачен | A long polished walnut shelf with a thin gold edge, seen from the front, soft shadow under it; nothing on it |
+| `liquid-sort/title` | `liquidSortTitle` | заглавие „СОРТИРАЙ ТЕЧНОСТИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „СОРТИРАЙ ТЕЧНОСТИТЕ“ in the gold style of the other titles, a small glass tube of coloured layers on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

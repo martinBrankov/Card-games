@@ -157,6 +157,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 93. five-letters - Five letters: rows of ivory letter tiles on green leather, some glowing gold, some teal, some dark, the last row spelling a Cyrillic word in gold, a brass lamp's light; our own colours, not any known game's. Accent: deep green + gold + teal.
 94. crates - A warehouse puzzle of our own: a top-down maze of brick walls and wooden floor, a friendly worker in a blue cap pushing a wooden crate onto a red ring, two crates already glowing gold on theirs. Accent: brick brown + wood + gold.
 95. connect-colours - Connect the colours: a dark square board of our own where glowing ribbons of red, blue, green and yellow run between pairs of shining dots, filling every square, one ribbon still being drawn by a trail of light; night-sea indigo around it. Accent: indigo + bright ribbons + gold.
+96. liquid-sort - Sort the liquids: a row of tall glass tubes on a walnut shelf in an alchemist's lab, layers of bright coloured liquids, one tube tilted pouring a glowing stream into another, two tubes already full of one colour with corks. Accent: deep teal + bright liquids + gold.
 
 Reply to each code with the image only.
 ```

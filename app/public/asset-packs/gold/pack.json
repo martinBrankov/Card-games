@@ -368,6 +368,7 @@
     "backgroundFiveLetters": "games/five-letters/background@2x.webp",
     "backgroundCrates": "games/crates/background@2x.webp",
     "backgroundConnectColours": "games/connect-colours/background@2x.webp",
+    "backgroundLiquidSort": "games/liquid-sort/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",
