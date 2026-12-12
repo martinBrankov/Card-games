@@ -217,6 +217,15 @@
 | `bowling/background` | `backgroundBowling` | фон | 2:3 | цял | A retro bowling hall at night for a phone screen: glowing neon stripes on dark walls at the edges, a ball return with coloured balls in a corner, warm lights; calm and dark in the middle (the lane goes there), no readable words, no brands |
 | `bowling/title` | `bowlingTitle` | заглавие „БОУЛИНГ“ | 3:2 широко | прозрачен | The title plate with the word „БОУЛИНГ“ in the gold style of the other titles, a small blue ball and two white pins with red stripes on its side |
 
+## Дартс (`darts`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Мишената и стрелите са от кода (геометрия); от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `darts/background` | `backgroundDarts` | фон | 2:3 | цял | A cosy pub wall at night for a phone screen: dark green panelling, brass lamps, a chalk score board and a shelf with mugs at the edges; calm in the middle (the board goes there), no readable words, no brands |
+| `darts/title` | `dartsTitle` | заглавие „ДАРТС“ | 3:2 широко | прозрачен | The title plate with the word „ДАРТС“ in the gold style of the other titles, a small dart with a red flight stuck in its corner |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).
