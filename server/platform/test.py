@@ -232,6 +232,7 @@ def bot_check(ui,browser,nch):
     ui.locator('[data-bot="belot"]').get_by_text('Спри ботовете').wait_for()
     ui.set_viewport_size({'width':1360,'height':940})
     ui.wait_for_function("!document.querySelector('output').textContent")
+    ui.get_by_label('Статус',exact=True).select_option('bots')
     ui.screenshot(path=str(root/'.build/bots.png'),full_page=True)
     solo=connect(browser,'N','belot','solo')
     send(solo,'belot:join')
@@ -252,6 +253,35 @@ def bot_check(ui,browser,nch):
     assert v['phase']=='handOver'
     solo.close()
     print('OK bots: admin control, operator isolation, stop, chess reply, associations lobby, full Belot hand')
+
+
+def operator_check(ui):
+    catalog=call(host+'/v1/networks',admin)['games']
+    assert len(catalog)>100 and all(g['name'] for g in catalog)
+    assert ui.locator('[data-entry]').count()==len(catalog)
+    ui.locator('nav [data-go="operators"]').click()
+    ui.locator('#newOp [name=name]').fill('Тестов партньор')
+    ui.locator('#newOp [name=code]').fill('test-77')
+    ui.locator('#newOp button').click()
+    token=ui.get_by_label('API ключ',exact=True).input_value(timeout=6000)
+    assert len(token)==64
+    ui.locator('#dismiss').click()
+    call(host+'/v1/operators',admin,{'name':'Other','id':'Test-77'},409)
+    call(host+'/v1/operators',keys['X'],{'name':'Other'},401)
+    payload={'game':'chess','operator':'X','player':'new'}
+    call(auth+'/v1/launch',token,payload,403)
+    assert not any(rule['enabled'] for rule in call(host+'/v1/bots',admin,{'operator':'test-77'})['settings'])
+    if '--casino' in sys.argv:
+        assert not call(host+'/v1/report',admin,{'operator':'test-77'})['routes'][0]['enabled']
+    ui.locator('nav [data-go="games"]').click()
+    ui.get_by_label('Търси игра').fill('шах')
+    assert ui.locator('[data-entry="chess"]').is_visible()
+    assert not ui.locator('#save').is_enabled()
+    ui.locator('[data-game="chess"] input[type=checkbox]').check()
+    ui.locator('#save').click()
+    ui.get_by_text('Запазено за оператор test-77.').wait_for(timeout=5000)
+    assert call(auth+'/v1/launch',token,payload)['ticket']
+    print('OK complete catalog, search, operator creation, credential, isolated permissions')
 
 
 def check(browser):
@@ -343,6 +373,7 @@ def check(browser):
         casino_check(ui, xf)
     belot_check(browser)
     bot_check(ui,browser,nch)
+    operator_check(ui)
     if '--web' in sys.argv:
         for game in ['associations', 'flight', 'chess', 'belot']:
             check_client(browser, game)

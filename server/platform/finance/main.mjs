@@ -9,6 +9,10 @@ for (const op of JSON.parse(process.env.OPERATORS)) {
     await db.query("INSERT INTO routes VALUES ($1,'internal',true,1) ON CONFLICT DO NOTHING", [op]);
 }
 
+async function ensureRoute(db, operator) {
+    await db.query("INSERT INTO routes VALUES ($1,'internal',false,1) ON CONFLICT DO NOTHING", [operator]);
+}
+
 function validate({ operator, player }) {
     for (const id of [operator, player]) requireThat(typeof id === 'string' && /^[\w-]{1,80}$/.test(id));
 }
@@ -19,24 +23,35 @@ async function prepare(db, command) {
     let wager = await first(db, 'SELECT * FROM wagers WHERE id=$1', [id]);
     if (action === 'bet') {
         validate(command);
-        requireThat(typeof game === 'string' && /^[\w-]{1,80}$/.test(game) && Number.isSafeInteger(stake) && stake > 0 && stake <= 100000);
+        requireThat(
+            typeof game === 'string' && /^[\w-]{1,80}$/.test(game) && Number.isSafeInteger(stake) && stake > 0 && stake <= 100000,
+        );
         if (!wager) {
+            await ensureRoute(db, operator);
             const route = await first(db, 'SELECT * FROM routes WHERE operator=$1 FOR SHARE', [operator]);
             requireThat(route, 403);
             wager = await first(
                 db,
                 `INSERT INTO wagers(id,operator,player,game,provider,stake,status)
                 VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-                [id, operator, player, game, route.provider, stake, route.enabled ? 'pending' : 'rejected']
+                [id, operator, player, game, route.provider, stake, route.enabled ? 'pending' : 'rejected'],
             );
         }
-        requireThat(wager.operator === operator && wager.player === player && wager.game === game && Number(wager.stake) === stake, 409);
+        requireThat(
+            wager.operator === operator && wager.player === player && wager.game === game && Number(wager.stake) === stake,
+            409,
+        );
         if (wager.status !== 'pending') return { result: { accepted: wager.status !== 'rejected', provider: wager.provider } };
     } else {
         requireThat(wager && ['refund', 'settle'].includes(action), 409);
-        requireThat(Number.isSafeInteger(paid) && paid >= 0 && paid <= 100000000 && (action !== 'refund' || paid === Number(wager.stake)));
+        requireThat(
+            Number.isSafeInteger(paid) && paid >= 0 && paid <= 100000000 && (action !== 'refund' || paid === Number(wager.stake)),
+        );
         if (wager.status !== 'open') {
-            requireThat(wager.paid !== null && Number(wager.paid) === paid && (action === 'refund') === (wager.status === 'refund'), 409);
+            requireThat(
+                wager.paid !== null && Number(wager.paid) === paid && (action === 'refund') === (wager.status === 'refund'),
+                409,
+            );
             return { result: { accepted: true, provider: wager.provider } };
         }
     }
@@ -54,7 +69,7 @@ async function prepare(db, command) {
         db,
         `INSERT INTO remote_operations(reference,wager,request) VALUES($1,$2,$3)
         ON CONFLICT(reference) DO UPDATE SET reference=excluded.reference RETURNING request`,
-        [move.reference, id, { ...move, action }]
+        [move.reference, id, { ...move, action }],
     );
     requireThat(intent.request.action === action && intent.request.delta === move.delta, 409);
     return { move };
@@ -66,15 +81,10 @@ async function postReceipt(db, wager, action, move, receipt) {
     const escrow = 'escrow:' + id;
     const house = 'house:' + wager.operator;
     const transfer = (ref, from, to, amount, balance = null) =>
-        db.query('INSERT INTO journal(reference,wager,source,destination,amount,balance_after,external_ref) VALUES($1,$2,$3,$4,$5,$6,$7)', [
-            ref,
-            id,
-            from,
-            to,
-            amount,
-            balance,
-            receipt.reference ?? null,
-        ]);
+        db.query(
+            'INSERT INTO journal(reference,wager,source,destination,amount,balance_after,external_ref) VALUES($1,$2,$3,$4,$5,$6,$7)',
+            [ref, id, from, to, amount, balance, receipt.reference ?? null],
+        );
     let status;
     if (action === 'bet') {
         status = receipt.ok ? 'open' : 'rejected';
@@ -123,7 +133,7 @@ async function reconcile(operator) {
           (SELECT count(*) FROM remote_operations r JOIN scoped w ON w.id=r.wager WHERE r.response IS NULL) AS unknown,
           (SELECT coalesce(sum(stake),0) FROM scoped WHERE status IN ('win','loss')) AS staked,
           (SELECT coalesce(sum(paid),0) FROM scoped WHERE status IN ('win','loss')) AS paid`,
-        [operator]
+        [operator],
     );
 }
 
@@ -132,12 +142,14 @@ async function report({ operator, id, player, directory, limit = 100, offset = 0
     const routes = (await db.query('SELECT * FROM routes WHERE ($1::text IS NULL OR operator=$1) ORDER BY operator', [operator])).rows;
     if (directory) {
         requireThat(routes.length === 1 && routes[0].operator === operator);
-        const players = (await db.query(
-            `SELECT player, count(*) AS attempts, max(created) AS latest, a.balance
+        const players = (
+            await db.query(
+                `SELECT player, count(*) AS attempts, max(created) AS latest, a.balance
              FROM wagers w LEFT JOIN accounts a ON a.account='internal:'||w.operator||':'||w.player
              WHERE w.operator=$1 GROUP BY player, a.balance ORDER BY latest DESC, player LIMIT $2 OFFSET $3`,
-            [operator, limit, offset]
-        )).rows;
+                [operator, limit, offset],
+            )
+        ).rows;
         return { players };
     }
     const wagers = (
@@ -147,7 +159,7 @@ async function report({ operator, id, player, directory, limit = 100, offset = 0
         FROM wagers w WHERE ($1::text IS NULL OR w.operator=$1) AND ($2::uuid IS NULL OR w.id=$2)
         AND ($5::text IS NULL OR w.player=$5)
         ORDER BY w.created DESC, w.id LIMIT $3 OFFSET $4`,
-            [operator, id, limit, offset, player]
+            [operator, id, limit, offset, player],
         )
     ).rows;
     return { routes, wagers, reconciliation: await reconcile(operator) };
@@ -156,7 +168,10 @@ async function report({ operator, id, player, directory, limit = 100, offset = 0
 listen(Number(process.env.FINANCE_PORT), async (route, auth, body) => {
     if (route.startsWith('POST /admin/')) {
         requireThat(matches(auth, 'Bearer ' + admin), 401);
-        if (route === 'POST /admin/report') return report(body);
+        if (route === 'POST /admin/report') {
+            if (body.operator) await ensureRoute(db, body.operator);
+            return report(body);
+        }
         if (route === 'POST /admin/configure') {
             const { operator, provider, enabled, version } = body;
             requireThat(['internal', 'external'].includes(provider) && typeof enabled === 'boolean' && Number.isInteger(version));
@@ -165,7 +180,7 @@ listen(Number(process.env.FINANCE_PORT), async (route, auth, body) => {
                     c,
                     `UPDATE routes SET provider=$2,enabled=$3,version=version+1
                     WHERE operator=$1 AND version=$4 RETURNING *`,
-                    [operator, provider, enabled, version]
+                    [operator, provider, enabled, version],
                 );
                 requireThat(next, 409);
                 await c.query('INSERT INTO route_history(operator,provider,enabled) VALUES($1,$2,$3)', [operator, provider, enabled]);
@@ -178,6 +193,7 @@ listen(Number(process.env.FINANCE_PORT), async (route, auth, body) => {
     if (route === 'POST /balance') {
         validate(body);
         const { operator, player } = body;
+        await ensureRoute(db, operator);
         const route = await first(db, 'SELECT * FROM routes WHERE operator=$1', [operator]);
         requireThat(route, 403);
         const account = accountId(route.provider, operator, player);

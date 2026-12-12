@@ -24,9 +24,11 @@ setInterval(() => {
 listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
     const preview = route === 'POST /preview' && process.env.PREVIEW_KEY && matches(auth, 'Bearer ' + process.env.PREVIEW_KEY);
     if (route === 'POST /v1/launch' || preview) {
-        const operator = preview
-            ? keys.find(([id]) => id === body.operator)?.[0]
-            : keys.find(([, key]) => matches(auth, 'Bearer ' + key))?.[0];
+        let operator = preview ? body.operator : keys.find(([, key]) => matches(auth, 'Bearer ' + key))?.[0];
+        if (!preview && !operator && auth?.startsWith('Bearer ')) {
+            const result = await post(address(process.env.POLICY_PORT) + '/identify', service, { key: auth.slice(7) });
+            operator = result.operator;
+        }
         requireThat(operator, 401);
         const { player, game } = body;
         requireThat(typeof player === 'string' && /^[\w-]{1,80}$/.test(player));
@@ -39,7 +41,7 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
     }
     requireThat(matches(auth, 'Bearer ' + service), 401);
     if (route === 'POST /sessions') {
-        requireThat(keys.some(([id]) => id === body.operator));
+        requireThat(typeof body.operator === 'string');
         const active = [];
         for (const { operator, player, game, expires } of sessions.values()) {
             if (operator === body.operator && expires > Date.now()) active.push({ player, game, expires });

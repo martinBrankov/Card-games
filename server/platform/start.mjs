@@ -19,7 +19,7 @@ if (!existsSync('.local/keys.json')) {
         JSON.stringify(
             {
                 admin: key(),
-                operators: { X: key(), Z: key(), N: key() },
+                operators: { X: key() },
             },
             null,
             2,
@@ -28,6 +28,9 @@ if (!existsSync('.local/keys.json')) {
     );
 }
 const { admin, operators } = JSON.parse(readFileSync('.local/keys.json'));
+// Retire the two original demo identities without touching archived financial records.
+delete operators.Z;
+delete operators.N;
 execFileSync(process.execPath, ['build.mjs', ...games], { stdio: 'inherit' });
 const common = { SERVICE_KEY: key(), AUTH_PORT: base + 1, POLICY_PORT: base };
 const sandbox = demo || practice ? { PREVIEW_KEY: key() } : {};
@@ -64,7 +67,7 @@ function shutdown(code) {
 process.on('SIGTERM', () => shutdown(0));
 process.on('SIGINT', () => shutdown(0));
 if (process.send) process.on('disconnect', () => shutdown(0));
-if (demo) {
+if (demo && !process.argv.includes('--background')) {
     process.stdin.resume();
     process.stdin.on('end', () => shutdown(0));
 }
@@ -96,6 +99,7 @@ run('policy.mjs', {
     ...sandbox,
     ...stack?.report,
     GAMES: enabled.join(','),
+    OPERATOR_DB: '.local/operators.sqlite',
     POLICY_DB: practice ? '.local/practice-networks.sqlite' : '.local/networks.sqlite',
     ADMIN_KEY: admin,
     OPERATORS: JSON.stringify(Object.keys(operators)),

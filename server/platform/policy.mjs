@@ -1,22 +1,40 @@
 import { engineRegistry, launchUrl } from './games.mjs';
 import { readFileSync } from 'node:fs';
+import { randomBytes, createHash } from 'node:crypto';
+import { readGames } from '../../app/scripts/games.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { post, address, listen, matches, requireThat, secret } from './http.mjs';
 
 const admin = secret('ADMIN_KEY'),
     service = secret('SERVICE_KEY');
-const operators = JSON.parse(process.env.OPERATORS);
+const initial = JSON.parse(process.env.OPERATORS);
+const registry = new DatabaseSync(process.env.OPERATOR_DB || process.env.POLICY_DB + '.operators');
+registry.exec(`PRAGMA busy_timeout=3000;
+    PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS operators (
+        id TEXT PRIMARY KEY COLLATE NOCASE, name TEXT NOT NULL, normalized TEXT UNIQUE, digest TEXT UNIQUE NOT NULL
+    )`);
+const directory = registry.prepare('SELECT id,name FROM operators ORDER BY rowid');
+const hash = (value) => createHash('sha256').update(value).digest('hex');
+const lookup = registry.prepare('SELECT id FROM operators WHERE digest=?');
+const insert = registry.prepare('INSERT OR IGNORE INTO operators VALUES(?,?,?,?)');
+const list = () => [...initial, ...directory.all().map((r) => r.id)];
 const enabled = new Set(process.env.GAMES.split(','));
-const catalog = JSON.parse(readFileSync(new URL('../../lobby/data/lobby.json', import.meta.url)));
-const games = catalog.categories.flatMap((c) =>
-    c.games.map((g) => ({
-        id: g.id,
-        category: c.id,
-        label: c.name,
-        hidden: !!(c.hidden || g.hidden),
-        online: enabled.has(g.id),
-    })),
-);
+function loadCatalog() {
+    const catalog = JSON.parse(readFileSync(new URL('../../lobby/data/lobby.json', import.meta.url)));
+    const names = new Map(readGames().map((g) => [g.id, g.name]));
+    return catalog.categories.flatMap((c) =>
+        c.games.map((g) => ({
+            id: g.id,
+            name: names.get(g.id) || g.id,
+            category: c.id,
+            label: c.name,
+            hidden: !!(c.hidden || g.hidden),
+            online: enabled.has(g.id),
+        })),
+    );
+}
+let games = loadCatalog();
 const db = new DatabaseSync(process.env.POLICY_DB);
 db.exec(`PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS revisions (
@@ -31,6 +49,7 @@ function validId(id) {
 }
 
 export function validate(rows) {
+    const operators = list();
     requireThat(Array.isArray(rows));
     const unique = new Set();
     for (const row of rows) {
@@ -54,7 +73,16 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
     }
     const { version, config } = current.get();
     const saved = JSON.parse(config);
-    const { rows, blocks } = Array.isArray(saved) ? { rows: saved, blocks: [] } : saved;
+    const operators = list();
+    const rows = (Array.isArray(saved) ? saved : saved.rows).filter((r) => operators.includes(r.operator));
+    const blocks = (saved.blocks || []).filter((r) => operators.includes(r.operator));
+    if (route === 'POST /identify') {
+        requireThat(matches(auth, 'Bearer ' + service), 401);
+        requireThat(typeof body.key === 'string' && body.key.length === 64, 401);
+        const operator = lookup.get(hash(body.key))?.id;
+        requireThat(operator, 401);
+        return { operator };
+    }
     if (route === 'POST /resolve') {
         requireThat(matches(auth, 'Bearer ' + service), 401);
         const game = games.find((g) => g.id === body.game);
@@ -64,8 +92,22 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
         return { version, pool: row.pool ? 'shared:' + row.pool : 'private:' + body.operator };
     }
     requireThat(matches(auth, 'Bearer ' + admin), 401);
-    if (route === 'GET /v1/networks')
+    if (route === 'POST /v1/operators') {
+        const name = typeof body.name === 'string' ? body.name.trim().normalize('NFC') : '';
+        requireThat(name.length >= 1 && name.length <= 64 && !/[\x00-\x1f<>]/.test(name));
+        const id = body.id || 'op-' + randomBytes(5).toString('hex');
+        requireThat(validId(id) && /^[a-z0-9]/i.test(id));
+        const normalized = name.toLowerCase();
+        const taken = [...operators, 'Z', 'N'].map((x) => x.toLowerCase());
+        requireThat(!taken.includes(id.toLowerCase()) && !taken.includes(normalized), 409);
+        const key = randomBytes(32).toString('hex');
+        requireThat(insert.run(id, name, normalized, hash(key)).changes === 1, 409);
+        return { id, name, key };
+    }
+    if (route === 'GET /v1/networks') {
+        games = loadCatalog();
         return {
+            operatorNames: Object.fromEntries(directory.all().map((r) => [r.id, r.name])),
             version,
             rows,
             blocks,
@@ -76,6 +118,7 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
             finance: !!process.env.REPORT_KEY,
             preview: !!process.env.PREVIEW_KEY,
         };
+    }
     if (route === 'POST /v1/bots' && process.env.BOT_ADMIN) {
         requireThat(operators.includes(body.operator));
         if (body.game !== undefined) requireThat(enabled.has(body.game));
@@ -94,6 +137,7 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
     if (process.env.REPORT_KEY) {
         if (route === 'POST /v1/replay') return post(address(process.env.REPLAY_PORT) + '/replay', process.env.REPORT_KEY, body);
         if (route === 'POST /v1/report' || route === 'POST /v1/configure') {
+            requireThat(operators.includes(body.operator));
             return post(address(process.env.FINANCE_PORT) + '/admin/' + route.split('/').pop(), process.env.REPORT_KEY, body);
         }
     }

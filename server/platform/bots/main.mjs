@@ -38,7 +38,8 @@ listen(Number(process.env.BOT_PORT), (route, auth, body) => {
     const { operator, game, enabled, delay, version } = body;
     if (route === 'POST /settings') {
         requireThat(matches(auth, 'Bearer ' + admin), 401);
-        requireThat(operators.includes(operator));
+        requireThat(typeof operator === 'string' && /^[\w-]{1,48}$/.test(operator));
+        for (const id of games) create.run(operator, id);
         if (game !== undefined) {
             requireThat(
                 games.includes(game) &&
@@ -56,9 +57,9 @@ listen(Number(process.env.BOT_PORT), (route, auth, body) => {
     requireThat(games.includes(game));
     if (route === 'POST /admit') {
         const { members } = body;
-        requireThat(Array.isArray(members) && members.length > 0 && members.every((op) => operators.includes(op)));
+        requireThat(Array.isArray(members) && members.length > 0 && members.every((op) => typeof op === 'string'));
         const settings = members.map((op) => read.get(op, game));
-        if (settings.some((r) => !r.enabled)) return { enabled: false };
+        if (settings.some((r) => !r?.enabled)) return { enabled: false };
         const start = randomInt(names.length);
         return {
             enabled: true,
