@@ -4,8 +4,11 @@ import type { GameHost } from './GameHost';
 /** Any game, as core holds it: it can start, restart (`restart` command) and be destroyed. */
 export type AnyGame = Game<object, { restart: void }, object>;
 
+/** Animal voices (synthesized by core's `Sound`; Звуци на животни). */
+export type AnimalVoice = 'meow' | 'woof' | 'croak' | 'oink' | 'cheep' | 'roar' | 'moo' | 'baa' | 'quack' | 'neigh' | 'crow';
+
 /** Sounds a game may ask for (core's `Sound` plays them). */
-export type GameSound = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify';
+export type GameSound = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify' | AnimalVoice;
 
 /** What core passes to a new game. */
 export interface GameSettings {

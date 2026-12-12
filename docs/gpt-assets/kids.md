@@ -136,3 +136,17 @@
 |---|---|---|---|---|---|
 | `maze/background` | `backgroundMaze` | фон | 2:3 | цял | A sunny children's garden: low trimmed hedges and flowers at the bottom, a few butterflies and a soft blue sky at the top; the middle calm and light; no text |
 | `maze/title` | `mazeTitle` | заглавие „ЛАБИРИНТ“ | 3:2 широко | прозрачен | The title plate with the word „ЛАБИРИНТ“ in a playful style, a little green hedge and a gold star beside it |
+
+## Звуци на животни (`animal-sounds`) · `gold/games/animal-sounds/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude, знаци вместо 5 животни
+
+Котенцето, кученцето, жабката, прасенцето, пиленцето и лъвчето са картините на Двойки. Нужни са още 5 животни **в същия стил като животните на Двойки** (`pairs/animal-*`: лице отпред, големи очи, един размер), докато дойдат – знак (емоджи). Звуците са от кода (синтез).
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `animal-sounds/cow` | `animalSoundsCow` | крава | 1:1 | прозрачен | A cute cow face with black-and-white patches, pink muzzle, little horns; same style and size as the Pairs animals |
+| `animal-sounds/sheep` | `animalSoundsSheep` | овца | 1:1 | прозрачен | A cute fluffy white sheep face with a soft dark face and curly wool on top; same style |
+| `animal-sounds/duck` | `animalSoundsDuck` | пате | 1:1 | прозрачен | A cute yellow duckling face with an orange bill; same style |
+| `animal-sounds/horse` | `animalSoundsHorse` | конче | 1:1 | прозрачен | A cute brown pony face with a light mane; same style |
+| `animal-sounds/rooster` | `animalSoundsRooster` | петле | 1:1 | прозрачен | A cute rooster face with a red comb and wattle and a yellow beak; same style |
+| `animal-sounds/background` | `backgroundAnimalSounds` | фон | 2:3 | цял | A bright cartoon farmyard: a red barn and a fence at the bottom, a sunny sky with soft clouds at the top; the middle calm and light; no text |
+| `animal-sounds/title` | `animalSoundsTitle` | заглавие „ЗВУЦИ НА ЖИВОТНИ“ | 3:2 широко | прозрачен | The title plate with the words „ЗВУЦИ НА ЖИВОТНИ“ in a playful style, a little musical note and a paw print beside it |

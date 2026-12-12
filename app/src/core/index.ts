@@ -9,6 +9,6 @@ export { Stage, type StageOptions } from './Stage';
 export { NetworkClient, RequestError, type NetworkOptions, type NetworkEvents } from './net/NetworkClient';
 export * from './net/protocol';
 export { GameNetworkClient } from './net/GameNetworkClient';
-export { Sound, SOUND_NAMES, type SoundName } from './Sound';
+export { ANIMAL_VOICES, Sound, SOUND_NAMES, type AnimalVoice, type SoundName } from './Sound';
 export { UpdateChecker } from './UpdateChecker';
 export * from './services';

@@ -8,9 +8,14 @@
  * Browsers only allow audio after a user gesture; call `unlock()` from a tap
  * (done automatically on the first pointerdown when `autoUnlock()` is used).
  */
-export type SoundName = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify';
+/** Animal voices – cartoon voices made of tones and noise (Звуци на животни). */
+export type AnimalVoice = 'meow' | 'woof' | 'croak' | 'oink' | 'cheep' | 'roar' | 'moo' | 'baa' | 'quack' | 'neigh' | 'crow';
 
+export type SoundName = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify' | AnimalVoice;
+
+/** The effects of the interface (the showcase lists them); the animal voices are apart. */
 export const SOUND_NAMES: SoundName[] = ['click', 'deal', 'flip', 'chip', 'win', 'lose', 'error', 'tick', 'notify'];
+export const ANIMAL_VOICES: AnimalVoice[] = ['meow', 'woof', 'croak', 'oink', 'cheep', 'roar', 'moo', 'baa', 'quack', 'neigh', 'crow'];
 
 const STORAGE_KEY = 'card-games:muted';
 
@@ -128,7 +133,88 @@ export class Sound {
                 this.tone({ type: 'square', from: 190, start: t, dur: 0.09, gain: 0.12 });
                 this.tone({ type: 'square', from: 150, start: t + 0.12, dur: 0.14, gain: 0.12 });
                 break;
+            default:
+                this.animal(name, t);
         }
+    }
+
+    /** A cartoon animal voice: a pitch path through a filter, with vibrato and noise where the animal needs them. */
+    private animal(name: AnimalVoice, t: number): void {
+        switch (name) {
+            case 'meow':
+                this.voice({ type: 'sawtooth', path: [[0, 430], [0.16, 760], [0.5, 380]], start: t, gain: 0.2, filter: 'bandpass', freq: 1300, q: 1.6 });
+                break;
+            case 'woof':
+                for (const at of [0, 0.26]) {
+                    this.voice({ type: 'sawtooth', path: [[0, 260], [0.12, 150]], start: t + at, gain: 0.26, filter: 'lowpass', freq: 1100, q: 1 });
+                    this.noise({ start: t + at, dur: 0.1, gain: 0.25, filter: 'lowpass', freq: 900, q: 0.7 });
+                }
+                break;
+            case 'croak':
+                for (const at of [0, 0.2]) this.voice({ type: 'square', path: [[0, 150], [0.12, 105]], start: t + at, gain: 0.16, filter: 'bandpass', freq: 650, q: 3 });
+                break;
+            case 'oink':
+                for (const at of [0, 0.24]) this.voice({ type: 'sawtooth', path: [[0, 280], [0.16, 170]], start: t + at, gain: 0.22, filter: 'bandpass', freq: 950, q: 5 });
+                break;
+            case 'cheep':
+                for (const at of [0, 0.14, 0.28]) this.voice({ type: 'sine', path: [[0, 2600], [0.08, 3500]], start: t + at, gain: 0.18 });
+                break;
+            case 'roar':
+                this.voice({ type: 'sawtooth', path: [[0, 140], [0.3, 170], [1, 75]], start: t, gain: 0.3, filter: 'lowpass', freq: 650, q: 1.2, vibrato: { rate: 28, depth: 18 } });
+                this.noise({ start: t, dur: 0.3, gain: 0.2, filter: 'lowpass', freq: 700, q: 0.8 });
+                break;
+            case 'moo':
+                this.voice({ type: 'sawtooth', path: [[0, 130], [0.35, 165], [1.1, 115]], start: t, gain: 0.3, filter: 'lowpass', freq: 750, q: 2, vibrato: { rate: 5, depth: 4 } });
+                break;
+            case 'baa':
+                this.voice({ type: 'sawtooth', path: [[0, 430], [0.8, 380]], start: t, gain: 0.2, filter: 'bandpass', freq: 1400, q: 1.5, vibrato: { rate: 9, depth: 35 } });
+                break;
+            case 'quack':
+                for (const at of [0, 0.22, 0.44]) this.voice({ type: 'sawtooth', path: [[0, 400], [0.14, 300]], start: t + at, gain: 0.2, filter: 'bandpass', freq: 1150, q: 6 });
+                break;
+            case 'neigh':
+                this.voice({ type: 'sawtooth', path: [[0, 650], [0.25, 1150], [1, 480]], start: t, gain: 0.18, filter: 'bandpass', freq: 1500, q: 1.4, vibrato: { rate: 13, depth: 70 } });
+                break;
+            case 'crow':
+                this.voice({ type: 'sawtooth', path: [[0, 480], [0.14, 700], [0.26, 700], [0.42, 900], [0.55, 820], [1.05, 480]], start: t, gain: 0.2, filter: 'bandpass', freq: 1400, q: 1.6, vibrato: { rate: 7, depth: 10 } });
+                break;
+        }
+    }
+
+    /** A tone that follows a pitch path ([seconds, Hz] points), through a filter, with an optional vibrato. */
+    private voice(o: { type: OscillatorType; path: [number, number][]; start: number; gain: number; filter?: BiquadFilterType; freq?: number; q?: number; vibrato?: { rate: number; depth: number } }): void {
+        const ctx = this.ctx!;
+        const dur = o.path[o.path.length - 1][0];
+        const osc = ctx.createOscillator();
+        osc.type = o.type;
+        osc.frequency.setValueAtTime(o.path[0][1], o.start);
+        for (const [at, hz] of o.path.slice(1)) osc.frequency.linearRampToValueAtTime(hz, o.start + at);
+        let lfo: OscillatorNode | null = null;
+        if (o.vibrato) {
+            lfo = ctx.createOscillator();
+            const depth = ctx.createGain();
+            lfo.frequency.value = o.vibrato.rate;
+            depth.gain.value = o.vibrato.depth;
+            lfo.connect(depth).connect(osc.frequency);
+        }
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, o.start);
+        g.gain.exponentialRampToValueAtTime(o.gain, o.start + Math.min(0.03, dur / 4));
+        g.gain.setValueAtTime(o.gain, o.start + dur * 0.75);
+        g.gain.exponentialRampToValueAtTime(0.0001, o.start + dur);
+        let out: AudioNode = osc;
+        if (o.filter) {
+            const f = ctx.createBiquadFilter();
+            f.type = o.filter;
+            f.frequency.value = o.freq ?? 1000;
+            f.Q.value = o.q ?? 1;
+            out = osc.connect(f);
+        }
+        out.connect(g).connect(this.master!);
+        osc.start(o.start);
+        osc.stop(o.start + dur + 0.02);
+        lfo?.start(o.start);
+        lfo?.stop(o.start + dur + 0.02);
     }
 
     private tone(o: { type: OscillatorType; from: number; to?: number; start: number; dur: number; gain: number }): void {

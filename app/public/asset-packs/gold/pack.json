@@ -475,6 +475,7 @@
     "backgroundAlphabet": "games/alphabet/background@2x.webp",
     "backgroundCounting": "games/counting/background@2x.webp",
     "backgroundMaze": "games/maze/background@2x.webp",
+    "backgroundAnimalSounds": "games/animal-sounds/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

@@ -67,6 +67,7 @@
     python3 -I scripts/game-packs/placeholders.py alphabet        # „Азбука“: a light children's wall (the card is drawn; the word pictures are signs until GPT's)
     python3 -I scripts/game-packs/placeholders.py counting        # „Броене“: a light children's wall (the things are Двойки / Балони / Форми pictures)
     python3 -I scripts/game-packs/placeholders.py maze            # „Лабиринт“: a light garden-green wall (the maze is drawn; the animals are Двойки's)
+    python3 -I scripts/game-packs/placeholders.py animal-sounds   # „Звуци на животни“: a light farm-coloured wall (the new animals are signs until GPT's)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2279,6 +2280,11 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def animal_sounds() -> None:
+    wall = nursery(760, 1536, (255, 240, 220), (220, 240, 255), 89, [(255, 214, 110), (248, 187, 208), (197, 225, 165), (179, 229, 252)])
+    save('animal-sounds', 'background', wall)
+
+
 def maze() -> None:
     wall = nursery(760, 1536, (222, 242, 214), (255, 244, 210), 83, [(95, 166, 75), (255, 214, 110), (248, 187, 208), (179, 229, 252)])
     save('maze', 'background', wall)
@@ -2537,6 +2543,7 @@ GAMES = {
     'alphabet': alphabet,
     'counting': counting,
     'maze': maze,
+    'animal-sounds': animal_sounds,
 }
 
 if __name__ == '__main__':

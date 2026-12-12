@@ -82,6 +82,7 @@ export { ColouringBoard, type ColouringBoardConfig, type ColouringBoardCommands,
 export { AlphabetCard, type AlphabetCardConfig, type AlphabetCardCommands, type AlphabetCardOutput, type AlphabetCardMode, type AlphabetQuestion } from './AlphabetCard';
 export { CountingMat, type CountingMatConfig, type CountingMatCommands, type CountingMatOutput, type CountingAsk, type CountingThing } from './CountingMat';
 export { MazeBoard, type MazeBoardConfig, type MazeBoardCommands, type MazeBoardOutput, type MazeLayout } from './MazeBoard';
+export { AnimalCards, type AnimalCardsConfig, type AnimalCardsCommands, type AnimalCardsOutput, type AnimalCardsQuestion } from './AnimalCards';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';
