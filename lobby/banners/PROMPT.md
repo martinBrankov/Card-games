@@ -180,6 +180,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 116. colouring - Colouring (a colouring book for small children, bright and cute): an open colouring book on a light table, a picture of a little house and a sun half coloured in bright red, yellow and green, round paint pots and chunky crayons around it, a small hand-drawn star and a few paint splashes; soft light, no text. Accent: crayon rainbow + cream paper + gold.
 117. alphabet - Alphabet (the Bulgarian alphabet for small children, bright and cute): big chunky wooden letter blocks А, Б, В in red, yellow and blue stacked on a light table, a cute picture card of a yellow bus beside them, a glowing gold star above; soft light; the only letters are the three on the blocks. Accent: primary colours + cream + gold.
 118. counting - Counting (for small children, bright and cute): a cute ginger kitten, a puppy and a chick sitting in a row on a cream mat with three shiny balloons above them, a big wooden abacus with colourful beads beside them, a small gold star; soft light; no numbers and no text. Accent: sunny yellow + sky blue + gold.
+119. maze - Maze (a garden maze for small children, bright and cute): a small garden maze of soft green trimmed hedges seen from above at a slant, sandy paths, a cute white bunny walking along a glowing gold trail towards a big shiny gold star in the far corner, flowers and a butterfly; soft light; no text. Accent: hedge green + sand + gold.
 
 Reply to each code with the image only.
 ```

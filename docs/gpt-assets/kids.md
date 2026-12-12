@@ -127,3 +127,12 @@
 |---|---|---|---|---|---|
 | `counting/background` | `backgroundCounting` | фон | 2:3 | цял | A light, sunny children's play corner: an abacus with colourful beads and a few toy blocks at the bottom, bunting with dots (no numbers) at the top; the middle calm and light; no text |
 | `counting/title` | `countingTitle` | заглавие „БРОЕНЕ“ | 3:2 широко | прозрачен | The title plate with the word „БРОЕНЕ“ in a playful style, three colourful wooden beads beside it |
+
+## Лабиринт (`maze`) · `gold/games/maze/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Лабиринтът е от кода (геометрия); животинките са готовите на Двойки, целта – звездата `kids/star`. От GPT са само фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `maze/background` | `backgroundMaze` | фон | 2:3 | цял | A sunny children's garden: low trimmed hedges and flowers at the bottom, a few butterflies and a soft blue sky at the top; the middle calm and light; no text |
+| `maze/title` | `mazeTitle` | заглавие „ЛАБИРИНТ“ | 3:2 широко | прозрачен | The title plate with the word „ЛАБИРИНТ“ in a playful style, a little green hedge and a gold star beside it |
