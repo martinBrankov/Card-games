@@ -68,7 +68,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 ## Аркадни и физика
 43. ✅ ⚡ Змия (`snake`) – 12.12.2026 (our look; wrap / walls / stones; new component `SnakeField`)
 44. ✅ ⚡ Тухлички (`bricks`) – 12.12.2026 (our 8 stages; own pure physics shown on `PhysicsField`)
-45. ⏳ ⚡ Тенис на маса (`table-tennis`)
+45. ✅ ⚡ Тенис на маса (`table-tennis`) – 12.12.2026 (top-down, the ball's height as a lift over its shadow; own pure flight on `PhysicsField`)
 46. ⏳ Боулинг (`bowling`)
 47. ⏳ Дартс (`darts`)
 48. ⏳ Баскетбол (`basketball`)

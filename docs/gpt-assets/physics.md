@@ -199,6 +199,15 @@
 | `bricks/background` | `backgroundBricks` | фон | 2:3 | цял | An old brick courtyard at night for a phone screen: worn brick walls at the edges with a few glowing lanterns, cobblestones, a warm glow; calm and dark in the middle (the field goes there), no readable words, not the look of any known game |
 | `bricks/title` | `bricksTitle` | заглавие „ТУХЛИЧКИ“ | 3:2 широко | прозрачен | The title plate with the word „ТУХЛИЧКИ“ in the gold style of the other titles, a few small coloured bricks breaking apart beside it |
 
+## Тенис на маса (`table-tennis`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Масата, линиите, хилките и топката са от кода; от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `table-tennis/background` | `backgroundTableTennis` | фон | 2:3 | цял | A cosy sports hall floor seen from above for a phone screen: warm wooden parquet, a few spare balls and a towel at the edges, soft spotlights; calm in the middle (the table goes there), no readable words, no brands |
+| `table-tennis/title` | `tableTennisTitle` | заглавие „ТЕНИС НА МАСА“ | 3:2 широко | прозрачен | The title plate with the words „ТЕНИС НА МАСА“ in the gold style of the other titles, a small red paddle and an orange ball on its side |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

@@ -448,6 +448,7 @@
     "backgroundBubbles": "games/bubbles/background@2x.webp",
     "backgroundSnake": "games/snake/background@2x.webp",
     "backgroundBricks": "games/bricks/background@2x.webp",
+    "backgroundTableTennis": "games/table-tennis/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",
