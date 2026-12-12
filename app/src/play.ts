@@ -82,8 +82,10 @@ function setupFullscreen(button: HTMLButtonElement): void {
 setupFullscreen(byId<HTMLButtonElement>('fullscreen'));
 
 const params = new URLSearchParams(location.search);
-const gameId = params.get('game');
-const pack = params.get('pack');
+declare const __SINGLE_GAME__: string | undefined;
+const standalone = typeof __SINGLE_GAME__ === 'string' ? __SINGLE_GAME__ : undefined;
+const gameId = standalone || params.get('game');
+const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
 byId('title').textContent = info?.name ?? 'Игра';
 // opened from the lobby (lobby/, `from=lobby`): „‹ Игри“ goes back there, with the same version

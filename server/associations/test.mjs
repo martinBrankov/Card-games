@@ -18,12 +18,20 @@ const check = (name, ok, info = '') => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const server = spawn(process.execPath, [join(here, 'start.mjs')], { env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', TIME_SCALE: '0.01', ALLOWED_ORIGINS: '*' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const server = spawn(process.execPath, [join(here, 'start.mjs')], { env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', TIME_SCALE: '0.05', ALLOWED_ORIGINS: '*' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((resolve, reject) => {
     server.stdout.on('data', (d) => String(d).includes('ws://') && resolve());
     server.on('exit', (code) => reject(new Error(`server exited ${code}`)));
     setTimeout(() => reject(new Error('server did not start')), 20_000);
 });
+
+async function until(predicate) {
+    const limit = Date.now() + 4000;
+    while (!predicate()) {
+        if (Date.now() > limit) throw Error('Timed out waiting for game phase');
+        await sleep(5);
+    }
+}
 
 class Client {
     views = [];
@@ -88,7 +96,7 @@ try {
         const before = players.filter((x) => x !== leader).every((x) => x.view.mine === null && x.view.reveal === null);
         check(`round ${round}: guessers do not get the target`, before);
         for (const x of players) if (x !== leader) await x.req('game:guess', { round, cards: x === players.find((p) => p !== leader) ? [v.table[0], v.table[1]] : [v.table[0], v.table[2]] });
-        await sleep(20);
+        await until(() => players.every(x => x.view.phase === 'reveal'));
         if (round === 2) {
             // reload of b during the reveal: a new socket resumes with the token
             const token = b.frames.find((m) => m.payload?.token)?.payload.token;
@@ -98,12 +106,14 @@ try {
             await b2.open();
             const r = await b2.req('room:resume', { token });
             check('reconnect with the token: same seat', !r.error && r.payload.player === b.view.you);
-            await sleep(20);
+            await until(() => b2.view !== undefined);
             check('reconnect: same phase as the others', b2.view.phase === a.view.phase && b2.view.round === a.view.round);
             players[1] = b2;
         }
         check(`round ${round}: reveal with points`, a.view.phase === 'reveal' && Object.values(a.view.reveal.gains).reduce((s, g) => s + g, 0) > 0);
-        await sleep(120);
+        await until(() => players.every(x => round === 3
+            ? x.view.phase === 'over'
+            : x.view.phase === 'clue' && x.view.round === round + 1));
     }
     await sleep(100);
     const final = players.map((x) => x.view);

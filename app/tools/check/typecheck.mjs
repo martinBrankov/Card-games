@@ -24,7 +24,7 @@ const tsconfig = {
             '#is-development': [join(SHIMS, 'is-dev.d.ts')],
         },
     },
-    include: [join(ROOT, 'src'), join(VENDOR, 'pixijs/src/**/*.d.ts'), join(SHIMS, 'vite-env.d.ts')],
+    include: [join(ROOT, 'src'), join(VENDOR, 'pixijs/src/**/*.d.ts'), join(SHIMS, 'vite-env.d.ts')].map(path => path.replaceAll('\\', '/')),
 };
 const file = join(CACHE, 'tsconfig.json');
 writeFileSync(file, JSON.stringify(tsconfig, null, 2));

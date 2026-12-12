@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="bg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мултиплейър · Бекофис</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101723;color:#f5f7fb;font:15px/1.5 system-ui}
+main{width:min(720px,92%);margin:38px auto}
+h1{font-size:clamp(24px,5vw,32px);letter-spacing:-.04em;margin:8px 0}
+small,p,header{color:#acbbd1}
+header{display:flex;justify-content:space-between;font-size:13px}
+label,button{font-weight:600}
+input,select,button{background:#1b2739;color:inherit;padding:12px;border:1px solid #3b4b64;border-radius:9px;font:inherit;min-width:0}
+input,select{width:100%}
+button{flex:none;color:#102b27;background:#80e2c1;border:0;font-weight:650;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+form,footer,.row{display:flex;align-items:center;gap:12px}
+form,section{margin-top:24px}
+select{margin-top:6px}
+.row{border-top:1px solid #324054;padding:18px 0;display:grid;grid-template-columns:1fr 1.35fr}
+.row label{overflow-wrap:anywhere}
+.row input[type=checkbox]{accent-color:#80e2c1;width:18px;height:18px;vertical-align:middle;margin:0 6px 0 0}
+.row small{display:block;margin:4px 0 0 24px}
+footer{justify-content:space-between;margin-top:12px}
+output{display:block;margin-top:16px;color:#80e2c1}
+[hidden]{display:none}
+</style>
+<main>
+<header><span>БЕКОФИС / МРЕЖИ</span><span>Локална среда</span></header>
+<h1>Мултиплейър групи</h1>
+<form><input aria-label="Административен ключ" type="password" autocomplete="off" placeholder="Административен ключ" required><button>Зареди</button></form>
+<section hidden>
+<label>Игра<select></select></label>
+<p>Разреши достъпа с отметка. Въведи еднакво име на група за общи маси. Празното поле запазва играчите само при техния оператор.</p>
+<div id="rows"></div>
+<footer><small></small><button id="save">Запази промените</button></footer>
+</section>
+<output role="status"></output>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+let data, key;
+const game = $('select'), statusLine = $('output');
+async function request(method, body) {
+    const response = await fetch('/v1/networks', {method, headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(body)});
+    if (!response.ok) throw Error(response.status===409?'Има по-нова версия. Зареди отново.':response.status===401?'Невалиден ключ.':'Провери полетата и връзката.');
+    return response.json();
+}
+function render() {
+    $('#rows').replaceChildren();
+    $('footer small').textContent='Версия '+data.version;
+    for (const operator of data.operators) {
+        const row = document.createElement('div');
+        row.className='row';
+        row.innerHTML='<label><input type="checkbox"><span></span><small></small></label><input placeholder="Самостоятелна" maxlength="48">';
+        const [access, group] = row.querySelectorAll('input');
+        row.querySelector('span').textContent=operator;
+        group.setAttribute('aria-label','Група '+operator);
+        const current = data.rows.find(r=>r.game===game.value && r.operator===operator);
+        access.checked=!!current;
+        group.value=current?.pool || '';
+        function update() {
+            group.disabled=!access.checked;
+            row.querySelector('small').textContent=!access.checked?'Спряна':group.value?'Споделена':'Изолирана';
+        }
+        update();
+        row.oninput=()=>{
+            update();
+            data.rows=data.rows.filter(r=>r.game!==game.value || r.operator!==operator);
+            if(access.checked) data.rows.push({game:game.value,operator,pool:group.value});
+            statusLine.textContent='Незапазени промени';
+        };
+        $('#rows').append(row);
+    }
+}
+$('form').onsubmit=async event=>{
+    event.preventDefault();
+    key=$('form input').value;
+    $('section').hidden=true;
+    try {
+        data=await request('GET');
+        game.replaceChildren(...data.games.filter(g=>g.online).map(g=>
+            new Option((g.id==='flight'?'Полет':'Съзвучия')+' · '+g.label+(g.hidden?' · спряна глобално':''),g.id)));
+        if (Array.from(game.options).some(o=>o.value==='associations')) game.value='associations';
+        render();
+        $('section').hidden=false;
+        statusLine.textContent='';
+    } catch(e) {statusLine.textContent=e.message}
+};
+game.onchange=render;
+$('#save').onclick=async()=>{
+    $('#save').disabled=true;
+    $('section').inert=true;
+    try {
+        if(data.rows.some(r=>!/^[a-zA-Z0-9_-]{0,48}$/.test(r.pool))) throw Error('За групите използвай латиница, цифри, тире или долна черта.');
+        const result=await request('PUT',{version:data.version,rows:data.rows});
+        data.version=result.version;
+        render();
+        statusLine.textContent='Промените са запазени.';
+    } catch(e){statusLine.textContent=e.message}
+    finally {$('#save').disabled=false;$('section').inert=false}
+};
+</script>
+</html>

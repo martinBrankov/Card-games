@@ -114,13 +114,20 @@ const balance = (l: BaccaratLogic) => l.snapshot!.context.balance;
     const events: BaccaratEmitted[] = [];
     for (const t of ['betPlaced', 'roundSettled', 'cardDealt'] as const) logic.on$(t).subscribe((e) => events.push(e));
     logic.start({ rules: { ...FAST, startingChips: 100000 }, shuffle: (d) => newShoe(d, random) });
+    async function waitForPhase(phase: 'roundOver' | 'betting') {
+        const deadline = Date.now() + 2000;
+        while (!logic.snapshot?.hasTag(phase)) {
+            if (Date.now() > deadline) throw new Error('Baccarat did not reach ' + phase);
+            await sleep(2);
+        }
+    }
     let rounds = 0;
     for (; rounds < 300; rounds++) {
         logic.send({ type: 'SET_CHOICE', side: (['player', 'banker', 'tie'] as const)[rounds % 3] });
         logic.send({ type: 'DEAL' });
-        await sleep(25);
+        await waitForPhase('roundOver');
         logic.send({ type: 'NEXT_ROUND' });
-        await sleep(8);
+        await waitForPhase('betting');
     }
     const bets = events.filter((e) => e.type === 'betPlaced').length;
     const results = events.filter((e) => e.type === 'roundSettled') as Settled[];
