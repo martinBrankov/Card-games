@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -930,6 +930,33 @@ export const COMPONENTS: LibraryEntry[] = [
             over: false,
         });
         return [{ caption: 'есенна гора по залез · лисичката скача над пън, нисък клон, дънери, жълъди и златно листо, сърцата горе', part: track }];
+    }),
+    component('ColouringBoard', ({ create }) => {
+        // a little house of areas (the game's pictures are the same kind of data)
+        const picture = {
+            size: 300,
+            areas: [
+                { kind: 'rect' as const, x: 0, y: 232, w: 300, h: 68 },
+                { kind: 'circle' as const, x: 250, y: 52, r: 30 },
+                { kind: 'rect' as const, x: 72, y: 132, w: 150, h: 100 },
+                { kind: 'poly' as const, points: [52, 138, 147, 62, 242, 138] },
+                { kind: 'rect' as const, x: 127, y: 172, w: 40, h: 60, round: 6 },
+            ],
+            lines: [],
+            dots: [[158, 204, 3.5]],
+        };
+        const free = create(ColouringBoard, { width: 320, paperHeight: 300, paintsHeight: 130 });
+        free.commands.emit('setPicture', { ...picture, sample: null });
+        free.commands.emit('select', 2);
+        free.commands.emit('paint', { area: 1, colour: 2 });
+        free.commands.emit('paint', { area: 3, colour: 0 });
+        const sample = create(ColouringBoard, { width: 320, paperHeight: 300, paintsHeight: 130 });
+        sample.commands.emit('setPicture', { ...picture, sample: [4, 2, 1, 0, 9] });
+        sample.commands.emit('paint', { area: 0, colour: 4 });
+        return [
+            { caption: 'книжка за оцветяване · избраната боя е повдигната; слънцето и покривът са оцветени', part: free },
+            { caption: 'по образец · малкото копие в ъгъла показва цветовете', part: sample },
+        ];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

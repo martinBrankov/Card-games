@@ -71,3 +71,13 @@
 | `balloons/sky` | небето на полето | 3:4 (768 × 1024) | цял | A bright cartoon sky for children: blue at the top, soft white clouds, a smiling-free simple sun in the top right, rolling green hills along the bottom edge; the middle open sky |
 | `balloons/background` | фон | 2:3 | цял | The same sunny sky and hills, softer and a little blurred, for the phone screen around the field |
 | `balloons/title` | заглавие „БАЛОНИ“ | 3:2 широко | прозрачен | The title plate with the word „БАЛОНИ“ in a playful style |
+
+## Оцветяване (`colouring`) · `gold/games/colouring/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Книжка за оцветяване. Самите картинки за оцветяване са от кода (части, които пръстът улучва – геометрия), боите също. От GPT са фонът, заглавието и – по желание – листът под картинката.
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `colouring/background` | фон | 2:3 | цял | A bright, cosy children's art corner: a light wall with a few children's drawings pinned up at the top, crayons and paint pots on a shelf at the bottom; the middle calm and light; no text |
+| `colouring/title` | заглавие „ОЦВЕТЯВАНЕ“ | 3:2 широко | прозрачен | The title plate with the word „ОЦВЕТЯВАНЕ“ in a playful style, a few crayons and a paint splash beside it |
+| `colouring/paper` | листът | 360 × 340 (@2x 720 × 680) | цял | A sheet of thick cream drawing paper seen straight on, a very soft texture, slightly lighter in the middle, empty (the game draws the picture on it); no frame (the game adds the gold edge) |

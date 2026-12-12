@@ -81,7 +81,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 55. ✅ Безкрайно бягане (`runner`) – 12.12.2026 (a fox in an autumn forest: jump, air jump, duck under branches, acorns and gold leaves; new component `RunnerTrack`)
 
 ## За деца
-56. ⏳ Оцветяване (`colouring`)
+56. ✅ Оцветяване (`colouring`) – 12.12.2026 (8 pictures of tappable areas, 10 paints, like a sample for the big ones; new component `ColouringBoard`)
 57. ⏳ Азбука (`alphabet`)
 58. ⏳ Броене (`counting`)
 59. ⏳ Лабиринт (`maze`)

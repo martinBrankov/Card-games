@@ -177,6 +177,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 113. flappy - A flying swallow of our own: a dark-blue swallow darting through a gap between two old stone columns with gold caps on a fortress hill at dusk, a gold coin glinting in the gap, warm orange-blue sky; not the look of any known game (no green pipes, no yellow birds). Accent: dusk blue + stone + gold.
 114. space-shooter - A space shooter of our own: a small dark-navy fighter with a polished gold edge firing gold bolts up at violet crystal probes with pink cores, a big teal guardian ship with one red eye looming above, a violet nebula and stars; not the look of any known game (no pixel aliens, no rows of invaders). Accent: deep navy + violet + gold.
 115. runner - An endless run of our own: a young red fox leaping over a mossy stump on a forest path in autumn at dusk, red and gold trees, a low warm sun, acorns and one glowing gold leaf in the air; not the look of any known game (no temples, no trains, no pixel dinosaurs). Accent: autumn orange + red + gold.
+116. colouring - Colouring (a colouring book for small children, bright and cute): an open colouring book on a light table, a picture of a little house and a sun half coloured in bright red, yellow and green, round paint pots and chunky crayons around it, a small hand-drawn star and a few paint splashes; soft light, no text. Accent: crayon rainbow + cream paper + gold.
 
 Reply to each code with the image only.
 ```

@@ -63,6 +63,7 @@
     python3 -I scripts/game-packs/placeholders.py flappy          # „Летящо птиче“: a dusk-blue felt (the sky is drawn)
     python3 -I scripts/game-packs/placeholders.py space-shooter   # „Космически стрелец“: a deep-space felt (the field is drawn)
     python3 -I scripts/game-packs/placeholders.py runner          # „Безкрайно бягане“: an autumn-dusk felt (the track is drawn)
+    python3 -I scripts/game-packs/placeholders.py colouring       # „Оцветяване“: a bright children's wall with crayon dots (the page is drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2275,6 +2276,11 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def colouring() -> None:
+    wall = nursery(760, 1536, (255, 240, 214), (214, 236, 255), 63, [(229, 57, 53), (253, 216, 53), (67, 160, 71), (30, 136, 229), (240, 98, 146)])
+    save('colouring', 'background', wall)
+
+
 def runner() -> None:
     save('runner', 'background', felt(563, base=(34, 18, 26), light=(104, 58, 52)))
 
@@ -2509,6 +2515,7 @@ GAMES = {
     'flappy': flappy,
     'space-shooter': space_shooter,
     'runner': runner,
+    'colouring': colouring,
 }
 
 if __name__ == '__main__':
