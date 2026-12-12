@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, CardPile, ChipStack, Hand, PlayerSeat, Stepper, deckCards } from '../../components';
+import { ActionBar, Backdrop, Banner, CardPile, ChipStack, Hand, Picture, PlayerSeat, Stepper, deckCards } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
@@ -14,6 +14,7 @@ export interface HoldemComponents {
     deck: CardPile;
     discard: CardPile;
     seats: PlayerSeat[];
+    markers: Record<'dealer' | 'smallBlind' | 'bigBlind', Picture>;
     /** Two hole cards per seat. */
     holes: Hand[];
     /** Chips each seat has put in on this street. */
@@ -38,7 +39,7 @@ const BACKGROUND = GameFactory.backgroundRole('holdem');
  */
 export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, HoldemLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND, 'holdemDealer', 'holdemSmallBlind', 'holdemBigBlind'];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -56,6 +57,11 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
             deck: this.createPile(this.config.texts.deck),
             discard: this.createPile(this.config.texts.discard),
             seats: seatIds.map((i) => this.createSeat(i, gold)),
+            markers: {
+                dealer: this.createMarker('holdemDealer'),
+                smallBlind: this.createMarker('holdemSmallBlind'),
+                bigBlind: this.createMarker('holdemBigBlind'),
+            },
             holes: seatIds.map((i) => this.createHole(i)),
             bets: seatIds.map(() => this.createChips(0, false, 24)),
             board: this.createBoard(),
@@ -94,6 +100,17 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
     private seatImage(seat: number, gold: GoldSkin | null): string | null {
         if (!gold) return seat === 0 ? null : this.asset('opponent');
         return gold.avatar(['player', 'left', 'partner', 'right'][seat] as 'player' | 'left' | 'partner' | 'right');
+    }
+
+    /** Plain packs show the dealer as text in the status line. */
+    get hasDealerMarker(): boolean {
+        return this.hasRole('holdemDealer');
+    }
+
+    private createMarker(role: string): Picture {
+        const marker = this.create(Picture, { image: this.optionalAsset(role), width: 24 });
+        marker.visible = false;
+        return marker;
     }
 
     private createSeat(seat: number, gold: GoldSkin | null): PlayerSeat {
