@@ -182,6 +182,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 118. counting - Counting (for small children, bright and cute): a cute ginger kitten, a puppy and a chick sitting in a row on a cream mat with three shiny balloons above them, a big wooden abacus with colourful beads beside them, a small gold star; soft light; no numbers and no text. Accent: sunny yellow + sky blue + gold.
 119. maze - Maze (a garden maze for small children, bright and cute): a small garden maze of soft green trimmed hedges seen from above at a slant, sandy paths, a cute white bunny walking along a glowing gold trail towards a big shiny gold star in the far corner, flowers and a butterfly; soft light; no text. Accent: hedge green + sand + gold.
 120. animal-sounds - Animal sounds (for small children, bright and cute): a cute cow, a puppy, a kitten and a rooster in a sunny cartoon farmyard in front of a red barn, colourful speech bubbles with musical notes floating above them (no words), a big gold speaker-shaped flower horn; soft light; no text. Accent: barn red + sunny yellow + gold.
+121. kids-jigsaw - A jigsaw for small children (bright and cute): four big chunky puzzle pieces with round tabs coming together on a light table into a picture of a smiling sun over a red barn and a green meadow, one piece hovering just above its place with a sparkle; soft light; no text. Accent: sunny yellow + sky blue + gold.
 
 Reply to each code with the image only.
 ```

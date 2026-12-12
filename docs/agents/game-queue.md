@@ -86,4 +86,4 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 58. ✅ Броене (`counting`) – 12.12.2026 (the pictures of Двойки, Балони, Форми to count; tap-to-number; one kind among two for the big ones; new component `CountingMat`)
 59. ✅ Лабиринт (`maze`) – 12.12.2026 (perfect garden mazes 4×5 / 6×7 / 8×10, Двойки's animals to the kids' star; new component `MazeBoard`)
 60. ✅ Звуци на животни (`animal-sounds`) – 12.12.2026 (11 animals with synthesized cartoon voices in core `Sound`; 2 / 3 / 4 cards; new component `AnimalCards`)
-61. ⏳ Пъзел от 4–9 парчета (`kids-jigsaw`)
+61. ✅ Пъзел от 4–9 парчета (`kids-jigsaw`) – 12.12.2026 (2×2 / 3×3 on the table of Пъзел с парчета, the faint picture for the small ones; 6 pictures ordered)

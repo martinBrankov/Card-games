@@ -68,6 +68,7 @@
     python3 -I scripts/game-packs/placeholders.py counting        # „Броене“: a light children's wall (the things are Двойки / Балони / Форми pictures)
     python3 -I scripts/game-packs/placeholders.py maze            # „Лабиринт“: a light garden-green wall (the maze is drawn; the animals are Двойки's)
     python3 -I scripts/game-packs/placeholders.py animal-sounds   # „Звуци на животни“: a light farm-coloured wall (the new animals are signs until GPT's)
+    python3 -I scripts/game-packs/placeholders.py kids-jigsaw     # „Пъзел от 4–9 парчета“: a light wall; the 6 pictures are the kids' lobby banners on loan
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2280,6 +2281,18 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+KIDS_JIGSAW_LOANS = ('pairs', 'shapes', 'balloons', 'ladders', 'mini-golf', 'flight')
+
+
+def kids_jigsaw() -> None:
+    wall = nursery(760, 1536, (250, 236, 255), (226, 246, 255), 97, [(255, 214, 110), (248, 187, 208), (179, 229, 252), (197, 225, 165)])
+    save('kids-jigsaw', 'background', wall)
+    banners = Path(__file__).resolve().parents[3] / 'lobby' / 'banners'
+    for n, game in enumerate(KIDS_JIGSAW_LOANS, 1):
+        im = Image.open(banners / f'{game}-square.webp').convert('RGB')
+        save('kids-jigsaw', f'picture-{n}', im.resize((1024, 1024), Image.LANCZOS))
+
+
 def animal_sounds() -> None:
     wall = nursery(760, 1536, (255, 240, 220), (220, 240, 255), 89, [(255, 214, 110), (248, 187, 208), (197, 225, 165), (179, 229, 252)])
     save('animal-sounds', 'background', wall)
@@ -2544,6 +2557,7 @@ GAMES = {
     'counting': counting,
     'maze': maze,
     'animal-sounds': animal_sounds,
+    'kids-jigsaw': kids_jigsaw,
 }
 
 if __name__ == '__main__':

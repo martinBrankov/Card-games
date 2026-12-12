@@ -150,3 +150,18 @@
 | `animal-sounds/rooster` | `animalSoundsRooster` | петле | 1:1 | прозрачен | A cute rooster face with a red comb and wattle and a yellow beak; same style |
 | `animal-sounds/background` | `backgroundAnimalSounds` | фон | 2:3 | цял | A bright cartoon farmyard: a red barn and a fence at the bottom, a sunny sky with soft clouds at the top; the middle calm and light; no text |
 | `animal-sounds/title` | `animalSoundsTitle` | заглавие „ЗВУЦИ НА ЖИВОТНИ“ | 3:2 широко | прозрачен | The title plate with the words „ЗВУЦИ НА ЖИВОТНИ“ in a playful style, a little musical note and a paw print beside it |
+
+## Пъзел от 4–9 парчета (`kids-jigsaw`) · `gold/games/kids-jigsaw/` – ❌ поръчано (12.12.2026), 🟡 картинки – заети банери, фон от Claude
+
+Шест квадратни картинки за пъзел за малки деца: светли, весели, с ясни големи форми и различни цветове в четирите четвъртини (така и 4 парчета се различават), без текст. Дотогава са заети детските банери на лобито.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `kids-jigsaw/picture-1` | `kidsJigsawPicture1` | картинка 1 | 1:1 (1024 × 1024) | цял | A cute cartoon farm: a red barn, a cow and a piglet in front of it, a yellow sun and a blue sky, green grass |
+| `kids-jigsaw/picture-2` | `kidsJigsawPicture2` | картинка 2 | 1:1 | цял | A happy hot-air balloon ride: a striped balloon with a teddy bear in the basket over rolling hills and a rainbow |
+| `kids-jigsaw/picture-3` | `kidsJigsawPicture3` | картинка 3 | 1:1 | цял | Under the sea: a smiling orange fish, a turtle and a crab among coral and bubbles in blue water |
+| `kids-jigsaw/picture-4` | `kidsJigsawPicture4` | картинка 4 | 1:1 | цял | A toy train with three colourful wagons full of toys going over a little bridge in a meadow with flowers |
+| `kids-jigsaw/picture-5` | `kidsJigsawPicture5` | картинка 5 | 1:1 | цял | A snowy winter garden: a snowman with a red scarf, a little fox and a fir tree with lights under the evening sky |
+| `kids-jigsaw/picture-6` | `kidsJigsawPicture6` | картинка 6 | 1:1 | цял | A rocket with a friendly kitten astronaut flying past a smiling moon and colourful planets among stars |
+| `kids-jigsaw/background` | `backgroundKidsJigsaw` | фон | 2:3 | цял | A bright children's playroom: a few big soft puzzle pieces on the floor at the bottom, bunting at the top; the middle calm and light; no text |
+| `kids-jigsaw/title` | `kidsJigsawTitle` | заглавие „ПЪЗЕЛ ЗА ДЕЦА“ | 3:2 широко | прозрачен | The title plate with the words „ПЪЗЕЛ ЗА ДЕЦА“ in a playful style, a big colourful puzzle piece beside it |
