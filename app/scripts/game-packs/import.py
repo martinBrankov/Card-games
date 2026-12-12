@@ -256,6 +256,9 @@ DRESSING = {
 }
 # the games for small children (docs/gpt-assets/kids.md), over Claude's placeholders of the same name
 KIDS = {
+    **{f'kids-jigsaw/picture-{n}': (f'{G}/kids-jigsaw/picture-{n}@2x.webp', 'full', 1024) for n in range(1, 7)},
+    'kids-jigsaw/background': (f'{G}/kids-jigsaw/background@2x.webp', 'full', 1536),
+    'kids-jigsaw/title': (f'{G}/kids-jigsaw/title@2x.webp', 'crop', 600),
     'kids/star': (f'{G}/kids/star@2x.webp', 'square', 128),
     **{f'pairs/animal-{n}': (f'{G}/pairs/animal-{n}@2x.webp', 'square', 256) for n in range(1, 9)},
     # the card's back and front have rounded corners: cut, transparency kept
