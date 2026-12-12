@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -837,6 +837,16 @@ export const COMPONENTS: LibraryEntry[] = [
         well.commands.emit('setPiece', { cells: [[3, 2], [4, 2], [5, 2], [4, 3]], colour: 4, ghost: [[2, 7], [3, 7], [4, 7], [3, 8]] });
         well.commands.emit('setNext', { cells: [[0, 0], [0, 1], [0, 2], [1, 2]], colour: 7 });
         return [{ caption: 'кладенец · заключени камъчета, падащото парче и призрачно къде ще падне, следващото вдясно', part: well }];
+    }),
+    component('BlockGrid', ({ create }) => {
+        const size = 8;
+        const board = Array(size * size).fill(0);
+        for (let x = 0; x < size - 1; x++) board[(size - 1) * size + x] = 1 + (x % 5);
+        [[0, 6, 3], [1, 6, 3], [5, 6, 6], [6, 5, 6], [6, 6, 6]].forEach(([x, y, c]) => (board[y * size + x] = c));
+        const grid = create(BlockGrid, { size, cell: 28, trayHeight: 90 });
+        grid.commands.emit('setBoard', board);
+        grid.commands.emit('setTray', [{ cells: [[0, 0], [0, 1]], colour: 1 }, { cells: [[0, 0], [1, 0], [0, 1], [1, 1]], colour: 5 }, null]);
+        return [{ caption: 'дъска и тава · камъчета, три парчета (едното вече използвано); влачене на дъската', part: grid }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

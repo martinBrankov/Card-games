@@ -162,6 +162,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 98. tangram - Tangram: seven polished lacquered wooden pieces (two big triangles, a medium and two small ones, a square, a parallelogram) in jewel colours, five of them already forming a running fox silhouette on a dark board, two floating in to finish it, warm lamp light. Accent: lacquer red + jewel colours + gold.
 99. islands - Bridges between islands: small round green islands with sandy rims in a turquoise sea seen from above, each with a carved wooden number sign, joined by straight wooden plank bridges (some doubled), one bridge being laid with a golden glint, gulls. Accent: turquoise + sand + gold.
 100. falling-blocks - Falling blocks of our own: a tall dark well with a gold rim where shapes made of glowing gem squares (ruby, sapphire, emerald, topaz) fall and stack, one full row bursting into golden light, a night-indigo sky around; not the look of any known game. Accent: indigo + gem colours + gold.
+101. block-puzzle - Block puzzle of our own: a square board of dark velvet cells in a gold frame, gem squares (ruby, emerald, sapphire, topaz) filling it, a full row bursting into golden light, three gem pieces waiting in a tray below, one lifted by an invisible hand; not the look of any known game. Accent: teal + gem colours + gold.
 
 Reply to each code with the image only.
 ```

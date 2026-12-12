@@ -48,6 +48,7 @@
     python3 -I scripts/game-packs/placeholders.py tangram         # „Танграм“: a deep red-brown felt (the pieces are drawn)
     python3 -I scripts/game-packs/placeholders.py islands         # „Мостове между острови“: a deep sea-blue felt (the sea is drawn)
     python3 -I scripts/game-packs/placeholders.py falling-blocks  # „Падащи блокчета“: a night-indigo felt (the well is drawn)
+    python3 -I scripts/game-packs/placeholders.py block-puzzle    # „Блоков пъзел 10 × 10“: a dark teal-green felt (the board is drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2260,6 +2261,10 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def block_puzzle() -> None:
+    save('block-puzzle', 'background', felt(457, base=(10, 30, 28), light=(36, 86, 78)))
+
+
 def falling_blocks() -> None:
     save('falling-blocks', 'background', felt(443, base=(16, 14, 34), light=(52, 46, 96)))
 
@@ -2419,6 +2424,7 @@ GAMES = {
     'tangram': tangram,
     'islands': islands,
     'falling-blocks': falling_blocks,
+    'block-puzzle': block_puzzle,
 }
 
 if __name__ == '__main__':

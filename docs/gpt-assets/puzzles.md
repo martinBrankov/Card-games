@@ -156,6 +156,15 @@
 | `falling-blocks/background` | `backgroundFallingBlocks` | фон | 2:3 | цял | A night sky of deep indigo for a phone screen with softly glowing coloured gem-blocks drifting down at the edges like snow, faint gold sparkles; calm and dark in the middle (the well goes there), no readable words, not the look of any known game |
 | `falling-blocks/title` | `fallingBlocksTitle` | заглавие „ПАДАЩИ БЛОКЧЕТА“ | 3:2 широко | прозрачен | The title plate with the words „ПАДАЩИ БЛОКЧЕТА“ in the gold style of the other titles, three small gem squares falling beside it |
 
+## Блоков пъзел 10 × 10 (`block-puzzle`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Дъската, тавата и плочките са от кода (геометрия, наш вид със скъпоценни камъчета); от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `block-puzzle/background` | `backgroundBlockPuzzle` | фон | 2:3 | цял | A dark teal-green jewel box seen from above for a phone screen: velvet lining, a few loose gem squares and gold filigree at the edges, warm light; calm in the middle (the board goes there), no readable words, not the look of any known game |
+| `block-puzzle/title` | `blockPuzzleTitle` | заглавие „БЛОКОВ ПЪЗЕЛ“ | 3:2 широко | прозрачен | The title plate with the words „БЛОКОВ ПЪЗЕЛ“ in the gold style of the other titles, a small L-shape of three gem squares on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

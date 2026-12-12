@@ -62,7 +62,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 38. ✅ Танграм (`tangram`) – 12.12.2026 (pieces on a lattice, quarter turns; generated figures checked by quarter-cells; new component `TangramBoard`)
 39. ✅ Мостове между острови (`islands`) – 12.12.2026 (grown networks kept when the solver finds one solution; new component `IslandBoard`)
 40. ✅ Падащи блокчета (`falling-blocks`) – 12.12.2026 (our own well 9 × 16 and pieces of 3–5 squares; new component `BlockWell`)
-41. ⏳ Блоков пъзел 10 × 10 (`block-puzzle`)
+41. ✅ Блоков пъзел 10 × 10 (`block-puzzle`) – 12.12.2026 (our pieces and look; deals with one piece that fits; new component `BlockGrid`)
 42. ⏳ Балончета (`bubbles`)
 
 ## Аркадни и физика
