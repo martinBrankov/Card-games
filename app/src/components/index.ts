@@ -70,6 +70,7 @@ export { IslandBoard, type IslandBoardConfig, type IslandBoardCommands, type Isl
 export { BlockWell, type BlockWellConfig, type BlockWellCommands, type BlockWellOutput, type WellDir } from './BlockWell';
 export { BlockGrid, type BlockGridConfig, type BlockGridCommands, type BlockGridOutput, type TrayPiece } from './BlockGrid';
 export { BubbleField, type BubbleFieldConfig, type BubbleFieldCommands, type BubbleFieldOutput } from './BubbleField';
+export { SnakeField, type SnakeFieldConfig, type SnakeFieldCommands, type SnakeFieldOutput, type SnakeDir } from './SnakeField';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';

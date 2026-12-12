@@ -181,6 +181,15 @@
 | `cannons/flag-red` | `cannonsFlagRed` | флагчето на Георги | 1:2 високо | прозрачен | The same pennant in crimson red with a dark red edge |
 | `cannons/title` | `cannonsTitle` | заглавие „КАНОНАДА“ | 3:2 широко | прозрачен | The title plate with the word „КАНОНАДА“ |
 
+## Змия (`snake`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Полето, змията, ябълките и камъните са от кода (наш вид); от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `snake/background` | `backgroundSnake` | фон | 2:3 | цял | A sunny garden seen from above for a phone screen: neat green hedges at the edges, a few red apples on the grass, a stone path corner, soft morning light; calm in the middle (the field goes there), no readable words, not the look of any known game |
+| `snake/title` | `snakeTitle` | заглавие „ЗМИЯ“ | 3:2 широко | прозрачен | The title plate with the word „ЗМИЯ“ in the gold style of the other titles, a small friendly green snake curling round its side |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

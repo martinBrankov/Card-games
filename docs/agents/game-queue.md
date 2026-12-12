@@ -66,7 +66,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 42. ✅ Балончета (`bubbles`) – 12.12.2026 (our look; the flight traced in the pure rules; new component `BubbleField`)
 
 ## Аркадни и физика
-43. ⏳ ⚡ Змия (`snake`)
+43. ✅ ⚡ Змия (`snake`) – 12.12.2026 (our look; wrap / walls / stones; new component `SnakeField`)
 44. ⏳ ⚡ Тухлички (`bricks`)
 45. ⏳ ⚡ Тенис на маса (`table-tennis`)
 46. ⏳ Боулинг (`bowling`)
