@@ -18,7 +18,7 @@
         ]
     },
     "spotlight": {
-        "games": ["table-tennis", "bricks", "snake", "bubbles", "block-puzzle", "falling-blocks", "islands", "tangram", "jigsaw", "liquid-sort", "connect-colours", "crates", "five-letters", "crossword", "nonogram", "word-search", "lights-out", "kakuro", "killer-sudoku", "word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["bowling", "table-tennis", "bricks", "snake", "bubbles", "block-puzzle", "falling-blocks", "islands", "tangram", "jigsaw", "liquid-sort", "connect-colours", "crates", "five-letters", "crossword", "nonogram", "word-search", "lights-out", "kakuro", "killer-sudoku", "word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -146,7 +146,8 @@
                 { "id": "cannons", "shape": "square", "mark": "✹", "badge": "Ново" },
                 { "id": "snake", "shape": "square", "mark": "§", "badge": "Ново" },
                 { "id": "bricks", "shape": "square", "mark": "▭", "badge": "Ново" },
-                { "id": "table-tennis", "shape": "square", "mark": "🏓", "badge": "Ново" }
+                { "id": "table-tennis", "shape": "square", "mark": "🏓", "badge": "Ново" },
+                { "id": "bowling", "shape": "square", "mark": "🎳", "badge": "Ново" }
             ]
         },
         {

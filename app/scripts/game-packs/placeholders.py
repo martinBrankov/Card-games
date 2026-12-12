@@ -53,6 +53,7 @@
     python3 -I scripts/game-packs/placeholders.py snake           # „Змия“: a meadow-green felt (the field is drawn)
     python3 -I scripts/game-packs/placeholders.py bricks          # „Тухлички“: a deep navy felt (the field is drawn)
     python3 -I scripts/game-packs/placeholders.py table-tennis    # „Тенис на маса“: a warm wooden-brown felt (the table is drawn)
+    python3 -I scripts/game-packs/placeholders.py bowling         # „Боулинг“: a dark plum felt (the lane is drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2265,6 +2266,10 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def bowling() -> None:
+    save('bowling', 'background', felt(491, base=(26, 16, 30), light=(76, 50, 84)))
+
+
 def table_tennis() -> None:
     save('table-tennis', 'background', felt(487, base=(34, 22, 14), light=(92, 62, 40)))
 
@@ -2449,6 +2454,7 @@ GAMES = {
     'snake': snake,
     'bricks': bricks,
     'table-tennis': table_tennis,
+    'bowling': bowling,
 }
 
 if __name__ == '__main__':

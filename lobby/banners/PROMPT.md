@@ -167,6 +167,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 103. snake - A snake of our own: a friendly green snake with a gold-scaled back curling across a chequered garden lawn seen from above towards a shiny red apple, a blue gem glinting nearby, hedges and stones at the edges, morning light; not the look of any known game. Accent: lawn green + apple red + gold.
 104. bricks - Bricks of our own: a wall of coloured glazed bricks (blue, purple, gold) in a gold frame being broken by a glowing white ball, pieces and sparks flying, a gold paddle below catching a falling capsule, a night courtyard behind; not the look of any known game. Accent: navy + glazed colours + gold.
 105. table-tennis - Table tennis: a blue table with white lines and a net seen at a low angle in a warm hall, an orange ball flying over the net with a motion trail, a red paddle swinging in from the near side (no hand visible), soft spotlights; no brands, no people. Accent: table blue + paddle red + gold.
+106. bowling - Bowling: a polished wooden lane in a retro neon-lit hall, a glossy blue ball crashing into ten white pins with red stripes, pins flying in a burst, warm reflections on the wood; no brands, no people. Accent: wood + neon blue/pink + gold.
 
 Reply to each code with the image only.
 ```
