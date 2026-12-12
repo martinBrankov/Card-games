@@ -169,6 +169,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 105. table-tennis - Table tennis: a blue table with white lines and a net seen at a low angle in a warm hall, an orange ball flying over the net with a motion trail, a red paddle swinging in from the near side (no hand visible), soft spotlights; no brands, no people. Accent: table blue + paddle red + gold.
 106. bowling - Bowling: a polished wooden lane in a retro neon-lit hall, a glossy blue ball crashing into ten white pins with red stripes, pins flying in a burst, warm reflections on the wood; no brands, no people. Accent: wood + neon blue/pink + gold.
 107. darts - Darts: a classic dartboard on a dark green pub wall lit by a brass lamp, three darts with red flights just landed in the treble twenty, a chalk score board beside it, warm glow; no brands, no people. Accent: pub green + board red/cream + gold.
+108. basketball - Basketball: an orange ball arcing through the air into a hoop with a white net in an empty spotlit hall, the net swishing, golden sparks, a glossy wooden floor below; no brands, no teams, no people. Accent: arena blue + ball orange + gold.
 
 Reply to each code with the image only.
 ```

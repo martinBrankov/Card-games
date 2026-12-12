@@ -226,6 +226,15 @@
 | `darts/background` | `backgroundDarts` | фон | 2:3 | цял | A cosy pub wall at night for a phone screen: dark green panelling, brass lamps, a chalk score board and a shelf with mugs at the edges; calm in the middle (the board goes there), no readable words, no brands |
 | `darts/title` | `dartsTitle` | заглавие „ДАРТС“ | 3:2 широко | прозрачен | The title plate with the word „ДАРТС“ in the gold style of the other titles, a small dart with a red flight stuck in its corner |
 
+## Баскетбол (`basketball`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Игрището, кошът и топката са от кода; от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `basketball/background` | `backgroundBasketball` | фон | 2:3 | цял | An empty indoor basketball hall at night for a phone screen: dark blue walls, rows of seats fading into shadow at the edges, a few spotlights, a glossy wooden floor at the bottom; calm and dark in the middle (the court goes there), no readable words, no brands, no people |
+| `basketball/title` | `basketballTitle` | заглавие „БАСКЕТБОЛ“ | 3:2 широко | прозрачен | The title plate with the word „БАСКЕТБОЛ“ in the gold style of the other titles, a small orange ball dropping through a hoop on its side |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

@@ -71,7 +71,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 45. ✅ ⚡ Тенис на маса (`table-tennis`) – 12.12.2026 (top-down, the ball's height as a lift over its shadow; own pure flight on `PhysicsField`)
 46. ✅ Боулинг (`bowling`) – 12.12.2026 (pins in the shared physics `World`; pure scoring with the tenth frame)
 47. ✅ Дартс (`darts`) – 12.12.2026 (301 / 501, double out, a shaking aim; new component `DartBoard`)
-48. ⏳ Баскетбол (`basketball`)
+48. ✅ Баскетбол (`basketball`) – 12.12.2026 (a 60 s shoot-out; the slingshot throw in the shared physics `World`)
 49. ⏳ Дузпи (`penalties`)
 50. ⏳ Кърлинг (`curling`)
 51. ⏳ Стрелба с лък (`archery`)
