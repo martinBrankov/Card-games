@@ -58,6 +58,7 @@
     python3 -I scripts/game-packs/placeholders.py basketball      # „Баскетбол“: a deep arena-blue felt (the court is drawn)
     python3 -I scripts/game-packs/placeholders.py penalties       # „Дузпи“: a night-stadium green felt (the pitch is drawn)
     python3 -I scripts/game-packs/placeholders.py curling         # „Кърлинг“: an icy steel-blue felt (the sheet is drawn)
+    python3 -I scripts/game-packs/placeholders.py archery         # „Стрелба с лък“: a forest-green felt (the range is drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2270,6 +2271,10 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def archery() -> None:
+    save('archery', 'background', felt(523, base=(18, 34, 22), light=(56, 92, 60)))
+
+
 def curling() -> None:
     save('curling', 'background', felt(521, base=(16, 26, 38), light=(52, 76, 104)))
 
@@ -2479,6 +2484,7 @@ GAMES = {
     'basketball': basketball,
     'penalties': penalties,
     'curling': curling,
+    'archery': archery,
 }
 
 if __name__ == '__main__':

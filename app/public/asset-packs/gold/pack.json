@@ -454,6 +454,7 @@
     "backgroundBasketball": "games/basketball/background@2x.webp",
     "backgroundPenalties": "games/penalties/background@2x.webp",
     "backgroundCurling": "games/curling/background@2x.webp",
+    "backgroundArchery": "games/archery/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

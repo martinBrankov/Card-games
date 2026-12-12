@@ -256,6 +256,15 @@
 | `curling/background` | `backgroundCurling` | фон | 2:3 | цял | An indoor ice rink in a cosy wooden hall at night for a phone screen: frosty ice at the edges, warm lamps, a few spare stones and brooms by the boards; calm in the middle (the sheet goes there), no readable words, no brands, no people |
 | `curling/title` | `curlingTitle` | заглавие „КЪРЛИНГ“ | 3:2 широко | прозрачен | The title plate with the word „КЪРЛИНГ“ in the gold style of the other titles, a small red granite stone with a handle on its side |
 
+## Стрелба с лък (`archery`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Стрелбището и мишената са от кода; от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `archery/background` | `backgroundArchery` | фон | 2:3 | цял | A quiet archery meadow by a forest at golden hour for a phone screen: tall pines at the edges, a wooden rack with bows, soft light; calm in the middle (the range goes there), no readable words, no brands, no people |
+| `archery/title` | `archeryTitle` | заглавие „СТРЕЛБА С ЛЪК“ | 3:2 широко | прозрачен | The title plate with the words „СТРЕЛБА С ЛЪК“ in the gold style of the other titles, a small arrow with red fletching in a gold ring on its side |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).
