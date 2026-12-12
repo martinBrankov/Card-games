@@ -58,6 +58,7 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
     private logic!: HoldemLogic;
     private readonly pendingCards: PendingCard[] = [];
     private dealer = 0;
+    private readonly markerSeats = { dealer: 0, smallBlind: 0, bigBlind: 0 };
 
     constructor(settings: Settings<HoldemConfig> | undefined, host: GameHost) {
         super('Holdem', DEFAULT_HOLDEM_CONFIG, settings, host);
@@ -104,7 +105,7 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
     /** Back to front. */
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.discard, p.deck, p.board, p.pot, ...p.holes, ...p.bets, ...p.seats, p.stepper, p.actions, p.banner];
+        return [p.backdrop, p.discard, p.deck, p.board, p.pot, ...p.holes, ...p.bets, ...p.seats, ...Object.values(p.markers), p.stepper, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -163,6 +164,9 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
 
     private onHandStarted(dealer: number): void {
         this.dealer = dealer;
+        this.parts.markers.smallBlind.visible = false;
+        this.parts.markers.bigBlind.visible = false;
+        this.placeMarker('dealer', dealer);
         this.parts.banner.commands.emit('hide');
         this.parts.pot.commands.emit('setAmount', 0);
         this.parts.seats.forEach((_, seat) => this.showStatus(seat, null));
@@ -177,6 +181,7 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
     }
 
     private onAction({ seat, kind, amount }: Extract<HoldemEmitted, { type: 'action' }>): void {
+        if (kind === 'smallBlind' || kind === 'bigBlind') this.placeMarker(kind, seat);
         this.parts.bets[seat].commands.emit('setAmount', amount);
         this.showStatus(seat, kind, amount);
         if (kind === 'fold') this.parts.holes[seat].commands.emit('playAll');
@@ -236,7 +241,7 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
     private showStatus(seat: number, kind: ActionKind | null, amount = 0, extra = ''): void {
         const texts = this.config.texts;
         const parts: string[] = [];
-        if (seat === this.dealer) parts.push(texts.dealer);
+        if (seat === this.dealer && !this.factory.hasDealerMarker) parts.push(texts.dealer);
         if (extra) parts.push(extra);
         else if (kind) parts.push(kind === 'call' || kind === 'raise' ? `${texts.status[kind]} ${amount}` : texts.status[kind]);
         this.parts.seats[seat].commands.emit('setStatus', parts.join(' · '));
@@ -312,13 +317,32 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
         this.parts.seats.forEach((s, i) => s.commands.emit('setActive', { active: seat === i }));
     }
 
+    /** Anchor the position chips beside the portrait, with room for both dealer and small blind heads-up. */
+    private placeMarker(kind: keyof HoldemComponents['markers'], seat: number): void {
+        this.markerSeats[kind] = seat;
+        const anchor = this.parts.seats[seat];
+        const marker = this.parts.markers[kind];
+        const scale = anchor.scale.x;
+        marker.scale.set(scale);
+        marker.position.set(anchor.x + (kind === 'dealer' ? 16 : 88) * scale, anchor.y + 24 * scale);
+        marker.visible = true;
+    }
+
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        if (isWide(size)) return this.layoutWide(size);
+        if (isWide(size)) this.layoutWide(size);
+        else this.layoutPortrait(size);
+        for (const kind of ['dealer', 'smallBlind', 'bigBlind'] as const) {
+            if (p.markers[kind].visible) this.placeMarker(kind, this.markerSeats[kind]);
+        }
+    }
+
+    private layoutPortrait(size: SceneSize): void {
+        const p = this.parts;
         const placer = fitFrame(size, FRAME);
         const { place, center } = placer;
 
