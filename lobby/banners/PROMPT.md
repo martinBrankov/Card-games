@@ -173,6 +173,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 109. penalties - Penalties: a floodlit goal at night seen from behind the penalty spot, a white ball flying into the top corner, a keeper in yellow diving the wrong way, the net bulging, sparks of light; no brands, no clubs, no real people. Accent: pitch green + floodlight white + gold.
 110. curling - Curling: two polished granite stones (red and yellow handles) gliding on shining ice towards a blue-white-red target, one curling with a faint frosty trail, a broom resting at the edge, a warm wooden hall behind; no brands, no people. Accent: ice blue + stone red/yellow + gold.
 111. archery - Archery: a target of gold, red, blue, black and white rings on a straw boss in a meadow at golden hour, three arrows with red fletching in the gold, one more arrow flying in with a light trail, a wind flag fluttering, pines behind; no brands, no people. Accent: meadow green + target gold/red + gold.
+112. fishing - Fishing: a small wooden boat on a misty mountain lake at dawn, a rod bent over the water, a big pike breaking the surface with a splash, a red-and-white float, fish shadows below in clear water; no brands, no people's faces. Accent: lake teal + dawn pink + gold.
 
 Reply to each code with the image only.
 ```

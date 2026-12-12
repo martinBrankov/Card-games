@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -884,6 +884,12 @@ export const COMPONENTS: LibraryEntry[] = [
         range.commands.emit('setArrows', [{ x: 2, y: 3 }, { x: -8, y: -4 }, { x: 14, y: 20 }]);
         range.commands.emit('setWind', 2.4);
         return [{ caption: 'стрелбище · мишена с десет пръстена, три стрели, вятър; задържан пръст опъва лъка и показва мерник', part: range }];
+    }),
+    component('FishingLake', ({ create }) => {
+        const kinds = [{ size: 34, colour: 0x9ccc65 }, { size: 52, colour: 0xd4a24c }, { size: 30, colour: 0x6d4c41, boot: true }];
+        const lake = create(FishingLake, { width: 300, height: 380, surface: 90, bottom: 360, tip: { x: 250, y: 58 }, kinds });
+        lake.commands.emit('setState', { fish: [{ x: 80, y: 180, dir: 1, kind: 0 }, { x: 190, y: 260, dir: -1, kind: 1 }, { x: 120, y: 345, dir: 1, kind: 2 }], hook: { x: 110, y: 182, state: 'waiting' }, bite: 'nibble', tension: null, time: 1 });
+        return [{ caption: 'езеро · лодка с въдица, риби по вид, обувка на дъното, плувка и кука (кълве)', part: lake }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

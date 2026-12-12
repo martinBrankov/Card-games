@@ -265,6 +265,15 @@
 | `archery/background` | `backgroundArchery` | фон | 2:3 | цял | A quiet archery meadow by a forest at golden hour for a phone screen: tall pines at the edges, a wooden rack with bows, soft light; calm in the middle (the range goes there), no readable words, no brands, no people |
 | `archery/title` | `archeryTitle` | заглавие „СТРЕЛБА С ЛЪК“ | 3:2 широко | прозрачен | The title plate with the words „СТРЕЛБА С ЛЪК“ in the gold style of the other titles, a small arrow with red fletching in a gold ring on its side |
 
+## Риболов (`fishing`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Езерото, лодката и рибите са от кода; от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `fishing/background` | `backgroundFishing` | фон | 2:3 | цял | A calm mountain lake at dawn for a phone screen: misty pines and reeds at the edges, a wooden jetty in a corner, soft pink light on the water; calm in the middle (the lake view goes there), no readable words, no brands, no people |
+| `fishing/title` | `fishingTitle` | заглавие „РИБОЛОВ“ | 3:2 широко | прозрачен | The title plate with the word „РИБОЛОВ“ in the gold style of the other titles, a small red-and-white float and a jumping fish on its side |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

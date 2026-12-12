@@ -75,7 +75,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 49. ✅ Дузпи (`penalties`) – 12.12.2026 (shoot and keep against Ники; metres on the goal plane; new component `PenaltyGoal`)
 50. ✅ Кърлинг (`curling`) – 12.12.2026 (stones in the shared physics `World`, curl and sweeping; a bot that searches its throw)
 51. ✅ Стрелба с лък (`archery`) – 12.12.2026 (hold to draw, a swaying sight, wind; new component `ArcheryRange`)
-52. ⏳ Риболов (`fishing`)
+52. ✅ Риболов (`fishing`) – 12.12.2026 (cast, strike in the bite's window, a tension fight; new component `FishingLake`)
 53. ⏳ Летящо птиче (`flappy`)
 54. ⏳ Космически стрелец (`space-shooter`)
 55. ⏳ Безкрайно бягане (`runner`)
