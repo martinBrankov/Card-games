@@ -118,3 +118,12 @@
 | `alphabet/shield` | `alphabetShield` | Щ – щит | 1:1 | прозрачен | A knight's round shield, blue with a gold rim, alone, centred, children's book style |
 | `alphabet/top` | `alphabetTop` | Ю – юла | 1:1 | прозрачен | A wooden spinning top (a child's toy), red and yellow stripes, alone, centred, children's book style |
 | `alphabet/apple` | `alphabetApple` | Я – ябълка | 1:1 | прозрачен | A shiny red apple with a leaf, alone, centred, children's book style |
+
+## Броене (`counting`) · `gold/games/counting/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Нещата за броене са готовите картини на Двойки, Балони и Форми. От GPT са само фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `counting/background` | `backgroundCounting` | фон | 2:3 | цял | A light, sunny children's play corner: an abacus with colourful beads and a few toy blocks at the bottom, bunting with dots (no numbers) at the top; the middle calm and light; no text |
+| `counting/title` | `countingTitle` | заглавие „БРОЕНЕ“ | 3:2 широко | прозрачен | The title plate with the word „БРОЕНЕ“ in a playful style, three colourful wooden beads beside it |

@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, AlphabetCard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -968,6 +968,13 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'малки · голямата буква и думата, намери същата плочка', part: letter },
             { caption: 'средни · липсва първата буква; грешната плочка е избледняла', part: blank },
         ];
+    }),
+    component('CountingMat', ({ create }) => {
+        const things = (n: number, colour: number, target: boolean, from: number) => Array.from({ length: n }, (_, k) => ({ x: 40 + ((from + k) % 4) * 80, y: 50 + Math.floor((from + k) / 4) * 80, image: art('pairsAnimal4'), colour, target }));
+        const mat = create(CountingMat, {});
+        mat.commands.emit('setQuestion', { things: [...things(5, 0x43a047, true, 0), ...things(3, 0xe53935, false, 5).map((t) => ({ ...t, image: art('balloonsRed') }))], size: 60, ask: { image: art('pairsAnimal4'), colour: 0x43a047 }, choices: [4, 5, 6, 7], at: 2, of: 6 });
+        mat.commands.emit('answer', { index: 0, right: false });
+        return [{ caption: 'постелка за броене (големи) · брой само жабките от хапчето горе; грешното число е избледняло', part: mat }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

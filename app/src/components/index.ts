@@ -80,6 +80,7 @@ export { ShooterField, type ShooterFieldConfig, type ShooterFieldCommands, type 
 export { RunnerTrack, type RunnerTrackConfig, type RunnerTrackCommands, type RunnerTrackOutput, type RunnerTrackState, type RunnerObstacleKind, type RunnerItemKind, type RunnerPose } from './RunnerTrack';
 export { ColouringBoard, type ColouringBoardConfig, type ColouringBoardCommands, type ColouringBoardOutput, type ColouringPicture, type ColouringShape } from './ColouringBoard';
 export { AlphabetCard, type AlphabetCardConfig, type AlphabetCardCommands, type AlphabetCardOutput, type AlphabetCardMode, type AlphabetQuestion } from './AlphabetCard';
+export { CountingMat, type CountingMatConfig, type CountingMatCommands, type CountingMatOutput, type CountingAsk, type CountingThing } from './CountingMat';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';
