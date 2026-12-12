@@ -66,7 +66,7 @@ writeFileSync(
     JSON.stringify({
         extends: join(LOBBY, 'tsconfig.json'),
         compilerOptions: { paths: { '@app/*': [join(APP, 'src/*')] } },
-        include: [join(LOBBY, 'src'), join(LOBBY, 'tests')],
+        include: [join(LOBBY, 'src'), join(LOBBY, 'tests'), join(LOBBY, '../backoffice/main.ts')],
     }),
 );
 const typecheck = spawnSync(process.execPath, [tsc, '--noEmit', '-p', tsconfig], { encoding: 'utf8' });

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Управление на лобито</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=__VERSION__">
+</head>
+<body>
+<header><div class="wrap bar">
+    <strong><b>♠</b> Лоби <small> / Бекофис</small></strong>
+    <div class="actions"><button id="preview">Преглед</button><button class="primary" id="publish">Публикувай</button></div>
+</div></header>
+<main class="wrap">
+    <div class="bar"><h1>Управление на лобито</h1>
+    <div class="actions"><button id="undo">↶ Назад</button><button id="reset">Изчисти черновата</button></div></div>
+    <p id="status" role="status"></p>
+    <nav id="tabs"></nav>
+    <div id="filters">
+        <input id="query" type="search" placeholder="Търси име или ID…" aria-label="Търси игра">
+        <select id="category" aria-label="Категория"></select>
+        <select id="state" aria-label="Видимост"><option value="">Всички статуси</option><option value="on">Видими</option><option value="off">Скрити</option><option value="star">Препоръчани</option></select>
+    </div>
+    <section id="list"></section>
+</main>
+<dialog id="modal"></dialog>
+<script type="module" src="main.js?v=__VERSION__"></script>
+</body></html>

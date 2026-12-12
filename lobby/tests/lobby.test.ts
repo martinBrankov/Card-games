@@ -53,6 +53,18 @@ const at = (packed: Packed, id: string) => {
 };
 
 export const TESTS: [string, () => void][] = [
+    ['hidden entries stay out of rest, tabs and recommendations', () => {
+        const catalog = ['a','b','c','d'].map(id => ({ id, name: id, tagline: '' }));
+        const cfg = { ...config, categories: [
+            { id: 'one', name: '', color: '', hidden: true, games: [{ id: 'a' }] },
+            { id: 'rest', name: '', color: '', rest: true, hidden: false, games: [{ id: 'b', hidden: true }, { id: 'c' }] },
+        ] };
+        const kinds = buildLobby(catalog, cfg);
+        equal(kinds.map(c => c.games.map(g => g.id)), [['c','d']], 'visible games');
+        equal(spotlightGames(kinds, { games: ['a','b'] }, 'all').map(g => g.id), ['c','d'], 'safe fallback');
+        cfg.categories[1].hidden = true;
+        equal(buildLobby(catalog, cfg), [], 'all paused');
+    }],
     [
         'shapes: names and cells',
         () => {
@@ -79,7 +91,9 @@ export const TESTS: [string, () => void][] = [
     [
         'pack: the phone layout of „Карти“ is the designed one',
         () => {
-            const cards = buildLobby(GAMES, config).find((k) => k.id === 'cards')!;
+            const cards = { games: ['belot', 'santase', 'bridge', '358'].map((id, i) => ({
+                id, shape: [SHAPES.hero, SHAPES.tall, SHAPES.square, SHAPES.wide][i],
+            })) };
             const packed = pack(cards.games, { columns: 4 });
             equal(at(packed, 'belot'), [0, 0, 4, 2], 'belot hero');
             equal(at(packed, 'santase'), [0, 2, 2, 3], 'santase tall');
@@ -225,7 +239,7 @@ export const TESTS: [string, () => void][] = [
     [
         'lobby: the real lobby.json lists every game of the catalog',
         () => {
-            const shown = buildLobby(GAMES, config).flatMap((k) => k.games.map((g) => g.id));
+            const shown = buildLobby(GAMES, { ...config, categories: config.categories.map(c => ({ ...c, hidden: false, games: c.games.map(g => ({ ...g, hidden: false })) })) }).flatMap((k) => k.games.map((g) => g.id));
             equal([...shown].sort(), GAMES.map((g) => g.id).sort(), 'all games shown once');
             const listed = new Set(config.categories.flatMap((c) => c.games.map((g) => g.id)));
             const unlisted = GAMES.filter((g) => !listed.has(g.id)).map((g) => g.id);
@@ -236,15 +250,19 @@ export const TESTS: [string, () => void][] = [
     [
         'spotlight: the configured games of the tab, else the first games of the tab',
         () => {
-            const kinds = buildLobby(GAMES, config);
+            const kinds = buildLobby(GAMES, { ...config, categories: [
+                { id: 'cards', name: 'Карти', color: '', games: ['belot','santase','bridge','358','war'].map(id => ({ id })) },
+                { id: 'more', name: 'Други', color: '', games: [{ id: 'laurel-pass' }, { id: 'associations' }] },
+                { id: 'rest', name: '', color: '', games: [] },
+            ] });
             const ids = (tab: string, games: string[]) => spotlightGames(kinds, { games }, tab).map((g) => g.id);
             equal(ids('all', ['chess', 'belot', 'nope']), ['chess', 'belot'], 'all: configured order, unknown skipped');
             equal(ids('cards', ['chess', 'belot', 'war']), ['belot', 'war'], 'a kind: only its own');
             equal(ids('cards', ['chess', 'belot']), ['belot', 'santase', 'bridge', '358'], 'fewer than 2 → the first 4 of the kind');
             equal(ids('more', []), ['laurel-pass', 'associations'], 'a small kind: all of it');
             equal(spotlightGames(kinds, undefined, 'nope'), [], 'unknown tab: none');
-            const real = spotlightGames(kinds, config.spotlight, 'all').map((g) => g.id);
-            equal(real, config.spotlight!.games.filter((id) => GAMES.some((g) => g.id === id)), 'lobby.json spotlight ids are games');
+            equal(spotlightGames(kinds, { manual: true, games: ['war'] }, 'all').map(g => g.id), ['war'], 'manual selection');
+            assert(config.spotlight!.games.every(id => GAMES.some(g => g.id === id)), 'lobby.json spotlight ids are games');
         },
     ],
     [

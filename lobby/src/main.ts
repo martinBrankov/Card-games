@@ -16,7 +16,10 @@ import { headerScenes } from './model/header';
 import { buildLobby, LOBBY_ART_ID, type LobbyConfig } from './model/lobby';
 import { LobbyPage } from './view/LobbyPage';
 
-const config = configJson as LobbyConfig;
+// Preview is scoped to the editor tab. Public visits always use the built configuration.
+const preview = new URLSearchParams(location.search).get('preview');
+const draft = preview && window.parent !== window ? sessionStorage.getItem('lobby.preview.' + preview) : null;
+const config: LobbyConfig = draft ? JSON.parse(draft) : configJson;
 const version = new URLSearchParams(location.search).get('v');
 const categories = buildLobby(GAMES, config, __BANNERS__);
 const root = document.getElementById('lobby');
@@ -31,13 +34,20 @@ const art = __BANNERS__[LOBBY_ART_ID];
 const titleLogo = pictureUrl(art, 'logo', 260, 170, window.devicePixelRatio, 'contain');
 const page = new LobbyPage(root, categories, config, version, {
     logo: titleLogo,
-    scenes: headerScenes(config.header, __BANNERS__),
+    scenes: headerScenes(config.header, __BANNERS__).filter((scene) =>
+        !config.categories.some((c) => c.id === scene.kind && !categories.some((visible) => visible.id === c.id))),
     interval: config.header?.intervalMs,
     spark: art?.spark ?? null,
     divider: art?.divider ?? null,
     look,
 });
 page.scenes.mount(document.body);
+if (!categories.length) {
+    const message = document.createElement('p');
+    message.style.textAlign = 'center';
+    message.textContent = 'В момента няма налични игри.';
+    root.querySelector('.page-inner')?.prepend(message);
+}
 document.documentElement.classList.add('ready');
 
 /** For checks and screenshots: `lobby.packed()` = the tiles of every kind. */

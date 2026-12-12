@@ -2,7 +2,7 @@
  * What the lobby shows: the games of the app's catalog, split into kinds (categories) by
  * `lobby/data/lobby.json`, each with its banner shape and pictures.
  *
- * Every game of the catalog is shown: a game that no kind lists (a new one) goes to the kind marked
+ * Games are visible by default: a game that no kind lists (a new one) goes to the kind marked
  * `rest` with `defaultShape`, so new games need no change here. Ids in lobby.json that are not
  * (or no longer) games are skipped. Pure – tested in `lobby/tests`.
  */
@@ -12,6 +12,7 @@ import { parseShape, SHAPES, type Shape } from './shapes';
 
 /** One game as listed in a kind of lobby.json. */
 export interface LobbyGameConfig {
+    hidden?: boolean;
     id: string;
     /** `"hero"`, `"tall"`… (`SHAPES`) or cells `"3x2"`; default `defaultShape`. */
     shape?: string;
@@ -24,6 +25,7 @@ export interface LobbyGameConfig {
 }
 
 export interface LobbyCategoryConfig {
+    hidden?: boolean;
     id: string;
     name: string;
     /** Colour of the placeholders of this kind. */
@@ -51,6 +53,7 @@ export interface LobbyConfig {
 
 /** The big rotating banner at the top of the lobby (`spotlightGames`). */
 export interface SpotlightConfig {
+    manual?: boolean;
     /** Game ids, in order. A kind's tab shows those of its games, or its first games when fewer than 2 are listed. */
     games: string[];
     /** Time per game. Default 5500 ms. */
@@ -125,7 +128,7 @@ export function buildLobby(catalog: readonly CatalogGame[], config: LobbyConfig,
             const info = byId.get(entry.id);
             if (!info || placed.has(info.id)) return [];
             placed.add(info.id);
-            return [make(info, entry, category)];
+            return entry.hidden ? [] : [make(info, entry, category)];
         }),
     }));
     const found = config.categories.findIndex((c) => c.rest);
@@ -135,7 +138,7 @@ export function buildLobby(catalog: readonly CatalogGame[], config: LobbyConfig,
         placed.add(info.id);
         kinds[restIndex].games.push(make(info, undefined, config.categories[restIndex]));
     }
-    return kinds.filter((k) => k.games.length > 0);
+    return kinds.filter((k, i) => !config.categories[i].hidden && k.games.length > 0);
 }
 
 /** The game's page, next to the lobby on the site: `../play.html?game=<id>&from=lobby[&v=<version>]`. */
@@ -155,5 +158,5 @@ const SPOTLIGHT_FALLBACK = 4;
 export function spotlightGames(categories: readonly LobbyCategory[], spotlight: SpotlightConfig | undefined, tab: string): LobbyGame[] {
     const pool = tab === 'all' ? categories.flatMap((c) => c.games) : (categories.find((c) => c.id === tab)?.games ?? []);
     const chosen = (spotlight?.games ?? []).flatMap((id) => pool.filter((g) => g.id === id));
-    return chosen.length >= 2 ? chosen : pool.slice(0, SPOTLIGHT_FALLBACK);
+    return spotlight?.manual || chosen.length >= 2 ? chosen : pool.slice(0, SPOTLIGHT_FALLBACK);
 }
