@@ -181,7 +181,7 @@
 | `cannons/flag-red` | `cannonsFlagRed` | флагчето на Георги | 1:2 високо | прозрачен | The same pennant in crimson red with a dark red edge |
 | `cannons/title` | `cannonsTitle` | заглавие „КАНОНАДА“ | 3:2 широко | прозрачен | The title plate with the word „КАНОНАДА“ |
 
-## Змия (`snake`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Змия (`snake`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Полето, змията, ябълките и камъните са от кода (наш вид); от GPT са фонът и заглавието.
 
@@ -190,7 +190,7 @@
 | `snake/background` | `backgroundSnake` | фон | 2:3 | цял | A sunny garden seen from above for a phone screen: neat green hedges at the edges, a few red apples on the grass, a stone path corner, soft morning light; calm in the middle (the field goes there), no readable words, not the look of any known game |
 | `snake/title` | `snakeTitle` | заглавие „ЗМИЯ“ | 3:2 широко | прозрачен | The title plate with the word „ЗМИЯ“ in the gold style of the other titles, a small friendly green snake curling round its side |
 
-## Тухлички (`bricks`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Тухлички (`bricks`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Тухлите, хилката, топката и капсулите са от кода (геометрия); от GPT са фонът и заглавието.
 
@@ -199,7 +199,7 @@
 | `bricks/background` | `backgroundBricks` | фон | 2:3 | цял | An old brick courtyard at night for a phone screen: worn brick walls at the edges with a few glowing lanterns, cobblestones, a warm glow; calm and dark in the middle (the field goes there), no readable words, not the look of any known game |
 | `bricks/title` | `bricksTitle` | заглавие „ТУХЛИЧКИ“ | 3:2 широко | прозрачен | The title plate with the word „ТУХЛИЧКИ“ in the gold style of the other titles, a few small coloured bricks breaking apart beside it |
 
-## Тенис на маса (`table-tennis`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Тенис на маса (`table-tennis`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Масата, линиите, хилките и топката са от кода; от GPT са фонът и заглавието.
 
@@ -208,7 +208,7 @@
 | `table-tennis/background` | `backgroundTableTennis` | фон | 2:3 | цял | A cosy sports hall floor seen from above for a phone screen: warm wooden parquet, a few spare balls and a towel at the edges, soft spotlights; calm in the middle (the table goes there), no readable words, no brands |
 | `table-tennis/title` | `tableTennisTitle` | заглавие „ТЕНИС НА МАСА“ | 3:2 широко | прозрачен | The title plate with the words „ТЕНИС НА МАСА“ in the gold style of the other titles, a small red paddle and an orange ball on its side |
 
-## Боулинг (`bowling`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Боулинг (`bowling`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Пистата, кеглите и топката са от кода; от GPT са фонът и заглавието.
 
@@ -217,7 +217,7 @@
 | `bowling/background` | `backgroundBowling` | фон | 2:3 | цял | A retro bowling hall at night for a phone screen: glowing neon stripes on dark walls at the edges, a ball return with coloured balls in a corner, warm lights; calm and dark in the middle (the lane goes there), no readable words, no brands |
 | `bowling/title` | `bowlingTitle` | заглавие „БОУЛИНГ“ | 3:2 широко | прозрачен | The title plate with the word „БОУЛИНГ“ in the gold style of the other titles, a small blue ball and two white pins with red stripes on its side |
 
-## Дартс (`darts`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Дартс (`darts`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Мишената и стрелите са от кода (геометрия); от GPT са фонът и заглавието.
 
@@ -226,7 +226,7 @@
 | `darts/background` | `backgroundDarts` | фон | 2:3 | цял | A cosy pub wall at night for a phone screen: dark green panelling, brass lamps, a chalk score board and a shelf with mugs at the edges; calm in the middle (the board goes there), no readable words, no brands |
 | `darts/title` | `dartsTitle` | заглавие „ДАРТС“ | 3:2 широко | прозрачен | The title plate with the word „ДАРТС“ in the gold style of the other titles, a small dart with a red flight stuck in its corner |
 
-## Баскетбол (`basketball`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Баскетбол (`basketball`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Игрището, кошът и топката са от кода; от GPT са фонът и заглавието.
 
@@ -235,7 +235,7 @@
 | `basketball/background` | `backgroundBasketball` | фон | 2:3 | цял | An empty indoor basketball hall at night for a phone screen: dark blue walls, rows of seats fading into shadow at the edges, a few spotlights, a glossy wooden floor at the bottom; calm and dark in the middle (the court goes there), no readable words, no brands, no people |
 | `basketball/title` | `basketballTitle` | заглавие „БАСКЕТБОЛ“ | 3:2 широко | прозрачен | The title plate with the word „БАСКЕТБОЛ“ in the gold style of the other titles, a small orange ball dropping through a hoop on its side |
 
-## Дузпи (`penalties`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Дузпи (`penalties`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Теренът и вратата са от кода; от GPT са фонът, заглавието и трите фигури (ще заменят нарисуваните).
 
@@ -247,7 +247,7 @@
 | `penalties/ball` | `penaltiesBall` | топката | 1:1 | прозрачен | A classic white football with dark pentagons, softly lit, no brand marks |
 | `penalties/title` | `penaltiesTitle` | заглавие „ДУЗПИ“ | 3:2 широко | прозрачен | The title plate with the word „ДУЗПИ“ in the gold style of the other titles, a small football hitting the net on its side |
 
-## Кърлинг (`curling`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Кърлинг (`curling`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Полето, къщата и камъните са от кода; от GPT са фонът и заглавието.
 
@@ -256,7 +256,7 @@
 | `curling/background` | `backgroundCurling` | фон | 2:3 | цял | An indoor ice rink in a cosy wooden hall at night for a phone screen: frosty ice at the edges, warm lamps, a few spare stones and brooms by the boards; calm in the middle (the sheet goes there), no readable words, no brands, no people |
 | `curling/title` | `curlingTitle` | заглавие „КЪРЛИНГ“ | 3:2 широко | прозрачен | The title plate with the word „КЪРЛИНГ“ in the gold style of the other titles, a small red granite stone with a handle on its side |
 
-## Стрелба с лък (`archery`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Стрелба с лък (`archery`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
 Стрелбището и мишената са от кода; от GPT са фонът и заглавието.
 
