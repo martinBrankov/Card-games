@@ -147,6 +147,15 @@
 | `islands/background` | `backgroundIslands` | фон | 2:3 | цял | A calm archipelago seen from high above for a phone screen: deep blue sea, a few small green islands with sandy rims and tiny wooden bridges at the edges, gulls, soft morning light; calm open water in the middle (the board goes there), no readable words |
 | `islands/title` | `islandsTitle` | заглавие „МОСТОВЕ МЕЖДУ ОСТРОВИ“ | 3:2 широко | прозрачен | The title plate with the words „МОСТОВЕ МЕЖДУ ОСТРОВИ“ in the gold style of the other titles (two lines if needed), a tiny wooden bridge between two round islands on its side |
 
+## Падащи блокчета (`falling-blocks`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Кладенецът и плочките са от кода (геометрия, наш вид със скъпоценни камъчета); от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `falling-blocks/background` | `backgroundFallingBlocks` | фон | 2:3 | цял | A night sky of deep indigo for a phone screen with softly glowing coloured gem-blocks drifting down at the edges like snow, faint gold sparkles; calm and dark in the middle (the well goes there), no readable words, not the look of any known game |
+| `falling-blocks/title` | `fallingBlocksTitle` | заглавие „ПАДАЩИ БЛОКЧЕТА“ | 3:2 широко | прозрачен | The title plate with the words „ПАДАЩИ БЛОКЧЕТА“ in the gold style of the other titles, three small gem squares falling beside it |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |

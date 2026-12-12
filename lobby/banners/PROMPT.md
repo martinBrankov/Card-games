@@ -161,6 +161,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 97. jigsaw - Jigsaw puzzle: a half-finished jigsaw of a bright Bulgarian mountain village on a wooden table, loose pieces with real tabs scattered around, one piece lifted in the air about to click into place with a small golden glint, warm lamp light. Accent: plum + warm wood + gold.
 98. tangram - Tangram: seven polished lacquered wooden pieces (two big triangles, a medium and two small ones, a square, a parallelogram) in jewel colours, five of them already forming a running fox silhouette on a dark board, two floating in to finish it, warm lamp light. Accent: lacquer red + jewel colours + gold.
 99. islands - Bridges between islands: small round green islands with sandy rims in a turquoise sea seen from above, each with a carved wooden number sign, joined by straight wooden plank bridges (some doubled), one bridge being laid with a golden glint, gulls. Accent: turquoise + sand + gold.
+100. falling-blocks - Falling blocks of our own: a tall dark well with a gold rim where shapes made of glowing gem squares (ruby, sapphire, emerald, topaz) fall and stack, one full row bursting into golden light, a night-indigo sky around; not the look of any known game. Accent: indigo + gem colours + gold.
 
 Reply to each code with the image only.
 ```
