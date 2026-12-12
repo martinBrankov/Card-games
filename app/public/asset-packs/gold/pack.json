@@ -477,6 +477,7 @@
     "backgroundMaze": "games/maze/background@2x.webp",
     "backgroundAnimalSounds": "games/animal-sounds/background@2x.webp",
     "backgroundKidsJigsaw": "games/kids-jigsaw/background@2x.webp",
+    "kidsJigsawTitle": "games/kids-jigsaw/title@2x.webp",
     "kidsJigsawPicture1": "games/kids-jigsaw/picture-1@2x.webp",
     "kidsJigsawPicture2": "games/kids-jigsaw/picture-2@2x.webp",
     "kidsJigsawPicture3": "games/kids-jigsaw/picture-3@2x.webp",
