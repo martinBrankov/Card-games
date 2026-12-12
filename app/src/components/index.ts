@@ -77,6 +77,7 @@ export { ArcheryRange, type ArcheryRangeConfig, type ArcheryRangeCommands, type 
 export { FishingLake, type FishingLakeConfig, type FishingLakeCommands, type FishingLakeOutput, type FishingLakeState, type LakeFishLook } from './FishingLake';
 export { FlyerField, type FlyerFieldConfig, type FlyerFieldCommands, type FlyerFieldOutput, type FlyerFieldState } from './FlyerField';
 export { ShooterField, type ShooterFieldConfig, type ShooterFieldCommands, type ShooterFieldOutput, type ShooterFieldState, type ShooterEnemyKind, type ShooterPickupKind } from './ShooterField';
+export { RunnerTrack, type RunnerTrackConfig, type RunnerTrackCommands, type RunnerTrackOutput, type RunnerTrackState, type RunnerObstacleKind, type RunnerItemKind, type RunnerPose } from './RunnerTrack';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';

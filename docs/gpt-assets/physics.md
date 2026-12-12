@@ -297,6 +297,21 @@
 | `space-shooter/rock` | `spaceShooterRock` | метеор | 1:1 (@2x 96 × 96) | прозрачен | A lumpy grey-brown meteor seen from above with three craters, round enough to turn in place (the game spins it) |
 | `space-shooter/warden` | `spaceShooterWarden` | стражът | 88 × 56 (@2x 176 × 112) | прозрачен | A big wide armoured guardian ship from above, front down: deep teal plates with gold edges, one red glowing eye in the middle, two amber side pods, three short guns pointing down |
 
+## Безкрайно бягане (`runner`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Пистата, лисичката и препятствията засега са от кода (наш вид); от GPT са фонът, заглавието и – по желание – картините на пистата (без тях тя рисува своите).
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `runner/background` | `backgroundRunner` | фон | 2:3 | цял | An autumn forest edge at dusk for a phone screen: tall trees with red and gold leaves at the sides, a warm low sun, falling leaves; calm in the middle (the track goes there), no readable words, not the look of any known game |
+| `runner/title` | `runnerTitle` | заглавие „БЕЗКРАЙНО БЯГАНЕ“ | 3:2 широко | прозрачен | The title plate with the words „БЕЗКРАЙНО БЯГАНЕ“ in the gold style of the other titles, a small running fox and a few autumn leaves on its side |
+| `runner/forest` | `runnerForest` | гората зад пистата | 360 × 350 (@2x 720 × 700) | цял | Side view of an autumn forest at dusk, layered: an orange-violet sky with a low sun, far violet hills, dark firs, near trees with red and gold crowns; the bottom edge is the line where the path begins (no path in the picture), seamless left to right |
+| `runner/fox` | `runnerFox` | лисичката | 62 × 46 (@2x 124 × 92) | прозрачен | A young red fox seen from the side running to the right, mid-stride, white chest and tail tip, dark legs; a friendly look of our own |
+| `runner/stump` | `runnerStump` | пън | 36 × 38 (@2x 72 × 76) | прозрачен | A short cut tree stump from the side with rings on top and a bit of moss |
+| `runner/logs` | `runnerLogs` | купчина дънери | 66 × 34 (@2x 132 × 68) | прозрачен | A small pile of cut logs from the side (three below, two above), light round ends |
+| `runner/rock` | `runnerRock` | камък | 40 × 54 (@2x 80 × 108) | прозрачен | A tall grey boulder from the side with moss on top |
+| `runner/branch` | `runnerBranch` | нисък клон | 84 × 326 (@2x 168 × 652) | прозрачен | A dark tree trunk on the right reaching from the top edge down, and a low thick branch going left from its foot with red and gold leaves hanging under it; the bottom 10 % is the leaves' edge, empty below |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

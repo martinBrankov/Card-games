@@ -1,0 +1,378 @@
+import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
+import { type Settings } from '../elements';
+import { Component, type ComponentContext } from './base/Component';
+
+export type RunnerObstacleKind = 'stump' | 'logs' | 'rock' | 'branch';
+export type RunnerItemKind = 'acorn' | 'leaf';
+export type RunnerPose = 'run' | 'jump' | 'duck';
+
+export interface RunnerTrackConfig {
+    width: number;
+    height: number;
+    /** The ground line; the runner's left edge and size (standing, ducking). */
+    ground: number;
+    runnerX: number;
+    runnerW: number;
+    runnerH: number;
+    duckH: number;
+    assets: {
+        /** Pictures (optional): the forest behind, the fox, and each obstacle; drawn by code without them. */
+        runnerForestImage: string | null;
+        runnerFoxImage: string | null;
+        runnerStumpImage: string | null;
+        runnerLogsImage: string | null;
+        runnerRockImage: string | null;
+        runnerBranchImage: string | null;
+        sky: number;
+        skyLow: number;
+        sun: number;
+        hills: number;
+        trees: number;
+        trunks: number;
+        crowns: number[];
+        path: number;
+        pathEdge: number;
+        fur: number;
+        furLight: number;
+        furDark: number;
+        wood: number;
+        woodLight: number;
+        stone: number;
+        moss: number;
+        acorn: number;
+        acornCap: number;
+        leaf: number;
+        heart: number;
+    };
+}
+
+export interface RunnerTrackState {
+    runner: { y: number; pose: RunnerPose; safe: boolean };
+    /** Obstacles with the space they take (a branch reaches from the top down). */
+    obstacles: { id: number; kind: RunnerObstacleKind; x: number; y: number; w: number; h: number }[];
+    items: { kind: RunnerItemKind; x: number; y: number }[];
+    /** Pixels run (the scenery's drift, the legs); seconds (the shine). */
+    distance: number;
+    time: number;
+    /** Hearts left of how many (none drawn when there is only one). */
+    hearts: number;
+    maxHearts: number;
+    over: boolean;
+}
+
+export interface RunnerTrackCommands {
+    setState: RunnerTrackState;
+    /** A sparkle at a point (a pickup, a hit). */
+    burst: { x: number; y: number; colour?: number };
+    setInteractive: boolean;
+}
+
+export interface RunnerTrackOutput {
+    /** A tap or a slide up. */
+    jump: void;
+    /** A slide down. */
+    duck: void;
+}
+
+const DEFAULTS: RunnerTrackConfig = {
+    width: 360,
+    height: 420,
+    ground: 350,
+    runnerX: 60,
+    runnerW: 34,
+    runnerH: 40,
+    duckH: 20,
+    assets: {
+        runnerForestImage: null,
+        runnerFoxImage: null,
+        runnerStumpImage: null,
+        runnerLogsImage: null,
+        runnerRockImage: null,
+        runnerBranchImage: null,
+        sky: 0x3b2a5c,
+        skyLow: 0xf0a35e,
+        sun: 0xffe2a8,
+        hills: 0x6a4a72,
+        trees: 0x45304f,
+        trunks: 0x2b1d24,
+        crowns: [0xc4512b, 0xd98a2b, 0x9c3a2a, 0xb8732e],
+        path: 0x7a4e2d,
+        pathEdge: 0xc9813f,
+        fur: 0xe8742a,
+        furLight: 0xfff3e0,
+        furDark: 0x3a2418,
+        wood: 0x8a5a33,
+        woodLight: 0xd9a66b,
+        stone: 0x8c8a84,
+        moss: 0x6f8a3a,
+        acorn: 0xc28a4a,
+        acornCap: 0x6b4423,
+        leaf: 0xffc93c,
+        heart: 0xe8505b,
+    },
+};
+
+/** A slide this long (px) up or down is a gesture; shorter, the finger's lift is a tap. */
+const SWIPE = 22;
+const BURST_S = 0.45;
+
+/**
+ * An endless runner's track, seen from the side (Безкрайно бягане): an autumn forest at dusk – sky, sun, hills,
+ * far trees and near trees drifting at their own speeds, a path with fallen leaves – a fox that runs (its legs
+ * follow the distance), jumps and ducks, stumps, log piles, mossy boulders and low branches, acorns and gold
+ * leaves, sparkles, and the hearts left. Pictures replace the drawn fox, obstacles and forest when the pack has
+ * them. The game sends the state every frame; a tap or a slide up is `jump`, a slide down `duck`. Origin = top-left.
+ */
+export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommands, RunnerTrackOutput> {
+    private readonly back = new Graphics();
+    private readonly scenery = new Graphics();
+    private readonly things = new Graphics();
+    private readonly view = new Container({ label: 'view' });
+    private readonly clip = new Graphics();
+    private readonly bursts: { x: number; y: number; colour: number; born: number }[] = [];
+    private last: RunnerTrackState | null = null;
+    private finger: { id: number; y: number; done: boolean } | null = null;
+    private touchOn = true;
+
+    constructor(settings?: Settings<RunnerTrackConfig>, context?: ComponentContext) {
+        super('RunnerTrack', DEFAULTS, settings, context);
+        this.view.addChild(this.back, this.scenery, this.things);
+        this.addChild(this.view, this.clip);
+        this.view.mask = this.clip;
+        this.eventMode = 'static';
+        this.on('pointerdown', (e: FederatedPointerEvent) => {
+            if (this.touchOn) this.finger = { id: e.pointerId, y: e.global.y, done: false };
+        });
+        this.on('globalpointermove', (e: FederatedPointerEvent) => this.slide(e));
+        this.on('pointerup', (e: FederatedPointerEvent) => this.lift(e));
+        this.on('pointerupoutside', (e: FederatedPointerEvent) => this.lift(e));
+        this.on('pointercancel', () => (this.finger = null));
+        this.onCommand('setState', (s) => this.draw(s));
+        this.onCommand('burst', (b) => this.bursts.push({ x: b.x, y: b.y, colour: b.colour ?? 0xffd54f, born: this.last?.time ?? 0 }));
+        this.onCommand('setInteractive', (on) => {
+            this.touchOn = on;
+            if (!on) this.finger = null;
+        });
+        this.render();
+    }
+
+    get layoutWidth(): number {
+        return this.config.width;
+    }
+
+    get layoutHeight(): number {
+        return this.config.height;
+    }
+
+    /** A slide up or down past SWIPE (in field units) is a jump or a duck, once per touch. */
+    private slide(e: FederatedPointerEvent): void {
+        const f = this.finger;
+        if (!f || f.done || e.pointerId !== f.id) return;
+        const dy = (e.global.y - f.y) / Math.max(0.01, this.worldTransform.d);
+        if (Math.abs(dy) < SWIPE) return;
+        f.done = true;
+        this.notify(dy > 0 ? 'duck' : 'jump');
+    }
+
+    private lift(e: FederatedPointerEvent): void {
+        const f = this.finger;
+        if (!f || e.pointerId !== f.id) return;
+        this.finger = null;
+        if (!f.done) this.notify('jump');
+    }
+
+    protected render(): void {
+        const { width, height, ground, assets } = this.config;
+        const g = this.back.clear();
+        const bands = 36;
+        for (let k = 0; k < bands; k++) {
+            const mix = k / (bands - 1);
+            const ch = (sh: number) => Math.round(((assets.sky >> sh) & 255) * (1 - mix) + ((assets.skyLow >> sh) & 255) * mix);
+            g.rect(0, (ground / bands) * k, width, ground / bands + 1).fill((ch(16) << 16) | (ch(8) << 8) | ch(0));
+        }
+        g.circle(width * 0.72, ground * 0.62, 46).fill({ color: assets.sun, alpha: 0.85 }).circle(width * 0.72, ground * 0.62, 62).fill({ color: assets.sun, alpha: 0.18 });
+        g.rect(0, ground, width, height - ground).fill(assets.path);
+        const forest = this.loadedTexture(assets.runnerForestImage);
+        if (forest) g.texture(forest, 0xffffff, 0, 0, width, ground + 8);
+        this.clip.clear().roundRect(0, 0, width, height, 10).fill(0xffffff);
+        this.hitArea = new Rectangle(0, 0, width, height);
+        this.draw(this.last ?? { runner: { y: ground, pose: 'run', safe: false }, obstacles: [], items: [], distance: 0, time: 0, hearts: 1, maxHearts: 1, over: false });
+    }
+
+    private draw(s: RunnerTrackState): void {
+        this.last = s;
+        this.drawScenery(s.distance);
+        const g = this.things.clear();
+        for (const o of s.obstacles) this.obstacle(g, o);
+        for (const item of s.items) this.item(g, item.kind, item.x, item.y, s.time);
+        const blink = s.runner.safe && Math.floor(s.time * 10) % 2 === 0;
+        this.fox(g, s.runner.y, s.over ? 'duck' : s.runner.pose, s.distance, blink ? 0.35 : 1);
+        this.sparks(g, s.time);
+        if (s.maxHearts > 1) for (let k = 0; k < s.maxHearts; k++) this.heart(g, 18 + k * 22, 18, k < s.hearts);
+    }
+
+    /** Hills, far trees and near trees drifting at their own speeds; the path's edge and fallen leaves. */
+    private drawScenery(distance: number): void {
+        const { width, height, ground, assets } = this.config;
+        const g = this.scenery.clear();
+        const pictured = !!this.loadedTexture(assets.runnerForestImage);
+        if (!pictured) {
+            g.moveTo(0, ground);
+            for (let x = 0; x <= width; x += 10) {
+                const wx = x + distance * 0.08;
+                g.lineTo(x, ground - 90 - Math.sin(wx / 70) * 22 - Math.sin(wx / 23) * 6);
+            }
+            g.lineTo(width, ground).closePath().fill(assets.hills);
+            // far firs
+            const far = 38;
+            for (let k = -1; k <= width / far + 1; k++) {
+                const x = k * far - ((distance * 0.25) % far);
+                const h = 50 + (((k + Math.floor((distance * 0.25) / far)) * 37) % 5) * 9;
+                g.poly([x, ground - h - 20, x + 13, ground - 18, x - 13, ground - 18]).fill(assets.trees);
+            }
+            g.rect(0, ground - 20, width, 20).fill(assets.trees);
+            // near trees with autumn crowns
+            const near = 150;
+            for (let k = -1; k <= width / near + 1; k++) {
+                const n = k + Math.floor((distance * 0.6) / near);
+                const x = k * near - ((distance * 0.6) % near) + ((n * 53) % 40);
+                g.rect(x - 5, ground - 120, 10, 120).fill(assets.trunks);
+                const crown = assets.crowns[((n % assets.crowns.length) + assets.crowns.length) % assets.crowns.length];
+                g.circle(x, ground - 135, 34).fill(crown).circle(x - 22, ground - 115, 22).fill(crown).circle(x + 24, ground - 118, 24).fill(crown);
+            }
+        }
+        g.rect(0, ground, width, 4).fill(assets.pathEdge);
+        g.rect(0, ground + 4, width, height - ground - 4).fill({ color: assets.path, alpha: pictured ? 0.9 : 1 });
+        const step = 46;
+        for (let k = -1; k <= width / step + 1; k++) {
+            const n = k + Math.floor(distance / step);
+            const x = k * step - (distance % step);
+            const y = ground + 14 + ((n * 29) % 40);
+            g.ellipse(x, y, 5, 2.5).fill({ color: assets.crowns[((n % 4) + 4) % 4], alpha: 0.85 });
+        }
+    }
+
+    /** The fox: running (legs by the distance), stretched in a jump, low when ducking. */
+    private fox(g: Graphics, feet: number, pose: RunnerPose, distance: number, alpha: number): void {
+        const { runnerX: x0, runnerW: w, runnerH, duckH, assets } = this.config;
+        const h = pose === 'duck' ? duckH : runnerH;
+        const picture = this.loadedTexture(assets.runnerFoxImage);
+        if (picture) {
+            const lift = pose === 'run' ? Math.abs(Math.sin(distance / 14)) * 2 : 0;
+            g.texture(picture, alpha < 1 ? 0xffb0b0 : 0xffffff, x0 - 14, feet - h - 4 - lift, w + 28, h + 6);
+            return;
+        }
+        const phase = distance / 14;
+        const body = { x: x0 + w * 0.45, y: feet - h * 0.55 };
+        // tail
+        g.moveTo(body.x - w * 0.35, body.y - 2).quadraticCurveTo(body.x - w * 0.95, body.y - h * 0.5 - (pose === 'duck' ? -6 : 4), body.x - w * 1.05, body.y + (pose === 'duck' ? 0 : -h * 0.1)).stroke({ color: assets.fur, width: pose === 'duck' ? 7 : 9, alpha, cap: 'round' });
+        g.circle(body.x - w * 1.05, body.y + (pose === 'duck' ? 0 : -h * 0.1), 4).fill({ color: assets.furLight, alpha });
+        // legs
+        const leg = (hx: number, swing: number, front: boolean) => {
+            const len = pose === 'duck' ? 6 : 15;
+            const a = pose === 'jump' ? (front ? 0.9 : -0.9) : pose === 'duck' ? (front ? 1.2 : -1.2) : Math.sin(swing) * 0.8;
+            g.moveTo(hx, body.y + h * 0.15).lineTo(hx + Math.sin(a) * len, Math.min(feet, body.y + h * 0.15 + Math.cos(a) * len)).stroke({ color: assets.furDark, width: 3.5, alpha, cap: 'round' });
+        };
+        leg(body.x - w * 0.25, phase, false);
+        leg(body.x + w * 0.3, phase + Math.PI, true);
+        g.ellipse(body.x, body.y, w * 0.55, h * 0.3).fill({ color: assets.fur, alpha });
+        g.ellipse(body.x + w * 0.2, body.y + h * 0.12, w * 0.25, h * 0.14).fill({ color: assets.furLight, alpha });
+        leg(body.x - w * 0.15, phase + 0.6, false);
+        leg(body.x + w * 0.4, phase + Math.PI + 0.6, true);
+        // head with ears and snout
+        const hx = body.x + w * 0.55;
+        const hy = body.y - h * (pose === 'duck' ? 0.05 : 0.32);
+        g.poly([hx - 6, hy - 6, hx - 3, hy - 17, hx + 2, hy - 7]).fill({ color: assets.fur, alpha }).poly([hx + 1, hy - 7, hx + 5, hy - 17, hx + 8, hy - 5]).fill({ color: assets.fur, alpha });
+        g.poly([hx - 3, hy - 17, hx - 4.5, hy - 12, hx - 1.5, hy - 12]).fill({ color: assets.furDark, alpha });
+        g.circle(hx, hy, 8.5).fill({ color: assets.fur, alpha });
+        g.poly([hx + 4, hy - 3, hx + 16, hy + 2, hx + 4, hy + 6]).fill({ color: assets.furLight, alpha });
+        g.circle(hx + 16, hy + 2, 2).fill({ color: assets.furDark, alpha });
+        g.circle(hx + 3, hy - 2.5, 1.8).fill({ color: assets.furDark, alpha });
+    }
+
+    private obstacle(g: Graphics, o: RunnerTrackState['obstacles'][number]): void {
+        const { assets } = this.config;
+        const art = { stump: assets.runnerStumpImage, logs: assets.runnerLogsImage, rock: assets.runnerRockImage, branch: assets.runnerBranchImage }[o.kind];
+        const picture = this.loadedTexture(art);
+        if (o.kind === 'branch') {
+            const bottom = o.y + o.h;
+            if (picture) {
+                g.texture(picture, 0xffffff, o.x - 6, 0, o.w + 12, bottom + 4);
+                return;
+            }
+            // a trunk to the top on its right and a low limb with autumn leaves hanging from it
+            g.rect(o.x + o.w - 18, 0, 18, bottom - 6).fill(assets.trunks);
+            g.roundRect(o.x - 4, bottom - 22, o.w, 11, 5).fill(assets.wood).stroke({ color: assets.trunks, width: 1.5 });
+            for (let k = 0; k < 6; k++) {
+                const lx = o.x + 4 + k * ((o.w - 16) / 5);
+                g.ellipse(lx, bottom - 8 + (k % 2) * 3, 6, 4.5).fill(assets.crowns[k % assets.crowns.length]);
+            }
+            return;
+        }
+        if (picture) {
+            g.texture(picture, 0xffffff, o.x - 4, o.y - 6, o.w + 8, o.h + 8);
+            return;
+        }
+        if (o.kind === 'stump') {
+            g.rect(o.x, o.y + 6, o.w, o.h - 6).fill(assets.wood).stroke({ color: assets.trunks, width: 1.5 });
+            g.ellipse(o.x + o.w / 2, o.y + 6, o.w / 2, 6).fill(assets.woodLight).stroke({ color: assets.trunks, width: 1.5 });
+            g.ellipse(o.x + o.w / 2, o.y + 6, o.w / 4, 3).stroke({ color: assets.wood, width: 1 });
+            g.moveTo(o.x + 6, o.y + 12).lineTo(o.x + 6, o.y + o.h - 2).moveTo(o.x + o.w - 8, o.y + 14).lineTo(o.x + o.w - 8, o.y + o.h - 2).stroke({ color: assets.trunks, width: 1, alpha: 0.6 });
+        } else if (o.kind === 'logs') {
+            const r = o.h / 4;
+            for (const [cx, cy] of [[r + 2, o.h - r], [o.w / 2, o.h - r], [o.w - r - 2, o.h - r], [o.w / 2 - r - 1, o.h - 3 * r + 2], [o.w / 2 + r + 1, o.h - 3 * r + 2]]) {
+                g.circle(o.x + cx, o.y + cy, r + 1).fill(assets.wood).stroke({ color: assets.trunks, width: 1.5 });
+                g.circle(o.x + cx, o.y + cy, r * 0.55).fill(assets.woodLight);
+            }
+        } else {
+            g.poly([o.x, o.y + o.h, o.x + 3, o.y + o.h * 0.35, o.x + o.w * 0.35, o.y, o.x + o.w * 0.8, o.y + o.h * 0.12, o.x + o.w, o.y + o.h * 0.55, o.x + o.w, o.y + o.h]).fill(assets.stone).stroke({ color: 0x55534f, width: 1.5 });
+            g.ellipse(o.x + o.w * 0.45, o.y + 5, o.w * 0.3, 5).fill(assets.moss);
+        }
+    }
+
+    /** An acorn (cap and nut) or a gold leaf that shines. */
+    private item(g: Graphics, kind: RunnerItemKind, x: number, y: number, time: number): void {
+        const { assets } = this.config;
+        if (kind === 'acorn') {
+            g.ellipse(x, y + 2, 5.5, 6.5).fill(assets.acorn).stroke({ color: assets.acornCap, width: 1 });
+            g.ellipse(x, y - 3, 6.5, 3.5).fill(assets.acornCap);
+            g.rect(x - 0.8, y - 9, 1.6, 4).fill(assets.acornCap);
+            return;
+        }
+        const r = 10 * (1 + Math.sin(time * 6) * 0.08);
+        g.circle(x, y, r + 6).fill({ color: assets.leaf, alpha: 0.22 });
+        const pts: number[] = [];
+        for (let k = 0; k < 10; k++) {
+            const a = -Math.PI / 2 + (k / 10) * Math.PI * 2;
+            const rr = k % 2 ? r * 0.5 : r;
+            pts.push(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        }
+        g.poly(pts).fill(assets.leaf).stroke({ color: 0xb8860b, width: 1.2 });
+        g.moveTo(x, y + r * 0.4).lineTo(x, y + r + 3).stroke({ color: 0xb8860b, width: 1.5 });
+    }
+
+    private heart(g: Graphics, x: number, y: number, full: boolean): void {
+        const c = this.config.assets.heart;
+        const shape = (gr: Graphics) => gr.circle(x - 4, y - 2, 4.6).circle(x + 4, y - 2, 4.6).poly([x - 8.4, y, x + 8.4, y, x, y + 9]);
+        if (full) shape(g).fill(c);
+        else shape(g).fill({ color: 0x000000, alpha: 0.35 });
+    }
+
+    /** Sparkles: a ring that grows and dots that fly out and fade. */
+    private sparks(g: Graphics, time: number): void {
+        for (let k = this.bursts.length - 1; k >= 0; k--) {
+            const b = this.bursts[k];
+            const age = time - b.born;
+            if (age > BURST_S || age < 0) {
+                this.bursts.splice(k, 1);
+                continue;
+            }
+            const t = age / BURST_S;
+            g.circle(b.x, b.y, 6 + t * 12).stroke({ color: b.colour, width: 1.5, alpha: 1 - t });
+            for (let n = 0; n < 6; n++) {
+                const a = (n / 6) * Math.PI * 2;
+                g.circle(b.x + Math.cos(a) * (4 + t * 16), b.y + Math.sin(a) * (4 + t * 16), 1.8 * (1 - t) + 0.4).fill({ color: b.colour, alpha: 1 - t });
+            }
+        }
+    }
+}

@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -912,6 +912,24 @@ export const COMPONENTS: LibraryEntry[] = [
             over: false,
         });
         return [{ caption: 'космос · корабът с двойно оръдие и щит, кристални сонди, метеор с пукнатина, стражът с лентата на живота, изстрели и награда', part: space }];
+    }),
+    component('RunnerTrack', ({ create }) => {
+        const track = create(RunnerTrack, { width: 340, height: 300, ground: 240, runnerX: 50 });
+        track.commands.emit('setState', {
+            runner: { y: 180, pose: 'jump', safe: false },
+            obstacles: [
+                { id: 1, kind: 'stump', x: 62, y: 210, w: 28, h: 30 },
+                { id: 2, kind: 'branch', x: 170, y: 0, w: 72, h: 212 },
+                { id: 3, kind: 'logs', x: 290, y: 214, w: 58, h: 26 },
+            ],
+            items: [{ kind: 'acorn', x: 120, y: 200 }, { kind: 'acorn', x: 144, y: 226 }, { kind: 'acorn', x: 190, y: 230 }, { kind: 'acorn', x: 216, y: 230 }, { kind: 'leaf', x: 262, y: 70 }],
+            distance: 900,
+            time: 1,
+            hearts: 2,
+            maxHearts: 3,
+            over: false,
+        });
+        return [{ caption: 'есенна гора по залез · лисичката скача над пън, нисък клон, дънери, жълъди и златно листо, сърцата горе', part: track }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

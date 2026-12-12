@@ -470,6 +470,7 @@
     "backgroundFishing": "games/fishing/background@2x.webp",
     "backgroundFlappy": "games/flappy/background@2x.webp",
     "backgroundSpaceShooter": "games/space-shooter/background@2x.webp",
+    "backgroundRunner": "games/runner/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",
