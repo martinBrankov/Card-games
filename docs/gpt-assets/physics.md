@@ -235,6 +235,18 @@
 | `basketball/background` | `backgroundBasketball` | фон | 2:3 | цял | An empty indoor basketball hall at night for a phone screen: dark blue walls, rows of seats fading into shadow at the edges, a few spotlights, a glossy wooden floor at the bottom; calm and dark in the middle (the court goes there), no readable words, no brands, no people |
 | `basketball/title` | `basketballTitle` | заглавие „БАСКЕТБОЛ“ | 3:2 широко | прозрачен | The title plate with the word „БАСКЕТБОЛ“ in the gold style of the other titles, a small orange ball dropping through a hoop on its side |
 
+## Дузпи (`penalties`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Теренът и вратата са от кода; от GPT са фонът, заглавието и трите фигури (ще заменят нарисуваните).
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `penalties/background` | `backgroundPenalties` | фон | 2:3 | цял | A football stadium at night seen from the stands for a phone screen: floodlights, a dark crowd as soft blurred dots, a dark sky; calm and dark in the middle (the pitch goes there), no readable words, no brands, no club colours |
+| `penalties/keeper` | `penaltiesKeeper` | вратарят | 1:2 високо | прозрачен | A friendly goalkeeper seen from the front in a plain yellow jersey with green gloves, arms up and wide, ready; our own character, no numbers, no brands |
+| `penalties/shooter` | `penaltiesShooter` | изпълнителят | 1:2 високо | прозрачен | A footballer seen from behind in a plain red shirt and white shorts, about to run up; our own character, no numbers, no names, no brands |
+| `penalties/ball` | `penaltiesBall` | топката | 1:1 | прозрачен | A classic white football with dark pentagons, softly lit, no brand marks |
+| `penalties/title` | `penaltiesTitle` | заглавие „ДУЗПИ“ | 3:2 широко | прозрачен | The title plate with the word „ДУЗПИ“ in the gold style of the other titles, a small football hitting the net on its side |
+
 ## Лобито
 
 Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

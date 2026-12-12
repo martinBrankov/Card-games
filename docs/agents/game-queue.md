@@ -72,7 +72,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 46. ✅ Боулинг (`bowling`) – 12.12.2026 (pins in the shared physics `World`; pure scoring with the tenth frame)
 47. ✅ Дартс (`darts`) – 12.12.2026 (301 / 501, double out, a shaking aim; new component `DartBoard`)
 48. ✅ Баскетбол (`basketball`) – 12.12.2026 (a 60 s shoot-out; the slingshot throw in the shared physics `World`)
-49. ⏳ Дузпи (`penalties`)
+49. ✅ Дузпи (`penalties`) – 12.12.2026 (shoot and keep against Ники; metres on the goal plane; new component `PenaltyGoal`)
 50. ⏳ Кърлинг (`curling`)
 51. ⏳ Стрелба с лък (`archery`)
 52. ⏳ Риболов (`fishing`)

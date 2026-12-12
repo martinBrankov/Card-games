@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -868,6 +868,16 @@ export const COMPONENTS: LibraryEntry[] = [
         const board = create(DartBoard, { radius: 110, margin: 20 });
         board.commands.emit('setDarts', [{ x: 0.02, y: -0.6 }, { x: -0.05, y: -0.4 }, { x: 0, y: 0.01 }]);
         return [{ caption: 'мишена · сектори, тройни и двойни пръстени, центрове; три забити стрели (задържан пръст показва мерник)', part: board }];
+    }),
+    component('PenaltyGoal', ({ create }) => {
+        const shoot = create(PenaltyGoal, { width: 300, height: 340, scale: 34, goalLine: 150, spot: { x: 150, y: 290 } });
+        const keep = create(PenaltyGoal, { width: 300, height: 340, scale: 34, goalLine: 150, spot: { x: 150, y: 290 } });
+        keep.commands.emit('setMode', 'keep');
+        keep.commands.emit('reset');
+        return [
+            { caption: 'дузпа иззад бялата точка · плъзгане от топката към вратата е ударът', part: shoot },
+            { caption: 'когато пазиш: изпълнителят засилва, докосване на вратата е скокът', part: keep },
+        ];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

@@ -72,6 +72,7 @@ export { BlockGrid, type BlockGridConfig, type BlockGridCommands, type BlockGrid
 export { BubbleField, type BubbleFieldConfig, type BubbleFieldCommands, type BubbleFieldOutput } from './BubbleField';
 export { SnakeField, type SnakeFieldConfig, type SnakeFieldCommands, type SnakeFieldOutput, type SnakeDir } from './SnakeField';
 export { DartBoard, type DartBoardConfig, type DartBoardCommands, type DartBoardOutput } from './DartBoard';
+export { PenaltyGoal, type PenaltyGoalConfig, type PenaltyGoalCommands, type PenaltyGoalOutput, type PenaltyMode } from './PenaltyGoal';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';
