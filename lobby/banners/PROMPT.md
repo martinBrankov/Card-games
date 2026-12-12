@@ -165,6 +165,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 101. block-puzzle - Block puzzle of our own: a square board of dark velvet cells in a gold frame, gem squares (ruby, emerald, sapphire, topaz) filling it, a full row bursting into golden light, three gem pieces waiting in a tray below, one lifted by an invisible hand; not the look of any known game. Accent: teal + gem colours + gold.
 102. bubbles - Bubbles of our own: a honeycomb of glossy coloured bubbles hanging from a gold-trimmed ceiling over an evening lake, a brass launcher below shooting a bubble that bounces off a side wall, a cluster of three bursting into sparkles while loose ones fall; not the look of any known game. Accent: evening blue + glossy colours + gold.
 103. snake - A snake of our own: a friendly green snake with a gold-scaled back curling across a chequered garden lawn seen from above towards a shiny red apple, a blue gem glinting nearby, hedges and stones at the edges, morning light; not the look of any known game. Accent: lawn green + apple red + gold.
+104. bricks - Bricks of our own: a wall of coloured glazed bricks (blue, purple, gold) in a gold frame being broken by a glowing white ball, pieces and sparks flying, a gold paddle below catching a falling capsule, a night courtyard behind; not the look of any known game. Accent: navy + glazed colours + gold.
 
 Reply to each code with the image only.
 ```
