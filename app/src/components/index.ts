@@ -64,6 +64,7 @@ export { NonogramBoard, type NonogramBoardConfig, type NonogramBoardCommands, ty
 export { RoomBoard, type RoomBoardConfig, type RoomBoardCommands, type RoomBoardOutput, type RoomDir } from './RoomBoard';
 export { LineBoard, type LineBoardConfig, type LineBoardCommands, type LineBoardOutput } from './LineBoard';
 export { TubeRack, type TubeRackConfig, type TubeRackCommands, type TubeRackOutput } from './TubeRack';
+export { JigsawTable, type JigsawTableConfig, type JigsawTableCommands, type JigsawTableOutput } from './JigsawTable';
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';

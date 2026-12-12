@@ -44,6 +44,7 @@
     python3 -I scripts/game-packs/placeholders.py crates       # „Бутни сандъците“: a warehouse-brown felt (the room is drawn)
     python3 -I scripts/game-packs/placeholders.py connect-colours # „Свържи цветовете“: an indigo felt (the board is drawn)
     python3 -I scripts/game-packs/placeholders.py liquid-sort     # „Сортирай течностите“: a deep teal felt (the tubes are drawn)
+    python3 -I scripts/game-packs/placeholders.py jigsaw          # „Пъзел с парчета“: a plum felt + 8 pictures borrowed from GPT's square lobby banners
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2256,6 +2257,18 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+# GPT's square lobby banners lent to „Пъзел с парчета“ until its own pictures come (no words on them)
+JIGSAW_LOANS = ('balloons', 'bridge-builder', 'cannons', 'cargo-truck', 'laurel-pass', 'mini-golf', 'flight', 'crane')
+
+
+def jigsaw() -> None:
+    save('jigsaw', 'background', felt(419, base=(30, 16, 34), light=(84, 52, 92)))
+    banners = Path(__file__).resolve().parents[3] / 'lobby' / 'banners'
+    for n, game in enumerate(JIGSAW_LOANS, 1):
+        im = Image.open(banners / f'{game}-square.webp').convert('RGB')
+        save('jigsaw', f'picture-{n}', im.resize((1024, 1024), Image.LANCZOS))
+
+
 def liquid_sort() -> None:
     save('liquid-sort', 'background', felt(409, base=(10, 26, 30), light=(34, 78, 84)))
 
@@ -2387,6 +2400,7 @@ GAMES = {
     'crates': crates,
     'connect-colours': connect_colours,
     'liquid-sort': liquid_sort,
+    'jigsaw': jigsaw,
 }
 
 if __name__ == '__main__':

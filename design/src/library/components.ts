@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -795,6 +795,20 @@ export const COMPONENTS: LibraryEntry[] = [
         rack.commands.emit('setTubes', { tubes: [[0, 1, 0, 2], [1, 2, 1], [3, 3, 3, 3], [2, 0], [0], []] });
         rack.commands.emit('setSelected', 1);
         return [{ caption: 'епруветки на рафт · избраната е вдигната, пълната едноцветна е с тапа', part: rack }];
+    }),
+    component('JigsawTable', ({ create }) => {
+        const edges = [[0, 1, -1, 0], [0, 1, 1, -1], [0, 0, -1, -1], [1, -1, 1, 0], [-1, 1, -1, 1], [1, 0, 1, -1], [-1, 1, 0, 0], [1, -1, 0, -1], [-1, 0, 0, 1]];
+        const table = create(JigsawTable, { width: 300, boardSize: 180, trayHeight: 110 });
+        table.commands.emit('setPuzzle', { picture: null, cols: 3, rows: 3, edges, seed: 7 });
+        table.commands.emit('setPlaced', [true, true, false, true, false, false, false, false, false]);
+        const pictured = create(JigsawTable, { width: 300, boardSize: 180, trayHeight: 110 });
+        pictured.commands.emit('setPuzzle', { picture: art('jigsawPicture1'), cols: 3, rows: 3, edges, seed: 3 });
+        pictured.commands.emit('setPlaced', [true, false, false, true, true, false, false, false, false]);
+        pictured.commands.emit('setGhost', true);
+        return [
+            { caption: 'рамка и тава · без картина парчетата са цветни с номера; поставените са в рамката', part: table },
+            { caption: 'с картина (засега банер на лобито) и бледата картина в рамката', part: pictured },
+        ];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

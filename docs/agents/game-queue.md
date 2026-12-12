@@ -58,7 +58,7 @@ table serves Клондайк, Паяк, Свободна клетка, Пира
 34. ✅ Бутни сандъците (`crates`) – 12.12.2026 (our 12 solver-checked rooms; new component `RoomBoard`)
 35. ✅ Свържи цветовете (`connect-colours`) – 12.12.2026 (a new puzzle every time from a random path through every square; new component `LineBoard`)
 36. ✅ Сортирай течностите (`liquid-sort`) – 12.12.2026 (random deals kept when the solver solves them; new component `TubeRack`)
-37. ⏳ Пъзел с парчета (`jigsaw`)
+37. ✅ Пъзел с парчета (`jigsaw`) – 12.12.2026 (real tabbed pieces cut by masks; 8 pictures – lobby banners on loan until GPT draws its own; new component `JigsawTable`)
 38. ⏳ Танграм (`tangram`)
 39. ⏳ Мостове между острови (`islands`)
 40. ⏳ Падащи блокчета (`falling-blocks`)

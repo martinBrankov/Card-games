@@ -112,6 +112,23 @@
 | `liquid-sort/shelf` | `liquidSortShelf` | рафтът под епруветките | 8:1 широко | прозрачен | A long polished walnut shelf with a thin gold edge, seen from the front, soft shadow under it; nothing on it |
 | `liquid-sort/title` | `liquidSortTitle` | заглавие „СОРТИРАЙ ТЕЧНОСТИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „СОРТИРАЙ ТЕЧНОСТИТЕ“ in the gold style of the other titles, a small glass tube of coloured layers on its side |
 
+## Пъзел с парчета (`jigsaw`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 картини назаем, фон от Claude
+
+Рамката, тавата и рязането на парчета са от кода. Картините се режат на квадратни парчета – трябват **квадратни, богати на детайли и цветове, без надписи**, с различни части навсякъде (небе само горе, без големи еднакви петна). Докато дойдат, играта ползва квадратните банери на лобито.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `jigsaw/picture-1` | `jigsawPicture1` | картина 1 | 1:1 | цял | A Bulgarian mountain village in summer: stone houses with red tile roofs, wooden balconies with flowers, a cobbled street, green peaks and a few clouds above |
+| `jigsaw/picture-2` | `jigsawPicture2` | картина 2 | 1:1 | цял | A Black Sea harbour at sunset: colourful fishing boats, a stone pier with a small lighthouse, gulls, old wooden houses on a hill, warm orange sky reflected in the water |
+| `jigsaw/picture-3` | `jigsawPicture3` | картина 3 | 1:1 | цял | A rose valley at dawn: rows of pink roses, women's baskets of petals at the edge of the field, a copper still and a village with a church tower in the distance, soft mist |
+| `jigsaw/picture-4` | `jigsawPicture4` | картина 4 | 1:1 | цял | A winter evening in the mountains: a wooden hut with lit windows, snowy fir trees, a sledge, a red scarf on a fence, stars and a big moon above |
+| `jigsaw/picture-5` | `jigsawPicture5` | картина 5 | 1:1 | цял | A busy market square in an old town: stalls of red peppers, tomatoes, watermelons and pottery, striped awnings, a fountain, pigeons, colourful houses around |
+| `jigsaw/picture-6` | `jigsawPicture6` | картина 6 | 1:1 | цял | An underwater reef: corals of many colours, striped fish, a turtle, a sunken treasure chest, rays of light from the surface |
+| `jigsaw/picture-7` | `jigsawPicture7` | картина 7 | 1:1 | цял | A cosy reading room: shelves full of books, a cat asleep on an armchair, a lamp, a globe, a window with rain outside, warm light |
+| `jigsaw/picture-8` | `jigsawPicture8` | картина 8 | 1:1 | цял | A sunflower field in summer with a red tractor, a stork on a pole, bales of hay, a blue sky with big white clouds and hills far away |
+| `jigsaw/background` | `backgroundJigsaw` | фон | 2:3 | цял | A wooden table seen from above for a phone screen, dark plum cloth, a few loose puzzle pieces and a cup of tea at the edges, warm lamp light; calm in the middle (the frame goes there), no readable words |
+| `jigsaw/title` | `jigsawTitle` | заглавие „ПЪЗЕЛ С ПАРЧЕТА“ | 3:2 широко | прозрачен | The title plate with the words „ПЪЗЕЛ С ПАРЧЕТА“ in the gold style of the other titles, a single gold puzzle piece on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |
