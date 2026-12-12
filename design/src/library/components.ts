@@ -1,5 +1,5 @@
 import {
-    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -809,6 +809,15 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'рамка и тава · без картина парчетата са цветни с номера; поставените са в рамката', part: table },
             { caption: 'с картина (засега банер на лобито) и бледата картина в рамката', part: pictured },
         ];
+    }),
+    component('TangramBoard', ({ create }) => {
+        // the classic 4 × 4 square as the figure; three pieces already in it, four waiting below
+        const figure = [[0, 0, 4, 0, 2, 2], [0, 4, 0, 0, 2, 2], [4, 4, 2, 4, 4, 2], [4, 0, 4, 2, 3, 1], [3, 3, 1, 3, 2, 2], [3, 1, 4, 2, 3, 3, 2, 2], [3, 3, 1, 3, 0, 4, 2, 4]].map((p) => p.map((v, k) => v + (k % 2 ? 0.5 : 2)));
+        const pieces = [figure[0], figure[1], figure[2], [0, 6, 2, 6, 1, 7], [4, 7.5, 2, 7.5, 3, 6.5], [5, 6, 6, 7, 5, 8, 4, 7], [6, 6, 8, 6, 9, 7, 7, 7]];
+        const board = create(TangramBoard, { cols: 9, rows: 8, unit: 26 });
+        board.commands.emit('setFigure', { polygons: figure, lines: true });
+        board.commands.emit('setPieces', pieces);
+        return [{ caption: 'фигурата (с бледите линии) и седемте парчета · влачене мести, докосване върти', part: board }];
     }),
     component('MancalaBoard', ({ create }) => {
         const board = create(MancalaBoard, {});

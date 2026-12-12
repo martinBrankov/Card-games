@@ -378,6 +378,7 @@
     "jigsawPicture6": "games/jigsaw/picture-6@2x.webp",
     "jigsawPicture7": "games/jigsaw/picture-7@2x.webp",
     "jigsawPicture8": "games/jigsaw/picture-8@2x.webp",
+    "backgroundTangram": "games/tangram/background@2x.webp",
     "backgroundMiniGolf": "games/mini-golf/background@2x.webp",
     "backgroundMerge": "games/merge/background@2x.webp",
     "wheelOfFortuneWheel": "games/wheel-of-fortune/wheel-base@2x.webp",

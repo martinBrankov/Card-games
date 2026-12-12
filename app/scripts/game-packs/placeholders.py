@@ -45,6 +45,7 @@
     python3 -I scripts/game-packs/placeholders.py connect-colours # „Свържи цветовете“: an indigo felt (the board is drawn)
     python3 -I scripts/game-packs/placeholders.py liquid-sort     # „Сортирай течностите“: a deep teal felt (the tubes are drawn)
     python3 -I scripts/game-packs/placeholders.py jigsaw          # „Пъзел с парчета“: a plum felt + 8 pictures borrowed from GPT's square lobby banners
+    python3 -I scripts/game-packs/placeholders.py tangram         # „Танграм“: a deep red-brown felt (the pieces are drawn)
 
 Careful: without a name it draws everything again, also over pictures that are GPT's by now – name what you need.
 
@@ -2257,6 +2258,10 @@ def connect_colours() -> None:
     save('connect-colours', 'background', felt(401, base=(14, 18, 34), light=(40, 50, 92)))
 
 
+def tangram() -> None:
+    save('tangram', 'background', felt(421, base=(36, 14, 12), light=(96, 44, 34)))
+
+
 # GPT's square lobby banners lent to „Пъзел с парчета“ until its own pictures come (no words on them)
 JIGSAW_LOANS = ('balloons', 'bridge-builder', 'cannons', 'cargo-truck', 'laurel-pass', 'mini-golf', 'flight', 'crane')
 
@@ -2401,6 +2406,7 @@ GAMES = {
     'connect-colours': connect_colours,
     'liquid-sort': liquid_sort,
     'jigsaw': jigsaw,
+    'tangram': tangram,
 }
 
 if __name__ == '__main__':

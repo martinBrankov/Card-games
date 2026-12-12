@@ -159,6 +159,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 95. connect-colours - Connect the colours: a dark square board of our own where glowing ribbons of red, blue, green and yellow run between pairs of shining dots, filling every square, one ribbon still being drawn by a trail of light; night-sea indigo around it. Accent: indigo + bright ribbons + gold.
 96. liquid-sort - Sort the liquids: a row of tall glass tubes on a walnut shelf in an alchemist's lab, layers of bright coloured liquids, one tube tilted pouring a glowing stream into another, two tubes already full of one colour with corks. Accent: deep teal + bright liquids + gold.
 97. jigsaw - Jigsaw puzzle: a half-finished jigsaw of a bright Bulgarian mountain village on a wooden table, loose pieces with real tabs scattered around, one piece lifted in the air about to click into place with a small golden glint, warm lamp light. Accent: plum + warm wood + gold.
+98. tangram - Tangram: seven polished lacquered wooden pieces (two big triangles, a medium and two small ones, a square, a parallelogram) in jewel colours, five of them already forming a running fox silhouette on a dark board, two floating in to finish it, warm lamp light. Accent: lacquer red + jewel colours + gold.
 
 Reply to each code with the image only.
 ```

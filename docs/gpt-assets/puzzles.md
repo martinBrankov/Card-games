@@ -129,6 +129,15 @@
 | `jigsaw/background` | `backgroundJigsaw` | фон | 2:3 | цял | A wooden table seen from above for a phone screen, dark plum cloth, a few loose puzzle pieces and a cup of tea at the edges, warm lamp light; calm in the middle (the frame goes there), no readable words |
 | `jigsaw/title` | `jigsawTitle` | заглавие „ПЪЗЕЛ С ПАРЧЕТА“ | 3:2 широко | прозрачен | The title plate with the words „ПЪЗЕЛ С ПАРЧЕТА“ in the gold style of the other titles, a single gold puzzle piece on its side |
 
+## Танграм (`tangram`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+
+Фигурите и парчетата са геометрия (от кода); от GPT са фонът и заглавието.
+
+| код | роля | какво | форма | фон | описание |
+|---|---|---|---|---|---|
+| `tangram/background` | `backgroundTangram` | фон | 2:3 | цял | A lacquered red-brown wooden tabletop seen from above for a phone screen, a few thin gold inlay lines at the edges, a brush and an ink stone in a corner, warm lamp light; calm in the middle (the board goes there), no readable words |
+| `tangram/title` | `tangramTitle` | заглавие „ТАНГРАМ“ | 3:2 широко | прозрачен | The title plate with the word „ТАНГРАМ“ in the gold style of the other titles, a tiny coloured tangram square on its side |
+
 ## Миночистач (`minesweeper`) – ✅ готово
 
 | код | какво | форма | фон | описание |
