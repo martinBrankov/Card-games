@@ -11,6 +11,7 @@ interface Match {
     deadline?: ReturnType<typeof setTimeout>;
 }
 export interface OnlineView {
+    opponentBot?: string;
     context: ChessContext;
     revision: number;
     now: number;
@@ -23,13 +24,17 @@ export class ChessServer implements LocalServer {
     private readonly matches = new Map<string, Match>();
     private waiting: string | null = null;
 
+    get waitingIds(): string[] {
+        return this.waiting ? [this.waiting] : [];
+    }
+
     get roomCount(): number {
         return this.matches.size / 2;
     }
 
-    connect(peer: ServerPeer, identity?: { operator: string; player: string }): ServerSession {
+    connect(peer: ServerPeer, identity?: { operator: string; player: string; botName?: string }): ServerSession {
         if (!identity) throw Error('Identity required');
-        const id = JSON.stringify([identity.operator, identity.player]);
+        const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
         return {
             receive: (message) => {
                 const error = this.handle(id, peer, message);
@@ -97,7 +102,8 @@ export class ChessServer implements LocalServer {
             const ctx = match.context;
             // Keep the full movement history on the server.
             const context = { ...ctx, history: [], moves: [], rules: { ...ctx.rules, playerColor } };
-            const payload: OnlineView = { context, revision: match.revision, offer: match.offer, now };
+            const payload: OnlineView = { context, revision: match.revision, offer: match.offer, now,
+                opponentBot: JSON.parse(match.seats[other(playerColor)])[2] ?? undefined };
             this.peers.get(id)?.send({ type: 'chess:view', payload, ts: now });
             if (ctx.result) this.matches.delete(id);
         }

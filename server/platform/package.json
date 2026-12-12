@@ -5,6 +5,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node start.mjs",
+    "practice": "node start.mjs --practice",
     "demo": "node start.mjs --demo",
     "test": "node --test test/*.test.mjs",
     "db:start": "node postgres.mjs start",

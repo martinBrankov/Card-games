@@ -133,6 +133,11 @@ export class Room {
         return player.id;
     }
 
+    fillLobby(by: string): void {
+        if (this.phase !== 'lobby' || this.hostId !== by || !this.hasPeople) return;
+        while (this.players.length < this.rules.minPlayers) this.addBot(by);
+    }
+
     addBot(by: string): void {
         this.mustBeHost(by);
         const used = new Set(this.players.map((p) => p.name));

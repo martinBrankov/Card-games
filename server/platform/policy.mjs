@@ -15,7 +15,7 @@ const games = catalog.categories.flatMap((c) =>
         label: c.name,
         hidden: !!(c.hidden || g.hidden),
         online: enabled.has(g.id),
-    }))
+    })),
 );
 const db = new DatabaseSync(process.env.POLICY_DB);
 db.exec(`PRAGMA journal_mode=WAL;
@@ -48,7 +48,7 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader(
             'Content-Security-Policy',
-            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'"
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
         );
         return res.end(readFileSync(new URL('../../backoffice/networks.html', import.meta.url)));
     }
@@ -65,7 +65,22 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
     }
     requireThat(matches(auth, 'Bearer ' + admin), 401);
     if (route === 'GET /v1/networks')
-        return { version, rows, blocks, operators, games, sessions: true, finance: !!process.env.REPORT_KEY, preview: !!process.env.PREVIEW_KEY };
+        return {
+            version,
+            rows,
+            blocks,
+            operators,
+            games,
+            bots: !!process.env.BOT_ADMIN,
+            sessions: true,
+            finance: !!process.env.REPORT_KEY,
+            preview: !!process.env.PREVIEW_KEY,
+        };
+    if (route === 'POST /v1/bots' && process.env.BOT_ADMIN) {
+        requireThat(operators.includes(body.operator));
+        if (body.game !== undefined) requireThat(enabled.has(body.game));
+        return post(address(process.env.BOT_PORT) + '/settings', process.env.BOT_ADMIN, body);
+    }
     if (route === 'POST /v1/sessions') {
         requireThat(operators.includes(body.operator));
         return post(address(process.env.AUTH_PORT) + '/sessions', service, { operator: body.operator });
@@ -89,8 +104,8 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
         requireThat(
             Array.isArray(deny) &&
                 deny.every(
-                    (b) => b && operators.includes(b.operator) && (b.category === '*' || games.some((g) => g.category === b.category))
-                )
+                    (b) => b && operators.includes(b.operator) && (b.category === '*' || games.some((g) => g.category === b.category)),
+                ),
         );
         const normalized = deny.map(({ operator, category }) => ({ operator, category }));
         return { version: save.run(JSON.stringify({ rows: next, blocks: normalized })).lastInsertRowid };

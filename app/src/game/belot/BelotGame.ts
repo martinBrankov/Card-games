@@ -131,7 +131,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         p.hand.commands.emit('setPlayable', view.playable.map(cardCode));
         for (const seat of SEATS) {
             p.portraits[seat].commands.emit('setMark', seat === view.dealer ? this.config.texts.dealer : null);
-            p.portraits[seat].commands.emit('setName', { south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' }[seat]);
+            p.portraits[seat].commands.emit('setName', view.bots?.[seat] ? 'Бот ' + view.bots[seat] : { south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' }[seat]);
         }
         for (const { seat, card } of view.trick) p.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat) });
         this.showTurn(view.turn);

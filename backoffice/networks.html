@@ -410,6 +410,7 @@
     const titles = {
       home: 'Обзор',
       games: 'Игри и групи',
+      bots: 'Ботове',
       players: 'Играчи',
       wallet: 'Уолет',
       history: 'Транзакции',
@@ -418,6 +419,7 @@
       test: 'Тестова сесия',
     };
     const paths = {
+      bots: 'M12 3v4 M9 3h6 M4 7h16v13H4z M1 12v4 M23 12v4 M8 12v1 M16 12v1 M9 17h6',
       home: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
       games: 'M9 6h6 Q20 4 21 12L22 18Q21 22 16 16H8Q3 22 2 18L3 12Q4 4 9 6 M6 11h5 M8.5 8.5v5 M15 12h.2 M18 10h.2',
       players: 'M5 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M2 21q0 -7 7 -7t7 7 M16 5q6 3 0 6 M18 14q4 1 4 6',
@@ -653,6 +655,48 @@ ${games()
   )
   .join('')}</div>`,
       );
+    }
+    async function botSettings(id) {
+      if (!data.bots) {
+        main.insertAdjacentHTML('beforeend', '<p>Услугата за ботове не е включена. Стартирай обновеното локално демо.</p>');
+        return;
+      }
+      const { settings } = await api('bots', { operator: op });
+      if (id !== serial) return;
+      main.insertAdjacentHTML(
+        'beforeend',
+        `
+      <div class="card stack"><h2>Попълване на свободни места</h2>
+      <p>Първо търсим хора. След изчакването добавяме участници с име и обозначение „Бот“. При спиране ботовете довършват започнатите партии.</p>
+      <small>В общи маси за шах и белот всички чакащи оператори трябва да разрешават ботове. Използва се най-дългото изчакване. В „Съзвучия“ важи настройката на създателя на стаята.</small>
+      </div>`,
+      );
+      for (const rule of settings) {
+        const g = games().find((item) => item.id === rule.game);
+        if (!g) continue;
+        const card = element('div', '');
+        card.className = 'card stack';
+        card.dataset.bot = g.id;
+        card.innerHTML = `<div class="between">${gameTitle(g)}${tag(reason(g) || (rule.enabled ? 'Включени' : 'Изключени'), reason(g) ? 'warn' : rule.enabled ? 'good' : '')}</div>
+        <p>${{ chess: 'Един съперник, ако няма втори играч.', belot: 'До трима ботове за маса с четирима участници.', associations: 'Допълва създадената стая до минималния брой участници. Водещият стартира играта.' }[g.id]}</p>
+        <div class="between"><label>Изчакване в секунди <input style="width:92px" type="number" min="1" max="60" required value="${rule.delay}"></label>
+        <div class="row"><button class="delay" disabled>Запази времето</button><button class="toggle ${rule.enabled ? '' : 'primary'}" ${reason(g) && !rule.enabled ? 'disabled' : ''}>${rule.enabled ? 'Спри' : 'Пусни'} ботовете</button></div></div>
+        ${reason(g) ? '<small>Играта е недостъпна. Провери „Игри и групи“ и „Ограничения“.</small>' : ''}`;
+        main.append(card);
+        const input = card.querySelector('input'),
+          delay = card.querySelector('.delay');
+        input.oninput = () => {
+          dirty = true;
+          delay.disabled = false;
+          for (const other of main.querySelectorAll('[data-bot]')) if (other !== card) other.inert = true;
+        };
+        function apply(enabled) {
+          if (!input.reportValidity()) return;
+          save(() => api('bots', { operator: op, game: g.id, version: rule.version, enabled, delay: input.valueAsNumber }));
+        }
+        delay.onclick = () => apply(!!rule.enabled);
+        card.querySelector('.toggle').onclick = () => apply(!rule.enabled);
+      }
     }
     function preview() {
       const available = games().filter((g) => !reason(g) && !vendor[g.id]);
@@ -911,6 +955,9 @@ ${filter ? `<div class="between"><b>Играч · ${esc(filter)}</b><button data
             break;
           case 'providers':
             providers();
+            break;
+          case 'bots':
+            await botSettings(id);
             break;
           case 'test':
             preview();

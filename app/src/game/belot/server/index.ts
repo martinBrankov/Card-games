@@ -22,6 +22,8 @@ import { SEATS, newBelotDeck, seatsFrom, teamOf, type Call, type Contract, type 
 import type { BelotContext, BelotPhase } from '../types';
 
 export interface TableView {
+    bots: Partial<Record<Seat, string>>;
+    played: CardData[];
     revision: number;
     phase: BelotPhase;
     turn: Seat | null;
@@ -50,6 +52,11 @@ function project(table: Table, seat: Seat): TableView {
     const last = ctx.calls.at(-1);
     const turn = (phase === 'playing' || phase === 'bidding') && ctx.trick.length < 4 ? local(ctx.turn) : null;
     return {
+        bots: Object.fromEntries(table.players.flatMap((id, i) => {
+            const name = JSON.parse(id)[2];
+            return name ? [[local(SEATS[i]), name]] : [];
+        })),
+        played: [...ctx.won.us, ...ctx.won.them],
         revision,
         phase,
         turn,
@@ -69,13 +76,17 @@ export class BelotServer implements LocalServer {
     private readonly waiting = new Set<string>();
     private readonly tables = new Map<string, Table>();
     constructor(private readonly options: { random?: () => number } = {}) {}
+    get waitingIds(): string[] {
+        return [...this.waiting];
+    }
+
     get roomCount(): number {
         return this.tables.size / 4;
     }
 
-    connect(peer: ServerPeer, identity?: { operator: string; player: string }): ServerSession {
+    connect(peer: ServerPeer, identity?: { operator: string; player: string; botName?: string }): ServerSession {
         if (!identity) throw Error('Identity required');
-        const id = JSON.stringify([identity.operator, identity.player]);
+        const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
         return {
             receive: (frame) => {
                 const error = this.handle(id, peer, frame);

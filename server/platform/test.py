@@ -202,6 +202,58 @@ def belot_check(browser):
     print('OK Belot 4 seats, private hands, 32 legal plays, team scores, next deal')
 
 
+def bot_check(ui,browser,nch):
+    endpoint=host+'/v1/bots'
+    call(endpoint,keys['N'],{'operator':'N'},401)
+    def config(game,version=1,enabled=True):
+        return dict(operator='N',game=game,enabled=enabled,delay=1,version=version)
+    call(endpoint,admin,config('flight'),400)
+    ui.locator('nav [data-go="bots"]').click()
+    ui.locator('#operator').select_option('N')
+    chess=ui.locator('[data-bot="chess"]')
+    chess.locator('input').fill('1')
+    chess.locator('.toggle').click()
+    chess.get_by_text('Спри ботовете').wait_for(timeout=5000)
+    call(endpoint,admin,config('chess'),409)
+    assert not any(rule['enabled'] for rule in call(endpoint,admin,{'operator':'X'})['settings'])
+    nch.wait_for_function("framesReceived.some(f=>f.payload?.opponentBot)",timeout=7000)
+    call(endpoint,admin,config('chess',2,False))
+    assert 'error' not in send(nch,'chess:move',**{'from':12,'to':28,'revision':0})
+    nch.wait_for_function("framesReceived.some(f=>f.payload?.revision===2)",timeout=6000)
+    send(nch,'chess:resign',revision=2)
+    call(endpoint,admin,config('associations'))
+    lobby=connect(browser,'N','associations','owner')
+    send(lobby,'room:create',name='Maria')
+    lobby.wait_for_function("framesReceived.some(f=>f.payload?.players?.filter(p=>p.bot).length>=2)",timeout=7000)
+    assert 'error' not in send(lobby,'room:start')
+    lobby.close()
+    call(endpoint,admin,config('belot'))
+    ui.locator('#refresh').click()
+    ui.locator('[data-bot="belot"]').get_by_text('Спри ботовете').wait_for()
+    ui.set_viewport_size({'width':1360,'height':940})
+    ui.wait_for_function("!document.querySelector('output').textContent")
+    ui.screenshot(path=str(root/'.build/bots.png'),full_page=True)
+    solo=connect(browser,'N','belot','solo')
+    send(solo,'belot:join')
+    rev=0
+    for _ in range(60):
+        v=solo.wait_for_function("""rev=>framesReceived.find(f=>f.type==='belot:view'&&f.payload.revision>rev)?.payload""",
+            arg=rev,timeout=8000).json_value()
+        assert len(set(v['bots'].values()))==3 and 'south' not in v['bots']
+        rev=v['revision']
+        if v['phase']=='handOver':
+            break
+        if v['turn']=='south':
+            if v['phase']=='bidding':
+                reply=send(solo,'belot:bid',call='S' if rev==1 else 'PASS',revision=rev)
+            else:
+                reply=send(solo,'belot:play',card=v['playable'][0],revision=rev)
+            assert 'error' not in reply
+    assert v['phase']=='handOver'
+    solo.close()
+    print('OK bots: admin control, operator isolation, stop, chess reply, associations lobby, full Belot hand')
+
+
 def check(browser):
     endpoint = host + '/v1/networks'
     call(endpoint, keys['X'], expected=401)
@@ -290,6 +342,7 @@ def check(browser):
     if '--casino' in sys.argv:
         casino_check(ui, xf)
     belot_check(browser)
+    bot_check(ui,browser,nch)
     if '--web' in sys.argv:
         for game in ['associations', 'flight', 'chess', 'belot']:
             check_client(browser, game)
@@ -310,7 +363,9 @@ if __name__ == '__main__':
         databases=[]
         finance, wallet, casino, replay, report = [secrets.token_hex(32) for _ in range(5)]
         provider_keys={'alpha':secrets.token_hex(32),'beta':secrets.token_hex(32)}
-        options={}
+        bot_admin=secrets.token_hex(32)
+        env.update(BOT_PORT=str(base+12), BOT_KEY=secrets.token_hex(32))
+        options={'BOT_ADMIN':bot_admin}
         try:
             if '--casino' in sys.argv:
                 env.update(GAMES='associations,flight,chess,belot,roulette,slots', FINANCE_PORT=str(base+5), CASINO_PORT=str(base+6),
@@ -329,6 +384,7 @@ if __name__ == '__main__':
                 service('providers/main.mjs',PROVIDER_KEYS=json.dumps(provider_keys),PROVIDER_PORT=str(base+8),
                         PROVIDER_DB=str(Path(temp)/'provider.sqlite'),GAME_KEY=casino)
                 options['REPORT_KEY']=report
+            service('.build/bots.mjs',BOT_DB=str(Path(temp)/'bots.db'),BOT_ADMIN=bot_admin,OPERATORS=json.dumps(list(keys)))
             service('policy.mjs', OPERATORS=json.dumps(list(keys)),**options)
             service('auth.mjs')
             for i, game in [(2,'associations'),(3,'flight'),(9,'chess'),(11,'belot')]:

@@ -1,3 +1,4 @@
+import { matchmaker, allowed, fillLobby } from './bots/seats.mjs';
 import { flightWallet } from './flight-wallet.mjs';
 import { createHmac, randomInt } from 'node:crypto';
 import { acceptUpgrade } from '../associations/ws.ts';
@@ -13,6 +14,7 @@ const client = new URL('play.html', process.env.CLIENT_URL);
 client.searchParams.set('game', game);
 client.searchParams.set('server', 'ws://127.0.0.1:' + port + path);
 const pools = new Map();
+matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator }));
 
 const server = listen(port, async (route, authorization, body, res) => {
     if (route === 'GET /enter') {
@@ -20,7 +22,7 @@ const server = listen(port, async (route, authorization, body, res) => {
         res.setHeader('Referrer-Policy', 'no-referrer');
         res.setHeader(
             'Content-Security-Policy',
-            "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'"
+            "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
         );
         return res.end(`<!doctype html><meta charset="utf-8"><body>Свързване…
         <script>
@@ -55,18 +57,23 @@ function attach(ws, identity, token) {
         pending = 0;
     let windowStart = Date.now(),
         messages = 0;
-    const wallet = game === 'flight' && process.env.CASINO_PORT ? flightWallet(identity, (frame) => ws.send(JSON.stringify(frame))) : null;
+    const wallet =
+        game === 'flight' && process.env.CASINO_PORT ? flightWallet(identity, (frame) => ws.send(JSON.stringify(frame))) : null;
     const session = group.engine.connect(
         {
             send(frame) {
                 wallet?.onFrame(frame);
                 if (closed) return;
+                if (game === 'associations' && process.env.BOT_PORT && frame.type === 'room:create' && frame.payload?.code) {
+                    const { code, player } = frame.payload;
+                    fillLobby(group.engine.room(code), player, identity.operator, () => !closed);
+                }
                 const seat = frame.payload?.token;
                 if (seat) frame = { ...frame, payload: { ...frame.payload, token: seat + '.' + seatSignature(identity, seat) } };
                 ws.send(JSON.stringify(frame));
             },
         },
-        identity
+        identity,
     );
     function stop() {
         if (closed) return;
@@ -94,6 +101,14 @@ function attach(ws, identity, token) {
                         return ws.send(JSON.stringify({ type, replyTo: id, error: 'expired', ts: Date.now() }));
                     }
                     payload.token = seat;
+                }
+                if (
+                    game === 'associations' &&
+                    type === 'room:bot' &&
+                    process.env.BOT_PORT &&
+                    !(await allowed(game, [identity.operator])).enabled
+                ) {
+                    return ws.send(JSON.stringify({ type, replyTo: id, error: 'forbidden', ts: Date.now() }));
                 }
                 if (wallet && !(await wallet.before({ type, payload, id }))) return;
                 if (!closed) session.receive({ type, payload, id, ts: Date.now() });

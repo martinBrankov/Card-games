@@ -7,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 const cwd = fileURLToPath(new URL('.', import.meta.url));
 process.chdir(cwd);
-const games = (process.env.GAMES || Object.keys(engineRegistry).join(',')).split(',');
+const practice = process.argv.includes('--practice');
+const games = practice ? ['associations', 'chess', 'belot'] : (process.env.GAMES || Object.keys(engineRegistry).join(',')).split(',');
 const demo = process.argv.includes('--demo');
-const base = Number(process.env.BASE_PORT || 9120);
+const base = Number(process.env.BASE_PORT || (practice ? 9140 : 9120));
 const key = () => randomBytes(32).toString('hex');
 mkdirSync('.local', { recursive: true });
 if (!existsSync('.local/keys.json')) {
@@ -21,23 +22,24 @@ if (!existsSync('.local/keys.json')) {
                 operators: { X: key(), Z: key(), N: key() },
             },
             null,
-            2
+            2,
         ),
-        { flag: 'wx', mode: 0o600 }
+        { flag: 'wx', mode: 0o600 },
     );
 }
 const { admin, operators } = JSON.parse(readFileSync('.local/keys.json'));
 execFileSync(process.execPath, ['build.mjs', ...games], { stdio: 'inherit' });
 const common = { SERVICE_KEY: key(), AUTH_PORT: base + 1, POLICY_PORT: base };
-const sandbox = demo ? { PREVIEW_KEY: key() } : {};
-if (demo) {
-    execFileSync(process.execPath, ['postgres.mjs', 'start'], { stdio: 'inherit' });
+const sandbox = demo || practice ? { PREVIEW_KEY: key() } : {};
+if (demo || practice) {
+    if (!practice) execFileSync(process.execPath, ['postgres.mjs', 'start'], { stdio: 'inherit' });
     const { writeGameRegistry } = await import('../../app/scripts/games.mjs');
     writeGameRegistry();
     const { createServer } = await import('../../app/node_modules/vite/dist/node/index.js');
     const vite = await createServer({
         root: fileURLToPath(new URL('../../app/', import.meta.url)),
         configFile: false,
+        ...(practice ? { cacheDir: cwd + '.local/practice-vite' } : {}),
         optimizeDeps: { entries: ['play.html'] },
         define: { __APP_VERSION__: JSON.stringify('dev'), __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()) },
         server: {
@@ -66,7 +68,7 @@ if (demo) {
     process.stdin.resume();
     process.stdin.on('end', () => shutdown(0));
 }
-const stack = demo || process.env.CASINO_DEMO === '1' ? casinoStack(base, operators, run) : null;
+const stack = !practice && (demo || process.env.CASINO_DEMO === '1') ? casinoStack(base, operators, run) : null;
 const enabled = stack ? [...games, 'roulette', 'slots'] : games;
 if (stack) {
     const file = '.local/providers.json';
@@ -79,21 +81,32 @@ if (stack) {
         PROVIDER_KEYS: readFileSync(file, 'utf8'),
     });
 }
+const bots = games.some((id) => ['chess', 'belot', 'associations'].includes(id)) ? { BOT_PORT: base + 12, BOT_KEY: key() } : {};
+const control = bots.BOT_PORT ? { BOT_ADMIN: key(), BOT_PORT: bots.BOT_PORT } : {};
+if (bots.BOT_PORT)
+    run('.build/bots.mjs', {
+        ...bots,
+        ...control,
+        OPERATORS: JSON.stringify(Object.keys(operators)),
+        BOT_DB: practice ? '.local/practice-bots.sqlite' : '.local/bots.sqlite',
+    });
 run('policy.mjs', {
+    ...control,
     ...common,
     ...sandbox,
     ...stack?.report,
     GAMES: enabled.join(','),
-    POLICY_DB: '.local/networks.sqlite',
+    POLICY_DB: practice ? '.local/practice-networks.sqlite' : '.local/networks.sqlite',
     ADMIN_KEY: admin,
     OPERATORS: JSON.stringify(Object.keys(operators)),
 });
 run('auth.mjs', { ...common, ...sandbox, GAMES: enabled.join(','), OPERATOR_KEYS: JSON.stringify(operators) });
 for (const game of games)
     run('.build/' + game + '.mjs', {
+        ...(game === 'flight' ? {} : bots),
         ...common,
         ...(game === 'flight' ? stack?.game : {}),
         GAME_PORT: base + engineRegistry[game].port,
-        CLIENT_URL: demo ? 'http://127.0.0.1:' + (base + 11) + '/' : process.env.CLIENT_URL || 'http://127.0.0.1:5173/',
+        CLIENT_URL: demo || practice ? 'http://127.0.0.1:' + (base + 11) + '/' : process.env.CLIENT_URL || 'http://127.0.0.1:5173/',
     });
 console.log('Backoffice http://127.0.0.1:' + base + '/ · keys in server/platform/.local/keys.json');

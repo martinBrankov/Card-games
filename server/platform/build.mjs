@@ -2,12 +2,14 @@ import { engineRegistry as engines } from './games.mjs';
 import { build } from '../../app/node_modules/esbuild/lib/main.js';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('.', import.meta.url));
-for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(engines)) {
-    if (!Object.hasOwn(engines, id)) throw Error('Unsupported game ' + id);
+const selected = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(engines);
+if (selected.some((game) => ['belot', 'chess', 'associations'].includes(game))) selected.push('bots');
+for (const id of selected) {
+    if (id !== 'bots' && !Object.hasOwn(engines, id)) throw Error('Unsupported game ' + id);
     await build({
         absWorkingDir: root,
         stdin: {
-            contents: 'import "./game.mjs";',
+            contents: id === 'bots' ? 'import "./bots/main.mjs";' : 'import "./game.mjs";',
             resolveDir: root,
         },
         plugins: [

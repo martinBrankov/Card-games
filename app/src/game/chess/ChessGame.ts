@@ -74,6 +74,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const last = this.online?.context.lastMove;
         ctx.turnStartedAt += Date.now() - view.now;
         this.online = view;
+        this.parts.botName.commands.emit('setText', view.opponentBot ? 'Бот ' + view.opponentBot : 'Съперник');
         this.hideBanner();
         this.select(null);
         const board = this.parts.board.commands;
