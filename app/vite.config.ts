@@ -104,6 +104,7 @@ export default defineConfig({
                 showcase: resolve('showcase.html'),
                 play: resolve('play.html'),
                 sprint: resolve('sprint.html'),
+                samuraiStage: resolve('samurai-stage.html'),
             },
         },
     },

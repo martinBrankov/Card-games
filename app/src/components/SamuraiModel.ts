@@ -113,6 +113,20 @@ function material(source: CanvasImageSource, width: number, height: number) {
         emissiveIntensity: 0.48,
     });
 }
+/** The full-body preview supplies its own hair and nape instead of mirroring the face on the back. */
+export function samuraiFace(warrior: CanvasImageSource) {
+    const geometry = volume(skull, 615, 488);
+    const indices = geometry.getIndex()!,
+        pos = geometry.getAttribute('position'),
+        front: number[] = [];
+    for (let i = 0; i < indices.count; i += 3) {
+        if (pos.getZ(indices.getX(i)) >= 0 && pos.getY(indices.getX(i)) < 435)
+            front.push(indices.getX(i), indices.getX(i + 1), indices.getX(i + 2));
+    }
+    geometry.setIndex(front);
+    return new T.Mesh(geometry, material(warrior, 1254, 1254));
+}
+
 export class SamuraiModel {
     private gl = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     private scene = new T.Scene();

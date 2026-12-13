@@ -158,3 +158,4 @@ Gold pack, games/samurai. GPT art delivered and wired in the game and casino lob
 | samuraicastle, samurailake | landscape | ✅ Castle at sunset and moonlit shrine |
 | samuraiportrait, samuraititle | landscape, transparent wordmark | ✅ Masked portrait for lobby, gilded title |
 | samuraiwarrior, samuraipalm | transparent square, landscape | ✅ Unmasked face and layered armor atlas, matching hand and bracer for the animated 3D character |
+| samuraiweave | square 2 × 2 | ✅ Red lamellar, patterned silk, leather and hair textures for the full-body animation stage |
