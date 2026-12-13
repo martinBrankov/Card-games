@@ -50,7 +50,7 @@ export class SpaceShooterFactory extends GameFactory<SpaceShooterConfig, SpaceSh
             height: FIELD.height,
             shipY: SHIP.y,
             shipR: SHIP.r,
-            assets: { spaceShooterSpaceImage: art('space'), spaceShooterShipImage: art('ship'), spaceShooterProbeImage: art('probe'), spaceShooterRockImage: art('rock'), spaceShooterWardenImage: art('warden') },
+            sceneBackdrop: !!this.optionalAsset(BACKGROUND), assets: { spaceShooterSpaceImage: art('space'), spaceShooterShipImage: art('ship'), spaceShooterProbeImage: art('probe'), spaceShooterRockImage: art('rock'), spaceShooterWardenImage: art('warden') },
         });
         const score = kit.plate('', 170);
         const wave = kit.plate('', 170);

@@ -1,6 +1,6 @@
 import { animationFrames, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
-import type { GameHost } from '../base/GameHost';
+import type { GameHost, SceneSize } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { FishingFactory, type FishingComponents } from './FishingFactory';
@@ -56,9 +56,18 @@ export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, Fish
     private logic!: FishingLogic;
     private loop: Subscription | null = null;
     private holding = false;
+    private landed: { kind: number; until: number } | null = null;
     private note = '';
     private noteAt = 0;
     private shown = { time: '', score: '', status: '', phase: '' };
+
+    protected override layout(size: SceneSize): void {
+        super.layout(size);
+        const lake = this.p.lake;
+        lake.commands.emit('setViewport', {
+            left: -lake.x / lake.scale.x, width: size.width / lake.scale.x, bottom: (size.height - lake.y) / lake.scale.y,
+        });
+    }
 
     constructor(settings: Settings<FishingConfig> | undefined, host: GameHost) {
         super('Fishing', DEFAULT_FISHING_CONFIG, settings, host);
@@ -106,9 +115,12 @@ export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, Fish
         if (!s || this.dialogOpen || dt <= 0) return;
         if (s.hasTag('playing')) this.logic.send({ type: 'TICK', dt, holding: this.holding });
         const ctx = this.logic.snapshot!.context;
+        const hooked = ctx.fight && ctx.fish.find((f) => f.id === ctx.fight?.fish);
+        const landed = this.landed && this.landed.until > Date.now() && ctx.hook.state === 'none' ? this.landed.kind : undefined;
         this.p.lake.commands.emit('setState', {
+            landed,
             fish: ctx.fish.map((f) => ({ x: f.x, y: f.y, dir: f.dir, kind: f.kind })),
-            hook: ctx.hook,
+            hook: hooked ? { ...ctx.hook, x: hooked.x + hooked.dir * KINDS[hooked.kind].size * 0.45, y: hooked.y } : ctx.hook,
             bite: ctx.bite ? (ctx.bite.nibble > 0 ? 'nibble' : 'bite') : 'none',
             tension: ctx.fight ? ctx.fight.tension : null,
             time: ctx.time,
@@ -138,9 +150,10 @@ export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, Fish
         const on = <T extends FishingEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => {
             this.hideBanner();
+            this.landed = null;
             this.note = '';
         });
-        on('cast', () => this.notify('cast'));
+        on('cast', () => { this.landed = null; this.notify('cast'); });
         on('bite', () => this.notify('bite'));
         on('hooked', () => {
             this.holding = false;
@@ -149,6 +162,7 @@ export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, Fish
         on('missed', (e) => this.say(e.early ? t.early : t.late));
         on('caught', (e) => {
             this.holding = false;
+            this.landed = { kind: e.kind, until: Date.now() + NOTE_MS };
             const k = KINDS[e.kind];
             this.say(k.speed === 0 ? t.boot : t.caught.replace('{name}', k.name.toLowerCase()).replace('{points}', String(e.points)));
             this.notify('caught', e.points);

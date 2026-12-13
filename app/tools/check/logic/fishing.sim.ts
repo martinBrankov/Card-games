@@ -59,6 +59,16 @@ function withFish(kind: number, level = 'easy'): FishingContext {
     check('reeling a catfish non-stop on hard snaps the line', !blunt.caught.includes(4));
 }
 
+// Bait inside the fish's body length must not make it swim in reverse or flip every tick.
+for (const dir of [-1, 1]) {
+    const c = withFish(3);
+    const fish = c.fish[0];
+    fish.x = c.hook.x - dir * 5;
+    fish.dir = -dir;
+    const next = advance(c, DT, false).context;
+    check('near bait faces the hook ' + dir, next.bite?.fish === fish.id && next.fish[0].dir === dir);
+}
+
 /** An angler bot: casts at the nearest fish's mouth level, strikes at the bite, plays the fish carefully. */
 for (const level of Object.keys(LEVELS)) {
     const logic = new FishingLogic();

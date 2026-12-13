@@ -10,7 +10,7 @@ export const FIELD = { width: 360, height: 520 };
 export const SURFACE = 110;
 export const BOTTOM = 500;
 /** The rod's tip (the line hangs from it). */
-export const TIP = { x: 300, y: 70 };
+export const TIP = { x: 195, y: 24 };
 export const SESSION = 120;
 
 export interface Kind {

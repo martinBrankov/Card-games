@@ -283,7 +283,7 @@
 | `flappy/background` | `backgroundFlappy` | фон | 2:3 | цял | Ruins of an old hilltop fortress at dusk for a phone screen: broken stone columns and walls at the edges, swallows far away, a warm orange-blue sky; calm in the middle (the sky field goes there), no readable words, not the look of any known game |
 | `flappy/title` | `flappyTitle` | заглавие „ЛЕТЯЩО ПТИЧЕ“ | 3:2 широко | прозрачен | The title plate with the words „ЛЕТЯЩО ПТИЧЕ“ in the gold style of the other titles, a small swallow in flight on its side |
 
-## Космически стрелец (`space-shooter`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Космически стрелец (`space-shooter`) · пакет `gold` – ✅ свързано в Gold и лобито на 13.12.2026
 
 Полето, корабът и враговете засега са от кода (наш вид); от GPT са фонът, заглавието и – по желание – картините на полето (без тях то рисува своите).
 
@@ -297,7 +297,7 @@
 | `space-shooter/rock` | `spaceShooterRock` | метеор | 1:1 (@2x 96 × 96) | прозрачен | A lumpy grey-brown meteor seen from above with three craters, round enough to turn in place (the game spins it) |
 | `space-shooter/warden` | `spaceShooterWarden` | стражът | 88 × 56 (@2x 176 × 112) | прозрачен | A big wide armoured guardian ship from above, front down: deep teal plates with gold edges, one red glowing eye in the middle, two amber side pods, three short guns pointing down |
 
-## Безкрайно бягане (`runner`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Безкрайно бягане (`runner`) · пакет `gold` – ✅ свързано в Gold и лобито на 13.12.2026
 
 Пистата, лисичката и препятствията засега са от кода (наш вид); от GPT са фонът, заглавието и – по желание – картините на пистата (без тях тя рисува своите).
 

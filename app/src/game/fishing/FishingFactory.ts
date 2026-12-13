@@ -57,7 +57,7 @@ export class FishingFactory extends GameFactory<FishingConfig, FishingComponents
         const score = kit.plate('', 170);
         const status = kit.line(t.cast, 376, 26);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
-        const backdrop = kit.backdrop();
+        const backdrop = kit.backdrop(0.16);
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
@@ -65,7 +65,7 @@ export class FishingFactory extends GameFactory<FishingConfig, FishingComponents
             backdrop, title, menu, banner, lake, time, score, status, tools,
             plates: [time, score],
             body: [lake, status, tools],
-            all: [backdrop, title, menu, time, score, lake, status, tools, banner],
+            all: [backdrop, lake, title, menu, time, score, status, tools, banner],
         };
     }
 

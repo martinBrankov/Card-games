@@ -48,7 +48,8 @@ export const WORDS: Word[] = [
 ];
 
 /** The picture role of a word. */
-export const pictureRole = (w: Word): string => `alphabet${w.key}`;
+const sharedPictures: Record<string, string> = { Frog: 'pairsAnimal4', Cat: 'pairsAnimal1', Lion: 'pairsAnimal8' };
+export const pictureRole = (w: Word): string => sharedPictures[w.key] ?? `alphabet${w.key}`;
 
 /** What the card shows: the big letter (find the same), the word with its first letter missing, or only the picture. */
 export type CardMode = 'letter' | 'blank' | 'picture';

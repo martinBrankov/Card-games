@@ -1,3 +1,4 @@
+import { SpriteLayer } from './base/SpriteLayer';
 import { Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -43,6 +44,7 @@ export interface FishingLakeConfig {
 }
 
 export interface FishingLakeState {
+    landed?: number;
     fish: { x: number; y: number; dir: number; kind: number }[];
     hook: { x: number; y: number; state: 'none' | 'sinking' | 'waiting' | 'hooked' };
     bite: 'none' | 'nibble' | 'bite';
@@ -54,6 +56,7 @@ export interface FishingLakeState {
 
 export interface FishingLakeCommands {
     setState: FishingLakeState;
+    setViewport: { left: number; width: number; bottom: number };
     setInteractive: boolean;
 }
 
@@ -100,12 +103,15 @@ const DEFAULTS: FishingLakeConfig = {
  */
 export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommands, FishingLakeOutput> {
     private readonly back = new Graphics();
+    private readonly swimmers = new SpriteLayer();
+    private viewport?: FishingLakeCommands['setViewport'];
     private readonly life = new Graphics();
     private tapsOn = true;
 
     constructor(settings?: Settings<FishingLakeConfig>, context?: ComponentContext) {
         super('FishingLake', DEFAULTS, settings, context);
-        this.addChild(this.back, this.life);
+        this.addChild(this.back, this.swimmers, this.life);
+        this.onCommand('setViewport', (v) => { this.viewport = v; this.render(); });
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => {
             if (!this.tapsOn) return;
@@ -130,8 +136,11 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
     protected render(): void {
         const { width, height, surface, bottom, tip, assets } = this.config;
         const g = this.back.clear();
-        g.rect(0, 0, width, surface).fill(assets.sky);
-        g.circle(52, 40, 20).fill(assets.sun);
+        const area = this.viewport ?? { left: 0, width, bottom: height };
+        if (!this.loadedTexture(assets.backgroundFishingImage)) {
+            g.rect(area.left, 0, area.width, surface).fill(assets.sky);
+            g.circle(52, 40, 20).fill(assets.sun);
+        }
         // the water, darker band by band
         const bands = 8;
         for (let k = 0; k < bands; k++) {
@@ -140,15 +149,14 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
             const r = ((assets.water >> 16) & 255) * (1 - mix) + ((assets.deep >> 16) & 255) * mix;
             const gg = ((assets.water >> 8) & 255) * (1 - mix) + ((assets.deep >> 8) & 255) * mix;
             const b = (assets.water & 255) * (1 - mix) + (assets.deep & 255) * mix;
-            g.rect(0, y0, width, (bottom - surface) / bands + 1).fill((Math.round(r) << 16) | (Math.round(gg) << 8) | Math.round(b));
+            g.rect(area.left, y0, area.width, (bottom - surface) / bands + 1).fill((Math.round(r) << 16) | (Math.round(gg) << 8) | Math.round(b));
         }
-        const sky = this.loadedTexture(assets.backgroundFishingImage);
-        if (sky) g.texture(sky, 0xffffff, 0, 0, width, surface);
         const lake = this.loadedTexture(assets.fishingLakeImage);
         if (lake) {
-            g.texture(lake, 0xb5d5e0, 0, surface, width, height - surface);
+            const scale = Math.max(area.width / lake.width, (area.bottom - surface) / lake.height);
+            g.texture(lake, 0xb5d5e0, area.left + (area.width - lake.width * scale) / 2, surface, lake.width * scale, lake.height * scale);
         } else {
-            g.rect(0, bottom, width, height - bottom).fill(assets.sand);
+            g.rect(area.left, bottom, area.width, area.bottom - bottom).fill(assets.sand);
             for (let x = 16; x < width; x += 47) g.moveTo(x, bottom).quadraticCurveTo(x - 8, bottom - 26, x + 3, bottom - 48).stroke({ color: assets.weed, width: 3, alpha: 0.8 });
         }
         // the boat and the angler with his rod
@@ -159,13 +167,14 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
             g.roundRect(width - 42, surface - 58, 18, 40, 6).fill(assets.angler);
             g.circle(width - 33, surface - 66, 9).fill(0xd7a27c);
         }
-        g.moveTo(width - (boat ? 46 : 36), surface - 46).lineTo(tip.x, tip.y).stroke({ color: 0x5d4037, width: 3, cap: 'round' });
+        g.moveTo(width - (boat ? 74 : 36), surface - 46).lineTo(tip.x, tip.y).stroke({ color: 0x5d4037, width: 3, cap: 'round' });
         this.hitArea = new Rectangle(0, 0, width, height);
     }
 
     private draw(s: FishingLakeState): void {
         const { surface, tip, kinds, assets, width } = this.config;
         const g = this.life.clear();
+        this.swimmers.beginFrame();
         // small waves on the surface
         for (let x = 0; x < width; x += 24) {
             const y = surface + Math.sin(s.time * 2 + x * 0.05) * 1.5;
@@ -176,7 +185,18 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
             if (look.boot) this.boot(g, f.x, f.y, look.size, look.colour);
             else this.fishShape(g, f.x, f.y, f.dir, look.size, look.colour, look.image);
         }
-        if (s.hook.state === 'none') return;
+        if (s.hook.state === 'none') {
+            const look = s.landed === undefined ? null : kinds[s.landed];
+            const y = tip.y + (look ? 42 : 24);
+            g.moveTo(tip.x, tip.y).lineTo(tip.x, y).stroke({ color: assets.line, width: 1.5 });
+            if (look?.boot) this.boot(g, tip.x, y, look.size, look.colour);
+            else if (look) {
+                const size = Math.max(look.size, 54);
+                this.fishShape(g, tip.x - size * 0.45, y, 1, size, look.colour, look.image);
+            }
+            else g.arc(tip.x - 3, y, 3, 0, Math.PI).stroke({ color: assets.line, width: 1.5 });
+            return;
+        }
         const hooked = s.hook.state === 'hooked';
         const float = { x: s.hook.x, y: surface - 2 + Math.sin(s.time * 3) * 1.2 + (s.bite === 'nibble' ? Math.abs(Math.sin(s.time * 14)) * 4 : s.bite === 'bite' ? 12 : 0) };
         // the line: a sag that tightens with the tension
@@ -206,7 +226,8 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
         const fish = this.loadedTexture(image) ?? this.loadedTexture(this.config.assets.fishingFishImage);
         if (fish) {
             const tint = image ? 0xffffff : ((colour & 0xfefefe) >> 1) + 0x808080;
-            g.context.save().setFillStyle({ alpha: 1 }).translate(x, y).scale(dir, 1).texture(fish, tint, -size * 0.74, -size * 0.25, size * 1.32, size * 0.5).restore();
+            const length = size * 1.18;
+            this.swimmers.place(fish, x, y, dir * length, length * fish.height / fish.width, 0.57).tint = tint;
             return;
         }
         const half = size / 2;

@@ -17,6 +17,8 @@ export interface BackdropConfig {
          * a game's themed background, under its table; null or not loaded = only `background`.
          */
         cover?: string | null;
+        /** Vertical crop alignment on wide screens, from top (0) to bottom (1). */
+        wideCoverY?: number;
         /** A table picture centered on the background, scaled to fit or to cover (`boardFit`, keeps its shape). */
         board: string | null;
         /** Landscape versions (desktop): used instead when the backdrop is at least `wideRatio` times wider than tall. */
@@ -110,7 +112,8 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         const scale = Math.max(width / texture.width, height / texture.height);
         this.cover.texture = texture;
         this.cover.scale.set(scale);
-        this.cover.position.set((width - texture.width * scale) / 2, (height - texture.height * scale) / 2);
+        const alignY = width >= height * this.config.wideRatio ? (this.config.assets.wideCoverY ?? 0.5) : 0.5;
+        this.cover.position.set((width - texture.width * scale) / 2, (height - texture.height * scale) * alignY);
     }
 
     /** True when the backdrop is landscape enough for the wide pictures. */

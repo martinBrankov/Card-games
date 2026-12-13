@@ -1,3 +1,4 @@
+import { SpriteLayer } from './base/SpriteLayer';
 import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -6,6 +7,7 @@ export type ShooterEnemyKind = 'probe' | 'rock' | 'warden';
 export type ShooterPickupKind = 'twin' | 'shield' | 'life';
 
 export interface ShooterFieldConfig {
+    sceneBackdrop: boolean;
     width: number;
     height: number;
     /** The ship's line and size. */
@@ -63,6 +65,7 @@ export interface ShooterFieldOutput {
 }
 
 const DEFAULTS: ShooterFieldConfig = {
+    sceneBackdrop: false,
     width: 360,
     height: 520,
     shipY: 466,
@@ -108,6 +111,7 @@ const BURST_S = 0.5;
 export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldCommands, ShooterFieldOutput> {
     private readonly back = new Graphics();
     private readonly stars = new Graphics();
+    private readonly sprites = new SpriteLayer();
     private readonly things = new Graphics();
     private readonly view = new Container({ label: 'view' });
     private readonly clip = new Graphics();
@@ -119,7 +123,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
 
     constructor(settings?: Settings<ShooterFieldConfig>, context?: ComponentContext) {
         super('ShooterField', DEFAULTS, settings, context);
-        this.view.addChild(this.back, this.stars, this.things);
+        this.view.addChild(this.back, this.stars, this.sprites, this.things);
         this.addChild(this.view, this.clip);
         this.view.mask = this.clip;
         let seed = 12345;
@@ -163,6 +167,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
     protected render(): void {
         const { width, height, assets } = this.config;
         const g = this.back.clear();
+        g.visible = !this.config.sceneBackdrop;
         const bands = 12;
         for (let k = 0; k < bands; k++) {
             const mix = k / (bands - 1);
@@ -174,7 +179,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
             for (let ring = 1; ring <= 5; ring++) g.circle(x * width, y * height, r * (0.35 + ring * 0.13)).fill({ color: assets.nebula, alpha: a / 3.2 });
         }
         const picture = this.loadedTexture(assets.spaceShooterSpaceImage);
-        if (picture) g.texture(picture, 0xffffff, 0, 0, width, height);
+        if (picture) g.context.setFillStyle({ alpha: 1 }).texture(picture, 0xffffff, 0, 0, width, height);
         this.clip.clear().roundRect(0, 0, width, height, 10).fill(0xffffff);
         this.hitArea = new Rectangle(0, 0, width, height);
         this.draw(this.last ?? { ship: { x: width / 2, lives: 3, shield: false, twin: false, safe: false }, enemies: [], shots: [], pickups: [], time: 0, over: false });
@@ -188,6 +193,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
             const y = (star.y * height + s.time * STAR_LAYERS[star.layer]) % height;
             st.circle(star.x * width, y, star.size).fill({ color: 0xffffff, alpha: 0.35 + star.layer * 0.25 });
         }
+        this.sprites.beginFrame();
         const g = this.things.clear();
         for (const p of s.pickups) this.pickup(g, p.kind, p.x, p.y, s.time);
         for (const e of s.enemies) {
@@ -219,7 +225,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
             g.poly([x + side * 5 * k - 1.5 * k, y + 13 * k, x + side * 5 * k + 1.5 * k, y + 13 * k, x + side * 5 * k, y + (14 + flicker * 0.5) * k]).fill({ color: 0xfff2a8, alpha });
         }
         const picture = this.loadedTexture(assets.spaceShooterShipImage);
-        if (picture) g.texture(picture, 0xffffff, x - 24 * k, y - 26 * k, 48 * k, 44 * k);
+        if (picture) g.context.setFillStyle({ alpha }).texture(picture, 0xffffff, x - 24 * k, y - 26 * k, 48 * k, 44 * k);
         else {
             const pts = [0, -24, 6, -8, 20, 8, 18, 13, 7, 9, 4, 15, -4, 15, -7, 9, -18, 13, -20, 8, -6, -8];
             g.poly(pts.map((v, i) => (i % 2 ? y : x) + v * k)).fill({ color: assets.hull, alpha }).stroke({ color: assets.trim, width: 1.6, alpha });
@@ -235,7 +241,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
         const { assets } = this.config;
         const picture = this.loadedTexture(assets.spaceShooterProbeImage);
         if (picture) {
-            g.texture(picture, 0xffffff, x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
+            g.context.setFillStyle({ alpha: 1 }).texture(picture, 0xffffff, x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
             return;
         }
         const wob = Math.sin(time * 4) * 0.15;
@@ -251,7 +257,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
     private rock(g: Graphics, id: number, x: number, y: number, r: number, spin: number, health: number): void {
         const { assets } = this.config;
         const picture = this.loadedTexture(assets.spaceShooterRockImage);
-        if (picture) g.context.save().translate(x, y).rotate(spin).texture(picture, 0xffffff, -r * 1.15, -r * 1.15, r * 2.3, r * 2.3).restore();
+        if (picture) this.sprites.place(picture, x, y, r * 2.3, r * 2.3).rotation = spin;
         else {
             const pts: number[] = [];
             for (let k = 0; k < 9; k++) {
@@ -274,7 +280,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
         const { assets } = this.config;
         const k = r / 34;
         const picture = this.loadedTexture(assets.spaceShooterWardenImage);
-        if (picture) g.texture(picture, 0xffffff, x - 44 * k, y - 30 * k, 88 * k, 56 * k);
+        if (picture) g.context.setFillStyle({ alpha: 1 }).texture(picture, 0xffffff, x - 44 * k, y - 30 * k, 88 * k, 56 * k);
         else {
             for (const dx of [-10, 0, 10]) g.rect(x + dx * k - 2 * k, y + 12 * k, 4 * k, 10 * k).fill(assets.rockDark);
             g.poly([-34, -6, -22, -20, 22, -20, 34, -6, 24, 14, -24, 14].map((v, i) => (i % 2 ? y : x) + v * k)).fill(assets.warden).stroke({ color: assets.trim, width: 2 });

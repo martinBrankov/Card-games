@@ -106,7 +106,9 @@ export function advance(ctx: FishingContext, dt: number, holding: boolean): Step
         }
         const near = c.hook.state === 'waiting' && !c.bite && !f.shy && k.speed > 0 && Math.abs(f.x - c.hook.x) < NOTICE.x && Math.abs(f.y - c.hook.y) < NOTICE.y;
         if (near) {
-            const mouthX = f.x + f.dir * k.size * 0.45;
+            // Turn toward the bait once. Do not flip every frame when the hook is inside a body length.
+            f.dir = c.hook.x >= f.x ? 1 : -1;
+            const mouthX = f.x + f.dir * Math.min(k.size * 0.45, Math.abs(c.hook.x - f.x));
             const dx = c.hook.x - mouthX;
             const dy = c.hook.y - f.y;
             const d = Math.hypot(dx, dy);
@@ -114,7 +116,6 @@ export function advance(ctx: FishingContext, dt: number, holding: boolean): Step
                 c.bite = { fish: f.id, nibble: 0.6 + rand(c) * 1.2, window: lv.window };
                 events.push({ type: 'nibble' });
             } else {
-                f.dir = dx >= 0 ? 1 : -1;
                 const step = Math.min(d, k.speed * 0.6 * dt);
                 f.x += (dx / d) * step;
                 f.y += (dy / d) * step;
@@ -176,9 +177,11 @@ export function advance(ctx: FishingContext, dt: number, holding: boolean): Step
             const ux = c.hook.x - TIP.x;
             const uy = c.hook.y - TIP.y;
             const len = Math.hypot(ux, uy) || 1;
-            f.x = TIP.x + (ux / len) * fight.line + Math.sin(c.time * 9) * (pulls ? 6 : 2);
-            f.y = Math.max(SURFACE + 6, TIP.y + (uy / len) * fight.line);
-            f.dir = ux >= 0 ? 1 : -1;
+            const half = k.size * 0.7;
+            const x = TIP.x + (ux / len) * fight.line + Math.sin(c.time * 9) * (pulls ? 6 : 2);
+            f.x = Math.max(half, Math.min(FIELD.width - half, x));
+            f.y = Math.min(BOTTOM - k.size * 0.22, Math.max(TIP.y + 12, TIP.y + (uy / len) * fight.line));
+            f.dir = ux >= 0 ? -1 : 1;
         }
         const lose = (snapped: boolean) => {
             events.push({ type: 'lost', kind: f?.kind ?? 0, snapped });

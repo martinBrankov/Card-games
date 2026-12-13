@@ -54,7 +54,7 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
             runnerW: FOX.w,
             runnerH: FOX.h,
             duckH: FOX.duckH,
-            assets: { runnerForestImage: art('forest'), runnerFoxImage: art('fox'), runnerStumpImage: art('stump'), runnerLogsImage: art('logs'), runnerRockImage: art('rock'), runnerBranchImage: art('branch') },
+            sceneBackdrop: !!this.optionalAsset(BACKGROUND), assets: { runnerForestImage: art('forest'), runnerFoxImage: art('fox'), runnerStumpImage: art('stump'), runnerLogsImage: art('logs'), runnerRockImage: art('rock'), runnerBranchImage: art('branch') },
         });
         const metres = kit.plate('', 170);
         const acorns = kit.plate('', 170);

@@ -15,6 +15,8 @@
 
 Всичко отива в `ai-team/data/assets/gpt/<игра>/<име>.png`. Кодът без играта плюс `.png`: `pairs/animal-1` → `ai-team/data/assets/gpt/pairs/animal-1.png`. Claude ги вкарва с `python3 -I app/scripts/game-packs/import.py` (таблицата `KIDS` там). Те отиват в `app/public/asset-packs/gold/games/<игра>/<име>@2x.webp`, на мястото на временните.
 
+За изданието от 13.12.2026 „Азбука“ използва 25 собствени картинки и котето, жабката и лъвчето от „Двойки“. „Звуци на животни“ добавя крава, овца, пате, конче и петле. „Броене“ и „Лабиринт“ използват общите фигури и животни. За четирите игри широките и квадратните банери идват от `lobby/<id>-cover.png`, вертикалните от `lobby/<id>-portrait.png`, а логата от `<id>/title.png`.
+
 ## Общо (`kids`) · пакет `gold` (`gold/games/kids/`) – ✅ готово
 
 | код | какво | форма | фон | описание |
@@ -72,7 +74,7 @@
 | `balloons/background` | фон | 2:3 | цял | The same sunny sky and hills, softer and a little blurred, for the phone screen around the field |
 | `balloons/title` | заглавие „БАЛОНИ“ | 3:2 широко | прозрачен | The title plate with the word „БАЛОНИ“ in a playful style |
 
-## Оцветяване (`colouring`) · `gold/games/colouring/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Оцветяване (`colouring`) · `gold/games/colouring/` – ✅ свързано в Gold и лобито на 13.12.2026
 
 Книжка за оцветяване. Самите картинки за оцветяване са от кода (части, които пръстът улучва – геометрия), боите също. От GPT са фонът, заглавието и – по желание – листът под картинката.
 
@@ -82,7 +84,7 @@
 | `colouring/title` | заглавие „ОЦВЕТЯВАНЕ“ | 3:2 широко | прозрачен | The title plate with the word „ОЦВЕТЯВАНЕ“ in a playful style, a few crayons and a paint splash beside it |
 | `colouring/paper` | листът | 360 × 340 (@2x 720 × 680) | цял | A sheet of thick cream drawing paper seen straight on, a very soft texture, slightly lighter in the middle, empty (the game draws the picture on it); no frame (the game adds the gold edge) |
 
-## Азбука (`alphabet`) · `gold/games/alphabet/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude, знаци вместо картинки
+## Азбука (`alphabet`) · `gold/games/alphabet/` – ✅ свързано в Gold и лобито на 13.12.2026
 
 Карта с картинка и дума за всяка буква (без Ъ и Ь). Докато картинките ги няма, картата показва знак (емоджи) – той не е наш вид. Всички 28 картинки са **комплект**: един стил, една светлина (отгоре вляво), предметът сам и в средата, без текст и без букви. Думите са в `app/src/game/alphabet/rules.ts` → `WORDS`.
 
@@ -119,7 +121,7 @@
 | `alphabet/top` | `alphabetTop` | Ю – юла | 1:1 | прозрачен | A wooden spinning top (a child's toy), red and yellow stripes, alone, centred, children's book style |
 | `alphabet/apple` | `alphabetApple` | Я – ябълка | 1:1 | прозрачен | A shiny red apple with a leaf, alone, centred, children's book style |
 
-## Броене (`counting`) · `gold/games/counting/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Броене (`counting`) · `gold/games/counting/` – ✅ свързано в Gold и лобито на 13.12.2026
 
 Нещата за броене са готовите картини на Двойки, Балони и Форми. От GPT са само фонът и заглавието.
 
@@ -128,7 +130,7 @@
 | `counting/background` | `backgroundCounting` | фон | 2:3 | цял | A light, sunny children's play corner: an abacus with colourful beads and a few toy blocks at the bottom, bunting with dots (no numbers) at the top; the middle calm and light; no text |
 | `counting/title` | `countingTitle` | заглавие „БРОЕНЕ“ | 3:2 широко | прозрачен | The title plate with the word „БРОЕНЕ“ in a playful style, three colourful wooden beads beside it |
 
-## Лабиринт (`maze`) · `gold/games/maze/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Лабиринт (`maze`) · `gold/games/maze/` – ✅ свързано в Gold и лобито на 13.12.2026
 
 Лабиринтът е от кода (геометрия); животинките са готовите на Двойки, целта – звездата `kids/star`. От GPT са само фонът и заглавието.
 
@@ -137,7 +139,7 @@
 | `maze/background` | `backgroundMaze` | фон | 2:3 | цял | A sunny children's garden: low trimmed hedges and flowers at the bottom, a few butterflies and a soft blue sky at the top; the middle calm and light; no text |
 | `maze/title` | `mazeTitle` | заглавие „ЛАБИРИНТ“ | 3:2 широко | прозрачен | The title plate with the word „ЛАБИРИНТ“ in a playful style, a little green hedge and a gold star beside it |
 
-## Звуци на животни (`animal-sounds`) · `gold/games/animal-sounds/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude, знаци вместо 5 животни
+## Звуци на животни (`animal-sounds`) · `gold/games/animal-sounds/` – ✅ свързано в Gold и лобито на 13.12.2026
 
 Котенцето, кученцето, жабката, прасенцето, пиленцето и лъвчето са картините на Двойки. Нужни са още 5 животни **в същия стил като животните на Двойки** (`pairs/animal-*`: лице отпред, големи очи, един размер), докато дойдат – знак (емоджи). Звуците са от кода (синтез).
 

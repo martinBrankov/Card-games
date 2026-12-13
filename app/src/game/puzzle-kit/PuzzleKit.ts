@@ -36,8 +36,9 @@ export class PuzzleKit {
     }
 
     /** The themed background on its own (the board sits right on it), or the green table on the surround. */
-    backdrop(): Backdrop {
-        return this.create(Backdrop, { ...this.gold.backdrop({ wide: this.wide, cover: this.cover, table: !this.cover }) });
+    backdrop(wideCoverY = 0.5): Backdrop {
+        const skin = this.gold.backdrop({ wide: this.wide, cover: this.cover, table: !this.cover });
+        return this.create(Backdrop, { ...skin, assets: { ...skin.assets, wideCoverY } });
     }
 
     /** The game's name on a gold-edged plate – or its own title picture (asset alias) when the pack has one. */

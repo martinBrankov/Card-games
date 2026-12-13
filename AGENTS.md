@@ -107,6 +107,7 @@ docs        → core data modules only         npm: virtual:docs-model, virtual:
 - Every element / component / game has three layers: input `config` (with `texts`, `assets`), communication `commands`, `output` – typed RxJS `SignalBus`es. Parts never hold references to each other's internals; they talk through signals, wired by the level above.
 - A game = **Factory** (asset roles, builds configured components and the logic) + **Logic** (XState machine; rules are pure functions returning `Step { context, events }`) + **Game** (wiring + layout). Games put **only components** on the scene; if something new must appear, write a component first.
 - Games never import `core`: they depend on the `GameHost` interface (game/base), implemented by `ContainerGameHost` (core).
+- **One continuous scene per game** (Martin, 13.12.2026, „без бекграунд в бекграунда“). Use a single full-screen background. Keep the playfield transparent over it. Never repeat the scenery inside a smaller rectangle. Functional surfaces (paper, boards, water below the horizon) must fit the scene. Check a running round on phone and desktop, including motion, collisions, and the result.
 - Assets live in asset packs (`app/public/asset-packs/<pack>/pack.json`, roles described in `index.json`), never in code. The `gold` pack is a *skin* with a theme; `GoldSkin` (game/skins) builds parts from it.
 - `core/game/catalog.ts` and `core/game/assetPacks.ts` must stay Pixi-free (the docs site imports them).
 

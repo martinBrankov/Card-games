@@ -1,8 +1,10 @@
+import { SpriteLayer } from './base/SpriteLayer';
 import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface FlyerFieldConfig {
+    sceneBackdrop: boolean;
     width: number;
     height: number;
     /** The ground line. */
@@ -52,6 +54,7 @@ export interface FlyerFieldOutput {
 }
 
 const DEFAULTS: FlyerFieldConfig = {
+    sceneBackdrop: false,
     width: 360,
     height: 520,
     ground: 480,
@@ -86,6 +89,7 @@ const DEFAULTS: FlyerFieldConfig = {
 export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, FlyerFieldOutput> {
     private readonly back = new Graphics();
     private readonly scenery = new Graphics();
+    private readonly sprites = new SpriteLayer();
     private readonly things = new Graphics();
     /** Everything drawn is cut at the field's edges (columns come in from beyond the right edge). */
     private readonly view = new Container({ label: 'view' });
@@ -94,7 +98,7 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
 
     constructor(settings?: Settings<FlyerFieldConfig>, context?: ComponentContext) {
         super('FlyerField', DEFAULTS, settings, context);
-        this.view.addChild(this.back, this.scenery, this.things);
+        this.view.addChild(this.back, this.scenery, this.sprites, this.things);
         this.addChild(this.view, this.clip);
         this.view.mask = this.clip;
         this.eventMode = 'static';
@@ -118,6 +122,7 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
     protected render(): void {
         const { width, height, assets } = this.config;
         const g = this.back.clear();
+        g.visible = !this.config.sceneBackdrop;
         const bands = 10;
         for (let k = 0; k < bands; k++) {
             const mix = k / (bands - 1);
@@ -143,11 +148,12 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
             }
             sc.lineTo(width, ground).closePath().fill({ color: colour, alpha: this.loadedTexture(assets.flappySkyImage) ? 0.12 : 1 });
         };
-        hill(s.time * 12, ground - 60, 70, assets.hills, 90);
-        hill(s.time * 30, ground - 20, 40, assets.hillsNear, 60);
-        sc.rect(0, ground, width, height - ground).fill(assets.ground);
+        if (!this.config.sceneBackdrop) hill(s.time * 12, ground - 60, 70, assets.hills, 90);
+        if (!this.config.sceneBackdrop) hill(s.time * 30, ground - 20, 40, assets.hillsNear, 60);
+        if (!this.config.sceneBackdrop) sc.rect(0, ground, width, height - ground).fill(assets.ground);
         sc.rect(0, ground, width, 3).fill(assets.groundLine);
         for (let x = -((s.time * 140) % 28); x < width; x += 28) sc.rect(x, ground + 10, 14, 3).fill({ color: 0x000000, alpha: 0.18 });
+        this.sprites.beginFrame();
         const g = this.things.clear();
         for (const c of s.columns) {
             const top = c.middle - c.gap / 2;
@@ -166,7 +172,7 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
         const bird = this.loadedTexture(assets.flappyBirdImage);
         if (bird) {
             const span = birdR * (2.6 + wing * 0.25);
-            g.context.save().translate(birdX, s.y).rotate(tilt).texture(bird, 0xffffff, -birdR * 1.9, -span * 0.63, birdR * 3.4, span).restore();
+            this.sprites.place(bird, birdX, s.y, birdR * 3.4, span, 0.56, 0.63).rotation = tilt;
             return;
         }
         const cos = Math.cos(tilt);
@@ -188,7 +194,7 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
         const { assets } = this.config;
         const column = this.loadedTexture(assets.flappyColumnImage);
         if (column) {
-            g.context.save().translate(x, fromTop ? y + h : y).scale(1, fromTop ? -1 : 1).texture(column, 0xffffff, -4, 0, w + 8, h).restore();
+            this.sprites.place(column, x + w / 2, fromTop ? y + h : y, w + 8, fromTop ? -h : h, 0.5, 0);
             return;
         }
         g.rect(x, y, w, h).fill(assets.stone).stroke({ color: assets.stoneDark, width: 1.5 });

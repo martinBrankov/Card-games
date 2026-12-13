@@ -270,6 +270,24 @@ KIDS = {
     **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in ('pairs', 'shapes', 'balloons')},
 }
 PICTURES.update(KIDS)
+for game in ('colouring', 'alphabet', 'counting', 'maze', 'animal-sounds'):
+    PICTURES[f'{game}/background'] = (f'{G}/{game}/background@2x.webp', 'full', 1536)
+    PICTURES[f'{game}/title'] = (f'{G}/{game}/title@2x.webp', 'crop', 600)
+for game, subjects in {
+    'alphabet': 'bus banana train mushroom watermelon fir bunny toy yoyo carrot scissors cloud chick fish sun cake ear flamingo bread flower umbrella chocolate shield top apple',
+    'animal-sounds': 'cow sheep duck horse rooster',
+}.items():
+    for item in subjects.split():
+        PICTURES[f'{game}/{item}'] = (f'{G}/{game}/{item}@2x.webp', 'square', 256)
+PICTURES['colouring/paper'] = (f'{G}/colouring/paper@2x.webp', 'full', 800)
+# The game has one full-screen scene. Only moving pieces and titles are cropped.
+for game, art in {
+    'runner': {'fox': 256, 'branch': 768, 'logs': 256, 'rock': 192, 'stump': 192},
+    'space-shooter': {'ship': 192, 'probe': 144, 'rock': 192, 'warden': 320},
+}.items():
+    for part, size in {**art, 'title': 600}.items():
+        PICTURES[f'{game}/{part}'] = (f'{G}/{game}/{part}@2x.webp', 'crop', size)
+    PICTURES[f'{game}/background'] = (f'{G}/{game}/background@2x.webp', 'full', 1536)
 PICTURES.update(BUILD)
 PICTURES.update(DRESSING)
 # the crane's tower on the right (docs/gpt-assets/build.md → „Кулата на крана“): the mast cut to its steel (its whole

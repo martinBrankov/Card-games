@@ -7,6 +7,7 @@ export type RunnerItemKind = 'acorn' | 'leaf';
 export type RunnerPose = 'run' | 'jump' | 'duck';
 
 export interface RunnerTrackConfig {
+    sceneBackdrop: boolean;
     width: number;
     height: number;
     /** The ground line; the runner's left edge and size (standing, ducking). */
@@ -75,6 +76,7 @@ export interface RunnerTrackOutput {
 }
 
 const DEFAULTS: RunnerTrackConfig = {
+    sceneBackdrop: false,
     width: 360,
     height: 420,
     ground: 350,
@@ -184,6 +186,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     protected render(): void {
         const { width, height, ground, assets } = this.config;
         const g = this.back.clear();
+        g.visible = !this.config.sceneBackdrop;
         const bands = 36;
         for (let k = 0; k < bands; k++) {
             const mix = k / (bands - 1);
@@ -215,7 +218,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     private drawScenery(distance: number): void {
         const { width, height, ground, assets } = this.config;
         const g = this.scenery.clear();
-        const pictured = !!this.loadedTexture(assets.runnerForestImage);
+        const pictured = this.config.sceneBackdrop || !!this.loadedTexture(assets.runnerForestImage);
         if (!pictured) {
             g.moveTo(0, ground);
             for (let x = 0; x <= width; x += 10) {
@@ -241,8 +244,8 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
                 g.circle(x, ground - 135, 34).fill(crown).circle(x - 22, ground - 115, 22).fill(crown).circle(x + 24, ground - 118, 24).fill(crown);
             }
         }
-        g.rect(0, ground, width, 4).fill(assets.pathEdge);
-        g.rect(0, ground + 4, width, height - ground - 4).fill({ color: assets.path, alpha: pictured ? 0.9 : 1 });
+        if (!this.config.sceneBackdrop) g.rect(0, ground, width, 4).fill(assets.pathEdge);
+        if (!this.config.sceneBackdrop) g.rect(0, ground + 4, width, height - ground - 4).fill({ color: assets.path, alpha: pictured ? 0.9 : 1 });
         const step = 46;
         for (let k = -1; k <= width / step + 1; k++) {
             const n = k + Math.floor(distance / step);
@@ -258,8 +261,9 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         const h = pose === 'duck' ? duckH : runnerH;
         const picture = this.loadedTexture(assets.runnerFoxImage);
         if (picture) {
+            g.ellipse(x0 + w / 2, this.config.ground + 2, w * 0.78, 4).fill({ color: 0x441d0d, alpha: 0.34 });
             const lift = pose === 'run' ? Math.abs(Math.sin(distance / 14)) * 2 : 0;
-            g.texture(picture, alpha < 1 ? 0xffb0b0 : 0xffffff, x0 - 14, feet - h - 4 - lift, w + 28, h + 6);
+            g.context.setFillStyle({ alpha: 1 }).texture(picture, alpha < 1 ? 0xffb0b0 : 0xffffff, x0 - 14, feet - h - 4 - lift, w + 28, h + 6);
             return;
         }
         const phase = distance / 14;
@@ -297,7 +301,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         if (o.kind === 'branch') {
             const bottom = o.y + o.h;
             if (picture) {
-                g.texture(picture, 0xffffff, o.x - 6, 0, o.w + 12, bottom + 4);
+                g.context.setFillStyle({ alpha: 1 }).texture(picture, 0xffffff, o.x - 6, 0, o.w + 12, bottom + 4);
                 return;
             }
             // a trunk to the top on its right and a low limb with autumn leaves hanging from it
@@ -310,7 +314,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
             return;
         }
         if (picture) {
-            g.texture(picture, 0xffffff, o.x - 4, o.y - 6, o.w + 8, o.h + 8);
+            g.context.setFillStyle({ alpha: 1 }).texture(picture, 0xffffff, o.x - 4, o.y - 6, o.w + 8, o.h + 8);
             return;
         }
         if (o.kind === 'stump') {

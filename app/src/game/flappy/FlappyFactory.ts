@@ -36,7 +36,7 @@ export class FlappyFactory extends GameFactory<FlappyConfig, FlappyComponents, F
     createComponents(): FlappyComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const sky = this.create(FlyerField, { assets: { flappySkyImage: this.optionalAsset('flappySky'), flappyColumnImage: this.optionalAsset('flappyColumn'), flappyBirdImage: this.optionalAsset('flappyBird') }, width: FIELD.width, height: FIELD.height, ground: GROUND, birdX: BIRD.x, birdR: BIRD.r, columnWidth: COLUMN.width });
+        const sky = this.create(FlyerField, { sceneBackdrop: !!this.optionalAsset(BACKGROUND), assets: { flappySkyImage: this.optionalAsset('flappySky'), flappyColumnImage: this.optionalAsset('flappyColumn'), flappyBirdImage: this.optionalAsset('flappyBird') }, width: FIELD.width, height: FIELD.height, ground: GROUND, birdX: BIRD.x, birdR: BIRD.r, columnWidth: COLUMN.width });
         const score = kit.plate('', 170);
         const best = kit.plate('', 170);
         const status = kit.line(t.start, 376, 26);
