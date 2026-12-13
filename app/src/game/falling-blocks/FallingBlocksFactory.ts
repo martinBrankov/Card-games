@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('falling-blocks');
 /** Creates the „Падащи блокчета“ screen in the gold skin: the well with the next piece, the counters and the controls. */
 export class FallingBlocksFactory extends GameFactory<FallingBlocksConfig, FallingBlocksComponents, FallingBlocksLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'fallingBlocksGem', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -36,7 +36,7 @@ export class FallingBlocksFactory extends GameFactory<FallingBlocksConfig, Falli
     createComponents(): FallingBlocksComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const well = this.create(BlockWell, { cols: COLS, rows: ROWS, cell: 26, panel: 96, texts: { next: t.next } });
+        const well = this.create(BlockWell, { assets: { fallingBlocksGemImage: this.optionalAsset('fallingBlocksGem') }, cols: COLS, rows: ROWS, cell: 26, panel: 96, texts: { next: t.next } });
         const score = kit.plate('', 170);
         const lines = kit.plate('', 170);
         const status = kit.line('', 376, 26);

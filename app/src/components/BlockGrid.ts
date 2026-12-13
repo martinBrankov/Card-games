@@ -14,6 +14,7 @@ export interface BlockGridConfig {
     /** A dragged piece floats this many squares above the finger. */
     lift: number;
     assets: {
+        fallingBlocksGemImage: string | null;
         board: number;
         boardEdge: number;
         empty: number;
@@ -60,6 +61,7 @@ const DEFAULTS: BlockGridConfig = {
     trayScale: 0.6,
     lift: 1.6,
     assets: {
+        fallingBlocksGemImage: null,
         board: 0x0d1117,
         boardEdge: 0xc9a24b,
         empty: 0x18212b,
@@ -157,6 +159,11 @@ export class BlockGrid extends Component<BlockGridConfig, BlockGridCommands, Blo
     /** One square as a small gem. */
     private gem(g: Graphics, x: number, y: number, size: number, colour: number, alpha = 1): void {
         g.roundRect(x + 1, y + 1, size - 2, size - 2, size * 0.18).fill({ color: colour, alpha }).stroke({ color: 0x000000, width: 1, alpha: 0.35 * alpha });
+        const gem = this.loadedTexture(this.config.assets.fallingBlocksGemImage);
+        if (gem && alpha === 1) {
+            g.texture(gem, colour, x + 1, y + 1, size - 2, size - 2);
+            return;
+        }
         g.roundRect(x + size * 0.18, y + size * 0.14, size * 0.4, size * 0.16, size * 0.08).fill({ color: 0xffffff, alpha: 0.35 * alpha });
     }
 

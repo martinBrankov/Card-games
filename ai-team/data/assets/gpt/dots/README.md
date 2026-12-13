@@ -1,0 +1,10 @@
+# Точки и квадратчета
+
+| Код | Размер | Фон | Описание |
+|---|---|---|---|
+| `dots/board` | 1024 × 1024 | Прозрачен | Square panel of very dark emerald-green felt in a slim walnut frame with a single delicate soft gold inner line, seen exactly straight from above. Plain almost uniform felt, slightly darker than a traditional green game board; no grid lines, no dots or symbols. |
+| `dots/box-blue` | 1024 × 1024 | Прозрачен | One precisely square game tile of cobalt blue woven felt, straight overhead. Crisp only slightly softened square outline, subtle shallow inner shadow around the edge, clean uniform unornamented face. No gold frame or external props; artwork will fill one closed box in Dots and Boxes. |
+| `dots/box-red` | 1024 × 1024 | Прозрачен | One precisely square game tile of warm red woven felt, straight overhead. Crisp only slightly softened square outline, subtle shallow inner shadow around the edge, clean uniform unornamented face. No gold frame or external props; artwork will fill one closed box in Dots and Boxes. |
+| `dots/dot` | 1024 × 1024 | Прозрачен | One single small perfectly round polished gold stud seen from straight above, simple round convex smooth hardware with a tiny upper-left glow, no decoration, no symbol. It must remain distinct at a few pixels. |
+| `dots/line-blue` | 1536 × 1024 | Прозрачен | One long thin perfectly horizontal straight bar of saturated cobalt blue lacquer for Dots and Boxes. Rounded symmetric end caps, restrained thin warm-gold highlight along upper edge, smooth flat blue center. Physical width-to-height at least 8:1; runs horizontally across the middle of the canvas with lots of room above and below. Exactly overhead. |
+| `dots/line-red` | 1536 × 1024 | Прозрачен | One long thin perfectly horizontal straight bar of warm red lacquer for Dots and Boxes. Rounded symmetric end caps, restrained thin warm-gold highlight along upper edge, smooth flat red center. Physical width-to-height at least 8:1; runs horizontally across the middle of the canvas with lots of room above and below. Exactly overhead. |

@@ -1,0 +1,58 @@
+{
+  "bridge-builder": {
+    "prompt": "Use case: background-extraction. Final asset for the existing mobile game Мостостроител, one neutral scenario background only. Designed for a tall 1182 × 1986 game viewport; full bleed painting, no frame or borders, no embedded UI, no lettering or numerals. Background-extraction edit of the approved screen concept. Keep the warm sandstone gorge, muted light blue-gray sky, distant hazy mountains, softly lit turquoise river, and warm late-afternoon light. Remove all UI and all playable geometry, including the bridge, anchors, bridge deck, truck, road stubs and stone railings. In their place continue natural air, rock and water. Keep the nearer canyon walls concentrated at the outer edges, with wide soft open canyon across mid-screen so the runtime can place its variant cliffs, anchors and bridge; river winds low in frame. One natural landscape fills the whole game image. Do not retain phone chrome or text. Premium semi-realistic painted Gold collection finish with gentle warm light from top left. Composition designed for a narrow mobile cover crop. Keep middle calm for placed interactive objects. Fill the image to all four edges. One image.",
+    "size": [
+      1182,
+      1986
+    ]
+  },
+  "quake": {
+    "prompt": "Use case: stylized-concept. Final asset for the existing mobile game Земетресение, one neutral scenario background only. Designed for a tall 1182 × 1986 game viewport; full bleed painting, no frame or borders, no embedded UI, no lettering or numerals. One street-level city landscape in pale dusty warm daylight at an empty construction site. Very distant low silhouettes of modern buildings and diffuse blue-gray sky; keep center and upper 70% open and low-contrast for a tall interactive tower, with only distant silhouettes and a subtle dust haze at the sides. Near the bottom a softly shaded bare dusty ground plane continues full width. No foreground tower, scaffolding, structures, crane, copper tank, bolts, platform, physical ground slab or debris piles; these are positioned by the game. Gentle warm gold at the edges without pronounced vignette. Premium semi-realistic painted Gold collection finish with gentle warm light from top left. Composition designed for a narrow mobile cover crop. Keep middle calm for placed interactive objects. Fill the image to all four edges. One image.",
+    "size": [
+      1182,
+      1986
+    ]
+  },
+  "ramp": {
+    "prompt": "Use case: stylized-concept. Final asset for the existing mobile game Рампа, one neutral scenario background only. Designed for a tall 1182 × 1986 game viewport; full bleed painting, no frame or borders, no embedded UI, no lettering or numerals. One side-scrolling canyon at a warm amber sunset: soft clouds, hazy distant reddish hills, quiet open sky for airborne vehicle and ramp art, a discreet distant river winding low through the gorge. Distant landscape has low contrast, with muted gold and dusty pink near edges. The game places foreground cliffs, banks, ramps, track, rocks and car, so draw none of those. No bridge or foreground platforms, clear quiet middle. Scene continues organically behind top and bottom controls. Premium semi-realistic painted Gold collection finish with gentle warm light from top left. Composition designed for a narrow mobile cover crop. Keep middle calm for placed interactive objects. Fill the image to all four edges. One image.",
+    "size": [
+      1182,
+      1986
+    ]
+  },
+  "cargo-truck": {
+    "prompt": "Use case: stylized-concept. Final asset for the existing mobile game Камион с товар, one neutral scenario background only. Designed for a tall 1182 × 1986 game viewport; full bleed painting, no frame or borders, no embedded UI, no lettering or numerals. One continuous sunny rural landscape. Calm light blue sky with drifting soft clouds, small distant trees and rolling fields low in the frame and faded by atmospheric perspective. Low contrast middle, yellow-green edges and subtly darker lower edge. Camera tracks the runtime road and truck independently, so the painting has no near road, ground ledge or platform, no bridge, foreground structure, truck, crates, fences, or scenery that must line up with physics. No central focal point. Premium semi-realistic painted Gold collection finish with gentle warm light from top left. Composition designed for a narrow mobile cover crop. Keep middle calm for placed interactive objects. Fill the image to all four edges. One image.",
+    "size": [
+      1182,
+      1986
+    ]
+  },
+  "crane": {
+    "prompt": "Use case: stylized-concept. Final asset for the existing mobile game Кран, one neutral scenario background only. Designed for a tall 1182 × 1986 game viewport; full bleed painting, no frame or borders, no embedded UI, no lettering or numerals. One uninterrupted sky above a city at late afternoon. Soft gradient warm amber low and light muted blue upper, sparse wispy clouds off center, tiny softened city roofs restricted to the side edges and lowest quarter. Very clear central vertical corridor left open from low to high for in-game floors and crane. Do not paint the crane, hook, rope, jib, stacked floors, foundations or major foreground buildings. Mildly deepened blue and warm haze near exterior edges, one cohesive backdrop. Premium semi-realistic painted Gold collection finish with gentle warm light from top left. Composition designed for a narrow mobile cover crop. Keep middle calm for placed interactive objects. Fill the image to all four edges. One image.",
+    "size": [
+      1182,
+      1986
+    ]
+  },
+  "draw-path": {
+    "prompt": "Use case: stylized-concept. Final asset for the existing mobile game Начертай пътя, one neutral scenario background only. Designed for a tall 1182 × 1986 game viewport; full bleed painting, no frame or borders, no embedded UI, no lettering or numerals. One uninterrupted full-bleed lightly warm ivory notebook-paper surface viewed directly from above, with subtle grain and thin faint blue horizontal ruling and a single very faint red left margin rule close to outer edge. The paper reaches every canvas edge, with only natural warm shading on its exterior and no drawn external board or edge. No separate page rectangle, walnut desk, pen, notebook binding, lines of handwriting, pre-drawn path, ball, cup, spikes or interactive items. Keep central paper bright and uniform; reduce strength of ruling near the bottom under controls. Premium semi-realistic painted Gold collection finish with gentle warm light from top left. Composition designed for a narrow mobile cover crop. Keep middle calm for placed interactive objects. Fill the image to all four edges. One image.",
+    "size": [
+      1182,
+      1986
+    ]
+  },
+  "contraption": {
+    "prompt": "Use case: stylized-concept. Final asset for the existing mobile game Верижна машина, one neutral scenario background only. Designed for a tall 1182 × 1986 game viewport; full bleed painting, no frame or borders, no embedded UI, no lettering or numerals. One continuous warm workshop pegboard wall viewed straight on. Natural lightly toasted wood, tiny shallow softly lit regular perforations with low contrast, extending across whole width and height in soft perspective-free elevation; warmer at the edges, upper-left lighting. A few faint fixed workshop hints at the extreme outer sides only, with no rectangular inset, no shelves across the center, no trim box, no dark cabinet behind the board. No game parts, machines, balls, fan, chute, basket, planks or platforms. Basically a quiet continuous backdrop behind game components and controls. Premium semi-realistic painted Gold collection finish with gentle warm light from top left. Composition designed for a narrow mobile cover crop. Keep middle calm for placed interactive objects. Fill the image to all four edges. One image.",
+    "size": [
+      1182,
+      1986
+    ]
+  },
+  "rails": {
+    "prompt": "Use case: stylized-concept. Final asset for the existing mobile game Релси, one neutral scenario background only. Designed for a tall 1182 × 1986 game viewport; full bleed painting, no frame or borders, no embedded UI, no lettering or numerals. One full-height uninterrupted meadow from strict orthographic top-down view. Fine soft green short grass, a few subtle yellow wildflower specks near outer edges, smoothed quieter center where game renders tile board. Match the grass of premium illustrated railroad tiles: midsaturated olive and spring green, softly warmed upper left, subtle natural spatial variation. No real rails, station, locomotive, flowers in rows, stone borders, square cells, grid, cobblestones or paths. No horizon or perspective; meadow must continue seamlessly visually behind top and bottom controls. Premium semi-realistic painted Gold collection finish with gentle warm light from top left. Composition designed for a narrow mobile cover crop. Keep middle calm for placed interactive objects. Fill the image to all four edges. One image.",
+    "size": [
+      1182,
+      1986
+    ]
+  }
+}

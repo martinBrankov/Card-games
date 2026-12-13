@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('lights-out');
 /** Creates the „Изгаси светлините“ screen in the gold skin: the lamps as raised squares, the counters, the tools. */
 export class LightsOutFactory extends GameFactory<LightsOutConfig, LightsOutComponents, LightsOutLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'lightsOutLamp', 'lightsOutDark', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -43,7 +43,7 @@ export class LightsOutFactory extends GameFactory<LightsOutConfig, LightsOutComp
             cell: this.config.cells[this.config.level] ?? 64,
             padding: 10,
             lines: false,
-            assets: { frame: 0x0f1a20, frameEdge: 0xc9a24b, background: 0x0f1a20, raisedShade: 0x05090c, raisedLight: 0xffffff, selected: 0xfff2c4 },
+            assets: { lightsOutLampImage: this.optionalAsset('lightsOutLamp'), lightsOutDarkImage: this.optionalAsset('lightsOutDark'), litColour: this.config.colors.on,  frame: 0x0f1a20, frameEdge: 0xc9a24b, background: 0x0f1a20, raisedShade: 0x05090c, raisedLight: 0xffffff, selected: 0xfff2c4 },
         });
         const moves = kit.plate('', 150);
         const fewest = kit.plate('', 190);

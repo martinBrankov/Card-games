@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('tangram');
 /** Creates the „Танграм“ screen in the gold skin: the board (figure + pieces), the counters and the tools. */
 export class TangramFactory extends GameFactory<TangramConfig, TangramComponents, TangramLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'wordSearchPaper', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -36,7 +36,7 @@ export class TangramFactory extends GameFactory<TangramConfig, TangramComponents
     createComponents(): TangramComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const board = this.create(TangramBoard, { cols: COLS, rows: ROWS, unit: 30 });
+        const board = this.create(TangramBoard, { assets: { wordSearchPaperImage: this.optionalAsset('wordSearchPaper') }, cols: COLS, rows: ROWS, unit: 30 });
         const time = kit.plate('', 170);
         const solved = kit.plate('', 170);
         const status = kit.line(t.start, 376, 26);

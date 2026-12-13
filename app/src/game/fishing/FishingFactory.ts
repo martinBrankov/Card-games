@@ -15,13 +15,14 @@ export interface FishingComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+const SPECIES = ['fishingSprat', 'fishingPerch', 'fishingCarp', 'fishingPike', 'fishingCatfish'];
 const TITLE = 'fishingTitle';
 const BACKGROUND = GameFactory.backgroundRole('fishing');
 
 /** Creates the „Риболов“ screen in the gold skin: the lake, the clock and the catch, the line and the tools. */
 export class FishingFactory extends GameFactory<FishingConfig, FishingComponents, FishingLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'fishingLake', 'fishingFish', 'fishingFloat', 'fishingBoat', 'fishingBoot', ...SPECIES, TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -37,12 +38,20 @@ export class FishingFactory extends GameFactory<FishingConfig, FishingComponents
         const t = this.config.texts;
         const kit = this.kit;
         const lake = this.create(FishingLake, {
+            assets: {
+                fishingLakeImage: this.optionalAsset('fishingLake'),
+                fishingFishImage: this.optionalAsset('fishingFish'),
+                fishingFloatImage: this.optionalAsset('fishingFloat'),
+                fishingBoatImage: this.optionalAsset('fishingBoat'),
+                fishingBootImage: this.optionalAsset('fishingBoot'),
+                backgroundFishingImage: this.optionalAsset(BACKGROUND),
+            },
             width: FIELD.width,
             height: FIELD.height,
             surface: SURFACE,
             bottom: BOTTOM,
             tip: TIP,
-            kinds: KINDS.map((k) => ({ size: k.size, colour: k.colour, boot: k.speed === 0 })),
+            kinds: KINDS.map((k, i) => ({ image: SPECIES[i] ? this.optionalAsset(SPECIES[i]) : null, size: k.size, colour: k.colour, boot: k.speed === 0 })),
         });
         const time = kit.plate('', 170);
         const score = kit.plate('', 170);

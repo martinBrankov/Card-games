@@ -38,6 +38,7 @@ const CAPSULE_ID = 1000;
 /** A note in the line stays this long once the ball flies, ms. */
 const NOTE_MS = 2500;
 /** Bricks by hits left (1, 2, 3, steel). */
+const BRICK_ART = { '1': 'blue', '2': 'purple', '3': 'gold', '-1': 'steel' } as const;
 const BRICK_COLOURS: Record<string, number> = { '1': 0x1e88e5, '2': 0x8e24aa, '3': 0xe2b13c, '-1': 0x8d9299 };
 const CAPSULE_LOOK: Record<CapsuleKind, { label: string; color: number }> = { wide: { label: 'Ш', color: 0x43a047 }, slow: { label: 'Б', color: 0x00acc1 }, life: { label: '♥', color: 0xe53935 } };
 
@@ -123,11 +124,11 @@ export class BricksGame extends PuzzleGame<BricksConfig, BricksCommands, BricksO
     }
 
     private brickLook(b: Brick, i: number): FieldBody {
-        return { id: BRICK_ID + i, shape: { type: 'box', width: BRICK.width, height: BRICK.height }, x: b.x + BRICK.width / 2, y: b.y + BRICK.height / 2, color: BRICK_COLOURS[String(b.hits)] ?? 0x1e88e5, edge: 0xffffff, layer: 1 };
+        return { id: BRICK_ID + i, shape: { type: 'box', width: BRICK.width, height: BRICK.height }, x: b.x + BRICK.width / 2, y: b.y + BRICK.height / 2, picture: this.factory.picture(BRICK_ART[String(b.hits) as keyof typeof BRICK_ART] ?? 'blue'), color: BRICK_COLOURS[String(b.hits)] ?? 0x1e88e5, edge: 0xffffff, layer: 1 };
     }
 
     private paddleLook(ctx: BricksContext): FieldBody {
-        return { id: PADDLE_ID, shape: { type: 'box', width: paddleWidth(ctx), height: PADDLE.height }, x: ctx.paddle, y: PADDLE.y + PADDLE.height / 2, color: 0xc9a24b, edge: 0x5a4320, layer: 2 };
+        return { id: PADDLE_ID, shape: { type: 'box', width: paddleWidth(ctx), height: PADDLE.height }, x: ctx.paddle, y: PADDLE.y + PADDLE.height / 2, picture: this.factory.picture('paddle'), color: 0xc9a24b, edge: 0x5a4320, layer: 2 };
     }
 
     /** All bodies anew (a new game or stage). */
@@ -135,7 +136,7 @@ export class BricksGame extends PuzzleGame<BricksConfig, BricksCommands, BricksO
         const ctx = this.logic.snapshot!.context;
         const bodies: FieldBody[] = ctx.bricks.flatMap((b, i) => (b.hits === 0 ? [] : [this.brickLook(b, i)]));
         bodies.push(this.paddleLook(ctx));
-        bodies.push({ id: BALL_ID, shape: { type: 'circle', radius: BALL_R }, x: ctx.ball.x, y: ctx.ball.y, color: 0xf5f0e0, edge: 0x6b5a3a, layer: 3 });
+        bodies.push({ id: BALL_ID, shape: { type: 'circle', radius: BALL_R }, x: ctx.ball.x, y: ctx.ball.y, picture: this.factory.picture('ball'), color: 0xf5f0e0, edge: 0x6b5a3a, layer: 3 });
         this.p.field.commands.emit('setBodies', bodies);
         this.shownWidth = paddleWidth(ctx);
         this.shownCapsules.clear();

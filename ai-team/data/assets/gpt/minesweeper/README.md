@@ -1,0 +1,11 @@
+# Миночистач
+
+| Код | Размер | Фон | Описание |
+|---|---|---|---|
+| `minesweeper/flag` | 1024 × 1024 | Прозрачен | One small bright red triangular cloth pennant on a short upright warm-gold pole with a round dark gold base. Stylized Minesweeper icon seen slightly from front, bright crisp silhouette, red flag flying to the right, no stand or tile beyond the tiny gold foot. |
+| `minesweeper/flag-wrong` | 1024 × 1024 | Прозрачен | Edit the exact supplied red triangular Minesweeper flag sprite. Keep its silhouette, material, size, background transparency, angle, position and gold base exactly. Add a thin dark charcoal X painted clearly across the red cloth only. Retain all other pixels as closely as possible. |
+| `minesweeper/mine` | 1024 × 1024 | Прозрачен | One toy-like polished black Minesweeper game mine, viewed straight from above: round dark stylized game symbol with short blunt radial studs and one small warm gold highlight. Geometrically simple, readable at 24px, no surface, no technical mechanisms, no diagram. |
+| `minesweeper/mine-hit` | 1024 × 1024 | Прозрачен | Edit the supplied stylized game mine without changing its centered geometry and material. Behind it add one compact red and orange burst of fire at the exact same position, small clear game feedback, no smoke reaching edges and no floor. The mine itself remains readable and unmodified in front. |
+| `minesweeper/tile` | 1024 × 1024 | Прозрачен | One raised square emerald-green wood game tile with a soft polished bevel and thin gold edge highlight, straight from above facing viewer. Plain deep green smoothly textured flat face, square corners gently rounded, no symbols. |
+| `minesweeper/tile-open` | 1024 × 1024 | Прозрачен | One empty flat sunken square of pale ivory parchment in a very thin dark-green recessed edge, faint inner shadow, seen orthographic exactly from above. Large even plain area for one game glyph, no existing letters, digits or marks. |
+| `minesweeper/tray` | 1024 × 1024 | Прозрачен | Square dark-walnut game tray viewed exactly from above. Light gold inner line around a plain flat dark-green recess, slim uniform edge designed for 9-slice. No grid, no tiles; decoration only around outside rim, entirely flat center. |

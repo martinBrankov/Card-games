@@ -18,6 +18,7 @@ export interface BlockWellConfig {
         next: string;
     };
     assets: {
+        fallingBlocksGemImage: string | null;
         well: number;
         wellEdge: number;
         grid: number;
@@ -60,6 +61,7 @@ const DEFAULTS: BlockWellConfig = {
     tapSlop: 8,
     texts: { next: 'СЛЕДВАЩО' },
     assets: {
+        fallingBlocksGemImage: null,
         well: 0x0d1117,
         wellEdge: 0xc9a24b,
         grid: 0x1c2530,
@@ -163,6 +165,11 @@ export class BlockWell extends Component<BlockWellConfig, BlockWellCommands, Blo
     private gem(g: Graphics, x: number, y: number, size: number, colour: number, alpha = 1): void {
         const inset = 1;
         g.roundRect(x + inset, y + inset, size - 2 * inset, size - 2 * inset, size * 0.18).fill({ color: colour, alpha }).stroke({ color: 0x000000, width: 1, alpha: 0.35 * alpha });
+        const gem = this.loadedTexture(this.config.assets.fallingBlocksGemImage);
+        if (gem && alpha === 1) {
+            g.texture(gem, colour, x + 1, y + 1, size - 2, size - 2);
+            return;
+        }
         g.roundRect(x + size * 0.18, y + size * 0.14, size * 0.4, size * 0.16, size * 0.08).fill({ color: 0xffffff, alpha: 0.35 * alpha });
     }
 

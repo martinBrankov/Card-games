@@ -15,18 +15,29 @@ export interface TableTennisComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+const ART = {
+    red: 'tableTennisRed',
+    black: 'tableTennisBlack',
+    ball: 'tableTennisBall',
+    table: 'tableTennisTable',
+    floor: 'tableTennisFloor',
+} as const;
 const TITLE = 'tableTennisTitle';
 const BACKGROUND = GameFactory.backgroundRole('table-tennis');
 
 /** Creates the „Тенис на маса“ screen in the gold skin: the table seen from above, the two scores and the tools. */
 export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTennisComponents, TableTennisLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND, ...Object.values(ART)];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
         this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
+    }
+
+    picture(name: keyof typeof ART): string | null {
+        return this.optionalAsset(ART[name]);
     }
 
     createLogic(): TableTennisLogic {
@@ -36,7 +47,7 @@ export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTenn
     createComponents(): TableTennisComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: null, color: 0x2a1c14, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('floor'), color: 0x2a1c14, edge: 0xc9a24b } });
         const you = kit.plate('', 170);
         const them = kit.plate('', 170);
         const status = kit.line('', 376, 26);

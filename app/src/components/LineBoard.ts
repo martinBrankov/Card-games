@@ -9,6 +9,7 @@ export interface LineBoardConfig {
     side: number;
     padding: number;
     assets: {
+        bubblesOrbImage: string | null;
         board: number;
         boardEdge: number;
         grid: number;
@@ -43,6 +44,7 @@ const DEFAULTS: LineBoardConfig = {
     side: 360,
     padding: 8,
     assets: {
+        bubblesOrbImage: null,
         board: 0x0e1418,
         boardEdge: 0xc9a24b,
         grid: 0x2a3640,
@@ -149,6 +151,8 @@ export class LineBoard extends Component<LineBoardConfig, LineBoardCommands, Lin
         for (const dot of this.dots) {
             const { x, y } = this.centre(dot.cell);
             d.circle(x, y, c * 0.34).fill(this.colour(dot.colour));
+            const orb = this.loadedTexture(this.config.assets.bubblesOrbImage);
+            if (orb) d.texture(orb, this.colour(dot.colour), x - c * 0.34, y - c * 0.34, c * 0.68, c * 0.68);
             d.circle(x - c * 0.1, y - c * 0.1, c * 0.1).fill({ color: 0xffffff, alpha: 0.35 });
             if (this.joined.includes(dot.colour)) d.circle(x, y, c * 0.4).stroke({ color: 0xffffff, width: 2.5, alpha: 0.9 });
         }

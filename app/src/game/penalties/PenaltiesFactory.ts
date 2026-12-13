@@ -22,7 +22,7 @@ const PICTURES = { keeper: 'penaltiesKeeper', shooter: 'penaltiesShooter', ball:
 /** Creates the „Дузпи“ screen in the gold skin: the goal from behind the spot, the two rows of kicks, the line and the tools. */
 export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComponents, PenaltiesLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND, ...Object.values(PICTURES)];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'penaltiesTurf', 'penaltiesStands', TITLE, BACKGROUND, ...Object.values(PICTURES)];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -40,7 +40,7 @@ export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComp
         const pitch = this.create(PenaltyGoal, {
             goal: { half: GOAL.half, height: GOAL.height },
             keeperY: KEEPER.y,
-            assets: { keeperImage: this.optionalAsset(PICTURES.keeper), shooterImage: this.optionalAsset(PICTURES.shooter), ballImage: this.optionalAsset(PICTURES.ball) },
+            assets: { penaltiesStandsImage: this.optionalAsset('penaltiesStands'), penaltiesTurfImage: this.optionalAsset('penaltiesTurf'),  keeperImage: this.optionalAsset(PICTURES.keeper), shooterImage: this.optionalAsset(PICTURES.shooter), ballImage: this.optionalAsset(PICTURES.ball) },
         });
         const you = kit.plate('', 180);
         const them = kit.plate('', 180);

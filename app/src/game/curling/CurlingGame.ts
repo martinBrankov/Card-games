@@ -117,7 +117,7 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
 
     private drawSheet(): void {
         const rect = (l: number, r: number, t: number, b: number) => [{ x: l, y: t }, { x: r, y: t }, { x: r, y: b }, { x: l, y: b }];
-        this.p.field.commands.emit('setAreas', [{ points: rect(SHEET.left, SHEET.right, 20, FIELD.height), color: 0xe9f2f8, edge: 0x9fb4c4 }]);
+        this.p.field.commands.emit('setAreas', [{ points: rect(SHEET.left, SHEET.right, 20, FIELD.height), picture: this.factory.picture('ice'), tile: FIELD.height, color: 0xe9f2f8, edge: 0x9fb4c4 }]);
         this.drawGuides();
     }
 
@@ -180,11 +180,11 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
         this.clearWorld();
         this.sheet = buildSheet(ctx.stones);
         this.world = this.sheet.world;
-        for (const s of this.sheet.stones) this.show(s.body, { ...COLOURS[s.team], layer: 2 });
+        for (const s of this.sheet.stones) this.show(s.body, { ...COLOURS[s.team], picture: this.factory.picture(s.team === 'player' ? 'red' : 'yellow'), layer: 2 });
         this.moving = null;
         this.pull = null;
         this.p.field.commands.emit('removeBody', GHOST_ID);
-        if (!ctx.winner && ctx.turn === 'player') this.p.field.commands.emit('addBody', { id: GHOST_ID, shape: { type: 'circle', radius: STONE_R }, x: MID, y: SHEET.hack, ...COLOURS.player, layer: 3 });
+        if (!ctx.winner && ctx.turn === 'player') this.p.field.commands.emit('addBody', { id: GHOST_ID, shape: { type: 'circle', radius: STONE_R }, x: MID, y: SHEET.hack, ...COLOURS.player, picture: this.factory.picture('red'), layer: 3 });
         this.drawGuides();
         this.showState();
         if (!ctx.winner && ctx.turn === 'bot' && ctx.plan) this.botSoon(ctx.plan);
@@ -203,7 +203,7 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
     private throwStone(team: Team, t: Throw): void {
         this.p.field.commands.emit('removeBody', GHOST_ID);
         this.moving = deliver(this.sheet, team, t, () => this.sweeping && team === 'player');
-        this.show(this.moving, { ...COLOURS[team], layer: 2 });
+        this.show(this.moving, { ...COLOURS[team], picture: this.factory.picture(team === 'player' ? 'red' : 'yellow'), layer: 2 });
         this.time = 0;
         this.notify('thrown');
     }

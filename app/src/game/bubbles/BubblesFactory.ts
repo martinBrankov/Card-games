@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('bubbles');
 /** Creates the „Балончета“ screen in the gold skin: the field with the cannon, the counters and the tools. */
 export class BubblesFactory extends GameFactory<BubblesConfig, BubblesComponents, BubblesLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'bubblesOrb', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -36,7 +36,7 @@ export class BubblesFactory extends GameFactory<BubblesConfig, BubblesComponents
     createComponents(): BubblesComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(BubbleField, { cols: COLS, rows: ROWS, unit: 32, cannon: CANNON, maxAngle: MAX_ANGLE });
+        const field = this.create(BubbleField, { assets: { bubblesOrbImage: this.optionalAsset('bubblesOrb') }, cols: COLS, rows: ROWS, unit: 32, cannon: CANNON, maxAngle: MAX_ANGLE });
         const score = kit.plate('', 170);
         const best = kit.plate('', 170);
         const status = kit.line(t.start, 376, 26);

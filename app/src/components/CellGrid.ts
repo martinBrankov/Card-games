@@ -42,6 +42,10 @@ export interface CellGridConfig {
     /** `assets.frameImage` as a nine-slice: its frame in the texture (texture units) and how thick it is drawn, px (≤ `padding`). */
     frame: { edge: number; border: number };
     assets: {
+        wordSearchPaperImage: string | null;
+        lightsOutLampImage: string | null;
+        lightsOutDarkImage: string | null;
+        litColour: number | null;
         frame: number;
         frameEdge: number;
         background: number;
@@ -128,6 +132,10 @@ const DEFAULTS: CellGridConfig = {
     lines: true,
     frame: { edge: 0, border: 0 },
     assets: {
+        wordSearchPaperImage: null,
+        lightsOutLampImage: null,
+        lightsOutDarkImage: null,
+        litColour: null,
         frame: 0x10241a,
         frameEdge: 0xc9a24b,
         background: 0xf3e6c4,
@@ -362,6 +370,10 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
             b.roundRect(0, 0, this.layoutWidth, this.layoutHeight, 10).fill(assets.frame).stroke({ color: assets.frameEdge, width: 2 });
             b.rect(padding, padding, cols * cell, rows * cell).fill(assets.background);
         }
+        const paper = this.loadedTexture(assets.wordSearchPaperImage);
+        if (paper) b.texture(paper, 0xffffff, padding, padding, cols * cell, rows * cell);
+        const lit = this.loadedTexture(assets.lightsOutLampImage);
+        const dark = this.loadedTexture(assets.lightsOutDarkImage);
         const raised = this.loadedTexture(assets.raisedImage);
         const open = this.loadedTexture(assets.openImage);
         const icons = this.icons.clear();
@@ -370,7 +382,7 @@ export class CellGrid extends Component<CellGridConfig, CellGridCommands, CellGr
         for (let i = 0; i < count; i++) {
             const look = this.cells[i] ?? {};
             const { x, y } = this.cellOrigin(i);
-            const tile = look.raised ? raised : open;
+            const tile = look.raised ? (look.fill === assets.litColour ? lit : dark) ?? raised : open;
             if (tile) {
                 this.tileSprite(tiles++, tile, x, y);
                 if (!look.raised && look.fill !== undefined && look.fill !== null) icons.rect(x, y, cell, cell).fill({ color: look.fill, alpha: 0.45 });

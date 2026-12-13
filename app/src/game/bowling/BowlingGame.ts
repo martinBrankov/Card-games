@@ -120,8 +120,8 @@ export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, Bow
         field.commands.emit('setAreas', [
             { points: rect(LANE.left - GUTTER, LANE.left, LANE.top - 20, FIELD.height), color: bumpers ? 0x8a2b2b : 0x2a2a2e },
             { points: rect(LANE.right, LANE.right + GUTTER, LANE.top - 20, FIELD.height), color: bumpers ? 0x8a2b2b : 0x2a2a2e },
-            { points: rect(LANE.left, LANE.right, LANE.top - 20, FIELD.height), color: 0xd29a5c },
-            { points: rect(LANE.left, LANE.right, LANE.top - 20, LANE.top + 150), color: 0xe0b276 },
+            { points: rect(LANE.left, LANE.right, LANE.top - 20, FIELD.height), picture: this.factory.picture('lane'), tile: FIELD.height, color: 0xd29a5c },
+            { points: rect(LANE.left, LANE.right, LANE.top - 20, LANE.top + 150), picture: this.factory.picture('lane'), tile: FIELD.height, color: 0xe0b276 },
         ]);
         const arrows = [-2, -1, 0, 1, 2].map((k) => {
             const x = MID + k * 22;
@@ -141,8 +141,8 @@ export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, Bow
         this.clearWorld();
         this.lane = buildLane((LEVELS[ctx.level] ?? LEVELS.easy).bumpers, ctx.standing, this.ballX);
         this.world = this.lane.world;
-        for (const pin of this.lane.pins) if (pin) this.show(pin, { color: 0xf7f3ea, edge: 0xc62828, layer: 2 });
-        this.show(this.lane.ball, { color: 0x1f3f9a, edge: 0x0c1838, layer: 3 });
+        for (const pin of this.lane.pins) if (pin) this.show(pin, { picture: this.factory.picture('pin'), color: 0xf7f3ea, edge: 0xc62828, layer: 2 });
+        this.show(this.lane.ball, { picture: this.factory.picture('ball'), color: 0x1f3f9a, edge: 0x0c1838, layer: 3 });
         this.rolling = -1;
         this.after = -1;
     }

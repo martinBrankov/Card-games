@@ -14,6 +14,7 @@ export interface IslandBoardConfig {
     /** A finger that moved more than this (share of a cell) slid. */
     swipe: number;
     assets: {
+        islandsIslandImage: string | null;
         water: number;
         waterEdge: number;
         dot: number;
@@ -54,6 +55,7 @@ const DEFAULTS: IslandBoardConfig = {
     padding: 8,
     swipe: 0.45,
     assets: {
+        islandsIslandImage: null,
         water: 0x0b2a3a,
         waterEdge: 0xc9a24b,
         dot: 0x2f5a70,
@@ -178,6 +180,8 @@ export class IslandBoard extends Component<IslandBoardConfig, IslandBoardCommand
             g.circle(x, y, c * 0.36)
                 .fill(done ? assets.islandDone : assets.island)
                 .stroke({ color: state === 'over' ? assets.islandOver : island.cell === this.selected ? assets.selected : assets.islandEdge, width: state === 'over' ? 3 : 2 });
+            const islandArt = this.loadedTexture(assets.islandsIslandImage);
+            if (islandArt && state === 'open') g.texture(islandArt, 0xffffff, x - c * 0.35, y - c * 0.35, c * 0.7, c * 0.7);
             const text = new Text({ text: String(island.n), style: { fontFamily: 'Georgia, serif', fontSize: c * 0.42, fontWeight: 'bold', fill: done ? assets.textDone : state === 'over' ? assets.islandOver : assets.text } });
             text.anchor.set(0.5);
             text.position.set(x, y + 0.5);

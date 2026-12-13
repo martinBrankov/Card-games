@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('block-puzzle');
 /** Creates the „Блоков пъзел 10 × 10“ screen in the gold skin: the board with its tray, the counters and the tools. */
 export class BlockPuzzleFactory extends GameFactory<BlockPuzzleConfig, BlockPuzzleComponents, BlockPuzzleLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'fallingBlocksGem', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -36,7 +36,7 @@ export class BlockPuzzleFactory extends GameFactory<BlockPuzzleConfig, BlockPuzz
     createComponents(): BlockPuzzleComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const grid = this.create(BlockGrid, { size: SIZE, cell: 34, trayHeight: 110 });
+        const grid = this.create(BlockGrid, { assets: { fallingBlocksGemImage: this.optionalAsset('fallingBlocksGem') }, size: SIZE, cell: 34, trayHeight: 110 });
         const score = kit.plate('', 170);
         const best = kit.plate('', 170);
         const status = kit.line(t.start, 376, 26);

@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('islands');
 /** Creates the „Мостове между острови“ screen in the gold skin: the sea of islands, the counters and the tools. */
 export class IslandsFactory extends GameFactory<IslandsConfig, IslandsComponents, IslandsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'islandsIsland', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -36,7 +36,7 @@ export class IslandsFactory extends GameFactory<IslandsConfig, IslandsComponents
     createComponents(): IslandsComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const board = this.create(IslandBoard, { size: (LEVELS[this.config.level] ?? LEVELS.easy).size, side: 370 });
+        const board = this.create(IslandBoard, { assets: { islandsIslandImage: this.optionalAsset('islandsIsland') }, size: (LEVELS[this.config.level] ?? LEVELS.easy).size, side: 370 });
         const done = kit.plate('', 170);
         const time = kit.plate('', 170);
         const status = kit.line(t.start, 376, 26);

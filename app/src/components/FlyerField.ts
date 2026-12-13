@@ -12,6 +12,9 @@ export interface FlyerFieldConfig {
     birdR: number;
     columnWidth: number;
     assets: {
+        flappySkyImage: string | null;
+        flappyColumnImage: string | null;
+        flappyBirdImage: string | null;
         sky: number;
         skyLow: number;
         hills: number;
@@ -56,6 +59,9 @@ const DEFAULTS: FlyerFieldConfig = {
     birdR: 12,
     columnWidth: 54,
     assets: {
+        flappySkyImage: null,
+        flappyColumnImage: null,
+        flappyBirdImage: null,
         sky: 0x5b8fd6,
         skyLow: 0xf3c98b,
         hills: 0x6b7f9e,
@@ -118,6 +124,8 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
             const mixc = (a: number, b: number, sh: number) => Math.round(((a >> sh) & 255) * (1 - mix) + ((b >> sh) & 255) * mix);
             g.rect(0, (height / bands) * k, width, height / bands + 1).fill((mixc(assets.sky, assets.skyLow, 16) << 16) | (mixc(assets.sky, assets.skyLow, 8) << 8) | mixc(assets.sky, assets.skyLow, 0));
         }
+        const sky = this.loadedTexture(assets.flappySkyImage);
+        if (sky) g.texture(sky, 0xffffff, 0, 0, width, height);
         this.clip.clear().roundRect(0, 0, width, height, 10).fill(0xffffff);
         this.hitArea = new Rectangle(0, 0, width, height);
         this.draw({ y: this.config.ground / 2, vy: 0, columns: [], time: 0, over: false });
@@ -133,7 +141,7 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
                 const wx = x + offset;
                 sc.lineTo(x, base - Math.abs(Math.sin(wx / every)) * amp - Math.sin(wx / (every * 0.37)) * amp * 0.2);
             }
-            sc.lineTo(width, ground).closePath().fill(colour);
+            sc.lineTo(width, ground).closePath().fill({ color: colour, alpha: this.loadedTexture(assets.flappySkyImage) ? 0.12 : 1 });
         };
         hill(s.time * 12, ground - 60, 70, assets.hills, 90);
         hill(s.time * 30, ground - 20, 40, assets.hillsNear, 60);
@@ -155,6 +163,12 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
         // the swallow: tilted by its speed, wings beating
         const tilt = Math.max(-0.5, Math.min(1.1, s.vy / 500));
         const wing = s.over ? 0 : Math.sin(s.time * 22) * 0.9;
+        const bird = this.loadedTexture(assets.flappyBirdImage);
+        if (bird) {
+            const span = birdR * (2.6 + wing * 0.25);
+            g.context.save().translate(birdX, s.y).rotate(tilt).texture(bird, 0xffffff, -birdR * 1.9, -span * 0.63, birdR * 3.4, span).restore();
+            return;
+        }
         const cos = Math.cos(tilt);
         const sin = Math.sin(tilt);
         const at = (dx: number, dy: number) => [birdX + dx * cos - dy * sin, s.y + dx * sin + dy * cos];
@@ -172,6 +186,11 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
     private column(g: Graphics, x: number, y: number, h: number, w: number, fromTop: boolean): void {
         if (h <= 0) return;
         const { assets } = this.config;
+        const column = this.loadedTexture(assets.flappyColumnImage);
+        if (column) {
+            g.context.save().translate(x, fromTop ? y + h : y).scale(1, fromTop ? -1 : 1).texture(column, 0xffffff, -4, 0, w + 8, h).restore();
+            return;
+        }
         g.rect(x, y, w, h).fill(assets.stone).stroke({ color: assets.stoneDark, width: 1.5 });
         for (let by = y + 18; by < y + h; by += 18) g.moveTo(x, by).lineTo(x + w, by);
         g.stroke({ color: assets.stoneDark, width: 1, alpha: 0.6 });

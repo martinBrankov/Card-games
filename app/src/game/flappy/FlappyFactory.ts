@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('flappy');
 /** Creates the „Летящо птиче“ screen in the gold skin: the sky with the columns, the score and best, the line and the tools. */
 export class FlappyFactory extends GameFactory<FlappyConfig, FlappyComponents, FlappyLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'flappySky', 'flappyColumn', 'flappyBird', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -36,7 +36,7 @@ export class FlappyFactory extends GameFactory<FlappyConfig, FlappyComponents, F
     createComponents(): FlappyComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const sky = this.create(FlyerField, { width: FIELD.width, height: FIELD.height, ground: GROUND, birdX: BIRD.x, birdR: BIRD.r, columnWidth: COLUMN.width });
+        const sky = this.create(FlyerField, { assets: { flappySkyImage: this.optionalAsset('flappySky'), flappyColumnImage: this.optionalAsset('flappyColumn'), flappyBirdImage: this.optionalAsset('flappyBird') }, width: FIELD.width, height: FIELD.height, ground: GROUND, birdX: BIRD.x, birdR: BIRD.r, columnWidth: COLUMN.width });
         const score = kit.plate('', 170);
         const best = kit.plate('', 170);
         const status = kit.line(t.start, 376, 26);

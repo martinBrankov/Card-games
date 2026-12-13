@@ -15,18 +15,31 @@ export interface BricksComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+const ART = {
+    field: 'bricksField',
+    paddle: 'bricksPaddle',
+    ball: 'bricksBall',
+    blue: 'bricksBlue',
+    purple: 'bricksPurple',
+    gold: 'bricksGold',
+    steel: 'bricksSteel',
+} as const;
 const TITLE = 'bricksTitle';
 const BACKGROUND = GameFactory.backgroundRole('bricks');
 
 /** Creates the „Тухлички“ screen in the gold skin: the field (bricks, paddle, ball), the counters and the tools. */
 export class BricksFactory extends GameFactory<BricksConfig, BricksComponents, BricksLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND, ...Object.values(ART)];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
         this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
+    }
+
+    picture(name: keyof typeof ART): string | null {
+        return this.optionalAsset(ART[name]);
     }
 
     createLogic(): BricksLogic {
@@ -36,7 +49,7 @@ export class BricksFactory extends GameFactory<BricksConfig, BricksComponents, B
     createComponents(): BricksComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: null, color: 0x0d1424, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('field'), color: 0x0d1424, edge: 0xc9a24b } });
         const score = kit.plate('', 170);
         const state = kit.plate('', 190);
         const status = kit.line(t.start, 376, 26);

@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('snake');
 /** Creates the „Змия“ screen in the gold skin: the field, the counters and the arrows. */
 export class SnakeFactory extends GameFactory<SnakeConfig, SnakeComponents, SnakeLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'snakeLawn', 'snakeHead', 'snakeApple', 'snakeBody', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -36,7 +36,7 @@ export class SnakeFactory extends GameFactory<SnakeConfig, SnakeComponents, Snak
     createComponents(): SnakeComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(SnakeField, { cols: COLS, rows: ROWS, cell: 22, wrap: (LEVELS[this.config.level] ?? LEVELS.easy).wrap });
+        const field = this.create(SnakeField, { assets: { snakeLawnImage: this.optionalAsset('snakeLawn'), snakeHeadImage: this.optionalAsset('snakeHead'), snakeAppleImage: this.optionalAsset('snakeApple'), snakeBodyImage: this.optionalAsset('snakeBody') }, cols: COLS, rows: ROWS, cell: 22, wrap: (LEVELS[this.config.level] ?? LEVELS.easy).wrap });
         const score = kit.plate('', 170);
         const best = kit.plate('', 170);
         const status = kit.line(t.start, 376, 26);

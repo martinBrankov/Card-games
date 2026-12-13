@@ -7,6 +7,7 @@ export interface LakeFishLook {
     colour: number;
     /** A boot lies on the bottom instead of swimming. */
     boot?: boolean;
+    image?: string | null;
 }
 
 export interface FishingLakeConfig {
@@ -19,6 +20,12 @@ export interface FishingLakeConfig {
     /** How each kind of fish looks (by its index). */
     kinds: LakeFishLook[];
     assets: {
+        fishingLakeImage: string | null;
+        fishingFishImage: string | null;
+        fishingFloatImage: string | null;
+        fishingBoatImage: string | null;
+        fishingBootImage: string | null;
+        backgroundFishingImage: string | null;
         sky: number;
         sun: number;
         water: number;
@@ -63,6 +70,12 @@ const DEFAULTS: FishingLakeConfig = {
     tip: { x: 300, y: 70 },
     kinds: [],
     assets: {
+        fishingLakeImage: null,
+        fishingFishImage: null,
+        fishingFloatImage: null,
+        fishingBoatImage: null,
+        fishingBootImage: null,
+        backgroundFishingImage: null,
         sky: 0xbfe3f5,
         sun: 0xffe082,
         water: 0x2f7fb3,
@@ -129,13 +142,24 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
             const b = (assets.water & 255) * (1 - mix) + (assets.deep & 255) * mix;
             g.rect(0, y0, width, (bottom - surface) / bands + 1).fill((Math.round(r) << 16) | (Math.round(gg) << 8) | Math.round(b));
         }
-        g.rect(0, bottom, width, height - bottom).fill(assets.sand);
-        for (let x = 16; x < width; x += 47) g.moveTo(x, bottom).quadraticCurveTo(x - 8, bottom - 26, x + 3, bottom - 48).stroke({ color: assets.weed, width: 3, alpha: 0.8 });
+        const sky = this.loadedTexture(assets.backgroundFishingImage);
+        if (sky) g.texture(sky, 0xffffff, 0, 0, width, surface);
+        const lake = this.loadedTexture(assets.fishingLakeImage);
+        if (lake) {
+            g.texture(lake, 0xb5d5e0, 0, surface, width, height - surface);
+        } else {
+            g.rect(0, bottom, width, height - bottom).fill(assets.sand);
+            for (let x = 16; x < width; x += 47) g.moveTo(x, bottom).quadraticCurveTo(x - 8, bottom - 26, x + 3, bottom - 48).stroke({ color: assets.weed, width: 3, alpha: 0.8 });
+        }
         // the boat and the angler with his rod
-        g.moveTo(tip.x - 60, surface - 18).lineTo(width + 4, surface - 18).lineTo(width - 6, surface + 4).lineTo(tip.x - 48, surface + 4).closePath().fill(assets.boat);
-        g.roundRect(width - 42, surface - 58, 18, 40, 6).fill(assets.angler);
-        g.circle(width - 33, surface - 66, 9).fill(0xd7a27c);
-        g.moveTo(width - 36, surface - 46).lineTo(tip.x, tip.y).stroke({ color: 0x5d4037, width: 3, cap: 'round' });
+        const boat = this.loadedTexture(assets.fishingBoatImage);
+        if (boat) g.texture(boat, 0xffffff, width - 146, surface - 72, 146, 76);
+        else {
+            g.moveTo(tip.x - 60, surface - 18).lineTo(width + 4, surface - 18).lineTo(width - 6, surface + 4).lineTo(tip.x - 48, surface + 4).closePath().fill(assets.boat);
+            g.roundRect(width - 42, surface - 58, 18, 40, 6).fill(assets.angler);
+            g.circle(width - 33, surface - 66, 9).fill(0xd7a27c);
+        }
+        g.moveTo(width - (boat ? 46 : 36), surface - 46).lineTo(tip.x, tip.y).stroke({ color: 0x5d4037, width: 3, cap: 'round' });
         this.hitArea = new Rectangle(0, 0, width, height);
     }
 
@@ -150,7 +174,7 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
         for (const f of s.fish) {
             const look = kinds[f.kind] ?? { size: 30, colour: 0x90a4ae };
             if (look.boot) this.boot(g, f.x, f.y, look.size, look.colour);
-            else this.fishShape(g, f.x, f.y, f.dir, look.size, look.colour);
+            else this.fishShape(g, f.x, f.y, f.dir, look.size, look.colour, look.image);
         }
         if (s.hook.state === 'none') return;
         const hooked = s.hook.state === 'hooked';
@@ -161,7 +185,9 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
         g.moveTo(tip.x, tip.y).quadraticCurveTo((tip.x + end.x) / 2, Math.max(tip.y, end.y) + sag * 0.4, end.x, end.y).stroke({ color: assets.line, width: 1.2, alpha: 0.9 });
         if (!hooked) {
             g.moveTo(float.x, float.y).lineTo(s.hook.x, s.hook.y).stroke({ color: assets.line, width: 1, alpha: 0.7 });
-            g.ellipse(float.x, float.y, 4, 7).fill(assets.bobber).stroke({ color: 0xffffff, width: 1 });
+            const bobber = this.loadedTexture(assets.fishingFloatImage);
+            if (bobber) g.texture(bobber, 0xffffff, float.x - 4, float.y - 14, 8, 28);
+            else g.ellipse(float.x, float.y, 4, 7).fill(assets.bobber).stroke({ color: 0xffffff, width: 1 });
             g.moveTo(s.hook.x, s.hook.y - 4).lineTo(s.hook.x, s.hook.y + 3).arc(s.hook.x - 3, s.hook.y + 3, 3, 0, Math.PI).stroke({ color: 0xcfd8dc, width: 1.5 });
         }
         if (s.tension !== null) {
@@ -176,7 +202,13 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
         }
     }
 
-    private fishShape(g: Graphics, x: number, y: number, dir: number, size: number, colour: number): void {
+    private fishShape(g: Graphics, x: number, y: number, dir: number, size: number, colour: number, image?: string | null): void {
+        const fish = this.loadedTexture(image) ?? this.loadedTexture(this.config.assets.fishingFishImage);
+        if (fish) {
+            const tint = image ? 0xffffff : ((colour & 0xfefefe) >> 1) + 0x808080;
+            g.context.save().setFillStyle({ alpha: 1 }).translate(x, y).scale(dir, 1).texture(fish, tint, -size * 0.74, -size * 0.25, size * 1.32, size * 0.5).restore();
+            return;
+        }
         const half = size / 2;
         const h = size * 0.36;
         g.ellipse(x, y, half, h / 2 + 2).fill(colour).stroke({ color: 0x000000, width: 1, alpha: 0.3 });
@@ -186,6 +218,11 @@ export class FishingLake extends Component<FishingLakeConfig, FishingLakeCommand
     }
 
     private boot(g: Graphics, x: number, y: number, size: number, colour: number): void {
+        const boot = this.loadedTexture(this.config.assets.fishingBootImage);
+        if (boot) {
+            g.texture(boot, 0xffffff, x - size / 2, y - size / 2, size, size);
+            return;
+        }
         g.poly([x - size * 0.4, y - size * 0.5, x - size * 0.05, y - size * 0.5, x, y, x + size * 0.5, y + size * 0.05, x + size * 0.5, y + size * 0.25, x - size * 0.4, y + size * 0.25]).fill(colour).stroke({ color: 0x3e2723, width: 1 });
     }
 }

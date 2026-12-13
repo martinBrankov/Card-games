@@ -6,7 +6,7 @@ import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { TableTennisFactory, type TableTennisComponents } from './TableTennisFactory';
 import type { TableTennisLogic } from './TableTennisLogic';
 import { DEFAULT_TABLE_TENNIS_CONFIG, type TableTennisConfig } from './config';
-import { BALL_R, NET_Y, PADDLE_R, TABLE } from './rules';
+import { BALL_R, FIELD, NET_Y, PADDLE_R, TABLE } from './rules';
 import type { TableTennisEmitted, TableTennisPhase } from './types';
 
 export interface TableTennisCommands {
@@ -118,7 +118,7 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
         const field = this.p.field;
         const { left, right, top, bottom } = TABLE;
         const mid = (left + right) / 2;
-        field.commands.emit('setAreas', [{ points: [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }], color: 0x1d4f86, edge: 0xffffff }]);
+        field.commands.emit('setAreas', [{ points: [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }], picture: this.factory.picture('table'), tile: FIELD.height, color: 0x1d4f86, edge: 0xffffff }]);
         field.commands.emit('setGuides', [
             { points: [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }, { x: left, y: top }], color: 0xffffff, width: 3, alpha: 0.95 },
             { points: [{ x: mid, y: top }, { x: mid, y: bottom }], color: 0xffffff, width: 1.5, alpha: 0.6 },
@@ -127,10 +127,10 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
         ]);
         const ctx = this.logic.snapshot!.context;
         const bodies: FieldBody[] = [
-            { id: IDS.player, shape: { type: 'circle', radius: PADDLE_R }, x: ctx.player.x, y: ctx.player.y, color: 0xc62828, edge: 0x3a0f0f, layer: 2 },
-            { id: IDS.bot, shape: { type: 'circle', radius: PADDLE_R }, x: ctx.bot.x, y: ctx.bot.y, color: 0x263238, edge: 0x0a0d0e, layer: 2 },
+            { id: IDS.player, shape: { type: 'circle', radius: PADDLE_R }, x: ctx.player.x, y: ctx.player.y, picture: this.factory.picture('red'), color: 0xc62828, edge: 0x3a0f0f, layer: 2 },
+            { id: IDS.bot, shape: { type: 'circle', radius: PADDLE_R }, x: ctx.bot.x, y: ctx.bot.y, picture: this.factory.picture('black'), color: 0x263238, edge: 0x0a0d0e, layer: 2 },
             { id: IDS.shadow, shape: { type: 'circle', radius: BALL_R }, x: ctx.ball.x, y: ctx.ball.y, color: 0x000000, edge: 0x000000, alpha: 0.35, layer: 1 },
-            { id: IDS.ball, shape: { type: 'circle', radius: BALL_R }, x: ctx.ball.x, y: ctx.ball.y - ctx.ball.z * LIFT, color: 0xff9f2e, edge: 0xffffff, layer: 3 },
+            { id: IDS.ball, shape: { type: 'circle', radius: BALL_R }, x: ctx.ball.x, y: ctx.ball.y - ctx.ball.z * LIFT, picture: this.factory.picture('ball'), color: 0xff9f2e, edge: 0xffffff, layer: 3 },
         ];
         field.commands.emit('setBodies', bodies);
     }

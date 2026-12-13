@@ -15,6 +15,10 @@ export interface SnakeFieldConfig {
     /** A slide longer than this, px, turns. */
     swipe: number;
     assets: {
+        snakeLawnImage: string | null;
+        snakeHeadImage: string | null;
+        snakeAppleImage: string | null;
+        snakeBodyImage: string | null;
         field: number;
         fieldAlt: number;
         edge: number;
@@ -50,6 +54,10 @@ const DEFAULTS: SnakeFieldConfig = {
     wrap: false,
     swipe: 18,
     assets: {
+        snakeLawnImage: null,
+        snakeHeadImage: null,
+        snakeAppleImage: null,
+        snakeBodyImage: null,
         field: 0x13261a,
         fieldAlt: 0x16301f,
         edge: 0xc9a24b,
@@ -124,7 +132,9 @@ export class SnakeField extends Component<SnakeFieldConfig, SnakeFieldCommands, 
     protected render(): void {
         const { cols, rows, cell, padding, assets, wrap } = this.config;
         const g = this.back.clear().roundRect(0, 0, this.layoutWidth, this.layoutHeight, 10).fill(assets.field);
-        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if ((x + y) % 2) g.rect(padding + x * cell, padding + y * cell, cell, cell).fill(assets.fieldAlt);
+        const lawn = this.loadedTexture(assets.snakeLawnImage);
+        if (lawn) g.texture(lawn, 0xffffff, padding, padding, cols * cell, rows * cell);
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if ((x + y) % 2) g.rect(padding + x * cell, padding + y * cell, cell, cell).fill({ color: assets.fieldAlt, alpha: lawn ? 0.18 : 1 });
         if (wrap) {
             // an open edge: dashes, the snake goes through
             const w = this.layoutWidth;
@@ -149,9 +159,13 @@ export class SnakeField extends Component<SnakeFieldConfig, SnakeFieldCommands, 
         }
         if (this.state.food >= 0) {
             const { x, y } = this.centre(this.state.food);
-            g.circle(x, y + cell * 0.04, cell * 0.36).fill(assets.food).stroke({ color: 0x000000, width: 1, alpha: 0.35 });
-            g.circle(x - cell * 0.12, y - cell * 0.06, cell * 0.09).fill({ color: 0xffffff, alpha: 0.45 });
-            g.ellipse(x + cell * 0.12, y - cell * 0.34, cell * 0.14, cell * 0.07).fill(assets.leaf);
+            const apple = this.loadedTexture(assets.snakeAppleImage);
+            if (apple) g.texture(apple, 0xffffff, x - cell / 2, y - cell / 2, cell, cell);
+            else {
+                g.circle(x, y + cell * 0.04, cell * 0.36).fill(assets.food).stroke({ color: 0x000000, width: 1, alpha: 0.35 });
+                g.circle(x - cell * 0.12, y - cell * 0.06, cell * 0.09).fill({ color: 0xffffff, alpha: 0.45 });
+                g.ellipse(x + cell * 0.12, y - cell * 0.34, cell * 0.14, cell * 0.07).fill(assets.leaf);
+            }
         }
         if (this.state.gem >= 0) {
             const { x, y } = this.centre(this.state.gem);
@@ -182,6 +196,16 @@ export class SnakeField extends Component<SnakeFieldConfig, SnakeFieldCommands, 
             g.lineTo(p.x + 0.01, p.y);
         }
         g.stroke({ color: assets.body, width, cap: 'round', join: 'round' });
+        const scales = this.loadedTexture(assets.snakeBodyImage);
+        const face = this.loadedTexture(assets.snakeHeadImage);
+        if (scales && face) {
+            for (let i = pts.length - 1; i > 0; i--) {
+                g.texture(scales, 0xffffff, pts[i].x - cell / 2, pts[i].y - cell / 2, cell, cell);
+            }
+            const angle = { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 }[this.state.dir];
+            g.context.save().translate(pts[0].x, pts[0].y).rotate(angle).texture(face, 0xffffff, -cell * 0.6, -cell / 2, cell * 1.2, cell).restore();
+            return;
+        }
         // a darker back stripe
         for (let k = 1; k < pts.length; k += 2) g.circle(pts[k].x, pts[k].y, cell * 0.1).fill({ color: assets.bodyEdge, alpha: 0.55 });
         const head = pts[0];

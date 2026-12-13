@@ -129,9 +129,9 @@
 | `pinball/background` | фон | 2:3 | цял | A dark arcade around a pinball cabinet for a phone screen: gold art deco lights, blue night; the middle calm |
 | `pinball/title` | заглавие „ПИНБОЛ“ | 3:2 широко | прозрачен | The title plate with the word „ПИНБОЛ“ |
 
-## Търкалящите се топки на Билярд (10.12.2026) – ❌ поръчано, 🟡 временни от Claude
+## Търкалящите се топки на Билярд (10.12.2026) – ✅ нарисувано и свързано в Gold на 12.12.2026
 
-Мартин: „симулирай въртене на топките“. Всяка номерирана топка вече се търкаля: плоската ѝ кожа тече под кръгла маска, докато топката се движи, а отгоре стои светлината на топка. Засега кожите и светлината са временни на Claude (`placeholders.py billiards-roll`, цветовете взети от топките на GPT). Цветовете са като на топките `billiards/ball-1 … 15`: 1 и 9 жълто, 2 и 10 синьо, 3 и 11 червено, 4 и 12 лилаво, 5 и 13 оранжево, 6 и 14 зелено, 7 и 15 тъмночервено, 8 черно.
+Мартин: „симулирай въртене на топките“. Всяка номерирана топка вече се търкаля: плоската ѝ кожа тече под кръгла маска, докато топката се движи, а отгоре стои светлината на топка. Засега кожите и светлината бяха временни на Claude (`placeholders.py billiards-roll`, цветовете взети от топките на GPT). Цветовете са като на топките `billiards/ball-1 … 15`: 1 и 9 жълто, 2 и 10 синьо, 3 и 11 червено, 4 и 12 лилаво, 5 и 13 оранжево, 6 и 14 зелено, 7 и 15 тъмночервено, 8 черно.
 
 **Важно:** кожите са **плоски** (без сянка, отблясък и топка) и се повтарят **във всички посоки без шев**. Играта показва около 2/3 от квадрата под кръгла маска и слага светлината отгоре. Цифрите тук са разрешени: това е номерът на топката.
 
@@ -154,7 +154,7 @@
 | `billiards/skin-15` | `billiardsSkin15` | кожата на топка 15 | 1:1 | цял, безшевен | Flat seamless texture (tiles left-right AND top-bottom) of the surface of striped billiard ball 15: ivory white, one horizontal band in the colour of ball 15 across the middle (32 % of the height) from edge to edge, one ivory-white circle (diameter 23 % of the square) in the middle of the band with the black number „15“ in a heavy serif. No shading, no highlight: flat |
 | `billiards/ball-shade` | `billiardsBallShade` | светлината на топка | 1:1 | прозрачен | Only the light and shade of a glossy billiard ball, seen from above, to lay OVER a flat coloured skin: a soft white highlight up left (semi-transparent white), the lower right and the rim darker (semi-transparent black, darkest at the very rim), fully transparent in between where the skin's own colour shows. A perfect circle filling the square, nothing outside it |
 
-## Прашка – пръстта под земята (10.12.2026) – ❌ поръчано, 🟡 временна от Claude
+## Прашка – пръстта под земята (10.12.2026) – ✅ нарисувано и свързано в Gold на 12.12.2026
 
 Полето на Прашка вече е прозрачно върху единия фон. Земята стига до ръбовете и надолу зад бутона: отгоре е ивицата `slingshot/ground`, а под нея – пръстта.
 
@@ -265,7 +265,7 @@
 | `archery/background` | `backgroundArchery` | фон | 2:3 | цял | A quiet archery meadow by a forest at golden hour for a phone screen: tall pines at the edges, a wooden rack with bows, soft light; calm in the middle (the range goes there), no readable words, no brands, no people |
 | `archery/title` | `archeryTitle` | заглавие „СТРЕЛБА С ЛЪК“ | 3:2 широко | прозрачен | The title plate with the words „СТРЕЛБА С ЛЪК“ in the gold style of the other titles, a small arrow with red fletching in a gold ring on its side |
 
-## Риболов (`fishing`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Риболов (`fishing`) · пакет `gold` – ✅ нарисувано и свързано в Gold на 12.12.2026
 
 Езерото, лодката и рибите са от кода; от GPT са фонът и заглавието.
 
@@ -274,7 +274,7 @@
 | `fishing/background` | `backgroundFishing` | фон | 2:3 | цял | A calm mountain lake at dawn for a phone screen: misty pines and reeds at the edges, a wooden jetty in a corner, soft pink light on the water; calm in the middle (the lake view goes there), no readable words, no brands, no people |
 | `fishing/title` | `fishingTitle` | заглавие „РИБОЛОВ“ | 3:2 широко | прозрачен | The title plate with the word „РИБОЛОВ“ in the gold style of the other titles, a small red-and-white float and a jumping fish on its side |
 
-## Летящо птиче (`flappy`) · пакет `gold` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Летящо птиче (`flappy`) · пакет `gold` – ✅ нарисувано и свързано в Gold на 12.12.2026
 
 Небето, колоните и птицата са от кода (наш вид); от GPT са фонът и заглавието.
 

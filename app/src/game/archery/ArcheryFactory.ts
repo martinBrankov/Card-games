@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('archery');
 /** Creates the „Стрелба с лък“ screen in the gold skin: the range, the end and score, the line and the tools. */
 export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents, ArcheryLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'archeryMeadow', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -37,7 +37,7 @@ export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents
         const t = this.config.texts;
         const kit = this.kit;
         const lv = LEVELS[this.config.level] ?? LEVELS.easy;
-        const range = this.create(ArcheryRange, { faceRadius: FACE_RADIUS, scale: lv.scale, texts: { wind: t.wind, calm: t.calm } });
+        const range = this.create(ArcheryRange, { assets: { archeryMeadowImage: this.optionalAsset('archeryMeadow') }, faceRadius: FACE_RADIUS, scale: lv.scale, texts: { wind: t.wind, calm: t.calm } });
         const end = kit.plate('', 170);
         const score = kit.plate('', 170);
         const status = kit.line(t.aim, 376, 26);

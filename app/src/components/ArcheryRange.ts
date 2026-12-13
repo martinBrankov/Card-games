@@ -17,6 +17,7 @@ export interface ArcheryRangeConfig {
     lift: number;
     texts: { wind: string; calm: string };
     assets: {
+        archeryMeadowImage: string | null;
         sky: number;
         hills: number;
         grass: number;
@@ -60,6 +61,7 @@ const DEFAULTS: ArcheryRangeConfig = {
     lift: 64,
     texts: { wind: 'Вятър {v} m/s', calm: 'Тихо' },
     assets: {
+        archeryMeadowImage: null,
         sky: 0x9cc9e8,
         hills: 0x5f8f5a,
         grass: 0x6fa65a,
@@ -149,6 +151,8 @@ export class ArcheryRange extends Component<ArcheryRangeConfig, ArcheryRangeComm
         g.rect(0, 0, width, height).fill(assets.sky);
         g.moveTo(0, centre.y + 40).bezierCurveTo(90, centre.y - 10, 200, centre.y + 50, width, centre.y + 10).lineTo(width, height).lineTo(0, height).closePath().fill(assets.hills);
         g.rect(0, centre.y + 90, width, height - centre.y - 90).fill(assets.grass);
+        const meadow = this.loadedTexture(assets.archeryMeadowImage);
+        if (meadow) g.texture(meadow, 0xffffff, 0, 0, width, height);
         this.hitArea = new Rectangle(0, 0, width, height);
         this.drawFace();
         this.drawWind();

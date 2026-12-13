@@ -22,7 +22,7 @@ const BACKGROUND = GameFactory.backgroundRole('darts');
 /** Creates the „Дартс“ screen in the gold skin: the board, the score left and darts thrown, the lines and the tools. */
 export class DartsFactory extends GameFactory<DartsConfig, DartsComponents, DartsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'dartsWood', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -38,7 +38,7 @@ export class DartsFactory extends GameFactory<DartsConfig, DartsComponents, Dart
         const t = this.config.texts;
         const kit = this.kit;
         const lv = LEVELS[this.config.level] ?? LEVELS.easy;
-        const board = this.create(DartBoard, { radius: 150, margin: 26, sectors: SECTORS, rings: { bull: RINGS.bull, outerBull: RINGS.outerBull, trebleIn: RINGS.trebleIn, trebleOut: RINGS.trebleOut, doubleIn: RINGS.doubleIn }, wobble: lv.wobble });
+        const board = this.create(DartBoard, { assets: { dartsWoodImage: this.optionalAsset('dartsWood') }, radius: 150, margin: 26, sectors: SECTORS, rings: { bull: RINGS.bull, outerBull: RINGS.outerBull, trebleIn: RINGS.trebleIn, trebleOut: RINGS.trebleOut, doubleIn: RINGS.doubleIn }, wobble: lv.wobble });
         const left = kit.plate('', 170);
         const darts = kit.plate('', 170);
         const status = kit.line(t.aim, 376, 26);

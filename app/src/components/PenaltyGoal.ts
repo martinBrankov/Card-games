@@ -17,6 +17,8 @@ export interface PenaltyGoalConfig {
     /** The keeper's middle at rest, m above the grass. */
     keeperY: number;
     assets: {
+        penaltiesStandsImage: string | null;
+        penaltiesTurfImage: string | null;
         grass: number;
         grassStripe: number;
         lines: number;
@@ -65,6 +67,8 @@ const DEFAULTS: PenaltyGoalConfig = {
     spot: { x: 180, y: 360 },
     keeperY: 1.0,
     assets: {
+        penaltiesStandsImage: null,
+        penaltiesTurfImage: null,
         grass: 0x2e7d32,
         grassStripe: 0x388e3c,
         lines: 0xffffff,
@@ -149,6 +153,10 @@ export class PenaltyGoal extends Component<PenaltyGoalConfig, PenaltyGoalCommand
             const y0 = goalLine - 30 + k * ((height - goalLine + 30) / 8);
             g.rect(0, y0, width, (height - goalLine + 30) / 8).fill(k % 2 ? assets.grass : assets.grassStripe);
         }
+        const stands = this.loadedTexture(assets.penaltiesStandsImage);
+        if (stands) g.texture(stands, 0xffffff, 0, 0, width, goalLine - 30);
+        const turf = this.loadedTexture(assets.penaltiesTurfImage);
+        if (turf) g.texture(turf, 0xffffff, 0, goalLine - 30, width, height - goalLine + 30);
         const gl = this.onGoal(-goal.half, 0);
         const gr = this.onGoal(goal.half, 0);
         // the goal area and the box, wider as they come nearer

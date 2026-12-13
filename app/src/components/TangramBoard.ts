@@ -12,6 +12,7 @@ export interface TangramBoardConfig {
     /** A finger that moved less than this, px, tapped. */
     tapSlop: number;
     assets: {
+        wordSearchPaperImage: string | null;
         board: number;
         boardEdge: number;
         figure: number;
@@ -47,6 +48,7 @@ const DEFAULTS: TangramBoardConfig = {
     padding: 8,
     tapSlop: 6,
     assets: {
+        wordSearchPaperImage: null,
         board: 0x10161c,
         boardEdge: 0xc9a24b,
         figure: 0x05080b,
@@ -187,7 +189,8 @@ export class TangramBoard extends Component<TangramBoardConfig, TangramBoardComm
         const dx = flat[0] * unit;
         const dy = flat[1] * unit;
         const g = view.body.clear();
-        this.trace(g, flat, dx, dy).fill(colour).stroke({ color: this.won ? assets.won : 0xffffff, width: this.won ? 2.5 : 1.5, alpha: this.won ? 1 : 0.55, join: 'round' });
+        const paper = this.loadedTexture(assets.wordSearchPaperImage);
+        this.trace(g, flat, dx, dy).fill(paper ? { texture: paper, textureSpace: 'local', color: colour } : colour).stroke({ color: this.won ? assets.won : 0xffffff, width: this.won ? 2.5 : 1.5, alpha: this.won ? 1 : 0.55, join: 'round' });
         const points = [];
         for (let k = 0; k < flat.length; k++) points.push(flat[k] * unit - (k % 2 ? dy : dx));
         view.root.hitArea = new Polygon(points);

@@ -113,7 +113,7 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
     private drawCourt(): void {
         const rect = (l: number, r: number, t: number, b: number) => [{ x: l, y: t }, { x: r, y: t }, { x: r, y: b }, { x: l, y: b }];
         this.p.field.commands.emit('setAreas', [
-            { points: rect(0, FIELD.width, FLOOR_Y, FIELD.height), color: 0xc98a4b },
+            { points: rect(0, FIELD.width, FLOOR_Y, FIELD.height), picture: this.factory.picture('parquet'), tile: FIELD.height, color: 0xc98a4b },
             { points: rect(0, FIELD.width, FLOOR_Y - 4, FLOOR_Y), color: 0x8a5a2b },
         ]);
     }
@@ -127,7 +127,7 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
         this.show(this.court.board, { color: 0xf5f5f5, edge: 0x8a8a8a, layer: 1 });
         this.show(this.court.front, { color: 0xe65100, edge: 0x7a2a00, layer: 3 });
         this.show(this.court.back, { color: 0xe65100, edge: 0x7a2a00, layer: 1 });
-        this.show(this.court.ball, { color: 0xe8782a, edge: 0x5a2a0a, layer: 2 });
+        this.show(this.court.ball, { picture: this.factory.picture('ball'), color: 0xe8782a, edge: 0x5a2a0a, layer: 2 });
         this.shot = null;
         this.pull = null;
         this.wait = -1;
@@ -259,7 +259,7 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
         const old = this.court.ball;
         launch(this.court, dx, dy);
         this.forget(old);
-        this.show(this.court.ball, { color: 0xe8782a, edge: 0x5a2a0a, layer: 2 });
+        this.show(this.court.ball, { picture: this.factory.picture('ball'), color: 0xe8782a, edge: 0x5a2a0a, layer: 2 });
         this.shot = { prevY: this.court.ball.y, made: false, touched: false, time: 0 };
         this.logic.send({ type: 'THROWN' });
         this.note = '';

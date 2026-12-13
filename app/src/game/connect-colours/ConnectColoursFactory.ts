@@ -21,7 +21,7 @@ const BACKGROUND = GameFactory.backgroundRole('connect-colours');
 /** Creates the „Свържи цветовете“ screen in the gold skin: the board of dots, the counters and the tools. */
 export class ConnectColoursFactory extends GameFactory<ConnectColoursConfig, ConnectColoursComponents, ConnectColoursLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'bubblesOrb', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -36,7 +36,7 @@ export class ConnectColoursFactory extends GameFactory<ConnectColoursConfig, Con
     createComponents(): ConnectColoursComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const board = this.create(LineBoard, { size: (LEVELS[this.config.level] ?? LEVELS.easy).size, side: 370 });
+        const board = this.create(LineBoard, { assets: { bubblesOrbImage: this.optionalAsset('bubblesOrb') }, size: (LEVELS[this.config.level] ?? LEVELS.easy).size, side: 370 });
         const joined = kit.plate('', 170);
         const filled = kit.plate('', 190);
         const status = kit.line(t.start, 376, 26);

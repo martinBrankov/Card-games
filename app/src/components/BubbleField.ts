@@ -16,6 +16,7 @@ export interface BubbleFieldConfig {
     /** Bubbles a second a shot flies. */
     speed: number;
     assets: {
+        bubblesOrbImage: string | null;
         back: number;
         edge: number;
         line: number;
@@ -59,6 +60,7 @@ const DEFAULTS: BubbleFieldConfig = {
     maxAngle: (78 * Math.PI) / 180,
     speed: 26,
     assets: {
+        bubblesOrbImage: null,
         back: 0x0b1424,
         edge: 0xc9a24b,
         line: 0xd9534f,
@@ -160,6 +162,11 @@ export class BubbleField extends Component<BubbleFieldConfig, BubbleFieldCommand
     private bubble(g: Graphics, x: number, y: number, colour: number, scale = 1, alpha = 1): void {
         const r = this.config.unit * 0.47 * scale;
         g.circle(x, y, r).fill({ color: colour, alpha }).stroke({ color: 0x000000, width: 1.2, alpha: 0.35 * alpha });
+        const orb = this.loadedTexture(this.config.assets.bubblesOrbImage);
+        if (orb && alpha === 1) {
+            g.texture(orb, colour, x - r, y - r, r * 2, r * 2);
+            return;
+        }
         g.circle(x - r * 0.32, y - r * 0.34, r * 0.28).fill({ color: 0xffffff, alpha: 0.45 * alpha });
     }
 

@@ -1,0 +1,9 @@
+# Змии и стълби
+
+Мрежа 10 × 10 без номера, 7 стълби и 8 змии. Краищата следват схемата от board.md. Зарът е общият асет от „Табла“.
+
+| Код | Размер | Фон | Описание |
+|---|---|---|---|
+| `ladders/board` | 1024 × 1024 | Цял | Restyle this exact supplied geometric layout for the Bulgarian tabletop game Snakes and Ladders, preserving pixel registration of the grid and all paths. Full-bleed square, strict orthographic overhead. EXACTLY 10 by 10 checker cells of equal size in the existing coordinates, alternating warm ivory parchment and muted sage-green paint, slim walnut outer frame with a thin brass inlay. Convert each of seven amber ladders to tactile warm-gold wooden ladder painted along its exact guide path, preserving its two endpoints and rung positions. Convert each of eight dark-green paths to a friendly green illustrated storybook snake following its exact guide path: the dot is the head and the other end the tapered tail. All start and end at the same cell centers as the guide; absolute position and geometry are critical. Keep artwork restrained and legible, with enough cell space for numerals the game overlays. No numbers, lettering, extra snakes or ladders, angle, perspective, scenery, background outside of the frame, masks or transparent margins. |
+| `ladders/pawn-blue` | 1024 × 1024 | Прозрачен | One single classical glossy saturated cobalt-blue enamel board-game pawn for Snakes and Ladders: round stepped base, curved narrow neck and a ball head. Slightly elevated front view, no larger base or surface outside the foot, blue lacquer and restrained upper-left gold light. No text or other items. |
+| `ladders/pawn-red` | 1024 × 1024 | Прозрачен | One single classical glossy red enamel board-game pawn for Snakes and Ladders: round stepped base, curved narrow neck and a ball head. Slightly elevated front view, no larger base or surface outside the foot, rich red lacquer and restrained upper-left gold light. No text or other items. |

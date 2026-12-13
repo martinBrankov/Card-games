@@ -17,6 +17,7 @@ export interface DartBoardConfig {
     /** The aim shows this far above the finger, px (so the finger does not hide it). */
     lift: number;
     assets: {
+        dartsWoodImage: string | null;
         back: number;
         dark: number;
         light: number;
@@ -52,6 +53,7 @@ const DEFAULTS: DartBoardConfig = {
     wobbleSpeed: 0.9,
     lift: 70,
     assets: {
+        dartsWoodImage: null,
         back: 0x15120f,
         dark: 0x1c1c1c,
         light: 0xf1e3c4,
@@ -129,7 +131,8 @@ export class DartBoard extends Component<DartBoardConfig, DartBoardCommands, Dar
         const { radius: R, sectors, rings, assets, margin } = this.config;
         const c = this.centre;
         const g = this.board.clear();
-        g.circle(c, c, R + margin - 2).fill(assets.back).stroke({ color: 0x5a4320, width: 3 });
+        const wood = this.loadedTexture(assets.dartsWoodImage);
+        g.circle(c, c, R + margin - 2).fill(wood ? { texture: wood, textureSpace: 'local' } : assets.back).stroke({ color: 0x5a4320, width: 3 });
         const wedge = (r0: number, r1: number, k: number, colour: number) => {
             const a0 = ((k * 18 - 9 - 90) * Math.PI) / 180;
             const a1 = ((k * 18 + 9 - 90) * Math.PI) / 180;

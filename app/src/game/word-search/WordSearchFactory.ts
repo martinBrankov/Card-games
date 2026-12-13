@@ -23,7 +23,7 @@ const BACKGROUND = GameFactory.backgroundRole('word-search');
 /** Creates the „Търсене на думи“ screen in the gold skin: the letters on Судоку's parchment, the word list, the tools. */
 export class WordSearchFactory extends GameFactory<WordSearchConfig, WordSearchComponents, WordSearchLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'sudokuBoard', 'sudokuBoxDone', TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'sudokuBoard', 'sudokuBoxDone', 'wordSearchPaper', TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -48,7 +48,7 @@ export class WordSearchFactory extends GameFactory<WordSearchConfig, WordSearchC
             font: 'serif',
             padding: art ? 15 : 6,
             frame: { edge: 16, border: 11 },
-            assets: { frameImage: this.optionalAsset('sudokuBoard'), flashImage: this.optionalAsset('sudokuBoxDone'), highlight: 0xf0c96e },
+            assets: { wordSearchPaperImage: this.optionalAsset('wordSearchPaper'),  frameImage: this.optionalAsset('sudokuBoard'), flashImage: this.optionalAsset('sudokuBoxDone'), highlight: 0xf0c96e },
         });
         const theme = kit.plate('', 230);
         const count = kit.plate('', 150);

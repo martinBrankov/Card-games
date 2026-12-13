@@ -15,18 +15,27 @@ export interface BasketballComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+const ART = {
+    ball: 'basketballBall',
+    court: 'basketballCourt',
+    parquet: 'basketballParquet',
+} as const;
 const TITLE = 'basketballTitle';
 const BACKGROUND = GameFactory.backgroundRole('basketball');
 
 /** Creates the „Баскетбол“ screen in the gold skin: the court from the side, the score and clock, the line and the tools. */
 export class BasketballFactory extends GameFactory<BasketballConfig, BasketballComponents, BasketballLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND, ...Object.values(ART)];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
         this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
+    }
+
+    picture(name: keyof typeof ART): string | null {
+        return this.optionalAsset(ART[name]);
     }
 
     createLogic(): BasketballLogic {
@@ -36,7 +45,7 @@ export class BasketballFactory extends GameFactory<BasketballConfig, BasketballC
     createComponents(): BasketballComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: null, color: 0x1b2433, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('court'), color: 0x1b2433, edge: 0xc9a24b } });
         const score = kit.plate('', 170);
         const time = kit.plate('', 170);
         const status = kit.line(t.aim, 376, 26);

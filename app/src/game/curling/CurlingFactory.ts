@@ -15,18 +15,28 @@ export interface CurlingComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
+const ART = {
+    ice: 'curlingIce',
+    red: 'curlingRed',
+    yellow: 'curlingYellow',
+    hall: 'curlingHall',
+} as const;
 const TITLE = 'curlingTitle';
 const BACKGROUND = GameFactory.backgroundRole('curling');
 
 /** Creates the „Кърлинг“ screen in the gold skin: the sheet from above, the two scores, the line and the tools. */
 export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents, CurlingLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND, ...Object.values(ART)];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
         this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
         return this.kitCache;
+    }
+
+    picture(name: keyof typeof ART): string | null {
+        return this.optionalAsset(ART[name]);
     }
 
     createLogic(): CurlingLogic {
@@ -36,7 +46,7 @@ export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents
     createComponents(): CurlingComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: null, color: 0x23313f, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('hall'), color: 0x23313f, edge: 0xc9a24b } });
         const you = kit.plate('', 170);
         const bot = kit.plate('', 170);
         const status = kit.line(t.aim, 376, 26);
