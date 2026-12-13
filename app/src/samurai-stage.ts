@@ -37,9 +37,13 @@ speed.onclick = () => {
     rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : 1;
     speed.textContent = rate + '×';
 };
-document.getElementById('reset')!.onclick = () => {
+function resetCamera() {
     yaw = 0;
     pitch = frontPitch;
+}
+document.getElementById('reset-camera')!.onclick = resetCamera;
+document.getElementById('reset')!.onclick = () => {
+    resetCamera();
     select(clip);
 };
 let dragX = 0, dragY = 0;

@@ -39,11 +39,17 @@
                 right: 3%;
                 display: flex;
                 align-items: center;
-                justify-content: space-between;
+                gap: 8px;
                 pointer-events: none;
             }
             header img {
                 width: clamp(128px, 17vw, 235px);
+                margin-right: auto;
+                min-width: 0;
+            }
+            header button, header a {
+                white-space: nowrap;
+                flex-shrink: 0;
             }
             section {
                 position: absolute;
@@ -143,7 +149,7 @@
                     font-size: 15px;
                     letter-spacing: 0;
                 }
-                header a {
+                header button, header a {
                     font-size: 12px;
                     padding: 9px;
                 }
@@ -176,9 +182,9 @@
     <body>
         <main><canvas aria-label="Самурай в цял ръст. Плъзни хоризонтално за завъртане или вертикално за наклон."></canvas></main>
         <header>
-            <img src="./asset-packs/gold/games/samurai/title.webp" alt="Samurai Eclipse" /><a href="./play.html?game=samurai"
-                >Към играта ↗</a
-            >
+            <img src="./asset-packs/gold/games/samurai/title.webp" alt="Samurai Eclipse" />
+            <button id="reset-camera">Върни камерата</button>
+            <a href="./play.html?game=samurai">Към играта ↗</a>
         </header>
         <aside>
             <h1>Тестова сцена</h1>
