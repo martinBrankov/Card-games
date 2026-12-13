@@ -156,4 +156,5 @@ Gold pack, games/samurai. GPT art delivered and wired in the game and casino lob
 | samurai6 – samurai9 | transparent square | ✅ Folding fan, kitsune mask, jade dragon, samurai helmet |
 | samurai10 – samurai11 | transparent square | ✅ Gold sun Wild and blue lotus Scatter |
 | samuraicastle, samurailake | landscape | ✅ Castle at sunset and moonlit shrine |
-| samuraiportrait, samuraititle | landscape, transparent wordmark | ✅ Samurai portrait for armor textures, fallback and lobby, gilded title |
+| samuraiportrait, samuraititle | landscape, transparent wordmark | ✅ Masked portrait for lobby, gilded title |
+| samuraiwarrior, samuraipalm | transparent square, landscape | ✅ Unmasked face and layered armor atlas, matching hand and bracer for the animated 3D character |

@@ -546,6 +546,8 @@
     "colourSquareTitle": "games/colour-square/title@2x.webp",
     "colourSquareBoard": "games/colour-square/board@2x.webp",
     "backgroundColourSquare": "games/colour-square/background@2x.webp",
+    "samuraiwarrior": "games/samurai/warrior.webp",
+    "samuraipalm": "games/samurai/palm.webp",
     "samuraicastle": "games/samurai/castle.webp",
     "samurailake": "games/samurai/lake.webp",
     "samuraiportrait": "games/samurai/portrait.webp",

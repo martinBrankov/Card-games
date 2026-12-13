@@ -9,7 +9,9 @@ interface Config {
     assetPack: string;
 }
 class Factory extends GameFactory<Config, SamuraiView, SamuraiLogic> {
-    protected readonly assetRoles = ['castle', 'lake', 'portrait', 'title', ...ranks.map((_, i) => String(i))].map((id) => 'samurai' + id);
+    protected readonly assetRoles = ['castle', 'lake', 'warrior', 'title', ...ranks.map((_, i) => String(i)), 'palm'].map(
+        (id) => 'samurai' + id,
+    );
     createComponents() {
         return this.create(SamuraiView, { art: this.assetRoles.map((role) => this.asset(role)), bets, pay, offers, tiers, ranks });
     }

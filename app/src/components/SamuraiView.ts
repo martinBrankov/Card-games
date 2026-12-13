@@ -100,6 +100,7 @@ export class SamuraiView extends Component<
     private popup = this.addChild(new Layer());
     private art: Texture[] = [];
     private model?: SamuraiModel;
+    private fallback: Texture;
     private lastDraw = 0;
     private w = 1;
     private h = 1;
@@ -112,7 +113,15 @@ export class SamuraiView extends Component<
         this.reels.mask = this.clip;
         this.bg.anchor.set(0.5);
         this.actor.anchor.set(0.5, 1);
-        this.actor.texture = this.art[2];
+        const preview = document.createElement('canvas');
+        preview.width = 1254;
+        preview.height = 1220;
+        const ctx = preview.getContext('2d')!,
+            atlas = this.art[2].source.resource as CanvasImageSource;
+        ctx.drawImage(atlas, 0, 0, 1254, 538, 0, 73, 1254, 538);
+        ctx.drawImage(atlas, 0, 566, 1254, 688, 0, 532, 1254, 688);
+        this.fallback = Texture.from(preview, true);
+        this.actor.texture = this.fallback;
         this.eventMode = 'static';
         this.onCommand('resize', ({ width, height }) => {
             this.w = width;
@@ -133,7 +142,7 @@ export class SamuraiView extends Component<
         void import('./SamuraiModel')
             .then(({ SamuraiModel }) => {
                 if (this.destroyed) return;
-                const m = new SamuraiModel(this.art[2].source.resource as CanvasImageSource);
+                const m = new SamuraiModel(atlas, this.art[16].source.resource as CanvasImageSource);
                 m.canvas.addEventListener('webglcontextlost', () => this.release(), { once: true });
                 this.actor.texture = Texture.from(m.canvas, true);
                 this.model = m;
@@ -147,12 +156,13 @@ export class SamuraiView extends Component<
         const m = this.model;
         this.model = undefined;
         this.actor.texture.destroy(true);
-        this.actor.texture = this.art[2];
+        this.actor.texture = this.fallback;
         m.destroy();
     }
     override destroy() {
         if (this.destroyed) return;
         this.release();
+        this.fallback.destroy(true);
         super.destroy({ children: true });
     }
     private button(
@@ -220,14 +230,15 @@ export class SamuraiView extends Component<
             this.actor.texture.source.update();
             this.lastDraw = t;
         }
-        const ax = portrait ? cx + 113 : cx + side / 2 + 143,
+        const ax = portrait ? cx + 112 : cx + side / 2 + Math.min(196, (w - side) * 0.26),
             ay = portrait ? top + 5 : h + 2;
-        const aw = portrait ? Math.min(158, top * 0.89) : Math.min(438, w * 0.33);
+        const aw = portrait ? Math.min(186, top * 0.99) : Math.min(482, w * 0.355, h * 0.694);
+        this.actor.anchor.set(this.model ? 1220 / 1870 : 615 / 1254, 1);
         this.actor.position.set((ax - gesture * (portrait ? 8 : 28)) * scale, ay * scale);
         const slot = gesture > 0.04 ? this.getChildIndex(this.ui) - 1 : 1;
         if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
-        this.actor.width = aw * scale;
-        this.actor.height = aw * (this.model ? 1.154 : 0.562) * scale;
+        this.actor.width = (aw * scale * (this.model ? 1870 : 1254)) / 1220;
+        this.actor.height = aw * scale;
         const logoW = portrait ? 200 : Math.min(280, (w - side) / 2 - 18);
         const lx = portrait ? cx - 75 : left - (w - side) / 4;
         u.image(this.art[3], lx, portrait ? top - 102 : top + 86, logoW, logoW / 3);
@@ -286,8 +297,10 @@ export class SamuraiView extends Component<
             const dest = s.hits[0] ?? 24,
                 dx = left + ((dest % 7) + 0.5) * cell,
                 dy = top + (Math.floor(dest / 7) + 0.5) * cell;
-            const ox = portrait ? ax - 42 : ax - 110,
-                oy = ay - aw * 0.52;
+            const palm = this.model?.hand;
+            const ox = this.actor.x / scale + ((palm?.x ?? -460) * aw) / 1220,
+                oy = ay - ((palm?.y ?? 400) * aw) / 1220;
+            for (let i = 1; i <= 5; i++) u.g.circle(ox, oy, i * 5 * gesture).fill({ color: accent, alpha: gesture * 0.22 });
             for (let i = 0; i < 25; i++) {
                 const f = (t * 1.65 + i / 25) % 1;
                 u.g

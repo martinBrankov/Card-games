@@ -1,185 +1,178 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-// Independent helmet, cuirass, shoulder plates and articulated gauntlet.
+// Rings in texture pixels, from crown to collar. Depth is measured from the neck axis.
+type Ring = [height: number, left: number, right: number, depth: number];
+const skull: Ring[] = [
+    [0, 555, 710, 64],
+    [52, 506, 740, 123],
+    [108, 456, 787, 168],
+    [185, 427, 807, 191],
+    [256, 422, 810, 179],
+    [326, 422, 797, 182],
+    [392, 426, 772, 157],
+    [438, 435, 752, 152],
+    [457, 464, 751, 128],
+    [535, 473, 759, 117],
+];
+const cuirass: Ring[] = [
+    [566, 468, 765, 147],
+    [591, 361, 896, 184],
+    [621, 209, 995, 201],
+    [698, 181, 1032, 220],
+    [807, 102, 1128, 246],
+    [985, 20, 1214, 264],
+    [1083, 49, 1191, 245],
+    [1254, 51, 1215, 230],
+];
+const gauntlet: Ring[] = [
+    [0, 389, 610, 42],
+    [190, 196, 660, 98],
+    [385, 188, 690, 120],
+    [644, 337, 655, 103],
+    [943, 323, 708, 148],
+    [1312, 244, 772, 201],
+    [1596, 130, 770, 250],
+    [1774, 150, 756, 199],
+];
+const bump = (x: number, y: number) => Math.exp(-x * x - y * y);
+function facialDepth(x: number, y: number) {
+    const nose = 33 * bump((x - 580) / 22, (y - 299) / 48) + 19 * bump((x - 579) / 26, (y - 315) / 14);
+    const cheeks = 12 * (bump((x - 524) / 40, (y - 298) / 29) + bump((x - 656) / 46, (y - 298) / 31));
+    const sockets = 10 * (bump((x - 530) / 27, (y - 252) / 14) + bump((x - 631) / 30, (y - 252) / 14));
+    return nose + cheeks - sockets + 14 * bump((x - 587) / 43, (y - 365) / 20) + 18 * bump((x - 590) / 53, (y - 425) / 22);
+}
+
+// Closed cross sections form the back and front of each rigid body part. Atlas coordinates
+// stay fixed to the anatomy while the joints turn in three dimensions.
+function volume(rings: Ring[], originX: number, originY: number) {
+    const geo = new T.BufferGeometry(),
+        positions: number[] = [],
+        uv: number[] = [],
+        indices: number[] = [];
+    const sides = 96,
+        rows = 112,
+        arm = rings === gauntlet;
+    for (let i = 0; i <= rows; i++) {
+        const y = T.MathUtils.lerp(rings[0][0], rings[rings.length - 1][0], i / rows);
+        const j = rings.findIndex((r, k) => k > 0 && r[0] >= y);
+        const a = rings[j - 1],
+            b = rings[j];
+        const at = (k: number) => T.MathUtils.lerp(a[k], b[k], (y - a[0]) / (b[0] - a[0]));
+        const center = (at(1) + at(2)) / 2,
+            radius = (at(2) - at(1)) / 2;
+        for (let l = 0; l < sides; l++) {
+            const angle = (2 * Math.PI * l) / sides,
+                front = Math.cos(angle);
+            const x = center + radius * Math.sin(angle);
+            let z = at(3) * front;
+            if (front > 0) {
+                if (rings === skull) z += facialDepth(x, y);
+                if (rings === cuirass) {
+                    const lateral = Math.abs(x - 620);
+                    z += 70 * bump((lateral - 413) / 115, (y - 810) / 192) - 52 * bump((lateral - 299) / 49, (y - 982) / 212);
+                    z += 17 * bump((lateral - 161) / 32, (y - 823) / 196);
+                }
+                if (arm) z += 49 * bump((y - 438) / 129, (x - 529) / 84);
+            }
+            if (arm) {
+                positions.push(y - originX, originY - x, z);
+                uv.push(y / 1774, 1 - x / 887);
+            } else {
+                positions.push(x - originX, originY - y, z);
+                uv.push(x / 1254, 1 - y / 1254);
+            }
+            // End the upper sleeve at its rounded elbow seam. The moving bracer overlaps it.
+            if (rings === cuirass && x < 320 && y > 1190 - 0.003 * (x - 197) ** 2) continue;
+            if (i < rows) {
+                const p = i * sides + l,
+                    q = i * sides + ((l + 1) % sides);
+                if (arm) indices.push(p, q, p + sides, q, q + sides, p + sides);
+                else indices.push(p, p + sides, q, q, p + sides, q + sides);
+            }
+        }
+    }
+    geo.setIndex(indices);
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.computeVertexNormals();
+    return geo;
+}
+function material(source: CanvasImageSource, width: number, height: number) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d')!.drawImage(source, 0, 0, width, height);
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    return new T.MeshStandardMaterial({
+        map,
+        alphaTest: 0.32,
+        roughness: 0.84,
+        emissiveMap: map,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.48,
+    });
+}
 export class SamuraiModel {
     private gl = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     private scene = new T.Scene();
-    private camera = new T.OrthographicCamera(-2.6, 2.6, 3, -3, 0.1, 30);
-    private chest = new T.Group();
-    private helm = new T.Group();
-    private arm = new T.Group();
-    private eyes = new T.MeshBasicMaterial({ color: 0xff9b19 });
+    private camera = new T.OrthographicCamera(-1220, 650, 1220, 0, 1, 4800);
+    private body = new T.Group();
+    private head = new T.Group();
+    private elbow = new T.Group();
+    private palm = new T.Object3D();
+    private rim = new T.DirectionalLight(0xffcc89, 1.42);
+    private pulse = new T.PointLight(0xffbd60, 0, 800);
+    private meshes: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
     get canvas() {
         return this.gl.domElement;
     }
-    private surface: T.CanvasTexture;
-    constructor(portrait: CanvasImageSource) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1024;
-        canvas.height = 576;
-        canvas.getContext('2d')!.drawImage(portrait, 0, 0, 1024, 576);
-        this.surface = new T.CanvasTexture(canvas);
-        this.surface.colorSpace = T.SRGBColorSpace;
-        this.gl.setSize(520, 600, false);
-        this.camera.position.z = 10;
-        this.scene.add(this.chest, new T.HemisphereLight(0xffe6ce, 0x8292cc, 1.8));
-        this.chest.add(this.helm, this.arm);
-        this.helm.position.y = 0.95;
-        this.arm.position.set(-1.14, -0.85, 0.67);
-        for (const [x, y, z, c] of [
-            [-5, 6, 6, 0xffddb5],
-            [4, 2, 1, 0x7ccaff],
-            [1, 4, -3, 0xff3d0c],
-        ]) {
-            const key = new T.DirectionalLight(c, 3.8);
-            key.position.set(x, y, z);
-            this.scene.add(key);
-        }
-        const metal = (color: number, m = 0.5) => new T.MeshStandardMaterial({ color, metalness: m, roughness: 0.36 });
-        const iron = metal(0x282133),
-            black = metal(0x100d18, 0.1),
-            gold = metal(0xf4a738, 0.65),
-            red = metal(0x9e1118),
-            silk = metal(0xe32612, 0.15);
-        const ball = new T.SphereGeometry(0.5, 32, 20),
-            plate = new RoundedBoxGeometry(1, 1, 1, 2, 0.1),
-            tip = new T.ConeGeometry(0.5, 1, 16);
-        function add(
-            parent: T.Group,
-            shape: T.BufferGeometry,
-            mat: T.Material,
-            x: number,
-            y: number,
-            z: number,
-            w: number,
-            h: number,
-            d: number,
-            angle = 0,
-        ) {
-            const mesh = new T.Mesh(shape, mat);
-            mesh.scale.set(w, h, d);
-            mesh.position.set(x, y, z);
-            mesh.rotation.z = angle;
-            parent.add(mesh);
-            return mesh;
-        }
-        // UV-map the lacquer and forged iron details onto curved armor, in portrait space.
-        const enamel = new T.MeshStandardMaterial({ map: this.surface, roughness: 0.48, metalness: 0.22 });
-        function patch(x: number, y: number, width: number, height: number, depth: number, face = false) {
-            const geo = new T.PlaneGeometry(1, 1, 44, 32);
-            const pos = geo.getAttribute('position'),
-                uv = geo.getAttribute('uv');
-            for (let i = 0; i < pos.count; i++) {
-                const u = pos.getX(i) * 2,
-                    v = pos.getY(i) * 2;
-                const ridge = face ? 0.18 * Math.exp(-32 * u * u - 5 * v * v) : 0;
-                const taper = face ? 1 - 0.3 * Math.max(0, -v) ** 2 : 1;
-                pos.setXYZ(i, u * 0.5 * taper, v * 0.5, depth * (1 - u * u) - 0.062 * v * v + ridge);
-                uv.setXY(i, x + (width * (u + 1)) / 2, 1 - y - (height * (1 - v)) / 2);
-            }
-            geo.computeVertexNormals();
-            return geo;
-        }
-        const head = this.helm,
-            body = this.chest;
-        add(body, ball, black, 0, -1.7, 0, 3.12, 3.8, 1.8);
-        for (let i = 0; i < 8; i++) {
-            const y = -0.54 - i * 0.38;
-            add(body, plate, i % 2 ? iron : red, 0, y, 0.7, 2.64, 0.42, 0.48);
-            add(body, plate, gold, 0, y + 0.15, 0.96, 2.6, 0.035, 0.038);
-            for (let k = -4; k <= 4; k++) add(body, plate, k % 2 ? silk : gold, k * 0.267, y, 0.98, 0.061, 0.17, 0.078, 0.35);
-        }
-        add(head, ball, black, 0, -0.25, 0, 1.65, 2.05, 1.61);
-        add(head, ball, red, 0, 0.5, 0, 2.04, 1.68, 1.91);
-        add(head, ball, iron, 0, 0.29, 0.26, 2.44, 0.32, 2.1);
-        add(head, ball, gold, 0, 0.27, 0.3, 2.47, 0.12, 2.11);
-        add(head, patch(0.367, 0.426, 0.266, 0.39, 0.455, true), enamel, 0, -0.55, 0.59, 1.66, 1.52, 1);
-        add(body, patch(0.347, 0.815, 0.306, 0.18, 0.19), enamel, 0, -0.91, 0.928, 2.1, 0.94, 1);
-        for (let j = -3; j <= 3; j++) {
-            const rib = add(head, ball, gold, j * 0.21, 0.91, 0.718 - j * j * 0.027, 0.036, 0.65, 0.04, -j * 0.21);
-            rib.rotation.x = -0.58;
-        }
-        for (const sign of [-1, 1]) {
-            for (let j = 0; j < 4; j++) {
-                add(head, plate, red, sign * (0.88 + j * 0.075), 0.06 - j * 0.26, 0, 0.54, 0.35, 1.24, sign * 0.25);
-                add(head, plate, gold, sign * (0.88 + j * 0.075), -0.05 - j * 0.26, 0.62, 0.56, 0.05, 0.05, sign * 0.25);
-                add(head, ball, gold, sign * (0.88 + j * 0.075), 0.068 - j * 0.26, 0.65, 0.08, 0.08, 0.08);
-            }
-            add(head, ball, this.eyes, sign * 0.354, 0.035, 0.94, 0.06, 0.062, 0.053);
-            add(
-                body,
-                patch(sign < 0 ? 0.125 : 0.684, 0.727, 0.19, 0.139, 0.11),
-                enamel,
-                sign * 1.52,
-                -0.582,
-                1.04,
-                1.14,
-                0.47,
-                1,
-                -sign * 0.27,
-            );
-
-            add(head, tip, gold, sign * 0.39, -0.827, 1.018, 0.096, 0.27, 0.14, -sign * 0.38);
-
-            for (let j = 0; j < 5; j++) {
-                const y = -0.55 - j * 0.29,
-                    x = sign * (1.46 + j * 0.107);
-                add(body, plate, j % 2 ? iron : red, x, y, 0.3, 1.15, 0.42, 1.4, -sign * 0.27);
-                add(body, plate, gold, x, y + 0.13, 1.01, 1.14, 0.056, 0.055, -sign * 0.27);
-                for (let k = -1; k <= 1; k++) add(body, ball, gold, x + k * 0.31, y - 0.08 - sign * k * 0.08, 1.04, 0.101, 0.101, 0.09);
-            }
-            add(body, plate, iron, sign * 1.65, -2.36, 0.1, 1.06, 1.9, 1.04, sign * 0.24);
-            // Forged, tapering crescent crest.
-            const arc = new T.Shape();
-            arc.moveTo(0, 0.27);
-            arc.quadraticCurveTo(sign * 1.45, 0.49, sign * 1.81, 1.91);
-            arc.quadraticCurveTo(sign * 0.93, 0.94, 0, 0.81);
-            arc.closePath();
-            add(
-                head,
-                new T.ExtrudeGeometry(arc, { depth: 0.07, bevelSize: 0.036, bevelThickness: 0.045, bevelSegments: 3 }),
-                gold,
-                0,
-                0,
-                1.21,
-                1,
-                1,
-                1,
-            );
-        }
-        for (let i = 0; i < 8; i++) {
-            const a = (i * Math.PI) / 4;
-            add(head, ball, gold, 0.225 * Math.cos(a), 0.58 + 0.225 * Math.sin(a), 1.37, 0.32, 0.16, 0.19, a);
-        }
-        add(head, ball, red, 0, 0.58, 1.48, 0.36, 0.36, 0.19);
-        add(body, ball, gold, 0, -1.6, 1.01, 0.92, 0.92, 0.16);
-        add(body, ball, red, 0, -1.6, 1.1, 0.71, 0.71, 0.13);
-        add(this.arm, plate, iron, 0, -0.88, 1, 0.75, 1.7, 0.74);
-        for (let j = 0; j < 4; j++) add(this.arm, plate, j === 3 ? gold : red, 0, -0.36 - j * 0.36, 1, 0.78, 0.18, 0.81);
-        add(this.arm, ball, black, 0, -1.94, 1, 0.88, 0.83, 0.94);
-        for (let j = 0; j < 4; j++) add(this.arm, plate, iron, j * 0.187 - 0.27, -2.02, 1.32, 0.174, 0.47, 0.29);
+    get hand() {
+        return this.palm.getWorldPosition(new T.Vector3());
+    }
+    constructor(warrior: CanvasImageSource, hand: CanvasImageSource) {
+        this.gl.setSize(935, 610, false);
+        this.camera.position.z = 2200;
+        const cloth = material(warrior, 1254, 1254);
+        const armor = new T.Mesh(volume(cuirass, 615, 1254), cloth);
+        const face = new T.Mesh(volume(skull, 615, 488), cloth);
+        const arm = new T.Mesh(volume(gauntlet, 1570, 489), material(hand, 1774, 887));
+        arm.scale.setScalar(0.405);
+        this.meshes.push(armor, face, arm);
+        this.body.add(armor, this.head, this.elbow);
+        this.head.add(face);
+        this.head.position.set(0, 674, 57);
+        this.elbow.add(arm, this.palm);
+        this.palm.position.set(-473, 54, 72);
+        this.palm.add(this.pulse);
+        this.pulse.position.set(0, 61, 83);
+        this.rim.position.set(-6, 4, 2);
+        this.scene.add(this.body, this.rim, new T.HemisphereLight(0xfff3e7, 0xb7c4e6, 1.68));
     }
     draw(t: number, gesture: number, moon: boolean) {
-        this.chest.position.y = 0.047 * Math.sin(t * 2.35) + 0.14 * gesture;
-        this.chest.rotation.y = -0.22 - 0.3 * gesture;
-        this.helm.rotation.y = -0.13 + 0.095 * Math.sin(t * 1.35) - gesture * 0.24;
-        this.helm.rotation.x = 0.06 + 0.045 * Math.sin(t * 2.35) + gesture * 0.19;
-        this.arm.rotation.set(-gesture * 0.72, gesture * 0.46, -0.22 - gesture * 2.15);
-        this.arm.position.x = -1.14 + gesture * 0.43;
-        this.eyes.color.setHex(moon ? 0x55ffff : 0xffa41b);
+        const breath = Math.sin(t * 1.72),
+            reach = gesture * gesture * (3 - 2 * gesture);
+        this.body.position.y = breath * 5 - 15;
+        this.body.rotation.set(0.012 * breath, -0.016 + 0.018 * Math.sin(0.82 * t) - 0.058 * reach, 0.012 * reach);
+        this.head.rotation.set(
+            0.026 + 0.017 * Math.sin(1.72 * t - 0.6) + 0.072 * gesture,
+            -0.037 + 0.041 * Math.sin(0.93 * t) - 0.115 * reach,
+            0.017 * Math.cos(0.83 * t) - 0.038 * reach,
+        );
+        this.elbow.position.set(-417 - 14 * reach, 120 + 21 * reach, 155 + 40 * reach);
+        this.elbow.rotation.set(0.05, 0.13 + 0.27 * reach, 1.39 - 1.97 * reach);
+        this.pulse.color.setHex(moon ? 0x59deff : 0xffae41);
+        this.pulse.intensity = reach * 84000;
+        this.rim.color.setHex(moon ? 0x7adfff : 0xffcb88);
         this.gl.render(this.scene, this.camera);
     }
     destroy() {
-        const resources = new Set<T.BufferGeometry | T.Material>();
-        this.scene.traverse((m) => {
-            if (m instanceof T.Mesh) {
-                resources.add(m.geometry);
-                resources.add(m.material);
-            }
+        const materials = new Set(this.meshes.map((m) => m.material));
+        this.meshes.forEach((m) => m.geometry.dispose());
+        materials.forEach((m) => {
+            m.map?.dispose();
+            m.dispose();
         });
-        resources.forEach((r) => r.dispose());
-        this.surface.dispose();
         this.gl.dispose();
         this.gl.forceContextLoss();
     }
