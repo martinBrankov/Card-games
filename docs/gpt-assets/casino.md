@@ -145,3 +145,15 @@
 | `scratch/symbol-coin` | четвърти символ (сега е монетата-стъргалка) | 1:1 | прозрачен | A stack of three gold coins with an emerald inlay, same style as the clover / star / gem symbols |
 | `slots/symbol-seven` | седмица (ако се добави жокер) | 1:1 | прозрачен | A ruby-red lucky seven with a gold bevelled edge, art deco, same style as the other symbols |
 
+
+## Samurai Eclipse · samurai ✅
+
+Gold pack, games/samurai. GPT art delivered and wired in the game and casino lobby.
+
+| Code | Shape | Art |
+|---|---|---|
+| samurai0 – samurai5 | transparent square | ✅ Six polished poker ranks, 9 through A |
+| samurai6 – samurai9 | transparent square | ✅ Folding fan, kitsune mask, jade dragon, samurai helmet |
+| samurai10 – samurai11 | transparent square | ✅ Gold sun Wild and blue lotus Scatter |
+| samuraicastle, samurailake | landscape | ✅ Castle at sunset and moonlit shrine |
+| samuraiportrait, samuraititle | landscape, transparent wordmark | ✅ Samurai portrait for armor textures, fallback and lobby, gilded title |

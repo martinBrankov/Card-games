@@ -110,3 +110,5 @@ export { RosterPanel, type RosterPanelConfig, type RosterPanelCommands, type Ros
 
 export { ColourSquareBoard } from './ColourSquareBoard';
 export { SprintView } from './SprintView';
+
+export { SamuraiView } from './SamuraiView';
