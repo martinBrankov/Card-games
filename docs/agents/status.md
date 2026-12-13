@@ -435,3 +435,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 - **2026-12-12 · Lobby backoffice** — top-level `backoffice/`, built by `node lobby/build.mjs` to `/lobby/backoffice/`. Session draft and iframe preview, GitHub Contents save with file conflict check. Optional `hidden` on categories and games, `spotlight.manual` for strict picks. Hidden entries still reserve their IDs before rest assignment. Run `node lobby/check.mjs` then `python backoffice/test.py` (mocked writes). Guide in `app/docs/lobby.md`.
 - **2026-12-12 · Local multiplayer pilot** — server/platform/README.md. Node 24 policy and session services, game-specific pools for associations and demo flight, standalone web builds and backoffice/networks.html. Browser integration tests passed. No hosted backend or real-money support. Offline Windows checks still reported blackjack simulation failures.
+
+### 2026-12-13 · Цветен квадрат
+
+Added `colour-square` with 120 generated unique-solution puzzles, ten reversible frames, Gold artwork and lobby banners. Regenerate with `node app/scripts/colour-square.mjs` (Node 24).

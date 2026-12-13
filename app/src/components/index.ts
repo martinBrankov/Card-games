@@ -107,3 +107,5 @@ export { BallTray, type BallTrayConfig, type BallTrayCommands, type BallTrayOutp
 export { ScratchCard, type ScratchCardConfig, type ScratchCardCommands, type ScratchCardOutput, type ScratchSymbol } from './ScratchCard';
 export { FlightSky, type FlightSkyConfig, type FlightSkyCommands, type FlightSkyOutput, type FlightPlane } from './FlightSky';
 export { RosterPanel, type RosterPanelConfig, type RosterPanelCommands, type RosterPanelOutput, type RosterRow } from './RosterPanel';
+
+export { ColourSquareBoard } from './ColourSquareBoard';
