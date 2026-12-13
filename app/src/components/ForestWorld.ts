@@ -8,6 +8,58 @@ const rand = (i: number) => {
 
 const lane = 2.35;
 
+// Turn a hand-drawn silhouette around its vertical axis, with soft edges between rings.
+function profile(points: [number, number][], sides = 12) {
+    return new T.LatheGeometry(
+        points.map(([r, y]) => new T.Vector2(r, y)),
+        sides,
+    );
+}
+
+function shadowMask() {
+    const size = 64;
+    const pixels = new Uint8Array(size * size * 4).fill(255);
+    for (let i = 0; i < size * size; i++) {
+        const radius = Math.hypot((i % size) - 31.5, Math.floor(i / size) - 31.5) / 32;
+        pixels[i * 4 + 3] = 255 * (1 - T.MathUtils.smoothstep(radius, 0.44, 1));
+    }
+    const mask = new T.DataTexture(pixels, size, size);
+    mask.magFilter = T.LinearFilter;
+    mask.needsUpdate = true;
+    return mask;
+}
+
+function brush() {
+    const mesh = profile(
+        [
+            [0, 0],
+            [0.14, 0.04],
+            [0.23, 0.32],
+            [0.34, 0.65],
+            [0.38, 0.88],
+            [0.36, 1.04],
+            [0.3, 1.2],
+            [0.19, 1.38],
+            [0.09, 1.5],
+            [0, 1.65],
+        ],
+        20,
+    );
+    const p = mesh.getAttribute('position');
+    const colors = [];
+    for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i),
+            angle = Math.atan2(p.getX(i), p.getZ(i));
+        const tuft = Math.cos(5 * angle);
+        const edge = y > 1 && y < 1.1;
+        p.setXYZ(i, p.getX(i) + 0.29 * y * y, y + (edge ? 0.1 * tuft : 0), p.getZ(i) + 0.22 * Math.sin(3 * y));
+        colors.push(...new T.Color(y >= 1.04 ? 0xfff2ce : y > 0.7 ? 0xff8616 : 0xed4509).toArray());
+    }
+    mesh.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    mesh.computeVertexNormals();
+    return mesh;
+}
+
 // A handful of instanced draws for the entire forest. All transforms are local to the camera.
 export class ForestWorld {
     private readonly renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -16,9 +68,10 @@ export class ForestWorld {
     private readonly camera = new T.PerspectiveCamera(60, 1, 0.08, 135);
     private readonly matrix = new T.Object3D();
     private readonly colour = new T.Color();
-    private readonly material = new T.MeshStandardMaterial({ flatShading: true, roughness: 0.88 });
+    private readonly material = new T.MeshStandardMaterial({ roughness: 0.74 });
+    private readonly fur = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.73 });
     private readonly light = new T.MeshBasicMaterial();
-    private readonly shadow = new T.MeshBasicMaterial({ transparent: true, opacity: 0.32, depthWrite: false });
+    private readonly shadow = new T.MeshBasicMaterial({ map: shadowMask(), transparent: true, opacity: 0.42, depthWrite: false });
     private batches: T.InstancedMesh[] = [];
     private batch(geo: T.BufferGeometry, capacity: number, mat: T.Material = this.material) {
         const m = new T.InstancedMesh(geo, mat, capacity);
@@ -29,12 +82,45 @@ export class ForestWorld {
         this.scene.add(m);
         return m;
     }
-    private box = this.batch(new T.BoxGeometry(), 1024);
+    private box = this.batch(new T.BoxGeometry(), 1400);
     private gem = this.batch(new T.DodecahedronGeometry(0.5), 850);
     private cone = this.batch(new T.ConeGeometry(0.5, 1, 7), 700);
-    private tube = this.batch(new T.CylinderGeometry(0.5, 0.5, 1, 10), 350);
+    private tube = this.batch(new T.CylinderGeometry(0.5, 0.5, 1, 14), 480);
     private glow = this.batch(new T.IcosahedronGeometry(0.5, 1), 250, this.light);
     private shade = this.batch(new T.CircleGeometry(0.5, 14), 260, this.shadow);
+    private ball = this.batch(new T.SphereGeometry(0.5, 20, 14), 90);
+    private crown = this.batch(new T.IcosahedronGeometry(0.5, 1), 520);
+    private tuft = this.batch(
+        profile(
+            [
+                [0, -0.5],
+                [0.38, -0.46],
+                [0.5, -0.29],
+                [0.46, -0.08],
+                [0.3, 0.19],
+                [0.08, 0.46],
+                [0, 0.5],
+            ],
+            16,
+        ),
+        50,
+    );
+    private pine = this.batch(
+        profile(
+            [
+                [0, -0.49],
+                [0.41, -0.49],
+                [0.5, -0.41],
+                [0.48, -0.33],
+                [0.27, -0.02],
+                [0.04, 0.46],
+                [0, 0.5],
+            ],
+            10,
+        ),
+        180,
+    );
+    private tail = this.batch(brush(), 1, this.fur);
     private rig = new T.Object3D();
     get canvas() {
         return this.renderer.domElement;
@@ -44,11 +130,13 @@ export class ForestWorld {
         this.sky.magFilter = T.LinearFilter;
         this.sky.needsUpdate = true;
         this.scene.background = this.sky;
-        this.scene.fog = new T.FogExp2(0xbde9ed, 0.02);
-        this.scene.add(new T.HemisphereLight(0xfffaff, 0xedb7b3, 1.32));
+        this.scene.fog = new T.FogExp2(0xa4dbfc, 0.018);
+        this.scene.add(new T.HemisphereLight(0xfffaff, 0xf2ab99, 1.55));
         const sun = new T.DirectionalLight(0xfff1cc, 2.33);
         sun.position.set(-6, 10, 4);
-        this.scene.add(sun);
+        const rim = new T.DirectionalLight(0xffdf96, 1.75);
+        rim.position.set(3, 4, -7);
+        this.scene.add(sun, rim);
     }
     resize(w: number, h: number) {
         const scale = Math.min(devicePixelRatio, 1.6, Math.sqrt(800000 / (w * h)));
@@ -81,7 +169,7 @@ export class ForestWorld {
         m.setColorAt(m.count++, this.colour.setHex(c));
     }
     private groundShadow(x: number, z: number, w: number, d: number) {
-        this.put(this.shade, 0x331627, x, 0.025, z, w, d, 1, -Math.PI / 2);
+        this.put(this.shade, 0x44213b, x, 0.025, z, w, d, 1, -Math.PI / 2);
     }
     private fox(s: SprintState, t: number) {
         const ready = s.phase === 'ready',
@@ -89,7 +177,8 @@ export class ForestWorld {
             air = s.y > 0;
         const stride = s.distance * 1.95,
             run = !ready && !air && !duck;
-        this.groundShadow(s.x * lane, 0, 1.25 - s.y * 0.22, 1.87 - s.y * 0.36);
+        this.groundShadow(s.x * lane, 0, 0.94 - s.y * 0.18, 1.32 - s.y * 0.27);
+        this.groundShadow(s.x * lane, 0, 1.55 - s.y * 0.22, 1.87 - s.y * 0.36);
         const bob = ready ? 0.036 * Math.sin(t * 3) : run ? 0.07 * Math.cos(stride * 2) : 0;
         this.rig.position.set(s.x * lane, s.y + bob, 0);
         const turn = Math.min(1, s.time * 3);
@@ -99,7 +188,7 @@ export class ForestWorld {
             -0.17 * (s.lane - s.x),
             'YXZ',
         );
-        this.rig.scale.setScalar(ready ? 1.45 : 1);
+        this.rig.scale.setScalar(ready ? 1.36 : 1);
         if (duck) this.rig.scale.y = 0.48;
         this.rig.updateMatrix();
         const part = (m: T.InstancedMesh, c: number, x: number, y: number, z: number, w: number, h: number, d: number, rx = 0, ry = 0, rz = 0) =>
@@ -107,42 +196,119 @@ export class ForestWorld {
         const orange = 0xff6818,
             cream = 0xfff2d5,
             brown = 0x392136;
-        part(this.gem, orange, 0, 0.68, 0, 0.97, 0.95, 1.64);
-        part(this.gem, cream, 0, 0.62, -0.38, 0.88, 0.84, 0.83);
+        part(this.ball, orange, 0, 0.68, 0, 0.97, 0.95, 1.64);
+        part(this.ball, cream, 0, 0.62, -0.38, 0.88, 0.84, 0.83);
         for (const side of [-1, 1]) {
             for (const end of [-1, 1]) {
                 const a = air ? end * 0.92 : run ? 0.83 * Math.sin(stride + side * 0.55 + end * 1.57) : 0;
                 const z = end * 0.45;
-                part(this.gem, orange, side * 0.26, 0.48, z - 0.18 * Math.sin(a), 0.38, 0.63, 0.42, a);
-                part(this.gem, brown, side * 0.27, 0.21 + 0.23 * (1 - Math.cos(a)), z - 0.43 * Math.sin(a), 0.245, 0.43, 0.27, a);
-                part(this.gem, brown, side * 0.27, 0.11 + 0.42 * (1 - Math.cos(a)), z - 0.51 * Math.sin(a) - 0.05, 0.29, 0.24, 0.39, a * 0.5);
+                part(this.ball, orange, side * 0.26, 0.48, z - 0.18 * Math.sin(a), 0.38, 0.63, 0.42, a);
+                part(this.ball, brown, side * 0.27, 0.21 + 0.23 * (1 - Math.cos(a)), z - 0.43 * Math.sin(a), 0.245, 0.43, 0.27, a);
+                part(this.ball, brown, side * 0.27, 0.11 + 0.42 * (1 - Math.cos(a)), z - 0.51 * Math.sin(a) - 0.05, 0.29, 0.24, 0.39, a * 0.5);
             }
         }
-        part(this.gem, orange, 0, 1.18, -0.56, 1.32, 1.13, 1.12);
+        // Broad cheeks, dark ear tips and a swept fringe keep the silhouette readable from behind.
+        const blink = ready && t % 3.8 < 0.12 ? 0.13 : 1;
+        part(this.ball, orange, 0, 1.24, -0.56, 1.49, 1.19, 1.23);
         for (const side of [-1, 1]) {
-            part(this.gem, cream, side * 0.31, 1.02, -0.88, 0.69, 0.52, 0.52);
-            part(this.cone, brown, side * 0.41, 1.69, -0.54, 0.56, 0.81, 0.45, 0, 0, -side * 0.27);
-            part(this.cone, orange, side * 0.41, 1.61, -0.58, 0.59, 0.65, 0.49, 0, 0, -side * 0.27);
-            part(this.cone, 0xffad81, side * 0.42, 1.62, -0.73, 0.34, 0.47, 0.23, 0, 0, -side * 0.27);
-            part(this.gem, 0x1d1528, side * 0.255, 1.26, -1.017, 0.19, 0.275, 0.14);
-            part(this.glow, 0xffffff, side * 0.255 + 0.024, 1.32, -1.08, 0.063, 0.078, 0.05);
+            const x = side * 0.46;
+            part(this.tuft, brown, x, 1.76, -0.48, 0.67, 0.99, 0.47, 0, 0, -side * 0.37);
+            part(this.tuft, orange, x, 1.66, -0.49, 0.71, 0.83, 0.5, 0, 0, -side * 0.37);
+            part(this.tuft, 0x842142, x, 1.73, -0.665, 0.46, 0.68, 0.19, 0, 0, -side * 0.37);
+            part(this.tuft, 0xffad81, x, 1.68, -0.712, 0.35, 0.47, 0.16, 0, 0, -side * 0.37);
+            part(this.ball, cream, side * 0.33, 1.085, -0.91, 0.73, 0.5, 0.56, 0, 0, side * 0.19);
+            for (let k = 0; k < 2; k++) {
+                part(this.tuft, k ? 0xff8a15 : cream, side * (0.57 + 0.035 * k), 1.04 + 0.14 * k, -0.64, 0.38, 0.55, 0.49, 0, 0, -side * 1.14);
+            }
+            part(this.ball, 0x42192c, side * 0.291, 1.39, -1.099, 0.267, 0.35 * blink, 0.153, 0, -side * 0.26);
+            if (blink === 1) {
+                part(this.ball, 0x994212, side * 0.29, 1.365, -1.128, 0.223, 0.275, 0.145);
+                part(this.ball, 0x221529, side * 0.28, 1.395, -1.15, 0.188, 0.252, 0.137);
+                part(this.glow, 0xffffff, side * 0.28 + 0.034, 1.45, -1.214, 0.073, 0.082, 0.046);
+                part(this.glow, 0xffe491, side * 0.28 - 0.036, 1.34, -1.208, 0.033, 0.033, 0.023);
+            }
+            part(this.ball, 0x9c3218, side * 0.32, 1.593, -1.002, 0.237, 0.073, 0.115, 0, 0, -side * 0.22);
+            part(this.ball, 0xff9167, side * 0.47, 1.185, -1.15, 0.185, 0.075, 0.05);
+            part(this.ball, 0x5c2142, side * 0.094, 1.064, -1.283, 0.228, 0.064, 0.083, 0, 0, side * 0.22);
+            for (const toe of [-1, 1]) if (ready) part(this.ball, 0x613337, side * 0.27 + toe * 0.06, 0.102, -0.64, 0.12, 0.13, 0.116);
         }
-        part(this.gem, cream, 0, 1.025, -1.09, 0.57, 0.41, 0.42);
-        part(this.gem, brown, 0, 1.1, -1.292, 0.21, 0.15, 0.13);
-        part(this.tube, 0xe72020, 0, 0.91, -0.44, 1.14, 0.21, 0.98, 0.14);
-        part(this.box, 0xff3420, 0.45, 0.94, 0.04, 0.27, 0.12, 1.15, 0.12 + Math.sin(t * 10) * 0.08, 0.26);
-        // Segmented, tapered tail with a white brush.
-        let x = 0,
-            y = 0.65,
-            z = 0.47;
-        for (let i = 0; i < 8; i++) {
-            const a = 0.5 * Math.sin(t * 4 - i * 0.38) + 0.42;
-            x += Math.sin(a) * 0.18;
-            y += 0.062 * Math.sin(i * 0.65 + t * 4) + 0.04;
-            z += 0.16 * Math.cos(a);
-            const r = 0.26 + 0.36 * Math.sin(i * 0.44);
-            part(this.gem, i >= 5 ? cream : orange, x, y, z, r, r, 0.5, 0, a);
+        for (let i = -1; i <= 1; i++)
+            part(this.tuft, i === 0 ? 0xffac20 : 0xff8616, i * 0.14, 1.803, -0.63, 0.24, 0.46 - 0.09 * Math.abs(i), 0.42, -0.57, 0, -0.55);
+        part(this.ball, cream, 0, 1.151, -1.104, 0.562, 0.343, 0.468);
+        part(this.ball, brown, 0, 1.207, -1.331, 0.255, 0.164, 0.149);
+        part(this.glow, 0xffe2cf, 0.045, 1.242, -1.393, 0.074, 0.032, 0.035);
+        // Rolled blue kerchief, brass clasp and two streaming ends.
+        part(this.ball, 0x10295d, 0, 0.89, -0.39, 1.25, 0.44, 1.18, 0.16);
+        part(this.ball, 0x007cff, 0, 0.957, -0.39, 1.29, 0.389, 1.21, 0.17);
+        part(this.ball, 0xffb211, 0, 0.83, -0.975, 0.31, 0.31, 0.147);
+        part(this.ball, 0x00dedd, 0, 0.835, -1.041, 0.19, 0.19, 0.096);
+        part(this.ball, 0x234ded, -0.455, 1.046, 0.043, 0.382, 0.37, 0.352);
+        for (const i of [0, 1]) {
+            const angle = 0.13 + Math.sin(t * 9 + i) * 0.13;
+            part(
+                this.tuft,
+                i ? 0x064bd8 : 0x00a1ff,
+                -0.6 - i * 0.12,
+                1.018 - angle * 0.47,
+                0.45 - i * 0.12,
+                0.34,
+                1.21 - i * 0.26,
+                0.109,
+                Math.PI / 2 + angle,
+                -0.3 - i * 0.36,
+            );
         }
+        part(this.tail, 0xffffff, 0, 0.65, 0.44, 1, 1, 1, 1.4 + 0.16 * Math.sin(t * 5), 0.39 * Math.sin(t * 4) + 0.09);
+    }
+    private watchtower(x: number, z: number, t: number) {
+        const pi = Math.PI;
+        this.put(this.tube, 0x806579, x, 2.13, z, 3.33, 4.84, 3.33);
+        for (let row = 0; row < 5; row++) {
+            for (let i = 0; i < 5; i++) {
+                const a = ((i - 2 + (row % 2) * 0.5) * pi) / 5;
+                this.put(
+                    this.box,
+                    (i + row) % 3 ? 0xffd697 : 0xf4b572,
+                    x + 1.53 * Math.sin(a),
+                    0.42 + row * 0.88,
+                    z + 1.53 * Math.cos(a),
+                    1.04,
+                    0.83,
+                    0.47,
+                    0,
+                    a,
+                );
+            }
+        }
+        for (const y of [0.51, 4.32]) this.put(this.tube, 0x91452a, x, y, z, 4, 0.42, 4);
+        this.put(this.tube, 0xffac20, x, 4.58, z, 4.05, 0.2, 4.05);
+        for (const side of [-1, 0, 1]) {
+            const a = (side * pi) / 3;
+            const windowPart = (m: T.InstancedMesh, c: number, y: number, w: number, h: number, r: number) =>
+                this.put(m, c, x + r * Math.sin(a), y, z + r * Math.cos(a), w, h, 0.22, 0, a);
+            windowPart(this.box, 0x432538, 2.61, 0.85, 1.16, 1.825);
+            windowPart(this.crown, 0x432538, 3.18, 0.86, 0.88, 1.824);
+            windowPart(this.box, 0xff9111, 2.64, 0.52, 0.97, 1.88);
+            windowPart(this.crown, 0xffbb29, 3.12, 0.52, 0.57, 1.9);
+            windowPart(this.box, 0x7d3822, 2, 0.99, 0.2, 1.93);
+        }
+        for (let i = 0; i < 3; i++) {
+            const size = 5.1 - 1.21 * i;
+            this.put(this.pine, [0x152997, 0x1756d1, 0x218eff][i], x, 5.64 + i * 0.75, z, size, 2.45, size);
+        }
+        this.put(this.tube, 0xffa51b, x, 8.48, z, 0.15, 2.55, 0.15);
+        this.put(this.crown, 0xffbd18, x, 9.78, z, 0.41, 0.41, 0.41);
+        for (let i = 0; i < 6; i++)
+            this.put(
+                this.box,
+                i === 1 ? 0xffb207 : 0xf72d36,
+                x + 0.16 + i * 0.3,
+                9 + 0.13 * Math.sin(t * 4 - i * 0.82),
+                z,
+                0.34,
+                1 - i * 0.125,
+                0.09,
+            );
     }
     draw(s: SprintState, t: number) {
         for (const m of this.batches) m.count = 0;
@@ -152,7 +318,7 @@ export class ForestWorld {
         const behind = Math.max(6.65, 3.24 / Math.tan(fov / 2), 2.42 / (aspect * Math.tan(fov / 2)));
         const high = 4.25 + 0.32 * s.y;
         this.camera.position.set(s.x * lane * 0.62, high, behind);
-        this.camera.rotation.x = -Math.atan2(high - 0.78, behind) + fov * 0.184;
+        this.camera.rotation.x = -Math.atan2(high - 0.78, behind) + fov * (0.184 - 0.027 * (1 - Math.min(1, s.time * 3)));
         const curve = (d: number) => Math.sin((dist + d * 0.32) * 0.041) * Math.min(1, (d * d) / 1300) * 6;
         const pi = Math.PI;
         for (let i = -6; i <= 6; i++) {
@@ -179,7 +345,7 @@ export class ForestWorld {
                 this.put(this.box, i % 2 ? 0xa35e3a : 0xc88147, x + sign * 3.65, 0.015, z - sign * 3.65 * a, 0.32, 0.27, 2.18, 0, a);
                 const j = i * 47 + sign * 91;
                 const side = x + sign * (4.35 + rand(j) * 1.3);
-                this.put(this.gem, i % 3 ? 0x87ac30 : 0xff9920, side, 0.13, z, 2.35, 1.2, 2.8);
+                this.put(this.crown, i % 3 ? 0x65c223 : 0xff9920, side, 0.13, z, 2.35, 1.2, 2.8);
                 this.put(this.gem, 0x596378, side + sign * 0.8, 0.18, z, 2, 1.5, 2);
                 for (let k = 0; k < 3; k++) {
                     this.put(
@@ -199,14 +365,17 @@ export class ForestWorld {
                 if (i % 2 === 0) {
                     const tx = side + sign * (1.15 + rand(j + 1) * 3),
                         h = 5 + rand(j) * 7;
-                    this.put(this.tube, 0x804127, tx, h * 0.24, z, 0.77, h * 0.6, 0.77);
+                    const tower = Math.abs(i % 12) === (sign === 1 ? 4 : 8);
+                    if (!tower) this.put(this.tube, 0x804127, tx, h * 0.24, z, 0.77, h * 0.6, 0.77);
                     this.put(this.shade, 0x603452, x + sign * 3.86, 0.017, z, 2.5 + rand(j) * 3, 1.15, 1, -Math.PI / 2, 0.32);
                     this.put(this.shade, 0x603452, x + sign * 3.24, 0.018, z + 0.31, 1.65, 1.38, 1, -Math.PI / 2);
-                    if (rand(j + 2) < 0.45) {
+                    if (tower) {
+                        this.watchtower(tx, z, t);
+                    } else if (rand(j + 2) < 0.45) {
                         for (let k = 0; k < 3; k++)
                             this.put(
-                                this.gem,
-                                [0xe74014, 0xff7910, 0xffb512][k],
+                                this.crown,
+                                [0xde3913, 0xff7510, 0xffbb12][k],
                                 tx + Math.sin(j + k) * 1.25,
                                 h * 0.56 + k * 1.15,
                                 z,
@@ -216,7 +385,7 @@ export class ForestWorld {
                             );
                     } else {
                         for (let k = 0; k < 3; k++)
-                            this.put(this.cone, [0x075952, 0x07846a, 0x39ae68][k], tx, h * (0.42 + 0.17 * k), z, 5 - k, h * 0.54, 5 - k);
+                            this.put(this.pine, [0x00614b, 0x00a057, 0x77d832][k], tx, h * (0.42 + 0.17 * k), z, 5 - k, h * 0.54, 5 - k);
                     }
                     this.put(this.cone, 0x11615d, tx + sign * 6, 5, z, 8, 14 + rand(j + 4) * 7, 9);
                 }
@@ -257,8 +426,9 @@ export class ForestWorld {
             if (o.kind === 'nut') {
                 const y = o.height + 0.07 * Math.sin(t * 5 + o.at);
                 this.groundShadow(x, z, 0.49, 0.5);
-                this.put(this.glow, 0xffcf0c, x, y, z, 0.58, 0.67, 0.58);
-                this.put(this.gem, 0x04dbbf, x, y + 0.23, z, 0.71, 0.37, 0.71, 0, t);
+                this.put(this.crown, 0xffbb00, x, y, z, 0.65, 0.74, 0.65);
+                this.put(this.crown, 0x00c993, x, y + 0.23, z, 0.71, 0.37, 0.71, 0, t);
+                this.put(this.tube, 0xffed62, x, y + 0.151, z, 0.7, 0.082, 0.7);
                 this.put(this.tube, 0x612c18, x + 0.04, y + 0.44, z, 0.084, 0.2, 0.08, 0, 0, -0.4);
                 this.put(this.glow, 0xfffeae, x - 0.12, y + 0.065, z + 0.25, 0.091, 0.156, 0.085);
                 const sparkle = 0.04 + 0.035 * Math.sin(t * 7 + o.at);
@@ -269,14 +439,22 @@ export class ForestWorld {
             this.groundShadow(x, z, 2.4, 1.3);
             if (o.kind === 'rock') {
                 this.put(this.gem, 0x4c5064, x, 1, z, 2.66, 3.55, 2.19, 0, o.at);
-                this.put(this.gem, 0x779324, x, 2.45, z, 2, 1.03, 1.64);
-                for (const sign of [-1, 1]) this.put(this.box, 0xff5634, x, 1.29, z + 1.04, 0.18, 1.18, 0.12, 0, 0, sign * 0.77);
+                this.put(this.crown, 0x7bb617, x, 2.45, z, 2, 0.83, 1.64);
+                for (const sign of [-1, 1]) {
+                    this.put(this.gem, 0x63688d, x + sign * 0.82, 0.36, z + 0.32, 0.94, 1.41, 1.24, 0, sign);
+                    this.put(this.crown, 0x50ac1a, x + sign * 0.58, 2.34, z + 0.4, 0.84, 0.68, 0.88);
+                }
+                this.put(this.tube, 0x351e33, x, 1.29, z + 1.02, 1.43, 0.17, 1.43, pi / 2);
+                for (const sign of [-1, 1]) this.put(this.box, 0xff5634, x, 1.29, z + 1.158, 0.18, 1.18, 0.12, 0, 0, sign * 0.77);
             } else {
                 const gate = o.kind === 'gate',
                     y = gate ? 1.77 : 0.53;
                 if (gate) for (const sign of [-1, 1]) this.put(this.box, 0x602717, x + sign * 0.99, 1.29, z, 0.18, 2.58, 0.32);
                 this.put(this.tube, 0x803b1e, x, y, z, 1.04, 2.27, 1.04, 0, 0, pi / 2);
                 for (const sign of [-1, 1]) {
+                    this.put(this.tube, 0x45223a, x + sign * 0.91, y, z, 1.09, 0.29, 1.09, 0, 0, pi / 2);
+                    this.put(this.crown, 0xffdc62, x + sign * 0.91, y, z + 0.564, 0.169, 0.169, 0.141);
+                    this.put(this.tube, 0xf5ae55, x + sign * 1.14, y, z, 0.85, 0.042, 0.85, 0, 0, pi / 2);
                     this.put(this.tube, 0xffc15e, x + sign * 0.91, y, z, 1.1, 0.12, 1.1, 0, 0, pi / 2);
                     this.put(this.box, 0xffef99, x + sign * 0.206, y, z + 0.545, 0.61, 0.163, 0.08, 0, 0, (gate ? 1 : -1) * sign * 0.63);
                 }
@@ -296,7 +474,9 @@ export class ForestWorld {
         }
         this.sky.dispose();
         this.material.dispose();
+        this.fur.dispose();
         this.light.dispose();
+        this.shadow.map?.dispose();
         this.shadow.dispose();
         this.renderer.dispose();
         this.renderer.forceContextLoss();
