@@ -269,6 +269,19 @@ KIDS = {
     'balloons/sky': (f'{G}/balloons/sky@2x.webp', 'full', 720),
     **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in ('pairs', 'shapes', 'balloons')},
 }
+# Delivered scene art used by the optional roles in the three game factories.
+for game, pieces in {
+    'space-shooter': ('ship', 'probe', 'rock', 'warden'),
+    'runner': ('fox', 'stump', 'logs', 'rock', 'branch'),
+    'colouring': (),
+}.items():
+    PICTURES[f'{game}/background'] = (f'{G}/{game}/background@2x.webp', 'full', 1536)
+    PICTURES[f'{game}/title'] = (f'{G}/{game}/title@2x.webp', 'crop', 600)
+    for piece in pieces:
+        PICTURES[f'{game}/{piece}'] = (f'{G}/{game}/{piece}@2x.webp', 'canvas', 720 if piece == 'branch' else 384)
+for game, field in [('space-shooter', 'space'), ('runner', 'forest'), ('colouring', 'paper')]:
+    PICTURES[f'{game}/{field}'] = (f'{G}/{game}/{field}@2x.webp', 'full', 1024)
+
 PICTURES.update(KIDS)
 PICTURES.update(BUILD)
 PICTURES.update(DRESSING)

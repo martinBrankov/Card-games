@@ -72,7 +72,7 @@
 | `balloons/background` | фон | 2:3 | цял | The same sunny sky and hills, softer and a little blurred, for the phone screen around the field |
 | `balloons/title` | заглавие „БАЛОНИ“ | 3:2 широко | прозрачен | The title plate with the word „БАЛОНИ“ in a playful style |
 
-## Оцветяване (`colouring`) · `gold/games/colouring/` – ❌ поръчано (12.12.2026), 🟡 фон от Claude
+## Оцветяване (`colouring`) · `gold/games/colouring/` – ✅ 3 изображения в Gold
 
 Книжка за оцветяване. Самите картинки за оцветяване са от кода (части, които пръстът улучва – геометрия), боите също. От GPT са фонът, заглавието и – по желание – листът под картинката.
 
