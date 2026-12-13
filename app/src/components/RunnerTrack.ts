@@ -277,27 +277,26 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
             }
         };
         strip(valley, top, ground - top + 1, distance * 0.075);
-        const row = (image: Texture | null, speed: number, spacing: number, start: number, size: number, front = false) => {
+        const row = (image: Texture | null, speed: number, spacing: number, start: number, size: number) => {
             if (!image) return;
             const offset = distance * speed - start;
-            const target = front ? this.near : layer;
             const margin = size * image.width / image.height;
             for (let i = Math.floor((left + offset - margin) / spacing); i * spacing - offset < right + margin; i++) {
                 const h = size * (0.85 + 0.15 * Math.cos(i * 4));
                 const w = h * image.width / image.height;
                 const x = i * spacing - offset + Math.sin(i * 7) * spacing * 0.12;
-                target.place(image, x, front ? ground + 24 : ground - 8, i % 2 ? -w : w, h, 0.5, front ? 0 : 1).alpha = front ? 1 : 0.74;
+                layer.place(image, x, ground - 8, i % 2 ? -w : w, h, 0.5, 1).alpha = 0.74;
             }
         };
         row(this.loadedTexture(assets.pines), 0.28, 220, 138, 170);
         row(this.loadedTexture(assets.maple), 0.56, 362, -30, 290);
         // Keep the soil and its irregular grassy lip locked to the same world coordinates.
         strip(trail, ground - 11, Math.max(140, top + tall - ground + 12), distance);
+        const fern = this.loadedTexture(assets.ferns);
+        const bush = this.loadedTexture(assets.berries);
         const verge = this.loadedTexture(assets.verge);
         if (verge) {
             strip(verge, ground - 34, 28, distance);
-            const fern = this.loadedTexture(assets.ferns);
-            const bush = this.loadedTexture(assets.berries);
             for (let i = Math.floor((left + distance - 56) / 78); i * 78 - distance < right + 56; i++) {
                 const tuft = i % 3 ? fern : bush;
                 if (!tuft) continue;
@@ -308,8 +307,23 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
                 layer.place(tuft, x, base, i % 2 ? -w : w, h, 0.5, 1).alpha = 1;
             }
         }
-        row(this.loadedTexture(assets.berries), 1.18, 245, 45, 70, true);
-        row(this.loadedTexture(assets.ferns), 1.42, 212, 184, 57, true);
+        // A single bank in front of the camera. Bury the roots below the screen
+        // and move adjacent plants together so they never slide past each other.
+        const bottom = top + tall;
+        const size = Math.min(115, (bottom - ground - 16) * 0.92);
+        if (size >= 12) {
+            const step = size * 0.91;
+            const offset = distance * 1.24;
+            const base = bottom + size * 0.21;
+            for (let i = Math.floor((left + offset) / step) - 1; i * step - offset < right + step; i++) {
+                const plant = i % 2 ? fern : bush;
+                if (!plant) continue;
+                const h = size * (0.86 + 0.14 * Math.cos(i * 2.4));
+                const w = h * plant.width / plant.height;
+                const x = i * step - offset;
+                this.near.place(plant, x, base, i & 2 ? -w : w, h, 0.5, 1);
+            }
+        }
         return true;
     }
 
