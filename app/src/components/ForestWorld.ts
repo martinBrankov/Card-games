@@ -1,3 +1,4 @@
+import { slidePose } from './slidePose';
 import * as T from 'three';
 import type { SprintState } from './SprintView';
 
@@ -122,6 +123,8 @@ export class ForestWorld {
     );
     private tail = this.batch(brush(), 1, this.fur);
     private rig = new T.Object3D();
+    private head = new T.Matrix4();
+    private pivot = new T.Matrix4();
     get canvas() {
         return this.renderer.domElement;
     }
@@ -173,13 +176,13 @@ export class ForestWorld {
     }
     private fox(s: SprintState, t: number) {
         const ready = s.phase === 'ready',
-            duck = s.slide > 0 && s.y === 0,
+            slide = slidePose(s.time - s.slideSince, s.slide),
             air = s.y > 0;
         const stride = s.distance * 1.95,
-            run = !ready && !air && !duck;
+            run = !ready && !air;
         this.groundShadow(s.x * lane, 0, 0.94 - s.y * 0.18, 1.32 - s.y * 0.27);
         this.groundShadow(s.x * lane, 0, 1.55 - s.y * 0.22, 1.87 - s.y * 0.36);
-        const bob = ready ? 0.036 * Math.sin(t * 3) : run ? 0.07 * Math.cos(stride * 2) : 0;
+        const bob = ready ? 0.036 * Math.sin(t * 3) : run ? 0.07 * Math.cos(stride * 2) * (1 - slide) : 0;
         this.rig.position.set(s.x * lane, s.y + bob, 0);
         const turn = Math.min(1, s.time * 3);
         this.rig.rotation.set(
@@ -189,33 +192,63 @@ export class ForestWorld {
             'YXZ',
         );
         this.rig.scale.setScalar(ready ? 1.36 : 1);
-        if (duck) this.rig.scale.y = 0.48;
         this.rig.updateMatrix();
+        let parent = this.rig.matrix;
         const part = (m: T.InstancedMesh, c: number, x: number, y: number, z: number, w: number, h: number, d: number, rx = 0, ry = 0, rz = 0) =>
-            this.put(m, c, x, y, z, w, h, d, rx, ry, rz, this.rig.matrix);
+            this.put(m, c, x, y, z, w, h, d, rx, ry, rz, parent);
         const orange = 0xff6818,
             cream = 0xfff2d5,
             brown = 0x392136;
-        part(this.ball, orange, 0, 0.68, 0, 0.97, 0.95, 1.64);
-        part(this.ball, cream, 0, 0.62, -0.38, 0.88, 0.84, 0.83);
+        part(this.ball, orange, 0, 0.68 - 0.19 * slide, 0, 0.97, 0.95, 1.64);
+        part(this.ball, cream, 0, 0.62 - 0.19 * slide, -0.38, 0.88, 0.84, 0.83);
         for (const side of [-1, 1]) {
             for (const end of [-1, 1]) {
-                const a = air ? end * 0.92 : run ? 0.83 * Math.sin(stride + side * 0.55 + end * 1.57) : 0;
+                const swing = air ? end * 0.92 : run ? 0.83 * Math.sin(stride + side * 0.55 + end * 1.57) : 0;
+                // Hind legs trail behind, front paws reach forward along the track.
+                const a = swing * (1 - slide) - end * 1.35 * slide;
                 const z = end * 0.45;
-                part(this.ball, orange, side * 0.26, 0.48, z - 0.18 * Math.sin(a), 0.38, 0.63, 0.42, a);
-                part(this.ball, brown, side * 0.27, 0.21 + 0.23 * (1 - Math.cos(a)), z - 0.43 * Math.sin(a), 0.245, 0.43, 0.27, a);
-                part(this.ball, brown, side * 0.27, 0.11 + 0.42 * (1 - Math.cos(a)), z - 0.51 * Math.sin(a) - 0.05, 0.29, 0.24, 0.39, a * 0.5);
+                const spread = side * 0.15 * slide;
+                part(this.ball, orange, side * 0.26 + spread, 0.48 - 0.19 * slide, z - 0.18 * Math.sin(a), 0.38, 0.63, 0.42, a);
+                part(
+                    this.ball,
+                    brown,
+                    side * 0.27 + spread,
+                    0.21 + 0.23 * (1 - Math.cos(swing)) * (1 - slide),
+                    z - 0.43 * Math.sin(a),
+                    0.245,
+                    0.43,
+                    0.27,
+                    a,
+                );
+                part(
+                    this.ball,
+                    brown,
+                    side * 0.27 + spread,
+                    0.11 + 0.42 * (1 - Math.cos(swing)) * (1 - slide),
+                    z - 0.51 * Math.sin(a) - 0.05,
+                    0.29,
+                    0.24,
+                    0.39,
+                    swing * 0.5 * (1 - slide),
+                );
             }
         }
+        // Rotate the entire face about the neck. Each feature keeps its original volume.
+        this.head
+            .makeTranslation(0, 1.24 - 0.63 * slide, -0.56 - 0.55 * slide)
+            .multiply(this.pivot.makeRotationX(-0.18 * slide))
+            .multiply(this.pivot.makeTranslation(0, -1.24, 0.56))
+            .premultiply(this.rig.matrix);
+        parent = this.head;
         // Broad cheeks, dark ear tips and a swept fringe keep the silhouette readable from behind.
         const blink = ready && t % 3.8 < 0.12 ? 0.13 : 1;
         part(this.ball, orange, 0, 1.24, -0.56, 1.49, 1.19, 1.23);
         for (const side of [-1, 1]) {
             const x = side * 0.46;
-            part(this.tuft, brown, x, 1.76, -0.48, 0.67, 0.99, 0.47, 0, 0, -side * 0.37);
-            part(this.tuft, orange, x, 1.66, -0.49, 0.71, 0.83, 0.5, 0, 0, -side * 0.37);
-            part(this.tuft, 0x842142, x, 1.73, -0.665, 0.46, 0.68, 0.19, 0, 0, -side * 0.37);
-            part(this.tuft, 0xffad81, x, 1.68, -0.712, 0.35, 0.47, 0.16, 0, 0, -side * 0.37);
+            part(this.tuft, brown, x, 1.76 - 0.18 * slide, -0.48 + 0.29 * slide, 0.67, 0.99, 0.47, 1.24 * slide, 0, -side * 0.37);
+            part(this.tuft, orange, x, 1.66 - 0.18 * slide, -0.49 + 0.29 * slide, 0.71, 0.83, 0.5, 1.24 * slide, 0, -side * 0.37);
+            part(this.tuft, 0x842142, x, 1.73 - 0.18 * slide, -0.665 + 0.29 * slide, 0.46, 0.68, 0.19, 1.24 * slide, 0, -side * 0.37);
+            part(this.tuft, 0xffad81, x, 1.68 - 0.18 * slide, -0.712 + 0.29 * slide, 0.35, 0.47, 0.16, 1.24 * slide, 0, -side * 0.37);
             part(this.ball, cream, side * 0.33, 1.085, -0.91, 0.73, 0.5, 0.56, 0, 0, side * 0.19);
             for (let k = 0; k < 2; k++) {
                 part(this.tuft, k ? 0xff8a15 : cream, side * (0.57 + 0.035 * k), 1.04 + 0.14 * k, -0.64, 0.38, 0.55, 0.49, 0, 0, -side * 1.14);
@@ -233,23 +266,36 @@ export class ForestWorld {
             for (const toe of [-1, 1]) if (ready) part(this.ball, 0x613337, side * 0.27 + toe * 0.06, 0.102, -0.64, 0.12, 0.13, 0.116);
         }
         for (let i = -1; i <= 1; i++)
-            part(this.tuft, i === 0 ? 0xffac20 : 0xff8616, i * 0.14, 1.803, -0.63, 0.24, 0.46 - 0.09 * Math.abs(i), 0.42, -0.57, 0, -0.55);
+            part(
+                this.tuft,
+                i === 0 ? 0xffac20 : 0xff8616,
+                i * 0.14,
+                1.803 - 0.075 * slide,
+                -0.63 + 0.09 * slide,
+                0.24,
+                0.46 - 0.09 * Math.abs(i),
+                0.42,
+                -0.57 + 1.85 * slide,
+                0,
+                -0.55,
+            );
         part(this.ball, cream, 0, 1.151, -1.104, 0.562, 0.343, 0.468);
         part(this.ball, brown, 0, 1.207, -1.331, 0.255, 0.164, 0.149);
         part(this.glow, 0xffe2cf, 0.045, 1.242, -1.393, 0.074, 0.032, 0.035);
+        parent = this.rig.matrix;
         // Rolled blue kerchief, brass clasp and two streaming ends.
-        part(this.ball, 0x10295d, 0, 0.89, -0.39, 1.25, 0.44, 1.18, 0.16);
-        part(this.ball, 0x007cff, 0, 0.957, -0.39, 1.29, 0.389, 1.21, 0.17);
-        part(this.ball, 0xffb211, 0, 0.83, -0.975, 0.31, 0.31, 0.147);
-        part(this.ball, 0x00dedd, 0, 0.835, -1.041, 0.19, 0.19, 0.096);
-        part(this.ball, 0x234ded, -0.455, 1.046, 0.043, 0.382, 0.37, 0.352);
+        part(this.ball, 0x10295d, 0, 0.89 - 0.31 * slide, -0.39 - 0.1 * slide, 1.25, 0.44, 1.18, 0.16);
+        part(this.ball, 0x007cff, 0, 0.957 - 0.31 * slide, -0.39 - 0.1 * slide, 1.29, 0.389, 1.21, 0.17);
+        part(this.ball, 0xffb211, 0, 0.83 - 0.31 * slide, -0.975 - 0.1 * slide, 0.31, 0.31, 0.147);
+        part(this.ball, 0x00dedd, 0, 0.835 - 0.31 * slide, -1.041 - 0.1 * slide, 0.19, 0.19, 0.096);
+        part(this.ball, 0x234ded, -0.455, 1.046 - 0.31 * slide, 0.043 - 0.1 * slide, 0.382, 0.37, 0.352);
         for (const i of [0, 1]) {
             const angle = 0.13 + Math.sin(t * 9 + i) * 0.13;
             part(
                 this.tuft,
                 i ? 0x064bd8 : 0x00a1ff,
                 -0.6 - i * 0.12,
-                1.018 - angle * 0.47,
+                1.018 - 0.31 * slide - angle * 0.47,
                 0.45 - i * 0.12,
                 0.34,
                 1.21 - i * 0.26,
@@ -258,7 +304,24 @@ export class ForestWorld {
                 -0.3 - i * 0.36,
             );
         }
-        part(this.tail, 0xffffff, 0, 0.65, 0.44, 1, 1, 1, 1.4 + 0.16 * Math.sin(t * 5), 0.39 * Math.sin(t * 4) + 0.09);
+        part(
+            this.tail,
+            0xffffff,
+            0,
+            0.65 - 0.17 * slide,
+            0.44,
+            1,
+            1,
+            1,
+            1.4 + 0.22 * slide + 0.16 * Math.sin(t * 5) * (1 - slide),
+            0.39 * Math.sin(t * 4) + 0.09 + 0.28 * slide,
+        );
+        if (slide)
+            for (let i = 0; i < 10; i++) {
+                const phase = (s.time * 3 + i * 0.31) % 1;
+                const size = slide * (1 - phase) * 0.235;
+                part(this.crown, 0xffdb9c, (i % 2 ? 1 : -1) * (0.46 + phase * 0.54), 0.09 + 0.18 * phase, 0.55 + phase * 1.65, size, size, size);
+            }
     }
     private watchtower(x: number, z: number, t: number) {
         const pi = Math.PI;

@@ -13,6 +13,7 @@ export interface SprintState {
     time: number;
     distance: number;
     slide: number;
+    slideSince: number;
     safe: number;
     hearts: number;
     nuts: number;

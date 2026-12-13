@@ -1,3 +1,4 @@
+import { slidePose } from '../../../src/components/slidePose';
 import { fresh, act, tick, score, type Run, type Prop } from '../../../src/game/forest-sprint/moves';
 import { SprintLogic } from '../../../src/game/forest-sprint/SprintLogic';
 function check(ok: boolean, label: string) {
@@ -9,6 +10,12 @@ check(tick(act(run('rock'), 'left'), 0.6).hearts === 3, 'dodge');
 check(tick(act(run('log'), 'up'), 0.6).hearts === 3, 'jump');
 check(tick(act(run('gate'), 'down'), 0.6).hearts === 3, 'slide');
 check(tick(act(run('gate'), 'up'), 0.6).hearts === 2, 'gate blocks jumping');
+const sliding = act(run('gate'), 'down');
+const depth = (s: Run) => slidePose(s.time - s.slideSince, s.slide);
+const low = tick(sliding, .25);
+check(depth(sliding) === 0 && depth(tick(sliding, .05)) > 0 && depth(low) === 1, 'enter slide');
+check(depth(act(low, 'down')) === 1 && depth(act(low, 'up')) === 0, 'extend or jump out');
+check(depth(tick(low, .46)) < 1 && depth(tick(low, .55)) === 0, 'rise from slide');
 const nuts = tick(run('nut'), 0.65);
 check(nuts.nuts === 1 && score(nuts) === 11, 'score');
 const paused = act(nuts, 'pause');

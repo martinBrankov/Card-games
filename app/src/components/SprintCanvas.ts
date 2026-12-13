@@ -1,3 +1,4 @@
+import { slidePose } from './slidePose';
 import type { SprintState } from './SprintView';
 
 // Perspective renderer for devices that cannot allocate a second WebGL context.
@@ -132,13 +133,27 @@ export class SprintCanvas {
         g.scale(unit, unit);
         oval('#381d2166', 0, 0, 0.73, 0.27);
         g.translate(0, -s.y);
-        if (s.slide > 0 && !s.y) g.scale(1, 0.48);
+        const slide = slidePose(s.time - s.slideSince, s.slide);
+        if (slide && !s.y) {
+            for (let i = 0; i < 10; i++) {
+                const p = (s.time * 3 + i * 0.31) % 1;
+                const r = slide * (1 - p) * 0.14;
+                oval('#ffdf97', (i % 2 ? 1 : -1) * (0.4 + p * 0.68), 0.15 * p, r, r);
+            }
+        }
         if (s.safe && s.phase === 'running' && Math.sin(t * 26) > 0) g.globalAlpha = 0.5;
         const ready = s.phase === 'ready';
         const stride = ready || s.y ? 0 : Math.sin(s.distance * 2);
-        for (const k of [-1, 1]) oval('#381d24', k * 0.24, -0.24 - 0.12 * stride * k, 0.15, 0.25);
-        oval('#e85515', 0, -0.78, 0.53, 0.61);
-        for (const k of [-1, 1]) poly('#472232', k * 0.64, -2.14, k * 0.12, -1.58, k * 0.61, -1.32);
+        for (const k of [-1, 1]) {
+            g.save();
+            g.translate(k * (0.24 + 0.19 * slide), -0.24 - 0.12 * stride * k * (1 - slide) + slide * 0.09);
+            g.rotate(k * slide * 1.35);
+            oval('#381d24', 0, 0, 0.15, 0.25);
+            g.restore();
+        }
+        oval('#e85515', 0, -0.78 + 0.17 * slide, 0.53, 0.61);
+        g.translate(0.09 * slide, 0.64 * slide);
+        for (const k of [-1, 1]) poly('#472232', k * (0.64 + 0.24 * slide), -2.14 + 0.59 * slide, k * 0.12, -1.58, k * 0.61, -1.32);
         oval('#ff7716', 0, -1.4, 0.7, 0.56);
         if (ready) {
             for (const k of [-1, 1]) {
@@ -149,8 +164,8 @@ export class SprintCanvas {
             oval('#311921', 0, -1.22, 0.13, 0.09);
         } else {
             poly('#d91823', -0.52, -1.17, 0.52, -1.17, 0.78, -0.59, 0.18, -0.97, -0.52, -0.96);
-            g.translate(0, -0.56);
-            g.rotate(0.75 + 0.43 * Math.cos(t * 7));
+            g.translate(-0.09 * slide, -0.56 - 0.48 * slide);
+            g.rotate((0.75 + 0.43 * Math.cos(t * 7)) * (1 - slide) + slide * (0.09 * Math.sin(s.time * 17) - 0.1));
             oval('#ff7415', 0.48, 0, 0.62, 0.27);
             oval('#fff3cd', 0.95, 0, 0.25, 0.19);
         }

@@ -43,6 +43,7 @@ export function createContext(input: RunnerInput = {}): RunnerContext {
         grounded: true,
         airJump: false,
         duck: 0,
+        slideSince: 0,
         duckOnLanding: false,
         speed: lv.start,
         distance: 0,
@@ -77,7 +78,7 @@ export function jump(ctx: RunnerContext): Step {
 export function duck(ctx: RunnerContext): Step {
     if (ctx.over) return same(ctx);
     const c: RunnerContext = { ...ctx, waiting: false };
-    if (c.grounded) return { context: { ...c, duck: DUCK_S }, events: [{ type: 'ducked' }] };
+    if (c.grounded) return { context: { ...c, slideSince: c.duck ? c.slideSince : c.time, duck: DUCK_S }, events: [{ type: 'ducked' }] };
     return { context: { ...c, vy: Math.max(c.vy, DIVE), duckOnLanding: true }, events: [{ type: 'ducked' }] };
 }
 
@@ -134,7 +135,10 @@ function stepAll(c: RunnerContext, h: number, events: RunnerEmitted[]): void {
             c.vy = 0;
             c.grounded = true;
             c.airJump = false;
-            if (c.duckOnLanding) c.duck = DUCK_S;
+            if (c.duckOnLanding) {
+                c.duck = DUCK_S;
+                c.slideSince = c.time;
+            }
             c.duckOnLanding = false;
         }
     }

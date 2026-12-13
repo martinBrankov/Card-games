@@ -12,6 +12,7 @@ export interface Run {
     y: number;
     vy: number;
     slide: number;
+    slideSince: number;
     distance: number;
     time: number;
     hearts: number;
@@ -29,6 +30,7 @@ export function fresh(seed: number): Run {
         y: 0,
         vy: 0,
         slide: 0,
+        slideSince: 0,
         distance: 0,
         time: 0,
         hearts: 3,
@@ -78,6 +80,7 @@ export function act(s: Run, a: Action): Run {
     }
     if (a === 'down') {
         c.vy = -17;
+        if (!c.slide) c.slideSince = c.time;
         c.slide = 0.78;
     }
     return c;

@@ -1,3 +1,4 @@
+import { slidePose } from './slidePose';
 import { Container, Graphics, Rectangle, type Texture, type FederatedPointerEvent } from 'pixi.js';
 import { SpriteLayer } from './base/SpriteLayer';
 import { type Settings } from '../elements';
@@ -61,7 +62,7 @@ export interface RunnerTrackConfig {
 }
 
 export interface RunnerTrackState {
-    runner: { y: number; vy?: number; waiting?: boolean; pose: RunnerPose; safe: boolean };
+    runner: { slideSince?: number; duck?: number; y: number; vy?: number; waiting?: boolean; pose: RunnerPose; safe: boolean };
     /** Obstacles with the space they take (a branch reaches from the top down). */
     obstacles: { id: number; kind: RunnerObstacleKind; x: number; y: number; w: number; h: number }[];
     items: { kind: RunnerItemKind; x: number; y: number }[];
@@ -371,43 +372,62 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         const pose = s.over ? 'duck' : s.runner.pose;
         const distance = waiting ? this.approach : s.distance;
         const { runnerX: x0, runnerW: w, runnerH, duckH, assets } = this.config;
-        const h = pose === 'duck' ? duckH : runnerH;
+        const elapsed = s.time - (s.runner.slideSince ?? -1);
+        const slide = s.over ? 1 : pose === 'duck' ? slidePose(elapsed, s.runner.duck ?? 1) : 0;
+        const h = runnerH + (duckH - runnerH) * slide;
+        const skim = slide * Math.sin(s.time * 21);
+        if (slide && !s.over) {
+            for (let i = 0; i < 7; i++) {
+                const p = (s.time * 3.2 + i / 7) % 1;
+                g.circle(x0 - w * p, feet - 2 - 9 * p * p, 2 + 3 * p)
+                    .fill({ color: 0xffdf96, alpha: alpha * slide * (1 - p) * 0.72 });
+            }
+        }
         const cycle = waiting ? assets.walk : assets.run;
         const stride = waiting ? 48 : 84;
         const step = cycle.length ? Math.floor(distance / stride * cycle.length) % cycle.length : 0;
         let frame = cycle[step];
         if (pose === 'jump') frame = vy < -300 ? assets.launch : vy < 250 ? assets.float : assets.dive;
-        else if (pose === 'duck' || s.time - this.landedAt < 0.065) frame = assets.crouch;
+        else if (pose === 'duck') {
+            // Key poses: reach, fold the paws, coast, plant the forefeet and push off.
+            if (slide > 0.54) frame = assets.crouch;
+            else if (elapsed < 0.105) frame = assets.run[3] ?? assets.dive;
+            else frame = assets.run[slide > 0.22 ? 2 : 1] ?? assets.launch;
+        } else if (s.time - this.landedAt < 0.065) frame = assets.crouch;
         const picture = this.loadedTexture(frame) ?? this.loadedTexture(assets.runnerFoxImage);
         if (picture) {
             const shadow = 1 / (1 + (this.config.ground - feet) / 110);
             g.ellipse(x0 + w / 2, this.config.ground + 2, w * 0.78 * shadow, 4 * shadow).fill({ color: 0x441d0d, alpha: 0.38 * shadow });
             const width = w * 1.86;
-            const height = Math.min(width * picture.height / picture.width, h * 1.3);
+            const height = width * picture.height / picture.width;
             const lift = pose === 'run' && !waiting && step === 0 && frame !== assets.crouch ? 5 : 0;
-            g.context.setFillStyle({ alpha }).texture(picture, 0xffffff, x0 + w * 0.35 - width / 2, feet - height - lift, width, height);
+            const tilt = -0.07 * slide + 0.038 * skim;
+            // Pixi rotates around the current origin, so place the paws after rotating.
+            g.context.save().rotate(tilt).translate(x0 + w * 0.35 + slide * 4, feet - lift + tilt * 5);
+            g.context.setFillStyle({ alpha }).texture(picture, 0xffffff, -width / 2, -height, width, height);
+            g.context.restore();
             return;
         }
         const phase = distance / 14;
-        const body = { x: x0 + w * 0.45, y: feet - h * 0.55 };
+        const body = { x: x0 + w * 0.45 + slide * 4, y: feet - h * 0.55 + skim };
         // tail
         g.moveTo(body.x - w * 0.35, body.y - 2).quadraticCurveTo(body.x - w * 0.95, body.y - h * 0.5 - (pose === 'duck' ? -6 : 4), body.x - w * 1.05, body.y + (pose === 'duck' ? 0 : -h * 0.1)).stroke({ color: assets.fur, width: pose === 'duck' ? 7 : 9, alpha, cap: 'round' });
         g.circle(body.x - w * 1.05, body.y + (pose === 'duck' ? 0 : -h * 0.1), 4).fill({ color: assets.furLight, alpha });
         // legs
         const leg = (hx: number, swing: number, front: boolean) => {
-            const len = pose === 'duck' ? 6 : 15;
-            const a = pose === 'jump' ? (front ? 0.9 : -0.9) : pose === 'duck' ? (front ? 1.2 : -1.2) : Math.sin(swing) * 0.8;
+            const len = 15;
+            const a = pose === 'jump' ? (front ? 0.9 : -0.9) : (front ? 1.32 : -1.32) * slide + Math.sin(swing) * 0.8 * (1 - slide);
             g.moveTo(hx, body.y + h * 0.15).lineTo(hx + Math.sin(a) * len, Math.min(feet, body.y + h * 0.15 + Math.cos(a) * len)).stroke({ color: assets.furDark, width: 3.5, alpha, cap: 'round' });
         };
         leg(body.x - w * 0.25, phase, false);
         leg(body.x + w * 0.3, phase + Math.PI, true);
-        g.ellipse(body.x, body.y, w * 0.55, h * 0.3).fill({ color: assets.fur, alpha });
-        g.ellipse(body.x + w * 0.2, body.y + h * 0.12, w * 0.25, h * 0.14).fill({ color: assets.furLight, alpha });
+        g.ellipse(body.x, body.y, w * 0.55, runnerH * 0.27).fill({ color: assets.fur, alpha });
+        g.ellipse(body.x + w * 0.2, body.y + h * 0.12, w * 0.25, runnerH * 0.13).fill({ color: assets.furLight, alpha });
         leg(body.x - w * 0.15, phase + 0.6, false);
         leg(body.x + w * 0.4, phase + Math.PI + 0.6, true);
         // head with ears and snout
         const hx = body.x + w * 0.55;
-        const hy = body.y - h * (pose === 'duck' ? 0.05 : 0.32);
+        const hy = body.y - h * (0.32 - 0.27 * slide);
         g.poly([hx - 6, hy - 6, hx - 3, hy - 17, hx + 2, hy - 7]).fill({ color: assets.fur, alpha }).poly([hx + 1, hy - 7, hx + 5, hy - 17, hx + 8, hy - 5]).fill({ color: assets.fur, alpha });
         g.poly([hx - 3, hy - 17, hx - 4.5, hy - 12, hx - 1.5, hy - 12]).fill({ color: assets.furDark, alpha });
         g.circle(hx, hy, 8.5).fill({ color: assets.fur, alpha });

@@ -1,4 +1,5 @@
 /** „Безкрайно бягане“: waiting for the first tap, jumps and the air jump, ducking under a branch, hits and hearts, acorns, the speed-up, and a bot that runs far. Run with `node tools/check/logic.mjs runner`. */
+import { slidePose } from '../../../src/components/slidePose';
 import { RunnerLogic } from '../../../src/game/runner/RunnerLogic';
 import { LEAF_Y, advance, createContext, duck, jump, metres } from '../../../src/game/runner/moves';
 import { FOX, GROUND, LEVELS, OBSTACLES, obstacleBox, foxBox, overlaps } from '../../../src/game/runner/rules';
@@ -17,6 +18,13 @@ const run = (c: RunnerContext, seconds: number) => {
 /** A run with nothing coming. */
 const clear = (level = 'easy'): RunnerContext => ({ ...jump(createContext({ level, seed: 4 })).context, y: GROUND, vy: 0, grounded: true, nextIn: 1e9 });
 
+{
+    const start = duck(run(clear(), .25)).context;
+    const low = run(start, .2);
+    const depth = (s: RunnerContext) => slidePose(s.time - s.slideSince, s.duck);
+    check('slide crouches, holds on repeated swipe, and rises', depth(start) === 0 && depth(low) === 1 && depth(duck(low).context) === 1 && depth(run(low, .8)) === 0);
+    check('jump interrupts slide', depth(jump(low).context) === 0);
+}
 {
     const c = run(createContext({ seed: 3 }), 2);
     check('before the first tap the fox waits', c.distance === 0 && c.obstacles.length === 0);

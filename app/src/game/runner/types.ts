@@ -25,6 +25,7 @@ export interface RunnerContext {
     airJump: boolean;
     /** Seconds of ducking left; a slide down in the air ducks on landing. */
     duck: number;
+    slideSince: number;
     duckOnLanding: boolean;
     speed: number;
     /** Pixels run. */
