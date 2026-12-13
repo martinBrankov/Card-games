@@ -27,7 +27,7 @@ export interface ModalConfig {
     /** 'top' leaves room for the on-screen keyboard. */
     position: 'center' | 'top';
     /** Buttons side by side, or one under the other (menus). */
-    buttonLayout: 'row' | 'column';
+    buttonLayout: 'row' | 'column' | 'grid';
     font: FontKind;
     /** Title and message color; null = theme colors. */
     textColor: number | null;
@@ -154,8 +154,8 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private addButtons(parts: Container[], y: number, inner: number): number {
         const buttons = this.config.buttons;
         const gap = 10;
-        const column = this.config.buttonLayout === 'column';
-        const bw = column ? inner : Math.floor((inner - gap * (buttons.length - 1)) / buttons.length);
+        const columns = this.config.buttonLayout === 'grid' ? 2 : this.config.buttonLayout === 'column' ? 1 : buttons.length;
+        const bw = Math.floor((inner - gap * (columns - 1)) / columns);
         buttons.forEach((b, i) => {
             const button = this.make(Button, {
                 texts: { label: b.label },
@@ -168,10 +168,10 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 font: this.config.font,
             });
             this.listen(button.output.on('press'), () => this.close(b.value));
-            button.position.set(column ? PAD : PAD + i * (bw + gap), column ? y + i * (BUTTON_H + gap) : y);
+            button.position.set(PAD + (i % columns) * (bw + gap), y + Math.floor(i / columns) * (BUTTON_H + gap));
             parts.push(button);
         });
-        return column ? y + (buttons.length - 1) * (BUTTON_H + gap) : y;
+        return y + Math.floor((buttons.length - 1) / columns) * (BUTTON_H + gap);
     }
 
     private place(): void {

@@ -74,6 +74,11 @@ export class ColourSquareFactory extends GameFactory<ColourSquareConfig, ColourS
     }
 
     dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
+        if (settings.message) return this.kit.dialog({ ...settings, buttons: settings.buttons.filter((b) => b.value === 'back') });
+        return this.kit.dialog({
+            ...settings,
+            grid: true,
+            buttons: settings.buttons.map((b, i) => (b.value.startsWith('level:') ? { ...b, label: i + 1 + ' · ' + b.label.split(' · ').pop() } : b)),
+        });
     }
 }

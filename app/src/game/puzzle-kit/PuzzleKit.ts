@@ -83,12 +83,12 @@ export class PuzzleKit {
     }
 
     /** A dialog in the gold look (menu, levels, rules). */
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
+    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[]; grid?: boolean }): Modal {
         const look = this.gold.dialog();
         return this.create(Modal, {
             texts: { title: settings.title, message: settings.message ?? '' },
             buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
-            buttonLayout: 'column',
+            buttonLayout: settings.grid ? 'grid' : 'column',
             font: 'serif',
             textColor: look.text,
             dismissValue: 'back',

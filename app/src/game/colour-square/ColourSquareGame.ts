@@ -5,7 +5,8 @@ import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ColourSquareFactory, type ColourSquareComponents } from './ColourSquareFactory';
 import type { ColourSquareLogic } from './ColourSquareLogic';
 import { DEFAULT_COLOUR_SQUARE_CONFIG, type ColourSquareConfig } from './config';
-import { options, shape, colours } from './rules';
+import { book } from './book';
+import { options, shape, colours, levels, levelOf, perLevel } from './rules';
 import { locked } from './moves';
 import type { SquarePhase, SquareEvent } from './types';
 
@@ -20,22 +21,26 @@ export interface ColourSquareOutput {
     won: void;
 }
 
-function first(level: string) {
-    return level === 'hard' ? 80 : level === 'medium' ? 40 : 0;
-}
 function resume(level: string) {
-    const base = first(level);
+    const base = Math.max(0, levels.indexOf(level)) * perLevel;
     try {
-        const n = Number(globalThis.localStorage?.getItem('colour-square.' + level));
-        if (Number.isInteger(n) && n >= base && n < base + 40) return n;
+        const current = globalThis.localStorage?.getItem('colour-square.v2.' + level);
+        // Keep the task number when migrating from the former three groups of 40.
+        const oldGroup = ['easy', 'medium', 'hard'].find((key) => {
+            const saved = globalThis.localStorage?.getItem('colour-square.' + key);
+            return saved != null && levelOf(Number(saved)) === level;
+        });
+        const n = Number(current ?? (oldGroup ? globalThis.localStorage?.getItem('colour-square.' + oldGroup) : base));
+        if (Number.isInteger(n) && book[n] && levelOf(n) === level) return n;
     } catch {
         /* storage unavailable */
     }
     return base;
 }
-function save(level: string, index: number) {
+function save(index: number) {
     try {
-        globalThis.localStorage?.setItem('colour-square.' + level, String(index));
+        globalThis.localStorage?.setItem('colour-square.v2.' + levelOf(index), String(index));
+        globalThis.localStorage?.setItem('colour-square.last', levelOf(index));
     } catch {
         /* session only */
     }
@@ -46,6 +51,18 @@ export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquar
     private logic!: ColourSquareLogic;
     constructor(settings: Settings<ColourSquareConfig> | undefined, host: GameHost) {
         super('ColourSquare', DEFAULT_COLOUR_SQUARE_CONFIG, settings, host);
+        if (!settings?.level) {
+            try {
+                const last = globalThis.localStorage?.getItem('colour-square.last');
+                if (last && levels.includes(last)) this.level = last;
+                else {
+                    const old = Number(globalThis.localStorage?.getItem('colour-square.easy'));
+                    if (Number.isInteger(old) && book[old]) this.level = levelOf(old);
+                }
+            } catch {
+                /* storage unavailable */
+            }
+        }
         this.factory = new ColourSquareFactory(host, this.config);
     }
     protected get assetPack() {
@@ -69,13 +86,15 @@ export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquar
         this.logic.start({ index: resume(level) });
     }
     protected newGame(level: string) {
-        this.logic.send({ type: 'NEW_GAME', index: resume(level) });
+        const index = resume(level);
+        save(index);
+        this.logic.send({ type: 'NEW_GAME', index });
     }
     protected stopLogic() {
         this.logic?.destroy();
     }
     private nextIndex(index: number) {
-        return first(this.level) + ((index + 1) % 40);
+        return (index + 1) % book.length;
     }
     protected wire() {
         const p = this.p;
@@ -93,7 +112,8 @@ export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquar
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'NEW') {
                 const index = this.nextIndex(this.logic.snapshot!.context.index);
-                save(this.level, index);
+                this.level = levelOf(index);
+                save(index);
                 this.logic.send({ type: 'NEW_GAME', index });
             }
             if (id === 'HINT' || id === 'RESET' || id === 'FLIP') play({ type: id });
@@ -121,7 +141,7 @@ export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquar
         p.tools.commands.emit('showOnly', c.won ? ['NEW'] : ['FLIP', 'HINT', 'RESET', 'NEW']);
         this.notify('phase', c.won ? 'won' : 'playing');
         if (c.won) {
-            save(this.level, this.nextIndex(c.index));
+            if (c.index + 1 < book.length) save(this.nextIndex(c.index));
             this.showBanner({
                 title: t.task + ' ' + (c.index + 1) + ' ✓',
                 subtitle: t.moves + ' ' + c.moves + ' · ' + t.hints + ' ' + c.hints,

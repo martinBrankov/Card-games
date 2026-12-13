@@ -32,3 +32,7 @@ export const options = original.map((_, id) => {
     }
     return out;
 });
+
+export const levels = ['easy', 'six', 'medium', 'four', 'hard', 'two', 'one', 'empty'];
+export const perLevel = 17;
+export const levelOf = (index: number) => levels[Math.floor(index / perLevel)];

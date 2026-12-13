@@ -64,7 +64,7 @@ export class ColourSquareBoard extends Component<Config, Commands, Output> {
     private readonly pieces = new Graphics();
     private readonly floating = new Graphics();
     private state: State = { pieces: [], selected: -1, won: false };
-    private slots: { id: number; x: number; y: number }[] = [];
+    private slots: { half: number; id: number; x: number; y: number }[] = [];
     private drag: { id: number; pointer: number; start: Point; offset: Point; moved: boolean; target?: number[] } | null = null;
     get layoutWidth() {
         return 360;
@@ -113,22 +113,23 @@ export class ColourSquareBoard extends Component<Config, Commands, Output> {
             { pieces, selected } = this.state;
         this.slots = [];
         const loose = pieces.flatMap((p, id) => (p.cells.length ? [] : [id]));
-        const cols = loose.length <= 4 ? loose.length : 4;
+        const cols = loose.length > 8 ? 5 : 4;
+        const pitch = 360 / cols;
         loose.forEach((id, i) => {
             const row = Math.floor(i / cols),
                 count = Math.min(cols, loose.length - row * cols);
-            const x = 180 + ((i % cols) - (count - 1) / 2) * 90,
+            const x = 180 + ((i % cols) - (count - 1) / 2) * pitch,
                 y = TRAY + (loose.length <= 4 ? 65 : 33 + 67 * row);
-            this.slots.push({ id, x, y });
+            this.slots.push({ id, x, y, half: pitch / 2 });
             const active = id === selected;
             const h = loose.length <= 4 ? 90 : 62;
-            g.roundRect(x - 42, y - h / 2, 84, h, 10)
+            g.roundRect(x - pitch / 2 + 3, y - h / 2, pitch - 6, h, 10)
                 .fill({ color: active ? 0x1b4061 : 0x071429, alpha: 0.94 })
                 .stroke({ color: active ? 0xffdb73 : 0x415678, width: active ? 2 : 1 });
             if (id === this.drag?.id) return;
             const p = pieces[id],
                 { w, h: rows } = extent(p.points),
-                s = Math.min(70 / w, (h - 12) / rows);
+                s = Math.min((pitch - 20) / w, (h - 12) / rows);
             frame(g, p.points, x - (w * s) / 2, y - (rows * s) / 2, s, p.colour);
         });
         pieces.forEach((p, id) => {
@@ -144,7 +145,7 @@ export class ColourSquareBoard extends Component<Config, Commands, Output> {
         if (this.state.won || this.drag) return;
         const start = e.getLocalPosition(this);
         const id =
-            this.slots.find((s) => Math.abs(s.x - start.x) < 44 && Math.abs(s.y - start.y) < (this.slots.length <= 4 ? 46 : 33))?.id ??
+            this.slots.find((s) => Math.abs(s.x - start.x) < s.half && Math.abs(s.y - start.y) < (this.slots.length <= 4 ? 46 : 33))?.id ??
             this.state.pieces.findIndex((p) =>
                 p.cells.some((k) => {
                     const a = pixel(point(k));
