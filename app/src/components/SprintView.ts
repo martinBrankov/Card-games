@@ -1,6 +1,7 @@
 import { Graphics, Rectangle, Sprite, Texture, Text, type FederatedPointerEvent } from 'pixi.js';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
+import { SprintCanvas } from './SprintCanvas';
 import type { ForestWorld } from './ForestWorld';
 
 export interface SprintState {
@@ -20,6 +21,7 @@ export interface SprintState {
     objects: readonly { at: number; lane: number; height: number; kind: string }[];
 }
 interface Config {
+    lite: boolean;
     title: string;
     nut: string;
 }
@@ -31,7 +33,7 @@ interface Commands {
     frame: SprintState;
 }
 export class SprintView extends Component<Config, Commands, Output> {
-    private world?: ForestWorld;
+    private world?: ForestWorld | SprintCanvas;
     private terrain = new Sprite();
     private hud = new Graphics();
     private logo = new Sprite();
@@ -43,9 +45,9 @@ export class SprintView extends Component<Config, Commands, Output> {
     private h = 1;
     private elapsed = 0;
     private last = 0;
-    private failed = false;
+    private pendingStart = false;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
-        super('SprintView', { title: '', nut: '' }, settings, context);
+        super('SprintView', { title: '', nut: '', lite: false }, settings, context);
         this.addChild(this.terrain, this.hud, this.logo, this.nut);
         this.logo.texture = this.loadedTexture(this.config.title) ?? Texture.EMPTY;
         this.nut.texture = this.loadedTexture(this.config.nut) ?? Texture.EMPTY;
@@ -75,7 +77,11 @@ export class SprintView extends Component<Config, Commands, Output> {
         this.on('pointerup', (e: FederatedPointerEvent) => {
             const start = this.finger;
             this.finger = undefined;
-            if (!this.world || !start || start.id !== e.pointerId) return;
+            if (!start || start.id !== e.pointerId) return;
+            if (!this.world) {
+                this.pendingStart = true;
+                return;
+            }
             const { x, y } = e.getLocalPosition(this);
             if (this.state?.phase !== 'running') {
                 this.notify('action', 'start');
@@ -109,28 +115,64 @@ export class SprintView extends Component<Config, Commands, Output> {
             Escape: 'pause',
         };
         const keyboard = (e: KeyboardEvent) => {
-            if (!this.world || !keys[e.code] || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+            if (!keys[e.code] || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
             if ((e.target as HTMLElement)?.closest('button,input,textarea,select')) return;
             e.preventDefault();
+            if (!this.world) {
+                this.pendingStart = true;
+                return;
+            }
             this.notify('action', this.state?.phase !== 'running' && keys[e.code] === 'up' ? 'start' : keys[e.code]);
         };
         window.addEventListener('keydown', keyboard);
         this.addSubscription(() => window.removeEventListener('keydown', keyboard));
+        if (this.config.lite) {
+            this.useCanvas();
+            return;
+        }
+        const timer = window.setTimeout(() => {
+            if (!this.world && !this.destroyed) this.useCanvas();
+        }, 3500);
+        this.addSubscription(() => window.clearTimeout(timer));
         void import('./ForestWorld')
             .then(({ ForestWorld }) => {
-                if (this.destroyed) return;
-                this.world = new ForestWorld();
-                this.world.resize(this.w, this.h);
-                this.terrain.texture = Texture.from(this.world.canvas, true);
-                this.render();
+                if (this.destroyed || this.world) return;
+                const world = new ForestWorld();
+                world.canvas.addEventListener(
+                    'webglcontextlost',
+                    () => {
+                        if (!this.destroyed && this.world === world) this.useCanvas();
+                    },
+                    { once: true },
+                );
+                this.attach(world);
             })
-            .catch((e) => {
-                if (!this.destroyed) {
-                    console.error(e);
-                    this.failed = true;
-                    this.render();
+            .catch((error) => {
+                if (!this.destroyed && !this.world) {
+                    console.warn('Using lightweight forest renderer', error);
+                    this.useCanvas();
                 }
-            });
+            })
+            .finally(() => window.clearTimeout(timer));
+    }
+    private attach(world: ForestWorld | SprintCanvas) {
+        world.resize(this.w, this.h);
+        const previous = this.terrain.texture;
+        this.terrain.texture = Texture.from(world.canvas, true);
+        const old = this.world;
+        this.world = world;
+        if (old) {
+            previous.destroy(true);
+            old.destroy();
+        }
+        this.render();
+        if (this.pendingStart) {
+            this.pendingStart = false;
+            this.notify('action', 'start');
+        }
+    }
+    private useCanvas() {
+        this.attach(new SprintCanvas());
     }
     protected render() {
         const s = this.state;
@@ -153,14 +195,21 @@ export class SprintView extends Component<Config, Commands, Output> {
             label.style.fill = color;
             label.text = value;
         };
-        if (!this.world || this.failed) {
-            text(this.failed ? 'Нужна е поддръжка на WebGL 2' : 'Зареждане на гората…', mid, h / 2, 18);
+        if (!this.world) {
+            text(this.pendingStart ? 'Стартиране…' : 'Зареждане на гората…', mid, h / 2, 18);
             return;
         }
         const now = performance.now() / 1000;
         if (s.phase === 'ready' || s.phase === 'running') this.elapsed += Math.min(0.08, now - this.last);
         this.last = now;
-        this.world.draw(s, this.elapsed);
+        try {
+            this.world.draw(s, this.elapsed);
+        } catch (error) {
+            if (this.world instanceof SprintCanvas) throw error;
+            console.warn('Switching forest renderer', error);
+            this.useCanvas();
+            return;
+        }
         this.terrain.texture.source.update();
         this.terrain.scale.set(w / this.terrain.texture.width, h / this.terrain.texture.height);
         const card = (x: number, y: number, width: number, height: number, color = 0x092e39, edge = 0xffdb89) => {
@@ -176,7 +225,8 @@ export class SprintView extends Component<Config, Commands, Output> {
             card(mid - 10 * ui, y, 94, 40);
             text(Math.floor(s.distance) + ' м', mid - 10 * ui, y, 17);
             card(w - 94 * ui, y, 76, 40);
-            this.nut.visible = true;
+            this.nut.visible = this.nut.texture !== Texture.EMPTY;
+            if (!this.nut.visible) text('◆', w - 113 * ui, y, 17, 0xffe477);
             this.nut.position.set(w - 113 * ui, y);
             this.nut.width = 19 * ui;
             this.nut.height = 25 * ui;
@@ -188,7 +238,8 @@ export class SprintView extends Component<Config, Commands, Output> {
         const ready = s.phase === 'ready',
             paused = s.phase === 'paused';
         if (ready) {
-            this.logo.visible = true;
+            this.logo.visible = this.logo.texture !== Texture.EMPTY;
+            if (!this.logo.visible) text('ГОРСКИ СПРИНТ 3D', mid, h * 0.18, 26, 0xffde55);
             const width = Math.min(w * 0.81, h * 0.58, 460);
             this.logo.width = width;
             this.logo.height = (width * this.logo.texture.height) / this.logo.texture.width;

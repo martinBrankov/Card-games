@@ -51,7 +51,7 @@ export class ForestWorld {
         this.scene.add(sun);
     }
     resize(w: number, h: number) {
-        const scale = Math.min(devicePixelRatio, 1.6, Math.sqrt(1200000 / (w * h)));
+        const scale = Math.min(devicePixelRatio, 1.6, Math.sqrt(800000 / (w * h)));
         this.renderer.setSize(Math.round(w * scale), Math.round(h * scale), false);
         this.camera.aspect = w / h;
         this.camera.fov = T.MathUtils.clamp(60 / Math.sqrt(this.camera.aspect), 48, 72);

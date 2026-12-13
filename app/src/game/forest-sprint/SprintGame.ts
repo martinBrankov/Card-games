@@ -7,11 +7,17 @@ import { SprintLogic } from './SprintLogic';
 import { score, type Action } from './moves';
 interface Config {
     assetPack: string;
+    lite: boolean;
 }
 class SprintFactory extends GameFactory<Config, SprintView, SprintLogic> {
-    protected readonly assetRoles = ['sprintTitle', 'runnerAcorn'];
+    protected readonly assetRoles = [];
+    protected readonly optionalAssetRoles = ['sprintTitle', 'runnerAcorn'];
     createComponents() {
-        return this.create(SprintView, { title: this.asset('sprintTitle'), nut: this.asset('runnerAcorn') });
+        return this.create(SprintView, {
+            lite: this.config.lite,
+            title: this.optionalAsset('sprintTitle') ?? '',
+            nut: this.optionalAsset('runnerAcorn') ?? '',
+        });
     }
     createLogic() {
         return new SprintLogic();
@@ -23,7 +29,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
     private logic!: SprintLogic;
     private best = 0;
     constructor(settings: Settings<Config>, host: GameHost) {
-        super('ForestSprint', { assetPack: 'gold' }, settings, host);
+        super('ForestSprint', { assetPack: 'gold', lite: false }, settings, host);
         this.factory = new SprintFactory(host, this.config);
         try {
             this.best = Number(localStorage.getItem('forest-sprint.best')) || 0;
