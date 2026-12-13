@@ -23,6 +23,15 @@
         <!-- A short hint where the browser cannot go full screen (iPhone) -->
         <div id="play-tip" role="status"></div>
     </div>
+    <script>
+        if (new URLSearchParams(location.search).get('game') === 'forest-sprint') {
+            const direct = document.createElement('a');
+            direct.href = './sprint.html' + location.search;
+            direct.textContent = 'Отвори директно';
+            direct.style.cssText = 'color:#ffda8b;font-size:12px;white-space:nowrap';
+            document.getElementById('title').after(direct);
+        }
+    </script>
     <script type="module" src="/src/play.ts"></script>
 </body>
 </html>

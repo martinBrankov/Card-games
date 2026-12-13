@@ -98,11 +98,12 @@ export default defineConfig({
         target: 'es2022',
         chunkSizeWarningLimit: 1500,
         rollupOptions: {
-            // Three pages: docs (index), the component showcase and the full-screen game player.
+            // Docs, showcase, game player and standalone forest runner.
             input: {
                 index: resolve('index.html'),
                 showcase: resolve('showcase.html'),
                 play: resolve('play.html'),
+                sprint: resolve('sprint.html'),
             },
         },
     },

@@ -1,0 +1,141 @@
+// Standalone player for embedded browsers. The simulation and both renderers
+// are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
+import { SprintCanvas } from './components/SprintCanvas';
+import type { ForestWorld } from './components/ForestWorld';
+import { act, fresh, tick, score, type Action } from './game/forest-sprint/moves';
+const el = (id: string) => document.getElementById(id)!;
+const track = el('track'),
+    go = el('go') as HTMLButtonElement;
+let state = fresh(Math.floor(Math.random() * 4294967296));
+let world: SprintCanvas | ForestWorld = new SprintCanvas();
+let last = 0,
+    time = 0,
+    best = 0;
+try {
+    best = Number(localStorage.getItem('forest-sprint.best')) || 0;
+} catch {
+    /* optional */
+}
+function resize() {
+    world.resize(Math.max(1, track.clientWidth), Math.max(1, track.clientHeight));
+}
+function paint() {
+    world.draw({ ...state, best, score: score(state) }, time);
+}
+function attach(next: typeof world) {
+    const old = world;
+    world = next;
+    resize();
+    paint();
+    track.replaceChildren(world.canvas);
+    if (old !== next) old.destroy();
+}
+function fallback() {
+    if (!(world instanceof SprintCanvas)) attach(new SprintCanvas());
+}
+function display() {
+    const running = state.phase === 'running',
+        ready = state.phase === 'ready';
+    el('panel').hidden = running;
+    el('logo').hidden = !ready;
+    el('result').hidden = ready;
+    for (const id of ['lives', 'metres', 'nuts', 'pause']) el(id).hidden = !running;
+    if (state.phase === 'over') {
+        best = Math.max(best, score(state));
+        try {
+            localStorage.setItem('forest-sprint.best', String(best));
+        } catch {
+            /* optional */
+        }
+    }
+    el('result').textContent = (state.phase === 'paused' ? 'Пауза' : 'Край') + ' · ' + score(state) + ' т. · Рекорд ' + best;
+    go.textContent = ready ? 'СТАРТ' : state.phase === 'paused' ? 'ПРОДЪЛЖИ' : 'ОТНОВО';
+    go.disabled = false;
+}
+function input(action: Action) {
+    state = act(state, action);
+    display();
+}
+function frame(now: number) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (state.phase === 'ready' || state.phase === 'running') {
+        time += dt;
+        state = tick(state, dt);
+        if (state.hearts === 0) display();
+        el('metres').textContent = Math.floor(state.distance) + ' м';
+        el('nuts').textContent = '🌰 ' + state.nuts;
+        el('lives').textContent = '♥'.repeat(state.hearts);
+        try {
+            paint();
+        } catch {
+            fallback();
+        }
+    }
+    requestAnimationFrame(frame);
+}
+go.onclick = () => input('start');
+el('pause').onclick = () => input('pause');
+let finger: PointerEvent | undefined;
+track.onpointerdown = (e) => {
+    finger = e;
+    track.setPointerCapture(e.pointerId);
+};
+track.onpointercancel = () => (finger = undefined);
+track.onpointerup = (e) => {
+    if (!finger || finger.pointerId !== e.pointerId) return;
+    const dx = e.clientX - finger.clientX,
+        dy = e.clientY - finger.clientY;
+    finger = undefined;
+    input(
+        state.phase !== 'running'
+            ? 'start'
+            : Math.max(Math.abs(dx), Math.abs(dy)) < 15
+              ? 'up'
+              : Math.abs(dx) > Math.abs(dy)
+                ? dx < 0
+                    ? 'left'
+                    : 'right'
+                : dy < 0
+                  ? 'up'
+                  : 'down',
+    );
+};
+const keys: Record<string, Action> = {
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
+    ArrowUp: 'up',
+    ArrowDown: 'down',
+    KeyA: 'left',
+    KeyD: 'right',
+    KeyW: 'up',
+    KeyS: 'down',
+    Space: 'up',
+    KeyP: 'pause',
+    Escape: 'pause',
+    Enter: 'start',
+};
+window.onkeydown = (e) => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || !keys[e.code] || e.target instanceof HTMLAnchorElement) return;
+    e.preventDefault();
+    input(state.phase !== 'running' && keys[e.code] === 'up' ? 'start' : keys[e.code]);
+};
+document.onvisibilitychange = () => {
+    if (document.hidden && state.phase === 'running') input('pause');
+};
+attach(world);
+display();
+new ResizeObserver(() => {
+    resize();
+    paint();
+}).observe(track);
+requestAnimationFrame(frame);
+if (new URLSearchParams(location.search).get('lite') !== '1') {
+    void import('./components/ForestWorld')
+        .then(({ ForestWorld }) => {
+            const gpu = new ForestWorld();
+            gpu.canvas.addEventListener('webglcontextlost', fallback, { once: true });
+            attach(gpu);
+        })
+        .catch(fallback);
+}
