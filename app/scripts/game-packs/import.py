@@ -288,6 +288,11 @@ for game, art in {
     for part, size in {**art, 'title': 600}.items():
         PICTURES[f'{game}/{part}'] = (f'{G}/{game}/{part}@2x.webp', 'crop', size)
     PICTURES[f'{game}/background'] = (f'{G}/{game}/background@2x.webp', 'full', 1536)
+for part in ('valley', 'trail'):
+    PICTURES[f'runner/{part}'] = (f'{G}/runner/{part}@2x.webp', 'full', 1536)
+for part in ('maple', 'pines', 'ferns', 'berries', 'walk1', 'walk2', 'walk3', 'walk4', 'run1', 'run2', 'run3', 'run4', 'launch', 'float', 'dive', 'crouch'):
+    size = 640 if part in ('maple', 'pines') else 384 if part in ('ferns', 'berries') else 192
+    PICTURES[f'runner/{part}'] = (f'{G}/runner/{part}@2x.webp', 'crop', size)
 PICTURES.update(BUILD)
 PICTURES.update(DRESSING)
 # the crane's tower on the right (docs/gpt-assets/build.md → „Кулата на крана“): the mast cut to its steel (its whole

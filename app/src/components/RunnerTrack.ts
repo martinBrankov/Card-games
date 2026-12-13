@@ -1,4 +1,5 @@
-import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, type Texture, type FederatedPointerEvent } from 'pixi.js';
+import { SpriteLayer } from './base/SpriteLayer';
 import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -7,7 +8,6 @@ export type RunnerItemKind = 'acorn' | 'leaf';
 export type RunnerPose = 'run' | 'jump' | 'duck';
 
 export interface RunnerTrackConfig {
-    sceneBackdrop: boolean;
     width: number;
     height: number;
     /** The ground line; the runner's left edge and size (standing, ducking). */
@@ -18,7 +18,18 @@ export interface RunnerTrackConfig {
     duckH: number;
     assets: {
         /** Pictures (optional): the forest behind, the fox, and each obstacle; drawn by code without them. */
-        runnerForestImage: string | null;
+        valley: string | null;
+        trail: string | null;
+        maple: string | null;
+        pines: string | null;
+        ferns: string | null;
+        berries: string | null;
+        launch: string | null;
+        float: string | null;
+        dive: string | null;
+        crouch: string | null;
+        walk: (string | null)[];
+        run: (string | null)[];
         runnerFoxImage: string | null;
         runnerStumpImage: string | null;
         runnerLogsImage: string | null;
@@ -48,7 +59,7 @@ export interface RunnerTrackConfig {
 }
 
 export interface RunnerTrackState {
-    runner: { y: number; pose: RunnerPose; safe: boolean };
+    runner: { y: number; vy?: number; waiting?: boolean; pose: RunnerPose; safe: boolean };
     /** Obstacles with the space they take (a branch reaches from the top down). */
     obstacles: { id: number; kind: RunnerObstacleKind; x: number; y: number; w: number; h: number }[];
     items: { kind: RunnerItemKind; x: number; y: number }[];
@@ -62,6 +73,7 @@ export interface RunnerTrackState {
 }
 
 export interface RunnerTrackCommands {
+    setViewport: { left: number; top: number; width: number; height: number };
     setState: RunnerTrackState;
     /** A sparkle at a point (a pickup, a hit). */
     burst: { x: number; y: number; colour?: number };
@@ -76,7 +88,6 @@ export interface RunnerTrackOutput {
 }
 
 const DEFAULTS: RunnerTrackConfig = {
-    sceneBackdrop: false,
     width: 360,
     height: 420,
     ground: 350,
@@ -85,7 +96,18 @@ const DEFAULTS: RunnerTrackConfig = {
     runnerH: 40,
     duckH: 20,
     assets: {
-        runnerForestImage: null,
+        valley: null,
+        trail: null,
+        maple: null,
+        pines: null,
+        ferns: null,
+        berries: null,
+        launch: null,
+        float: null,
+        dive: null,
+        crouch: null,
+        walk: [],
+        run: [],
         runnerFoxImage: null,
         runnerStumpImage: null,
         runnerLogsImage: null,
@@ -126,6 +148,11 @@ const BURST_S = 0.45;
  * them. The game sends the state every frame; a tap or a slide up is `jump`, a slide down `duck`. Origin = top-left.
  */
 export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommands, RunnerTrackOutput> {
+    private readonly land = new SpriteLayer();
+    private readonly near = new SpriteLayer();
+    private viewport?: RunnerTrackCommands['setViewport'];
+    private approach = 0;
+    private landedAt = -1;
     private readonly back = new Graphics();
     private readonly scenery = new Graphics();
     private readonly things = new Graphics();
@@ -139,7 +166,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     constructor(settings?: Settings<RunnerTrackConfig>, context?: ComponentContext) {
         super('RunnerTrack', DEFAULTS, settings, context);
         this.view.addChild(this.back, this.scenery, this.things);
-        this.addChild(this.view, this.clip);
+        this.addChild(this.land, this.view, this.clip, this.near);
         this.view.mask = this.clip;
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => {
@@ -149,6 +176,12 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         this.on('pointerup', (e: FederatedPointerEvent) => this.lift(e));
         this.on('pointerupoutside', (e: FederatedPointerEvent) => this.lift(e));
         this.on('pointercancel', () => (this.finger = null));
+        this.onCommand('setViewport', (bounds) => {
+            this.viewport = bounds;
+            const margin = Math.min(24, Math.max(0, -bounds.left));
+            this.clip.clear().rect(-margin, 0, this.config.width + 2 * margin, this.config.height).fill(0xffffff);
+            if (this.last) this.draw(this.last);
+        });
         this.onCommand('setState', (s) => this.draw(s));
         this.onCommand('burst', (b) => this.bursts.push({ x: b.x, y: b.y, colour: b.colour ?? 0xffd54f, born: this.last?.time ?? 0 }));
         this.onCommand('setInteractive', (on) => {
@@ -186,7 +219,6 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     protected render(): void {
         const { width, height, ground, assets } = this.config;
         const g = this.back.clear();
-        g.visible = !this.config.sceneBackdrop;
         const bands = 36;
         for (let k = 0; k < bands; k++) {
             const mix = k / (bands - 1);
@@ -195,57 +227,101 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         }
         g.circle(width * 0.72, ground * 0.62, 46).fill({ color: assets.sun, alpha: 0.85 }).circle(width * 0.72, ground * 0.62, 62).fill({ color: assets.sun, alpha: 0.18 });
         g.rect(0, ground, width, height - ground).fill(assets.path);
-        const forest = this.loadedTexture(assets.runnerForestImage);
-        if (forest) g.texture(forest, 0xffffff, 0, 0, width, ground + 8);
         this.clip.clear().roundRect(0, 0, width, height, 10).fill(0xffffff);
         this.hitArea = new Rectangle(0, 0, width, height);
         this.draw(this.last ?? { runner: { y: ground, pose: 'run', safe: false }, obstacles: [], items: [], distance: 0, time: 0, hearts: 1, maxHearts: 1, over: false });
     }
 
     private draw(s: RunnerTrackState): void {
+        if (s.runner.waiting) {
+            this.approach = s.time * 64;
+            this.landedAt = -1;
+        } else if (this.last?.runner.pose === 'jump' && s.runner.pose === 'run') {
+            this.landedAt = s.time;
+        }
         this.last = s;
-        this.drawScenery(s.distance);
+        const distance = this.approach + s.distance;
+        this.back.visible = this.scenery.visible = !this.landscape(distance);
+        if (this.back.visible) this.drawScenery(distance);
         const g = this.things.clear();
         for (const o of s.obstacles) this.obstacle(g, o);
         for (const item of s.items) this.item(g, item.kind, item.x, item.y, s.time);
         const blink = s.runner.safe && Math.floor(s.time * 10) % 2 === 0;
-        this.fox(g, s.runner.y, s.over ? 'duck' : s.runner.pose, s.distance, blink ? 0.35 : 1);
+        this.fox(g, s, blink ? 0.35 : 1);
         this.sparks(g, s.time);
         if (s.maxHearts > 1) for (let k = 0; k < s.maxHearts; k++) this.heart(g, 18 + k * 22, 18, k < s.hearts);
+    }
+
+    /** World positions are stable across tile boundaries and viewport changes. */
+    private landscape(distance: number): boolean {
+        const { assets, ground, width, height } = this.config;
+        const { left, top, width: span, height: tall } = this.viewport ?? { left: 0, top: 0, width, height };
+        const right = left + span;
+        const layer = this.land;
+        layer.beginFrame();
+        this.near.beginFrame();
+        const valley = this.loadedTexture(assets.valley);
+        const trail = this.loadedTexture(assets.trail);
+        if (!valley || !trail) return false;
+
+        // Reflect adjoining tiles so their edge pixels match, even on a fractional camera position.
+        const strip = (image: Texture, y: number, h: number, offset: number) => {
+            const w = h * image.width / image.height;
+            for (let i = Math.floor((left + offset) / w); i * w - offset < right; i++) {
+                const flip = i % 2 !== 0;
+                layer.place(image, i * w - offset, y, flip ? -w - 1 : w + 1, h, flip ? 1 : 0, 0).alpha = 1;
+            }
+        };
+        strip(valley, top, ground - top + 1, distance * 0.075);
+        const row = (image: Texture | null, speed: number, spacing: number, start: number, size: number, front = false) => {
+            if (!image) return;
+            const offset = distance * speed - start;
+            const target = front ? this.near : layer;
+            const margin = size * image.width / image.height;
+            for (let i = Math.floor((left + offset - margin) / spacing); i * spacing - offset < right + margin; i++) {
+                const h = size * (0.85 + 0.15 * Math.cos(i * 4));
+                const w = h * image.width / image.height;
+                const x = i * spacing - offset + Math.sin(i * 7) * spacing * 0.12;
+                target.place(image, x, front ? ground + 24 : ground - 8, i % 2 ? -w : w, h, 0.5, front ? 0 : 1).alpha = front ? 1 : 0.74;
+            }
+        };
+        row(this.loadedTexture(assets.pines), 0.28, 220, 138, 170);
+        row(this.loadedTexture(assets.maple), 0.56, 362, -30, 290);
+        strip(trail, ground - 11, Math.max(140, top + tall - ground + 12), distance);
+        row(this.loadedTexture(assets.berries), 1.18, 245, 45, 70, true);
+        row(this.loadedTexture(assets.ferns), 1.42, 212, 184, 57, true);
+        return true;
     }
 
     /** Hills, far trees and near trees drifting at their own speeds; the path's edge and fallen leaves. */
     private drawScenery(distance: number): void {
         const { width, height, ground, assets } = this.config;
         const g = this.scenery.clear();
-        const pictured = this.config.sceneBackdrop || !!this.loadedTexture(assets.runnerForestImage);
-        if (!pictured) {
-            g.moveTo(0, ground);
-            for (let x = 0; x <= width; x += 10) {
-                const wx = x + distance * 0.08;
-                g.lineTo(x, ground - 90 - Math.sin(wx / 70) * 22 - Math.sin(wx / 23) * 6);
-            }
-            g.lineTo(width, ground).closePath().fill(assets.hills);
-            // far firs
-            const far = 38;
-            for (let k = -1; k <= width / far + 1; k++) {
-                const x = k * far - ((distance * 0.25) % far);
-                const h = 50 + (((k + Math.floor((distance * 0.25) / far)) * 37) % 5) * 9;
-                g.poly([x, ground - h - 20, x + 13, ground - 18, x - 13, ground - 18]).fill(assets.trees);
-            }
-            g.rect(0, ground - 20, width, 20).fill(assets.trees);
-            // near trees with autumn crowns
-            const near = 150;
-            for (let k = -1; k <= width / near + 1; k++) {
-                const n = k + Math.floor((distance * 0.6) / near);
-                const x = k * near - ((distance * 0.6) % near) + ((n * 53) % 40);
-                g.rect(x - 5, ground - 120, 10, 120).fill(assets.trunks);
-                const crown = assets.crowns[((n % assets.crowns.length) + assets.crowns.length) % assets.crowns.length];
-                g.circle(x, ground - 135, 34).fill(crown).circle(x - 22, ground - 115, 22).fill(crown).circle(x + 24, ground - 118, 24).fill(crown);
-            }
+        g.moveTo(0, ground);
+        for (let x = 0; x <= width; x += 10) {
+            const wx = x + distance * 0.08;
+            g.lineTo(x, ground - 90 - Math.sin(wx / 70) * 22 - Math.sin(wx / 23) * 6);
         }
-        if (!this.config.sceneBackdrop) g.rect(0, ground, width, 4).fill(assets.pathEdge);
-        if (!this.config.sceneBackdrop) g.rect(0, ground + 4, width, height - ground - 4).fill({ color: assets.path, alpha: pictured ? 0.9 : 1 });
+        g.lineTo(width, ground).closePath().fill(assets.hills);
+        // far firs
+        const far = 38;
+        for (let k = -1; k <= width / far + 1; k++) {
+            const x = k * far - ((distance * 0.25) % far);
+            const h = 50 + (((k + Math.floor((distance * 0.25) / far)) * 37) % 5) * 9;
+            g.poly([x, ground - h - 20, x + 13, ground - 18, x - 13, ground - 18]).fill(assets.trees);
+        }
+        g.rect(0, ground - 20, width, 20).fill(assets.trees);
+        // near trees with autumn crowns
+        const near = 150;
+        for (let k = -1; k <= width / near + 1; k++) {
+            const n = k + Math.floor((distance * 0.6) / near);
+            const x = k * near - ((distance * 0.6) % near) + ((n * 53) % 40);
+            g.rect(x - 5, ground - 120, 10, 120).fill(assets.trunks);
+            const crown = assets.crowns[((n % assets.crowns.length) + assets.crowns.length) % assets.crowns.length];
+            g.circle(x, ground - 135, 34).fill(crown).circle(x - 22, ground - 115, 22).fill(crown).circle(x + 24, ground - 118, 24).fill(crown);
+        }
+        g.rect(0, ground, width, 4).fill(assets.pathEdge);
+        g.rect(0, ground + 4, width, height - ground - 4).fill(assets.path);
         const step = 46;
         for (let k = -1; k <= width / step + 1; k++) {
             const n = k + Math.floor(distance / step);
@@ -256,14 +332,26 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     }
 
     /** The fox: running (legs by the distance), stretched in a jump, low when ducking. */
-    private fox(g: Graphics, feet: number, pose: RunnerPose, distance: number, alpha: number): void {
+    private fox(g: Graphics, s: RunnerTrackState, alpha: number): void {
+        const { y: feet, vy = 0, waiting } = s.runner;
+        const pose = s.over ? 'duck' : s.runner.pose;
+        const distance = waiting ? this.approach : s.distance;
         const { runnerX: x0, runnerW: w, runnerH, duckH, assets } = this.config;
         const h = pose === 'duck' ? duckH : runnerH;
-        const picture = this.loadedTexture(assets.runnerFoxImage);
+        const cycle = waiting ? assets.walk : assets.run;
+        const stride = waiting ? 48 : 84;
+        const step = cycle.length ? Math.floor(distance / stride * cycle.length) % cycle.length : 0;
+        let frame = cycle[step];
+        if (pose === 'jump') frame = vy < -300 ? assets.launch : vy < 250 ? assets.float : assets.dive;
+        else if (pose === 'duck' || s.time - this.landedAt < 0.065) frame = assets.crouch;
+        const picture = this.loadedTexture(frame) ?? this.loadedTexture(assets.runnerFoxImage);
         if (picture) {
-            g.ellipse(x0 + w / 2, this.config.ground + 2, w * 0.78, 4).fill({ color: 0x441d0d, alpha: 0.34 });
-            const lift = pose === 'run' ? Math.abs(Math.sin(distance / 14)) * 2 : 0;
-            g.context.setFillStyle({ alpha: 1 }).texture(picture, alpha < 1 ? 0xffb0b0 : 0xffffff, x0 - 14, feet - h - 4 - lift, w + 28, h + 6);
+            const shadow = 1 / (1 + (this.config.ground - feet) / 110);
+            g.ellipse(x0 + w / 2, this.config.ground + 2, w * 0.78 * shadow, 4 * shadow).fill({ color: 0x441d0d, alpha: 0.38 * shadow });
+            const width = w * 1.86;
+            const height = Math.min(width * picture.height / picture.width, h * 1.3);
+            const lift = pose === 'run' && !waiting && step === 0 && frame !== assets.crouch ? 5 : 0;
+            g.context.setFillStyle({ alpha }).texture(picture, 0xffffff, x0 + w * 0.35 - width / 2, feet - height - lift, width, height);
             return;
         }
         const phase = distance / 14;

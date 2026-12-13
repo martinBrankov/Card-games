@@ -1,6 +1,6 @@
 import { animationFrames, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
-import type { GameHost } from '../base/GameHost';
+import type { GameHost, SceneSize } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { RunnerFactory, type RunnerComponents } from './RunnerFactory';
@@ -79,6 +79,15 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         return this.factory.dialog(settings);
     }
 
+    protected override layout(size: SceneSize): void {
+        super.layout(size);
+        const track = this.p.track;
+        track.commands.emit('setViewport', {
+            left: -track.x / track.scale.x, top: -track.y / track.scale.y,
+            width: size.width / track.scale.x, height: size.height / track.scale.y,
+        });
+    }
+
     protected startLogic(level: string): void {
         this.logic.start({ level });
         let last: number | null = null;
@@ -106,7 +115,7 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         if (s.hasTag('playing')) this.logic.send({ type: 'TICK', dt });
         const ctx = this.logic.snapshot!.context;
         this.p.track.commands.emit('setState', {
-            runner: { y: ctx.y, pose: !ctx.grounded ? 'jump' : ctx.duck > 0 ? 'duck' : 'run', safe: ctx.safe > 0 },
+            runner: { y: ctx.y, vy: ctx.vy, waiting: ctx.waiting, pose: !ctx.grounded ? 'jump' : ctx.duck > 0 ? 'duck' : 'run', safe: ctx.safe > 0 },
             obstacles: ctx.obstacles.map((o) => ({ id: o.id, kind: o.kind, ...obstacleBox(o.kind, o.x) })),
             items: ctx.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y })),
             distance: ctx.distance,

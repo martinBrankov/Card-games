@@ -17,7 +17,24 @@ export interface RunnerComponents extends PuzzleScreen {
 
 /** Pictures the track takes when the pack has them (ordered from GPT); without them it draws its own. */
 const ART = {
-    forest: 'runnerForest',
+    valley: 'runnerValley',
+    trail: 'runnerTrail',
+    maple: 'runnerMaple',
+    pines: 'runnerPines',
+    ferns: 'runnerFerns',
+    berries: 'runnerBerries',
+    walk1: 'runnerWalk1',
+    walk2: 'runnerWalk2',
+    walk3: 'runnerWalk3',
+    walk4: 'runnerWalk4',
+    run1: 'runnerRun1',
+    run2: 'runnerRun2',
+    run3: 'runnerRun3',
+    run4: 'runnerRun4',
+    launch: 'runnerLaunch',
+    float: 'runnerFloat',
+    dive: 'runnerDive',
+    crouch: 'runnerCrouch',
     fox: 'runnerFox',
     stump: 'runnerStump',
     logs: 'runnerLogs',
@@ -25,16 +42,15 @@ const ART = {
     branch: 'runnerBranch',
 } as const;
 const TITLE = 'runnerTitle';
-const BACKGROUND = GameFactory.backgroundRole('runner');
 
 /** Creates the „Безкрайно бягане“ screen in the gold skin: the forest track, metres and acorns, the line and the tools. */
 export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, RunnerLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND, ...Object.values(ART)];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, ...Object.values(ART)];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
         return this.kitCache;
     }
 
@@ -54,7 +70,14 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
             runnerW: FOX.w,
             runnerH: FOX.h,
             duckH: FOX.duckH,
-            sceneBackdrop: !!this.optionalAsset(BACKGROUND), assets: { runnerForestImage: art('forest'), runnerFoxImage: art('fox'), runnerStumpImage: art('stump'), runnerLogsImage: art('logs'), runnerRockImage: art('rock'), runnerBranchImage: art('branch') },
+            assets: {
+                valley: art('valley'), trail: art('trail'),
+                maple: art('maple'), pines: art('pines'), ferns: art('ferns'), berries: art('berries'),
+                walk: [art('walk1'), art('walk2'), art('walk3'), art('walk4')],
+                run: [art('run1'), art('run2'), art('run3'), art('run4')],
+                launch: art('launch'), float: art('float'), dive: art('dive'), crouch: art('crouch'),
+                runnerFoxImage: art('fox'), runnerStumpImage: art('stump'), runnerLogsImage: art('logs'), runnerRockImage: art('rock'), runnerBranchImage: art('branch'),
+            },
         });
         const metres = kit.plate('', 170);
         const acorns = kit.plate('', 170);
@@ -68,7 +91,7 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
             backdrop, title, menu, banner, track, metres, acorns, status, tools,
             plates: [metres, acorns],
             body: [track, status, tools],
-            all: [backdrop, title, menu, metres, acorns, track, status, tools, banner],
+            all: [backdrop, track, title, menu, metres, acorns, status, tools, banner],
         };
     }
 
