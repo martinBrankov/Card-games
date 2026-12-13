@@ -296,6 +296,7 @@ for part in ('maple', 'pines', 'ferns', 'berries', 'walk1', 'walk2', 'walk3', 'w
 PICTURES['colour-square/title'] = (f'{G}/colour-square/title@2x.webp', 'crop', 720)
 PICTURES['colour-square/board'] = (f'{G}/colour-square/board@2x.webp', 'full', 900)
 PICTURES['colour-square/background'] = (f'{G}/colour-square/background@2x.webp', 'full', 1448)
+PICTURES['forest-sprint/title'] = (f'{G}/forest-sprint/title@2x.webp', 'crop', 720)
 PICTURES.update(BUILD)
 PICTURES.update(DRESSING)
 # the crane's tower on the right (docs/gpt-assets/build.md → „Кулата на крана“): the mast cut to its steel (its whole

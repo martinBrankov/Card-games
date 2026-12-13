@@ -4,7 +4,7 @@
  *   docs        → core (data-only modules)        npm: virtual:docs-model, virtual:docs-guide
  *   core        → game, components, elements      npm: anything
  *   game        → components                      npm: rxjs, xstate   (no pixi.js: only components go on the scene)
- *   components  → elements                        npm: pixi.js, rxjs
+ *   components  → elements                        npm: pixi.js, rxjs, three
  *   elements    → (nothing)                       npm: pixi.js, rxjs
  *
  * Run: node scripts/check-architecture.mjs   (part of `npm run build`)
@@ -18,7 +18,7 @@ const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
 
 const PACKAGES = {
     elements: { imports: [], npm: ['pixi.js', 'rxjs'] },
-    components: { imports: ['elements'], npm: ['pixi.js', 'rxjs'] },
+    components: { imports: ['elements'], npm: ['pixi.js', 'rxjs', 'three'] },
     game: { imports: ['components'], npm: ['rxjs', 'xstate'] },
     core: { imports: ['game', 'components', 'elements'], npm: null },
     docs: { imports: ['core'], npm: ['virtual:docs-model', 'virtual:docs-guide'] },

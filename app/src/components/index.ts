@@ -109,3 +109,4 @@ export { FlightSky, type FlightSkyConfig, type FlightSkyCommands, type FlightSky
 export { RosterPanel, type RosterPanelConfig, type RosterPanelCommands, type RosterPanelOutput, type RosterRow } from './RosterPanel';
 
 export { ColourSquareBoard } from './ColourSquareBoard';
+export { SprintView } from './SprintView';

@@ -443,3 +443,7 @@ Added `colour-square` with 120 generated unique-solution puzzles, ten reversible
 Colour Square now has eight selectable levels (7 down to 0 fixed frames). The last task accepts all 368 tilings. Hints match the current board.
 
 Runner uses the full viewport for hanging branches. The grass border and tufts share the ground speed. Acorns use the gold and teal pickup sprite.
+
+### 2026-12-13 · Forest Sprint 3D
+
+`forest-sprint` is separate from the 2D runner. SprintView lazy loads Three.js through ForestWorld. WebGL 2 renders into a canvas texture composed by Pixi with the game HUD. Only the components layer adds the three dependency. Run `node tools/check/logic.mjs forest-sprint` from app/.
