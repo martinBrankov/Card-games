@@ -94,7 +94,7 @@ function spawn(c: RunnerContext): void {
     const r = random(c);
     if (kind === 'branch' && r < 0.7) {
         // a low row: picked up while ducking
-        for (let k = 0; k < 3; k++) items.push({ id: 0, kind: 'acorn', x: x + 10 + k * 26, y: GROUND - 10 });
+        for (let k = 0; k < 3; k++) items.push({ id: 0, kind: 'acorn', x: x + 10 + k * 26, y: GROUND - 14 });
     } else if (kind !== 'branch' && r < 0.6) {
         // an arc over it, along a jump
         const n = 3 + Math.floor(random(c) * 3);
@@ -154,14 +154,14 @@ function stepAll(c: RunnerContext, h: number, events: RunnerEmitted[]): void {
     }
     const reach = foxBox(c.y, false);
     c.items = c.items.filter((item) => {
-        if (!overlaps(reach, { x: item.x - ITEM_R, y: item.y - ITEM_R, w: ITEM_R * 2, h: ITEM_R * 2 })) return item.x > -20;
+        if (!overlaps(reach, { x: item.x - ITEM_R, y: item.y - ITEM_R, w: ITEM_R * 2, h: ITEM_R * 2 })) return item.x > -60;
         if (item.kind === 'acorn') c.acorns += 1;
         else c.leaves += 1;
         events.push({ type: 'picked', kind: item.kind, x: item.x, y: item.y });
         return false;
     });
     for (const o of c.obstacles) if (!o.passed && o.x + OBSTACLES[o.kind].w < FOX.x) o.passed = true;
-    c.obstacles = c.obstacles.filter((o) => o.x + OBSTACLES[o.kind].w > -20);
+    c.obstacles = c.obstacles.filter((o) => o.x + OBSTACLES[o.kind].w > -60);
 }
 
 export function advance(ctx: RunnerContext, dt: number): Step {

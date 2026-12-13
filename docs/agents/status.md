@@ -441,3 +441,5 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 Added `colour-square` with 120 generated unique-solution puzzles, ten reversible frames, Gold artwork and lobby banners. Regenerate with `node app/scripts/colour-square.mjs` (Node 24).
 
 Colour Square now has eight selectable levels (7 down to 0 fixed frames). The last task accepts all 368 tilings. Hints match the current board.
+
+Runner uses the full viewport for hanging branches. The grass border and tufts share the ground speed. Acorns use the gold and teal pickup sprite.

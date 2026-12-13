@@ -282,7 +282,7 @@ for game, subjects in {
 PICTURES['colouring/paper'] = (f'{G}/colouring/paper@2x.webp', 'full', 800)
 # The game has one full-screen scene. Only moving pieces and titles are cropped.
 for game, art in {
-    'runner': {'fox': 256, 'branch': 768, 'logs': 256, 'rock': 192, 'stump': 192},
+    'runner': {'fox': 256, 'acorn': 144, 'verge': 1024, 'bough': 1152, 'branch': 768, 'logs': 256, 'rock': 192, 'stump': 192},
     'space-shooter': {'ship': 192, 'probe': 144, 'rock': 192, 'warden': 320},
 }.items():
     for part, size in {**art, 'title': 600}.items():

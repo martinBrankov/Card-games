@@ -20,6 +20,8 @@ export interface RunnerTrackConfig {
         /** Pictures (optional): the forest behind, the fox, and each obstacle; drawn by code without them. */
         valley: string | null;
         trail: string | null;
+        verge: string | null;
+        runnerAcornImage: string | null;
         maple: string | null;
         pines: string | null;
         ferns: string | null;
@@ -98,6 +100,8 @@ const DEFAULTS: RunnerTrackConfig = {
     assets: {
         valley: null,
         trail: null,
+        verge: null,
+        runnerAcornImage: null,
         maple: null,
         pines: null,
         ferns: null,
@@ -129,8 +133,8 @@ const DEFAULTS: RunnerTrackConfig = {
         woodLight: 0xd9a66b,
         stone: 0x8c8a84,
         moss: 0x6f8a3a,
-        acorn: 0xc28a4a,
-        acornCap: 0x6b4423,
+        acorn: 0xffec22,
+        acornCap: 0x00eddb,
         leaf: 0xffc93c,
         heart: 0xe8505b,
     },
@@ -178,8 +182,8 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         this.on('pointercancel', () => (this.finger = null));
         this.onCommand('setViewport', (bounds) => {
             this.viewport = bounds;
-            const margin = Math.min(24, Math.max(0, -bounds.left));
-            this.clip.clear().rect(-margin, 0, this.config.width + 2 * margin, this.config.height).fill(0xffffff);
+            // The camera extends beyond the logical playfield, especially in landscape.
+            this.clip.clear().rect(bounds.left, bounds.top, bounds.width, bounds.height).fill(0xffffff);
             if (this.last) this.draw(this.last);
         });
         this.onCommand('setState', (s) => this.draw(s));
@@ -287,7 +291,23 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         };
         row(this.loadedTexture(assets.pines), 0.28, 220, 138, 170);
         row(this.loadedTexture(assets.maple), 0.56, 362, -30, 290);
+        // Keep the soil and its irregular grassy lip locked to the same world coordinates.
         strip(trail, ground - 11, Math.max(140, top + tall - ground + 12), distance);
+        const verge = this.loadedTexture(assets.verge);
+        if (verge) {
+            strip(verge, ground - 34, 28, distance);
+            const fern = this.loadedTexture(assets.ferns);
+            const bush = this.loadedTexture(assets.berries);
+            for (let i = Math.floor((left + distance - 56) / 78); i * 78 - distance < right + 56; i++) {
+                const tuft = i % 3 ? fern : bush;
+                if (!tuft) continue;
+                const h = 21 + 11 * Math.cos(i * 3.8);
+                const x = i * 78 - distance + 19 * Math.sin(i * 5);
+                const base = ground - 2 + 5 * Math.sin(i * 2.2);
+                const w = h * tuft.width / tuft.height;
+                layer.place(tuft, x, base, i % 2 ? -w : w, h, 0.5, 1).alpha = 1;
+            }
+        }
         row(this.loadedTexture(assets.berries), 1.18, 245, 45, 70, true);
         row(this.loadedTexture(assets.ferns), 1.42, 212, 184, 57, true);
         return true;
@@ -386,14 +406,17 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         const { assets } = this.config;
         const art = { stump: assets.runnerStumpImage, logs: assets.runnerLogsImage, rock: assets.runnerRockImage, branch: assets.runnerBranchImage }[o.kind];
         const picture = this.loadedTexture(art);
+        const top = Math.min(0, this.viewport?.top ?? 0) - 2;
+        const alpha = this.edgeAlpha(o.x, o.w);
         if (o.kind === 'branch') {
             const bottom = o.y + o.h;
             if (picture) {
-                g.context.setFillStyle({ alpha: 1 }).texture(picture, 0xffffff, o.x - 6, 0, o.w + 12, bottom + 4);
+                // Anchor the hook at the duck clearance and carry its trunk above the visible sky.
+                g.context.setFillStyle({ alpha }).texture(picture, 0xffffff, o.x - 9, top, o.w + 24, bottom - top);
                 return;
             }
             // a trunk to the top on its right and a low limb with autumn leaves hanging from it
-            g.rect(o.x + o.w - 18, 0, 18, bottom - 6).fill(assets.trunks);
+            g.rect(o.x + o.w - 18, top, 18, bottom - top - 6).fill(assets.trunks);
             g.roundRect(o.x - 4, bottom - 22, o.w, 11, 5).fill(assets.wood).stroke({ color: assets.trunks, width: 1.5 });
             for (let k = 0; k < 6; k++) {
                 const lx = o.x + 4 + k * ((o.w - 16) / 5);
@@ -402,7 +425,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
             return;
         }
         if (picture) {
-            g.context.setFillStyle({ alpha: 1 }).texture(picture, 0xffffff, o.x - 4, o.y - 6, o.w + 8, o.h + 8);
+            g.context.setFillStyle({ alpha }).texture(picture, 0xffffff, o.x - 4, o.y - 6, o.w + 8, o.h + 8);
             return;
         }
         if (o.kind === 'stump') {
@@ -422,13 +445,27 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         }
     }
 
+    /** Fade whole sprites outside the active lane instead of cutting through their silhouettes. */
+    private edgeAlpha(x: number, width: number): number {
+        return Math.max(0, Math.min(1, (this.config.width + 20 - x) / 24, (x + width + 60) / 48));
+    }
+
     /** An acorn (cap and nut) or a gold leaf that shines. */
     private item(g: Graphics, kind: RunnerItemKind, x: number, y: number, time: number): void {
         const { assets } = this.config;
         if (kind === 'acorn') {
-            g.ellipse(x, y + 2, 5.5, 6.5).fill(assets.acorn).stroke({ color: assets.acornCap, width: 1 });
-            g.ellipse(x, y - 3, 6.5, 3.5).fill(assets.acornCap);
-            g.rect(x - 0.8, y - 9, 1.6, 4).fill(assets.acornCap);
+            const alpha = this.edgeAlpha(x, 0);
+            if (!alpha) return;
+            const glow = 0.25 + 0.08 * Math.sin(time * 5);
+            g.circle(x, y, 14).fill({ color: 0xfff9a0, alpha: alpha * glow });
+            const nut = this.loadedTexture(assets.runnerAcornImage);
+            if (nut) {
+                g.context.setFillStyle({ alpha }).texture(nut, 0xffffff, x - 10, y - 13, 20, 26);
+            } else {
+                g.ellipse(x, y + 3, 8, 9).fill(assets.acorn).stroke({color:0x241439,width:2});
+                g.ellipse(x, y - 4, 9, 5).fill(assets.acornCap).stroke({color:0x241439,width:2});
+                g.rect(x - 1, y - 12, 2, 4).fill(0x241439);
+            }
             return;
         }
         const r = 10 * (1 + Math.sin(time * 6) * 0.08);

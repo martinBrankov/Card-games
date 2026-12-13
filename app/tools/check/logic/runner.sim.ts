@@ -48,6 +48,9 @@ const clear = (level = 'easy'): RunnerContext => ({ ...jump(createContext({ leve
     check('standing, the fox hits a branch; ducking it passes under', overlaps(foxBox(GROUND, false), obstacleBox('branch', FOX.x + 10)) && !overlaps(foxBox(GROUND, true), obstacleBox('branch', FOX.x + 10)));
     const ducked = run(duck(branch).context, 0.85);
     check('ducking in time passes a branch', ducked.hearts === LEVELS.easy.hearts && ducked.obstacles[0].x + OBSTACLES.branch.w < FOX.x);
+    const lowRow = [10, 36, 62].map((dx, id) => ({ id, kind: 'acorn' as const, x: branch.obstacles[0].x + dx, y: GROUND - 14 }));
+    const sweep = run(duck({ ...branch, items: lowRow }).context, 0.85);
+    check('a slide collects all three acorns under the branch', sweep.acorns === 3 && sweep.hearts === LEVELS.easy.hearts);
     const standing = run(branch, 0.6);
     check('a hit costs a heart; then the fox is safe a while', standing.hearts === LEVELS.easy.hearts - 1 && standing.safe > 0);
     const dive = duck({ ...run(jump(c).context, 0.2) });

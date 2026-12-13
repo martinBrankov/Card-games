@@ -40,6 +40,8 @@ const ART = {
     logs: 'runnerLogs',
     rock: 'runnerRock',
     branch: 'runnerBranch',
+    verge: 'runnerVerge',
+    acorn: 'runnerAcorn',
 } as const;
 const TITLE = 'runnerTitle';
 
@@ -71,6 +73,7 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
             runnerH: FOX.h,
             duckH: FOX.duckH,
             assets: {
+                verge: art('verge'), runnerAcornImage: art('acorn'),
                 valley: art('valley'), trail: art('trail'),
                 maple: art('maple'), pines: art('pines'), ferns: art('ferns'), berries: art('berries'),
                 walk: [art('walk1'), art('walk2'), art('walk3'), art('walk4')],
