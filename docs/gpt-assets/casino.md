@@ -10,13 +10,15 @@
 
 ✅ **GPT:** маса, 4 портрета, бутони, табелки за статус („малък блинд“, „пас“).
 
-🟡 **Плоско (Codex, AT-24), още не е в играта:** `ai-team/data/assets/AT-24/dealer.png`, `small-blind.png`, `big-blind.png` – кръгли знаци с латински „D“, „SB“, „BB“.
+✅ **В играта (Codex, AT-24):** `ai-team/data/assets/AT-24/dealer.png`, `small-blind.png`, `big-blind.png` – кръгли знаци с латински „D“, „SB“, „BB“.
 
 ❌ **Липсва:**
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
 | `casino/dealer-button` | бутон на раздаващия | 1:1 | прозрачен | Ivory dealer puck seen from above with a thin gold ring and a plain top (the game writes „Д“ on it) |
+
+Файловете от AT-24 се копират без промяна в `gold/games/holdem/` със същите имена. В Gold ролите са `holdemDealer`, `holdemSmallBlind` и `holdemBigBlind` съответно. Играта премества маркерите според раздаването и обявените блиндове.
 
 Плюс общите: чипове, ±, `shared/card-slot` за петте общи карти.
 
