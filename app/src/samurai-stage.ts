@@ -8,11 +8,13 @@ const status = document.getElementById('status')!;
 const speed = document.querySelector<HTMLButtonElement>('#speed')!;
 const controls = document.querySelectorAll<HTMLButtonElement>('[data-clip]');
 const readout = document.querySelector('output')!;
+const frontPitch = 0.065;
 let clip: Clip = 'idle',
     clock = 0,
     rate = 1,
     paused = false,
-    yaw = 0;
+    yaw = 0,
+    pitch = frontPitch;
 function pause(value: boolean) {
     paused = value;
     play.textContent = value ? '▶' : 'Ⅱ';
@@ -37,18 +39,22 @@ speed.onclick = () => {
 };
 document.getElementById('reset')!.onclick = () => {
     yaw = 0;
+    pitch = frontPitch;
     select(clip);
 };
-let drag = 0;
+let dragX = 0, dragY = 0;
 canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = e.clientX;
+    dragX = e.clientX;
+    dragY = e.clientY;
 };
 canvas.onpointermove = (e) => {
-    if (canvas.hasPointerCapture(e.pointerId)) {
-        yaw += ((e.clientX - drag) * 6) / canvas.clientWidth;
-        drag = e.clientX;
-    }
+    if (!e.isPrimary || !canvas.hasPointerCapture(e.pointerId)) return;
+    yaw += ((e.clientX - dragX) * 2 * Math.PI) / canvas.clientWidth;
+    pitch = T.MathUtils.clamp(pitch + ((e.clientY - dragY) * 4) / canvas.clientHeight, -Math.PI / 2, Math.PI / 2);
+    dragX = e.clientX;
+    dragY = e.clientY;
 };
 document.onkeydown = (e) => {
     if (e.code === 'Space' && e.target === document.body) {
@@ -72,7 +78,7 @@ async function start() {
         turntable = new T.Group();
     turntable.add(rig.root);
     scene.add(turntable);
-    camera.position.set(0, 0, 8300);
+
     const sun = new T.DirectionalLight(0xffdfbb, 2.31);
     sun.position.set(-5, 7, 5);
     const rim = new T.DirectionalLight(0xff7a33, 3.8);
@@ -91,15 +97,13 @@ async function start() {
                 'varying vec2 v;uniform float opacity; void main(){gl_FragColor=vec4(.02,.006,.02,opacity*(1.-smoothstep(.0,.5,length(v-.5))));}',
         }),
     );
-    shadow.scale.y = 0.25;
-    shadow.position.z = -390;
+    shadow.rotation.x = -Math.PI / 2;
     scene.add(shadow);
     const ring = new T.Mesh(
         new T.RingGeometry(969, 976, 96),
         new T.MeshBasicMaterial({ color: 0xffbb60, transparent: true, opacity: 0.46 }),
     );
-    ring.scale.y = 0.105;
-    ring.position.z = -470;
+    ring.rotation.x = -Math.PI / 2;
     scene.add(ring);
     const sparks = new T.Group();
     scene.add(sparks);
@@ -135,11 +139,15 @@ async function start() {
         const fullHeight = clip === 'free' ? 3890 : 3110;
         const fullWidth = clip === 'idle' ? 1740 : clip === 'big' ? 2940 : 2760;
         const px = Math.min((foot - top) / fullHeight, w / fullWidth);
-        const ground = foot - Math.max(0, foot - top - px * fullHeight) * 0.5;
+        // Orbit about the centre of the clip so jumping never shifts the camera.
+        const pivot = fullHeight / 2;
+        camera.position.set(0, pivot + 8300 * Math.sin(pitch), 8300 * Math.cos(pitch));
+        camera.rotation.x = -pitch;
+        const center = (foot + top) / 2;
         camera.left = -w / 2 / px;
         camera.right = -camera.left;
-        camera.top = ground / px;
-        camera.bottom = (ground - h) / px;
+        camera.top = center / px;
+        camera.bottom = (center - h) / px;
         camera.updateProjectionMatrix();
         shadow.material.uniforms.opacity.value = 0.93 - arc * 0.66;
         ring.material.color.setHex(clip === 'free' ? 0x71eaff : 0xffc674);
