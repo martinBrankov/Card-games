@@ -24,3 +24,6 @@ ai-team/tests/.shots/
 
 # game servers: built bundle
 server/*/.build/
+
+# Blender working scenes and intermediate geometry
+app/.blender/

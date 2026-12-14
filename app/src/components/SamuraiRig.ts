@@ -393,8 +393,10 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
         side: T.DoubleSide,
     });
     const face = portraitHead(joint(head), portrait, profile);
-    oval(head, hair, 0, 405, -121, 52, 48, 80).rotation.x = 0.36;
-    const tie = joint(head, 0, 389, -85);
+    const fallback = joint(head);
+    fallback.name = 'LegacyKnot';
+    oval(fallback, hair, 0, 405, -121, 52, 48, 80).rotation.x = 0.36;
+    const tie = joint(fallback, 0, 389, -85);
     tie.rotation.x = -0.85;
     for (let i = 0; i < 4; i++) trim(tie, i * 5, 54, 49, hide, 3);
     oval(head, cloth, 0, -13, -2, 118, 62, 121);

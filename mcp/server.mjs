@@ -8,7 +8,7 @@
  *     headless browser: parts tree with paths, positions, bounds and full config; pictures
  *   - asset packs: roles, files, which game uses which pack
  *
- * Registered for Claude Code in /.mcp.json. Writes only design/data/design.json; the agent
+ * Registered for Claude Code in /.mcp.json. Writes design/data/design.json and generated Blender workspace files; the agent
  * commits. Live tools build the design tool once (node design/build.mjs) and need Playwright
  * (Node) + Chrome / Chromium.
  */
@@ -122,7 +122,39 @@ function packs() {
 const text = (value) => ({ content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }] });
 const image = (dataUrl, caption) => ({ content: [{ type: 'image', data: dataUrl.split(',')[1], mimeType: dataUrl.slice(5, dataUrl.indexOf(';')) }, ...(caption ? [{ type: 'text', text: caption }] : [])] });
 
-const TOOLS = {
+const blender = process.env.BLENDER_BIN || 'blender';
+const studio = join(ROOT, 'app/.blender');
+const BLENDER_TOOLS = {
+    blender_status: {
+        description: 'Check the local Blender executable and generated Samurai studio files.',
+        input: {},
+        run() {
+            const version = execFileSync(blender, ['--version'], {encoding:'utf8', windowsHide:true}).split('\n')[0].trim();
+            return text({version, scene: existsSync(join(studio,'Samurai.blend')), hair:existsSync(join(studio,'chonmage.glb'))});
+        },
+    },
+    blender_samurai_build: {
+        description: 'Regenerate app/.blender/Samurai.blend and chonmage.glb from the project. Replaces generated files only.',
+        input: {},
+        run() {
+            execFileSync(process.execPath,[join(ROOT,'app/scripts/blender/build.mjs')],{cwd:ROOT,windowsHide:true,timeout:180000});
+            return text({scene:join(studio,'Samurai.blend'),hair:join(studio,'chonmage.glb')});
+        },
+    },
+    blender_samurai_preview: {
+        description: 'Render one frame of the generated Samurai studio scene using Cycles CPU.',
+        input: {frame:{type:'integer',minimum:1,maximum:377}},
+        run({frame=1}) {
+            if(!Number.isInteger(frame)||frame<1||frame>377) throw new Error('Invalid frame');
+            const prefix=join(studio,'preview');
+            execFileSync(blender,['-b','--disable-autoexec',join(studio,'Samurai.blend'),'-o',prefix,'-F','PNG','-f',String(frame)],{windowsHide:true,timeout:180000});
+            const data=readFileSync(prefix+String(frame).padStart(4,'0')+'.png').toString('base64');
+            return {content:[{type:'image',mimeType:'image/png',data}]};
+        },
+    },
+};
+const TOOLS = process.argv.includes('--blender-only') ? BLENDER_TOOLS : {
+    ...BLENDER_TOOLS,
     design_overview: {
         description: 'What waits in the design tool: open comments, part changes per frame, scenes. Optionally `git pull` first to get what Martin saved.',
         input: { pull: { type: 'boolean', description: 'git pull --ff-only before reading (default false)' } },
@@ -292,7 +324,7 @@ async function handle(message) {
         case 'tools/list':
             return { tools: toolList() };
         case 'tools/call': {
-            const tool = TOOLS[params?.name];
+            const tool = Object.hasOwn(TOOLS, params?.name) ? TOOLS[params.name] : undefined;
             if (!tool) throw Object.assign(new Error(`Unknown tool ${params?.name}`), { code: -32602 });
             try {
                 return await tool.run(params.arguments ?? {});

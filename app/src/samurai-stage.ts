@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildGuardian, pose, durations, type Clip } from './components/SamuraiRig';
 
 const canvas = document.querySelector('canvas')!;
@@ -102,6 +103,18 @@ async function start() {
         camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 16000);
     const rig = buildGuardian(atlas, weave, portrait, profile),
         turntable = new T.Group();
+    // The Blender asset uses metres and a pivot at the neck. Keep the
+    // original knot until the GLB has loaded, including on slow connections.
+    new GLTFLoader().load(
+        './asset-packs/gold/games/samurai/chonmage.glb',
+        ({ scene: hair }) => {
+            hair.scale.setScalar(1600);
+            rig.head.getObjectByName('LegacyKnot')?.removeFromParent();
+            rig.head.add(hair);
+        },
+        undefined,
+        () => console.warn('Samurai hair unavailable; using built-in knot.'),
+    );
     turntable.add(rig.root);
     scene.add(turntable);
 
