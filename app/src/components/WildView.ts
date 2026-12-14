@@ -2,7 +2,7 @@ import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import { Interface, type Action } from './wild/interface';
-import type { World } from './wild/World';
+import type { ValleyRenderer } from './wild/World';
 import type { Valley, Controls } from './wild/valley';
 
 type Size = { width: number; height: number };
@@ -14,7 +14,7 @@ export class WildView extends Component<object, Commands, Output> {
     private hud = new Interface((action) => this.notify('action', action));
     private scene = new Sprite();
     private layer = new Sprite();
-    private world?: World;
+    private world?: ValleyRenderer;
     private state?: Valley;
     private size: Size = { width: 1, height: 1 };
     private failed = false;
@@ -44,9 +44,9 @@ export class WildView extends Component<object, Commands, Output> {
         for (const type of ['pointerup', 'pointercancel', 'pointerupoutside'] as const)
             this.on(type, (e: FederatedPointerEvent) => this.hud.up(e.pointerId));
         void import('./wild/World')
-            .then(({ World }) => {
+            .then(({ createWorld }) => {
                 if (this.destroyed) return;
-                this.world = new World();
+                this.world = createWorld();
                 this.resizeLayers();
             })
             .catch((error) => {

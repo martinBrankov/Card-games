@@ -2,11 +2,27 @@ import * as T from 'three';
 import { camps, colors, distance, height, type Valley } from './valley';
 import { Beast } from './animals';
 import { landscape } from './landscape';
+import { CanvasWorld } from './CanvasWorld';
+
+export type ValleyRenderer = Pick<World, 'canvas' | 'resize' | 'project' | 'draw' | 'destroy'>;
+
+/** Browsers may expose a WebGL API but decline to allocate the context. */
+export function createWorld(): ValleyRenderer {
+    if (new URLSearchParams(location.search).get('lite') !== '1' && typeof WebGL2RenderingContext !== 'undefined') {
+        try {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+            if (context) return new World(new T.WebGLRenderer({ canvas, context }));
+        } catch (error) {
+            console.warn('Using Canvas rendering for the valley', error);
+        }
+    }
+    return new CanvasWorld();
+}
 
 /** A single WebGL surface shared by the standalone page and the catalog component. */
 export class World {
-    private renderer = new T.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
-    canvas = this.renderer.domElement;
+    readonly canvas: HTMLCanvasElement;
     private scene = new T.Scene();
     private camera = new T.PerspectiveCamera(54, 1, 0.08, 480);
     private beasts: Beast[] = [];
@@ -32,7 +48,8 @@ export class World {
     });
     private w = 1;
     private h = 1;
-    constructor() {
+    constructor(private renderer: T.WebGLRenderer) {
+        this.canvas = renderer.domElement;
         this.scene.add(this.howl);
     }
     resize(w: number, h: number) {

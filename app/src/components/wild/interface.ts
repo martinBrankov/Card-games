@@ -1,5 +1,5 @@
 import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
-import type { World } from './World';
+import type { ValleyRenderer } from './World';
 
 const gold = '#f5d490',
     paper = '#fff6df',
@@ -195,7 +195,8 @@ export class Interface {
     private box(x: number, y: number, w: number, h: number, r: number, fill = night, edge = '') {
         const c = this.ctx;
         c.beginPath();
-        c.roundRect(x, y, w, h, r);
+        if (typeof c.roundRect === 'function') c.roundRect(x, y, w, h, r);
+        else c.rect(x, y, w, h);
         c.fillStyle = fill;
         c.fill();
         if (edge) {
@@ -256,7 +257,7 @@ export class Interface {
         c.restore();
         this.text('С', this.w - 60 - 45 * Math.sin(s.yaw), 61 - 45 * Math.cos(s.yaw), 11, gold);
     }
-    draw(s: Valley, world?: World, failed = false) {
+    draw(s: Valley, world?: ValleyRenderer, failed = false) {
         this.state = s;
         const c = this.ctx,
             w = this.w,
@@ -266,7 +267,7 @@ export class Interface {
         c.clearRect(0, 0, w, h);
         if (!world) {
             this.box(0, 0, w, h, 0, '#11282c');
-            this.text(failed ? 'Необходим е WebGL 2' : 'Дивият зов', w / 2, h / 2, 24, gold, 'center', true);
+            this.text(failed ? 'Презареди играта' : 'Дивият зов', w / 2, h / 2, 24, gold, 'center', true);
             return;
         }
         const grad = c.createLinearGradient(0, 0, 0, h);

@@ -1,4 +1,4 @@
-import { World } from './components/wild/World';
+import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
 
@@ -13,9 +13,9 @@ const hud = new Interface((action) => {
     state = action === 'restart' ? fresh() : pause(state);
     dirty = true;
 });
-let world: World | undefined;
+let world: ValleyRenderer | undefined;
 try {
-    world = new World();
+    world = createWorld();
     page.append(world.canvas);
 } catch (error) {
     console.error(error);
@@ -33,7 +33,8 @@ function resize() {
     dirty = true;
 }
 resize();
-new ResizeObserver(resize).observe(page);
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(page);
+else window.addEventListener('resize',resize);
 const coords = (e: PointerEvent): [number, number, number] => {
     const rect = pad.getBoundingClientRect();
     return [e.pointerId, e.clientX - rect.x, e.clientY - rect.y];

@@ -106,6 +106,14 @@ App.play({ stageHost: byId('stage'), game: gameId, pack })
         show();
     })
     .catch((error: unknown) => {
+        // Pixi may fail before WildView can choose its software renderer.
+        if (gameId === 'wild' && !standalone) {
+            const fallback = new URL('./wolf.html', location.href);
+            fallback.search = location.search;
+            fallback.searchParams.set('lite', '1');
+            location.replace(fallback);
+            return;
+        }
         console.error(error);
         const pre = document.createElement('pre');
         pre.className = 'play-error';
