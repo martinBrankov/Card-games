@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="bg">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+        />
+        <title>Супер Заек • Слънчевата гора</title>
+        <style>
+            * {
+                box-sizing: border-box;
+                touch-action: none;
+                user-select: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+            body {
+                margin: 0;
+                background: #183c38;
+                font:
+                    900 20px/1.1 'Segoe UI',
+                    sans-serif;
+                color: white;
+                overflow: hidden;
+                text-shadow: 0 2px 2px #311b0d;
+            }
+            canvas {
+                position: absolute;
+                inset: 0;
+                display: block;
+            }
+            header,
+            footer,
+            .group,
+            .pill,
+            #tools {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            header,
+            footer {
+                position: fixed;
+                left: 3%;
+                right: 3%;
+                justify-content: space-between;
+            }
+            header {
+                top: max(env(safe-area-inset-top), 18px);
+                pointer-events: none;
+            }
+            button,
+            .pill,
+            #card,
+            #hint {
+                background: linear-gradient(#60402b, #351e1b);
+                border: 2px solid #ffc458;
+                box-shadow:
+                    0 3px 0 #47231b,
+                    0 5px 9px #25163466,
+                    inset 0 2px #ffffff38;
+                border-radius: 16px;
+            }
+            .pill {
+                height: 46px;
+                padding: 0 14px;
+                gap: 5px;
+                font-variant-numeric: tabular-nums;
+            }
+            img {
+                width: 32px;
+                height: 31px;
+                object-fit: contain;
+                filter: drop-shadow(0 2px 1px #25092666);
+            }
+            #hp {
+                gap: 2px;
+            }
+            #route {
+                position: absolute;
+                top: 0;
+                left: 50%;
+                transform: translateX(-50%);
+                text-align: center;
+                min-width: 245px;
+                background: linear-gradient(#513326, #322126);
+                border: 2px solid #ffca64;
+                border-radius: 16px;
+                padding: 7px 17px;
+                font-size: 16px;
+                box-shadow: 0 3px #44221b;
+            }
+            #route b {
+                color: #ffdc66;
+                margin-right: 8px;
+            }
+            #track {
+                height: 8px;
+                background: #1f1316;
+                border-radius: 8px;
+                margin-top: 6px;
+                overflow: hidden;
+            }
+            #bar {
+                height: 100%;
+                background: linear-gradient(#daff57, #59bb28);
+                border-radius: 8px;
+            }
+            button {
+                color: white;
+                font: inherit;
+                text-shadow: inherit;
+                pointer-events: auto;
+                cursor: pointer;
+                min-width: 46px;
+                height: 46px;
+                display: grid;
+                place-items: center;
+            }
+            button:active,
+            button.active {
+                transform: translateY(3px);
+                filter: brightness(0.85);
+            }
+            svg {
+                width: 24px;
+                height: 24px;
+                fill: currentColor;
+                filter: drop-shadow(0 2px #422323);
+            }
+            footer {
+                bottom: max(5%, env(safe-area-inset-bottom));
+                display: none;
+            }
+            footer button {
+                border-radius: 50%;
+                width: 68px;
+                height: 68px;
+                background: linear-gradient(#477694, #1a3e55);
+                border-color: #fff1b0;
+                font-size: 27px;
+            }
+            .gold {
+                background: linear-gradient(#ffe453, #ffa408 65%, #f47d05);
+                border-color: #fff4af;
+                box-shadow:
+                    0 4px #a5400b,
+                    0 6px 12px #37102166,
+                    inset 0 3px #fff8;
+            }
+            #veil {
+                position: fixed;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                background: #12213780;
+                backdrop-filter: blur(4px);
+            }
+            #card {
+                padding: 24px 32px;
+                text-align: center;
+                max-width: 95vw;
+            }
+            h1 {
+                font-size: clamp(24px, 5vh, 40px);
+                margin: 0;
+                color: #ffde72;
+            }
+            #card p {
+                font-size: 16px;
+                line-height: 1.55;
+            }
+            #card button {
+                display: inline-grid;
+                padding: 0 22px;
+                margin: 6px;
+            }
+            #hint {
+                position: fixed;
+                bottom: 4%;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 10px 20px;
+                font-size: 15px;
+                white-space: nowrap;
+                transition: opacity 0.4s;
+            }
+            kbd {
+                font: inherit;
+                background: #ffe4a3;
+                color: #4f291a;
+                text-shadow: none;
+                padding: 1px 5px;
+                border-radius: 5px;
+                margin: 0 4px 0 10px;
+            }
+            [hidden] {
+                display: none !important;
+            }
+            @media (pointer: coarse), (max-width: 750px) {
+                footer {
+                    display: flex;
+                }
+                #hint {
+                    display: none;
+                }
+                footer .group {
+                    gap: 6px;
+                }
+                footer button {
+                    width: clamp(48px, 15vw, 64px);
+                    height: clamp(48px, 15vw, 64px);
+                }
+            }
+            @media (max-width: 940px) {
+                #route {
+                    top: 56px;
+                    min-width: 215px;
+                    font-size: 14px;
+                }
+            }
+            @media (max-width: 560px), (max-height: 490px) {
+                header {
+                    top: 12px;
+                    font-size: 16px;
+                }
+                .pill {
+                    padding: 0 6px;
+                    height: 37px;
+                    gap: 3px;
+                }
+                img {
+                    width: 22px;
+                    height: 23px;
+                }
+                .group,
+                #tools {
+                    gap: 5px;
+                }
+                header button {
+                    min-width: 36px;
+                    height: 37px;
+                    border-radius: 12px;
+                }
+                #route {
+                    top: 46px;
+                }
+                svg {
+                    width: 19px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <canvas></canvas>
+        <header>
+            <div class="group">
+                <div class="pill" id="hp"></div>
+                <div class="pill"><img data-icon="carrot" alt="Моркови" /><span id="food">0</span></div>
+                <div class="pill"><img data-icon="gem" alt="Кристали" /><span id="gems">0</span></div>
+            </div>
+            <div id="route">
+                <b>1</b>Слънчевата гора
+                <div id="track"><div id="bar"></div></div>
+            </div>
+            <div id="tools">
+                <button id="sound" aria-label="Звук">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M2 8h5l6-5v18l-6-5H2z" />
+                        <path id="waves" stroke="white" fill="none" stroke-width="2.4" d="M16 7q5 5 0 10M19 4q8 8 0 16" />
+                    </svg></button
+                ><button id="pause" aria-label="Пауза">
+                    <svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zm9 0h5v18h-5z" /></svg>
+                </button>
+            </div>
+        </header>
+        <footer>
+            <div class="group">
+                <button data-key="Left" aria-label="Наляво">◀</button><button data-key="Right" aria-label="Надясно">▶</button>
+            </div>
+            <div class="group">
+                <button data-key="Down" aria-label="Спускане">▼</button
+                ><button data-key="Hit" aria-label="Удар">
+                    <svg viewBox="0 0 24 24"><path d="M13 1L3 15h7l-1 8 12-15h-8l3-7z" /></svg></button
+                ><button data-key="Up" class="gold" aria-label="Скок">▲</button>
+            </div>
+        </footer>
+        <div id="hint"><kbd>←</kbd><kbd>→</kbd> Тичане <kbd>↑</kbd> Скок <kbd>↓</kbd> Спускане <kbd>X</kbd> Удар</div>
+        <div id="veil">
+            <div id="card">
+                <h1 id="title">Супер Заек</h1>
+                <p id="summary">Зареждане на гората…</p>
+                <button id="resume" class="gold" hidden>Продължи</button><button id="again" hidden>Отначало</button>
+            </div>
+        </div>
+        <script type="module" src="/src/carrot.ts"></script>
+    </body>
+</html>
