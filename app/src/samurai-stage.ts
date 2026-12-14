@@ -37,7 +37,9 @@ speed.onclick = () => {
     rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : 1;
     speed.textContent = rate + '×';
 };
+let closeUp = false;
 function resetCamera() {
+    closeUp = false;
     yaw = 0;
     pitch = frontPitch;
 }
@@ -46,12 +48,32 @@ document.getElementById('reset')!.onclick = () => {
     resetCamera();
     select(clip);
 };
-let dragX = 0, dragY = 0;
+let dragX = 0,
+    dragY = 0;
+let downX = 0,
+    downY = 0,
+    lastTap = -Infinity,
+    tapX = 0,
+    tapY = 0;
 canvas.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
-    dragX = e.clientX;
-    dragY = e.clientY;
+    downX = dragX = e.clientX;
+    downY = dragY = e.clientY;
+};
+canvas.onpointerup = (e) => {
+    if (!e.isPrimary || Math.hypot(e.clientX - downX, e.clientY - downY) > 8) {
+        lastTap = -Infinity;
+        return;
+    }
+    if (e.timeStamp - lastTap < 340 && Math.hypot(tapX - e.clientX, tapY - e.clientY) < 36) {
+        closeUp = !closeUp;
+        lastTap = -Infinity;
+    } else {
+        lastTap = e.timeStamp;
+        tapX = e.clientX;
+        tapY = e.clientY;
+    }
 };
 canvas.onpointermove = (e) => {
     if (!e.isPrimary || !canvas.hasPointerCapture(e.pointerId)) return;
@@ -69,8 +91,8 @@ document.onkeydown = (e) => {
 async function start() {
     const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
     const loader = new T.TextureLoader();
-    const [atlas, weave] = await Promise.all(
-        ['warrior', 'weave'].map(async (name) => {
+    const [atlas, weave, portrait, profile] = await Promise.all(
+        ['costume', 'weave', 'face', 'profile'].map(async (name) => {
             const tex = await loader.loadAsync('./asset-packs/gold/games/samurai/' + name + '.webp');
             tex.colorSpace = T.SRGBColorSpace;
             return tex;
@@ -78,18 +100,18 @@ async function start() {
     );
     const scene = new T.Scene(),
         camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 16000);
-    const rig = buildGuardian(atlas, weave),
+    const rig = buildGuardian(atlas, weave, portrait, profile),
         turntable = new T.Group();
     turntable.add(rig.root);
     scene.add(turntable);
 
-    const sun = new T.DirectionalLight(0xffdfbb, 2.31);
+    const sun = new T.DirectionalLight(0xffedda, 2.04);
     sun.position.set(-5, 7, 5);
-    const rim = new T.DirectionalLight(0xff7a33, 3.8);
+    const rim = new T.DirectionalLight(0xff994c, 3.1);
     rim.position.set(-4, 3, -4);
     const edge = new T.DirectionalLight(0x9bdcff, 1.3);
     edge.position.set(4, 4, 0);
-    scene.add(sun, rim, edge, new T.HemisphereLight(0xfff4f0, 0xfacebd, 1.39));
+    scene.add(sun, rim, edge, new T.HemisphereLight(0xfff4f0, 0xc3ac98, 1.14));
     const shadow = new T.Mesh(
         new T.PlaneGeometry(2050, 1330),
         new T.ShaderMaterial({
@@ -117,6 +139,7 @@ async function start() {
     const glow = new T.PointLight(0xffbf55, 0, 2400);
     glow.position.set(0, 2080, 710);
     scene.add(glow);
+    const target = new T.Vector3();
     let last = 0;
     function resize() {
         const w = canvas.clientWidth,
@@ -142,10 +165,11 @@ async function start() {
         const top = w < 750 ? document.querySelector('header')!.getBoundingClientRect().bottom + 7 : 12;
         const fullHeight = clip === 'free' ? 3890 : 3110;
         const fullWidth = clip === 'idle' ? 1740 : clip === 'big' ? 2940 : 2760;
-        const px = Math.min((foot - top) / fullHeight, w / fullWidth);
+        const px = closeUp ? Math.min((foot - top) / 910, w / 725) : Math.min((foot - top) / fullHeight, w / fullWidth);
         // Orbit about the centre of the clip so jumping never shifts the camera.
-        const pivot = fullHeight / 2;
-        camera.position.set(0, pivot + 8300 * Math.sin(pitch), 8300 * Math.cos(pitch));
+        target.set(0, fullHeight / 2, 0);
+        if (closeUp) rig.head.getWorldPosition(target);
+        camera.position.set(0, 8300 * Math.sin(pitch), 8300 * Math.cos(pitch)).add(target);
         camera.rotation.x = -pitch;
         const center = (foot + top) / 2;
         camera.left = -w / 2 / px;
@@ -166,7 +190,11 @@ async function start() {
                 const f = (i * 0.618 + clock * 0.79) % 1,
                     a = clock * 3.2 + i * 2.39;
                 const radius = clip === 'big' ? 530 + f * 925 : 680 + f * 580;
-                s.position.set(Math.sin(a) * radius, clip === 'big' ? 1570 + f * 1710 : arc * 500 + f * 2630, Math.cos(a) * radius);
+                s.position.set(
+                    Math.sin(a) * radius,
+                    clip === 'big' ? 1570 + f * 1710 : arc * 500 + f * 2630,
+                    Math.cos(a) * radius,
+                );
                 s.scale.setScalar(17 * Math.sin(f * Math.PI) * power);
                 s.scale.y *= 1.8;
             });
