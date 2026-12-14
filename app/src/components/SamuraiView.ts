@@ -94,6 +94,7 @@ export class SamuraiView extends Component<
 > {
     private bg = this.addChild(new Sprite());
     private actor = this.addChild(new Container());
+    private shadow = this.actor.addChild(new Graphics());
     private portrait = this.actor.addChild(new Sprite());
     private field = this.addChild(new Layer());
     private reels = this.addChild(new Layer());
@@ -116,6 +117,11 @@ export class SamuraiView extends Component<
         this.art = this.config.art.map((id) => this.loadedTexture(id) ?? Texture.EMPTY);
         this.reels.mask = this.clip;
         this.bg.anchor.set(0.5);
+        // Local coordinates are fractions of the character viewport.
+        for (let i = 12; i > 0; i--) {
+            const spread = i / 12;
+            this.shadow.ellipse(0, -0.023, 0.12 + spread * 0.16, 0.031 * spread).fill({ color: 0x170c0c, alpha: 0.11 });
+        }
 
         const preview = document.createElement('canvas');
         preview.width = 1254;
@@ -261,26 +267,30 @@ export class SamuraiView extends Component<
         const blend = (from: number, to: number) => from + (to - from) * focus;
         const aspect = portrait ? blend(1.5, 1) : 1;
         // Extend the viewport up to the menu and compensate the zoom to preserve the original scale.
-        const framing = portrait ? (top + 4) / Math.min(190, top - 5) : 1;
+        const portraitScale = 0.85;
+        const framing = portrait ? (top + 4) / (Math.min(190, top - 5) * portraitScale) : 1;
         this.warlord?.update(t, p, e, s.level, moon, portrait, focus, aspect, framing);
         this.model?.update(t, gesture, moon);
         let ax = portrait ? cx + 112 : cx + side / 2 + Math.min(196, (w - side) * 0.26),
             ay = portrait ? top + 5 : h + 2;
-        let aw = portrait ? Math.min(260, top * 1.28) : Math.min(h - top - 38, w * 0.54);
+        let aw = portrait ? Math.min(260, top * 1.28) * portraitScale : Math.min(h - top - 38, w * 0.54);
         if (portrait) ay = Math.max(ay, aw);
 
+        this.shadow.visible = !!this.warlord && !portrait && !celebrate;
         if (this.warlord) {
             if (portrait) {
                 aw = blend(top + 4, Math.min(h * 0.39, w * 0.84));
                 ax = blend(cx + 108, cx);
                 ay = blend(top + 4, h * 0.415);
             } else {
-                aw = blend(h - top - 90, Math.min(h * 0.86, w * 0.5));
+                // Fit the full figure between the bonus button and the bottom controls.
+                aw = blend(side - 65, Math.min(h * 0.86, w * 0.5));
                 ax = blend(cx + (w + side) / 4, w * 0.795);
-                ay = blend(h, (h + aw) / 2);
+                ay = blend(base + 14, (h + aw) / 2);
             }
             this.portrait.anchor.set(0.5, 1);
             this.actor.position.set(ax * scale, ay * scale);
+            this.shadow.scale.set(aw * scale);
             this.portrait.width = aw * aspect * scale;
             this.portrait.height = aw * scale;
             const slot = celebrate ? this.children.length - 1 : 1;

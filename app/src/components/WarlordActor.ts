@@ -92,8 +92,8 @@ export class WarlordActor {
         next.time = intro ? Math.min(elapsed, 2.65) : big ? 3.8 * Math.min(1, elapsed / (2.6 + level * 0.35)) : this.idle;
         this.mixer.update(dt);
         this.rim.color.setHex(moon ? 0x76ceff : 0xffaf75);
-        const top = T.MathUtils.lerp(portrait ? 1.825 : 1.925, intro ? 2.38 : 2.02, focus);
-        const height = T.MathUtils.lerp(portrait ? 0.59 * framing : 0.81, intro ? 2.43 : 2.08, focus);
+        const top = T.MathUtils.lerp(portrait ? 1.825 : 1.96, intro ? 2.38 : 2.02, focus);
+        const height = T.MathUtils.lerp(portrait ? 0.59 * framing : 2.0, intro ? 2.43 : 2.08, focus);
         this.camera.top = top;
         this.camera.bottom = top - height;
         this.camera.left = (-height * aspect) / 2;
