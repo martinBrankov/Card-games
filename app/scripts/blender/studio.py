@@ -5,6 +5,9 @@ import math
 import random
 from pathlib import Path
 from mathutils import Vector
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from skeleton import make_skeleton
 
 APP = Path(__file__).resolve().parents[2]
 OUT = APP / '.blender'
@@ -109,10 +112,15 @@ for n in data['nodes']:
     obj.parent=objects[n['parent']] if 'parent' in n else base
     obj.rotation_mode='QUATERNION'
     obj.empty_display_size=25
-    if 'blink' in n:
+    if n.get('bone'):
+        continue
+    morphs=[]
+    if n.get('morphs'):
         obj.shape_key_add(name='Basis')
-        blink=obj.shape_key_add(name='Blink')
-        blink.data.foreach_set('co',n['blink'])
+        for shape in n['morphs']:
+            morph=obj.shape_key_add(name=shape['name'])
+            morph.data.foreach_set('co',shape['points'])
+            morphs.append(morph)
     keys=n['keys']
     for frame,key in enumerate(keys,1):
         obj.location=key[:3]
@@ -121,10 +129,11 @@ for n in data['nodes']:
         if len(keys)>1:
             for prop in ['location','rotation_quaternion','scale']:
                 obj.keyframe_insert(data_path=prop,frame=frame)
-        if 'blink' in n:
-            blink.value=key[10]
-            blink.keyframe_insert(data_path='value',frame=frame)
+        for morph,value in zip(morphs,key[10:]):
+            morph.value=value
+            morph.keyframe_insert(data_path='value',frame=frame)
 
+armature=make_skeleton(base,data['nodes'],objects)
 # Sweep tapering bundles along the actual scalp. Keep materials batched on mobile.
 rng=random.Random(437)
 verts,faces,slots=[],[],[]
@@ -154,17 +163,30 @@ def scalp(row,column):
 for i in range(158):
     angle=i*math.tau/158
     front=math.cos(angle)
-    start=round(30+4*rng.random()+max(0,-front)*73+21*math.sin(angle)**2)
+    start=round(26+4*rng.random()+max(0,-front)*79+24*math.sin(angle)**2-5*math.sin(2*angle)**2)
     path=[]
     for step in range(17):
         f=step/16
         row=start*(1-f)+12*f
-        j=(.5+angle/math.tau+0.033*f)%1*(cols-1)
+        j=(.5+angle/math.tau+0.056*f+0.015*math.sin(f*math.pi)*math.sin(6*angle))%1*(cols-1)
         p=scalp(row,j)
-        p+=Vector((p.x,p.y-245,p.z)).normalized()*(0.45+5*f+rng.uniform(-.22,.22))
+        p+=Vector((p.x,p.y-245,p.z)).normalized()*(-1.6+7*f+rng.uniform(-.22,.22))
         path.append(p)
     path.extend([Vector((path[-1].x*.58,441,-47)),Vector((path[-1].x*.31,430,-104))])
     strand(path,[.3,1.3,2.4]+[rng.uniform(2.4,4.2)]*15+[1],rng.choices([0,1,2],[60,31,9])[0])
+# Finer swept flyaways break up the outline of the larger locks.
+for i in range(74):
+    angle=rng.uniform(-math.pi,math.pi)
+    hairline=28+rng.uniform(-2,4)+max(0,-math.cos(angle))*73+19*math.sin(angle)**2
+    path=[]
+    drift=rng.uniform(-.02,.04)
+    arch=rng.uniform(3,12)
+    for k in range(15):
+        f=k/14
+        col=(.5+angle/math.tau+drift*f)%1*(cols-1)
+        p=scalp(hairline*(1-f)+10*f,col)
+        path.append(p+Vector((p.x,p.y-245,p.z)).normalized()*(5+arch*math.sin(f*math.pi)))
+    strand(path,[.22+.67*math.sin(math.pi*j/14) for j in range(15)],rng.choice([0,0,1]),4)
 for i in range(64):
     a=math.tau*i/64
     path=[]
@@ -179,7 +201,7 @@ for i in range(5):
     strand(path,[3]*33,3 if i!=2 else 4,6)
 for side in [-1,1]:
     for i in range(6):
-        path=[Vector((side*(120+9*math.sin(t*math.pi)+i),312-171*t-i*5,59-22*t+i*3+9*math.sin(5*t))) for t in (k/14 for k in range(15))]
+        path=[Vector((side*(118+9*math.sin(t*math.pi)+i),304-152*t-i*6,48-18*t+i*2+9*math.sin(5*t))) for t in (k/14 for k in range(15))]
         strand(path,[1.5*(1-k/16) for k in range(15)],i%2)
 hair=bpy.data.meshes.new('Swept locks')
 hair.from_pydata(verts,[],faces)
@@ -197,6 +219,7 @@ locks.parent=bpy.data.objects['head']
 locks.rotation_euler.x=0
 locks.scale=(1,1,1)
 locks.select_set(False)
+bpy.context.view_layer.objects.active=armature
 scene.frame_set(1)
 scene.render.film_transparent=False
 def aim(obj,location,target):
@@ -207,7 +230,7 @@ for xyz,power,size,rgb in [((-2,-3,3),195,2,(1,.83,.72)),((2,-2,2),85,2,(.72,.8,
     light.energy,light.size,light.color=power,size,rgb
     aim(add('Softbox',light),xyz,(0,0,1))
 cam=add('Portrait',bpy.data.cameras.new('Portrait'))
-cam.data.lens=64
+cam.data.lens=60
 aim(cam,(.25,-4.65,1.28),(0,0,1.13))
 scene.camera=cam
 for area in bpy.context.screen.areas:

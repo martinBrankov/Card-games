@@ -29,7 +29,7 @@ const rig = buildGuardian(
 );
 for (const [key, obj] of Object.entries(rig)) if (obj.isObject3D) obj.name = key;
 for (const limb of rig.limbs)
-    for (const [key, obj] of Object.entries(limb)) if (obj.isObject3D) obj.name = key + (limb.s > 0 ? '.L' : '.R');
+    for (const [key, obj] of Object.entries(limb)) if (obj.isObject3D && !obj.name) obj.name = key + (limb.s > 0 ? '.L' : '.R');
 const objects = [],
     nodes = [],
     materials = [],
@@ -41,7 +41,7 @@ rig.root.traverse((o) => {
     const i = nodes.length;
     indices.set(o, i);
     objects.push(o);
-    const n = { name: o.name || 'Part_' + i, parent: indices.get(o.parent) };
+    const n = { name: o.name || 'Part_' + i, bone: o.userData.poseBone, parent: indices.get(o.parent) };
     nodes.push(n);
     if (!o.isMesh) return;
     const g = o.geometry,
@@ -64,7 +64,7 @@ rig.root.traverse((o) => {
         indices: array(g.index),
         uv: array(a.uv),
         profile: array(a.portraitUV),
-        blink: array(g.morphAttributes.position?.[0]),
+        morphs: g.morphAttributes.position?.map((attr) => ({ name: attr.name, points: array(attr) })),
     });
 });
 const clips = [];
@@ -79,7 +79,7 @@ for (const [name, duration] of Object.entries(durations)) {
                 ...o.position.toArray(),
                 ...o.quaternion.toArray(),
                 ...o.scale.toArray(),
-                o.morphTargetInfluences?.[0] ?? 0,
+                ...(o.morphTargetInfluences ?? []),
             ];
             const n = nodes[i];
             n.keys ??= [];

@@ -9,6 +9,13 @@ const joint = (parent: T.Object3D, x = 0, y = 0, z = 0) => {
     parent.add(g);
     return g;
 };
+// The studio exporter promotes only these transforms into pose bones.
+function bone(parent: T.Group, name: string, x = 0, y = 0, z = 0) {
+    const node = joint(parent, x, y, z);
+    node.name = name;
+    node.userData.poseBone = true;
+    return node;
+}
 function mesh(parent: T.Object3D, geometry: T.BufferGeometry, mat: T.Material, x = 0, y = 0, z = 0) {
     const m = new T.Mesh(geometry, mat);
     m.position.set(x, y, z);
@@ -128,28 +135,84 @@ function garment(part: T.Group, material: T.Material, rows: Course[], side = 1, 
     return piece;
 }
 function hand(parent: T.Group, hide: T.Material, s: number) {
-    const palm = joint(parent, 0, -391);
-    oval(palm, hide, 0, -62, 0, 66, 95, 38);
-    const fingers: T.Group[] = [];
+    const side = s > 0 ? '.L' : '.R';
+    const wrist = bone(parent, 'wrist' + side, 0, -391);
+    const palm = joint(wrist);
+    shell(palm, hide, [
+        [-155, 49, 22],
+        [-138, 70, 34],
+        [-102, 75, 42],
+        [-56, 64, 43],
+        [-17, 52, 45],
+        [8, 51, 43],
+    ]);
+    oval(palm, hide, 0, -126, 0, 66, 34, 32);
     for (let i = 0; i < 4; i++) {
-        const digit = joint(palm, s * (i - 1.5) * 29, -116, 0);
-        fingers.push(digit);
-        digit.rotation.z = s * (i - 1.5) * 0.11;
-        const l = [48, 56, 52, 43][i];
-        oval(digit, hide, 0, -l * 0.43, 0, 15, l * 0.72, 19);
-        oval(digit, hide, 0, -l * 1.35, 12, 14, l * 0.63, 16).rotation.x = -0.44;
-        oval(digit, brass, 0, -5, -16, 11, 15, 7);
+        const x = s * (i - 1.5) * 33;
+        lace(
+            palm,
+            [
+                [x * 0.52, -21, 38],
+                [x * 0.81, -78, 40],
+                [x, -125, 30],
+            ],
+            4,
+            hide,
+        );
     }
-    oval(palm, hide, -s * 65, -69, 9, 24, 66, 26).rotation.z = -s * 0.64;
-    oval(palm, hide, -s * 106, -123, 15, 19, 45, 19).rotation.z = -s * 0.44;
-    oval(palm, brass, 0, -62, -36, 28, 28, 6);
-    // Mirror the glove depth so the palms and curled digits face the thighs.
-    palm.scale.set(1.13, 1.21, -1.16);
-    return { wrist: palm, fingers };
+    trim(palm, -21, 56, 47, cord, 7);
+    batch(palm);
+    const fingers = ['Index', 'Middle', 'Ring', 'Little'].map((name, i) => {
+        const x = s * (i - 1.5) * 33,
+            length = [116, 128, 119, 95][i];
+        const base = bone(wrist, name + '1' + side, x, -132 + [0, -4, 0, 10][i], 0);
+        const middle = bone(base, name + '2' + side, 0, -length * 0.44);
+        const tip = bone(middle, name + '3' + side, 0, -length * 0.31);
+        for (const [k, part] of [base, middle, tip].entries()) {
+            const radius = 17.6 - k * 1.35 - (i === 3 ? 1 : 0);
+            const size = length * [0.44, 0.31, 0.25][k];
+            oval(part, hide, 0, -size * 0.49, 0, radius, size * 0.52 + 10, radius * 1.1);
+        }
+        return { base, middle, tip };
+    });
+    const thumb = bone(wrist, 'Thumb1' + side, -s * 44, -48, -11);
+    const knuckle = bone(thumb, 'Thumb2' + side, 0, -54);
+    const pad = bone(knuckle, 'Thumb3' + side, 0, -46);
+    oval(thumb, hide, 0, -21, 0, 31, 53, 30);
+    oval(knuckle, hide, 0, -22, 0, 22, 36, 22);
+    oval(pad, hide, 0, -17, 0, 19, 32, 19);
+    return { wrist, fingers, thumb, knuckle, pad };
 }
 function limb(body: T.Group, hips: T.Group, s: number, cloth: T.Material, armor: T.Material, hide: T.Material, suit: T.Material) {
-    const shoulder = joint(body, s * 334, 715),
-        elbow = joint(shoulder, 0, -475);
+    const side = s > 0 ? '.L' : '.R';
+    const clavicle = bone(body, 'clavicle' + side, s * 72, 450),
+        shoulder = bone(clavicle, 'shoulder' + side, s * 262, -15),
+        elbow = bone(shoulder, 'elbow' + side, 0, -475),
+        forearm = bone(elbow, 'forearm' + side, 0, -68);
+    // Outer deltoid and trapezius bridge the jacket and the moving shoulder plate.
+    oval(clavicle, cloth, s * 149, -9, -8, 191, 91, 136).rotation.z = -s * 0.12;
+    lace(
+        clavicle,
+        [
+            [s * 46, 64, 55],
+            [s * 132, 73, 55],
+            [s * 221, 57, 79],
+            [s * 257, 3, 118],
+        ],
+        21,
+        hide,
+    );
+    lace(
+        clavicle,
+        [
+            [s * 46, 75, 60],
+            [s * 132, 88, 60],
+            [s * 221, 72, 86],
+            [s * 257, 15, 134],
+        ],
+        6,
+        brass,
+    );
     oval(shoulder, cloth, 0, -94, 0, 124, 187, 134);
     shell(
         shoulder,
@@ -233,14 +296,15 @@ function limb(body: T.Group, hips: T.Group, s: number, cloth: T.Material, armor:
     }
     batch(guard);
     oval(elbow, cloth, 0, 0, 0, 108, 113, 111);
-    shell(elbow, hide, [
+    const bracer = joint(forearm, 0, 68);
+    shell(bracer, hide, [
         [-412, 64, 69],
         [-344, 68, 70],
         [-168, 97, 100],
         [-46, 101, 103],
     ]);
     garment(
-        elbow,
+        bracer,
         suit,
         [
             [-408, 68, 72, 751, 761, 804],
@@ -253,12 +317,14 @@ function limb(body: T.Group, hips: T.Group, s: number, cloth: T.Material, armor:
         s,
         3.66,
     );
-    trim(elbow, -357, 76, 80, hide, 9);
-    trim(elbow, -293, 86, 89, brass, 4);
-    const { wrist, fingers } = hand(elbow, hide, s);
-    const hip = joint(hips, s * 165, 0),
-        knee = joint(hip, 0, -675),
-        ankle = joint(knee, 0, -675);
+    trim(bracer, -357, 76, 80, hide, 9);
+    trim(bracer, -293, 86, 89, brass, 4);
+    batch(bracer);
+    const { wrist, fingers, thumb, knuckle, pad } = hand(forearm, hide, s);
+    wrist.position.y += 68;
+    const hip = bone(hips, 'hip' + side, s * 165, 0),
+        knee = bone(hip, 'knee' + side, 0, -675),
+        ankle = bone(knee, 'ankle' + side, 0, -675);
     // The leg and its haidate share the same local axis, even at full flexion.
     // Keep the folded cloth within the lining and taper it into the knee.
     shell(
@@ -372,14 +438,21 @@ function limb(body: T.Group, hips: T.Group, s: number, cloth: T.Material, armor:
     batch(knee);
     batch(ankle);
     batch(shoulder);
+    batch(clavicle);
     batch(elbow);
-    return { s, hip, knee, ankle, shoulder, elbow, wrist, fingers, guard };
+    return { s, hip, knee, ankle, clavicle, shoulder, elbow, forearm, wrist, fingers, thumb, knuckle, pad, guard };
 }
 export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Texture, profile: T.Texture) {
     const root = new T.Group(),
-        hips = joint(root),
-        body = joint(hips),
-        head = joint(body, 0, 843, 13);
+        hips = bone(root, 'hips'),
+        spine = bone(hips, 'spine', 0, 95),
+        body = bone(spine, 'body', 0, 185),
+        neck = bone(body, 'neck', 0, 519, 0),
+        head = bone(neck, 'head', 0, 44, 13);
+    root.name = 'root';
+    root.userData.poseBone = true;
+    // The armour profile is defined in pelvis coordinates.
+    const cuirass = joint(body, 0, -280);
     const armor = paint(weave, 0, 1),
         cloth = paint(weave, 1, 1),
         hide = paint(weave, 0, 0),
@@ -399,7 +472,35 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
     const tie = joint(fallback, 0, 389, -85);
     tie.rotation.x = -0.85;
     for (let i = 0; i < 4; i++) trim(tie, i * 5, 54, 49, hide, 3);
-    oval(head, cloth, 0, -13, -2, 118, 62, 121);
+    // Layered neck wrap encloses the base of the throat through head turns.
+    shell(
+        neck,
+        cloth,
+        [
+            [-45, 138, 142],
+            [-19, 147, 143],
+            [12, 138, 129],
+            [49, 122, 116],
+            [69, 112, 106],
+        ],
+        -pi,
+        2 * pi,
+        4,
+    );
+    for (const s of [-1, 1]) {
+        lace(
+            neck,
+            [
+                [s * 126, 22, -34],
+                [s * 117, 35, 62],
+                [s * 68, 21, 111],
+                [-s * 41, -11, 138],
+            ],
+            15,
+            hide,
+        );
+    }
+    batch(neck);
     const torso: Profile = [
         [119, 275, 197],
         [273, 287, 194],
@@ -409,7 +510,7 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
         [786, 230, 179],
         [832, 126, 133],
     ];
-    garment(body, suit, [
+    garment(cuirass, suit, [
         [114, 277, 199, 596, 371, 655],
         [194, 283, 197, 557, 367, 655],
         [291, 291, 202, 508, 364, 661],
@@ -421,8 +522,8 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
         [786, 230, 179, 294, 446, 581],
         [832, 126, 133, 296, 490, 530],
     ]);
-    shell(body, armor, torso, pi / 2, pi);
-    oval(body, cloth, 0, 710, 0, 352, 135, 176);
+    shell(cuirass, armor, torso, pi / 2, pi);
+    oval(cuirass, cloth, 0, 710, 0, 352, 135, 176);
     oval(hips, cloth, 0, 12, 0, 322, 230, 226);
     shell(hips, hide, [
         [4, 315, 226],
@@ -445,7 +546,7 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
     );
     for (const sign of [-1, 1]) {
         lace(
-            body,
+            cuirass,
             [
                 [sign * 133, 833, -72],
                 [sign * 152, 811, 79],
@@ -456,7 +557,7 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
             hide,
         );
         lace(
-            body,
+            cuirass,
             [
                 [sign * 190, 789, 113],
                 [sign * 216, 670, 178],
@@ -467,7 +568,7 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
         );
     }
     lace(
-        body,
+        cuirass,
         [
             [-138, 816, 51],
             [-125, 801, 136],
@@ -479,7 +580,7 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
         cloth,
     );
     const tassels = [-1, 1].map((side) => {
-        const tie = joint(body, side * 217, 593, 182);
+        const tie = joint(cuirass, side * 217, 593, 182);
         lace(
             tie,
             [
@@ -566,10 +667,10 @@ export function buildGuardian(atlas: T.Texture, weave: T.Texture, portrait: T.Te
         batch(panel);
     }
     batch(hips);
-    batch(body);
+    batch(cuirass);
     batch(head);
     const limbs = [-1, 1].map((s) => limb(body, hips, s, cloth, armor, hide, suit));
-    return { root, hips, body, head, face, limbs, apron, gusset, tassels };
+    return { root, hips, spine, body, neck, head, face, limbs, apron, gusset, tassels };
 }
 export const durations = { idle: 6, big: 3.8, free: 2.65 };
 export type Clip = keyof typeof durations;
@@ -578,7 +679,7 @@ function windowed(t: number, a: number, b: number, c: number, d: number) {
     return smooth(t, a, b) * (1 - smooth(t, c, d));
 }
 export function pose(rig: ReturnType<typeof buildGuardian>, clip: Clip, t: number) {
-    const { root, hips, body, head, face, limbs, apron, gusset, tassels } = rig;
+    const { root, hips, spine, body, neck, head, face, limbs, apron, gusset, tassels } = rig;
     const phase = (2 * pi * t) / durations[clip],
         breath = Math.sin(phase * 2);
     const big = clip === 'big',
@@ -610,13 +711,17 @@ export function pose(rig: ReturnType<typeof buildGuardian>, clip: Clip, t: numbe
     root.rotation.y = turn;
     hips.position.set(shift, base + peak * arc, -retreat);
     body.rotation.set(
-        0.034 + 0.013 * breath + 0.43 * load + 0.28 * land + 0.15 * gather - 0.111 * cheer,
-        0.033 * Math.sin(phase) + 0.36 * (load - land) + 0.13 * gather - 0.23 * spin,
+        0.034 + 0.013 * breath + 0.51 * load + 0.37 * land + 0.15 * gather - 0.111 * cheer,
+        0.033 * Math.sin(phase) + 0.45 * (load - land) + 0.13 * gather - 0.23 * spin,
         0.035 * cheer + shift / 1560,
     );
+    // Share load across lumbar and thoracic vertebrae; the pelvis shifts
+    // back to keep the feet anchored during anticipation and landing.
+    spine.rotation.set(body.rotation.x * 0.53, body.rotation.y * 0.36, body.rotation.z * 0.4);
+    body.rotation.set(body.rotation.x * 0.47, body.rotation.y * 0.64, body.rotation.z * 0.6);
     head.rotation.set(
         0.02 - 0.015 * breath + 0.115 * gather - 0.16 * cheer - 0.2 * load,
-        0.162 * Math.sin(phase) + 0.11 - 0.32 * spin,
+        0.124 * Math.sin(phase) + 0.045 - 0.32 * spin,
         0.026 * breath,
     );
     // Gaze leads the torso. Offset clavicle lift and rib expansion from pelvic motion.
@@ -624,13 +729,17 @@ export function pose(rig: ReturnType<typeof buildGuardian>, clip: Clip, t: numbe
     const inhale = Math.sin(phase * 2 - 0.42) - Math.sin(-0.42);
     body.scale.set(1 + 0.009 * inhale, 1 + 0.006 * inhale, 1 + 0.023 * inhale);
     head.rotation.y +=
-        0.12 * gaze + (jump ? 0.39 * windowed(t, 0.68, 0.89, 0.97, 1.22) + 0.28 * windowed(t, 1.26, 1.41, 1.48, 1.75) : 0);
+        0.18 * gaze + (jump ? 0.39 * windowed(t, 0.68, 0.89, 0.97, 1.22) + 0.28 * windowed(t, 1.26, 1.41, 1.48, 1.75) : 0);
     head.rotation.x += 0.039 * gaze - 0.08 * land;
+    neck.rotation.set(head.rotation.x * 0.47, head.rotation.y * 0.4, head.rotation.z * 0.35);
+    head.rotation.set(head.rotation.x * 0.53, head.rotation.y * 0.6, head.rotation.z * 0.65);
     const blink =
         windowed(t, 0.55, 0.61, 0.63, 0.735) +
         windowed(t, 2.08, 2.14, 2.15, 2.26) +
         (clip === 'idle' ? windowed(t, 4.52, 4.58, 4.59, 4.72) : 0);
     face.morphTargetInfluences![0] = blink;
+    face.morphTargetInfluences![1] = 0.5 * gather + 0.74 * cheer + 0.9 * load + 0.45 * land;
+    face.morphTargetInfluences![2] = 0.09 * (1 + inhale) + 0.68 * cheer + 0.42 * spin + 0.31 * land;
     // The hanging ties trail the chest, then settle after impact.
     const impactTime = Math.max(0, t - touchdown);
     const settle = jump ? Math.sin(impactTime * 19) * Math.exp(-impactTime * 5) * (1 - smooth(t, 2.1, 2.58)) : 0;
@@ -638,7 +747,7 @@ export function pose(rig: ReturnType<typeof buildGuardian>, clip: Clip, t: numbe
         tie.rotation.x = -0.08 - 0.31 * load - 0.44 * arc - 0.17 * land - 0.14 * settle - 0.024 * inhale;
         tie.rotation.z = (i ? 1 : -1) * (0.29 * arc + 0.09 * cheer) + 0.04 * sway + 0.21 * settle;
     });
-    for (const { s, hip, knee, ankle, shoulder, elbow, wrist, fingers, guard } of limbs) {
+    for (const { s, hip, knee, ankle, clavicle, shoulder, elbow, forearm, wrist, fingers, thumb, knuckle, pad, guard } of limbs) {
         // Solve the two equal leg segments for a fixed stance, then fold them for flight.
         const height = base - 150;
         const lateral = s * 157 - shift;
@@ -657,25 +766,42 @@ export function pose(rig: ReturnType<typeof buildGuardian>, clip: Clip, t: numbe
         ankle.quaternion.copy(knee.quaternion).invert().multiply(new T.Quaternion().copy(hip.quaternion).invert());
         ankle.rotateY(s * 0.16);
         ankle.rotateX(0.48 * arc);
-        const lift = cheer * (1 + 0.085 * s * Math.sin(phase * 3));
-        shoulder.position.y = 715 + 7 * inhale + 31 * lift + 17 * gather + s * 9 * sway;
-        shoulder.position.z = 47 * gather - 22 * lift + 8 * s * sway;
+        // The leading arm opens first. Forearm and fingers follow the shoulder.
+        const gestureTime = t - 0.048 * s;
+        const lift = big ? windowed(gestureTime, 1.08, 1.86, 2.38, 3.54) * (1 + 0.045 * s + 0.028 * Math.sin(phase * 3)) : 0;
+        const reachOut = big ? windowed(gestureTime, 1.2, 1.96, 2.45, 3.65) : 0;
+        const follow = big ? windowed(gestureTime, 1.31, 2.01, 2.5, 3.7) : 0;
+        const shrug = 0.16 * lift + 0.085 * gather + 0.075 * spin + 0.018 * inhale;
+        clavicle.rotation.set(0, -s * (0.19 * gather - 0.085 * lift + 0.03 * s * sway), s * shrug + 0.026 * sway);
         shoulder.rotation.set(
             0.14 + s * 0.117 + 0.031 * Math.sin(phase - 0.46) - 0.29 * gather + 0.64 * load - 0.21 * cheer,
-            -s * (0.12 + 1.01 * gather - 0.47 * cheer),
-            s * (0.213 + 0.014 * breath + s * 0.023 + 0.13 * gather + 1.64 * lift + spin * (1.25 - 0.87 * tuck) + 0.47 * land),
+            -s * (0.12 + 0.86 * gather - 0.47 * cheer),
+            s * (0.213 + 0.014 * breath + s * 0.023 + 0.13 * gather + 1.47 * lift + spin * (1.25 - 0.87 * tuck) + 0.47 * land),
             'ZXY',
         );
-        elbow.rotation.x = -0.48 - s * 0.155 - 0.029 * Math.sin(2 * phase - 0.33) - 1.62 * gather - 0.36 * lift - tuck * 1.38;
+        elbow.rotation.x = -0.48 - s * 0.155 - 0.029 * Math.sin(2 * phase - 0.33) - 1.62 * gather - 0.36 * reachOut - tuck * 1.38;
+        const twist = s * (0.79 - 0.47 * reachOut - 0.27 * tuck + 0.08 * gather);
+        forearm.rotation.y = twist;
         wrist.rotation.set(
             0.095 - 0.35 * gather + 0.14 * settle + 0.07 * sway,
-            s * (1.32 - 0.86 * cheer - 0.5 * tuck),
+            s * (1.32 - 0.86 * cheer - 0.5 * tuck) - twist,
             s * 0.17 * lift,
         );
-        fingers.forEach((finger, i) => {
-            finger.rotation.x = -(0.43 + 0.12 * i + 0.59 * tuck + 0.17 * load - 0.32 * lift + 0.034 * breath);
+        // Grip closes little finger first. Distal flexion follows the middle joint.
+        const grip = 0.36 + 0.58 * tuck + 0.24 * load + 0.15 * land - 0.29 * follow + 0.032 * breath;
+        fingers.forEach(({ base, middle, tip }, i) => {
+            const bend = grip * (0.83 + i * 0.17);
+            base.rotation.set(bend * 0.72, 0, s * (i - 1.5) * (0.087 + 0.07 * follow - 0.045 * tuck));
+            middle.rotation.x = bend * 1.13;
+            tip.rotation.x = bend * 0.73;
         });
-        guard.rotation.z = -s * (0.24 * lift + 0.23 * spin);
+        thumb.rotation.set(0.39 + 0.24 * grip, s * 0.22, -s * (0.64 - 0.28 * grip + 0.11 * lift));
+        knuckle.rotation.set(0.33 + 0.48 * grip, 0, s * (0.28 + 0.46 * grip));
+        pad.rotation.set(0.13 + 0.29 * grip, 0, s * 0.23);
+        // Suspend each pauldron above the deltoid instead of twisting it with the biceps.
+        const swing = 0.125 * lift + 0.104 * spin + 0.035 * land;
+        guard.rotation.set(-0.07 * load, s * (0.16 * gather - 0.08 * lift), -s * swing);
+        guard.position.set(s * (16 + 139 * swing), -16 * swing, 18 * lift);
     }
     // A central pendant rides on the higher of the two leg guards.
     const flex = Math.max(...limbs.map((l) => -l.hip.rotation.x));

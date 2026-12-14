@@ -66,6 +66,8 @@ export function portraitHead(parent: T.Group, map: T.Texture, profile: T.Texture
     const geo = new T.BufferGeometry(),
         vertices: number[] = [],
         closed: number[] = [],
+        focused: number[] = [],
+        exhale: number[] = [],
         uv: number[] = [],
         indices: number[] = [];
     const rows = 188,
@@ -94,8 +96,15 @@ export function portraitHead(parent: T.Group, map: T.Texture, profile: T.Texture
             vertices.push(width, h, z);
             // Upper lid folds down over the eye, the lower lid rises slightly.
             const eye = 1 - T.MathUtils.smoothstep(Math.abs(Math.abs(x) - 161), 53, 103);
-            const lid = eye * T.MathUtils.smoothstep(y, 416, 461) * (1 - T.MathUtils.smoothstep(y, 505, 547));
+            const lid = Math.max(0, c) * eye * T.MathUtils.smoothstep(y, 416, 461) * (1 - T.MathUtils.smoothstep(y, 505, 547));
             closed.push(width, h + lid * (y - 497) * 0.28, z + 2 * lid);
+            const front = T.MathUtils.smoothstep(c, 0.2, 0.8);
+            const brow = front * bell((Math.abs(x) - 103) / 120) * bell((y - 384) / 60);
+            const cheeks = front * bell((Math.abs(x) - 214) / 109) * bell((y - 580) / 90);
+            const jaw = front * T.MathUtils.smoothstep(y, 842, 996);
+            const lips = front * bell(x / 144) * bell((y - 887) / 42);
+            focused.push(width - Math.sign(x) * 2.6 * brow, h - 4.3 * brow + 3.1 * cheeks, z + 1.9 * brow + 2.6 * cheeks);
+            exhale.push(width + Math.sign(x) * 1.6 * lips, h - 5.8 * jaw - 2.6 * lips, z - 2.7 * jaw + 1.8 * lips);
             uv.push((646 + x) / 1254, 1 - y / 1254);
             if (i && j) {
                 const p = i * (cols + 1) + j;
@@ -107,18 +116,25 @@ export function portraitHead(parent: T.Group, map: T.Texture, profile: T.Texture
     geo.setIndex(indices);
     geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    geo.morphAttributes.position = [new T.Float32BufferAttribute(closed, 3)];
+    geo.morphAttributes.position = [closed, focused, exhale].map((points, i) => {
+        const attr = new T.Float32BufferAttribute(points, 3);
+        attr.name = ['Blink', 'Focus', 'Exhale'][i];
+        return attr;
+    });
     geo.computeVertexNormals();
     const face = new T.Mesh(geo, material);
     parent.add(face);
     // Neck uses the same profile map, with a darker underside beneath the jaw.
-    const neck = new T.CylinderGeometry(80, 107, 185, 64, 12, true);
+    const neck = new T.CylinderGeometry(89, 113, 207, 64, 24, true);
     const { position, uv: neckUV } = neck.attributes;
     for (let i = 0; i < position.count; i++) {
         const z = position.getZ(i),
             h = position.getY(i);
         const taper = T.MathUtils.smoothstep(h, 18, 92);
-        position.setXYZ(i, position.getX(i) * (1 - 0.18 * taper), h, z * (1 - 0.24 * taper));
+        const x = position.getX(i);
+        const tendon = bell((Math.abs(x) - 48 - 0.31 * h) / 14) * T.MathUtils.smoothstep(z, 0, 50);
+        const throat = bell(x / 23) * bell((h - 3) / 26) * T.MathUtils.smoothstep(z, 0, 45);
+        position.setXYZ(i, x * (1 - 0.19 * taper), h, z * (1 - 0.18 * taper) + 6 * tendon + 8 * throat);
         neckUV.setXY(i, (551 + z * 1.93) / 1254, 1 - (1053 - h * 1.08) / 1254);
     }
     neck.computeVertexNormals();
