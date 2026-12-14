@@ -259,11 +259,13 @@ export class SamuraiView extends Component<
         const progress = celebrate ? clamp(Math.min(e, duration - e) / 0.32) : 0;
         const focus = progress * progress * (3 - 2 * progress);
         const blend = (from: number, to: number) => from + (to - from) * focus;
-        this.warlord?.update(t, p, e, s.level, moon, portrait, focus);
+        const aspect = portrait ? blend(1.5, 1) : 1;
+        this.warlord?.update(t, p, e, s.level, moon, portrait, focus, aspect);
         this.model?.update(t, gesture, moon);
         let ax = portrait ? cx + 112 : cx + side / 2 + Math.min(196, (w - side) * 0.26),
             ay = portrait ? top + 5 : h + 2;
-        let aw = portrait ? Math.min(210, top * 1.04) : Math.min(h - top - 80, w * 0.48);
+        let aw = portrait ? Math.min(260, top * 1.28) : Math.min(h - top - 38, w * 0.54);
+        if (portrait) ay = Math.max(ay, aw);
 
         if (this.warlord) {
             if (portrait) {
@@ -277,7 +279,8 @@ export class SamuraiView extends Component<
             }
             this.portrait.anchor.set(0.5, 1);
             this.actor.position.set(ax * scale, ay * scale);
-            this.portrait.width = this.portrait.height = aw * scale;
+            this.portrait.width = aw * aspect * scale;
+            this.portrait.height = aw * scale;
             const slot = celebrate ? this.children.length - 1 : 1;
             if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
         } else {
@@ -348,7 +351,7 @@ export class SamuraiView extends Component<
                 dy = top + (Math.floor(dest / 7) + 0.5) * cell;
             const palm = this.model?.hand,
                 hand = this.warlord?.hand;
-            const ox = this.actor.x / scale + (hand?.x ?? (palm?.x ?? -460) / 1220) * aw,
+            const ox = this.actor.x / scale + (hand ? hand.x * aspect : (palm?.x ?? -460) / 1220) * aw,
                 oy = ay - (hand?.y ?? (palm?.y ?? 400) / 1220) * aw;
             for (let i = 1; i <= 5; i++) u.g.circle(ox, oy, i * 5 * gesture).fill({ color: accent, alpha: gesture * 0.22 });
             for (let i = 0; i < 25; i++) {
