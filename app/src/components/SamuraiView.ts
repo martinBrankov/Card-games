@@ -1,3 +1,4 @@
+import type { WarlordActor } from './WarlordActor';
 import { Graphics, Sprite, Texture, Text, Rectangle, Container, type FederatedPointerEvent } from 'pixi.js';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
@@ -100,6 +101,8 @@ export class SamuraiView extends Component<
     private popup = this.addChild(new Layer());
     private art: Texture[] = [];
     private model?: SamuraiModel;
+    private warlord?: WarlordActor;
+    private readonly loading = new AbortController();
     private fallback: Texture;
     private lastDraw = 0;
     private w = 1;
@@ -139,6 +142,25 @@ export class SamuraiView extends Component<
             const button = this.buttons.find((b) => Math.abs(p.x - b.x) <= b.w / 2 && Math.abs(p.y - b.y) <= b.h / 2);
             if (button) this.notify('action', button.action);
         });
+        if (/^[\w-]{43}$/.test(location.hash.slice(1))) {
+            void import('./WarlordActor')
+                .then(({ WarlordActor }) => WarlordActor.load(this.loading.signal))
+                .then((actor) => {
+                    if (this.destroyed) {
+                        actor.destroy();
+                        return;
+                    }
+                    this.warlord = actor;
+                    actor.canvas.addEventListener('webglcontextlost', () => this.release(), { once: true });
+                    this.actor.texture = Texture.from(actor.canvas, true);
+                    this.lastDraw = -Infinity;
+                })
+                .catch(() => {
+                    if (!this.destroyed) this.loadLegacy(atlas);
+                });
+        } else this.loadLegacy(atlas);
+    }
+    private loadLegacy(atlas: CanvasImageSource) {
         void import('./SamuraiModel')
             .then(({ SamuraiModel }) => {
                 if (this.destroyed) return;
@@ -152,8 +174,10 @@ export class SamuraiView extends Component<
             });
     }
     private release() {
-        if (!this.model) return;
-        const m = this.model;
+        const m = this.model ?? this.warlord;
+        if (!m) return;
+        this.warlord = undefined;
+        this.actor.scale.x = Math.abs(this.actor.scale.x);
         this.model = undefined;
         this.actor.texture.destroy(true);
         this.actor.texture = this.fallback;
@@ -161,6 +185,7 @@ export class SamuraiView extends Component<
     }
     override destroy() {
         if (this.destroyed) return;
+        this.loading.abort();
         this.release();
         this.fallback.destroy(true);
         super.destroy({ children: true });
@@ -225,20 +250,47 @@ export class SamuraiView extends Component<
             .fill(0xffffff);
         const react = (p === 'show' && (s.trigger || s.level)) || entering || big;
         const gesture = react ? Math.sin(Math.PI * clamp(e / (p === 'show' ? 1.1 : 1.7))) : 0;
-        if (this.model && t - this.lastDraw > 1 / 30) {
+        const celebrate = !!this.warlord && (big || entering);
+        const duration = big ? 2.6 + s.level * 0.35 : 3.3;
+        const progress = celebrate ? clamp(Math.min(e, duration - e) / 0.32) : 0;
+        const focus = progress * progress * (3 - 2 * progress);
+        const blend = (from: number, to: number) => from + (to - from) * focus;
+        if (this.warlord && t - this.lastDraw >= 1 / 32) {
+            this.warlord.draw(t, p, e, s.level, moon, portrait, focus);
+            this.actor.texture.source.update();
+            this.lastDraw = t;
+        } else if (this.model && t - this.lastDraw > 1 / 30) {
             this.model.draw(t, gesture, moon);
             this.actor.texture.source.update();
             this.lastDraw = t;
         }
-        const ax = portrait ? cx + 112 : cx + side / 2 + Math.min(196, (w - side) * 0.26),
+        let ax = portrait ? cx + 112 : cx + side / 2 + Math.min(196, (w - side) * 0.26),
             ay = portrait ? top + 5 : h + 2;
-        const aw = portrait ? Math.min(186, top * 0.99) : Math.min(482, w * 0.355, h * 0.694);
-        this.actor.anchor.set(this.model ? 1220 / 1870 : 615 / 1254, 1);
-        this.actor.position.set((ax - gesture * (portrait ? 8 : 28)) * scale, ay * scale);
-        const slot = gesture > 0.04 ? this.getChildIndex(this.ui) - 1 : 1;
-        if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
-        this.actor.width = (aw * scale * (this.model ? 1870 : 1254)) / 1220;
-        this.actor.height = aw * scale;
+        let aw = portrait ? Math.min(186, top * 0.99) : Math.min(482, w * 0.355, h * 0.694);
+
+        if (this.warlord) {
+            if (portrait) {
+                aw = blend(Math.min(190, top - 5), Math.min(h * 0.39, w * 0.84));
+                ax = blend(cx + 108, cx);
+                ay = blend(top + 4, h * 0.415);
+            } else {
+                aw = blend(Math.min(h - 148, (w - side) * 0.83), Math.min(h * 0.86, w * 0.5));
+                ax = blend(cx + (w + side) / 4, w * 0.795);
+                ay = blend(top + 90 + aw, (h + aw) / 2);
+            }
+            this.actor.anchor.set(0.5, 1);
+            this.actor.position.set(ax * scale, ay * scale);
+            this.actor.scale.set((-aw * scale) / this.actor.texture.width, (aw * scale) / this.actor.texture.height);
+            const slot = celebrate ? this.children.length - 1 : 1;
+            if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
+        } else {
+            this.actor.anchor.set(this.model ? 1220 / 1870 : 615 / 1254, 1);
+            this.actor.position.set((ax - gesture * (portrait ? 8 : 28)) * scale, ay * scale);
+            const slot = gesture > 0.04 ? this.getChildIndex(this.ui) - 1 : 1;
+            if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
+            this.actor.width = (aw * scale * (this.model ? 1870 : 1254)) / 1220;
+            this.actor.height = aw * scale;
+        }
         const logoW = portrait ? 200 : Math.min(280, (w - side) / 2 - 18);
         const lx = portrait ? cx - 75 : left - (w - side) / 4;
         u.image(this.art[3], lx, portrait ? top - 102 : top + 86, logoW, logoW / 3);
@@ -297,9 +349,10 @@ export class SamuraiView extends Component<
             const dest = s.hits[0] ?? 24,
                 dx = left + ((dest % 7) + 0.5) * cell,
                 dy = top + (Math.floor(dest / 7) + 0.5) * cell;
-            const palm = this.model?.hand;
-            const ox = this.actor.x / scale + ((palm?.x ?? -460) * aw) / 1220,
-                oy = ay - ((palm?.y ?? 400) * aw) / 1220;
+            const palm = this.model?.hand,
+                hand = this.warlord?.hand;
+            const ox = this.actor.x / scale + (hand?.x ?? (palm?.x ?? -460) / 1220) * aw,
+                oy = ay - (hand?.y ?? (palm?.y ?? 400) / 1220) * aw;
             for (let i = 1; i <= 5; i++) u.g.circle(ox, oy, i * 5 * gesture).fill({ color: accent, alpha: gesture * 0.22 });
             for (let i = 0; i < 25; i++) {
                 const f = (t * 1.65 + i / 25) % 1;
@@ -471,7 +524,12 @@ export class SamuraiView extends Component<
         const fade = clamp(Math.min(e * 4, (duration - e) * 3));
         const tier = big ? Math.min(s.level, 1 + Math.floor(e / 0.58)) : 0;
         const color = big ? [gold, 0xff9635, 0xff71be, 0xffed85][tier - 1] : intro ? blue : gold;
-        const size = Math.min(w * 0.87, h * 0.87, 636),
+        const active = !!this.warlord && (intro || big);
+        if (active) {
+            if (w / h < 1.04) y = h * 0.65;
+            else x = w * 0.36;
+        }
+        const size = Math.min(w * 0.87, h * (active && w / h < 1.04 ? 0.6 : 0.87), 636),
             r = size * 0.35,
             beat = 1 + 0.034 * Math.sin(e * 6);
         m.g.rect(0, 0, w, h).fill({ color: 0x03010c, alpha: fade * 0.87 });
@@ -487,7 +545,7 @@ export class SamuraiView extends Component<
         if (!big) {
             // Two lacquered screens meet over the scene swap, then reveal the new world.
             const gap = Math.min(1, Math.abs(e - (intro ? 1.45 : 2.1)) / 0.88);
-            const reach = x * (1 - gap * gap);
+            const reach = (w / 2) * (1 - gap * gap);
             for (const sign of [-1, 1]) {
                 const edge = sign === 1 ? w - reach : reach;
                 m.g.rect(sign === 1 ? edge : 0, 0, reach, h).fill({ color: intro ? 0x052133 : 0x410f19, alpha: 0.96 });
@@ -524,6 +582,6 @@ export class SamuraiView extends Component<
             size * 0.8,
         );
         m.text('Докосни за пропускане', x, y + r * 1.35, 14);
-        this.buttons.push({ x, y, w, h, action: 'skip' });
+        this.buttons.push({ x: w / 2, y: h / 2, w, h, action: 'skip' });
     }
 }
