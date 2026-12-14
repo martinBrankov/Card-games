@@ -260,7 +260,9 @@ export class SamuraiView extends Component<
         const focus = progress * progress * (3 - 2 * progress);
         const blend = (from: number, to: number) => from + (to - from) * focus;
         const aspect = portrait ? blend(1.5, 1) : 1;
-        this.warlord?.update(t, p, e, s.level, moon, portrait, focus, aspect);
+        // Extend the viewport up to the menu and compensate the zoom to preserve the original scale.
+        const framing = portrait ? (top + 4) / Math.min(190, top - 5) : 1;
+        this.warlord?.update(t, p, e, s.level, moon, portrait, focus, aspect, framing);
         this.model?.update(t, gesture, moon);
         let ax = portrait ? cx + 112 : cx + side / 2 + Math.min(196, (w - side) * 0.26),
             ay = portrait ? top + 5 : h + 2;
@@ -269,7 +271,7 @@ export class SamuraiView extends Component<
 
         if (this.warlord) {
             if (portrait) {
-                aw = blend(Math.min(190, top - 5), Math.min(h * 0.39, w * 0.84));
+                aw = blend(top + 4, Math.min(h * 0.39, w * 0.84));
                 ax = blend(cx + 108, cx);
                 ay = blend(top + 4, h * 0.415);
             } else {
