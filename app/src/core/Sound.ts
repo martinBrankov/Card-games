@@ -11,7 +11,7 @@
 /** Animal voices – cartoon voices made of tones and noise (Звуци на животни). */
 export type AnimalVoice = 'meow' | 'woof' | 'croak' | 'oink' | 'cheep' | 'roar' | 'moo' | 'baa' | 'quack' | 'neigh' | 'crow';
 
-export type SoundName = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify' | AnimalVoice;
+export type SoundName = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify' | 'howl' | AnimalVoice;
 
 /** The effects of the interface (the showcase lists them); the animal voices are apart. */
 export const SOUND_NAMES: SoundName[] = ['click', 'deal', 'flip', 'chip', 'win', 'lose', 'error', 'tick', 'notify'];
@@ -114,6 +114,16 @@ export class Sound {
             case 'chip':
                 this.tone({ type: 'triangle', from: 2500, start: t, dur: 0.03, gain: 0.2 });
                 this.tone({ type: 'triangle', from: 3300, start: t + 0.045, dur: 0.03, gain: 0.16 });
+                break;
+            case 'howl':
+                for (const echo of [0, 0.26]) {
+                    this.voice({
+                        type: 'triangle',
+                        path: [[0, 245], [0.24, 405], [0.66, 438], [1.32, 395], [1.72, 305]],
+                        start: t + echo, gain: echo ? 0.08 : 0.32,
+                        filter: 'lowpass', freq: 1150, q: 0.9, vibrato: { rate: 4, depth: 5 },
+                    });
+                }
                 break;
             case 'notify':
                 this.tone({ type: 'sine', from: 880, start: t, dur: 0.1, gain: 0.22 });

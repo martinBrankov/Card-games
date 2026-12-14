@@ -1,0 +1,65 @@
+import { World } from './components/wild/World';
+import { Interface } from './components/wild/interface';
+import { fresh, pause, tick } from './game/wild/moves';
+
+import { Sound } from './core/Sound';
+const sound = new Sound();
+sound.autoUnlock();
+const page = document.querySelector('main')!;
+let state = fresh();
+let last = 0;
+let dirty = true;
+const hud = new Interface((action) => {
+    state = action === 'restart' ? fresh() : pause(state);
+    dirty = true;
+});
+let world: World | undefined;
+try {
+    world = new World();
+    page.append(world.canvas);
+} catch (error) {
+    console.error(error);
+}
+const pad = hud.canvas;
+pad.id = 'hud';
+pad.setAttribute('aria-label', 'Дивият зов. Движение с WASD, лов с интервал, вой с E, пауза с P.');
+page.append(pad);
+function resize() {
+    const w = page.clientWidth,
+        h = page.clientHeight;
+    if (!w || !h) return;
+    world?.resize(w, h);
+    hud.resize(w, h);
+    dirty = true;
+}
+resize();
+new ResizeObserver(resize).observe(page);
+const coords = (e: PointerEvent): [number, number, number] => {
+    const rect = pad.getBoundingClientRect();
+    return [e.pointerId, e.clientX - rect.x, e.clientY - rect.y];
+};
+pad.onpointerdown = (e) => {
+    pad.setPointerCapture(e.pointerId);
+    hud.down(...coords(e));
+};
+pad.onpointermove = (e) => hud.move(...coords(e));
+pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = (e) => hud.up(e.pointerId);
+pad.oncontextmenu = (e) => e.preventDefault();
+function frame(now: number) {
+    const dt = last ? Math.min(0.08, (now - last) / 1000) : 0;
+    last = now;
+    if (dirty || (!hud.modal && hud.started)) {
+        if (hud.started) {
+            const previous = state;
+            state = tick(state, dt, hud.read(dt));
+            if (state.howl > previous.howl) sound.play('howl');
+            if (state.phase === 'won' && previous.phase !== 'won') sound.play('win');
+            else if (state.kills[0] > previous.kills[0]) sound.play('chip');
+        }
+        world?.draw(state);
+        hud.draw(state, world, !world);
+        dirty = false;
+    }
+    requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
