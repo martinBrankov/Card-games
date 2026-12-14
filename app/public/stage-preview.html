@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Samurai Eclipse · 3D</title>
+  <style>
+    body { margin:0; background:#140c12; color:#ffe4af; font:18px system-ui; }
+    main { height:100dvh; display:grid; place-items:center; text-align:center; padding:0 20px; }
+    iframe { position:fixed; inset:0; width:100%; height:100%; border:0; }
+  </style>
+</head>
+<body>
+  <main role="status">Зареждам 3D сцената…</main>
+  <script type="module">
+    const status = document.querySelector('main');
+    const fragment = location.hash.slice(1);
+    if (!/^[\w-]{43}$/.test(fragment)) {
+      status.textContent = 'Отвори целия линк от чата, включително частта след #.';
+    } else {
+      try {
+        const bytes = Uint8Array.from(atob(fragment.replaceAll('-', '+').replaceAll('_', '/') + '='), c => c.charCodeAt(0));
+        const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+        const response = await fetch('./stage-preview.bin' + location.search, {credentials: 'omit'});
+        if (!response.ok) throw new Error();
+        const data = new Uint8Array(await response.arrayBuffer());
+        const packed = await crypto.subtle.decrypt({name:'AES-GCM', iv:data.subarray(0,12)}, key, data.subarray(12));
+        const html = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const frame = document.createElement('iframe');
+        frame.title = 'Самурай в цял ръст';
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.srcdoc = await new Response(html).text();
+        status.replaceWith(frame);
+      } catch {
+        status.textContent = 'Не успях да отворя сцената. Провери целия линк и опитай отново в актуален Chrome или Safari.';
+      }
+    }
+  </script>
+</body>
+</html>
