@@ -263,7 +263,7 @@ export class SamuraiView extends Component<
         this.model?.update(t, gesture, moon);
         let ax = portrait ? cx + 112 : cx + side / 2 + Math.min(196, (w - side) * 0.26),
             ay = portrait ? top + 5 : h + 2;
-        let aw = portrait ? Math.min(186, top * 0.99) : Math.min(482, w * 0.355, h * 0.694);
+        let aw = portrait ? Math.min(210, top * 1.04) : Math.min(h - top - 80, w * 0.48);
 
         if (this.warlord) {
             if (portrait) {
@@ -271,9 +271,9 @@ export class SamuraiView extends Component<
                 ax = blend(cx + 108, cx);
                 ay = blend(top + 4, h * 0.415);
             } else {
-                aw = blend(Math.min(h - 148, (w - side) * 0.83), Math.min(h * 0.86, w * 0.5));
+                aw = blend(h - top - 90, Math.min(h * 0.86, w * 0.5));
                 ax = blend(cx + (w + side) / 4, w * 0.795);
-                ay = blend(top + 90 + aw, (h + aw) / 2);
+                ay = blend(h, (h + aw) / 2);
             }
             this.portrait.anchor.set(0.5, 1);
             this.actor.position.set(ax * scale, ay * scale);

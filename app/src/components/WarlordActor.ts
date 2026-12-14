@@ -93,7 +93,7 @@ export class WarlordActor {
         this.mixer.update(dt);
         this.rim.color.setHex(moon ? 0x76ceff : 0xffaf75);
         const top = 1.96 + (intro ? 0.42 : big ? 0.06 : 0) * focus;
-        const height = T.MathUtils.lerp(portrait ? 1.03 : 1.99, intro ? 2.43 : 2.08, focus);
+        const height = T.MathUtils.lerp(portrait ? 0.79 : 1.16, intro ? 2.43 : 2.08, focus);
         this.camera.top = top;
         this.camera.bottom = top - height;
         this.camera.left = -height / 2;
