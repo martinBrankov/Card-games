@@ -8,7 +8,7 @@ export type AnyGame = Game<object, { restart: void }, object>;
 export type AnimalVoice = 'meow' | 'woof' | 'croak' | 'oink' | 'cheep' | 'roar' | 'moo' | 'baa' | 'quack' | 'neigh' | 'crow';
 
 /** Sounds a game may ask for (core's `Sound` plays them). */
-export type GameSound = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify' | AnimalVoice;
+export type GameSound = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify' | 'howl' | AnimalVoice;
 
 /** What core passes to a new game. */
 export interface GameSettings {

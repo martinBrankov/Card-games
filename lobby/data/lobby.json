@@ -159,6 +159,7 @@
                 { "id": "flappy", "shape": "square", "mark": "🕊", "badge": "Ново" },
                 { "id": "space-shooter", "shape": "square", "mark": "🚀", "badge": "Ново" },
                 { "id": "forest-sprint", "shape": "square", "mark": "🦊", "badge": "3D" },
+                { "id": "wild", "shape": "square", "mark": "🐺", "badge": "3D" },
                 { "id": "runner", "shape": "square", "mark": "🦊", "badge": "Ново" }
             ]
         },

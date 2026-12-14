@@ -105,6 +105,7 @@ export default defineConfig({
                 play: resolve('play.html'),
                 sprint: resolve('sprint.html'),
                 carrot: resolve('carrot.html'),
+                wolf: resolve('wolf.html'),
                 samuraiStage: resolve('samurai-stage.html'),
             },
         },
