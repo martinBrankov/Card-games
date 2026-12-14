@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 /** Apply the Warlord preview material to the rest mesh before playing any clips. */
-export function dressWarlord(root: T.Group, ref: T.Texture, renderer: T.WebGLRenderer) {
+export function dressWarlord(root: T.Group, ref: T.Texture) {
     const head = root.getObjectByName('Head')!;
     const materials = new Map<T.Mesh, T.MeshStandardMaterial>();
     root.traverse((m) => {
@@ -12,7 +12,7 @@ export function dressWarlord(root: T.Group, ref: T.Texture, renderer: T.WebGLRen
     });
     ref.colorSpace = T.SRGBColorSpace;
     ref.flipY = false;
-    ref.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    ref.anisotropy = 8;
     const smooth = T.MathUtils.smoothstep;
     function remap(v: number, knots: number[]) {
         for (let j = 2; j < knots.length; j += 2)

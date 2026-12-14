@@ -1,5 +1,5 @@
 import type { WarlordActor } from './WarlordActor';
-import { Graphics, Sprite, Texture, Text, Rectangle, Container, type FederatedPointerEvent } from 'pixi.js';
+import { RenderContainer, Graphics, Sprite, Texture, Text, Rectangle, Container, type FederatedPointerEvent } from 'pixi.js';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import type { SamuraiModel } from './SamuraiModel';
@@ -93,7 +93,8 @@ export class SamuraiView extends Component<
     { action: string }
 > {
     private bg = this.addChild(new Sprite());
-    private actor = this.addChild(new Sprite());
+    private actor = this.addChild(new Container());
+    private portrait = this.actor.addChild(new Sprite());
     private field = this.addChild(new Layer());
     private reels = this.addChild(new Layer());
     private clip = this.addChild(new Graphics());
@@ -104,7 +105,7 @@ export class SamuraiView extends Component<
     private warlord?: WarlordActor;
     private readonly loading = new AbortController();
     private fallback: Texture;
-    private lastDraw = 0;
+
     private w = 1;
     private h = 1;
     private buttons: Button[] = [];
@@ -115,7 +116,7 @@ export class SamuraiView extends Component<
         this.art = this.config.art.map((id) => this.loadedTexture(id) ?? Texture.EMPTY);
         this.reels.mask = this.clip;
         this.bg.anchor.set(0.5);
-        this.actor.anchor.set(0.5, 1);
+
         const preview = document.createElement('canvas');
         preview.width = 1254;
         preview.height = 1220;
@@ -124,7 +125,14 @@ export class SamuraiView extends Component<
         ctx.drawImage(atlas, 0, 0, 1254, 538, 0, 73, 1254, 538);
         ctx.drawImage(atlas, 0, 566, 1254, 688, 0, 532, 1254, 688);
         this.fallback = Texture.from(preview, true);
-        this.actor.texture = this.fallback;
+        this.portrait.texture = this.fallback;
+        this.actor.addChild(
+            new RenderContainer((renderer) => {
+                const pass = (this.warlord ?? this.model)?.pass;
+                const { width, height, anchor } = this.portrait;
+                this.portrait.visible = !pass?.render(renderer, this.actor.worldTransform, width, height, anchor.x);
+            }),
+        );
         this.eventMode = 'static';
         this.onCommand('resize', ({ width, height }) => {
             this.w = width;
@@ -151,9 +159,8 @@ export class SamuraiView extends Component<
                         return;
                     }
                     this.warlord = actor;
-                    actor.canvas.addEventListener('webglcontextlost', () => this.release(), { once: true });
-                    this.actor.texture = Texture.from(actor.canvas, true);
-                    this.lastDraw = -Infinity;
+                    this.portrait.visible = false;
+                    this.render();
                 })
                 .catch(() => {
                     if (!this.destroyed) this.loadLegacy(atlas);
@@ -165,9 +172,9 @@ export class SamuraiView extends Component<
             .then(({ SamuraiModel }) => {
                 if (this.destroyed) return;
                 const m = new SamuraiModel(atlas, this.art[16].source.resource as CanvasImageSource);
-                m.canvas.addEventListener('webglcontextlost', () => this.release(), { once: true });
-                this.actor.texture = Texture.from(m.canvas, true);
                 this.model = m;
+                this.portrait.visible = false;
+                this.render();
             })
             .catch(() => {
                 /* The packed portrait remains usable on devices without WebGL2. */
@@ -177,10 +184,7 @@ export class SamuraiView extends Component<
         const m = this.model ?? this.warlord;
         if (!m) return;
         this.warlord = undefined;
-        this.actor.scale.x = Math.abs(this.actor.scale.x);
         this.model = undefined;
-        this.actor.texture.destroy(true);
-        this.actor.texture = this.fallback;
         m.destroy();
     }
     override destroy() {
@@ -255,15 +259,8 @@ export class SamuraiView extends Component<
         const progress = celebrate ? clamp(Math.min(e, duration - e) / 0.32) : 0;
         const focus = progress * progress * (3 - 2 * progress);
         const blend = (from: number, to: number) => from + (to - from) * focus;
-        if (this.warlord && t - this.lastDraw >= 1 / 32) {
-            this.warlord.draw(t, p, e, s.level, moon, portrait, focus);
-            this.actor.texture.source.update();
-            this.lastDraw = t;
-        } else if (this.model && t - this.lastDraw > 1 / 30) {
-            this.model.draw(t, gesture, moon);
-            this.actor.texture.source.update();
-            this.lastDraw = t;
-        }
+        this.warlord?.update(t, p, e, s.level, moon, portrait, focus);
+        this.model?.update(t, gesture, moon);
         let ax = portrait ? cx + 112 : cx + side / 2 + Math.min(196, (w - side) * 0.26),
             ay = portrait ? top + 5 : h + 2;
         let aw = portrait ? Math.min(186, top * 0.99) : Math.min(482, w * 0.355, h * 0.694);
@@ -278,18 +275,18 @@ export class SamuraiView extends Component<
                 ax = blend(cx + (w + side) / 4, w * 0.795);
                 ay = blend(top + 90 + aw, (h + aw) / 2);
             }
-            this.actor.anchor.set(0.5, 1);
+            this.portrait.anchor.set(0.5, 1);
             this.actor.position.set(ax * scale, ay * scale);
-            this.actor.scale.set((-aw * scale) / this.actor.texture.width, (aw * scale) / this.actor.texture.height);
+            this.portrait.width = this.portrait.height = aw * scale;
             const slot = celebrate ? this.children.length - 1 : 1;
             if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
         } else {
-            this.actor.anchor.set(this.model ? 1220 / 1870 : 615 / 1254, 1);
+            this.portrait.anchor.set(this.model ? 1220 / 1870 : 615 / 1254, 1);
             this.actor.position.set((ax - gesture * (portrait ? 8 : 28)) * scale, ay * scale);
             const slot = gesture > 0.04 ? this.getChildIndex(this.ui) - 1 : 1;
             if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
-            this.actor.width = (aw * scale * (this.model ? 1870 : 1254)) / 1220;
-            this.actor.height = aw * scale;
+            this.portrait.width = (aw * scale * (this.model ? 1870 : 1254)) / 1220;
+            this.portrait.height = aw * scale;
         }
         const logoW = portrait ? 200 : Math.min(280, (w - side) / 2 - 18);
         const lx = portrait ? cx - 75 : left - (w - side) / 4;

@@ -1,3 +1,4 @@
+import { SharedThreePass } from './SharedThreePass';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { dressWarlord } from './WarlordMaterial';
@@ -35,7 +36,6 @@ export class WarlordActor {
     private scene = new T.Scene();
     private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
     private rim = new T.DirectionalLight(0xffaf75, 1.86);
-    private gl = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     private mixer: T.AnimationMixer;
     private clips = new Map<string, T.AnimationAction>();
     private current?: T.AnimationAction;
@@ -48,9 +48,8 @@ export class WarlordActor {
         private ref: T.Texture,
         animations: T.AnimationClip[],
     ) {
-        this.gl.setSize(640, 640, false);
         this.camera.position.z = 5;
-        dressWarlord(root, ref, this.gl);
+        dressWarlord(root, ref);
         this.mixer = new T.AnimationMixer(root);
         for (const clip of animations) this.clips.set(clip.name, this.mixer.clipAction(clip));
         this.palm = root.getObjectByName('MiddleBaseL')!;
@@ -60,22 +59,21 @@ export class WarlordActor {
         this.rim.position.set(-4, 3, -4);
         edge.position.set(4, 4, 0);
         this.scene.add(root, sun, this.rim, edge, new T.HemisphereLight(0xfff4f0, 0xc3ac98, 1.02));
-        // Face the reels on the left. Mirror the canvas in Pixi, not the skeleton.
+        // Face the reels on the left. Reflect the whole scene including the lights.
         root.rotation.y = 0.23;
+        this.scene.scale.x = -1;
     }
     static async load(signal: AbortSignal) {
         const [gltf, ref] = await assets(signal);
         signal.throwIfAborted();
         return new WarlordActor(gltf.scene, ref, gltf.animations);
     }
-    get canvas() {
-        return this.gl.domElement;
-    }
+    readonly pass = new SharedThreePass(this.scene, this.camera);
     get hand() {
         const p = this.palm.getWorldPosition(new T.Vector3()).project(this.camera);
-        return { x: -p.x * 0.5, y: (p.y + 1) * 0.5 };
+        return { x: p.x * 0.5, y: (p.y + 1) * 0.5 };
     }
-    draw(t: number, phase: string, elapsed: number, level: number, moon: boolean, portrait: boolean, focus: number) {
+    update(t: number, phase: string, elapsed: number, level: number, moon: boolean, portrait: boolean, focus: number) {
         const dt = Math.max(0, Math.min(0.1, t - this.last));
         this.last = t;
         const intro = phase === 'intro',
@@ -101,7 +99,6 @@ export class WarlordActor {
         this.camera.left = -height / 2;
         this.camera.right = height / 2;
         this.camera.updateProjectionMatrix();
-        this.gl.render(this.scene, this.camera);
     }
     destroy() {
         this.mixer.stopAllAction();
@@ -120,7 +117,6 @@ export class WarlordActor {
             mat.dispose();
         }
         textures.forEach((texture) => texture.dispose());
-        this.gl.dispose();
-        this.gl.forceContextLoss();
+        this.pass.destroy();
     }
 }

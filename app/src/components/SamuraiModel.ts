@@ -1,3 +1,4 @@
+import { SharedThreePass } from './SharedThreePass';
 import * as T from 'three';
 
 // Rings in texture pixels, from crown to collar. Depth is measured from the neck axis.
@@ -128,7 +129,6 @@ export function samuraiFace(warrior: CanvasImageSource) {
 }
 
 export class SamuraiModel {
-    private gl = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     private scene = new T.Scene();
     private camera = new T.OrthographicCamera(-1220, 650, 1220, 0, 1, 4800);
     private body = new T.Group();
@@ -138,14 +138,11 @@ export class SamuraiModel {
     private rim = new T.DirectionalLight(0xffcc89, 1.42);
     private pulse = new T.PointLight(0xffbd60, 0, 800);
     private meshes: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
-    get canvas() {
-        return this.gl.domElement;
-    }
+    readonly pass = new SharedThreePass(this.scene, this.camera);
     get hand() {
         return this.palm.getWorldPosition(new T.Vector3());
     }
     constructor(warrior: CanvasImageSource, hand: CanvasImageSource) {
-        this.gl.setSize(935, 610, false);
         this.camera.position.z = 2200;
         const cloth = material(warrior, 1254, 1254);
         const armor = new T.Mesh(volume(cuirass, 615, 1254), cloth);
@@ -163,7 +160,7 @@ export class SamuraiModel {
         this.rim.position.set(-6, 4, 2);
         this.scene.add(this.body, this.rim, new T.HemisphereLight(0xfff3e7, 0xb7c4e6, 1.68));
     }
-    draw(t: number, gesture: number, moon: boolean) {
+    update(t: number, gesture: number, moon: boolean) {
         const breath = Math.sin(t * 1.72),
             reach = gesture * gesture * (3 - 2 * gesture);
         this.body.position.y = breath * 5 - 15;
@@ -178,7 +175,6 @@ export class SamuraiModel {
         this.pulse.color.setHex(moon ? 0x59deff : 0xffae41);
         this.pulse.intensity = reach * 84000;
         this.rim.color.setHex(moon ? 0x7adfff : 0xffcb88);
-        this.gl.render(this.scene, this.camera);
     }
     destroy() {
         const materials = new Set(this.meshes.map((m) => m.material));
@@ -187,7 +183,6 @@ export class SamuraiModel {
             m.map?.dispose();
             m.dispose();
         });
-        this.gl.dispose();
-        this.gl.forceContextLoss();
+        this.pass.destroy();
     }
 }
