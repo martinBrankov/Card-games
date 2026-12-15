@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { camps, colors, distance, height, type Valley } from './valley';
-import { SilverWolf } from './SilverWolf';
+import { WildModels } from './WildModels';
 import { Beast } from './animals';
 import { landscape } from './landscape';
 import { CanvasWorld } from './CanvasWorld';
@@ -27,7 +27,7 @@ export class World {
     private scene = new T.Scene();
     private camera = new T.PerspectiveCamera(54, 1, 0.08, 480);
     private beasts: Beast[] = [];
-    private meadow = landscape(this.scene);
+    private meadow: ReturnType<typeof landscape>;
     private shadows: T.Mesh[] = [];
     private shadowGeo = new T.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
     private shadowMat = new T.MeshBasicMaterial({ color: 0x151623, transparent: true, opacity: 0.43, depthWrite: false, side: T.DoubleSide });
@@ -49,20 +49,12 @@ export class World {
     });
     private w = 1;
     private h = 1;
-    private player?: SilverWolf;
-    private destroyed = false;
+    private models: WildModels;
     constructor(private renderer: T.WebGLRenderer, invalidate: () => void) {
         this.canvas = renderer.domElement;
         this.scene.add(this.howl);
-        // Start immediately with the lightweight wolf, even on a slow connection.
-        void SilverWolf.load().then(
-            (player) => {
-                if (this.destroyed) return player.destroy();
-                this.player = player;
-                invalidate();
-            },
-            (error) => console.warn('Using the lightweight wolf', error),
-        );
+        this.meadow = landscape(this.scene, invalidate);
+        this.models = new WildModels(invalidate);
     }
     resize(w: number, h: number) {
         this.w = w;
@@ -119,7 +111,7 @@ export class World {
                 shadow = this.shadows[i];
             b.root.visible = shadow.visible = !a.rest && distance(a, p) < 65;
             if (!b.root.visible) return;
-            b.pose(a, s.time, i === 0 ? s.howl : 0, i === 0 ? this.player : undefined);
+            b.pose(a, s.time, i === 0 ? s.howl : 0, this.models.get(i, a));
             shadow.position.copy(b.root.position);
             shadow.position.y += 0.082;
             shadow.rotation.copy(b.root.rotation);
@@ -132,8 +124,8 @@ export class World {
         this.renderer.render(this.scene, this.camera);
     }
     destroy() {
-        this.destroyed = true;
-        this.player?.destroy();
+        this.models.destroy();
+        this.meadow.destroy();
         const all = new Set<T.Material | T.BufferGeometry>();
         this.scene.traverse((o) => {
             if (o instanceof T.Mesh) {

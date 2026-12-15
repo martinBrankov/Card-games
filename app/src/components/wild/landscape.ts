@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Batch, type V } from './mesh';
 import { clamp, forest, height, nearby, props, random, stream } from './valley';
 
@@ -133,7 +134,22 @@ function ground(scene: T.Scene, material: T.Material) {
     }
     water.add(scene, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
 }
-function trees(scene: T.Scene, material: T.Material) {
+function trees(scene: T.Scene, material: T.Material, invalidate: () => void) {
+    // All instances in a spatial batch share one near or distant mesh.
+    const batches: { mesh: T.InstancedMesh; type: string; far: T.BufferGeometry }[] = [];
+    const detail = new Map<string, T.BufferGeometry>();
+    let disposed = false;
+    const loader = new GLTFLoader();
+    for (const type of ['pine', 'birch']) {
+        void loader.loadAsync('./asset-packs/wild/' + type + '.glb').then(({ scene }) => {
+            const tree = scene.getObjectByName(type);
+            if (!(tree instanceof T.Mesh)) return;
+            tree.material.dispose();
+            if (disposed) return tree.geometry.dispose();
+            detail.set(type, tree.geometry);
+            invalidate();
+        }, (error) => console.warn('Using lightweight ' + type, error));
+    }
     const rand = random(512);
     const instances = new Map<(typeof props)[number], { mesh: T.InstancedMesh; index: number; matrix: T.Matrix4; hidden: boolean }>();
     for (const type of ['pine', 'birch', 'rock']) {
@@ -193,12 +209,24 @@ function trees(scene: T.Scene, material: T.Material) {
                 instances.set(p, { mesh, index: i, matrix: dummy.matrix.clone(), hidden: false });
             });
             mesh.computeBoundingSphere();
+            if (type !== 'rock') {
+                // Include the longest branches of the detailed meshes when culling.
+                mesh.boundingSphere!.radius += 3;
+                batches.push({ mesh, type, far: geo });
+            }
             scene.add(mesh);
         }
     }
     const zero = new T.Matrix4().makeScale(0, 0, 0);
     // Hide an intervening canopy as a whole instead of pushing the camera inside the wolf.
-    return (x: number, z: number, cam: T.Vector3) => {
+    const clearView = (x: number, z: number, cam: T.Vector3) => {
+        for (const { mesh, type, far } of batches) {
+            const near = detail.get(type);
+            if (!near) continue;
+            const center = mesh.boundingSphere!.center;
+            const limit = mesh.geometry === far ? 51 : 58;
+            mesh.geometry = (center.x - x) ** 2 + (center.z - z) ** 2 < limit * limit ? near : far;
+        }
         const vx = cam.x - x,
             vz = cam.z - z,
             length = vx * vx + vz * vz;
@@ -206,7 +234,7 @@ function trees(scene: T.Scene, material: T.Material) {
             const dx = p.x - x,
                 dz = p.z - z;
             const t = clamp((dx * vx + dz * vz) / length, 0, 1);
-            const bound = 0.36 + p.size * (p.type === 'rock' ? 0.86 : 0.235);
+            const bound = 0.36 + p.size * (p.type === 'rock' ? 0.86 : 0.29);
             const hidden = t > 0.06 && (dx - vx * t) ** 2 + (dz - vz * t) ** 2 < bound * bound;
             if (hidden === slot.hidden) continue;
             slot.hidden = hidden;
@@ -214,6 +242,13 @@ function trees(scene: T.Scene, material: T.Material) {
             slot.mesh.instanceMatrix.needsUpdate = true;
         }
     };
+    function destroy() {
+        disposed = true;
+        // Restore the shared far geometries for the normal scene cleanup.
+        for (const batch of batches) batch.mesh.geometry = batch.far;
+        detail.forEach((g) => g.dispose());
+    }
+    return { clearView, destroy };
 }
 /** Reuse twelve small meadow patterns. Only the nearby patches submit blades to the GPU. */
 function meadow(scene: T.Scene, material: T.Material) {
@@ -278,7 +313,7 @@ function meadow(scene: T.Scene, material: T.Material) {
         }
     return { tiles, wind };
 }
-export function landscape(scene: T.Scene) {
+export function landscape(scene: T.Scene, invalidate: () => void) {
     const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, flatShading: true });
     scene.fog = new T.FogExp2(0xbad6d8, 0.0104);
     const sun = new T.DirectionalLight(0xffeac3, 2.18);
@@ -287,6 +322,6 @@ export function landscape(scene: T.Scene) {
     sky(scene);
     peaks(scene);
     ground(scene, mat);
-    const clearView = trees(scene, mat);
-    return { ...meadow(scene, mat), clearView };
+    const forest = trees(scene, mat, invalidate);
+    return { ...meadow(scene, mat), ...forest };
 }

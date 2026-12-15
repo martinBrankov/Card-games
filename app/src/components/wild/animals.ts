@@ -1,4 +1,4 @@
-import type { SilverWolf } from './SilverWolf';
+import type { AnimatedAnimal } from './WildModels';
 import * as T from 'three';
 import { Batch, type V } from './mesh';
 import { height, type Animal } from './valley';
@@ -165,7 +165,7 @@ export class Beast {
                 this.legs.push(hip);
             }
     }
-    pose(a: Animal, time: number, howl: number, player?: SilverWolf) {
+    pose(a: Animal, time: number, howl: number, actor?: AnimatedAnimal) {
         this.root.visible = !a.rest;
         if (a.rest) return;
         const { x, z, yaw, stride: t } = a,
@@ -174,12 +174,12 @@ export class Beast {
             slope = height(x + Math.sin(yaw) * 0.5, z - Math.cos(yaw) * 0.5) - height(x - Math.sin(yaw) * 0.5, z + Math.cos(yaw) * 0.5);
         this.root.position.set(x, Math.max(y, -0.28), z);
         this.root.rotation.set(Math.atan(slope), -yaw, 0, 'YXZ');
-        if (player) {
-            if (player.model.parent !== this.root) {
+        if (actor) {
+            if (actor.model.parent !== this.root) {
                 this.torso.visible = false;
-                this.root.add(player.model);
+                this.root.add(actor.model);
             }
-            player.pose(a, time, howl);
+            actor.pose(a, time, howl);
             return;
         }
         const bite = Math.max(0, a.bite - (a.team === 0 ? 0.3 : 1.1)) / 0.3;
