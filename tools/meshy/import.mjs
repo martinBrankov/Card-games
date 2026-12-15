@@ -7,11 +7,15 @@ import { catalog } from './catalog.mjs'
 // Import reviewed GLBs only. The game never directly follows a provider URL.
 const source = process.argv[2]
 if (!source) throw new Error('Pass the folder of reviewed GLB files.')
-const destination = fileURLToPath(new URL('../../app/public/asset-packs/adventures/', import.meta.url))
-const registry = new URL('../../app/src/components/expeditions/assets.json', import.meta.url)
+const pack = process.argv[3] ?? 'adventures'
+if (pack !== 'adventures' && pack !== 'forest-sprint') throw new Error('Unknown asset pack')
+const sprint = pack === 'forest-sprint'
+const names = sprint ? ['fox', 'acorn', 'rock', 'log', 'sign', 'fir', 'maple'] : Object.keys(catalog)
+const destination = fileURLToPath(new URL('../../app/public/asset-packs/' + pack + '/', import.meta.url))
+const registry = new URL('../../app/src/components/' + (sprint ? 'forest-assets.json' : 'expeditions/assets.json'), import.meta.url)
 const versions = JSON.parse(await readFile(registry, 'utf8'))
 const files = []
-for (const name of Object.keys(catalog)) {
+for (const name of names) {
   const file = name + '.glb'
   let data
   try {
@@ -53,7 +57,7 @@ for (const name of Object.keys(catalog)) {
   versions[name] = createHash('sha256').update(data).digest('hex').slice(0, 12)
   files.push({ file, data })
 }
-if (!files.length) throw new Error('No matching adventure models in this folder')
+if (!files.length) throw new Error('No matching models in this folder')
 await mkdir(destination, { recursive: true })
 for (const { file, data } of files) await writeFile(join(destination, file), data)
 await writeFile(registry, JSON.stringify(versions, null, 4) + '\n')

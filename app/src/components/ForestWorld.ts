@@ -1,3 +1,4 @@
+import { ForestModels } from './ForestModels';
 import { slidePose } from './slidePose';
 import * as T from 'three';
 import type { SprintState } from './SprintView';
@@ -65,6 +66,7 @@ function brush() {
 export class ForestWorld {
     private readonly renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     private readonly scene = new T.Scene();
+    private readonly models = new ForestModels(this.scene);
     private readonly sky = new T.DataTexture(new Uint8Array([255, 232, 181, 255, 158, 230, 250, 255, 72, 177, 243, 255]), 1, 3);
     private readonly camera = new T.PerspectiveCamera(60, 1, 0.08, 135);
     private readonly matrix = new T.Object3D();
@@ -83,11 +85,13 @@ export class ForestWorld {
         this.scene.add(m);
         return m;
     }
-    private box = this.batch(new T.BoxGeometry(), 1400);
+    private box = this.batch(new T.BoxGeometry(), 1850);
     private gem = this.batch(new T.DodecahedronGeometry(0.5), 850);
     private cone = this.batch(new T.ConeGeometry(0.5, 1, 7), 700);
     private tube = this.batch(new T.CylinderGeometry(0.5, 0.5, 1, 14), 480);
     private glow = this.batch(new T.IcosahedronGeometry(0.5, 1), 250, this.light);
+    private readonly halo = this.batch(new T.CircleGeometry(0.5, 16), 64,
+        new T.MeshBasicMaterial({ map: this.shadow.map, transparent: true, opacity: 0.23, fog: false, depthWrite: false, blending: T.AdditiveBlending }));
     private shade = this.batch(new T.CircleGeometry(0.5, 14), 260, this.shadow);
     private ball = this.batch(new T.SphereGeometry(0.5, 20, 14), 90);
     private crown = this.batch(new T.IcosahedronGeometry(0.5, 1), 520);
@@ -133,7 +137,7 @@ export class ForestWorld {
         this.sky.magFilter = T.LinearFilter;
         this.sky.needsUpdate = true;
         this.scene.background = this.sky;
-        this.scene.fog = new T.FogExp2(0xa4dbfc, 0.018);
+        this.scene.fog = new T.FogExp2(0xaddce6, 0.017);
         this.scene.add(new T.HemisphereLight(0xfffaff, 0xf2ab99, 1.55));
         const sun = new T.DirectionalLight(0xfff1cc, 2.33);
         sun.position.set(-6, 10, 4);
@@ -193,6 +197,11 @@ export class ForestWorld {
         );
         this.rig.scale.setScalar(ready ? 1.36 : 1);
         this.rig.updateMatrix();
+        if (this.models.fox) {
+            this.models.fox.draw(this.rig, s, t, slide);
+            if (slide) this.dust(s, slide);
+            return;
+        }
         let parent = this.rig.matrix;
         const part = (m: T.InstancedMesh, c: number, x: number, y: number, z: number, w: number, h: number, d: number, rx = 0, ry = 0, rz = 0) =>
             this.put(m, c, x, y, z, w, h, d, rx, ry, rz, parent);
@@ -283,17 +292,17 @@ export class ForestWorld {
         part(this.ball, brown, 0, 1.207, -1.331, 0.255, 0.164, 0.149);
         part(this.glow, 0xffe2cf, 0.045, 1.242, -1.393, 0.074, 0.032, 0.035);
         parent = this.rig.matrix;
-        // Rolled blue kerchief, brass clasp and two streaming ends.
-        part(this.ball, 0x10295d, 0, 0.89 - 0.31 * slide, -0.39 - 0.1 * slide, 1.25, 0.44, 1.18, 0.16);
-        part(this.ball, 0x007cff, 0, 0.957 - 0.31 * slide, -0.39 - 0.1 * slide, 1.29, 0.389, 1.21, 0.17);
+        // Rolled red kerchief, brass clasp and two streaming ends.
+        part(this.ball, 0x8c1414, 0, 0.89 - 0.31 * slide, -0.39 - 0.1 * slide, 1.25, 0.44, 1.18, 0.16);
+        part(this.ball, 0xf22718, 0, 0.957 - 0.31 * slide, -0.39 - 0.1 * slide, 1.29, 0.389, 1.21, 0.17);
         part(this.ball, 0xffb211, 0, 0.83 - 0.31 * slide, -0.975 - 0.1 * slide, 0.31, 0.31, 0.147);
         part(this.ball, 0x00dedd, 0, 0.835 - 0.31 * slide, -1.041 - 0.1 * slide, 0.19, 0.19, 0.096);
-        part(this.ball, 0x234ded, -0.455, 1.046 - 0.31 * slide, 0.043 - 0.1 * slide, 0.382, 0.37, 0.352);
+        part(this.ball, 0xb41513, -0.455, 1.046 - 0.31 * slide, 0.043 - 0.1 * slide, 0.382, 0.37, 0.352);
         for (const i of [0, 1]) {
             const angle = 0.13 + Math.sin(t * 9 + i) * 0.13;
             part(
                 this.tuft,
-                i ? 0x064bd8 : 0x00a1ff,
+                i ? 0xb51817 : 0xff3323,
                 -0.6 - i * 0.12,
                 1.018 - 0.31 * slide - angle * 0.47,
                 0.45 - i * 0.12,
@@ -316,12 +325,14 @@ export class ForestWorld {
             1.4 + 0.22 * slide + 0.16 * Math.sin(t * 5) * (1 - slide),
             0.39 * Math.sin(t * 4) + 0.09 + 0.28 * slide,
         );
-        if (slide)
-            for (let i = 0; i < 10; i++) {
-                const phase = (s.time * 3 + i * 0.31) % 1;
-                const size = slide * (1 - phase) * 0.235;
-                part(this.crown, 0xffdb9c, (i % 2 ? 1 : -1) * (0.46 + phase * 0.54), 0.09 + 0.18 * phase, 0.55 + phase * 1.65, size, size, size);
-            }
+        if (slide) this.dust(s, slide);
+    }
+    private dust(s: SprintState, slide: number) {
+        for (let i = 0; i < 10; i++) {
+            const phase = (s.time * 3 + i * 0.31) % 1;
+            const size = slide * (1 - phase) * 0.235;
+            this.put(this.crown, 0xffdb9c, (i % 2 ? 1 : -1) * (0.46 + phase * 0.54), 0.09 + 0.18 * phase, 0.55 + phase * 1.65, size, size, size, 0, 0, 0, this.rig.matrix);
+        }
     }
     private watchtower(x: number, z: number, t: number) {
         const pi = Math.PI;
@@ -374,6 +385,7 @@ export class ForestWorld {
             );
     }
     draw(s: SprintState, t: number) {
+        this.models.begin();
         for (const m of this.batches) m.count = 0;
         const dist = s.distance,
             aspect = this.camera.aspect;
@@ -386,7 +398,7 @@ export class ForestWorld {
         const pi = Math.PI;
         for (let i = -6; i <= 6; i++) {
             const h = 12 + rand(i) * 19;
-            this.put(this.cone, 0x256095, i * 11, h * 0.31, -64, 30, h, 26);
+            this.put(this.cone, 0x28657d, i * 11, h * 0.31, -64, 30, h, 26);
             this.put(this.cone, 0xe2fcff, i * 11, h * 0.705, -64, 6.45, h * 0.213, 5.6);
         }
         this.put(this.glow, 0xfff9c4, 10, 13, -56, 8, 8, 8);
@@ -396,20 +408,34 @@ export class ForestWorld {
                 z = -d,
                 x = curve(d),
                 a = -(curve(d + 1) - curve(d - 1)) * 0.5;
-            this.put(this.box, 0x925c45, x, -0.22, z, 7.56, 0.37, 2.28, 0, a);
+            this.put(this.box, 0xa1653a, x, -0.22, z, 7.56, 0.37, 2.28, 0, a);
             for (const l of [-1, 0, 1]) {
                 const col = [0xeaae68, 0xf1ba77, 0xe8a763, 0xf6c783][Math.floor(rand(i * 3 + l) * 4)];
-                this.put(this.box, col, x + l * lane, -0.105, z + l * lane * -a, 2.32, 0.21, 2.015, 0, a);
+                this.put(this.box, col, x + l * lane, -0.105, z - l * lane * a, 2.23, 0.21, 1.975, 0, a);
+                if (d < 37) {
+                    for (const side of [-1, 1]) {
+                        const offset = l * lane + side * 0.91;
+                        this.put(this.box, i % 2 ? 0xf2b56c : 0xe7a461, x + offset, -0.08, z - offset * a, 0.37, 0.18, 1.94, 0, a);
+                        this.put(this.box, 0xffd294, x + offset, 0.012, z - offset * a - 0.95, 0.36, 0.01, 0.047, 0, a);
+                    }
+                }
                 const dx = rand(i * 13 + l) - 0.5;
                 this.put(this.box, 0xd78f52, x + l * lane + dx, 0.004, z + dx, 0.22, 0.009, 0.08, 0, a);
             }
             for (const sign of [-1, 1]) {
-                this.put(this.box, 0xffedb5, x + sign * 1.175, 0.012, z - sign * 1.175 * a, 0.094, 0.012, 1.1, 0, a);
+                const edge = x + sign * 1.175;
+                this.put(this.box, 0x7d9940, edge, -0.024, z - sign * 1.175 * a, 0.14, 0.042, 2.04, 0, a);
+                if (d < 26) {
+                    const seed = i * 31 + sign * 55;
+                    this.put(this.cone, 0x86bd25, edge, 0.028, z + rand(seed), 0.085, 0.22, 0.09, 0, 0, sign * 0.28);
+                    this.put(this.cone, 0xb7d439, edge, 0.031, z + rand(seed) + 0.046, 0.08, 0.16, 0.09, 0, 0, -sign * 0.29);
+                }
                 this.put(this.box, i % 2 ? 0xa35e3a : 0xc88147, x + sign * 3.65, 0.015, z - sign * 3.65 * a, 0.32, 0.27, 2.18, 0, a);
                 const j = i * 47 + sign * 91;
                 const side = x + sign * (4.35 + rand(j) * 1.3);
                 this.put(this.crown, i % 3 ? 0x65c223 : 0xff9920, side, 0.13, z, 2.35, 1.2, 2.8);
-                this.put(this.gem, 0x596378, side + sign * 0.8, 0.18, z, 2, 1.5, 2);
+                if (!this.models.place('rock', side + sign * 0.8, -0.36, z, 2.4, 1.4 + rand(j) * 1.6, 2.2, j))
+                    this.put(this.gem, 0x596378, side + sign * 0.8, 0.18, z, 2, 1.5, 2);
                 for (let k = 0; k < 3; k++) {
                     this.put(
                         this.cone,
@@ -428,13 +454,16 @@ export class ForestWorld {
                 if (i % 2 === 0) {
                     const tx = side + sign * (1.15 + rand(j + 1) * 3),
                         h = 5 + rand(j) * 7;
-                    const tower = Math.abs(i % 12) === (sign === 1 ? 4 : 8);
-                    if (!tower) this.put(this.tube, 0x804127, tx, h * 0.24, z, 0.77, h * 0.6, 0.77);
+                    const tower = i > 12 && Math.abs(i % 12) === (sign === 1 ? 4 : 8);
+                    const maple = rand(j + 2) < 0.48;
+                    const width = maple ? Math.min(h * 0.86, 6.6) : h * 0.54;
+                    const tree = !tower && this.models.place(maple ? 'maple' : 'fir', tx, -0.38, z, width, h, width, j);
+                    if (!tower && !tree) this.put(this.tube, 0x804127, tx, h * 0.24, z, 0.77, h * 0.6, 0.77);
                     this.put(this.shade, 0x603452, x + sign * 3.86, 0.017, z, 2.5 + rand(j) * 3, 1.15, 1, -Math.PI / 2, 0.32);
                     this.put(this.shade, 0x603452, x + sign * 3.24, 0.018, z + 0.31, 1.65, 1.38, 1, -Math.PI / 2);
                     if (tower) {
                         this.watchtower(tx, z, t);
-                    } else if (rand(j + 2) < 0.45) {
+                    } else if (!tree && maple) {
                         for (let k = 0; k < 3; k++)
                             this.put(
                                 this.crown,
@@ -446,7 +475,7 @@ export class ForestWorld {
                                 4.5 - k * 0.45,
                                 4.5,
                             );
-                    } else {
+                    } else if (!tree) {
                         for (let k = 0; k < 3; k++)
                             this.put(this.pine, [0x00614b, 0x00a057, 0x77d832][k], tx, h * (0.42 + 0.17 * k), z, 5 - k, h * 0.54, 5 - k);
                     }
@@ -481,19 +510,33 @@ export class ForestWorld {
             );
         }
 
+        // The title tableau echoes the lobby illustration. Its side logs never enter the simulation.
+        if (s.phase === 'ready') {
+            for (const side of [-1, 1]) {
+                const x = side * lane;
+                const z = side > 0 ? -6.5 : -5.7;
+                if (this.models.place('log', x, 0, z, 2.18, 0.85, 0.86, side * 0.11))
+                    this.groundShadow(x, z, 2.3, 1.18);
+            }
+        }
         for (const o of s.objects) {
             const d = o.at - dist;
             if (d > 73 || d < -1.4) continue;
-            const x = curve(d) + o.lane * lane,
+            const intro = o.kind === 'nut' && o.at < 18 ? 1 - T.MathUtils.smoothstep(s.time, 0, 0.27) : 0;
+            const x = curve(d) + T.MathUtils.lerp(o.lane, 1, intro) * lane,
                 z = -d;
             if (o.kind === 'nut') {
-                const y = o.height + 0.07 * Math.sin(t * 5 + o.at);
+                const y = o.height + 0.07 * Math.sin(t * 5 + o.at) + intro * (1.3 + 0.82 * Math.sin(d * 0.25 - 0.45));
+                const scale = 1 + intro * 0.25;
+                if (d < 26) this.put(this.halo, 0xffac12, x, y, z, 1.52 * scale, 1.52 * scale, 1, -0.25);
                 this.groundShadow(x, z, 0.49, 0.5);
-                this.put(this.crown, 0xffbb00, x, y, z, 0.65, 0.74, 0.65);
-                this.put(this.crown, 0x00c993, x, y + 0.23, z, 0.71, 0.37, 0.71, 0, t);
-                this.put(this.tube, 0xffed62, x, y + 0.151, z, 0.7, 0.082, 0.7);
-                this.put(this.tube, 0x612c18, x + 0.04, y + 0.44, z, 0.084, 0.2, 0.08, 0, 0, -0.4);
-                this.put(this.glow, 0xfffeae, x - 0.12, y + 0.065, z + 0.25, 0.091, 0.156, 0.085);
+                if (!this.models.place('acorn', x, y - 0.46 * scale, z, 0.77 * scale, 1.02 * scale, 0.77 * scale, t * 1.8)) {
+                    this.put(this.crown, 0xffbb00, x, y, z, 0.65, 0.74, 0.65);
+                    this.put(this.crown, 0x00c993, x, y + 0.23, z, 0.71, 0.37, 0.71, 0, t);
+                    this.put(this.tube, 0xffed62, x, y + 0.151, z, 0.7, 0.082, 0.7);
+                    this.put(this.tube, 0x612c18, x + 0.04, y + 0.44, z, 0.084, 0.2, 0.08, 0, 0, -0.4);
+                    this.put(this.glow, 0xfffeae, x - 0.12, y + 0.065, z + 0.25, 0.091, 0.156, 0.085);
+                }
                 const sparkle = 0.04 + 0.035 * Math.sin(t * 7 + o.at);
                 this.put(this.glow, 0xfffbe0, x + 0.28, y + 0.17, z + 0.08, sparkle, sparkle * 3, sparkle);
                 this.put(this.glow, 0xfffbe0, x + 0.28, y + 0.17, z + 0.08, sparkle * 3, sparkle, sparkle);
@@ -501,18 +544,22 @@ export class ForestWorld {
             }
             this.groundShadow(x, z, 2.4, 1.3);
             if (o.kind === 'rock') {
-                this.put(this.gem, 0x4c5064, x, 1, z, 2.66, 3.55, 2.19, 0, o.at);
-                this.put(this.crown, 0x7bb617, x, 2.45, z, 2, 0.83, 1.64);
-                for (const sign of [-1, 1]) {
-                    this.put(this.gem, 0x63688d, x + sign * 0.82, 0.36, z + 0.32, 0.94, 1.41, 1.24, 0, sign);
-                    this.put(this.crown, 0x50ac1a, x + sign * 0.58, 2.34, z + 0.4, 0.84, 0.68, 0.88);
+                if (!this.models.place('rock', x, -0.06, z, 2.25, 2.68, 1.9)) {
+                    this.put(this.gem, 0x4c5064, x, 1, z, 2.66, 3.55, 2.19, 0, o.at);
+                    this.put(this.crown, 0x7bb617, x, 2.45, z, 2, 0.83, 1.64);
+                    for (const sign of [-1, 1]) {
+                        this.put(this.gem, 0x63688d, x + sign * 0.82, 0.36, z + 0.32, 0.94, 1.41, 1.24, 0, sign);
+                        this.put(this.crown, 0x50ac1a, x + sign * 0.58, 2.34, z + 0.4, 0.84, 0.68, 0.88);
+                    }
                 }
-                this.put(this.tube, 0x351e33, x, 1.29, z + 1.02, 1.43, 0.17, 1.43, pi / 2);
-                for (const sign of [-1, 1]) this.put(this.box, 0xff5634, x, 1.29, z + 1.158, 0.18, 1.18, 0.12, 0, 0, sign * 0.77);
+                this.put(this.tube, 0x351e33, x, 1.29, z + 1.02, 1.07, 0.17, 1.07, pi / 2);
+                for (const sign of [-1, 1]) this.put(this.box, 0xff5634, x, 1.29, z + 1.158, 0.16, 0.89, 0.12, 0, 0, sign * 0.77);
             } else {
                 const gate = o.kind === 'gate',
                     y = gate ? 1.77 : 0.53;
                 if (gate) for (const sign of [-1, 1]) this.put(this.box, 0x602717, x + sign * 0.99, 1.29, z, 0.18, 2.58, 0.32);
+                if (gate ? this.models.place('sign', x, 1.25, z, 2.29, 1.04, 0.46)
+                    : this.models.place('log', x, 0, z, 2.24, 1.03, 1.05)) continue;
                 this.put(this.tube, 0x803b1e, x, y, z, 1.04, 2.27, 1.04, 0, 0, pi / 2);
                 for (const sign of [-1, 1]) {
                     this.put(this.tube, 0x45223a, x + sign * 0.91, y, z, 1.09, 0.29, 1.09, 0, 0, pi / 2);
@@ -531,6 +578,7 @@ export class ForestWorld {
         this.renderer.render(this.scene, this.camera);
     }
     destroy() {
+        this.models.destroy();
         for (const m of this.batches) {
             m.geometry.dispose();
             m.dispose();
@@ -541,6 +589,7 @@ export class ForestWorld {
         this.light.dispose();
         this.shadow.map?.dispose();
         this.shadow.dispose();
+        (this.halo.material as T.Material).dispose();
         this.renderer.dispose();
         this.renderer.forceContextLoss();
     }

@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · Forest Sprint 3D now uses the seven approved Meshy models from run 49622833591 in both play.html and sprint.html. Reuse the optimized pack in app/public/asset-packs/forest-sprint instead of ordering again. ForestModels instances props and falls back per missing model. The seven-bone SprintFox rig is fitted to this specific pose after a 150.64° yaw. Canvas remains the lightweight fallback.
+
 - 2026-12-15 · Added fixed Image to 3D references for Forest Sprint from its lobby art. Meshy modes sprint-fox, sprint-track and sprint are overlapping orders for 1, 5 and 7 assets. Choose exactly one after owner approval. Push is balance-only, never an order. See app/docs/development.md.
 
 - 2026-12-15 · Version the design script and stylesheet in the built HTML so the editor loads the current card layouts on repeat visits.
