@@ -6,6 +6,7 @@ import { Component, type ComponentContext } from './base/Component';
 export interface FlightPlane {
     id: string;
     plane: number;
+    number?: number;
     name: string;
 }
 
@@ -40,7 +41,8 @@ export interface FlightSkyCommands {
     fly: { elapsed: number; multiplier: number };
     /** This plane leaves the formation (its player cashed out), with a text over it. */
     cashOut: { id: string; text: string };
-    /** The round ends: whoever is still flying flies away, the curve turns red. */
+    fall: string;
+    /** The last aircraft has left the round. */
     crash: void;
     /** The big text in the middle (the multiplier, a countdown) and a small one under it. */
     setCaption: { big: string; small?: string; color?: number };
@@ -58,29 +60,21 @@ const DEFAULTS: FlightSkyConfig = {
 
 /** Where the curve starts and how far from the edges it stays, px. */
 const MARGIN = { left: 26, right: 74, top: 92, bottom: 34 };
-/** Offsets of the planes behind the leader (× the plane width). */
-const FORMATION = [
-    [0, 0],
-    [-0.58, 0.44],
-    [-0.52, -0.42],
-    [-1.08, 0.04],
-    [-1.02, 0.84],
-    [-1.02, -0.78],
-];
-/** The leader starts this many plane widths from the left edge, so the whole formation is in view. */
-const START = 1.35;
+const START = 1.65;
+const ENTRY_SECONDS = 0.62;
 const CLOUDS = 3;
 
 interface PlaneView {
     data: FlightPlane;
     view: Container;
     slot: number;
+    entered: number;
 }
 
 /**
  * The sky of „Полет“: a night sky, drifting clouds, and the planes of the round in formation on a rising
  * curve – the multiplier's: the further the flight goes, the higher. A player who cashes out peels his
- * plane off with his win over it; at the end the planes still in the air fly away and the curve turns red.
+ * plane off with his win over it; an aircraft that misses its cash-out falls independently of the others.
  * The game drives it every frame (`fly`) from its clock; this only shows it. Origin = top-left.
  */
 export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, FlightSkyOutput> {
@@ -118,6 +112,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
             this.place();
         });
         this.onCommand('cashOut', ({ id, text }) => this.peel(id, text));
+        this.onCommand('fall', (id) => this.fall(id));
         this.onCommand('crash', () => this.crash());
         this.onCommand('setCaption', ({ big, small, color }) => this.writeCaption(big, small ?? '', color ?? 0xfff4d6));
         Ticker.shared.add(this.tick);
@@ -247,18 +242,32 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     }
 
     private setFormation(planes: FlightPlane[]): void {
-        for (const v of this.views) v.view.destroy({ children: true });
-        // between flights the planes wait at the start and the last curve goes
-        if (!this.flight.flying && this.flight.crashed) {
-            this.flight.crashed = false;
+        if (this.flight.crashed || !planes.length) {
+            this.flight = { elapsed: 0, multiplier: 1, flying: false, crashed: false };
             this.drawCurve();
         }
-        const w = this.config.planeWidth;
-        this.views = planes.slice(0, FORMATION.length).map((data, slot) => {
-            const view = this.planeView(data.plane, slot === 0 ? w : w * 0.78);
+        // Keep existing aircraft on screen when another bet arrives.
+        const old = new Map(this.views.map((v) => [v.data.id, v]));
+        const ownCount = planes.filter((p) => p.number != null).length;
+        let rival = 0;
+        this.views = planes.filter((p) => p.number != null || rival++ < 4).map((data, index) => {
+            const slot = data.number != null ? data.number - 1 : 5 + index - ownCount;
+            const existing = old.get(data.id);
+            if (existing) {
+                old.delete(data.id);
+                return { ...existing, data, slot };
+            }
+            const view = this.planeView(data.plane, this.config.planeWidth * (data.number ? 0.78 : 0.57));
+            if (data.number) {
+                const badge = new Graphics().circle(-28, 0, 9).fill(0xffda82).stroke({ color: 0x412710, width: 1 });
+                const label = this.make(Label, { texts: { text: String(data.number) }, size: 13, weight: '800', color: 0x241709, anchorX: 0.5, anchorY: 0.5 });
+                label.x = -28;
+                view.addChild(badge, label);
+            }
             this.planes.addChildAt(view, 0);
-            return { data, view, slot };
+            return { data, view, slot, entered: this.time };
         });
+        for (const v of old.values()) v.view.destroy({ children: true });
         this.place();
     }
 
@@ -295,16 +304,21 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     private placePlanes(): void {
         const w = this.config.planeWidth;
         const { x, y, angle } = this.head;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
+        const { height } = this.config;
         for (const v of this.views) {
-            const [fx, fy] = FORMATION[v.slot];
-            const bob = Math.sin(this.time * 2.2 + v.slot * 1.3) * 2;
-            v.view.position.set(x + (fx * cos - fy * sin) * w, y + (fx * sin + fy * cos) * w + bob);
-            v.view.rotation = angle;
+            const own = v.data.number != null;
+            const lane = own ? v.slot : v.slot - 5;
+            const bob = Math.sin(this.time * 2.2 + v.slot * 1.3) * 1.6;
+            const arrival = 1 - Math.pow(1 - Math.min(1, (this.time - v.entered) / ENTRY_SECONDS), 3);
+            const travel = (height - MARGIN.bottom - y) * 0.17;
+            const laneY = 124 + (height - 149) * (lane / (own ? 4 : 3));
+            const target = x + (own ? 22 + (lane % 2) * 51 : -68 + (lane % 2) * 20);
+            v.view.position.set(-w + (w + target) * arrival, laneY - travel + bob);
+            v.view.rotation = angle * 0.36;
         }
         if (this.trail.visible) {
-            this.trail.position.set(x - Math.cos(angle) * w * 0.45, y - Math.sin(angle) * w * 0.45);
+            const lead = this.views[0]?.view;
+            this.trail.position.set((lead?.x ?? x) - w * 0.34, lead?.y ?? y);
             this.trail.rotation = angle;
             // behind the leader only while one flies
             this.trail.alpha = this.flight.flying && this.views.length ? 0.75 : 0;
@@ -344,8 +358,21 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         label.position.set(0, -this.config.planeWidth * 0.3);
         label.rotation = -v.view.rotation;
         v.view.addChild(label);
-        // it climbs off to the upper left and fades
-        tween(v.view, { x: v.view.x - 40, y: v.view.y - 90, rotation: -0.5, alpha: 0 }, 1800, ease.inQuad).done.then(() => v.view.destroy({ children: true }));
+        const { width } = this.config;
+        void tween(v.view, { x: width + 80, y: -70, rotation: -0.88 }, 490, ease.inQuad).done.then(() => {
+            if (!v.view.destroyed) v.view.destroy({ children: true });
+        });
+    }
+
+    private fall(id: string): void {
+        const v = this.views.find((p) => p.data.id === id);
+        if (!v) return;
+        this.views = this.views.filter((p) => p !== v);
+        this.leaving.addChild(v.view);
+        void tween(v.view, { rotation: 1.25 }, 320, ease.inOutQuad);
+        void tween(v.view.position, { x: v.view.x + 42, y: this.config.height + 70 }, 810, ease.inQuad).done.then(() => {
+            if (!v.view.destroyed) v.view.destroy({ children: true });
+        });
     }
 
     private crash(): void {
@@ -353,12 +380,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         this.flight.crashed = true;
         this.drawCurve();
         this.trail.alpha = 0;
-        for (const v of this.views) {
-            this.leaving.addChild(v.view);
-            const a = v.view.rotation - 0.25;
-            tween(v.view, { x: v.view.x + Math.cos(a) * 520, y: v.view.y + Math.sin(a) * 520 }, 1100, ease.inQuad).done.then(() => v.view.destroy({ children: true }));
-        }
-        this.views = [];
+        for (const v of [...this.views]) this.fall(v.data.id);
     }
 
     private update(dt: number): void {

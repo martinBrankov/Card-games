@@ -8,8 +8,8 @@ import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
 import { FlightFactory, type FlightComponents } from './FlightFactory';
 import type { FlightLogic } from './FlightLogic';
 import { DEFAULT_FLIGHT_CONFIG, type FlightConfig } from './config';
-import { multiplierAt, payout } from './rules';
-import { FlightServer, type FlightJoined, type FlightView } from './server';
+import { MAX_PLANES, multiplierAt, payout } from './rules';
+import { FlightServer, type FlightJoined, type FlightSeat, type FlightView } from './server';
 import type { FlightEmitted, FlightPhase } from './types';
 
 export interface FlightCommands {
@@ -46,6 +46,8 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
     private you: string | null = null;
     private wallet: { balance: number; enabled: boolean } | null = null;
     private view: FlightView | null = null;
+    private capacity = 1;
+    private lastMultiplier = -1;
     /** When the last view came (performance.now()). */
     private viewAt = 0;
     private loop: Subscription | null = null;
@@ -103,6 +105,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             this.netState = state;
             if (state === 'closed' || state === 'reconnecting') this.p.sky.commands.emit('setCaption', { big: '', small: t.offline });
             if (state === 'open' && before === 'reconnecting') void this.join();
+            this.showState();
         });
         this.listen(net.messages<{ balance: number; enabled: boolean }>('wallet:balance'), (snapshot) => {
             this.wallet = snapshot;
@@ -121,6 +124,9 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         if (!this.net) return;
         const joined = await this.net.request<FlightJoined>('flight:join', { name: 'Играч' });
         this.you = joined.you;
+        this.capacity = Math.min(MAX_PLANES, joined.maxPlanes ?? 1);
+        if (this.view?.phase === 'betting') this.p.sky.commands.emit('setFormation', this.formation(this.view));
+        this.showState();
     }
 
     private onView(view: FlightView): void {
@@ -128,81 +134,88 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.view = view;
         this.viewAt = performance.now();
         const sky = this.p.sky;
-        const mine = view.seats.find((s) => s.id === this.you);
-        // the server cashed us out (by hand or the auto target) – before the round moves on
-        if (mine?.cashedAt != null && view.round === this.logic.snapshot?.context.round) this.logic.send({ type: 'CASHED', multiplier: mine.cashedAt });
-        const newRound = view.round !== before?.round;
+        const newRound = view.round !== before?.round || view.room !== before?.room;
         const phaseChanged = newRound || view.phase !== before?.phase;
-        this.logic.send({ type: 'ROUND', round: view.round, phase: view.phase });
-        if (phaseChanged && view.phase === 'flying') {
+        if (phaseChanged) this.lastMultiplier = -1;
+        if (newRound) sky.commands.emit('setFormation', []);
+        if (view.phase === 'betting' || (phaseChanged && view.phase === 'flying')) {
             sky.commands.emit('setFormation', this.formation(view));
+        }
+        if (phaseChanged && view.phase === 'flying') {
             sky.commands.emit('takeOff');
             this.notify('takeOff');
         }
-        if (view.phase === 'betting') sky.commands.emit('setFormation', this.formation(view));
-        // the others who got out since the last view peel off
-        if (view.phase !== 'betting' && !newRound) {
-            for (const seat of view.seats) {
-                const was = before?.seats.find((s) => s.id === seat.id);
-                if (seat.cashedAt !== null && was?.cashedAt == null && seat.bet !== null) sky.commands.emit('cashOut', { id: seat.id, text: `${this.nameOf(seat.id, seat.name)} ×${times(seat.cashedAt)}` });
+        for (const seat of view.seats) {
+            if (seat.bet === null || newRound) continue;
+            const was = before?.seats.find((s) => s.id === seat.id);
+            const slot = seat.slot ?? 0;
+            if (seat.cashedAt !== null && was?.cashedAt == null) {
+                if (this.mine(seat)) this.logic.send({ type: 'CASHED', slot, round: view.round, multiplier: seat.cashedAt });
+                sky.commands.emit('cashOut', { id: seat.id, text: `×${times(seat.cashedAt)}` });
+            } else if (seat.crashedAt != null && was?.crashedAt == null) {
+                if (this.mine(seat)) this.logic.send({ type: 'FELL', slot, round: view.round, multiplier: seat.crashedAt });
+                sky.commands.emit('fall', seat.id);
             }
         }
+        this.logic.send({ type: 'ROUND', round: view.round, phase: view.phase });
         if (phaseChanged && view.phase === 'crashed') sky.commands.emit('crash');
         this.showRoster();
-        this.showState();
     }
 
-    /** The planes of the round: whoever has bet, the player first. */
+    private mine(seat: FlightSeat): boolean {
+        return (seat.owner ?? seat.id) === this.you;
+    }
+
     private formation(view: FlightView): FlightPlane[] {
-        const seats = view.seats.filter((s) => s.bet !== null && (view.phase !== 'flying' || s.cashedAt === null));
-        seats.sort((a, b) => Number(b.id === this.you) - Number(a.id === this.you));
+        const seats = view.seats.filter((s) => s.bet !== null && s.cashedAt === null && s.crashedAt == null);
+        seats.sort((a, b) => Number(this.mine(b)) - Number(this.mine(a)) || a.slot - b.slot);
         let rival = 0;
-        return seats.map((s) => ({ id: s.id, plane: s.id === this.you ? 0 : 1 + (rival++ % 2), name: s.name }));
+        return seats.map((s) => ({
+            id: s.id, plane: this.mine(s) ? 0 : 1 + (rival++ % 2), name: s.name,
+            number: this.mine(s) ? (s.slot ?? 0) + 1 : undefined,
+        }));
     }
 
-    private nameOf(id: string, name: string): string {
-        return id === this.you ? this.config.texts.you : name;
-    }
-
-    /** Every frame: the flight's multiplier and the captions. */
     private frame(): void {
         const view = this.view;
-        if (!view) return;
-        const t = this.config.texts;
         const ctx = this.logic.snapshot?.context;
+        if (!view || !ctx || this.netState !== 'open') return;
+        const t = this.config.texts;
         const since = performance.now() - this.viewAt;
         const sky = this.p.sky;
+        const staked = ctx.planes.reduce((n, plane) => n + (plane?.stake ?? 0), 0);
         if (view.phase === 'betting') {
             const seconds = Math.max(0, Math.ceil((view.ms - since) / 1000));
-            sky.commands.emit('setCaption', { big: t.countdown.replace('{seconds}', String(seconds)), small: ctx?.stake == null ? t.betNow : `${t.placed} ${chips(ctx.stake)}` });
+            sky.commands.emit('setCaption', { big: t.countdown.replace('{seconds}', String(seconds)), small: staked ? `${t.placed} ${chips(staked)}` : t.betNow });
         } else if (view.phase === 'flying') {
             const elapsed = view.ms + since;
             const m = multiplierAt(elapsed);
             sky.commands.emit('fly', { elapsed: elapsed / 1000, multiplier: m });
-            const small = ctx?.cashedAt != null ? t.cashedOut.replace('{multiplier}', times(ctx.cashedAt)).replace('{win}', chips(ctx.lastWin ?? 0)) : ctx?.stake != null ? t.inFlight : '';
-            sky.commands.emit('setCaption', { big: `×${times(m)}`, small, color: ctx?.cashedAt != null ? GREEN : 0xfff4d6 });
-            if (ctx?.stake != null && ctx.cashedAt === null) this.p.actions.commands.emit('setLabel', { id: 'CASH', label: t.cash.replace('{win}', chips(payout(ctx.stake, m))) });
+            if (this.lastMultiplier === m) return;
+            this.lastMultiplier = m;
+            const active = ctx.planes.some((p) => p && p.cashedAt === null && p.crashedAt === null);
+            const small = active ? t.inFlight : ctx.lastWin ? t.youWon.replace('{win}', chips(ctx.lastWin)) : staked ? t.youLost.replace('{stake}', chips(staked)) : '';
+            sky.commands.emit('setCaption', { big: `×${times(m)}`, small, color: active ? 0xfff4d6 : ctx.lastWin ? GREEN : staked ? RED : 0xfff4d6 });
+            ctx.planes.forEach((plane, slot) => {
+                if (!plane || plane.cashedAt !== null || plane.crashedAt !== null) return;
+                const label = t.cash.replace('{win}', chips(payout(plane.stake, m)));
+                this.p.planes[slot].commands.emit('setLabel', { id: 'CASH', label: `№${slot + 1}   ·   ${chips(plane.stake)}   ·   ${label}` });
+            });
         } else {
-            const result = ctx?.cashedAt != null ? t.youWon.replace('{win}', chips(ctx.lastWin ?? 0)) : ctx?.stake != null ? t.youLost.replace('{stake}', chips(ctx.stake)) : '';
-            sky.commands.emit('setCaption', { big: t.flewAway.replace('{multiplier}', times(view.crash ?? 1)), small: result, color: RED });
+            const result = ctx.lastWin ? t.youWon.replace('{win}', chips(ctx.lastWin)) : staked ? t.youLost.replace('{stake}', chips(staked)) : '';
+            sky.commands.emit('setCaption', { big: t.flewAway, small: result, color: ctx.lastWin ? GREEN : RED });
         }
     }
 
     private showRoster(): void {
-        const view = this.view;
-        if (!view) return;
+        if (!this.view) return;
         const t = this.config.texts;
-        const seats = [...view.seats].sort((a, b) => Number(b.id === this.you) - Number(a.id === this.you) || Number(b.bet !== null) - Number(a.bet !== null));
-        const rows: RosterRow[] = seats
-            .filter((s) => s.bet !== null || s.id === this.you)
-            .map((s) => {
-                const name = this.nameOf(s.id, s.name);
-                const bet = s.bet === null ? '—' : chips(s.bet);
-                if (s.bet === null) return { cells: [name, bet, ''], strong: s.id === this.you };
-                if (s.cashedAt !== null) return { cells: [name, bet, `×${times(s.cashedAt)} +${chips(payout(s.bet, s.cashedAt))}`], color: GREEN, strong: s.id === this.you };
-                if (view.phase === 'crashed') return { cells: [name, bet, t.status.lost], color: RED, strong: s.id === this.you };
-                return { cells: [name, bet, view.phase === 'flying' ? `✈ ${t.status.flying}` : s.auto ? `авто ×${times(s.auto)}` : t.status.bet], strong: s.id === this.you };
-            });
+        const rows: RosterRow[] = this.view.seats.filter((s) => s.bet !== null && !this.mine(s)).map((s) => {
+            const bet = chips(s.bet!);
+            if (s.cashedAt !== null) return { cells: [s.name, bet, `×${times(s.cashedAt)} +${chips(payout(s.bet!, s.cashedAt))}`], color: GREEN };
+            if (s.crashedAt != null || this.view?.phase === 'crashed') return { cells: [s.name, bet, t.status.lost], color: RED };
+            return { cells: [s.name, bet, this.view?.phase === 'flying' ? t.status.flying : t.status.bet] };
+        });
         this.p.roster.commands.emit('setRows', rows);
     }
 
@@ -218,36 +231,34 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.listen(p.autos.output.on('action'), (id) => {
             if (id === 'AUTO_DOWN' || id === 'AUTO_UP') this.logic.send({ type: 'AUTO_STEP', step: id === 'AUTO_UP' ? 1 : -1 });
         });
-        this.listen(p.actions.output.on('action'), (id) => {
-            if (id === 'PLACE') this.logic.send({ type: 'PLACE' });
-            if (id === 'CASH') this.logic.send({ type: 'CASHOUT' });
-            if (id === 'REFILL') this.logic.send({ type: 'REFILL' });
-        });
+        p.planes.forEach((bar, slot) => this.listen(bar.output.on('action'), (id) => {
+            if (id === 'PLACE' && slot < this.capacity) this.logic.send({ type: 'PLACE', slot });
+            if (id === 'CASH') this.logic.send({ type: 'CASHOUT', slot });
+            if (id === 'REFILL' && !this.wallet) this.logic.send({ type: 'REFILL' });
+        }));
         const on = <T extends FlightEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('placing', (e) => {
             this.showWager(e.amount);
             if (!this.wallet) saveBank(BANK_KEY, e.balance);
             this.notify('placed');
-            this.net?.request('flight:bet', { amount: e.amount, auto: e.auto }).catch(() => this.logic.send({ type: 'REFUSED' }));
+            this.net?.request('flight:bet', { amount: e.amount, auto: e.auto, slot: e.slot, round: e.round })
+                .catch(() => this.logic.send({ type: 'REFUSED', slot: e.slot, round: e.round }));
         });
         on('refunded', (e) => { if (!this.wallet) saveBank(BANK_KEY, e.balance); });
-        on('cashing', () => {
+        on('cashing', ({ slot, round }) => {
             this.net
-                ?.request<{ multiplier: number }>('flight:cashout')
-                .then(({ multiplier }) => this.logic.send({ type: 'CASHED', multiplier }))
-                .catch(() => this.logic.send({ type: 'LATE' }));
+                ?.request<{ multiplier: number }>('flight:cashout', { slot, round })
+                .then(({ multiplier }) => this.logic.send({ type: 'CASHED', slot, round, multiplier }))
+                .catch(() => this.logic.send({ type: 'LATE', slot, round }));
         });
         on('cashed', (e) => {
             if (!this.wallet) saveBank(BANK_KEY, e.balance);
-            p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
             this.notify('cashed', { win: e.win });
         });
-        on('lost', () => {
-            p.win.commands.emit('setText', `${t.win} 0`);
-            this.notify('lost');
-        });
+        on('lost', () => this.notify('lost'));
         on('denied', () => this.notify('denied'));
         on('broke', () => {
+            if (this.wallet) return;
             this.showBanner({ title: t.broke, subtitle: t.brokeDetails, tone: 'warning' });
             this.notify('broke');
         });
@@ -266,19 +277,33 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.notify('phase', phase);
         this.p.bank.commands.emit('setBank', this.wallet?.balance ?? ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(this.wallet?.balance ?? ctx.balance)}`);
-        if (ctx.lastWin === null && ctx.stake === null) this.p.win.commands.emit('setText', `${t.win} —`);
+        this.p.win.commands.emit('setText', `${t.win} ${ctx.lastWin === null ? '—' : chips(ctx.lastWin)}`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet}` });
         this.p.autos.commands.emit('setLabel', { id: 'AUTO', label: ctx.auto ? t.auto.replace('{auto}', times(ctx.auto)) : t.autoOff });
-        const canChoose = ctx.stake === null || phase !== 'betting';
+        const canChoose = phase === 'betting' && ctx.planes.some((p, i) => !p && i < this.capacity);
         for (const id of ['BET_DOWN', 'BET_UP']) this.p.bets.commands.emit('setEnabled', { id, enabled: canChoose });
         for (const id of ['AUTO_DOWN', 'AUTO_UP']) this.p.autos.commands.emit('setEnabled', { id, enabled: canChoose });
-        const broke = ctx.balance < ctx.bet && ctx.stake === null && ctx.balance < 10;
-        const flyingMine = phase === 'flying' && ctx.stake !== null && ctx.cashedAt === null;
-        const show = broke && !this.wallet ? 'REFILL' : flyingMine ? 'CASH' : phase === 'betting' && ctx.stake === null ? 'PLACE' : 'WAIT';
-        this.p.actions.commands.emit('showOnly', [show]);
-        this.p.actions.commands.emit('setLabel', { id: 'WAIT', label: phase === 'betting' && ctx.stake !== null ? `${t.placed} ${chips(ctx.stake)}` : t.wait });
-        this.p.actions.commands.emit('setEnabled', { id: 'WAIT', enabled: false });
-        this.p.actions.commands.emit('setEnabled', { id: 'PLACE', enabled: (this.wallet?.enabled ?? true) && (this.wallet?.balance ?? ctx.balance) >= ctx.bet });
-        this.p.actions.commands.emit('setEnabled', { id: 'CASH', enabled: !ctx.cashing });
+        const broke = !this.wallet && ctx.balance < 10 && !ctx.planes.some((p) => p && p.cashedAt === null && p.crashedAt === null);
+        this.p.planes.forEach((bar, slot) => {
+            const plane = ctx.planes[slot];
+            const active = plane && plane.cashedAt === null && plane.crashedAt === null;
+            const cash = phase === 'flying' && active;
+            const place = phase === 'betting' && !plane && slot < this.capacity && this.you !== null;
+            const show = broke && slot === 0 ? 'REFILL' : cash ? 'CASH' : place ? 'PLACE' : 'WAIT';
+            bar.commands.emit('showOnly', [show]);
+            if (cash && plane) {
+                const due = payout(plane.stake, Math.max(1, this.lastMultiplier));
+                const label = t.cash.replace('{win}', chips(due));
+                bar.commands.emit('setLabel', { id: 'CASH', label: `№${slot + 1}   ·   ${chips(plane.stake)}   ·   ${label}` });
+            }
+            const prefix = `№${slot + 1}   ·   `;
+            const label = plane?.cashedAt != null ? `Взе ×${times(plane.cashedAt)}   ·   +${chips(payout(plane.stake, plane.cashedAt))}`
+                : plane?.crashedAt != null ? `Падна ×${times(plane.crashedAt)}   ·   −${chips(plane.stake)}`
+                : plane ? `${t.placed} ${chips(plane.stake)}${plane.auto ? '   ·   авто ×' + times(plane.auto) : ''}` : t.wait;
+            bar.commands.emit('setLabel', { id: 'WAIT', label: prefix + label });
+            bar.commands.emit('setLabel', { id: 'PLACE', label: prefix + t.place + ' ' + chips(ctx.bet) });
+            bar.commands.emit('setEnabled', { id: 'PLACE', enabled: (this.wallet?.enabled ?? true) && ctx.balance >= ctx.bet && this.netState === 'open' });
+            bar.commands.emit('setEnabled', { id: 'CASH', enabled: !plane?.cashing && this.netState === 'open' });
+        });
     }
 }

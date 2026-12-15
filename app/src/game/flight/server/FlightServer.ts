@@ -1,5 +1,5 @@
 import type { LocalServer, ServerPeer, ServerSession, WireMessage } from '../../base/GameNetwork';
-import { BETTING_MS, CRASHED_MS, FLIGHT_BETS, crashPoint, multiplierAt, timeOf } from '../rules';
+import { MAX_PLANES, BETTING_MS, CRASHED_MS, FLIGHT_BETS, crashPoint, multiplierAt, timeOf, validSlot } from '../rules';
 import type { FlightError, FlightJoined, FlightPhaseName, FlightSeat, FlightView } from './protocol';
 
 /** Time and timers (real ones by default; tests pass their own). */
@@ -71,6 +71,12 @@ class Session implements ServerSession {
  */
 class Room {
     readonly players = new Map<string, Player>();
+    private readonly extra = new Map<string, Player>();
+    private readonly limits = new Map<string, number>();
+    private aircraft(): Player[] {
+        return [...this.players.values(), ...this.extra.values()];
+    }
+
     round = 0;
     phase: FlightPhaseName = 'crashed';
     /** When the phase began (server ms). */
@@ -96,14 +102,17 @@ class Room {
     }
 
     add(name: string, session: Session | null, bot = false): Player {
-        const player: Player = { id: `p${this.nextId++}`, name, bot, bet: null, auto: 0, cashedAt: null, session };
+        const id = `p${this.nextId++}`;
+        const player: Player = { id, owner: id, slot: 0, crashedAt: null, name, bot, bet: null, auto: 0, cashedAt: null, session };
         this.players.set(player.id, player);
         return player;
     }
 
     remove(id: string): void {
         this.players.delete(id);
+        for (const plane of this.extra.values()) if (plane.owner === id) this.extra.delete(plane.id);
         if (!this.people) this.stop();
+        else if (this.phase === 'flying') this.progress();
         else this.push();
     }
 
@@ -134,7 +143,9 @@ class Room {
         this.round++;
         this.phase = 'betting';
         this.since = this.clock.now();
-        for (const p of this.players.values()) Object.assign(p, { bet: null, auto: 0, cashedAt: null });
+        this.extra.clear();
+        this.limits.clear();
+        for (const p of this.players.values()) Object.assign(p, { bet: null, auto: 0, cashedAt: null, crashedAt: null });
         // the bots bet at some moment of the betting time
         for (const bot of this.players.values()) {
             if (!bot.bot || this.random() > 0.8) continue;
@@ -152,17 +163,39 @@ class Room {
     private takeOff(): void {
         this.phase = 'flying';
         this.since = this.clock.now();
-        this.crash = crashPoint(this.random());
-        // every auto cash-out that comes before the end, then the end
-        for (const p of this.players.values()) {
-            if (p.bet === null || !p.auto || p.auto >= this.crash) continue;
-            this.later(timeOf(p.auto), () => this.cashOut(p.id, p.auto));
+        const active = this.aircraft().filter((p) => p.bet !== null);
+        this.crash = active.length ? 1 : crashPoint(this.random());
+        for (const plane of active) {
+            const limit = crashPoint(this.random());
+            this.limits.set(plane.id, limit);
+            const auto = plane.auto;
+            if (auto && auto < limit) {
+                this.later(Math.ceil(timeOf(auto)), () => {
+                    if (plane.cashedAt !== null || !this.players.has(plane.owner)) return;
+                    plane.cashedAt = auto;
+                    this.progress();
+                });
+            }
+            this.later(Math.ceil(timeOf(limit)), () => {
+                if (plane.cashedAt !== null || !this.players.has(plane.owner)) return;
+                plane.crashedAt = limit;
+                this.progress();
+            });
         }
-        this.later(timeOf(this.crash), () => this.land());
+        if (!active.length) this.later(timeOf(this.crash), () => this.land());
         this.push();
     }
 
+    private progress(): void {
+        const planes = this.aircraft().filter((p) => p.bet !== null);
+        if (planes.some((p) => p.cashedAt === null && p.crashedAt === null)) return this.push();
+        this.crash = Math.max(1, ...planes.map((p) => p.crashedAt ?? p.cashedAt ?? 1));
+        this.land();
+    }
+
     private land(): void {
+        for (const handle of this.timers) this.clock.clearTimeout(handle);
+        this.timers = [];
         this.phase = 'crashed';
         this.since = this.clock.now();
         this.history = [this.crash, ...this.history].slice(0, HISTORY);
@@ -170,34 +203,37 @@ class Room {
         this.push();
     }
 
-    /** A bet in the betting time (once per round). */
-    bet(id: string, amount: number, auto: number): void {
-        const p = this.players.get(id);
-        if (!p) throw new FlightRefusal('join');
-        if (this.phase !== 'betting') throw new FlightRefusal('phase');
-        if (p.bet !== null || !FLIGHT_BETS.includes(amount)) throw new FlightRefusal('bet');
-        p.bet = amount;
-        p.auto = Number.isFinite(auto) && auto >= 1.01 ? Math.round(auto * 100) / 100 : 0;
+    bet(id: string, amount: number, auto: number, slot: number, round: number): void {
+        const owner = this.players.get(id);
+        if (!owner) throw new FlightRefusal('join');
+        if (this.phase !== 'betting' || round !== this.round || this.clock.now() - this.since >= BETTING_MS) throw new FlightRefusal('phase');
+        const key = slot === 0 ? id : `${id}:${slot}`;
+        if (!validSlot(slot) || (slot === 0 ? owner.bet !== null : this.extra.has(key)) || !FLIGHT_BETS.includes(amount)) throw new FlightRefusal('bet');
+        const plane = slot === 0 ? owner : { ...owner, id: key, slot, session: null };
+        plane.bet = amount;
+        plane.auto = Number.isFinite(auto) && auto >= 1.01 && auto <= 1000 ? Math.round(auto * 100) / 100 : 0;
+        if (slot !== 0) this.extra.set(key, plane);
         this.push();
     }
 
-    /** Out now (or at an auto target): the multiplier of this moment, if the flight is still on. */
-    cashOut(id: string, at?: number): number {
-        const p = this.players.get(id);
-        if (!p) throw new FlightRefusal('join');
-        if (this.phase !== 'flying') throw new FlightRefusal('late');
-        if (p.bet === null || p.cashedAt !== null) throw new FlightRefusal('none');
-        const m = at ?? multiplierAt(this.clock.now() - this.since);
-        if (m >= this.crash) throw new FlightRefusal('late');
-        p.cashedAt = m;
-        this.push();
-        return m;
+    cashOut(id: string, slot: number, round: number): number {
+        if (this.phase !== 'flying' || round !== this.round) throw new FlightRefusal('late');
+        const plane = slot === 0 ? this.players.get(id) : this.extra.get(`${id}:${slot}`);
+        if (!validSlot(slot) || !plane || plane.bet === null || plane.cashedAt !== null) throw new FlightRefusal('none');
+        const elapsed = this.clock.now() - this.since;
+        const limit = this.limits.get(plane.id)!;
+        if (plane.crashedAt !== null || elapsed >= timeOf(limit)) throw new FlightRefusal('late');
+        const m = multiplierAt(elapsed);
+        if (m >= limit) throw new FlightRefusal('late');
+        plane.cashedAt = plane.auto && plane.auto < limit && elapsed >= timeOf(plane.auto) ? plane.auto : m;
+        this.progress();
+        return plane.cashedAt;
     }
 
     view(): FlightView {
         const elapsed = this.clock.now() - this.since;
         const ms = this.phase === 'betting' ? Math.max(0, BETTING_MS - elapsed) : this.phase === 'flying' ? elapsed : Math.max(0, CRASHED_MS - elapsed);
-        const seats = [...this.players.values()].map(({ session: _, ...seat }) => seat);
+        const seats = this.aircraft().map(({ session: _, ...seat }) => seat);
         return { room: this.id, round: this.round, phase: this.phase, ms, crash: this.phase === 'crashed' ? this.crash : null, seats, history: this.history };
     }
 
@@ -276,9 +312,9 @@ export class FlightServer implements LocalServer {
             case 'flight:join':
                 return this.join(session, p.name);
             case 'flight:bet':
-                return this.seat(session, (room, id) => (room.bet(id, Number(p.amount), Number(p.auto ?? 0)), { ok: true }));
+                return this.seat(session, (room, id) => (room.bet(id, Number(p.amount), Number(p.auto ?? 0), Number(p.slot ?? 0), Number(p.round ?? room.round)), { ok: true }));
             case 'flight:cashout':
-                return this.seat(session, (room, id) => ({ multiplier: room.cashOut(id) }));
+                return this.seat(session, (room, id) => ({ multiplier: room.cashOut(id, Number(p.slot ?? 0), Number(p.round ?? room.round)) }));
             case 'flight:leave':
                 this.drop(session);
                 return { ok: true };
@@ -305,6 +341,6 @@ export class FlightServer implements LocalServer {
         session.player = player.id;
         this.log(`+ ${player.name} → ${room.id}`);
         room.start();
-        return { you: player.id, room: room.id };
+        return { you: player.id, room: room.id, maxPlanes: MAX_PLANES };
     }
 }

@@ -14,11 +14,11 @@ export function flightWallet(identity, send) {
     let view,
         seat,
         pending,
-        stake,
         detached = false,
         release,
         syncing = false,
         last;
+    const stakes = new Map();
     if (!store) throw Error('Missing settlement database');
     function sync() {
         if (syncing || detached) return;
@@ -50,27 +50,32 @@ export function flightWallet(identity, send) {
         if (type === 'flight:join' && payload?.you) seat = payload.you;
         if (type === 'flight:bet' && pending && replyTo === pending.request) {
             if (error) settle(pending, 'refund', pending.amount, { reason: error });
-            else stake = pending;
+            else stakes.set(pending.slot, pending);
             pending = null;
             last = null;
             sync();
         }
         if (type !== 'flight:view') return;
         view = payload;
-        if (!stake) return;
-        const mine = view.seats.find((s) => s.id === seat);
-        const multiplier = mine?.cashedAt;
-        if (multiplier == null && view.phase !== 'crashed') return;
-        const bet = stake;
-        stake = null;
-        settle(bet, 'settle', Math.floor(bet.amount * (multiplier ?? 0)), {
-            multiplier: multiplier ?? 0,
-            crash: view.crash,
-            elapsed: view.ms,
-            round: view.round,
-            room: view.room,
-        });
-        if (detached) queueMicrotask(release);
+        for (const [slot, bet] of stakes) {
+            if (bet.round !== view.round || bet.room !== view.room) continue;
+            const mine = view.seats.find((s) => (s.owner ?? s.id) === seat && (s.slot ?? 0) === slot);
+            const multiplier = mine?.cashedAt;
+            if (multiplier == null && mine?.crashedAt == null && view.phase !== 'crashed') continue;
+            stakes.delete(slot);
+            settle(bet, 'settle', Math.floor(bet.amount * (multiplier ?? 0)), {
+                slot,
+                multiplier: multiplier ?? 0,
+                crash: mine?.crashedAt ?? null,
+                elapsed: view.ms,
+                round: view.round,
+                room: view.room,
+            });
+        }
+        if (detached && !stakes.size && release) {
+            queueMicrotask(release);
+            release = null;
+        }
     }
 
     async function before(frame) {
@@ -79,12 +84,14 @@ export function flightWallet(identity, send) {
             if (!detached) send({ type, replyTo: id, error: 'bet', ts: Date.now() });
             return false;
         };
-        if (type === 'flight:join' || type === 'flight:leave') return stake || pending ? reject() : true;
+        if (type === 'flight:join' || type === 'flight:leave') return stakes.size || pending ? reject() : true;
         if (type !== 'flight:bet') return true;
-        if (!id || !seat || view?.phase !== 'betting' || pending || stake || ![10, 20, 50, 100, 200, 500].includes(payload?.amount))
+        const slot = payload?.slot ?? 0;
+        if (!Number.isInteger(slot) || slot < 0 || slot >= 5 || (payload?.round != null && payload.round !== view?.round)) return reject();
+        if (!id || !seat || view?.phase !== 'betting' || pending || stakes.has(slot) || ![10, 20, 50, 100, 200, 500].includes(payload?.amount))
             return reject();
         if (payload.auto != null && (!Number.isFinite(payload.auto) || payload.auto < 0 || payload.auto > 1000)) return reject();
-        const reference = [boot, pool, view.room, view.round].join(':');
+        const reference = [boot, pool, view.room, view.round, slot].join(':');
         const exposure = JSON.stringify([operator, player, reference]);
         if (exposures.has(exposure)) return reject();
         exposures.add(exposure);
@@ -98,11 +105,12 @@ export function flightWallet(identity, send) {
                     room: view.room,
                     round,
                     auto: payload.auto ?? 0,
-                    version: 1,
+                    slot,
+                    version: 2,
                 },
             });
             if (receipt.status !== 'open') return reject();
-            pending = { id: receipt.id, reference, request: id, amount: payload.amount };
+            pending = { id: receipt.id, reference, request: id, amount: payload.amount, round, room: view.room, slot };
             if (detached || view.round !== round || view.phase !== 'betting') {
                 settle(pending, 'refund', pending.amount, { reason: 'window closed' });
                 pending = null;
@@ -120,8 +128,8 @@ export function flightWallet(identity, send) {
         disconnect(close) {
             detached = true;
             clearInterval(timer);
-            // Keep the seat until the accepted bet ends, including its scheduled auto cash-out.
-            if (stake) release = close;
+            // Keep the seat for all open aircraft, including separate auto cash-outs.
+            if (stakes.size) release = close;
             else close();
         },
     };

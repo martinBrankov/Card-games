@@ -61,10 +61,10 @@ try {
     check('a bet is taken', !bet.error);
     await sleep(300);
     check('the other sees it', b.view.seats.find((s) => s.id === ja.you)?.bet === 20);
-    for (let i = 0; i < 160 && a.view.phase !== 'crashed'; i++) await sleep(100);
+    for (let i = 0; i < 720 && a.view.phase !== 'crashed'; i++) await sleep(100);
     check('the flight takes off and ends', a.views.some((v) => v.phase === 'flying') && a.view.phase === 'crashed', `×${a.view.crash}`);
     const mine = a.view.seats.find((s) => s.id === ja.you);
-    check('the auto cash-out (×1,01) happened unless it ended at take-off', a.view.crash === 1 ? mine.cashedAt === null : mine.cashedAt === 1.01, `${mine.cashedAt}`);
+    check('the auto cash-out (×1,01) happened unless it ended at take-off', mine.crashedAt != null ? mine.crashedAt <= 1.01 && mine.cashedAt === null : mine.cashedAt === 1.01, `${mine.cashedAt}`);
     a.ws.close();
     await sleep(300);
     check('a closed connection leaves the room', b.view.seats.filter((s) => !s.bot).length === 1);

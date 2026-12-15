@@ -4,7 +4,7 @@ import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { FlightLogic } from './FlightLogic';
-import { RATE } from './rules';
+import { MAX_PLANES, RATE } from './rules';
 import type { FlightConfig } from './config';
 
 export interface FlightComponents extends PuzzleScreen {
@@ -14,7 +14,7 @@ export interface FlightComponents extends PuzzleScreen {
     win: TextPlate;
     bets: ActionBar;
     autos: ActionBar;
-    actions: ActionBar;
+    planes: ActionBar[];
 }
 
 /** GPT pictures of „Полет“ in the gold pack (`gold/games/flight/…`; without them: drawn). */
@@ -54,7 +54,7 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
         const kit = this.kit;
         const sky = this.create(FlightSky, {
             width: 380,
-            height: 250,
+            height: 270,
             rate: RATE,
             planeWidth: 72,
             assets: { sky: this.optionalAsset(BACKGROUND), cloud: this.art('cloud'), contrail: this.art('contrail'), planes: [this.art('player'), this.art('blue'), this.art('ivory')] },
@@ -62,7 +62,7 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
         // the panel picture: 900 × 448 px (450 × 224 points), corners of 48 × 36 points
         const roster = this.create(RosterPanel, {
             width: 380,
-            rows: 5,
+            rows: 2,
             rowHeight: 20,
             fontSize: 13,
             texts: { title: t.roster, empty: t.rosterEmpty },
@@ -91,24 +91,24 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
             ],
             { maxWidth: 300, height: 38, fontSize: 15 },
         );
-        const actions = kit.bar(
+        const planes = Array.from({ length: MAX_PLANES }, (_, slot) => kit.bar(
             [
-                { id: 'PLACE', label: t.place, gold: true },
+                { id: 'PLACE', label: t.place, gold: slot < 4 },
                 { id: 'CASH', label: t.cash, gold: true },
                 { id: 'WAIT', label: t.wait },
                 { id: 'REFILL', label: t.refill, gold: true },
             ],
-            { maxWidth: 330, height: 54, fontSize: 19 },
-        );
+            { maxWidth: 360, height: 40, fontSize: 16 },
+        ));
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, sky, roster, bank, win, bets, autos, actions,
+            backdrop, title, menu, banner, sky, roster, bank, win, bets, autos, planes,
             plates: [bank, win],
-            body: [sky, roster, bets, autos, actions],
-            all: [backdrop, title, menu, bank, win, sky, roster, bets, autos, actions, banner],
+            body: [sky, bets, autos, ...planes, roster],
+            all: [backdrop, title, menu, bank, win, sky, bets, autos, ...planes, roster, banner],
         };
     }
 

@@ -5,6 +5,10 @@ export type FlightPhaseName = 'betting' | 'flying' | 'crashed';
 /** One player of the room as everybody sees them this round. */
 export interface FlightSeat {
     id: string;
+    /** One row per aircraft. Slot zero keeps the original player id. */
+    owner: string;
+    slot: number;
+    crashedAt: number | null;
     name: string;
     bot: boolean;
     /** The bet of this round (null = sits out). */
@@ -32,8 +36,9 @@ export interface FlightView {
 /** `flight:join {name}` → */
 export interface FlightJoined {
     you: string;
+    maxPlanes: number;
     room: string;
 }
 
-/** `flight:bet {amount, auto}` → {ok}; `flight:cashout` → {multiplier}. Errors: phase, bet, none, late. */
+/** `flight:bet {amount, auto, slot, round}` → {ok}; `flight:cashout {slot, round}` → {multiplier}. Errors: phase, bet, none, late. */
 export type FlightError = 'phase' | 'bet' | 'none' | 'late' | 'join';

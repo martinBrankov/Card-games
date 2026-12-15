@@ -77,7 +77,7 @@ class FakeClock implements FlightClock {
     check('the first round is betting', lastView().phase === 'betting' && lastView().round === 1);
     check('a wrong bet is refused', ask('flight:bet', { amount: 7 })?.error === 'bet');
     check('a bet in the betting time is taken', ask('flight:bet', { amount: 20, auto: 0 })?.error === undefined);
-    check('one bet a round', ask('flight:bet', { amount: 20 })?.error === 'bet');
+    check('same slot cannot be used twice', ask('flight:bet', { amount: 20 })?.error === 'bet');
     check('no cash-out before take-off', ask('flight:cashout')?.error === 'late');
     clock.advance(BETTING_MS - 100);
     check('the bots bet during the betting time', lastView().seats.some((s) => s.bot && s.bet !== null));
@@ -89,13 +89,13 @@ class FakeClock implements FlightClock {
     let late = 0;
     let crashedSeen = 0;
     let autoSeen = 0;
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 2200; i++) {
         const view = lastView();
         if (view.phase === 'betting' && !view.seats.find((s) => s.id === joined.you)?.bet) ask('flight:bet', { amount: 10, auto: i % 3 === 0 ? 1.5 : 0 });
         if (view.phase === 'flying') {
             const mine = view.seats.find((s) => s.id === joined.you);
-            if (mine?.bet && !mine.auto && mine.cashedAt === null) {
-                clock.advance(timeOf(1.3) - view.ms + 1);
+            if (mine?.bet && !mine.auto && mine.cashedAt === null && mine.crashedAt === null) {
+                clock.advance(Math.max(0, timeOf(1.3) - view.ms + 1));
                 const reply = ask('flight:cashout');
                 if (reply?.error === 'late') late++;
                 else if ((reply?.payload as { multiplier: number }).multiplier >= 1.3) cashed++;
@@ -105,7 +105,7 @@ class FakeClock implements FlightClock {
             crashedSeen++;
             const mine = view.seats.find((s) => s.id === joined.you);
             if (mine?.auto && mine.cashedAt !== null) autoSeen += mine.cashedAt === 1.5 ? 1 : 0;
-            if (view.crash !== null && view.seats.some((s) => s.cashedAt !== null && s.cashedAt >= view.crash!)) check('nobody is out at or after the end', false);
+            if (view.seats.some((s) => s.cashedAt !== null && s.crashedAt !== null)) check('nobody is out at or after the end', false);
         }
         rounds = view.round;
         clock.advance(700);
@@ -115,9 +115,44 @@ class FakeClock implements FlightClock {
     check('auto cash-outs at exactly their target', autoSeen > 0, `${autoSeen}`);
     check('every end is shown', crashedSeen > 0);
     session.close();
+    const closedCount = inbox.length;
     check('the last person out closes the room', server.roomCount === 0);
     clock.advance(CRASHED_MS + BETTING_MS * 3);
-    check('… and its timers stop', inbox.length === inbox.length);
+    check('… and its timers stop', inbox.length === closedCount);
+    server.dispose();
+}
+
+// Each plane has its own server deadline. No future crash is sent to clients.
+{
+    const clock = new FakeClock();
+    let rolls: number[] = [];
+    const server = new FlightServer({ clock, random: () => rolls.shift() ?? 0.5, bots: 0 });
+    const inbox: WireMessage[] = [];
+    const session = server.connect({ send: (m) => inbox.push(m) });
+    let seq = 0;
+    const ask = (type: string, payload: unknown) => {
+        const id = String(++seq);
+        session.receive({ type, payload, id, ts: clock.now() });
+        return inbox.find((m) => m.replyTo === id);
+    };
+    const view = () => inbox.filter((m) => m.type === 'flight:view').pop()?.payload as FlightView;
+    ask('flight:join', {});
+    for (let slot = 0; slot < 5; slot++) check('accept plane ' + slot, !ask('flight:bet', { slot, round: 1, amount: 10, auto: slot === 2 ? 1.2 : 0 })?.error);
+    check('sixth plane denied', ask('flight:bet', { slot: 5, amount: 10 })?.error === 'bet');
+    check('duplicate denied', ask('flight:bet', { slot: 4, amount: 10 })?.error === 'bet');
+    rolls = [0, 0.5, 0.6, 0.7, 0.8];
+    clock.advance(BETTING_MS + 1);
+    check('only the first aircraft falls', view().seats.filter((s) => s.crashedAt !== null).length === 1 && view().phase === 'flying');
+    check('cannot collect a fallen aircraft', ask('flight:cashout', { slot: 0 })?.error === 'late');
+    check('cash out the second aircraft', !ask('flight:cashout', { slot: 1 })?.error);
+    check('cannot collect twice', ask('flight:cashout', { slot: 1 })?.error === 'none');
+    clock.advance(timeOf(1.2) + 2);
+    check('third auto pays alone', view().seats[2].cashedAt === 1.2 && view().seats[3].cashedAt === null);
+    clock.advance(timeOf(4.85) - timeOf(1.2) + 10);
+    check('round ends after last plane', view().phase === 'crashed');
+    clock.advance(CRASHED_MS);
+    check('fresh planes, no carried wagers', view().seats.length === 1 && view().seats[0].bet === null);
+    check('no delayed placement into next round', ask('flight:bet', { amount: 10, round: 1, slot: 1 })?.error === 'phase');
     server.dispose();
 }
 
@@ -133,12 +168,12 @@ class FakeClock implements FlightClock {
     logic.send({ type: 'PLACE' });
     check('a bet leaves the bank at once', logic.snapshot?.context.balance === 50 && seen.includes('placing'));
     logic.send({ type: 'REFUSED' });
-    check('a refused bet comes back', logic.snapshot?.context.balance === 100 && logic.snapshot.context.stake === null);
+    check('a refused bet comes back', logic.snapshot?.context.balance === 100 && logic.snapshot.context.planes[0] === null);
     logic.send({ type: 'PLACE' });
     logic.send({ type: 'ROUND', round: 1, phase: 'flying' });
     logic.send({ type: 'CASHOUT' });
     logic.send({ type: 'CASHOUT' });
-    check('one cash-out request at a time', logic.snapshot?.context.cashing === true);
+    check('one cash-out request at a time', logic.snapshot?.context.planes[0]?.cashing === true);
     logic.send({ type: 'CASHED', multiplier: 2.5 });
     logic.send({ type: 'CASHED', multiplier: 3 });
     check('a cash-out pays once: 50 × 2,5', logic.snapshot?.context.balance === 175, `${logic.snapshot?.context.balance}`);
@@ -150,6 +185,22 @@ class FakeClock implements FlightClock {
     logic.send({ type: 'ROUND', round: 2, phase: 'flying' });
     logic.send({ type: 'ROUND', round: 2, phase: 'crashed' });
     check('the end with the bet still flying loses it', seen.includes('lost') && logic.snapshot?.context.balance === 75);
+    logic.start({ balance: 100, bet: 20 });
+    logic.send({ type: 'ROUND', phase: 'betting', round: 1 });
+    for (let slot = 0; slot < 5; slot++) logic.send({ type: 'PLACE', slot });
+    logic.send({ type: 'PLACE', slot: 0 });
+    check('five stakes debit once', logic.snapshot?.context.balance === 0);
+    logic.send({ type: 'ROUND', phase: 'flying', round: 1 });
+    logic.send({ type: 'FELL', slot: 0, round: 1, multiplier: 1.2 });
+    logic.send({ type: 'CASHED', slot: 0, round: 1, multiplier: 2 });
+    logic.send({ type: 'CASHED', slot: 1, round: 1, multiplier: 2 });
+    logic.send({ type: 'CASHED', slot: 2, round: 1, multiplier: 3 });
+    check('mixed results preserve independent wins', logic.snapshot?.context.balance === 100 && logic.snapshot.context.lastWin === 100);
+    logic.send({ type: 'ROUND', phase: 'betting', round: 2 });
+    logic.send({ type: 'PLACE', slot: 0 });
+    logic.send({ type: 'CASHED', slot: 0, round: 1, multiplier: 2 });
+    logic.send({ type: 'REFUSED', slot: 0, round: 1 });
+    check('late replies do not affect a new round', logic.snapshot?.context.balance === 80);
     logic.destroy();
 }
 if (failures) {

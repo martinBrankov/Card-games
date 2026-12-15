@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · Flight now supports five numbered aircraft, per-slot stakes, deadlines, auto or manual cash-out and independent animations. Deploy the matching FlightServer and wallet adapter together for hosted rooms. Offline rooms use the bundled server.
+
 - 2026-12-15 · Belot speech positions follow the layout above the hand. War takes one card per tap, the last winner leads each pair and each hidden card updates the two stacks individually. Updated the ordered-deck simulations.
 
 - 2026-12-15 · Forest Sprint 3D now uses the seven approved Meshy models from run 49622833591 in both play.html and sprint.html. Reuse the optimized pack in app/public/asset-packs/forest-sprint instead of ordering again. ForestModels instances props and falls back per missing model. The seven-bone SprintFox rig is fitted to this specific pose after a 150.64° yaw. Canvas remains the lightweight fallback.
