@@ -4,9 +4,15 @@ import { run } from './client.mjs'
 
 const read = { MESHY_API_KEY: 'test-token', MODE: 'check', GITHUB_EVENT_NAME: 'push' }
 const order = {
-  ...read, MODE: 'wolf', ORDER_ALLOWED: 'true', GITHUB_REF: 'refs/heads/main',
-  GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_RUN_ATTEMPT: '1',
-  GITHUB_ACTOR: 'owner', GITHUB_REPOSITORY_OWNER: 'owner',
+  ...read,
+  MODE: 'wolf',
+  ORDER_ALLOWED: 'true',
+  GITHUB_REF: 'refs/heads/main',
+  GITHUB_EVENT_NAME: 'workflow_dispatch',
+  GITHUB_RUN_ATTEMPT: '1',
+  GITHUB_ACTOR: 'owner',
+  GITHUB_TRIGGERING_ACTOR: 'owner',
+  GITHUB_REPOSITORY_OWNER: 'owner',
 }
 
 test('push only reads the balance, which is not returned', async () => {
@@ -27,52 +33,144 @@ test('fallback only on missing endpoint, still read-only', async () => {
   const calls = []
   await run(read, async (url, opts) => {
     calls.push(opts.method + ' ' + new URL(url).pathname)
-    return calls.length === 1 ? new Response(null, {status: 404}) : Response.json({balance: 1})
+    return calls.length === 1 ? new Response(null, { status: 404 }) : Response.json({ balance: 1 })
   })
   assert.deepEqual(calls, ['GET /openapi/v2/balance', 'GET /openapi/v1/balance'])
 })
 
 test('missing secret, malformed balance and rejected credentials fail safely', async () => {
   await assert.rejects(run({}, assert.fail), /Missing MESHY/)
-  await assert.rejects(run(read, () => Response.json({})), /Unexpected balance/)
-  await assert.rejects(run(read, () => new Response('private', { status: 401 })),
-    { message: 'Meshy API returned HTTP 401' })
+  await assert.rejects(
+    run(read, () => Response.json({})),
+    /Unexpected balance/,
+  )
+  await assert.rejects(
+    run(read, () => new Response('private', { status: 401 })),
+    { message: 'Meshy API returned HTTP 401' },
+  )
 })
 
 test('push, unconfirmed, non-owner, other branch and rerun cannot place orders', async () => {
   for (const change of [
-    {GITHUB_EVENT_NAME: 'push'}, {ORDER_ALLOWED: 'false'}, {GITHUB_ACTOR: 'other'},
-    {GITHUB_REF: 'refs/heads/topic'}, {GITHUB_RUN_ATTEMPT: '2'}, {MODE: 'unknown'},
-  ]) await assert.rejects(run({...order, ...change}, assert.fail), /owner-confirmed/)
+    { GITHUB_EVENT_NAME: 'push' },
+    { ORDER_ALLOWED: 'false' },
+    { GITHUB_ACTOR: 'other' },
+    { GITHUB_REF: 'refs/heads/topic' },
+    { GITHUB_RUN_ATTEMPT: '2' },
+    { MODE: 'unknown' },
+  ])
+    await assert.rejects(run({ ...order, ...change }, assert.fail), /owner-confirmed/)
 })
 
 test('one order, polling, then a separate download without credentials', async () => {
   const methods = []
   const glb = Buffer.from('676c54460200000018000000040000004a534f4e7b7d2020', 'hex')
-  const result = await run(order, async (url, opts) => {
-    methods.push(opts.method ?? 'GET')
-    if (methods.length === 1) {
-      assert.equal(url, 'https://api.meshy.ai/openapi/v2/text-to-3d')
-      assert.deepEqual(JSON.parse(opts.body).target_formats, ['glb'])
-      return Response.json({id: 'task-1', status: 'PENDING'})
-    }
-    if (methods.length === 2) {
-      assert.equal(url, 'https://api.meshy.ai/openapi/v2/tasks/task-1')
-      return Response.json({status: 'SUCCEEDED', output: {model_urls: {glb: 'https://assets.meshy.ai/model.glb'}}})
-    }
-    assert.equal(opts.headers, undefined)
-    assert.equal(opts.redirect, 'error')
-    return new Response(glb)
-  }, async () => {})
+  const result = await run(
+    order,
+    async (url, opts) => {
+      methods.push(opts.method ?? 'GET')
+      if (methods.length === 1) {
+        assert.equal(url, 'https://api.meshy.ai/openapi/v2/text-to-3d')
+        assert.deepEqual(JSON.parse(opts.body).target_formats, ['glb'])
+        return Response.json({ id: 'task-1', status: 'PENDING' })
+      }
+      if (methods.length === 2) {
+        assert.equal(url, 'https://api.meshy.ai/openapi/v2/tasks/task-1')
+        return Response.json({
+          status: 'SUCCEEDED',
+          output: { model_urls: { glb: 'https://assets.meshy.ai/model.glb' } },
+        })
+      }
+      assert.equal(opts.headers, undefined)
+      assert.equal(opts.redirect, 'error')
+      return new Response(glb)
+    },
+    async () => {},
+  )
   assert.deepEqual(methods, ['POST', 'GET', 'GET'])
   assert.deepEqual(result, glb)
 })
 
 test('never retries a failed order', async () => {
   let count = 0
-  await assert.rejects(run(order, () => {
-    count++
-    return new Response(null, {status: 503})
-  }), /HTTP 503/)
+  await assert.rejects(
+    run(order, () => {
+      count++
+      return new Response(null, { status: 503 })
+    }),
+    /HTTP 503/,
+  )
   assert.equal(count, 1)
 })
+
+import { catalog, heroes } from './catalog.mjs'
+for (const mode of ['heroes', 'full']) {
+  const count = mode === 'full' ? 36 : 12
+  const batch = { ...order, MODE: mode }
+  test(mode + ' rejects missing confirmation, push, nonowner, rerun and insufficient credits before POST', async () => {
+    for (const change of [
+      { ORDER_ALLOWED: 'false' },
+      { GITHUB_EVENT_NAME: 'push' },
+      { GITHUB_TRIGGERING_ACTOR: 'other' },
+      { GITHUB_RUN_ATTEMPT: '2' },
+    ]) {
+      await assert.rejects(run({ ...batch, ...change }, assert.fail, undefined, assert.fail), /owner-confirmed/)
+    }
+    await assert.rejects(
+      run(
+        batch,
+        (url, opts) => {
+          assert.equal(opts.method, 'GET')
+          return Response.json({ balance: count * 15 - 1 })
+        },
+        undefined,
+        assert.fail,
+      ),
+      /Insufficient/,
+    )
+  })
+  for (const fail of [false, true])
+    test(mode + (fail ? ' stops after failed pair' : ' orders fixed, unique models'), async () => {
+      const posted = new Set(),
+        saved = new Set()
+      const file = Buffer.from('676c54460200000018000000040000004a534f4e7b7d2020', 'hex')
+      const result = run(
+        batch,
+        async (url, opts) => {
+          if (String(url).endsWith('balance')) return Response.json({ balance: count * 15 })
+          if (opts.method === 'POST') {
+            const p = JSON.parse(opts.body)
+            assert.equal(p.ai_model, 'meshy-t2.5')
+            assert.equal(p.texture_resolution, '2k')
+            assert.equal(p.texture_model, 'meshy-7')
+            assert.ok(p.prompt.length <= 800 && !posted.has(p.prompt))
+            posted.add(p.prompt)
+            if (fail && posted.size === 1) return new Response(null, { status: 503 })
+            return Response.json({ id: 'model-' + posted.size, status: 'PENDING' })
+          }
+          if (String(url).includes('/tasks/'))
+            return Response.json({
+              status: 'SUCCEEDED',
+              consumed_credits: 15,
+              output: { model_urls: { glb: 'https://assets.meshy.ai/item.glb' } },
+            })
+          assert.equal(opts.headers, undefined)
+          return new Response(file)
+        },
+        async () => {},
+        async (id, data) => {
+          saved.add(id)
+          assert.deepEqual(data, file)
+        },
+      )
+      if (fail) {
+        await assert.rejects(result, /HTTP 503/)
+        assert.equal(posted.size, 2)
+        assert.equal(saved.size, 1)
+      } else {
+        assert.equal(await result, count)
+        assert.deepEqual(saved, new Set(Object.keys(mode === 'full' ? catalog : heroes)))
+        assert.equal(posted.size, count)
+      }
+    })
+}

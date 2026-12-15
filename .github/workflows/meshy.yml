@@ -8,13 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check — проверка на връзката, wolf — поръчка на 3D вълк"
+        description: "check • проверка, wolf • вълк, heroes • 12 герои, full • 36 модела"
         type: choice
-        options: [check, wolf]
+        options: [check, wolf, heroes, full]
         default: check
         required: true
       confirm:
-        description: "Потвърждавам платена поръчка за един вълк и публичен GLB файл"
+        description: "Потвърждавам платената поръчка и публични GLB файлове (wolf 15, heroes 180, full 540 кредита)"
         type: boolean
         default: false
 
@@ -24,7 +24,10 @@ permissions:
 jobs:
   meshy:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 120
+    concurrency:
+      group: meshy-${{ github.event_name }}
+      cancel-in-progress: false
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' ||
@@ -42,7 +45,7 @@ jobs:
         env:
           MESHY_API_KEY: ${{ secrets.MESHY_APPY_KEY || secrets.MESHY_API_KEY }}
           MODE: ${{ inputs.mode || 'check' }}
-          ORDER_ALLOWED: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'wolf' && inputs.confirm && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner }}
+          ORDER_ALLOWED: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'check' && inputs.confirm && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner }}
         run: node tools/meshy/run.mjs
       - name: Publish model for review
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'wolf' && inputs.confirm && github.run_attempt == '1'
@@ -51,4 +54,16 @@ jobs:
           name: wild-wolf
           path: wolf.glb
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Save finished adventure models, including partial results
+        if: >-
+          always() && github.event_name == 'workflow_dispatch' && inputs.confirm &&
+          (inputs.mode == 'heroes' || inputs.mode == 'full') && github.run_attempt == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: adventures-${{ inputs.mode }}
+          path: generated/*.glb
+          if-no-files-found: warn
+          compression-level: 0
           retention-days: 14
