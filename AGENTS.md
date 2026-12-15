@@ -27,7 +27,18 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 | `design/README.md` | the design tool: how it is used, the `design.json` format, structure (Bulgarian) |
 | `app/tools/check/README.md` | how to check your work without npm |
 
-**Working on an AI Team task** (an issue labelled `ai-task`, or a request that starts with `@claude` in an issue / PR): read `ai-team/AGENTS.md` first – it decides branch / PR / status rules for that task (agents never push such work to `main`; Martin approves the PR).
+**Working on an AI Team task** (an issue labelled `ai-task` or an `@claude` request): read `ai-team/AGENTS.md` for issue tracking and reporting. The [publication rule below](#publication) applies to every agent.
+
+## Publication
+
+**Всеки агент, включително GPT/Codex и Claude, комитва всички промени по възложената задача директно в `main`, изчаква автоматичния билд и публикуването в GitHub Pages и чак тогава изпраща актуалните линкове на Мартин.** Това важи и за документация, асети и корекции.
+
+1. Синхронизирай с `origin/main`, провери промените и включи само файловете по задачата. Запази чуждата работа. Направи комит и изпрати промените в `main` без принудително презаписване. Обичайният ред не изисква PR или отделно одобрение за всяка задача.
+2. Запиши пълния SHA на изпратения комит. В [GitHub Actions](https://github.com/martinBrankov/Card-games/actions/workflows/deploy.yml) проследи точно `deploy.yml` за събитието `push` в `main` с този SHA. Изчакай успешно приключване на **build** и **deploy**. Проверка на PR или пропуснато публикуване не потвърждават нова версия.
+3. Ако по-нов комит измести изпълнението, провери, че съдържа промените, и изчакай неговото публикуване. Използвай краткия SHA на действително публикуваната версия във всички [линкове](#the-links), включително [лобито](https://martinbrankov.github.io/Card-games/lobby/).
+4. При грешка провери логовете, отстрани причината в рамките на задачата и изчакай новото изпълнение. Ако липсват права или средата изисква PR, спази ограничението и опиши пречката в „Какво остава“. До успешно публикуване обозначавай линка към предишната работеща версия като такъв.
+
+Виж [стъпките за публикуване](docs/agents/recipes.md#release).
 
 ## Session bootstrap (cloud session)
 
@@ -85,11 +96,7 @@ Every reply that changed something ends with four live links, **all with the sam
 | documentation | `https://martinbrankov.github.io/Card-games/?v=<sha>#/guide/<chapter>` | the guide chapter of the area: `games`, `elements-and-components`, `assets-and-skins`, `architecture`, `app`, `lobby`, `development` (files `app/docs/<chapter>.md`); other pages: `#/assets`, `#/games` |
 | lobby | `https://martinbrankov.github.io/Card-games/lobby/?v=<sha>` | always the same page, the newest deploy (every reply) |
 
-How to get them right:
-1. `./check.sh` green → commit → `git pull -q --no-rebase --no-edit origin main` (Martin's saves from the tool add „Design: …“ commits) → `git push origin HEAD:main` (and the session branch, if the session names one).
-2. `git log --oneline -1` → the short sha (7 chars) **after** the pull/merge – that is the commit being deployed.
-3. Wait for the deploy: `gh api "repos/martinBrankov/Card-games/actions/runs?per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:7]) \(.status) \(.conclusion)"'` until it shows your sha `completed success` (≈ 1–2 min). Use the new version in links only after deployment succeeds.
-4. Put the sha in all four links. If deployment failed or is pending, report that under „Какво остава“ and link to the last successful deployment.
+Follow [Publication](#publication) and the [release checklist](docs/agents/recipes.md#release) to identify the deployed SHA.
 
 ## Definition of done
 
@@ -97,7 +104,7 @@ How to get them right:
 2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, 14-page browser smoke test; design: typecheck, build, smoke; lobby: tests, typecheck, build, smoke).
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
-5. Committed on `main` with a clear message and the attribution lines the session asks for, pushed, deploy green (`gh run list -R martinBrankov/Card-games -L 1`).
+5. All changes for the task are on `main`. The `build` and `deploy` jobs for the published SHA succeeded as described in [Publication](#publication).
 6. Follow the [reply format](#reply-format) for every agent and include the [live links](#the-links).
 
 ## Architecture rules of the app (enforced by `node app/scripts/check-architecture.mjs`)

@@ -98,13 +98,31 @@ After adding it to the app: an entry in `design/src/library/elements.ts`, `compo
 
 ## Release
 
+Follow [Publication](../../AGENTS.md#publication) for every agent and every task, including docs and assets. Start from an up-to-date `main`. Run the relevant checks and stage all changes for the task. Review the staged diff for unrelated files before committing.
+
 ```bash
-./check.sh                                            # must be green (app + design)
-git add -A && git commit -m "<summary>" -m "<bullets>" # plus the attribution lines the session gives you
-git pull -q --no-rebase --no-edit origin main          # Martin's tool saves add commits
+git diff --cached --check
+git diff --cached --stat
+git commit -m "<summary>"
 git push origin HEAD:main
-gh api "repos/martinBrankov/Card-games/actions/runs?per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:7]) \(.status) \(.conclusion)"'  # repeat until your sha: completed success
-git log --oneline -1                                   # short sha for the link
 ```
+
+If Git rejects a push because another change arrived, integrate the new commits from `origin/main`, repeat the affected checks and push again. Never force-push. After a successful push, find the run for this exact commit.
+
+```bash
+sha=$(git rev-parse HEAD)
+gh run list --workflow deploy.yml --branch main --event push --commit "$sha" \
+  --json databaseId,headSha,status,conclusion
+```
+
+Wait for the run to appear. Use its numeric `databaseId` for `run_id` below.
+
+```bash
+gh run watch "$run_id" --exit-status
+gh run view "$run_id" --json headSha,conclusion,jobs \
+  --jq '{sha: .headSha, result: .conclusion, jobs: [.jobs[] | {name, conclusion}]}'
+```
+
+Confirm both `build` and `deploy` succeeded for that SHA. If superseded, verify the newer published commit includes the change. Use the first seven characters of the successfully deployed SHA as `v` in the links. A failed, cancelled or skipped deployment leaves the change unconfirmed. Follow the recovery steps in [Publication](../../AGENTS.md#publication).
 
 Follow the [reply format for every agent](../../AGENTS.md#reply-format) and finish with the [live links](../../AGENTS.md#the-links), always including the lobby. Add a line to the Log in `docs/agents/status.md` (in the same commit when possible).
