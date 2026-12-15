@@ -14,6 +14,7 @@ export interface FlightComponents extends PuzzleScreen {
     bets: ActionBar;
     autos: ActionBar;
     planes: ActionBar[];
+    replay: ActionBar;
 }
 
 /** GPT pictures of „Полет“ in the gold pack (`gold/games/flight/…`; without them: drawn). */
@@ -80,15 +81,17 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
             ],
             { maxWidth: 188, height: 46, fontSize: 15 },
         ));
+        const replay = kit.bar([{ id: 'NEXT', label: t.menu.newGame, gold: true }], { maxWidth: 188, height: 46 });
+        replay.visible = false;
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, sky, bank, win, bets, autos, planes,
+            backdrop, title, menu, banner, sky, bank, win, bets, autos, planes, replay,
             plates: [bank, win],
             body: [sky, bets, autos, ...planes],
-            all: [backdrop, sky, title, menu, bank, win, bets, autos, ...planes, banner],
+            all: [backdrop, sky, title, menu, bank, win, bets, autos, ...planes, replay, banner],
         };
     }
 

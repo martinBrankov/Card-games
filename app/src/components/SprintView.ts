@@ -30,7 +30,7 @@ interface Output {
     action: 'up' | 'down' | 'left' | 'right' | 'start' | 'pause';
 }
 interface Commands {
-    resize: { width: number; height: number };
+    resize: { width: number; height: number; topInset?: number };
     frame: SprintState;
 }
 export class SprintView extends Component<Config, Commands, Output> {
@@ -42,6 +42,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     private labels: Text[] = [];
     private finger?: { x: number; y: number; id: number };
     private state?: SprintState;
+    private topInset = 0;
     private w = 1;
     private h = 1;
     private elapsed = 0;
@@ -55,12 +56,13 @@ export class SprintView extends Component<Config, Commands, Output> {
         this.logo.anchor.set(0.5);
         this.nut.anchor.set(0.5);
         this.eventMode = 'static';
-        this.onCommand('resize', ({ width, height }) => {
+        this.onCommand('resize', ({ width, height, topInset = 0 }) => {
+            this.topInset = topInset;
             this.w = width;
             this.h = height;
             this.hitArea = new Rectangle(0, 0, width, height);
             if (this.world) {
-                this.world.resize(width, height);
+                this.world.resize(width, height + topInset);
                 const previous = this.terrain.texture;
                 this.terrain.texture = Texture.from(this.world.canvas, true);
                 previous.destroy(true);
@@ -157,7 +159,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             .finally(() => window.clearTimeout(timer));
     }
     private attach(world: ForestWorld | SprintCanvas) {
-        world.resize(this.w, this.h);
+        world.resize(this.w, this.h + this.topInset);
         const previous = this.terrain.texture;
         this.terrain.texture = Texture.from(world.canvas, true);
         const old = this.world;
@@ -212,7 +214,8 @@ export class SprintView extends Component<Config, Commands, Output> {
             return;
         }
         this.terrain.texture.source.update();
-        this.terrain.scale.set(w / this.terrain.texture.width, h / this.terrain.texture.height);
+        this.terrain.y = -this.topInset;
+        this.terrain.scale.set(w / this.terrain.texture.width, (h + this.topInset) / this.terrain.texture.height);
         const card = (x: number, y: number, width: number, height: number, color = 0x092e39, edge = 0xffdb89) => {
             g.roundRect(x - (width * ui) / 2, y - (height * ui) / 2, width * ui, height * ui, 15 * ui)
                 .fill({ color, alpha: 0.94 })

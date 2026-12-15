@@ -24,6 +24,8 @@ export interface AppOptions {
 }
 
 export interface PlayOptions {
+    /** Height reserved for floating page controls. Backgrounds still fill the canvas. */
+    topInset?: () => number;
     /** Element that receives the Pixi canvas. */
     stageHost: HTMLElement;
     /** Game id from the catalog (unknown ids open the first game). */
@@ -53,14 +55,14 @@ export class App {
         return { app, game };
     }
 
-    private async bootGame({ stageHost, game, pack }: PlayOptions): Promise<AnyGame> {
+    private async bootGame({ stageHost, game, pack, topInset }: PlayOptions): Promise<AnyGame> {
         this.stage = await Stage.create(stageHost);
         this.registerServices(null);
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
         const launched = launchGame(info.id, this.injector.child(), { pack });
         this.stage.root.addChild(launched.host.view);
-        this.stage.onResize((w, h) => launched.host.resize(w, h));
+        this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.()));
         this.startUpdateChecker();
         Object.assign(globalThis, { app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
         await launched.game.start();

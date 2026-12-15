@@ -21,6 +21,7 @@ export interface FlightContext {
 }
 
 export type FlightEvent =
+    | { type: 'RESET_SETTINGS' }
     | { type: 'BALANCE'; balance: number }
     | { type: 'ROUND'; round: number; phase: FlightPhaseName }
     | { type: 'BET_STEP'; step: number }

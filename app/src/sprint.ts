@@ -1,8 +1,14 @@
 // Standalone player for embedded browsers. The simulation and both renderers
 // are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
+import { linkSound, playControls } from './playControls';
+import { Sound } from './core/Sound';
 import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
 import { act, fresh, tick, score, type Action } from './game/forest-sprint/moves';
+const sound = new Sound();
+sound.autoUnlock();
+playControls();
+linkSound(sound);
 const el = (id: string) => document.getElementById(id)!;
 const track = el('track'),
     go = el('go') as HTMLButtonElement;
@@ -61,7 +67,10 @@ function frame(now: number) {
     last = now;
     if (state.phase === 'ready' || state.phase === 'running') {
         time += dt;
+        const before = state;
         state = tick(state, dt);
+        if (state.hearts < before.hearts) sound.play('error');
+        else if (state.nuts > before.nuts) sound.play('chip');
         if (state.hearts === 0) display();
         el('metres').textContent = Math.floor(state.distance) + ' м';
         el('nuts').textContent = '🌰 ' + state.nuts;
@@ -116,7 +125,7 @@ const keys: Record<string, Action> = {
     Enter: 'start',
 };
 window.onkeydown = (e) => {
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || !keys[e.code] || e.target instanceof HTMLAnchorElement) return;
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || !keys[e.code] || e.target instanceof HTMLAnchorElement || e.target instanceof HTMLButtonElement) return;
     e.preventDefault();
     input(state.phase !== 'running' && keys[e.code] === 'up' ? 'start' : keys[e.code]);
 };

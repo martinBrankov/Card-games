@@ -107,7 +107,9 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
 
     private restart(): void {
         if (!this.isRunning) return;
-        if (this.logic.snapshot?.matches('roundOver')) this.logic.send({ type: 'NEXT_ROUND' });
+        this.shown.clear();
+        this.armed = this.choosing = null;
+        this.logic.start({ rules: this.config.rules });
     }
 
     private sceneOrder() {
@@ -123,6 +125,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         this.listen(p.hand.output.on('tap'), (card) => this.onTap(card));
         this.listen(p.stock.output.on('tap'), () => this.draw());
         this.listen(p.actions.output.on('action'), (id) => {
+            if (id === 'NEW_GAME') this.restart();
             if (id === 'DRAW') this.draw();
             if (id === 'PASS') this.logic.send({ type: 'PASS' });
             if (id === 'NEXT_ROUND') this.logic.send({ type: 'NEXT_ROUND' });
@@ -244,7 +247,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         else hint = t.hints.roundOver;
         this.once('hint', hint, () => p.hint.commands.emit('setText', hint));
 
-        const actions = this.choosing ? [] : mine ? (table.drawn ? ['PASS'] : ['DRAW']) : phase === 'roundOver' ? ['NEXT_ROUND'] : [];
+        const actions = this.choosing ? [] : mine ? (table.drawn ? ['PASS'] : ['DRAW']) : phase === 'roundOver' ? ['NEXT_ROUND', 'NEW_GAME'] : [];
         this.once('actions', actions.join(), () => p.actions.commands.emit('showOnly', actions));
         const drawLabel = table.attack ? t.actions.drawN.replace('{n}', String(table.attack)) : table.skip ? t.actions.stand : t.actions.draw;
         this.once('drawLabel', drawLabel, () => p.actions.commands.emit('setLabel', { id: 'DRAW', label: drawLabel }));
@@ -258,7 +261,8 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
 
     private openMenu(message = ''): void {
         const m = this.config.texts.menu;
-        this.openDialog(this.factory.dialog({ title: m.title, message, buttons: [{ label: m.rules, value: 'rules', gold: true }, { label: m.back, value: 'back' }] }), (value) => {
+        this.openDialog(this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }), (value) => {
+            if (value === 'new') this.restart();
             if (value === 'rules') this.rulesNext = true;
         });
     }

@@ -9,6 +9,8 @@ export interface ScrollViewConfig {
     /** Extra space under the content. */
     paddingBottom: number;
     scrollBar: boolean;
+    /** Keep the thumb visible as a cue for long text. */
+    persistentBar?: boolean;
 }
 
 export interface ScrollViewCommands {
@@ -23,7 +25,7 @@ export interface ScrollViewOutput {
     scroll: number;
 }
 
-const DEFAULTS: ScrollViewConfig = { width: 300, height: 300, paddingBottom: 0, scrollBar: true };
+const DEFAULTS: ScrollViewConfig = { width: 300, height: 300, paddingBottom: 0, scrollBar: true, persistentBar: false };
 const DRAG_THRESHOLD = 8;
 const STOP_MS = 100;
 
@@ -106,6 +108,7 @@ export class ScrollView extends Element<ScrollViewConfig, ScrollViewCommands, Sc
     private refresh(): void {
         this.maxScroll = Math.max(0, this.contentHeight + this.config.paddingBottom - this.config.height);
         this.setScroll(this.scrollY);
+        this.drawBar();
     }
 
     private scrollTo(y: number, animate: boolean): void {
@@ -132,6 +135,7 @@ export class ScrollView extends Element<ScrollViewConfig, ScrollViewCommands, Sc
         this.on('globalpointermove', this.move, this);
         this.on('pointerup', this.up, this);
         this.on('pointerupoutside', this.up, this);
+        this.on('pointercancel', this.up, this);
         this.on('wheel', (e: FederatedWheelEvent) => {
             this.target = null;
             this.velocity = 0;
@@ -234,12 +238,13 @@ export class ScrollView extends Element<ScrollViewConfig, ScrollViewCommands, Sc
 
     private drawBar(): void {
         this.bar.clear();
-        const { width, height, scrollBar } = this.config;
-        if (!scrollBar || this.maxScroll <= 0 || this.barAlpha <= 0) return;
+        const { width, height, scrollBar, persistentBar } = this.config;
+        const alpha = persistentBar ? 1 : this.barAlpha;
+        if (!scrollBar || this.maxScroll <= 0 || alpha <= 0 || height < 12) return;
         const track = height - 8;
-        const barH = Math.max(24, (track * height) / (height + this.maxScroll));
+        const barH = Math.min(track, Math.max(24, (track * height) / (height + this.maxScroll)));
         const clamped = Math.max(0, Math.min(this.maxScroll, this.scrollY));
         const y = 4 + (track - barH) * (clamped / this.maxScroll);
-        this.bar.roundRect(width - 6, y, 3, barH, 1.5).fill({ color: this.context.theme.muted, alpha: 0.75 * this.barAlpha });
+        this.bar.roundRect(width - 6, y, 3, barH, 1.5).fill({ color: this.context.theme.muted, alpha: 0.75 * alpha });
     }
 }

@@ -1,6 +1,6 @@
 import { Assets, Container } from 'pixi.js';
 import { BehaviorSubject } from 'rxjs';
-import type { Buildable } from '../../components';
+import { Backdrop, type Buildable } from '../../components';
 import type { Theme } from '../../elements';
 import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameNetwork, type GameNetworkOptions, type GameScene, type LoadedPack, type SceneSize } from '../../game';
 import { GameNetworkClient } from '../net/GameNetworkClient';
@@ -65,9 +65,18 @@ export class ContainerGameHost implements GameHost {
         return this.packs.get(pack) ?? null;
     }
 
-    resize(width: number, height: number): void {
+    resize(width: number, height: number, topInset = 0): void {
         const current = this.size.value;
-        if (current.width !== width || current.height !== height) this.size.next({ width, height });
+        const top = Math.min(topInset, Math.max(0, height - 1));
+        const playable = height - top;
+        if (current.width === width && current.height === playable && (current.topInset ?? 0) === top) return;
+        if ((current.topInset ?? 0) !== top) {
+            this.view.y = top;
+            for (const part of this.view.children) {
+                if (part instanceof Backdrop) part.commands.emit('setTopInset', top);
+            }
+        }
+        this.size.next({ width, height: playable, topInset: top });
     }
 
     dispose(): void {
@@ -79,6 +88,9 @@ export class ContainerGameHost implements GameHost {
     }
 
     private add(components: AnyComponent[]): void {
+        for (const part of components) {
+            if (part instanceof Backdrop) part.commands.emit('setTopInset', this.size.value.topInset ?? 0);
+        }
         this.view.addChild(...components);
     }
 

@@ -30,7 +30,7 @@ export interface AssociationsComponents {
     actions: ActionBar;
 }
 
-export const ACTION_IDS = ['JOIN', 'START', 'BOT', 'INVITE', 'CONFIRM', 'LEAVE'] as const;
+export const ACTION_IDS = ['JOIN', 'START', 'BOT', 'INVITE', 'CONFIRM', 'AGAIN', 'LEAVE'] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
 /** The pictures of the GPT design beyond the cards; a pack without them is drawn in the theme colours. */
@@ -47,7 +47,7 @@ const LIGHT = 0xf6f1e7;
 const MUTED = 0xb8b2d8;
 const ON_AMBER = 0x241a05;
 /** Which button picture each action wears. */
-const ACTION_LOOK: Record<ActionId, 'button' | 'buttonDark' | 'buttonDanger'> = { JOIN: 'button', START: 'button', BOT: 'buttonDark', INVITE: 'buttonDark', CONFIRM: 'button', LEAVE: 'buttonDanger' };
+const ACTION_LOOK: Record<ActionId, 'button' | 'buttonDark' | 'buttonDanger'> = { JOIN: 'button', START: 'button', BOT: 'buttonDark', INVITE: 'buttonDark', CONFIRM: 'button', AGAIN: 'button', LEAVE: 'buttonDanger' };
 
 /**
  * Creates the components of „Съзвучия“ and its (client) logic, and names the pack roles:
@@ -127,6 +127,7 @@ export class AssociationsFactory extends GameFactory<AssociationsConfig, Associa
                     { id: 'BOT', label: t.actions.bot, variant: 'secondary' as const },
                     { id: 'INVITE', label: t.actions.invite, variant: 'secondary' as const },
                     { id: 'CONFIRM', label: t.actions.confirm, icon: 'check' },
+                    { id: 'AGAIN', label: t.actions.again },
                     { id: 'LEAVE', label: t.actions.leave, variant: 'danger' as const },
                 ].map((action) => ({ ...action, assets: this.button(ACTION_LOOK[action.id as ActionId]) ?? {} })),
                 visible: [],

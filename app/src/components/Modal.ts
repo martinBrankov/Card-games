@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { Button, Label, Panel, ease, sizeOf, tween, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type Settings, type SkinAsset } from '../elements';
+import { Button, Label, Panel, ScrollView, ease, sizeOf, tween, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface ModalButton {
@@ -62,6 +62,7 @@ const DEFAULTS: ModalConfig = {
 
 const PAD = 20;
 const BUTTON_H = 48;
+const BUTTON_GAP = 10;
 
 /** Dialog over a dimmed screen: title, message, optional content and buttons. */
 export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
@@ -71,6 +72,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private screenW = 0;
     private screenH = 0;
     private closing = false;
+    private scroll: ScrollView | null = null;
 
     constructor(settings?: Settings<ModalConfig>, context?: ComponentContext) {
         super('Modal', DEFAULTS, settings, context);
@@ -90,12 +92,11 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
 
     private setScreen(width: number, height: number): void {
         const first = this.screenW === 0;
+        if (width <= 0 || height <= 0 || (this.screenW === width && this.screenH === height)) return;
         this.screenW = width;
         this.screenH = height;
-        if (first) {
-            this.render();
-            this.animateIn();
-        } else this.place();
+        this.render();
+        if (first) this.animateIn();
     }
 
     private close(value: string): void {
@@ -109,32 +110,78 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private animateIn(): void {
         this.backdrop.alpha = 0;
         this.dialog.alpha = 0;
-        this.dialog.scale.set(0.9);
+        this.dialog.scale.set(0.94);
         tween<Container>(this.backdrop, { alpha: 1 }, 160);
         tween<Container>(this.dialog, { alpha: 1 }, 160);
-        tween(this.dialog.scale, { x: 1, y: 1 }, 220, ease.outBack);
+        tween(this.dialog.scale, { x: 1, y: 1 }, 180, ease.outQuad);
     }
 
     // ---------------------------------------------------------------- building
 
     private buildDialog(): void {
-        for (const c of this.dialog.removeChildren()) if (c !== this.config.content) c.destroy({ children: true });
-        const W = this.config.width ?? Math.min(340, this.screenW - 32);
-        const inner = W - PAD * 2;
-        const parts: Container[] = [];
-        let y = PAD;
+        const { content, buttons, buttonLayout, texts, textColor } = this.config;
+        const previous = this.scroll?.scrollPosition ?? 0;
+        this.scroll = null;
+        // A form belongs to the caller. Detach it before destroying a previous scroll container.
+        content?.removeFromParent();
+        for (const child of this.dialog.removeChildren()) child.destroy({ children: true });
 
-        const { title, message } = this.config.texts;
-        const color = this.config.textColor;
-        if (title) y = this.addText(parts, title, y, inner, { size: 20, weight: '700', color: color ?? undefined }) + 10;
-        if (message) y = this.addText(parts, message, y, inner, { size: 16, color: color ?? 0xc8d3de }) + 14;
-        if (this.config.content) {
-            this.config.content.position.set(PAD, y);
-            parts.push(this.config.content);
-            y += sizeOf(this.config.content).height + 16;
+        const W = Math.max(1, Math.min(this.config.width ?? 340, this.screenW - 24));
+        const maxHeight = Math.max(1, this.screenH - 24);
+        const inner = Math.max(1, W - PAD * 2);
+        const parts: Container[] = [];
+        const body: Container[] = [];
+        let y = PAD;
+        if (texts.title) y = this.addText(parts, texts.title, y, inner, { size: 20, weight: '700', color: textColor ?? undefined }) + 10;
+        let bodyH = 0;
+        if (texts.message) bodyH = this.addText(body, texts.message, 0, Math.max(1, inner - 10), { size: 16, color: textColor ?? 0xc8d3de });
+        if (content) {
+            if (bodyH) bodyH += 14;
+            content.position.set(PAD, bodyH);
+            body.push(content);
+            bodyH += sizeOf(content).height;
         }
-        if (this.config.buttons.length) y = this.addButtons(parts, y + 4, inner) + BUTTON_H;
-        y += PAD;
+
+        const actions: Container[] = [];
+        const actionH = buttons.length ? this.addButtons(actions, 0, inner) + BUTTON_H : 0;
+        const space = maxHeight - y - PAD;
+        const gap = 14;
+        // Keep actions stationary while reading. On short screens scroll long level lists too.
+        if (actionH && actionH + (bodyH ? gap + Math.min(bodyH, 96) : 0) > space) {
+            const last = buttons[buttons.length - 1];
+            const pinBack = buttonLayout === 'column' && ['back', 'close'].includes(last.value) && space >= BUTTON_H + gap + 52;
+            const count = actions.length - (pinBack ? 1 : 0);
+            if (bodyH) bodyH += gap;
+            for (const action of actions.splice(0, count)) {
+                action.y += bodyH;
+                body.push(action);
+            }
+            bodyH += pinBack ? Math.max(0, actionH - BUTTON_H - BUTTON_GAP) : actionH;
+            if (pinBack) actions[0].y = 0;
+        }
+        const footerH = actions.length ? actions[actions.length - 1].y + BUTTON_H : 0;
+        const room = Math.max(1, space - footerH - (footerH && bodyH ? gap : 0));
+        if (bodyH > room) {
+            const scroll = this.make(ScrollView, { width: Math.max(1, W - PAD), height: room, persistentBar: true });
+            this.scroll = scroll;
+            scroll.position.set(PAD / 2, y);
+            for (const item of body) {
+                item.x -= PAD / 2;
+                scroll.content.addChild(item);
+            }
+            this.tell(scroll, 'refresh');
+            this.tell(scroll, 'scrollTo', { y: previous, animate: false });
+            parts.push(scroll);
+            y += room;
+        } else {
+            for (const item of body) item.y += y;
+            parts.push(...body);
+            y += bodyH;
+        }
+        if (footerH && bodyH) y += gap;
+        for (const action of actions) action.y += y;
+        parts.push(...actions);
+        y += footerH + PAD;
 
         const bg = this.make(Panel, { width: W, height: y, background: this.config.assets.dialog ?? { fill: this.context.theme.panel, border: this.context.theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
         this.dialog.addChild(bg, ...parts);
@@ -153,7 +200,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     /** Returns the y of the last row of buttons. */
     private addButtons(parts: Container[], y: number, inner: number): number {
         const buttons = this.config.buttons;
-        const gap = 10;
+        const gap = BUTTON_GAP;
         const columns = this.config.buttonLayout === 'grid' ? 2 : this.config.buttonLayout === 'column' ? 1 : buttons.length;
         const bw = Math.floor((inner - gap * (columns - 1)) / columns);
         buttons.forEach((b, i) => {

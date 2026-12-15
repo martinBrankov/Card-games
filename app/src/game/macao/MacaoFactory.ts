@@ -55,7 +55,7 @@ export class MacaoFactory extends GameFactory<MacaoConfig, MacaoComponents, Maca
             pile: this.create(CardPile, { faceUp: true, cardWidth: 66, texts: { label: t.pile }, showCount: false, assets: this.cardAssets }),
             hint: plate(370, 24, 0.58, gold.glow),
             hand: this.create(Hand, { maxWidth: 392, cardWidth: 66, fan: 6, arc: 6, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
-            actions: bar([{ id: 'DRAW', label: t.actions.draw, gold: true }, { id: 'PASS', label: t.actions.pass }, { id: 'NEXT_ROUND', label: t.actions.next, gold: true }], 300),
+            actions: bar([{ id: 'DRAW', label: t.actions.draw, gold: true }, { id: 'PASS', label: t.actions.pass }, { id: 'NEXT_ROUND', label: t.actions.next, gold: true }, { id: 'NEW_GAME', label: t.menu.newGame }], 300),
             suits: bar(SUITS.map((s) => ({ id: s, label: t.suits[s] })), 300, 22),
             ranks: bar([...DEMANDABLE.map((r) => ({ id: r, label: r })), { id: 'NONE', label: t.actions.noDemand }], 392, 16),
             banner: this.create(Banner, { width: 330, height: 96, ...gold.banner() }),

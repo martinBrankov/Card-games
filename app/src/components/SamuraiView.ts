@@ -89,7 +89,7 @@ class Layer extends Container {
 }
 export class SamuraiView extends Component<
     Config,
-    { resize: { width: number; height: number }; frame: { state: Frame; t: number } },
+    { resize: { width: number; height: number; topInset?: number }; frame: { state: Frame; t: number } },
     { action: string }
 > {
     private bg = this.addChild(new Sprite());
@@ -107,6 +107,7 @@ export class SamuraiView extends Component<
     private readonly loading = new AbortController();
     private fallback: Texture;
 
+    private topInset = 0;
     private w = 1;
     private h = 1;
     private buttons: Button[] = [];
@@ -140,7 +141,8 @@ export class SamuraiView extends Component<
             }),
         );
         this.eventMode = 'static';
-        this.onCommand('resize', ({ width, height }) => {
+        this.onCommand('resize', ({ width, height, topInset = 0 }) => {
+            this.topInset = topInset;
             this.w = width;
             this.h = height;
             this.hitArea = new Rectangle(0, 0, width, height);
@@ -225,11 +227,11 @@ export class SamuraiView extends Component<
             e = s.elapsed,
             p = s.phase,
             portrait = this.w / this.h < 1.04;
-        const scale = portrait ? Math.min(this.w / 390, this.h / 674) : Math.min(this.w / 1160, this.h / 704);
+        const scale = portrait ? Math.min(this.w / 390, this.h / 734) : Math.min(this.w / 1160, this.h / 764);
         const w = this.w / scale,
             h = this.h / scale,
             cx = w / 2,
-            cy = h / 2;
+            cy = (h - 60) / 2;
         const b = this.field,
             u = this.ui,
             m = this.popup;
@@ -245,9 +247,9 @@ export class SamuraiView extends Component<
         const moon = entering ? e > 1.45 : exiting ? e < 2.1 : s.mult > 1;
         const accent = moon ? blue : gold;
         this.bg.texture = this.art[moon ? 1 : 0];
-        this.bg.position.set(this.w / 2, this.h / 2);
-        this.bg.scale.set(Math.max(this.w / this.bg.texture.width, this.h / this.bg.texture.height));
-        const side = portrait ? Math.min(w - 22, 448) : Math.min(h - 148, 620, w * 0.496);
+        this.bg.position.set(this.w / 2, (this.h - this.topInset) / 2);
+        this.bg.scale.set(Math.max(this.w / this.bg.texture.width, (this.h + this.topInset) / this.bg.texture.height));
+        const side = portrait ? Math.min(w - 22, 448) : Math.min(h - 208, 620, w * 0.496);
         const top = portrait ? cy - side / 2 + 3 : cy - side / 2 - 39;
         const left = cx - side / 2,
             cell = side / 7,
@@ -375,10 +377,11 @@ export class SamuraiView extends Component<
             u.g.circle(dx, dy, cell * gesture).stroke({ color: accent, width: 3, alpha: gesture });
         }
         this.controls(s, portrait, cx, top, base, lx);
+        this.button(u, 'restart', 'НОВА ИГРА', cx, h - 32, 180, 44, false, p === 'idle');
         if (s.page || splash) {
             this.buttons = [];
-            if (splash) this.splash(s, cx, cy, w, h);
-            else this.dialog(s, cx, cy);
+            if (splash) this.splash(s, cx, h / 2, w, h);
+            else this.dialog(s, cx, h / 2);
         }
     }
     private controls(s: Frame, mobile: boolean, x: number, top: number, base: number, lx: number) {
@@ -441,7 +444,6 @@ export class SamuraiView extends Component<
             ready && rich,
             mobile ? 17 : 23,
         );
-        if (!rich && ready) u.text('Намали залога или рестартирай с ↻', x, base + 15, 13, ivory);
         if (s.phase === 'show' && (s.won || s.trigger)) {
             const text = s.trigger ? (free ? '+3 ЗАВЪРТАНИЯ' : 'БОНУС') : '+' + amount(s.won);
             u.box(x, (top + base) / 2, 218, 58, 0x1e0a13, gold, 15, 0.94);
@@ -507,7 +509,7 @@ export class SamuraiView extends Component<
             lines.forEach((block, i) =>
                 block.forEach((line, j) => m.text(line, x, top + 84 + i * 105 + j * 22, j ? 15 : 16, j ? ivory : gold, 348)),
             );
-            m.text('Демо без реални пари. ↻ нулира сесията.', x, top + 501, 14, blue, 340);
+            m.text('„Нова игра“ връща началните демо кредити.', x, top + 501, 14, blue, 340);
         } else {
             const col = [-47, 1, 49, 97, 146];
             ['5', '6–7', '8–9', '10–11', '12+'].forEach((a, i) => m.text(a, x + col[i], top + 78, 13, gold));

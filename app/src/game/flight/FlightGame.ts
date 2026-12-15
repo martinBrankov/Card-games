@@ -66,7 +66,9 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
     }
 
     protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
+        const canRestart = this.view?.phase === 'crashed' || this.view?.waitingForBet;
+        const buttons = settings.buttons.filter((button) => button.value !== 'new' || canRestart);
+        return this.factory.dialog({ ...settings, buttons });
     }
 
     protected startLogic(): void {
@@ -76,8 +78,19 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.loop = animationFrames().subscribe(() => this.frame());
     }
 
-    /** Nothing to start over: the room flies on. */
-    protected newGame(): void {}
+    /** Do not cancel a live stake. A finished private round may skip the results pause. */
+    protected newGame(): void {
+        const view = this.view;
+        if (!view || this.netState !== 'open') return;
+        if (view.phase === 'crashed') {
+            void this.net?.request('flight:next', { round: view.round }).catch(() => {
+                // Older servers advance automatically after the results pause.
+                if (this.view === view) this.p.replay.visible = false;
+            });
+        } else if (view.waitingForBet) {
+            this.logic.send({ type: 'RESET_SETTINGS' });
+        }
+    }
 
     protected stopLogic(): void {
         this.loop?.unsubscribe();
@@ -127,6 +140,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         const skyHeight = skyBottom - skyTop - 3;
         p.sky.commands.emit('setSize', { width, height: skyHeight });
         place(p.sky, 0, skyTop);
+        place(p.replay, (width - p.replay.layoutWidth) / 2, skyBottom - gap - p.replay.layoutHeight);
         place(p.title, (width - p.title.layoutWidth) / 2, skyTop + 4);
         place(p.banner, width / 2, skyTop + skyHeight / 2);
     }
@@ -198,6 +212,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.logic.send({ type: 'ROUND', round: view.round, phase: view.phase });
         if (phaseChanged && view.phase === 'crashed') sky.commands.emit('crash');
         this.p.title.visible = Boolean(view.waitingForBet);
+        this.p.replay.visible = view.phase === 'crashed';
         const choosing = view.phase === 'betting';
         if (this.p.bets.visible !== choosing) {
             this.p.bets.visible = this.p.autos.visible = choosing;
@@ -253,6 +268,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        this.listen(p.replay.output.on('action'), () => this.newGame());
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });

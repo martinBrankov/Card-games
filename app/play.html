@@ -11,27 +11,9 @@
 </head>
 <body>
     <div id="play">
-        <header id="play-bar">
-            <a id="back" href="./#/games">‹ Игри</a>
-            <span id="title">Игра</span>
-            <button id="restart" type="button" title="Нова игра">↻</button>
-            <button id="mute" type="button" title="Звук">🔊</button>
-            <button id="fullscreen" type="button" title="Цял екран" aria-label="Цял екран"></button>
-        </header>
         <!-- The Pixi stage mounts its <canvas> in here -->
         <main id="stage"></main>
-        <!-- A short hint where the browser cannot go full screen (iPhone) -->
-        <div id="play-tip" role="status"></div>
     </div>
-    <script>
-        if (new URLSearchParams(location.search).get('game') === 'forest-sprint') {
-            const direct = document.createElement('a');
-            direct.href = './sprint.html' + location.search;
-            direct.textContent = 'Отвори директно';
-            direct.style.cssText = 'color:#ffda8b;font-size:12px;white-space:nowrap';
-            document.getElementById('title').after(direct);
-        }
-    </script>
     <script type="module" src="/src/play.ts"></script>
 </body>
 </html>

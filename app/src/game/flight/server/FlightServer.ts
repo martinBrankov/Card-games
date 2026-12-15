@@ -197,6 +197,13 @@ class Room {
         this.land();
     }
 
+    next(round: number): void {
+        if (!this.solo || this.phase !== 'crashed' || this.round !== round) throw new FlightRefusal('phase');
+        for (const handle of this.timers) this.clock.clearTimeout(handle);
+        this.timers = [];
+        this.betting();
+    }
+
     private land(): void {
         for (const handle of this.timers) this.clock.clearTimeout(handle);
         this.timers = [];
@@ -320,6 +327,8 @@ export class FlightServer implements LocalServer {
                 return { now: this.clock.now() };
             case 'flight:join':
                 return this.join(session, p.name, p.solo === true);
+            case 'flight:next':
+                return this.seat(session, (room) => room.next(Number(p.round)));
             case 'flight:bet':
                 return this.seat(session, (room, id) => (room.bet(id, Number(p.amount), Number(p.auto ?? 0), Number(p.slot ?? 0), Number(p.round ?? room.round)), { ok: true }));
             case 'flight:cashout':

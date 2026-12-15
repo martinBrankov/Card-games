@@ -34,6 +34,7 @@ export interface BackdropConfig {
 }
 
 export interface BackdropCommands {
+    setTopInset: number;
     setSize: { width: number; height: number };
     setTexts: { title?: string; subtitle?: string };
 }
@@ -54,6 +55,7 @@ const DEFAULTS: BackdropConfig = {
 
 /** Full-screen background (table felt, or a table picture on a surround or on a themed picture) with text printed on it. Origin = top-left. */
 export class Backdrop extends Component<BackdropConfig, BackdropCommands, BackdropOutput> {
+    private topInset = 0;
     private readonly panel: Panel;
     private readonly title: Label;
     private readonly subtitle: Label;
@@ -71,6 +73,11 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         this.board.mask = this.boardMask;
         this.cover.mask = this.coverMask;
 
+        this.onCommand('setTopInset', (top) => {
+            if (this.topInset === top) return;
+            this.topInset = top;
+            this.render();
+        });
         this.onCommand('setSize', (size) => this.configure(size));
         this.onCommand('setTexts', (texts) => this.configure({ texts }));
         this.render();
@@ -86,7 +93,8 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
 
     protected render(): void {
         const { width, height, texts, textY, textAlpha, assets } = this.config;
-        this.tell(this.panel, 'setSize', { width, height });
+        this.panel.y = -this.topInset;
+        this.tell(this.panel, 'setSize', { width, height: height + this.topInset });
         this.tell(this.panel, 'setBackground', (this.wide && assets.backgroundWide) || assets.background);
 
         const y = Math.round(height * textY);
@@ -97,7 +105,7 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         this.title.alpha = textAlpha;
         this.subtitle.alpha = textAlpha;
         this.boardMask.clear().rect(0, 0, width, height).fill(0xffffff);
-        this.coverMask.clear().rect(0, 0, width, height).fill(0xffffff);
+        this.coverMask.clear().rect(0, -this.topInset, width, height + this.topInset).fill(0xffffff);
         this.placeCover();
         this.placeBoard();
     }
@@ -109,11 +117,12 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         this.cover.visible = Boolean(texture);
         if (!texture) return;
         const { width, height } = this.config;
-        const scale = Math.max(width / texture.width, height / texture.height);
+        const fullHeight = height + this.topInset;
+        const scale = Math.max(width / texture.width, fullHeight / texture.height);
         this.cover.texture = texture;
         this.cover.scale.set(scale);
         const alignY = width >= height * this.config.wideRatio ? (this.config.assets.wideCoverY ?? 0.5) : 0.5;
-        this.cover.position.set((width - texture.width * scale) / 2, (height - texture.height * scale) * alignY);
+        this.cover.position.set((width - texture.width * scale) / 2, (fullHeight - texture.height * scale) * alignY - this.topInset);
     }
 
     /** True when the backdrop is landscape enough for the wide pictures. */

@@ -5,7 +5,7 @@ import { Interface, type Action } from './expeditions/interface';
 import type { Scene } from './expeditions/Scene';
 import type { State, Input } from './expeditions/world';
 
-type Size = { width: number; height: number };
+type Size = { width: number; height: number; topInset?: number };
 type Commands = { resize: Size; frame: State; sample: number };
 type Output = { action: Action; controls: Input };
 
@@ -57,15 +57,16 @@ export class ExpeditionView extends Component<object, Commands, Output> {
             });
     }
     private resizeLayers() {
-        const { width: w, height: h } = this.size;
+        const { width: w, height: h, topInset = 0 } = this.size;
         this.hitArea = new Rectangle(0, 0, w, h);
         this.hud.resize(w, h);
-        this.world?.resize(w, h);
+        this.scene.y = -topInset;
+        this.world?.resize(w, h + topInset);
         const bind = (sprite: Sprite, canvas: HTMLCanvasElement) => {
             if (sprite.texture !== Texture.EMPTY) sprite.texture.destroy(true);
             sprite.texture = Texture.from(canvas, true);
             sprite.width = w;
-            sprite.height = h;
+            sprite.height = sprite === this.scene ? h + topInset : h;
         };
         bind(this.layer, this.hud.canvas);
         if (this.world) bind(this.scene, this.world.canvas);

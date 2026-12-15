@@ -2,9 +2,12 @@ import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
 
+import { linkSound, playControls } from './playControls';
 import { Sound } from './core/Sound';
 const sound = new Sound();
 sound.autoUnlock();
+const topInset = playControls();
+linkSound(sound);
 const page = document.querySelector('main')!;
 let state = fresh();
 let last = 0;
@@ -29,7 +32,10 @@ function resize() {
         h = page.clientHeight;
     if (!w || !h) return;
     world?.resize(w, h);
-    hud.resize(w, h);
+    const inset = Math.max(0, topInset() - page.getBoundingClientRect().top);
+    pad.style.top = inset + 'px';
+    pad.style.height = Math.max(1, h - inset) + 'px';
+    hud.resize(w, Math.max(1, h - inset));
     dirty = true;
 }
 resize();

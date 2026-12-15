@@ -50,7 +50,7 @@ export interface AssociationsConfig {
         over: { win: string; shared: (names: string[]) => string; winner: (name: string) => string; subtitle: (score: number, place: number) => string; title: (rounds: number) => string };
         score: { title: string; total: string };
         points: (n: number) => string;
-        actions: { join: string; start: string; bot: string; invite: string; confirm: string; leave: string; lobby: string };
+        actions: { again: string; join: string; start: string; bot: string; invite: string; confirm: string; leave: string; lobby: string };
         copied: string;
         reconnecting: string;
         needName: string;
@@ -124,7 +124,7 @@ export const DEFAULT_ASSOCIATIONS_CONFIG: AssociationsConfig = {
         },
         score: { title: 'Точки по рундове', total: 'Σ' },
         points: (n) => `${n} т.`,
-        actions: { join: 'Влез в стаята', start: 'Започни', bot: '+ Бот', invite: 'Покани', confirm: 'Потвърди', leave: 'Излез', lobby: 'Към лобито' },
+        actions: { again: 'Нова игра', join: 'Влез в стаята', start: 'Започни', bot: '+ Бот', invite: 'Покани', confirm: 'Потвърди', leave: 'Излез', lobby: 'Към лобито' },
         copied: 'Линкът за покана е копиран',
         reconnecting: 'Възстановяване на връзката…',
         needName: 'Напиши името си',

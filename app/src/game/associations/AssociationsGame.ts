@@ -299,9 +299,26 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
             case 'CONFIRM':
                 this.logic.send({ type: 'CONFIRM' });
                 return;
+            case 'AGAIN':
+                if (this.view?.phase === 'over' && !this.startingAgain) void this.playAgain();
+                return;
             case 'LEAVE':
                 void this.leave();
                 return;
+        }
+    }
+
+    private startingAgain = false;
+
+    /** A replay creates a separate room, leaving the other players' result intact. */
+    private async playAgain(): Promise<void> {
+        this.startingAgain = true;
+        this.parts.actions.commands.emit('showOnly', []);
+        try {
+            await this.leave();
+            if (!this.destroyed) await this.enter('room:create', { room: '' });
+        } finally {
+            this.startingAgain = false;
         }
     }
 
@@ -418,6 +435,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
         const shown: ActionId[] = host ? ['START', 'BOT', 'INVITE', 'LEAVE'] : ['INVITE', 'LEAVE'];
         const actions = this.parts.actions.commands;
         actions.emit('showOnly', shown);
+        actions.emit('setLabel', { id: 'LEAVE', label: t.actions.leave });
         actions.emit('setEnabled', { id: 'START', enabled: n >= DEFAULT_RULES.minPlayers });
         actions.emit('setEnabled', { id: 'BOT', enabled: n < DEFAULT_RULES.maxPlayers });
         this.seats.forEach((seat, i) => {
@@ -468,7 +486,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
                     : '';
         this.text('hint', hint);
 
-        p.actions.commands.emit('showOnly', choosing ? ['CONFIRM'] : view.phase === 'over' ? ['LEAVE'] : []);
+        p.actions.commands.emit('showOnly', choosing ? ['CONFIRM'] : view.phase === 'over' ? ['AGAIN', 'LEAVE'] : []);
         p.actions.commands.emit('setEnabled', { id: 'CONFIRM', enabled: canConfirm(ctx) });
         p.actions.commands.emit('setLabel', { id: 'LEAVE', label: view.phase === 'over' ? t.actions.lobby : t.actions.leave });
 

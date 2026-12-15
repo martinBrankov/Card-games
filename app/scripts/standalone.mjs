@@ -29,7 +29,7 @@ await build({
             if (id.endsWith('/src/game/games.generated.ts')) return `export * from './${game.dir}';`;
         },
         transformIndexHtml(html) {
-            return html.replace('Card Games · Игра', game.name).replace(/<a id="back"[^>]*>.*?<\/a>/, '<a id="back" hidden></a>');
+            return html.replace('Card Games · Игра', game.name);
         },
     }],
     build: { target: 'es2022', outDir, emptyOutDir: true, rollupOptions: { input: join(root, 'play.html') } }

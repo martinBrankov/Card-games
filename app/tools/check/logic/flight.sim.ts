@@ -150,9 +150,14 @@ class FakeClock implements FlightClock {
     check('another plane does not reset the timer', a.view().phase === 'betting' && a.view().ms === 1);
     clock.advance(1);
     check('only the pilot who placed a bet takes off', a.view().phase === 'flying' && b.view().waitingForBet === true);
+    a.send('flight:next', { round: 1 });
+    check('a restart cannot interrupt an active flight', a.view().phase === 'flying');
     a.send('flight:cashout', { slot: 0 });
     a.send('flight:cashout', { slot: 4 });
     check('the last cash-out ends a private flight', a.view().phase === 'crashed');
+    a.send('flight:next', { round: 1 });
+    a.send('flight:next', { round: 1 });
+    check('a replay skips the pause exactly once', a.view().round === 2 && a.view().waitingForBet === true);
     clock.advance(CRASHED_MS + BETTING_MS * 2);
     check('the next solo round waits for a new bet', a.view().round === 2 && a.view().waitingForBet === true && b.view().round === 1);
     server.dispose();

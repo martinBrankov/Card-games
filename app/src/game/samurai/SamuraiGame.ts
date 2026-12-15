@@ -36,7 +36,8 @@ export class SamuraiGame extends Game<Config, { restart: void }, { spin: void; w
         this.host.scene.add(this.view);
         this.logic = this.factory.createLogic();
         this.listen(this.view.output.on('action'), (a) => {
-            this.logic.send({ type: 'action', a: a as Action });
+            if (a === 'restart') this.commands.emit('restart');
+            else this.logic.send({ type: 'action', a: a as Action });
             this.notify('click');
         });
         this.onCommand('restart', () => this.logic.send({ type: 'restart', seed: seed() }));
