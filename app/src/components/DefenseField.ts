@@ -1,6 +1,15 @@
 import { Container, DisplacementFilter, Graphics, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
 import { BuildPad, DurabilityMeter, Label, type BuildPadStatus, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+import type { DefenseActors } from './DefenseActors';
+
+export interface FieldAttack {
+    source: string;
+    target: string;
+    from: DefensePoint;
+    to: DefensePoint;
+    style: 'throw' | 'volley' | 'smash' | 'melee' | 'bolt' | 'pulse' | 'hostile';
+}
 
 export interface DefensePoint {
     x: number;
@@ -38,6 +47,7 @@ export interface DefenseEnemyView {
 
 /** One of the player's people (a builder, a squad) walking on the map or working at a tower. */
 export interface DefenseUnitView {
+    pad?: number;
     id: number;
     kind: string;
     x: number;
@@ -87,6 +97,8 @@ export interface DefenseFieldConfig {
     baseSize: number;
     /** Pictures stand on their point (a tower's foot on its pad, an enemy's feet on the route) instead of being centred on it. */
     standing: boolean;
+    /** 3D troops with a reserve squad near this camp, or the legacy sprites when absent. */
+    camp: DefensePoint | null;
     /** Draw the entrance arrows, the base ring and their captions (off when the map picture shows them). */
     marks: boolean;
     /**
@@ -140,6 +152,10 @@ export interface DefenseFieldCommands {
     setCursor: number | null;
     /** How fast the game runs (1, 2, 4…): walk cycles, sways and blows follow it. */
     setSpeed: number;
+    freeze: boolean;
+    attack: FieldAttack;
+    casualty: string;
+    resetActors: void;
 }
 
 export interface DefenseFieldOutput {
@@ -167,6 +183,7 @@ const DEFAULTS: DefenseFieldConfig = {
     unitCrowd: {},
     baseSize: 88,
     standing: false,
+    camp: null,
     marks: true,
     water: { area: null, speed: 30, strength: 5 },
     texts: { entry: 'ВХОД', base: 'БАЗА' },
@@ -295,6 +312,13 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     /** Animation time, ms: runs `speed` times as fast as real time. */
     private clock = 0;
     private speed = 1;
+    private frozen = false;
+    private actors?: DefenseActors;
+    private readonly stage3d = new Sprite();
+    private foes: DefenseEnemyView[] = [];
+    private crew: DefenseUnitView[] = [];
+    private dirty = false;
+    private drawing = false;
 
     constructor(settings?: Settings<DefenseFieldConfig>, context?: ComponentContext) {
         super('DefenseField', DEFAULTS, settings, context);
@@ -302,6 +326,19 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.flowSprite.renderable = false;
         this.world.addChild(this.ground, this.boardSprite, this.waterSprite, this.flowSprite, this.marks, this.baseSprite, this.range, this.padLayer, this.towerLayer, this.enemyLayer, this.beamLayer);
         this.addChild(this.world);
+        if (this.config.camp) {
+            this.world.addChildAt(this.stage3d, this.world.getChildIndex(this.enemyLayer));
+            this.stage3d.eventMode = 'none';
+            this.stage3d.visible = false;
+            void import('./DefenseActors').then(({ DefenseActors }) => {
+                if (this.destroyed) return;
+                this.actors = new DefenseActors(this.config);
+                this.stage3d.texture = Texture.from(this.actors.canvas, true);
+                this.stage3d.setSize(this.config.map.width, this.config.map.height);
+                this.actors.canvas.addEventListener('webglcontextlost', this.restoreSprites);
+                this.dirty = true;
+            }).catch(() => this.restoreSprites());
+        }
         for (const ground of [this.ground, this.boardSprite]) {
             ground.eventMode = 'static';
             ground.on('pointertap', () => this.notify('tapGround'));
@@ -314,8 +351,35 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
         this.onCommand('setPads', (statuses) => statuses.forEach((status, i) => this.pads[i] && this.tell(this.pads[i], 'setStatus', status)));
         this.onCommand('setTowers', (towers) => this.setTowers(towers));
-        this.onCommand('setEnemies', (enemies) => this.setEnemies(enemies));
-        this.onCommand('setUnits', (units) => this.setUnits(units));
+        this.onCommand('setEnemies', (enemies) => {
+            this.dirty ||= this.foes.length > 0 || enemies.length > 0;
+            this.foes = enemies;
+            this.setEnemies(enemies);
+        });
+        this.onCommand('setUnits', (units) => {
+            this.dirty ||= this.crew.length > 0 || units.length > 0;
+            this.crew = units;
+            this.setUnits(units);
+        });
+        this.onCommand('freeze', (v) => { this.frozen = v; });
+        this.onCommand('attack', (event) => {
+            if (this.actors) {
+                this.actors.attack(event);
+                this.drawing = true;
+            } else if (event.style === 'throw') {
+                this.strike({ ...event, target: event.target === 'tower' ? 'tower' : 'unit' });
+            } else if (event.style !== 'smash') {
+                this.shoot({ ...event, kind: event.style, hostile: event.style === 'hostile' || event.source.startsWith('e'), walker: event.source !== 'tower' });
+            }
+        });
+        this.onCommand('casualty', (key) => this.actors?.fall(key));
+        this.onCommand('resetActors', () => {
+            this.actors?.reset();
+            this.dirty = true;
+            this.stage3d.visible = false;
+            this.frozen = false;
+            for (const fx of this.fx.splice(0)) fx.g.destroy();
+        });
         this.onCommand('showRange', (range) => this.showRange(range));
         this.onCommand('shoot', (shot) => this.shoot(shot));
         this.onCommand('strike', (strike) => this.strike(strike));
@@ -350,7 +414,35 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         for (const frames of this.frames.values()) for (const frame of frames) frame.destroy(false);
         this.frames.clear();
         this.waterFilter?.destroy();
+        this.releaseActors();
         super.destroy(options);
+    }
+
+    private releaseActors() {
+        if (!this.actors) return;
+        this.actors.canvas.removeEventListener('webglcontextlost', this.restoreSprites);
+        const texture = this.stage3d.texture;
+        this.stage3d.texture = Texture.EMPTY;
+        if (texture !== Texture.EMPTY) texture.destroy(true);
+        this.actors.destroy();
+        this.actors = undefined;
+    }
+
+    private readonly restoreSprites = () => {
+        this.releaseActors();
+        this.stage3d.visible = false;
+        this.showFigures(true);
+        this.animate();
+    };
+
+    private showFigures(visible: boolean) {
+        for (const part of this.enemies.values()) {
+            part.sprite.renderable = part.shape.renderable = visible;
+        }
+        for (const part of this.units.values()) {
+            for (const sprite of part.figures) sprite.renderable = visible;
+            part.shapes.renderable = visible;
+        }
     }
 
     // ---------------------------------------------------------------- parts
@@ -652,6 +744,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     /** Walk cycles: the frame of the moment, facing the way the enemy goes; still pictures sway; a breaker at work swings; the player's people sway or bob. */
     private animate(): void {
+        if (this.actors) return;
         const t = this.clock / 1000;
         for (const part of this.enemies.values()) {
             const size = this.sizeOf(part.kind);
@@ -705,13 +798,14 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.fx.push({ g, life: total, total, step });
     }
 
-    private shoot({ from, to, kind, hostile }: { from: DefensePoint; to: DefensePoint; kind: string; hostile?: boolean }): void {
+    private shoot({ from, to, kind, hostile, walker }: { from: DefensePoint; to: DefensePoint; kind: string; hostile?: boolean; walker?: boolean }): void {
         const slowing = !hostile && Object.keys(this.config.assets.towers).indexOf(kind) === 1;
         const color = hostile ? 0xff5a3c : slowing ? 0x6fd6ff : 0xffe08a;
         const g = new Graphics();
         // standing pictures: from the top of the tower to the target's body
         if (this.config.standing) {
-            from = { x: from.x, y: from.y - this.config.towerSize * 0.62 };
+            const height = walker ? (hostile ? this.config.enemySize : this.config.unitSize) * 0.5 : this.config.towerSize * 0.62;
+            from = { x: from.x, y: from.y - height };
             to = { x: to.x, y: to.y - (hostile ? this.config.unitSize * 0.5 : this.config.enemySize * 0.45) };
         }
         g.moveTo(from.x, from.y - 4).lineTo(to.x, to.y).stroke({ width: slowing ? 7 : 4, color, cap: 'round' });
@@ -774,6 +868,21 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     }
 
     private tick(ticker: Ticker): void {
+        if (this.frozen) return;
+        if (this.actors && (this.dirty || this.drawing)) {
+            try {
+                if (this.dirty) {
+                    this.actors.sync(this.foes, this.crew);
+                    this.showFigures(false);
+                    this.dirty = false;
+                }
+                this.drawing = this.actors.draw(Math.min(0.15, ticker.deltaMS * 0.001 * this.speed));
+                this.stage3d.visible = true;
+                this.stage3d.texture.source.update();
+            } catch {
+                this.restoreSprites();
+            }
+        }
         this.clock += ticker.deltaMS * this.speed;
         if (this.enemies.size || this.units.size) this.animate();
         if (this.waterSprite.visible && this.config.water.area) {

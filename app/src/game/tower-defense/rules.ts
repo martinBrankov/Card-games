@@ -51,6 +51,14 @@ function approach(from: Point, to: Point, step: number, stopAt: number): { at: P
     return { at: { x: from.x + ((to.x - from.x) * step) / d, y: from.y + ((to.y - from.y) * step) / d }, arrived: false };
 }
 
+/** Camp spur, road in reverse, short approach to the tower. Non-road maps retain direct travel. */
+export function crewRoute(rules: TowerDefenseRules, pad: number): Point[] {
+    const crew = rules.crew!;
+    const road = crew.road;
+    const turns = road ? rules.route.slice(road.exits[pad], road.join + 1).reverse() : [];
+    return [crew.camp, ...turns, rules.pads[pad]];
+}
+
 // ---------------------------------------------------------------- towers
 
 /** What a kind of tower is at `level` (1 = as built), or null past its last level. */
@@ -185,7 +193,7 @@ export function orderProblem(ctx: TowerDefenseContext, pad: number, job: Job): D
         if (!stats.troops) return 'full';
         // to take a tower back several squads may go at once (it shoots at them); to one's own, one at a time
         if (tower.owner === 'player' && ctx.units.some((u) => u.kind === 'squad' && u.pad === pad)) return 'busy';
-        if (tower.owner === 'player' && tower.guard >= maxGuard(rules, tower)) return 'full';
+        if (tower.owner === 'player' && tower.guard >= maxGuard(rules, tower) && !(ctx.running && rules.crew.combat)) return 'full';
     } else {
         if (tower.owner !== 'player') return 'enemyTower';
         if (ctx.units.some((u) => u.kind === 'builder' && u.pad === pad)) return 'busy';
@@ -212,6 +220,8 @@ export function order(ctx: TowerDefenseContext, pad: number, job: Job): Step {
         hp: squad ? crew.squad.soldiers * crew.soldierHp : crew.builderHp,
         working: false,
         workedMs: 0,
+        travelled: 0,
+        cooldownMs: 0,
     };
     const next: TowerDefenseContext = { ...ctx, supplies: ctx.supplies - cost, units: [...ctx.units, unit], nextUnitId: ctx.nextUnitId + 1 };
     return same(next, [{ type: 'ordered', pad, job, unit: unit.id, cost }]);
@@ -260,6 +270,7 @@ export function chooseTarget(ctx: Pick<TowerDefenseContext, 'rules' | 'enemies'>
 interface World {
     rules: TowerDefenseRules;
     dt: number;
+    inWave: boolean;
     events: TowerDefenseEmitted[];
     base: number;
     supplies: number;
@@ -281,6 +292,7 @@ export function tick(ctx: TowerDefenseContext): Step {
     const w: World = {
         rules: ctx.rules,
         dt: ctx.rules.stepMs,
+        inWave: ctx.running !== null,
         events: [],
         base: ctx.base,
         supplies: ctx.supplies,
@@ -293,6 +305,7 @@ export function tick(ctx: TowerDefenseContext): Step {
     walkEnemies(w);
     moveCrew(w);
     towersShoot(w);
+    squadCombat(w);
     takenTowersShoot(w);
     enemiesStrike(w);
 
@@ -351,6 +364,15 @@ function walkEnemies(w: World): void {
         if (enemy.away) {
             walkAway(w, enemy, spec, step);
             continue;
+        }
+        const fight = w.rules.crew?.combat;
+        if (fight && (spec.attack || spec.breaker) && w.units.some((u) => u.kind === 'squad')) {
+            const here = enemyPoint(w.rules, enemy);
+            if (w.units.some((u) => u.kind === 'squad' && distance(u.at, here) <= fight.contact)) continue;
+            // Keep space behind the front rank so the column does not collapse into one figure at contact.
+            const gap = fight.contact * 0.94;
+            const ahead = w.enemies.some((other) => !other.away && other.dist > enemy.dist && other.dist - enemy.dist < gap + step);
+            if (ahead) continue;
         }
         enemy.dist += step;
         if (spec.breaker && enemy.dist < length) seekTower(w, enemy, spec.breaker.seek);
@@ -412,9 +434,16 @@ function moveCrew(w: World): void {
             continue;
         }
         if (!unit.working) {
-            const r = approach(unit.at, w.rules.pads[unit.pad], (crew.speed * w.dt) / 1000, crew.reach);
-            unit.at = r.at;
-            if (!r.arrived) {
+            const path = crewRoute(w.rules, unit.pad);
+            const end = Math.max(0, routeLength(path) - crew.reach);
+            const combat = unit.kind === 'squad' && crew.combat;
+            const engaged = combat && w.enemies.some((e) => distance(enemyPoint(w.rules, e), unit.at) <= combat.contact);
+            // While a wave is active, a full garrison needs its squad on the road at the turn.
+            const patrol = combat && crew.road && w.inWave && tower.owner === 'player' && tower.guard >= maxGuard(w.rules, tower);
+            const turn = patrol ? routeLength(path.slice(0, -1)) : end;
+            if (!engaged) unit.travelled = Math.max(unit.travelled, Math.min(end, turn, unit.travelled + (crew.speed * w.dt) / 1000));
+            unit.at = pointAt(path, unit.travelled);
+            if (unit.travelled < end || engaged || patrol) {
                 stay.push(unit);
                 continue;
             }
@@ -482,11 +511,34 @@ function towersShoot(w: World): void {
         const killed = target.hp <= 0;
         const at = enemyPoint(w.rules, target);
         w.events.push({ type: 'shot', pad: tower.pad, kind: tower.kind, enemy: target.id, from: w.rules.pads[tower.pad], to: at, killed });
-        if (killed) {
-            const reward = w.rules.enemies[target.kind].reward;
-            w.supplies += reward;
-            w.events.push({ type: 'killed', id: target.id, kind: target.kind, reward, at });
-        }
+        if (killed) rewardKill(w, target, at);
+    }
+    w.enemies = w.enemies.filter((e) => e.hp > 0);
+}
+
+function rewardKill(w: World, target: Enemy, at: Point) {
+    const reward = w.rules.enemies[target.kind].reward;
+    w.supplies += reward;
+    w.events.push({ type: 'killed', id: target.id, kind: target.kind, reward, at });
+}
+
+/** Surviving legionaries attack together. Nearest living target wins, ties keep spawn order. */
+function squadCombat(w: World) {
+    const crew = w.rules.crew;
+    const combat = crew?.combat;
+    if (!crew || !combat) return;
+    for (const unit of w.units) {
+        if (unit.kind !== 'squad') continue;
+        unit.cooldownMs = Math.max(0, unit.cooldownMs - w.dt);
+        if (unit.cooldownMs) continue;
+        const enemy = nearest(w.enemies.filter((e) => e.hp > 0), (e) => enemyPoint(w.rules, e), unit.at, combat.range);
+        if (!enemy) continue;
+        const to = enemyPoint(w.rules, enemy);
+        const melee = distance(unit.at, to) <= combat.contact;
+        enemy.hp -= Math.ceil(unit.hp / crew.soldierHp) * (melee ? combat.melee : combat.ranged);
+        unit.cooldownMs = combat.intervalMs;
+        w.events.push({ type: 'volley', unit: unit.id, enemy: enemy.id, from: { ...unit.at }, to, melee });
+        if (enemy.hp <= 0) rewardKill(w, enemy, to);
     }
     w.enemies = w.enemies.filter((e) => e.hp > 0);
 }
@@ -517,7 +569,13 @@ function enemiesStrike(w: World): void {
         const spec = w.rules.enemies[enemy.kind];
         enemy.cooldownMs = Math.max(0, enemy.cooldownMs - w.dt);
         if (enemy.cooldownMs > 0) continue;
-        if (spec.breaker) {
+        const combat = w.rules.crew?.combat;
+        const here = enemyPoint(w.rules, enemy);
+        const opponent = combat && !enemy.away && nearest(w.units.filter((u) => u.kind === 'squad' && u.hp > 0), (u) => u.at, here, combat.contact);
+        const attack = spec.attack ?? spec.breaker;
+        if (opponent && attack) {
+            hitCrew(w, enemy, opponent, attack, true);
+        } else if (spec.breaker) {
             if (enemy.away?.phase === 'hit') smash(w, enemy, spec.breaker);
         } else if (spec.attack && !enemy.away) {
             throwAt(w, enemy, spec.attack);
@@ -539,15 +597,18 @@ function nearest<T>(items: T[], where: (item: T) => Point, from: Point, radius: 
     return best;
 }
 
+function hitCrew(w: World, enemy: Enemy, unit: Unit, attack: { intervalMs: number; damage: number }, melee: boolean) {
+    enemy.cooldownMs = attack.intervalMs;
+    unit.hp -= attack.damage;
+    w.events.push({ type: 'thrown', enemy: enemy.id, unit: unit.id, from: enemyPoint(w.rules, enemy), to: { ...unit.at }, target: 'unit', melee });
+    if (unit.hp <= 0) w.events.push({ type: 'unitLost', unit: unit.id, kind: unit.kind, job: unit.job, pad: unit.pad, at: { ...unit.at } });
+}
+
 function throwAt(w: World, enemy: Enemy, attack: NonNullable<EnemySpec['attack']>): void {
     const from = enemyPoint(w.rules, enemy);
     const unit = nearest(w.units.filter((u) => u.hp > 0), (u) => u.at, from, attack.radius);
     if (unit) {
-        enemy.cooldownMs = attack.intervalMs;
-        unit.hp -= attack.damage;
-        w.events.push({ type: 'thrown', enemy: enemy.id, from, to: { ...unit.at }, target: 'unit' });
-        if (unit.hp <= 0) w.events.push({ type: 'unitLost', unit: unit.id, kind: unit.kind, job: unit.job, pad: unit.pad, at: { ...unit.at } });
-        return;
+        return hitCrew(w, enemy, unit, attack, false);
     }
     const tower = nearest(w.towers.filter((t) => t.owner === 'player' && t.guard > 0), (t) => w.rules.pads[t.pad], from, attack.radius);
     if (!tower) return;

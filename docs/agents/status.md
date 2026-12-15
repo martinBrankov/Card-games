@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · Laurel Pass now renders articulated Three.js troop formations over the map with the previous sprites as fallback. Builders and squads follow the road from the village. During a wave a full tower accepts a squad on patrol. Combat includes ranged volleys, melee, casualties and a return to the tower. See crewRoute, crew.combat and the laurel-pass simulation tests.
+
 - 2026-12-15 · All 137 catalog games share floating home, sound and fullscreen controls via `playControls.ts`. Reserve `SceneSize.topInset` for scenery only. Modal uses ScrollView for overflow and reflows on rotation. Audited restart paths, added in-game replay to Macao, Associations, Flight and Samurai. Flight's optional server supports `flight:next` only after a private round ends.
 
 - 2026-12-15 · Flight now requests a private room without bots. The first accepted bet starts the 10 s countdown. The sky spans the screen between the header and five controls, with stake settings hidden during flight. Added clock and room isolation tests.

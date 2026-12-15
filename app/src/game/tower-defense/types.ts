@@ -55,6 +55,9 @@ export interface WaveSpec {
 export interface CrewRules {
     /** Where they set out from, map units. */
     camp: Point;
+    /** Join the road at this vertex and follow it back to the turn for the given pad. */
+    road?: { join: number; exits: readonly number[] };
+    combat?: { range: number; contact: number; intervalMs: number; ranged: number; melee: number };
     /** Map units per second. */
     speed: number;
     /** Hit points of one soldier (in a garrison or a squad). */
@@ -157,6 +160,9 @@ export interface Unit {
     working: boolean;
     /** Time worked on an upgrade so far, ms. */
     workedMs: number;
+    /** Distance along the dispatch route from the camp. */
+    travelled: number;
+    cooldownMs: number;
 }
 
 /** The running wave. */
@@ -213,7 +219,8 @@ export type TowerDefenseEmitted =
     | { type: 'waveStarted'; wave: number; count: number; auto: boolean }
     | { type: 'shot'; pad: number; kind: string; enemy: number; from: Point; to: Point; killed: boolean }
     | { type: 'killed'; id: number; kind: string; reward: number; at: Point }
-    | { type: 'thrown'; enemy: number; from: Point; to: Point; target: 'unit' | 'tower' }
+    | { type: 'volley'; unit: number; enemy: number; from: Point; to: Point; melee: boolean }
+    | { type: 'thrown'; enemy: number; unit?: number; melee?: boolean; from: Point; to: Point; target: 'unit' | 'tower' }
     | { type: 'fired'; pad: number; kind: string; unit: number; from: Point; to: Point; killed: boolean }
     | { type: 'smashed'; pad: number; enemy: number }
     | { type: 'captured'; pad: number; kind: string }

@@ -1,6 +1,6 @@
 /** „Лавровият проход“ (tower defense) logic: building, funds, the route, targeting, slowing, rewards, the base, garrisons and capture, breakers, builders (repair, upgrade), reinforcements, pulling down, pause, win, loss, restart. Run with `node tools/check/logic.mjs laurel-pass`. */
 import { LAUREL_RULES, LAUREL_STAGES, stageRules, waveOf } from '../../../src/game/laurel-pass/config';
-import { TowerDefenseLogic, build, chooseTarget, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
+import { TowerDefenseLogic, build, chooseTarget, crewRoute, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
 
 let failures = 0;
 const check = (name: string, ok: boolean, info = '') => {
@@ -11,7 +11,7 @@ const check = (name: string, ok: boolean, info = '') => {
 function start(rules: TowerDefenseRules = LAUREL_RULES) {
     const logic = new TowerDefenseLogic();
     const events: TowerDefenseEmitted[] = [];
-    for (const type of ['started', 'selected', 'built', 'denied', 'sold', 'ordered', 'waveStarted', 'shot', 'killed', 'thrown', 'fired', 'smashed', 'captured', 'destroyed', 'unitLost', 'recalled', 'reinforced', 'repaired', 'upgraded', 'leaked', 'waveCleared', 'won', 'lost'] as const) logic.on$(type).subscribe((e) => events.push(e));
+    for (const type of ['started', 'selected', 'built', 'denied', 'sold', 'ordered', 'waveStarted', 'shot', 'volley', 'killed', 'thrown', 'fired', 'smashed', 'captured', 'destroyed', 'unitLost', 'recalled', 'reinforced', 'repaired', 'upgraded', 'leaked', 'waveCleared', 'won', 'lost'] as const) logic.on$(type).subscribe((e) => events.push(e));
     logic.start({ rules });
     return { logic, events };
 }
@@ -273,7 +273,23 @@ const foe = (id: number, kind: string, dist: number): Enemy => ({ id, kind, hp: 
 const withTower = (rules: TowerDefenseRules, kind: string, pad: number): TowerDefenseContext => build(select(createContext({ rules }), kind).context, pad).context;
 const inWave = (c: TowerDefenseContext, enemies: Enemy[]): TowerDefenseContext => ({ ...c, wave: 1, running: { queue: [], nextInMs: 1e9 }, enemies });
 const PAD = 2;
-const travel = (pad: number) => Math.ceil((Math.hypot(crewRules.camp.x - LAUREL_RULES.pads[pad].x, crewRules.camp.y - LAUREL_RULES.pads[pad].y) - crewRules.reach) / (crewRules.speed * 0.05) - 1e-9);
+const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, pad)) - crewRules.reach) / (crewRules.speed * 0.05) - 1e-9);
+
+{
+    const c = inWave(withTower(LAUREL_RULES, 'bolt', 1), [{ ...foe(1, 'scout', 450), hp: 40 }]);
+    const sent = order(c, 1, 'reinforce').context;
+    check('during a wave a full tower can send a road patrol', sent.units.length === 1 && sent.supplies === 30);
+    const joined = runUntil(sent, (e) => e.type === 'volley');
+    const attack = joined.all.find((e) => e.type === 'volley');
+    check('first volley comes from the winding road, at range', attack?.type === 'volley' && !attack.melee && Math.hypot(attack.from.x - attack.to.x, attack.from.y - attack.to.y) <= 128 && joined.c.enemies[0]?.hp === 31);
+    const clash = runUntil(joined.c, (e) => e.type === 'volley' && e.melee);
+    check('opponents stop and fight at contact', clash.steps > 0 && clash.c.enemies.length === 1 && tick(clash.c).context.enemies[0]?.dist === clash.c.enemies[0].dist && tick(clash.c).context.units[0].travelled === clash.c.units[0].travelled);
+    const win = runUntil(clash.c, (e) => e.type === 'waveCleared');
+    check('squad kill awards supplies once and ends the wave', win.c.supplies === 45 && win.all.filter((e) => e.type === 'killed').length === 1 && win.all.some((e) => e.type === 'thrown' && e.melee));
+    check('survivors continue to the tower when the road clears', runUntil(win.c, (e) => e.type === 'reinforced').steps > 0);
+    const path = crewRoute(LAUREL_RULES, 1);
+    check('the patrol follows the road from the village past the bends', path[1] === LAUREL_RULES.route[28] && path[10] === LAUREL_RULES.route[19] && path.at(-1) === LAUREL_RULES.pads[1]);
+}
 
 {
     // a new tower: level 1, whole, full garrison

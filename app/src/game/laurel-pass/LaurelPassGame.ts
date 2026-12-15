@@ -39,7 +39,7 @@ const PHASES: TowerDefensePhase[] = ['ready', 'wave', 'paused', 'won', 'lost'];
 const FRAME = { width: 400, height: 800 };
 const TALL = { map: 711, hudX: 8, hudY: 8, hudWidth: 384, advisor: { x: 282, y: 614 }, hint: { x: 84, y: 640, width: 196 }, shop: { x: 8, y: 716 }, start: { x: 240, y: 728, width: 152 } };
 /** Wide layout: the map on the left, the controls in a column beside it. */
-const WIDE = { width: 860, height: 711, columnX: 440, hudWidth: 412, advisor: { x: 730, y: 80 }, hint: { x: 440, y: 100, width: 280 }, shop: { x: 440, y: 204 }, start: { x: 672, y: 216, width: 180 } };
+const WIDE = { width: 860, height: 711, columnX: 440, hudWidth: 412, advisor: { x: 730, y: 121 }, hint: { x: 440, y: 100, width: 280 }, shop: { x: 440, y: 238 }, start: { x: 672, y: 250, width: 180 } };
 const FLASH_MS = 1300;
 const NOTE_MS = 1800;
 const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
@@ -326,6 +326,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         if (phase === 'paused') {
             if (key === 'Escape' || key === 'p' || key === 'P') {
                 handled();
+                this.closeDialog();
                 this.logic.send({ type: 'RESUME' });
             }
             return;
@@ -375,6 +376,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const on = <T extends TowerDefenseEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         const t = this.config.texts;
         on('started', () => {
+            this.parts.field.commands.emit('resetActors');
             this.hideBanner();
             this.closeDialog();
             this.inspected = null;
@@ -404,9 +406,21 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.setNote(t.notes.sold.replace('{refund}', String(refund)));
             this.notify('sold', { pad, refund });
         });
-        on('ordered', ({ pad, job }) => this.notify('ordered', { pad, job }));
-        on('thrown', ({ from, to, target }) => this.parts.field.commands.emit('strike', { from, to, target }));
-        on('smashed', ({ pad }) => this.parts.field.commands.emit('smash', pad));
+        on('ordered', ({ pad, job }) => {
+            this.closeMenuOf(pad);
+            this.notify('ordered', { pad, job });
+        });
+        const field = this.parts.field.commands;
+        on('volley', ({ unit, enemy, from, to, melee }) =>
+            field.emit('attack', { source: 'u' + unit, target: 'e' + enemy, from, to, style: melee ? 'melee' : 'volley' }));
+        on('thrown', ({ enemy, from, to, unit, melee }) =>
+            field.emit('attack', { source: 'e' + enemy, target: unit === undefined ? 'tower' : 'u' + unit, from, to, style: melee ? 'melee' : 'throw' }));
+        on('smashed', ({ pad, enemy }) => {
+            const ctx = this.context;
+            const actor = ctx?.enemies.find((e) => e.id === enemy);
+            if (ctx && actor) field.emit('attack', { source: 'e' + enemy, target: 'tower', from: enemyPoint(ctx.rules, actor), to: ctx.rules.pads[pad], style: 'smash' });
+            field.emit('smash', pad);
+        });
         on('captured', ({ pad }) => {
             this.setNote(t.notes.captured);
             this.notify('captured', { pad });
@@ -422,7 +436,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.setNote(t.notes.destroyed);
             this.notify('destroyed', { pad });
         });
-        on('unitLost', ({ kind }) => {
+        on('unitLost', ({ kind, unit }) => {
+            field.emit('casualty', 'u' + unit);
             this.setNote(kind === 'builder' ? t.notes.builderLost : t.notes.squadLost);
             this.notify('unitLost', { kind });
         });
@@ -441,9 +456,14 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.flash(t.waveCleared, 'success');
             this.say(this.waveTalk(wave + 1));
         });
-        on('shot', ({ from, to, kind }) => this.parts.field.commands.emit('shoot', { from, to, kind }));
-        on('fired', ({ from, to, kind }) => this.parts.field.commands.emit('shoot', { from, to, kind, hostile: true }));
-        on('killed', ({ reward }) => this.notify('killed', { reward }));
+        on('shot', ({ from, to, kind, enemy }) =>
+            field.emit('attack', { source: 'tower', target: 'e' + enemy, from, to, style: kind === 'pulse' ? 'pulse' : 'bolt' }));
+        on('fired', ({ from, to, unit }) =>
+            field.emit('attack', { source: 'tower', target: 'u' + unit, from, to, style: 'hostile' }));
+        on('killed', ({ id, reward }) => {
+            field.emit('casualty', 'e' + id);
+            this.notify('killed', { reward });
+        });
         on('leaked', () => {
             this.parts.field.commands.emit('hitBase');
             this.notify('leaked');
@@ -537,6 +557,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const rules = ctx.rules;
         const active = phase === 'ready' || phase === 'wave';
         this.notify('phase', phase);
+        this.push('freeze', phase === 'paused', (v) => p.field.commands.emit('freeze', v));
 
         this.push('base', ctx.base, (v) => p.hud.commands.emit('setBase', v));
         this.push('supplies', ctx.supplies, (v) => p.hud.commands.emit('setSupplies', v));
@@ -564,7 +585,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const crew = rules.crew;
         p.field.commands.emit(
             'setUnits',
-            ctx.units.map((u) => ({ id: u.id, kind: u.kind, x: u.at.x, y: u.at.y, ratio: crew ? u.hp / (u.kind === 'squad' ? crew.squad.soldiers * crew.soldierHp : crew.builderHp) : 1, working: u.working })),
+            ctx.units.map((u) => ({ id: u.id, kind: u.kind, x: u.at.x, y: u.at.y, pad: u.pad, ratio: crew ? u.hp / (u.kind === 'squad' ? crew.squad.soldiers * crew.soldierHp : crew.builderHp) : 1, working: u.working })),
         );
         // the menu follows its tower live (soldiers, building, prices); a pause, the end or a fallen tower closes it
         const menuTower = this.menuPad !== null && active ? towerAt(ctx, this.menuPad) : undefined;
