@@ -1209,6 +1209,35 @@ body::after {
     }
 }
 
+/* Keep the subject of square cover art visible next to the game title in the wide carousel. */
+.spot-square .spot-art {
+    background: linear-gradient(110deg, #0b211e, var(--tile-color));
+}
+
+.spot-square .spot-img {
+    left: auto;
+    width: 76%;
+    object-position: center 8%;
+    mask-image: linear-gradient(90deg, transparent, black 34%);
+}
+
+.spot-square .spot-text {
+    max-width: 54%;
+}
+
+.spot-square .spot-name {
+    font-size: clamp(20px, 5.7vw, 40px);
+    color: #ffe2a1;
+    background: none;
+}
+
+@media (min-width: 600px) {
+    .spot-square .spot-img {
+        width: 64%;
+        object-position: center top;
+    }
+}
+
 .spot-placeholder {
     display: grid;
     place-items: center;

@@ -45,7 +45,7 @@ const BACKGROUND = GameFactory.backgroundRole('omaha');
  */
 export class OmahaFactory extends GameFactory<OmahaConfig, OmahaComponents, OmahaLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...GoldSkin.casinoRoles, 'dealerButton', ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -64,7 +64,7 @@ export class OmahaFactory extends GameFactory<OmahaConfig, OmahaComponents, Omah
             seats: seatIds.map((i) => this.createSeat(i, gold)),
             holes: seatIds.map((i) => this.createHole(i)),
             bets: seatIds.map(() => this.createChips(0, false, 22)),
-            board: this.create(CommunityCards, { slots: 5, cardWidth: BOARD_CARD_WIDTH, gap: 6, assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) } }),
+            board: this.create(CommunityCards, { slots: 5, cardWidth: BOARD_CARD_WIDTH, gap: 6, assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) } }),
             street: this.createPlate(160, 24, 0.7, null, t.streets.preflop),
             pot: this.createPlate(170, 40, 0.5, gold, `${t.pot} 0`),
             info: this.createPlate(260, 24, 0.7, null, ''),
@@ -102,7 +102,7 @@ export class OmahaFactory extends GameFactory<OmahaConfig, OmahaComponents, Omah
             image: this.seatImage(seat, gold),
             score: this.rules.startingChips,
             formatScore: (chips: number) => this.money(chips),
-            assets: gold ? { namePlate: gold.namePlate(), glow: gold.glow } : {},
+            assets: gold ? { ...gold.seat(), dealer: this.optionalAsset('dealerButton') ?? undefined } : {},
         });
     }
 
@@ -117,7 +117,7 @@ export class OmahaFactory extends GameFactory<OmahaConfig, OmahaComponents, Omah
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
@@ -126,12 +126,12 @@ export class OmahaFactory extends GameFactory<OmahaConfig, OmahaComponents, Omah
     }
 
     private createChips(amount: number, showZero: boolean, chipSize: number): ChipStack {
-        return this.create(ChipStack, { amount, showZero, chipSize, maxPerColumn: 5, format: (n: number) => n.toLocaleString('bg-BG') });
+        return this.create(ChipStack, { assets: this.gold?.chips() ?? {}, amount, showZero, chipSize, maxPerColumn: 5, format: (n: number) => n.toLocaleString('bg-BG') });
     }
 
     private createStepper(): Stepper {
         const { bigBlind } = this.rules;
-        return this.create(Stepper, { value: bigBlind * 2, min: bigBlind * 2, max: this.rules.startingChips, step: this.rules.smallBlind, valueWidth: 120, format: this.money });
+        return this.create(Stepper, { pictures: this.gold?.stepper(), value: bigBlind * 2, min: bigBlind * 2, max: this.rules.startingChips, step: this.rules.smallBlind, valueWidth: 120, format: this.money });
     }
 
     private createActionBar(gold: GoldSkin | null): ActionBar {

@@ -1,4 +1,4 @@
-import { Graphics, type PointData } from 'pixi.js';
+import { Graphics, Sprite, type PointData } from 'pixi.js';
 import { PlayingCard, moveTo, wait, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -55,6 +55,19 @@ export class TrickArea extends Component<TrickAreaConfig, TrickAreaCommands, Tri
 
     constructor(settings?: Settings<TrickAreaConfig>, context?: ComponentContext) {
         super('TrickArea', DEFAULTS, settings, context);
+        const ref = this.config.assets.slot;
+        const texture = ref ? this.context.assets.texture(ref) : null;
+        if (texture) {
+            for (const point of Object.values(this.config.slots)) {
+                const slot = new Sprite(texture);
+                slot.anchor.set(0.5);
+                slot.position.set(point.x, point.y);
+                slot.rotation = point.rotation ?? 0;
+                slot.setSize(this.config.cardWidth, this.config.cardWidth * 1.4);
+                slot.alpha = 0.24;
+                this.addChild(slot);
+            }
+        }
         this.addChild(this.glowG);
         this.eventMode = 'none';
         this.onCommand('place', ({ slot, card, from, flip }) => void this.place(slot, card, from, flip ?? false));

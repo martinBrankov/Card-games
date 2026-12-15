@@ -1,4 +1,4 @@
-import { Button, Label, Panel, type Settings } from '../elements';
+import { Button, type ButtonAssets, type DeepPartial, Label, Panel, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface StepperConfig {
@@ -11,6 +11,7 @@ export interface StepperConfig {
     /** Text for a value, e.g. v => `${v} лв`. */
     format: (value: number) => string;
     disabled: boolean;
+    pictures?: { minus: DeepPartial<ButtonAssets>; plus: DeepPartial<ButtonAssets> };
     /** Icons of the buttons (built-in name / asset). */
     assets: { minus: string; plus: string };
 }
@@ -59,8 +60,12 @@ export class Stepper extends Component<StepperConfig, StepperCommands, StepperOu
         this.disabled = this.config.disabled;
 
         const icon = { width: SIZE, height: SIZE, variant: 'secondary' as const, iconSize: 16 };
-        this.minus = this.make(Button, { ...icon, icon: this.config.assets.minus });
-        this.plus = this.make(Button, { ...icon, icon: this.config.assets.plus });
+        const button = (side: 'minus' | 'plus') => {
+            const assets = this.config.pictures?.[side];
+            return this.make(Button, assets ? { ...icon, assets } : { ...icon, icon: this.config.assets[side] });
+        };
+        this.minus = button('minus');
+        this.plus = button('plus');
         this.field = this.make(Panel, { width: this.config.valueWidth, height: SIZE });
         this.valueLabel = this.make(Label, { size: 20, weight: '700', anchorX: 0.5, anchorY: 0.5 });
         this.addChild(this.field, this.valueLabel, this.minus, this.plus);

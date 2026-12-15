@@ -102,6 +102,7 @@ export interface DefenseFieldConfig {
         base: string | null;
         /** Tower kind → picture alias. */
         towers: Record<string, string>;
+        projectiles?: Record<string, string>;
         /** Enemy kind → picture alias (a still picture; with `motion` it is not needed). */
         enemies: Record<string, string>;
         /** Enemy kind → walk cycles; kinds without one walk as a still picture that sways. */
@@ -714,6 +715,26 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             from = { x: from.x, y: from.y - this.config.towerSize * 0.62 };
             to = { x: to.x, y: to.y - (hostile ? this.config.unitSize * 0.5 : this.config.enemySize * 0.45) };
         }
+        const texture = !hostile && this.textureOf(this.config.assets.projectiles?.[kind]);
+        if (texture) {
+            const shot = new Sprite(texture);
+            shot.anchor.set(0.9, 0.5);
+            shot.setSize(slowing ? 42 : 36, slowing ? 12 : 10);
+            const dx = to.x - from.x;
+            const dy = to.y - from.y;
+            shot.rotation = Math.atan2(dy, dx);
+            shot.position.set(from.x, from.y);
+            g.addChild(shot);
+            this.addFx(g, SPEAR_MS, (gone) => {
+                const t = Math.min(1, gone * 1.3);
+                shot.position.set(from.x + dx * t, from.y + dy * t);
+                if (t >= 1) {
+                    shot.visible = false;
+                    g.clear().circle(to.x, to.y, slowing ? 16 : 10).fill({ color, alpha: (1 - gone) * 3 });
+                }
+            });
+            return;
+        }
         g.moveTo(from.x, from.y - 4).lineTo(to.x, to.y).stroke({ width: slowing ? 7 : 4, color, cap: 'round' });
         g.circle(to.x, to.y, slowing ? 16 : 10).fill({ color, alpha: 0.7 });
         this.addFx(g, BEAM_MS);
@@ -792,7 +813,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             if (fx.step) fx.step(gone);
             else fx.g.alpha = 1 - gone;
             if (fx.life <= 0) {
-                fx.g.destroy();
+                fx.g.destroy({ children: true });
                 this.fx.splice(i, 1);
             }
         }

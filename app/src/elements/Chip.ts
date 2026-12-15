@@ -62,8 +62,9 @@ export class Chip extends Element<ChipConfig, ChipCommands, ChipOutput> {
 
     protected render(): void {
         for (const c of this.removeChildren()) c.destroy();
-        if (this.addPicture()) return;
-        this.drawChip();
+        const picture = this.addPicture();
+        if (!picture) this.drawChip();
+        this.drawValue(picture);
     }
 
     private denomination(): Denomination {
@@ -100,11 +101,17 @@ export class Chip extends Element<ChipConfig, ChipCommands, ChipOutput> {
                 .fill(d.edge);
         }
         g.circle(0, 0, r * 0.62).fill(d.color).stroke({ width: 1.5, color: d.edge, alpha: 0.7 });
+        this.addChild(g);
+    }
+
+    private drawValue(picture: boolean): void {
+        const d = this.denomination();
+        const size = this.config.size;
         const t = new Text({
             text: String(d.value),
-            style: { fontFamily: this.context.theme.font, fontWeight: '800', fontSize: Math.round(size * (d.value >= 100 ? 0.3 : 0.36)), fill: d.text },
+            style: { fontFamily: this.context.theme.font, fontWeight: '800', fontSize: Math.round(size * (d.value >= 100 ? 0.3 : 0.36)), fill: picture ? 0x251408 : d.text },
         });
         t.anchor.set(0.5);
-        this.addChild(g, t);
+        this.addChild(t);
     }
 }

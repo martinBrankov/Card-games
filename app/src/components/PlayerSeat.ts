@@ -1,4 +1,4 @@
-import { Graphics, type Texture } from 'pixi.js';
+import { Graphics, Sprite, type Texture } from 'pixi.js';
 import { Avatar, Badge, Label, Panel, TurnTimer, ease, tween, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -18,6 +18,9 @@ export interface PlayerSeatConfig {
         glow: number | null;
         /** Round picture behind the card count; null = the drawn pill. */
         countBadge: string | null;
+        countColor?: number;
+        ring?: string;
+        dealer?: string;
         /** Round picture under the initials when there is no portrait; null = a coloured circle. */
         avatarDisc: string | null;
     };
@@ -28,6 +31,7 @@ export interface PlayerSeatCommands {
     setActive: { active: boolean; turnMs?: number };
     setCardCount: number;
     setScore: number | null;
+    setDealer: boolean;
     setStatus: string;
     pauseTimer: void;
     resumeTimer: void;
@@ -56,6 +60,8 @@ const PLATE_HEIGHT = 26;
 /** A player at the table: avatar with turn-timer ring, name, card count, score, status. Origin = top-left. */
 export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, PlayerSeatOutput> {
     private active = false;
+    private readonly ring = new Sprite();
+    private readonly dealer: Badge;
     private readonly glow = new Graphics();
     private readonly avatar: Avatar;
     private readonly timer: TurnTimer;
@@ -72,12 +78,21 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
         const theme = this.context.theme;
         this.avatar = this.make(Avatar, { texts: { name: c.texts.name }, size: c.avatarSize, image: c.image, disc: c.assets.avatarDisc, status: c.online === null ? null : c.online ? 'online' : 'offline' });
         this.timer = this.make(TurnTimer, { size: c.avatarSize + 14, thickness: 4, showText: false, hideTrack: true });
-        this.cards = this.make(Badge, { value: c.cardCount, color: 0x33465b, size: 22, image: c.assets.countBadge });
+        this.cards = this.make(Badge, { value: c.cardCount, color: 0x33465b, size: 22, image: c.assets.countBadge, ...(c.assets.countColor != null ? { textColor: c.assets.countColor } : {}) });
         this.plate = this.make(Panel, { background: c.assets.namePlate, width: WIDTH, height: PLATE_HEIGHT });
         this.nameLabel = this.make(Label, { texts: { text: c.texts.name }, size: 14, weight: '600', anchorX: 0.5, anchorY: 0.5, maxWidth: WIDTH - (c.assets.namePlate ? 20 : 0) });
         this.scoreLabel = this.make(Label, { size: 13, font: 'mono', color: theme.accent, anchorX: 0.5 });
         this.statusLabel = this.make(Label, { size: 12, weight: '700', color: theme.onAccent, anchorX: 0.5, anchorY: 0.5 });
-        this.addChild(this.glow, this.avatar, this.timer, this.cards, this.plate, this.nameLabel, this.scoreLabel, this.statusBg, this.statusLabel);
+        const halo = c.assets.ring && this.context.assets.texture(c.assets.ring);
+        if (halo) {
+            this.ring.texture = halo;
+            this.ring.anchor.set(0.5);
+            this.glow.addChild(this.ring);
+        }
+        this.dealer = this.make(Badge, { image: c.assets.dealer ?? null, value: 'Д', textColor: 0x28180c, size: 20 });
+        this.dealer.visible = false;
+        this.onCommand('setDealer', active => { this.dealer.visible = active && !!c.assets.dealer; });
+        this.addChild(this.glow, this.avatar, this.timer, this.cards, this.plate, this.nameLabel, this.scoreLabel, this.statusBg, this.statusLabel, this.dealer);
 
         this.listen(this.timer.output.on('expire'), () => this.notify('expire'));
         this.listen(this.avatar.output.on('tap'), () => this.notify('tap'));
@@ -136,7 +151,10 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
         this.timer.position.set(cx, ay);
         this.glow.position.set(cx, ay);
         this.glow.clear();
-        if (this.active) this.glow.circle(0, 0, avatarSize / 2 + 12).fill({ color: glow, alpha: plated ? 0.3 : 0.18 });
+        this.dealer.position.set(cx - avatarSize * 0.45, ay - avatarSize * 0.35);
+        this.ring.visible = this.active;
+        if (this.ring.parent) this.ring.setSize((avatarSize + 6) * 1.2);
+        else if (this.active) this.glow.circle(0, 0, avatarSize / 2 + 12).fill({ color: glow, alpha: plated ? 0.3 : 0.18 });
         this.cards.position.set(cx + avatarSize / 2 - 2, ay - avatarSize / 2 + 4);
 
         // the name sits on its plate (if any), overlapping the bottom of the picture a little

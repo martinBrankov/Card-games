@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-15 · GPT assets.** Replaced the 13 square covers and the adventures panorama, added mobile copies and framed square art in the carousel. Gold has 41 new card faces (sources in `extras/illustrations`), table art and portraits. Black Peter, Laurel Pass and four board-game titles have new art. See `docs/gpt-assets/`. Do not regenerate these from placeholder scripts or gameplay screenshots.
+
 - 2026-12-15 · All 36 GLBs in app/public/asset-packs/adventures come from Meshy run 49524265153 (full, owner confirmed). Source ZIP adventures-full has SHA256 a5c6c5b8353cbf3958873ee80a304645249d3fb7e3ba1d329f373ab03c027995 and 14-day retention. Runtime copies use compact indices and smaller embedded textures. All 12 heroes, 24 secondary models and their variants share the same scene adapter. Movement uses shader deformation, without authored skeletons. Do not rerun paid batches to recover existing files. Lobby covers are rendered from the models.
 
 - 2026-12-15 · AdventureModels lazily loads reviewed GLBs registered by tools/meshy/import.mjs. Static assets share geometry and textures, moving actors get independent shader motion. Empty manifest or failed load keeps the built-in version. Calibrate facing and proportions before publishing any new batch. See app/docs/development.md.

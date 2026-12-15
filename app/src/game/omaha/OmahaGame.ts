@@ -160,6 +160,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
 
     private onHandStarted(dealer: number): void {
         this.dealer = dealer;
+        this.parts.seats.forEach((seat, i) => seat.commands.emit('setDealer', i === dealer));
         this.boardCards = [];
         this.parts.banner.commands.emit('hide');
         this.parts.board.commands.emit('clear');

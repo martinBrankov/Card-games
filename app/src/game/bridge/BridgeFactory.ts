@@ -50,7 +50,7 @@ const BACKGROUND = GameFactory.backgroundRole('bridge');
 export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, BridgeLogic> {
     /** Bridge is made for the gold skin: it needs the skin's pictures plus its own. */
     protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): BridgeLogic {
@@ -84,7 +84,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
     }
 
     get cardAssets(): Partial<PlayingCardAssets> {
-        return { ...this.config.cards, style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
+        return { ...this.config.cards, style: 'classic', slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     // ---------------------------------------------------------------- one method per kind of part
@@ -104,7 +104,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
                 labelHeight: 22,
                 bubbleSide: PORTRAITS[seat].bubbleSide,
                 textColor: this.gold.cream,
-                assets: { label: this.gold.namePlate(), glow: this.gold.glow },
+                assets: this.gold.portrait(),
             });
         return { south: portrait('south'), east: portrait('east'), north: portrait('north'), west: portrait('west') };
     }

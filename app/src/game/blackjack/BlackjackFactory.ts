@@ -39,7 +39,7 @@ const BACKGROUND = GameFactory.backgroundRole('blackjack');
  */
 export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComponents, BlackjackLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...GoldSkin.casinoRoles, 'avatarDealer', ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     /** The gold skin, when the pack is of it (known once the pack is loaded). */
     private get gold(): GoldSkin | null {
@@ -56,7 +56,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             backdrop: this.createBackdrop(gold),
             shoe: this.createPile(this.config.texts.shoe),
             discard: this.createPile(this.config.texts.discard),
-            dealerSeat: this.createSeat(this.config.texts.dealer, gold ? gold.avatar('left') : this.asset('opponent'), gold),
+            dealerSeat: this.createSeat(this.config.texts.dealer, gold ? this.optionalAsset('avatarDealer') ?? gold.avatar('left') : this.asset('opponent'), gold),
             dealerHand: this.createHand(),
             betChips: this.createChips(0, false),
             playerHand: this.createHand(),
@@ -89,7 +89,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             cardWidth: PILE_CARD_WIDTH,
             texts: { label },
             showCount: true,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
@@ -99,7 +99,7 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             avatarSize: gold ? 56 : 48,
             image,
             formatScore: (total: number) => String(total),
-            assets: gold ? { namePlate: gold.namePlate(), glow: gold.glow } : {},
+            assets: gold ? gold.seat() : {},
         });
     }
 
@@ -112,17 +112,17 @@ export class BlackjackFactory extends GameFactory<BlackjackConfig, BlackjackComp
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
     private createChips(amount: number, showZero: boolean): ChipStack {
-        return this.create(ChipStack, { amount, showZero, chipSize: CHIP_SIZE, format: this.money });
+        return this.create(ChipStack, { assets: this.gold?.chips() ?? {}, amount, showZero, chipSize: CHIP_SIZE, format: this.money });
     }
 
     private createBetStepper(): Stepper {
         const { minBet, maxBet, betStep } = this.rules;
-        return this.create(Stepper, { value: minBet, min: minBet, max: maxBet, step: betStep, valueWidth: 110, format: this.money });
+        return this.create(Stepper, { pictures: this.gold?.stepper(), value: minBet, min: minBet, max: maxBet, step: betStep, valueWidth: 110, format: this.money });
     }
 
     private createActionBar(gold: GoldSkin | null): ActionBar {

@@ -809,7 +809,25 @@
     "balloonsPurple": "games/balloons/purple@2x.webp",
     "balloonsOrange": "games/balloons/orange@2x.webp",
     "balloonsSky": "games/balloons/sky@2x.webp",
-    "backgroundBalloons": "games/balloons/background@2x.webp"
+    "backgroundBalloons": "games/balloons/background@2x.webp",
+    "avatarDealer": "shared/avatar-dealer.webp",
+    "avatarMaria": "shared/avatar-maria.webp",
+    "badge": "shared/badge.webp",
+    "betSpotOn": "shared/bet-spot-on.webp",
+    "betSpot": "shared/bet-spot.webp",
+    "cardPick": "shared/card-pick.webp",
+    "cardSlot": "shared/card-slot.webp",
+    "chip1": "shared/chip-1.webp",
+    "chip100": "shared/chip-100.webp",
+    "chip25": "shared/chip-25.webp",
+    "chip5": "shared/chip-5.webp",
+    "chip500": "shared/chip-500.webp",
+    "dealerButton": "shared/dealer-button.webp",
+    "speechBubble": "shared/speech-bubble.webp",
+    "stepperMinus": "shared/stepper-minus.webp",
+    "stepperPlus": "shared/stepper-plus.webp",
+    "titleFrame": "shared/title-frame.webp",
+    "turnGlow": "shared/turn-glow.webp"
   },
   "extras": {
     "reference": {

@@ -42,7 +42,7 @@ const BACKGROUND = GameFactory.backgroundRole('war');
  */
 export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> {
     protected readonly assetRoles = ['table', 'cardBack'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -61,7 +61,7 @@ export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> 
             youPlate: this.createPlate(250, 36, 0.5, gold),
             georgiDeck: this.createDeck(),
             youDeck: this.createDeck(),
-            table: this.create(TrickArea, { cardWidth: 72, slots: TABLE_SLOTS, assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) } }),
+            table: this.create(TrickArea, { cardWidth: 72, slots: TABLE_SLOTS, assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) } }),
             georgiName: this.createPlate(120, 24, 0.62, null, names.georgi),
             youName: this.createPlate(120, 24, 0.62, null, names.you),
             banner: this.create(Banner, { width: 300, height: 76, ...gold?.banner() }),
@@ -83,7 +83,7 @@ export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> 
 
     /** A face-down deck: it only needs cards to show a stack and the count. */
     private createDeck(): CardPile {
-        return this.create(CardPile, { cards: [], faceUp: false, cardWidth: 46, showCount: true, assets: { back: this.asset('cardBack') } });
+        return this.create(CardPile, { cards: [], faceUp: false, cardWidth: 46, showCount: true, assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack') } });
     }
 
     private createPlate(width: number, height: number, fontScale: number, gold: GoldSkin | null, text = ''): TextPlate {

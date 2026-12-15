@@ -38,7 +38,7 @@ const BACKGROUND = GameFactory.backgroundRole('santase');
  */
 export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents, SantaseLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     /** The gold skin, when the pack is of it (known once the pack is loaded). */
     private get gold(): GoldSkin | null {
@@ -70,7 +70,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
     // ---------------------------------------------------------------- one method per kind of part
 
     private get cardAssets() {
-        return { back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
+        return { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     private createBackdrop(gold: GoldSkin | null): Backdrop {
@@ -91,7 +91,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
             image,
             score: 0,
             formatScore: (points: number) => `${points} / ${matchTarget}`,
-            assets: gold ? { namePlate: gold.namePlate(), glow: gold.glow } : {},
+            assets: gold ? gold.seat() : {},
         });
     }
 

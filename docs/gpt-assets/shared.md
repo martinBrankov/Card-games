@@ -23,13 +23,13 @@
 | `label@2x.webp` | табелка за име (9-slice) | имена, броячи, заглавия на пъзелите |
 | `scoreboard@2x.webp` | табелка за резултат (9-slice) | резултати |
 | `card-back@2x.webp` | гръб на картите | всички игри с карти |
-| `extras/cards/*.webp` | **11 оригинални лица**: 10♣ 10♦ 9♠ A♣ A♦ A♠ J♣ Q♣ Q♦ K♣ K♥ | от тях Claude направи останалите (виж долу) |
+| `extras/cards/*.webp` | **11 оригинални лица**: 10♣ 10♦ 9♠ A♣ A♦ A♠ J♣ Q♣ Q♦ K♣ K♥ | допълнени от новите илюстрации |
 
 Шах и Табла имат свои пакети, изцяло от GPT. Взимат портретите и бутоните оттук.
 
-## ❌ Липсва – тестето карти (41 лица, направени от Claude)
+## ✅ 41 обновени лица на карти (15.12.2026)
 
-Скриптът `app/scripts/build-gold-deck.py` сглоби 41 лица от 11-те оригинала. Картинките с числа са подредени с GPT боите. Липсващите фигури са **прекопирани фигури с пребоядисани дрехи**: всички валета са едно лице, дамите и поповете са само два човека. Нужни са истински, различни фигури.
+`app/scripts/build-gold-deck.py` подрежда четирите нови бои върху 33 карти с числа, добавя A♥ и огледално разполага седем различни портрета. Индексите са еднакви за цялото тесте. Изходните илюстрации са в `gold/extras/illustrations/`, а готовите 52 лица са в `gold/cards/`. За шрифта може да се зададе `GELASIO_FONT` с път към променливия TTF.
 
 Ползват ги: Белот (7 – A), Сантасе и Черен Петър (9 – A), 3-5-8, Бридж, Война, Блекджек, Бакара, Покер, Холдем, Омаха (всичките 52).
 
@@ -49,13 +49,13 @@
 
 Двуглави фигури (огледални горе и долу), като оригиналите J♣ Q♣ K♣.
 
-**После – картите с числа и асото (сега са сглобени от Claude):**
+**После – картите с числа и асото:**
 
 `cards/2C` … `cards/9C` (8) · `cards/2D` … `cards/9D` (8) · `cards/2H` … `cards/10H` (9) · `cards/AH` · `cards/2S` … `cards/8S` (7) · `cards/10S`
 
 Описание за всички: *Standard French pip layout for <rank> of <suit>, pips in the classic positions, same paper, border, index lettering and pip shape as the reference cards (10♣, 10♦, 9♠).* A♥: *one large ornate heart in the centre, like A♣ / A♦ / A♠.*
 
-## ❌ Липсва – общи части, които кодът рисува
+## ✅ Общи части в `gold/shared/` (15.12.2026)
 
 | код | какво | форма | фон | описание (за GPT) | ползват |
 |---|---|---|---|---|---|
@@ -69,10 +69,10 @@
 | `shared/speech-bubble` | балон за реч | 3:2 | прозрачен | Cream parchment speech bubble with a thin gold edge and a short tail at the bottom left; plain middle (9-slice, border about 12 % of the height) | Белот (обяви), Лавровият проход (пълководецът) |
 | `shared/stepper-minus` | бутон „−“ | 1:1 | прозрачен | Round dark-green button with a gold rim and a gold minus sign | залози в казиното |
 | `shared/stepper-plus` | бутон „+“ | 1:1 | прозрачен | Same round button with a gold plus sign | залози в казиното |
-| `shared/title-frame` | празна рамка за заглавие | 3:2 широко | прозрачен | Wide dark-green title plate with gold laurel branches at both ends and a thin gold line, like the „ШАХ“ title but EMPTY (no letters) | Шашки, Маджонг, Дама, Не се сърди, човече (сега там пише код върху рамката на Шах) |
+| `shared/title-frame` | празна рамка за заглавие | 3:2 широко | прозрачен | Wide dark-green title plate with gold laurel branches at both ends and a thin gold line, like the „ШАХ“ title but EMPTY (no letters) | Шашки, Маджонг, Дама, Не се сърди, човече |
 | `shared/turn-glow` | светлина „на ход“ | 1:1 | прозрачен | Soft warm-gold glowing ring (transparent centre) that goes around a round portrait | всички (кой е на ход) |
-| `shared/avatar-maria` | портрет „Мария“ | 1:1 | прозрачен | Portrait in the same gold round frame and painting style as the four existing portraits: a woman in her thirties with light-brown hair in a bun, friendly smile – clearly different from Елена | Черен Петър, Руни (сега Мария е с мъжки портрет) |
-| `shared/avatar-dealer` | портрет „Крупие“ | 1:1 | прозрачен | Same frame and style: a casino croupier in a dark waistcoat, white shirt and bow tie, neat hair | Блекджек („Крупие“), Бакара („Дилър“) – сега е портретът на Георги |
+| `shared/avatar-maria` | портрет „Мария“ | 1:1 | прозрачен | Portrait in the same gold round frame and painting style as the four existing portraits: a woman in her thirties with light-brown hair in a bun, friendly smile – clearly different from Елена | Черен Петър, Руни |
+| `shared/avatar-dealer` | портрет „Крупие“ | 1:1 | прозрачен | Same frame and style: a casino croupier in a dark waistcoat, white shirt and bow tie, neat hair | Блекджек („Крупие“), Бакара („Дилър“) |
 
 ## По желание – горната лента на всяка игра
 

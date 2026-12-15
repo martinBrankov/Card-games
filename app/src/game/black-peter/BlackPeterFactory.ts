@@ -36,7 +36,7 @@ const BACKGROUND = GameFactory.backgroundRole('black-peter');
 /** Creates and configures the Black Peter components and logic, and names the asset roles they use. */
 export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterComponents, BlackPeterLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, 'avatarMaria', ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     /** The second pack: the picture of Black Peter. Load it before `createComponents()`. */
     get peterPack(): AssetPackRequest {
@@ -55,7 +55,7 @@ export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterC
         const gold = this.gold;
         const names = this.config.names;
         const t = this.config.texts;
-        const avatars = [gold?.avatar('left'), gold?.avatar('partner'), gold?.avatar('right')];
+        const avatars = [gold?.avatar('left'), this.optionalAsset('avatarMaria') ?? gold?.avatar('partner'), gold?.avatar('partner')];
         return {
             backdrop: this.create(Backdrop, {
                 texts: { title: t.title, subtitle: t.subtitle },
@@ -82,7 +82,7 @@ export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterC
     /** Card faces of the deck plus the picture of Black Peter, as a local setting for its face. */
     private cardAssets(): Partial<PlayingCardAssets> {
         return {
-            back: this.asset('cardBack'),
+            slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'),
             faces: { ...this.cardFaces(DECK), [cardCode(PETER)]: packAsset(PETER_PACK, PETER_FACE_ROLE) },
         };
     }
@@ -94,7 +94,7 @@ export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterC
             image,
             cardCount: 0,
             formatScore: (v: number) => String(v),
-            assets: gold ? { namePlate: gold.namePlate(), glow: gold.glow } : {},
+            assets: gold ? gold.seat() : {},
         });
     }
 }

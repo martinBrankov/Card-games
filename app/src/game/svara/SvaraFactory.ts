@@ -39,7 +39,7 @@ const BACKGROUND = GameFactory.backgroundRole('svara');
  */
 export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, SvaraLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = ['avatarMaria', ...GoldSkin.cardRoles, ...GoldSkin.casinoRoles, ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -56,7 +56,7 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
             seats: { you: this.createSeat('you', gold), georgi: this.createSeat('georgi', gold), maria: this.createSeat('maria', gold) },
             opponentHands: { georgi: this.createHand(OPPONENT_CARD_WIDTH, 130, false), maria: this.createHand(OPPONENT_CARD_WIDTH, 130, false) },
             playerHand: this.createHand(PLAYER_CARD_WIDTH, 300, true),
-            pot: this.create(ChipStack, { amount: 0, showZero: true, chipSize: 30, format: (n: number) => `${this.config.texts.pot} ${this.config.texts.chips(n)}` }),
+            pot: this.create(ChipStack, { assets: gold?.chips() ?? {}, amount: 0, showZero: true, chipSize: 30, format: (n: number) => `${this.config.texts.pot} ${this.config.texts.chips(n)}` }),
             stage: this.createPlate(240, 34, 0.6, gold),
             hint: this.createPlate(300, 26, 0.55, null),
             actions: this.createActionBar(gold),
@@ -79,10 +79,10 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
         return this.create(PlayerSeat, {
             texts: { name: this.config.names[seat], status: '' },
             avatarSize: gold ? 56 : 48,
-            image: gold ? gold.avatar(AVATARS[seat]) : seat === 'you' ? null : this.asset('opponent'),
+            image: gold ? (seat === 'maria' ? this.optionalAsset('avatarMaria') : null) ?? gold.avatar(AVATARS[seat]) : seat === 'you' ? null : this.asset('opponent'),
             score: this.rules.startingChips,
             formatScore: (n: number) => this.config.texts.chips(n),
-            assets: gold ? { namePlate: gold.namePlate(), glow: gold.glow } : {},
+            assets: gold ? gold.seat() : {},
         });
     }
 
@@ -96,7 +96,7 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 

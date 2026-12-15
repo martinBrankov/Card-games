@@ -46,7 +46,7 @@ const BACKGROUND = GameFactory.backgroundRole('baccarat');
  */
 export class BaccaratFactory extends GameFactory<BaccaratConfig, BaccaratComponents, BaccaratLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...GoldSkin.casinoRoles, 'avatarDealer', 'betSpot', 'betSpotOn', ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -66,9 +66,9 @@ export class BaccaratFactory extends GameFactory<BaccaratConfig, BaccaratCompone
             dealerSeat: this.create(PlayerSeat, {
                 texts: { name: t.dealer, status: '' },
                 avatarSize: gold ? 52 : 44,
-                image: gold ? gold.avatar('left') : this.asset('opponent'),
+                image: gold ? this.optionalAsset('avatarDealer') ?? gold.avatar('left') : this.asset('opponent'),
                 formatScore: (total: number) => String(total),
-                assets: gold ? { namePlate: gold.namePlate(), glow: gold.glow } : {},
+                assets: gold ? gold.seat() : {},
             }),
             playerHand: this.createHand(),
             bankerHand: this.createHand(),
@@ -76,14 +76,15 @@ export class BaccaratFactory extends GameFactory<BaccaratConfig, BaccaratCompone
             bankerLabel: this.createPlate(t.banker, 168, gold),
             choice: this.create(RadioGroup, {
                 direction: 'horizontal',
+                plates: { off: this.optionalAsset('betSpot'), on: this.optionalAsset('betSpotOn') },
                 gap: 4,
                 value: null,
                 options: BET_SIDES.map((side) => ({ value: side, label: t.sides[side] })),
             }),
             chosenPlate: this.createPlate(t.noChoice, 250, gold),
             balancePlate: this.createPlate('', 150, gold),
-            betChips: this.create(ChipStack, { amount: 0, showZero: false, chipSize: CHIP_SIZE, format: this.chips }),
-            bank: this.create(ChipStack, { amount: this.rules.startingChips, showAmount: false, chipSize: CHIP_SIZE }),
+            betChips: this.create(ChipStack, { assets: this.gold?.chips() ?? {}, amount: 0, showZero: false, chipSize: CHIP_SIZE, format: this.chips }),
+            bank: this.create(ChipStack, { assets: this.gold?.chips() ?? {}, amount: this.rules.startingChips, showAmount: false, chipSize: CHIP_SIZE }),
             betStepper: this.createBetStepper(),
             actions: this.createActionBar(gold),
             banner: this.create(Banner, { width: 320, height: 92, ...gold?.banner() }),
@@ -111,7 +112,7 @@ export class BaccaratFactory extends GameFactory<BaccaratConfig, BaccaratCompone
             cardWidth: PILE_CARD_WIDTH,
             texts: { label },
             showCount: true,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
@@ -124,7 +125,7 @@ export class BaccaratFactory extends GameFactory<BaccaratConfig, BaccaratCompone
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
@@ -134,7 +135,7 @@ export class BaccaratFactory extends GameFactory<BaccaratConfig, BaccaratCompone
 
     private createBetStepper(): Stepper {
         const { minBet, maxBet, betStep } = this.rules;
-        return this.create(Stepper, { value: minBet, min: minBet, max: maxBet, step: betStep, valueWidth: 100, format: this.chips });
+        return this.create(Stepper, { pictures: this.gold?.stepper(), value: minBet, min: minBet, max: maxBet, step: betStep, valueWidth: 100, format: this.chips });
     }
 
     private createActionBar(gold: GoldSkin | null): ActionBar {

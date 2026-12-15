@@ -45,7 +45,7 @@ const BACKGROUND = GameFactory.backgroundRole('358');
 /** Creates the 3-5-8 components in the gold skin (the GPT design) and its logic. */
 export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, ThreeFiveEightComponents, ThreeFiveEightLogic> {
     protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): ThreeFiveEightLogic {
@@ -75,7 +75,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
     }
 
     get cardAssets(): Partial<PlayingCardAssets> {
-        return { ...this.config.cards, style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
+        return { ...this.config.cards, style: 'classic', slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     private createPortraits(): Record<Seat, Portrait> {
@@ -88,7 +88,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
                 labelHeight: 28,
                 bubbleSide: PORTRAITS[seat].bubbleSide,
                 textColor: this.gold.cream,
-                assets: { label: this.gold.namePlate(), glow: this.gold.glow },
+                assets: this.gold.portrait(),
             });
         return { south: portrait('south'), east: portrait('east'), west: portrait('west') };
     }

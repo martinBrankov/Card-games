@@ -31,7 +31,7 @@ const BACKGROUND = GameFactory.backgroundRole('macao');
 /** Creates the „Макао“ components in the gold skin (the table, three opponents, the stock and the pile, your hand, the choosers) and the logic. */
 export class MacaoFactory extends GameFactory<MacaoConfig, MacaoComponents, MacaoLogic> {
     protected readonly assetRoles = [...GoldSkin.roles, 'cardBack', 'menuButton'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = ['avatarMaria', ...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), ...GoldSkin.wideRoles, BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): MacaoLogic {
@@ -43,7 +43,7 @@ export class MacaoFactory extends GameFactory<MacaoConfig, MacaoComponents, Maca
         const t = this.config.texts;
         const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         const portrait = (seat: Seat) =>
-            this.create(Portrait, { size: seat === 'south' ? 44 : 52, image: gold.avatar(AVATARS[seat]), texts: { name: this.config.names[seat] }, labelWidth: 96, labelHeight: 24, bubbleSide: seat === 'east' ? 'left' : seat === 'north' ? 'bottom' : 'right', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } });
+            this.create(Portrait, { size: seat === 'south' ? 44 : 52, image: (seat === 'east' ? this.optionalAsset('avatarMaria') : null) ?? gold.avatar(AVATARS[seat]), texts: { name: this.config.names[seat] }, labelWidth: 96, labelHeight: 24, bubbleSide: seat === 'east' ? 'left' : seat === 'north' ? 'bottom' : 'right', textColor: gold.cream, assets: gold.portrait() });
         const bar = (actions: { id: string; label: string; gold?: boolean }[], maxWidth: number, fontSize = 17) =>
             this.create(ActionBar, { maxWidth, buttonHeight: 46, gap: 6, font: 'serif', fontSize, actions: actions.map((a) => ({ id: a.id, label: a.label, assets: gold.button(a.gold ? 'gold' : 'dark') })), visible: [] });
         return {
@@ -63,7 +63,7 @@ export class MacaoFactory extends GameFactory<MacaoConfig, MacaoComponents, Maca
     }
 
     get cardAssets(): Partial<PlayingCardAssets> {
-        return { style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
+        return { style: 'classic', slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     /** A dialog in the gold look (the menu, the rules). */

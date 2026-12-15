@@ -1,4 +1,4 @@
-import { Rectangle, type FederatedPointerEvent, type PointData } from 'pixi.js';
+import { Rectangle, Sprite, type FederatedPointerEvent, type PointData } from 'pixi.js';
 import { PlayingCard, ease, moveTo, stopMotion, tween, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -28,6 +28,8 @@ export interface HandConfig {
     cardWidth: number;
     /** Distance between neighbouring cards as a fraction of the card width (< 1 overlaps them). */
     spread: number;
+    /** Reserve a fixed number of places for a community board. */
+    places?: number;
     /** Total fan angle in degrees. */
     fan: number;
     /** How much the outer cards drop (px). */
@@ -122,6 +124,20 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.on('pointerup', this.dragEnd, this);
         this.on('pointerupoutside', this.dragEnd, this);
         this.registerCommands();
+        const { places, assets, cardWidth } = this.config;
+        const texture = assets.slot && this.context.assets.texture(assets.slot);
+        if (places && texture) {
+            for (let i = 0; i < places; i++) {
+                const slot = new Sprite(texture);
+                const point = this.slot(i, places);
+                slot.position.set(point.x, point.y);
+                slot.anchor.set(0.5);
+                slot.setSize(cardWidth, this.cardHeight());
+                slot.alpha = 0.6;
+                slot.zIndex = -1;
+                this.addChild(slot);
+            }
+        }
         this.render();
     }
 
@@ -263,7 +279,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.cards.forEach((card, i) => {
             card.zIndex = i;
             if (this.drag?.active && this.drag.card === card) return;
-            const s = this.slot(i, n);
+            const s = this.slot(i, Math.max(n, this.config.places ?? 0));
             if (animate) void moveTo(card, this, s, { rotation: s.rotation, scale: 1, duration: 260, flip: card === flipCard, easing: ease.outQuad });
             else {
                 stopMotion(card);

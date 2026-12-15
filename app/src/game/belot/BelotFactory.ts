@@ -38,7 +38,7 @@ const BACKGROUND = GameFactory.backgroundRole('belot');
 export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, BelotLogic> {
     /** Belot is made for the gold skin: it needs the skin's pictures plus its own. */
     protected readonly assetRoles = [...GoldSkin.roles, ...GoldSkin.wideRoles, 'cardBack', 'title', 'menuButton', 'suitClubs', 'suitDiamonds', 'suitHearts', 'suitSpades'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): BelotLogic {
@@ -68,7 +68,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     // ---------------------------------------------------------------- one method per kind of part
 
     get cardAssets(): Partial<PlayingCardAssets> {
-        return { ...this.config.cards, style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
+        return { ...this.config.cards, style: 'classic', slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     private createScore(): TeamScore {
@@ -95,7 +95,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
                 labelHeight: 28,
                 bubbleSide: PORTRAITS[seat].bubbleSide,
                 textColor: this.gold.cream,
-                assets: { label: this.gold.namePlate(), glow: this.gold.glow },
+                assets: this.gold.portrait(),
             });
         return { south: portrait('south'), east: portrait('east'), north: portrait('north'), west: portrait('west') };
     }

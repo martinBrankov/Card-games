@@ -32,7 +32,7 @@ const BACKGROUND = GameFactory.backgroundRole('hearts');
 /** Creates the „Сърца“ components in the gold skin (table, portraits, the trick in the middle, your hand) and the logic. */
 export class HeartsFactory extends GameFactory<HeartsConfig, HeartsComponents, HeartsLogic> {
     protected readonly assetRoles = [...GoldSkin.roles, 'cardBack', 'menuButton'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = ['avatarMaria', ...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), ...GoldSkin.wideRoles, BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): HeartsLogic {
@@ -72,20 +72,20 @@ export class HeartsFactory extends GameFactory<HeartsConfig, HeartsComponents, H
     }
 
     get cardAssets(): Partial<PlayingCardAssets> {
-        return { style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
+        return { style: 'classic', slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     private portrait(seat: Seat): Portrait {
         const look = PORTRAITS[seat];
         return this.create(Portrait, {
             size: look.size,
-            image: this.gold.avatar(look.avatar),
+            image: (seat === 'east' ? this.optionalAsset('avatarMaria') : null) ?? this.gold.avatar(look.avatar),
             texts: { name: this.config.names[seat] },
             labelWidth: 96,
             labelHeight: 24,
             bubbleSide: look.bubbleSide,
             textColor: this.gold.cream,
-            assets: { label: this.gold.namePlate(), glow: this.gold.glow },
+            assets: this.gold.portrait(),
         });
     }
 

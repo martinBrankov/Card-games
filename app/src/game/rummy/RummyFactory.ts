@@ -29,7 +29,7 @@ const BACKGROUND = GameFactory.backgroundRole('rummy');
 /** Creates the „Руми“ components in the gold skin (the table, Георги, the stock and the discard pile, your hand) and the logic. */
 export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, RummyLogic> {
     protected readonly assetRoles = [...GoldSkin.roles, 'cardBack', 'menuButton'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), ...GoldSkin.wideRoles, BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): RummyLogic {
@@ -41,7 +41,7 @@ export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, Rumm
         const t = this.config.texts;
         const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         const portrait = (avatar: 'player' | 'left', name: string, size: number) =>
-            this.create(Portrait, { size, image: gold.avatar(avatar), texts: { name }, labelWidth: 96, labelHeight: 24, bubbleSide: 'right', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } });
+            this.create(Portrait, { size, image: gold.avatar(avatar), texts: { name }, labelWidth: 96, labelHeight: 24, bubbleSide: 'right', textColor: gold.cream, assets: gold.portrait() });
         return {
             backdrop: this.create(Backdrop, gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) })),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
@@ -71,7 +71,7 @@ export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, Rumm
     }
 
     get cardAssets(): Partial<PlayingCardAssets> {
-        return { style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
+        return { style: 'classic', slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     /** A dialog in the gold look (the menu, the rules). */
