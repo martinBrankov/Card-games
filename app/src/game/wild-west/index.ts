@@ -1,0 +1,1 @@
+export { WildWestGame } from './WildWestGame';

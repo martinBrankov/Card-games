@@ -12,6 +12,7 @@
             { "id": "board" },
             { "id": "puzzles" },
             { "id": "quest", "kind": "more" },
+            { "id": "adventures", "fallback": "section-adventures" },
             { "id": "physics" },
             { "id": "build" },
             { "id": "kids" }
@@ -132,6 +133,25 @@
                 { "id": "estates", "shape": "wide", "mark": "⌂", "badge": "Ново" },
                 { "id": "word-board", "shape": "square", "mark": "Д", "badge": "Ново" },
                 { "id": "battleship", "shape": "wide", "mark": "⚓︎" }
+            ]
+        },
+        {
+            "id": "adventures",
+            "name": "3D приключения",
+            "color": "#133951",
+            "games": [
+                { "id": "dragon-rider", "shape": "square", "mark": "🐉", "badge": "3D" },
+                { "id": "dino-valley", "shape": "square", "mark": "🦖", "badge": "3D" },
+                { "id": "reef-hunter", "shape": "square", "mark": "🦈", "badge": "3D" },
+                { "id": "lost-island", "shape": "square", "mark": "🏝", "badge": "3D" },
+                { "id": "pirate-seas", "shape": "square", "mark": "🏴‍☠️", "badge": "3D" },
+                { "id": "my-kingdom", "shape": "square", "mark": "🏰", "badge": "3D" },
+                { "id": "ridge-rally", "shape": "square", "mark": "🚙", "badge": "3D" },
+                { "id": "eagle-flight", "shape": "square", "mark": "🦅", "badge": "3D" },
+                { "id": "last-light", "shape": "square", "mark": "🧟", "badge": "3D" },
+                { "id": "star-voyage", "shape": "square", "mark": "🚀", "badge": "3D" },
+                { "id": "wild-west", "shape": "square", "mark": "🐎", "badge": "3D" },
+                { "id": "savanna", "shape": "square", "mark": "🦁", "badge": "3D" }
             ]
         },
         {

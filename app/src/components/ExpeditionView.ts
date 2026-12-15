@@ -1,0 +1,90 @@
+import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
+import { Component, type ComponentContext } from './base/Component';
+import type { Settings } from '../elements';
+import { Interface, type Action } from './expeditions/interface';
+import type { Scene } from './expeditions/Scene';
+import type { State, Input } from './expeditions/world';
+
+type Size = { width: number; height: number };
+type Commands = { resize: Size; frame: State; sample: number };
+type Output = { action: Action; controls: Input };
+
+/** Adapter for the catalog and editor. */
+export class ExpeditionView extends Component<object, Commands, Output> {
+    private hud = new Interface((action) => this.notify('action', action));
+    private scene = new Sprite();
+    private layer = new Sprite();
+    private world?: Scene;
+    private state?: State;
+    private size: Size = { width: 1, height: 1 };
+    private failed = false;
+    constructor(settings?: Settings<object>, context?: ComponentContext) {
+        super('ExpeditionView', {}, settings, context);
+        this.addChild(this.scene, this.layer);
+        this.eventMode = 'static';
+        this.onCommand('resize', (size) => {
+            this.size = size;
+            this.resizeLayers();
+        });
+        this.onCommand('frame', (s) => {
+            this.state = s;
+            this.render();
+        });
+        this.onCommand('sample', (dt) => {
+            if (this.world && this.hud.started && !this.hud.modal) this.notify('controls', this.hud.read(dt));
+        });
+        this.on('pointerdown', (e: FederatedPointerEvent) => {
+            const pos = e.getLocalPosition(this);
+            this.hud.down(e.pointerId, pos.x, pos.y);
+        });
+        this.on('globalpointermove', (e: FederatedPointerEvent) => {
+            const pos = e.getLocalPosition(this);
+            this.hud.move(e.pointerId, pos.x, pos.y);
+        });
+        for (const type of ['pointerup', 'pointercancel', 'pointerupoutside'] as const)
+            this.on(type, (e: FederatedPointerEvent) => this.hud.up(e.pointerId));
+        void import('./expeditions/Scene')
+            .then(({ Scene }) => {
+                if (this.destroyed) return;
+                this.world = new Scene();
+                this.resizeLayers();
+            })
+            .catch((error) => {
+                if (this.destroyed) return;
+                this.failed = true;
+                console.warn('ExpeditionView unavailable', error);
+                this.render();
+            });
+    }
+    private resizeLayers() {
+        const { width: w, height: h } = this.size;
+        this.hitArea = new Rectangle(0, 0, w, h);
+        this.hud.resize(w, h);
+        this.world?.resize(w, h);
+        const bind = (sprite: Sprite, canvas: HTMLCanvasElement) => {
+            if (sprite.texture !== Texture.EMPTY) sprite.texture.destroy(true);
+            sprite.texture = Texture.from(canvas, true);
+            sprite.width = w;
+            sprite.height = h;
+        };
+        bind(this.layer, this.hud.canvas);
+        if (this.world) bind(this.scene, this.world.canvas);
+        this.render();
+    }
+    protected render() {
+        if (!this.state) return;
+        if (this.world) {
+            this.world.draw(this.state);
+            this.scene.texture.source.update();
+        }
+        this.hud.draw(this.state, this.world, this.failed);
+        if (this.layer.texture !== Texture.EMPTY) this.layer.texture.source.update();
+    }
+    override destroy() {
+        if (this.destroyed) return;
+        this.hud.destroy();
+        this.world?.destroy();
+        for (const sprite of [this.layer, this.scene]) if (sprite.texture !== Texture.EMPTY) sprite.texture.destroy(true);
+        super.destroy({ children: true });
+    }
+}

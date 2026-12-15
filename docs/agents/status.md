@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · Added the **3D приключения** lobby tab (#adventures) and twelve standalone catalog entries, each with a short playable mission. Shared simulation and XState adapter in app/src/game/expeditions, touch and keyboard controls and lazy Three.js renderer in app/src/components/expeditions. The geometry is procedural. WebGL 2 required. No Meshy jobs or changes to Wild. Run node tools/check/logic.mjs expeditions from app to exercise all twelve missions at two step sizes. Banners are renders of the actual models, tracked in docs/gpt-assets/adventures.md.
+
 - **2026-12-15 · Животните и гората в Дивият зов.** WildModels.ts replaces SilverWolf.ts. All wolves share a corrected face and rig, with separate animations and pack coats. Stags and hares have their own skinned GLBs. Nearby trees use instanced pine and birch GLBs. Preserve the rigid muzzle when aligning the head, and check the front and both profiles. Canvas still uses the lightweight meshes.
 
 - **2026-12-15 · Сребърният вълк.** The player in wild uses asset-packs/wild/silver-wolf.glb (Meshy run 49483093115, custom 24-joint rig, five clips). SilverWolf.ts samples locomotion by distance and layers Hunt and Howl over it. Canvas, other animals, pending or failed downloads retain the procedural Beast. Ensure the renderer redraws after async loading even before input.
