@@ -61,8 +61,8 @@ const TALL: TableLayout = {
     title: { x: 200, y: 30 },
     score: { x: 394, y: 6 },
     trick: { x: 200, y: 335 },
-    portraits: { north: { x: 200, y: 126 }, west: { x: 56, y: 336 }, east: { x: 344, y: 336 }, south: { x: 200, y: 588 } },
-    hand: { x: 200, y: 436 },
+    portraits: { north: { x: 200, y: 126 }, west: { x: 56, y: 336 }, east: { x: 344, y: 336 }, south: { x: 200, y: 594 } },
+    hand: { x: 200, y: 432 },
     suits: { x: 200, y: 652 },
     calls: { x: 200, y: 706 },
 };
@@ -121,19 +121,31 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         const previous = this.table;
         this.table = view;
         const p = this.parts;
-        this.clearTable();
+        this.armedCard = null;
+        this.hideBanner();
         const key = (c: CardData) => SUIT_ORDER.indexOf(c.suit) * 10 + BELOT_RANKS.indexOf(c.rank);
-        p.hand.commands.emit(
-            'setCards',
-            [...view.hand].sort((a, b) => key(a) - key(b))
-        );
+        // Keep cards already on the table when a new server revision arrives.
+        const continuing = previous && previous.trick.every((play, i) => {
+            const next = view.trick[i];
+            return next && next.seat === play.seat && key(next.card) === key(play.card);
+        });
+        if (!continuing) {
+            if (previous?.contract && previous.trick.length === 4) {
+                const winner = winningPlay(previous.trick, previous.contract).seat;
+                p.trick.commands.emit('collect', { to: this.portraitPoint(winner) });
+            } else p.trick.commands.emit('clear');
+        }
+        for (const { seat, card } of view.trick.slice(continuing && previous ? previous.trick.length : 0)) {
+            const from = seat === 'south' ? p.hand.cardPoint(card) : this.portraitPoint(seat);
+            p.trick.commands.emit('place', { slot: seat, card, from, flip: seat !== 'south' });
+        }
+        p.hand.commands.emit('sync', { cards: [...view.hand].sort((a, b) => key(a) - key(b)), from: p.trick.getGlobalPosition() });
         p.hand.commands.emit('setDisabled', !view.playable.length);
         p.hand.commands.emit('setPlayable', view.playable.map(cardCode));
         for (const seat of SEATS) {
             p.portraits[seat].commands.emit('setMark', seat === view.dealer ? this.config.texts.dealer : null);
             p.portraits[seat].commands.emit('setName', view.bots?.[seat] ? 'Бот ' + view.bots[seat] : { south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' }[seat]);
         }
-        for (const { seat, card } of view.trick) p.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat) });
         this.showTurn(view.turn);
         const next = view.phase === 'matchOver' ? 'NEW_MATCH' : view.phase === 'handOver' ? 'NEXT_HAND' : null;
         const bids = view.phase === 'bidding';
@@ -278,7 +290,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
     private bindTableFlow(): void {
         const p = this.parts;
-        this.listen(p.hand.output.on('play'), ({ card, from }) => p.trick.commands.emit('place', { slot: 'south', card, from }));
+        this.listen(p.hand.output.on('play'), ({ card, from, rotation }) => p.trick.commands.emit('place', { slot: 'south', card, from, rotation }));
         this.listen(p.trick.output.on('placed'), () => this.highlightWinner());
     }
 
@@ -287,7 +299,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private highlightWinner(): void {
-        const ctx = this.logic.snapshot?.context;
+        const ctx = this.table ?? this.logic.snapshot?.context;
         if (!ctx?.contract || !ctx.trick.length) return;
         this.parts.trick.commands.emit('highlight', winningPlay(ctx.trick, ctx.contract).seat);
     }

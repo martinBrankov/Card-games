@@ -105,6 +105,7 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
         });
         const on = <T extends SicBoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('rolled', (e) => {
+            this.showWager(e.staked);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
             p.dice.commands.emit('show', { values: e.dice, roll: true });
@@ -137,6 +138,7 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
         const t = this.config.texts;
         const phase: SicBoPhase = s.hasTag('broke') ? 'broke' : 'betting';
         this.notify('phase', phase);
+        p.bank.commands.emit('setBank', ctx.balance);
         p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         p.win.commands.emit('setText', `${t.win} ${chips(ctx.lastWin ?? 0)}`);
         for (const bet of MAINS) p.mains.commands.emit('setLabel', { id: bet, label: ctx.placed.includes(bet) ? `✓ ${t.bets[bet]}` : t.bets[bet] });

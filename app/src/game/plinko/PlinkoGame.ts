@@ -145,6 +145,7 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
         });
         const on = <T extends PlinkoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('dropped', (e) => {
+            this.showWager(e.bet);
             const body = dropBall(this.world, Math.random);
             this.show(body, { picture: art('ball'), pictureScale: 1.15, color: 0xf0c96e, edge: 0x9a7a30, layer: 2 });
             this.balls.push({ body, bet: e.bet, risk: e.risk, landed: false, age: 0 });
@@ -206,6 +207,7 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
         const phase: PlinkoPhase = s.hasTag('broke') ? 'broke' : 'playing';
         this.notify('phase', phase);
         const ctx = s.context;
+        this.p.bank.commands.emit('setBank', ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${ctx.balance}`);
         if (ctx.lastWin === null) this.p.win.commands.emit('setText', `${t.win} —`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet}` });

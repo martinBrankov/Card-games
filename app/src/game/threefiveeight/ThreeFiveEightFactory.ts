@@ -27,7 +27,7 @@ export interface ThreeFiveEightComponents {
 const DECK = deckCards('full');
 
 const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 'top' | 'bottom' | 'left' | 'right' }> = {
-    south: { avatar: 'player', size: 66, bubbleSide: 'top' },
+    south: { avatar: 'player', size: 58, bubbleSide: 'top' },
     west: { avatar: 'left', size: 74, bubbleSide: 'bottom' },
     east: { avatar: 'right', size: 74, bubbleSide: 'bottom' },
 };
@@ -39,8 +39,8 @@ const TRICK_SLOTS = {
     west: { x: -58, y: -26, rotation: -0.06 },
 };
 
-/** The game's themed background (optional role of the gold pack, under its table). */
-const BACKGROUND = GameFactory.backgroundRole('358');
+/** Shared full-screen scene, with the original table as a fallback. */
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the 3-5-8 components in the gold skin (the GPT design) and its logic. */
 export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, ThreeFiveEightComponents, ThreeFiveEightLogic> {
@@ -55,7 +55,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
     createComponents(): ThreeFiveEightComponents {
         const t = this.config.texts;
         return {
-            backdrop: this.create(Backdrop, { ...this.gold.backdrop({ wide: true, cover: this.optionalAsset(BACKGROUND) }), texts: { title: t.title, subtitle: t.subtitle }, textY: 0.36 }),
+            backdrop: this.create(Backdrop, this.gold.cardBackdrop(this.optionalAsset(BACKGROUND), true)),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             portraits: this.createPortraits(),
             kitty: this.create(Hand, { maxWidth: 4 * 50, cardWidth: 46, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),

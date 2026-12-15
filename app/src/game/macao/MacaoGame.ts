@@ -33,7 +33,7 @@ const TALL = {
     frame: { width: 400, height: 760 },
     menu: { x: 10, y: 8 },
     header: 22,
-    portraits: { north: { x: 200, y: 92 }, west: { x: 40, y: 296 }, east: { x: 360, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
+    portraits: { north: { x: 200, y: 92 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
     stock: { x: 150, y: 286 } as Spot,
     pile: { x: 250, y: 286 } as Spot,
     hint: 404,
@@ -167,16 +167,21 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         const on = <T extends MacaoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         const t = this.config.texts;
         on('dealt', () => {
+            this.parts.hand.commands.emit('setCards', []);
             this.armed = null;
             this.choosing = null;
             this.parts.banner.commands.emit('hide');
             this.notify('dealt');
         });
         on('played', (e) => {
+            const p = this.parts;
+            p.pile.commands.emit('arriveFrom', e.seat === 'south' ? p.hand.cardPoint(e.card) : p.portraits[e.seat].getGlobalPosition());
             if (e.left === 1) this.parts.portraits[e.seat].commands.emit('say', { text: t.says.macao });
             this.notify('played', e.seat);
         });
         on('drew', (e) => {
+            const p = this.parts;
+            if (e.seat !== 'south' && !e.stood) p.hand.commands.emit('transfer', { from: p.stock.getGlobalPosition(), to: p.portraits[e.seat].getGlobalPosition(), count: e.count });
             if (e.seat !== 'south' && (e.stood || e.count > 1)) this.parts.portraits[e.seat].commands.emit('say', { text: e.stood ? t.says.stands : t.says.draws.replace('{n}', String(e.count)) });
             this.notify('drew', e.seat);
         });
@@ -215,7 +220,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
             this.once(`turn:${seat}`, String(active), () => p.portraits[seat].commands.emit('setActive', active));
         }
         const handKey = `${round}:${table.hands.south.map(cardCode).sort().join()}`;
-        this.once('hand', handKey, () => p.hand.commands.emit('setCards', sortHand(table.hands.south)));
+        this.once('hand', handKey, () => p.hand.commands.emit('sync', { cards: sortHand(table.hands.south), from: p.stock.getGlobalPosition() }));
         this.once('stock', `${round}:${table.stock.length}`, () => p.stock.commands.emit('setCards', table.stock));
         this.once('pile', `${round}:${table.pile.map(cardCode).join()}`, () => p.pile.commands.emit('setCards', table.pile.slice(-6)));
         const legal = mine && !this.choosing ? playable(table, 'south').map(cardCode) : null;

@@ -85,6 +85,7 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
         });
         const on = <T extends CrapsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('rolled', (e) => {
+            this.showWager(e.results.some((r) => r.bet === 'field') ? this.logic.snapshot?.context.unit ?? 0 : 0);
             saveBank(BANK_KEY, e.balance);
             p.dice.commands.emit('show', { values: e.dice, roll: true });
             const results = e.results.map((r) => `${t.bets[r.bet]} ${t.outcomes[r.outcome]}${r.outcome === 'win' ? ` +${chips(r.returned)}` : ''}`).join(' · ');
@@ -93,7 +94,10 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
             p.table.commands.emit('setText', '');
             this.notify('rolled', { won: e.results.some((r) => r.outcome === 'win') });
         });
-        on('toggled', () => this.notify('toggled'));
+        on('toggled', (e) => {
+            if (e.on && e.bet !== 'field') this.showWager(this.logic.snapshot?.context.unit ?? 0);
+            this.notify('toggled');
+        });
         on('denied', (e) => {
             p.result.commands.emit('setText', e.reason === 'noBet' ? t.noBet : e.reason === 'locked' ? t.locked : t.denied);
             this.notify('denied');
@@ -115,6 +119,7 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
         const t = this.config.texts;
         const phase: CrapsPhase = s.hasTag('broke') ? 'broke' : s.hasTag('point') ? 'point' : 'comeOut';
         this.notify('phase', phase);
+        p.bank.commands.emit('setBank', ctx.balance);
         p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         p.point.commands.emit('setText', t.point.replace('{n}', ctx.point === null ? '—' : String(ctx.point)));
         for (const bet of BETS) {

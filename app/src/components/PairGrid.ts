@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
-import { Label, ease, tween, type Settings } from '../elements';
+import { halo, Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 import { fitInside } from './base/boardPicture';
 
@@ -129,7 +129,8 @@ export class PairGrid extends Component<PairGridConfig, PairGridCommands, PairGr
         const c = this.centre(index);
         view.position.set(c.x, c.y);
         const shadow = new Graphics().roundRect(-card / 2 + 2, -card / 2 + 5, card - 4, card - 2, card * 0.14).fill({ color: 0x000000, alpha: 0.3 });
-        const glow = new Graphics().roundRect(-card / 2 - 5, -card / 2 - 5, card + 10, card + 10, card * 0.18).stroke({ color: assets.glow, width: 6, alpha: 0.9 });
+        const glow = new Graphics();
+        halo(glow, assets.glow, -card / 2, -card / 2, card, card, card * 0.14);
         glow.visible = false;
         const back = this.side(assets.backImage, assets.back, assets.backEdge, true);
         const front = this.side(assets.frontImage, assets.front, assets.frontEdge, false);

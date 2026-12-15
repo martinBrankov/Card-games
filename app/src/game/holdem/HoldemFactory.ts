@@ -30,8 +30,8 @@ const CARD_WIDTH = 64;
 const BOT_CARD_WIDTH = 40;
 const BOARD_CARD_WIDTH = 56;
 
-/** The game's themed background (optional role of the gold pack, under its table). */
-const BACKGROUND = GameFactory.backgroundRole('holdem');
+/** Shared full-screen scene, with the original table as a fallback. */
+const BACKGROUND = GoldSkin.cardBackground;
 
 /**
  * Creates and configures the poker components and logic, and names the asset roles they use.
@@ -79,11 +79,8 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
     }
 
     private createBackdrop(gold: GoldSkin | null): Backdrop {
-        const { title, subtitle } = this.config.texts;
         return this.create(Backdrop, {
-            texts: { title, subtitle },
-            textY: 0.47,
-            ...(gold ? { textAlpha: 0.18, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) }) } : { assets: { background: { texture: this.asset('table') } } }),
+            ...(gold ? gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles)) : { assets: { background: { texture: this.asset('table') } } }),
         });
     }
 
@@ -116,6 +113,7 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
     private createSeat(seat: number, gold: GoldSkin | null): PlayerSeat {
         return this.create(PlayerSeat, {
             texts: { name: this.config.names[seat], status: '' },
+            showChips: true,
             avatarSize: gold ? 48 : 44,
             image: this.seatImage(seat, gold),
             score: this.rules.startingChips,

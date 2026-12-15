@@ -92,6 +92,7 @@ export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, Scra
         this.listen(p.card.output.on('done'), () => this.logic.send({ type: 'DONE' }));
         const on = <T extends ScratchEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('bought', (e) => {
+            this.showWager(e.bet);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
             this.open = 0;
@@ -128,6 +129,7 @@ export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, Scra
         const phase: ScratchPhase = s.hasTag('broke') ? 'broke' : s.hasTag('scratching') ? 'scratching' : 'ready';
         this.notify('phase', phase);
         const ctx = s.context;
+        this.p.bank.commands.emit('setBank', ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         if (ctx.lastWin === null) this.p.win.commands.emit('setText', `${t.win} —`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.price} ${ctx.bet}` });

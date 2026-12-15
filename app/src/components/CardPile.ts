@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type PointData } from 'pixi.js';
-import { Badge, Label, PlayingCard, moveTo, type CardData, type PlayingCardAssets, type Settings } from '../elements';
+import { Badge, Label, PlayingCard, moveTo, stopMotion, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 import { deckCards, shuffle, type DeckKind } from './base/decks';
 
@@ -15,6 +15,8 @@ export interface CardPileConfig {
 
 export interface CardPileCommands {
     setCards: CardData[];
+    /** Animate the top card of the next discard snapshot, without duplicating it. */
+    arriveFrom: PointData;
     /** Take the top card off; the pile sends `drawn` with where it was. */
     draw: void;
     /** A card flies onto the pile from a global point. */
@@ -42,6 +44,8 @@ export function shuffledDeck(deck: DeckKind = 'full'): CardData[] {
 /** Draw deck (face down) or discard pile (face up). Origin = center of the top card. */
 export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPileOutput> {
     private cards: CardData[];
+    private arrival: PointData | null = null;
+    private revision = 0;
     private readonly tilts: number[] = [];
     private readonly empty = new Graphics();
     private readonly layers = new Container();
@@ -81,11 +85,23 @@ export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPi
     }
 
     private registerCommands(): void {
+        this.onCommand('arriveFrom', (point) => { this.arrival = point; });
         this.onCommand('setCards', (cards) => {
+            this.revision++;
+            for (const child of this.flying.removeChildren()) child.destroy({ children: true });
             this.cards = [...cards];
             this.tilts.length = 0;
             this.cards.forEach(() => this.tilts.push(this.randomTilt()));
             this.render();
+            const top = this.layers.children[Math.min(cards.length, MAX_LAYERS) - 1];
+            if (top && this.arrival) {
+                const end = { x: top.x, y: top.y };
+                const rotation = top.rotation;
+                top.position.copyFrom(this.toLocal(this.arrival));
+                top.rotation = 0;
+                void moveTo(top, this.layers, end, { duration: 310, rotation });
+            }
+            this.arrival = null;
             this.notify('count', this.cards.length);
         });
         this.onCommand('draw', () => this.draw());
@@ -105,6 +121,7 @@ export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPi
 
     /** Fly a card onto the pile, then merge it in. */
     private async receive(card: CardData, from?: PointData, rotation = 0, delay = 0): Promise<void> {
+        const revision = this.revision;
         const tilt = this.randomTilt();
         if (from) {
             const flyer = this.make(PlayingCard, { card, width: this.config.cardWidth, faceUp: this.config.faceUp, interactive: false, assets: this.config.assets });
@@ -114,8 +131,8 @@ export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPi
             this.flying.addChild(flyer);
             const layer = Math.min(this.cards.length, MAX_LAYERS - 1);
             await moveTo(flyer, this.flying, { x: -layer * LAYER_OFFSET, y: -layer * LAYER_OFFSET }, { rotation: tilt, delay, duration: 300 });
-            flyer.destroy({ children: true });
-            if (this.destroyed) return;
+            if (!flyer.destroyed) flyer.destroy({ children: true });
+            if (this.destroyed || revision !== this.revision) return;
         }
         this.cards.push(card);
         this.tilts.push(tilt);
@@ -161,6 +178,7 @@ export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPi
         }
         this.layers.children.forEach((child, k) => {
             const card = child as PlayingCard;
+            stopMotion(card);
             card.visible = k < shown;
             if (!card.visible) return;
             const idx = n - shown + k;

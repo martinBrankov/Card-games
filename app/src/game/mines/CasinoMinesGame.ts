@@ -98,6 +98,7 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
         });
         const on = <T extends CasinoMinesEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
+            this.showWager(this.logic.snapshot?.context.bet ?? 0);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
             this.coverAll();
@@ -159,6 +160,7 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
         const t = this.config.texts;
         const phase: CasinoMinesPhase = s.hasTag('playing') ? 'playing' : s.hasTag('broke') ? 'broke' : 'idle';
         this.notify('phase', phase);
+        p.bank.commands.emit('setBank', ctx.balance);
         p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         const win = phase === 'playing' ? winNow(ctx) : (ctx.lastWin ?? 0);
         p.win.commands.emit('setText', `${t.win} ${chips(win)}`);

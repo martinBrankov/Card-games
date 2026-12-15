@@ -1,5 +1,5 @@
 import { Rectangle, type FederatedPointerEvent, type PointData } from 'pixi.js';
-import { PlayingCard, ease, moveTo, stopMotion, tween, type CardData, type PlayingCardAssets, type Settings } from '../elements';
+import { cardCode, PlayingCard, ease, moveTo, stopMotion, tween, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 /** A card arriving from somewhere on screen (global position), e.g. dealt from the deck. */
@@ -45,6 +45,10 @@ export interface HandConfig {
 export interface HandCommands {
     add: IncomingCard;
     setCards: CardData[];
+    /** Reconcile a snapshot without rebuilding the fan. Endpoints are global coordinates. */
+    sync: { cards: readonly CardData[]; from: PointData; to?: PointData; open?: boolean };
+    /** A card in transit between two other seats, hidden unless a public card is supplied. */
+    transfer: { from: PointData; to: PointData; card?: CardData; count?: number };
     /** Take a card out (by code "AS"); the hand sends `play` with where it was. */
     play: string;
     /** Take the selected card(s) out and send `play` for each. */
@@ -143,6 +147,8 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
 
     private registerCommands(): void {
         this.onCommand('add', (c) => this.add(c));
+        this.onCommand('sync', (change) => this.sync(change));
+        this.onCommand('transfer', (move) => this.transfer(move));
         this.onCommand('setCards', (cards) => this.setCards(cards));
         this.onCommand('play', (code) => {
             const card = this.cards.find((c) => c.code === code);
@@ -179,11 +185,69 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.arrange(Boolean(incoming.from), incoming.flip ? card : undefined);
     }
 
+    /** Center of a specific card, or the fan if a hidden slot is unavailable. */
+    cardPoint(data?: CardData): PointData {
+        const card = data && this.cards.find((v) => v.code === cardCode(data));
+        return card?.getGlobalPosition() ?? this.toGlobal({ x: this.layoutWidth / 2, y: this.layoutHeight / 2 });
+    }
+
+    /** Match by occurrence as well as code: a canasta hand may contain the same card twice. */
+    private sync({ cards, from, to, open = false }: HandCommands['sync']): void {
+        this.drag = null;
+        const old = this.cards.splice(0);
+        const start = this.toLocal(from);
+        this.selected.clear();
+        let fresh = 0;
+        cards.forEach((data, i) => {
+            const index = old.findIndex((v) => v.code === cardCode(data));
+            const existing = index >= 0 ? old.splice(index, 1)[0] : null;
+            const view = existing ?? this.make(PlayingCard, { card: data, width: this.config.cardWidth, faceUp: false, assets: this.config.assets });
+            if (!existing) {
+                this.addChild(view);
+                view.position.copyFrom(start);
+                view.scale.set(0.7);
+                view.on('pointerdown', this.dragStart, this);
+                fresh++;
+            }
+            this.tell(view, 'setSelected', false);
+            this.cards.push(view);
+            view.zIndex = i;
+            view.tint = this.tintOf(view);
+            const slot = this.slot(i, cards.length);
+            const flip = !view.isFaceUp && (open || this.config.faceUp);
+            void moveTo(view, this, slot, { rotation: slot.rotation, scale: 1, duration: existing ? 235 : 300 + Math.min(fresh, 14) * 16, flip });
+        });
+        old.forEach((view, i) => {
+            if (!to) return view.destroy({ children: true });
+            this.depart(view, to, i, view.isFaceUp);
+        });
+    }
+
+    private transfer({ from, to, card, count = 1 }: HandCommands['transfer']): void {
+        const start = this.toLocal(from);
+        for (let i = 0; i < count; i++) {
+            const view = this.make(PlayingCard, { card: card ?? { rank: 'A', suit: 'S' }, width: this.config.cardWidth, faceUp: Boolean(card), interactive: false, assets: this.config.assets });
+            this.addChild(view);
+            view.position.copyFrom(start);
+            this.depart(view, to, i, false);
+        }
+    }
+
+    private depart(view: PlayingCard, to: PointData, index: number, flip: boolean): void {
+        view.eventMode = 'none';
+        view.zIndex = 100 + index;
+        view.tint = NORMAL_TINT;
+        this.tell(view, 'setSelected', false);
+        void moveTo(view, this, this.toLocal(to), { duration: 330, delay: Math.min(200, 45 * index), scale: 0.65, flip, easing: ease.inOutQuad })
+            .then(() => { if (!view.destroyed) view.destroy({ children: true }); });
+    }
+
     private setCards(cards: CardData[]): void {
-        for (const c of this.cards.splice(0)) c.destroy({ children: true });
+        this.drag = null;
+        this.cards.length = 0;
+        for (const c of this.removeChildren()) c.destroy({ children: true });
         this.selected.clear();
         for (const card of cards) this.add({ card });
-        this.arrange(false);
     }
 
     /** Remove a card and tell the world where it was (it is destroyed here). */
@@ -276,7 +340,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
 
     protected render(): void {
         this.hitArea = new Rectangle(0, 0, this.config.maxWidth, this.layoutHeight);
-        this.arrange(false);
+        if (this.cards.length) this.arrange(true);
     }
 
     // ---------------------------------------------------------------- input

@@ -353,10 +353,10 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         place(p.botHand, 116, 8);
         place(p.botTricks, FRAME.width - 32, 48);
         place(p.talon, 46, 252);
-        place(p.table, 258, 252);
+        place(p.table, 250, 252);
         place(p.banner, FRAME.width / 2, 252);
         place(p.playerHand, (FRAME.width - p.playerHand.layoutWidth) / 2, 350);
-        place(p.playerSeat, 14, 494);
+        place(p.playerSeat, 14, 486);
         place(p.playerTricks, FRAME.width - 46, 538);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, FRAME.height - p.actions.layoutHeight - 8);
     }
@@ -372,7 +372,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         place(p.table, 720, 262);
         place(p.banner, 600, 262);
         center(p.playerHand, 600, 372);
-        place(p.playerSeat, 210, 450);
+        place(p.playerSeat, 210, 411);
         place(p.playerTricks, 900, 500);
         center(p.actions, 600, 560);
     }

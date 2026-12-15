@@ -26,7 +26,7 @@ export interface MacaoComponents {
 
 const DECK = deckCards('full');
 const AVATARS: Record<Seat, GoldAvatar> = { south: 'player', west: 'left', north: 'partner', east: 'right' };
-const BACKGROUND = GameFactory.backgroundRole('macao');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Макао“ components in the gold skin (the table, three opponents, the stock and the pile, your hand, the choosers) and the logic. */
 export class MacaoFactory extends GameFactory<MacaoConfig, MacaoComponents, MacaoLogic> {
@@ -47,7 +47,7 @@ export class MacaoFactory extends GameFactory<MacaoConfig, MacaoComponents, Maca
         const bar = (actions: { id: string; label: string; gold?: boolean }[], maxWidth: number, fontSize = 17) =>
             this.create(ActionBar, { maxWidth, buttonHeight: 46, gap: 6, font: 'serif', fontSize, actions: actions.map((a) => ({ id: a.id, label: a.label, assets: gold.button(a.gold ? 'gold' : 'dark') })), visible: [] });
         return {
-            backdrop: this.create(Backdrop, gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) })),
+            backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             header: plate(300, 24, 0.62, gold.cream),
             portraits: { south: portrait('south'), west: portrait('west'), north: portrait('north'), east: portrait('east') },

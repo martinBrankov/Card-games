@@ -117,6 +117,7 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
             this.notify('picked');
         });
         on('played', (e) => {
+            this.showWager(e.bet);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
             p.balls.commands.emit('clear');
@@ -203,6 +204,7 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
         const phase: LottoPhase = s.hasTag('broke') ? 'broke' : s.hasTag('drawing') ? 'drawing' : 'picking';
         this.notify('phase', phase);
         const ctx = s.context;
+        this.p.bank.commands.emit('setBank', ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         if (ctx.lastWin === null) this.p.win.commands.emit('setText', `${t.win} —`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet}` });

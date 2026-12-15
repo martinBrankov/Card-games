@@ -27,7 +27,7 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
     north: { avatar: 'partner', size: 52, bubbleSide: 'bottom' },
     east: { avatar: 'right', size: 52, bubbleSide: 'left' },
 };
-const BACKGROUND = GameFactory.backgroundRole('hearts');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Сърца“ components in the gold skin (table, portraits, the trick in the middle, your hand) and the logic. */
 export class HeartsFactory extends GameFactory<HeartsConfig, HeartsComponents, HeartsLogic> {
@@ -43,7 +43,7 @@ export class HeartsFactory extends GameFactory<HeartsConfig, HeartsComponents, H
         const gold = this.gold;
         const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         return {
-            backdrop: this.create(Backdrop, gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) })),
+            backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             header: plate(300, 24, 0.62, gold.cream),
             portraits: {

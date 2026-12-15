@@ -1,3 +1,4 @@
+import { BetChips, type Wager } from './base/BetChips';
 import { Sprite } from 'pixi.js';
 import { Label, Panel, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -30,6 +31,8 @@ export interface TextPlateConfig {
 
 export interface TextPlateCommands {
     setText: string;
+    setBank: number;
+    wager: Wager;
     setColor: number | null;
     setWidth: number;
 }
@@ -63,6 +66,7 @@ const DEFAULTS: TextPlateConfig = {
 /** A plate with one line of text (a name, a clock, „Твой ход“), with an optional picture before it. Origin = top-left. */
 export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, TextPlateOutput> {
     private readonly plate: Panel;
+    private bank?: BetChips;
     private readonly icon = new Sprite();
     private readonly caption: Label;
 
@@ -73,6 +77,15 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.icon.anchor.set(0.5);
         this.addChild(this.plate, this.icon, this.caption);
         this.on('pointertap', () => this.notify('tap'));
+        this.onCommand('setBank', (amount) => {
+            if (!this.bank) {
+                this.bank = new BetChips(this.context);
+                this.addChild(this.bank);
+                this.render();
+            }
+            this.bank.show(amount);
+        });
+        this.onCommand('wager', (bet) => this.bank?.send(bet));
         this.onCommand('setText', (text) => this.configure({ texts: { text } }));
         this.onCommand('setColor', (color) => this.configure({ color }));
         this.onCommand('setWidth', (width) => this.configure({ width }));
@@ -103,7 +116,8 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             this.icon.setSize(iconSide * (texture.width / texture.height), iconSide);
             this.icon.position.set(pad + iconSide / 2, height / 2);
         }
-        const left = texture ? pad + iconSide + height * 0.2 : pad;
+        this.bank?.position.set(pad + 9, height / 2 + 7);
+        const left = this.bank ? pad + 23 : texture ? pad + iconSide + height * 0.2 : pad;
         // anchor and alignment follow `multiline` here (not only in the constructor), so it can be switched later
         const wrapWidth = multiline && wrap ? Math.max(1, width - left - pad) : 0;
         this.caption.configure({ texts: { text: texts.text }, size: fontSize, color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left', wrapWidth });

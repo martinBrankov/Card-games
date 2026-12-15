@@ -19,7 +19,7 @@ export interface VideoPokerComponents extends PuzzleScreen {
 
 const DECK = deckCards('full');
 const TITLE = 'videoPokerTitle';
-const BACKGROUND = GameFactory.backgroundRole('video-poker');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Видео покер“ screen in the gold skin: the pay table, five cards, the result, the bet and the deal / draw button. */
 export class VideoPokerFactory extends GameFactory<VideoPokerConfig, VideoPokerComponents, VideoPokerLogic> {

@@ -75,17 +75,17 @@ const WIDE: TableLayout = { frame: WIDE_FRAME, cx: 500, k: 0.84, menu: { x: 18, 
 /** Positions inside the 400 × 750 phone column. */
 const COL = {
     header: 44,
-    portraits: { north: { x: 200, y: 94 }, west: { x: 32, y: 362 }, east: { x: 368, y: 362 }, south: { x: 28, y: 462 } } as Record<Seat, Spot>,
-    top: 144,
-    info: 244,
+    portraits: { north: { x: 200, y: 94 }, west: { x: 32, y: 362 }, east: { x: 368, y: 362 }, south: { x: 26, y: 451 } } as Record<Seat, Spot>,
+    top: 154,
+    info: 246,
     trick: 362,
-    tricks: 454,
-    hintPlaying: 484,
+    tricks: 462,
+    hintPlaying: 643,
     levels: 436,
     strains: 480,
     calls: 526,
     hintBidding: 576,
-    hand: 640,
+    hand: 602,
 };
 const HISTORY_COLUMN = { width: 64, gap: 4 };
 
@@ -207,8 +207,8 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
 
     private bindTableFlow(): void {
         const p = this.parts;
-        this.listen(p.hand.output.on('play'), ({ card, from }) => p.trick.commands.emit('place', { slot: 'south', card, from }));
-        this.listen(p.top.output.on('play'), ({ card, from }) => p.trick.commands.emit('place', { slot: this.topSeat, card, from }));
+        this.listen(p.hand.output.on('play'), ({ card, from, rotation }) => p.trick.commands.emit('place', { slot: 'south', card, from, rotation }));
+        this.listen(p.top.output.on('play'), ({ card, from, rotation }) => p.trick.commands.emit('place', { slot: this.topSeat, card, from, rotation }));
         this.listen(p.trick.output.on('placed'), () => this.highlightWinner());
     }
 
@@ -268,7 +268,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private onDummyShown({ seat, cards }: Emitted<'dummyShown'>): void {
         if (seat === 'south') return; // your own hand is already open at the bottom; the partner's hidden cards stay as they are
         this.topSeat = seat;
-        this.parts.top.commands.emit('setCards', this.sorted(cards));
+        this.parts.top.commands.emit('sync', { cards: this.sorted(cards), from: this.portraitPoint(seat), open: true });
     }
 
     private onCardPlayed({ seat, card }: Emitted<'cardPlayed'>): void {
@@ -630,11 +630,11 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         put(p.banner, col(200, COL.trick));
         putCentered(p.tricks, 200, COL.tricks);
         const bidding = this.phase === 'bidding';
-        putCentered(p.hint, 200, bidding ? COL.hintBidding : COL.hintPlaying);
+        putCentered(p.hint, 200, bidding || this.phase === 'handOver' ? COL.hintBidding : COL.hintPlaying);
         putCentered(p.levels, 200, COL.levels);
         putCentered(p.strains, 200, COL.strains);
         putCentered(p.calls, 200, COL.calls);
-        putCentered(p.hand, 200, COL.hand);
+        putCentered(p.hand, 200, bidding || this.phase === 'handOver' ? COL.hand : 506);
 
         // the history and the result: in the table on a phone, beside it when wide
         const wide = L === WIDE;

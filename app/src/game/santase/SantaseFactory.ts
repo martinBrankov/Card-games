@@ -29,8 +29,8 @@ const BOT_CARD_WIDTH = 46;
 const TALON_CARD_WIDTH = 54;
 const TRICKS_CARD_WIDTH = 40;
 
-/** The game's themed background (optional role of the gold pack, under its table). */
-const BACKGROUND = GameFactory.backgroundRole('santase');
+/** Shared full-screen scene, with the original table as a fallback. */
+const BACKGROUND = GoldSkin.cardBackground;
 
 /**
  * Creates and configures the Santase components and logic, and names the asset roles they use.
@@ -58,7 +58,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
             botHand: this.createBotHand(),
             botTricks: this.createTricksPile(texts.tricks),
             talon: this.create(Talon, { cardWidth: TALON_CARD_WIDTH, texts: { label: texts.talon }, assets: this.cardAssets }),
-            table: this.create(CardTable, { width: 190, height: 150, cardWidth: 66, cardScale: 1, texts: { hint: texts.hint }, assets: { felt: 0x000000, border: 0xd9b85c, cards: this.cardAssets } }),
+            table: this.create(CardTable, { cardWidth: 66, cardScale: 1, seamless: true, assets: { cards: this.cardAssets } }),
             playerTricks: this.createTricksPile(texts.tricks),
             playerHand: this.createPlayerHand(),
             playerSeat: this.createSeat(playerName, gold ? gold.avatar('player') : null, gold),
@@ -74,12 +74,8 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
     }
 
     private createBackdrop(gold: GoldSkin | null): Backdrop {
-        const { title, subtitle } = this.config.texts;
         return this.create(Backdrop, {
-            texts: { title, subtitle },
-            textY: gold ? 0.25 : 0.215,
-            textAlpha: gold ? 0.22 : 0.3,
-            ...(gold ? gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) }) : { assets: { background: { texture: this.asset('table') } } }),
+            ...(gold ? gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles)) : { assets: { background: { texture: this.asset('table') } } }),
         });
     }
 

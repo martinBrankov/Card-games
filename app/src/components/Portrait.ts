@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { Avatar, Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
+import { halo, Avatar, Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export type BubbleSide = 'top' | 'bottom' | 'left' | 'right';
@@ -117,7 +117,7 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         this.glow.clear();
         if (!this.active) return;
         const color = this.config.assets.glow;
-        this.glow.circle(0, 0, r + 10).fill({ color, alpha: 0.18 }).circle(0, 0, r + 4).stroke({ width: 4, color, alpha: 0.9 });
+        halo(this.glow, color, -r, -r, r * 2, r * 2, r, 21);
     }
 
     private pulse(): void {
@@ -159,7 +159,7 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         const r = this.config.size / 2;
         switch (this.config.bubbleSide) {
             case 'bottom':
-                return { x: 0, y: r + height / 2 + 22 };
+                return { x: 0, y: r + height / 2 + (this.config.showLabel ? this.config.labelHeight + 9 : 6) };
             case 'left':
                 return { x: -r - width / 2 - 8, y: -r * 0.3 };
             case 'right':
@@ -176,7 +176,7 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         if (mark === null) return;
         this.tell(this.markText, 'setText', mark);
         const r = this.config.size / 2;
-        const d = r * 0.72;
+        const d = (r + 15) / Math.SQRT2;
         this.mark.position.set(d, -d);
         this.markBg.clear().circle(0, 0, 13).fill(0xf3d27a).stroke({ width: 2, color: 0x7a5418 });
     }
@@ -188,10 +188,11 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         this.tell(this.avatar, 'setName', texts.name);
         this.plate.visible = showLabel;
         this.nameLabel.visible = showLabel;
-        const plateY = size / 2 - labelHeight * 0.4;
+        const plateY = size / 2 + 3;
         this.tell(this.plate, 'setSize', { width: labelWidth, height: labelHeight });
         this.plate.position.set(-labelWidth / 2, plateY);
         this.tell(this.nameLabel, 'setText', texts.name);
+        this.nameLabel.scale.set(Math.min(1, (labelWidth - 12) / Math.max(1, this.nameLabel.layoutWidth)));
         this.nameLabel.position.set(0, plateY + labelHeight / 2);
         this.drawGlow();
     }

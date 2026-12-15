@@ -46,6 +46,7 @@ const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, header: 24, georgi: { 
  * The factory builds the components and the logic; this class connects them.
  */
 export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
+    private source: 'stock' | 'discard' = 'stock';
     private readonly factory: RummyFactory;
     private parts!: RummyComponents;
     private logic!: RummyLogic;
@@ -127,15 +128,21 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
     private bindAnnouncements(): void {
         const on = <T extends RummyEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('dealt', () => {
+            this.source = 'stock';
+            this.parts.hand.commands.emit('setCards', []);
+            this.parts.georgiHand.commands.emit('setCards', []);
             this.chosen = null;
             this.parts.banner.commands.emit('hide');
             this.notify('dealt');
         });
         on('drew', (e) => {
+            this.source = e.from;
             if (e.seat === 'georgi' && e.from === 'discard') this.setNote(this.config.texts.hints.botTook.replace('{name}', this.config.names.georgi).replace('{card}', cardName(e.card)));
             this.notify('drew', e.seat);
         });
         on('discarded', (e) => {
+            const p = this.parts;
+            p.discard.commands.emit('arriveFrom', (e.seat === 'you' ? p.hand : p.georgiHand).cardPoint(e.card));
             if (e.seat === 'you') this.chosen = null;
             this.notify('discarded', e.seat);
         });
@@ -154,8 +161,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
     private onScored({ result, hands }: Emitted<'handScored'>): void {
         const t = this.config.texts.result;
         const p = this.parts;
-        p.georgiHand.commands.emit('setCards', sortForShow(hands.georgi));
-        p.georgiHand.commands.emit('reveal');
+        p.georgiHand.commands.emit('sync', { cards: sortForShow(hands.georgi), from: p.stock.getGlobalPosition(), open: true });
         const name = this.config.names[result.knocker];
         const title = result.gin ? t.gin.replace('{name}', name) : result.undercut ? t.undercut : t.knock.replace('{name}', name);
         const subtitle = `${t.scores.replace('{name}', this.config.names[result.winner]).replace('{points}', String(result.points))} · ${t.details.replace('{k}', String(result.knockerDeadwood)).replace('{d}', String(result.defenderDeadwood))}`;
@@ -200,10 +206,10 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
         // the cards: yours sorted (melds first); Георги's backs until the hand is shown
         const handKey = ctx.hands.you.map(cardCode).sort().join();
         this.once('hand', `${ctx.handNumber}:${handKey}`, () => {
-            p.hand.commands.emit('setCards', sortForShow(ctx.hands.you));
+            p.hand.commands.emit('sync', { cards: sortForShow(ctx.hands.you), from: p[this.source].getGlobalPosition() });
             this.chosen = null;
         });
-        if (!ctx.result) this.once('georgiHand', `${ctx.handNumber}:${ctx.hands.georgi.length}`, () => p.georgiHand.commands.emit('setCards', ctx.hands.georgi));
+        if (!ctx.result) this.once('georgiHand', `${ctx.handNumber}:${ctx.hands.georgi.length}`, () => p.georgiHand.commands.emit('sync', { cards: ctx.hands.georgi, from: p[this.source].getGlobalPosition() }));
         this.once('stock', `${ctx.handNumber}:${ctx.stock.length}`, () => p.stock.commands.emit('setCards', ctx.stock));
         this.once('discard', `${ctx.handNumber}:${ctx.discard.map(cardCode).join()}`, () => p.discard.commands.emit('setCards', ctx.discard));
         this.once('turn', `${ctx.turn}:${phase}`, () => {

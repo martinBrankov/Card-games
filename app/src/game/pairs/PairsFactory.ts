@@ -19,7 +19,7 @@ export interface PairsComponents extends PuzzleScreen {
 export const PAIRS_FACES: readonly string[] = Array.from({ length: FACES }, (_, i) => `pairsAnimal${i + 1}`);
 const ART = { back: 'pairsBack', front: 'pairsFront' } as const;
 const TITLE = 'pairsTitle';
-const BACKGROUND = GameFactory.backgroundRole('pairs');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Двойки“ screen in the gold skin: the cards, the stars won and a new-deal button. */
 export class PairsFactory extends GameFactory<PairsConfig, PairsComponents, PairsLogic> {

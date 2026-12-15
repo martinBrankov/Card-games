@@ -225,6 +225,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         });
         const on = <T extends FlightEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('placing', (e) => {
+            this.showWager(e.amount);
             if (!this.wallet) saveBank(BANK_KEY, e.balance);
             this.notify('placed');
             this.net?.request('flight:bet', { amount: e.amount, auto: e.auto }).catch(() => this.logic.send({ type: 'REFUSED' }));
@@ -263,6 +264,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         const t = this.config.texts;
         const phase: FlightPhase = ctx.phase;
         this.notify('phase', phase);
+        this.p.bank.commands.emit('setBank', this.wallet?.balance ?? ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(this.wallet?.balance ?? ctx.balance)}`);
         if (ctx.lastWin === null && ctx.stake === null) this.p.win.commands.emit('setText', `${t.win} —`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet}` });

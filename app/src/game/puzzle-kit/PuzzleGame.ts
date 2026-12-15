@@ -115,6 +115,13 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         for (const part of this.parts.all) part.destroy({ children: true });
     }
 
+    /** The casino layouts put the bank first and the stake or result counter next to it. */
+    protected showWager(amount: number): void {
+        const [bank, pot] = this.parts.plates;
+        if (!bank || !pot || amount <= 0) return;
+        bank.commands.emit('wager', { amount, to: pot.toGlobal({ x: 8, y: pot.layoutHeight / 2 }) });
+    }
+
     // ---------------------------------------------------------------- banner and dialogs
 
     protected showBanner(message: BannerMessage): void {

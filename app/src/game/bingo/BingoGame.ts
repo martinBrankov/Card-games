@@ -106,6 +106,7 @@ export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutpu
         });
         on('betChanged', () => this.showReady());
         on('played', (e) => {
+            this.showWager(e.stake);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
             p.balls.commands.emit('clear');
@@ -208,6 +209,7 @@ export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutpu
         const phase: BingoPhase = s.hasTag('broke') ? 'broke' : s.hasTag('drawing') ? 'drawing' : 'ready';
         this.notify('phase', phase);
         const ctx = s.context;
+        this.p.bank.commands.emit('setBank', ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         if (ctx.lastWin === null) this.p.win.commands.emit('setText', `${t.win} —`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet} × ${ctx.cards.length}` });

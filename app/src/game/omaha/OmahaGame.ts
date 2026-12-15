@@ -175,16 +175,22 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
                 this.parts.street.commands.emit('setText', this.config.texts.streets[STREET_BY_BOARD[this.boardCards.length] ?? 'river']);
             } else {
                 // bots' cards stay face down until the showdown
-                this.parts.holes[to].commands.emit('add', { card, faceDown: to !== 0 });
+                this.parts.holes[to].commands.emit('add', { card, from: this.parts.board.getGlobalPosition(), faceDown: to !== 0, flip: to === 0 });
             }
             this.notify('cardDealt', { to });
         });
     }
 
     private onAction({ seat, kind, amount }: Extract<OmahaEmitted, { type: 'action' }>): void {
+        // Action amounts are cumulative for this street. Animate only the new chips.
+        const paid = amount - this.parts.bets[seat].value;
+        if (paid > 0 && kind !== 'fold' && kind !== 'check') this.parts.seats[seat].commands.emit('wager', { amount: paid, to: this.parts.pot.toGlobal({ x: 85, y: 20 }) });
         this.parts.bets[seat].commands.emit('setAmount', amount);
         this.note(seat, kind, amount);
-        if (kind === 'fold') this.parts.holes[seat].commands.emit('playAll');
+        if (kind === 'fold') {
+            const to = this.parts.board.getGlobalPosition();
+            this.parts.holes[seat].commands.emit('sync', { cards: [], from: to, to });
+        }
         if (kind !== 'fold' && kind !== 'check') this.notify('chipsMoved', amount);
     }
 
@@ -395,10 +401,10 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         // bots on the top, one at each side
         place(p.seats[1], mx - half, y(0));
         place(p.seats[2], mx + half - p.seats[2].layoutWidth, y(0));
-        center(p.holes[1], mx - half + p.seats[1].layoutWidth / 2, y(140));
-        center(p.holes[2], mx + half - p.seats[2].layoutWidth / 2, y(140));
-        place(p.bets[1], mx - 105, y(196));
-        place(p.bets[2], mx + 105, y(196));
+        center(p.holes[1], mx - half + p.seats[1].layoutWidth / 2, y(119));
+        center(p.holes[2], mx + half - p.seats[2].layoutWidth / 2, y(119));
+        place(p.bets[1], mx - 130, y(213));
+        place(p.bets[2], mx + 130, y(213));
         // the middle: street, five places, pot, what to pay
         place(p.street, mx - 80, y(204));
         place(p.board, mx, y(290));
@@ -407,10 +413,10 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         place(p.banner, mx, y(150));
         // you
         center(p.holes[0], mx, y(416));
-        place(p.bets[0], mx + 140, y(418));
-        place(p.seats[0], mx - p.seats[0].layoutWidth / 2, y(530));
-        center(p.stepper, mx, y(630));
-        center(p.actions, mx, y(694));
+        place(p.bets[0], mx + 166, y(442));
+        place(p.seats[0], mx - p.seats[0].layoutWidth / 2, y(526));
+        center(p.stepper, mx, y(650));
+        center(p.actions, mx, y(710));
         place(p.hint, mx - 150, y(756));
     }
 }

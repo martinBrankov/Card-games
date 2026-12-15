@@ -88,16 +88,17 @@ export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput> {
         });
         const on = <T extends HiLoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
+            this.showWager(e.pot);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
-            p.card.commands.emit('setCards', [e.card]);
-            p.history.commands.emit('setCards', [e.card]);
+            p.card.commands.emit('sync', { cards: [e.card], from: p.history.cardPoint() });
+            p.history.commands.emit('sync', { cards: [e.card], from: p.card.cardPoint() });
             p.result.commands.emit('setText', t.playing);
             this.notify('started');
         });
         on('guessed', (e) => {
-            p.card.commands.emit('setCards', [e.next]);
-            p.history.commands.emit('setCards', this.logic.snapshot?.context.history ?? [e.next]);
+            p.card.commands.emit('sync', { cards: [e.next], from: p.history.cardPoint(), to: p.history.cardPoint() });
+            p.history.commands.emit('sync', { cards: this.logic.snapshot?.context.history ?? [e.next], from: p.card.cardPoint() });
             p.result.commands.emit('setText', e.outcome === 'right' ? t.right.replace('{streak}', String(e.streak)) : e.outcome === 'equal' ? t.equal : t.wrong);
             this.notify('guessed', { right: e.outcome !== 'wrong' });
         });
@@ -132,6 +133,7 @@ export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput> {
         const t = this.config.texts;
         const phase: HiLoPhase = s.hasTag('playing') ? 'playing' : s.hasTag('broke') ? 'broke' : 'idle';
         this.notify('phase', phase);
+        p.bank.commands.emit('setBank', ctx.balance);
         p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         p.pot.commands.emit('setText', `${t.pot} ${chips(ctx.pot)}`);
         p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${chips(ctx.bet)}` });

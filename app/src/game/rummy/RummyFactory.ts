@@ -24,7 +24,7 @@ export interface RummyComponents {
 }
 
 const DECK = deckCards('full');
-const BACKGROUND = GameFactory.backgroundRole('rummy');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Руми“ components in the gold skin (the table, Георги, the stock and the discard pile, your hand) and the logic. */
 export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, RummyLogic> {
@@ -43,7 +43,7 @@ export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, Rumm
         const portrait = (avatar: 'player' | 'left', name: string, size: number) =>
             this.create(Portrait, { size, image: gold.avatar(avatar), texts: { name }, labelWidth: 96, labelHeight: 24, bubbleSide: 'right', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } });
         return {
-            backdrop: this.create(Backdrop, gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) })),
+            backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             header: plate(300, 24, 0.62, gold.cream),
             georgi: portrait('left', this.config.names.georgi, 52),

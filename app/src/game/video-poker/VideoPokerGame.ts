@@ -100,12 +100,13 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
         });
         const on = <T extends VideoPokerEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('dealt', (e) => {
+            this.showWager(this.logic.snapshot?.context.bet ?? 0);
             saveBank(BANK_KEY, e.balance);
             this.held = [];
             this.marked = null;
             this.hideBanner();
             p.hand.commands.emit('setSelectMode', 'multi');
-            p.hand.commands.emit('setCards', e.hand);
+            p.hand.commands.emit('sync', { cards: e.hand, from: p.paytable.getGlobalPosition(), to: p.paytable.getGlobalPosition() });
             const hold = suggestHold(e.hand);
             p.result.commands.emit('setText', hold.length ? t.holdHint.replace('{cards}', hold.map((i) => cardName(e.hand[i])).join(' ')) : t.holdNothing);
             this.notify('dealt');
@@ -114,7 +115,7 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
             saveBank(BANK_KEY, e.balance);
             this.held = [];
             p.hand.commands.emit('setSelectMode', 'none');
-            p.hand.commands.emit('setCards', e.hand);
+            p.hand.commands.emit('sync', { cards: e.hand, from: p.paytable.getGlobalPosition(), to: p.paytable.getGlobalPosition() });
             this.marked = e.win > 0 ? e.kind : null;
             p.result.commands.emit('setText', e.win > 0 ? t.won.replace('{kind}', t.kinds[e.kind]).replace('{win}', chips(e.win)) : t.lost);
             const bet = this.logic.snapshot?.context.bet ?? 1;
@@ -145,6 +146,7 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
         const t = this.config.texts;
         const phase: VideoPokerPhase = s.hasTag('holding') ? 'holding' : s.hasTag('broke') ? 'broke' : 'betting';
         this.notify('phase', phase);
+        p.bank.commands.emit('setBank', ctx.balance);
         p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         p.win.commands.emit('setText', `${t.win} ${chips(ctx.lastWin ?? 0)}`);
         const rows = PAYS.map((row) => `${row.kind === this.marked ? '▶ ' : ''}${t.kinds[row.kind]} – ${chips(row.pay * ctx.bet)}`);

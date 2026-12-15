@@ -23,7 +23,7 @@ const DECK = deckCards('full');
 /** The picture of an empty place (shared by the patience games), the title, the themed background. */
 const SLOT = 'solitaireSlot';
 const TITLE = 'pyramidTitle';
-const BACKGROUND = GameFactory.backgroundRole('pyramid');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Пирамида“ screen in the gold skin: the table, cards left / the stock / time, the hint line and ↶ ВЪРНИ · ПОДСКАЗКА · ОБЪРНИ. */
 export class PyramidFactory extends GameFactory<PyramidConfig, PyramidComponents, PyramidLogic> {

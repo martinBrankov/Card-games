@@ -88,6 +88,7 @@ export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutpu
         this.listen(p.wheel.output.on('stopped'), () => this.logic.send({ type: 'SETTLED' }));
         const on = <T extends WheelEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('spun', (e) => {
+            this.showWager(e.bet);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
             p.result.commands.emit('setText', t.spinning);
@@ -130,6 +131,7 @@ export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutpu
         const phase: WheelPhase = s.hasTag('broke') ? 'broke' : s.hasTag('spinning') ? 'spinning' : 'ready';
         this.notify('phase', phase);
         const ctx = s.context;
+        this.p.bank.commands.emit('setBank', ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         if (ctx.lastWin === null) this.p.win.commands.emit('setText', `${t.win} —`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet}` });

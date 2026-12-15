@@ -13,4 +13,5 @@ export * from './color';
 export * from './layout';
 export * from './motion';
 export * from './effects';
+export * from './halo';
 export * from './icons';

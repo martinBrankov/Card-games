@@ -23,7 +23,7 @@ const DECK = deckCards('full');
 /** The picture of an empty place (shared by the patience games), the title, the themed background. */
 const SLOT = 'solitaireSlot';
 const TITLE = 'freecellTitle';
-const BACKGROUND = GameFactory.backgroundRole('freecell');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Свободна клетка“ screen in the gold skin: the table, the deal's number / moves / time, the hint line and ↶ ВЪРНИ · ПОДСКАЗКА · ОТНАЧАЛО. */
 export class FreecellFactory extends GameFactory<FreecellConfig, FreecellComponents, FreecellLogic> {

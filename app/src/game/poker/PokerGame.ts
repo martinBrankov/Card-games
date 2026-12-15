@@ -166,10 +166,11 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
         this.clearTable();
         for (const seat of SEATS) {
             if (!seats.includes(seat)) continue;
-            if (seat === 'you') p.playerHand.commands.emit('setCards', hands.you);
-            else p.opponentHands[seat].commands.emit('setCards', hands[seat]);
+            if (seat === 'you') p.playerHand.commands.emit('sync', { cards: hands.you, from: p.pot.topPoint() });
+            else p.opponentHands[seat].commands.emit('sync', { cards: hands[seat], from: p.pot.topPoint() });
         }
         p.seats[dealer].commands.emit('setStatus', this.config.texts.dealer);
+        for (const seat of seats) p.seats[seat].commands.emit('wager', { amount: pot / seats.length, to: p.pot.topPoint() });
         p.pot.commands.emit('setAmount', pot);
         this.showBalances(balances);
         this.notify('handStarted');
@@ -188,8 +189,14 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
         p.seats[seat].commands.emit('setStatus', text);
         p.pot.commands.emit('setAmount', pot);
         this.showBalances(balances);
-        if (kind === 'fold' && seat !== 'you') p.opponentHands[seat].commands.emit('setCards', []);
-        if (amount > 0) this.notify('chipsBet', amount);
+        if (kind === 'fold') {
+            const hand = seat === 'you' ? p.playerHand : p.opponentHands[seat];
+            hand.commands.emit('sync', { cards: [], from: p.pot.topPoint(), to: p.pot.topPoint() });
+        }
+        if (amount > 0) {
+            p.seats[seat].commands.emit('wager', { amount, to: p.pot.topPoint() });
+            this.notify('chipsBet', amount);
+        }
     }
 
     private onDrawn({ seat, count, hand }: Extract<PokerEmitted, { type: 'drawn' }>): void {
@@ -198,8 +205,8 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
         if (seat === 'you') {
             this.selection = [];
             p.playerHand.commands.emit('setPlayable', null);
-            p.playerHand.commands.emit('setCards', hand);
-        } else p.opponentHands[seat].commands.emit('setCards', hand);
+            p.playerHand.commands.emit('sync', { cards: hand, from: p.pot.topPoint(), to: p.pot.topPoint() });
+        } else p.opponentHands[seat].commands.emit('sync', { cards: hand, from: p.pot.topPoint(), to: p.pot.topPoint() });
         p.seats[seat].commands.emit('setStatus', count ? says.swap(count) : says.keep);
     }
 
@@ -210,8 +217,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
         for (const { seat, cards, score } of result.shown) {
             p.seats[seat].commands.emit('setStatus', texts.categories[score.category]);
             if (seat === 'you') continue;
-            p.opponentHands[seat].commands.emit('setCards', cards);
-            p.opponentHands[seat].commands.emit('reveal');
+            p.opponentHands[seat].commands.emit('sync', { cards, from: p.pot.topPoint(), open: true });
         }
         p.pot.commands.emit('setAmount', 0);
         this.showBalances(balances);
@@ -362,7 +368,7 @@ interface Spots {
 }
 
 /** Phone: the opponents on top, pot and stage in the middle, your cards, balance and buttons below. */
-const TALL: Spots = { centerX: 200, opponentX: [100, 300], seatY: 6, opponentHandY: 110, bannerY: 300, potY: 240, stageY: 284, hintY: 326, handY: 384, youX: 200, youY: 506, actionsY: 626 };
+const TALL: Spots = { centerX: 200, opponentX: [100, 300], seatY: 3, opponentHandY: 135, bannerY: 302, potY: 248, stageY: 292, hintY: 330, handY: 358, youX: 200, youY: 500, actionsY: 630 };
 
 /** Desktop: the table on its side – opponents along the top, you along the bottom. */
-const WIDE: Spots = { centerX: 600, opponentX: [380, 820], seatY: 52, opponentHandY: 162, bannerY: 300, potY: 258, stageY: 300, hintY: 340, handY: 418, youX: 330, youY: 440, actionsY: 590 };
+const WIDE: Spots = { centerX: 600, opponentX: [380, 820], seatY: 52, opponentHandY: 184, bannerY: 300, potY: 258, stageY: 300, hintY: 340, handY: 418, youX: 330, youY: 440, actionsY: 590 };

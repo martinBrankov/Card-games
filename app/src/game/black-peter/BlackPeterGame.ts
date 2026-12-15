@@ -46,8 +46,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     private pending = new Subscription();
     /** Short notes on a seat ("Двойка!") on top of its normal status. */
     private readonly notes = new Map<Seat, string>();
-    /** Where the human's `play` output goes: laid down (default) or given away (the card just vanishes). */
-    private giving = false;
+    private recipient: Seat | null = null;
 
     constructor(settings: Settings<BlackPeterConfig> | undefined, host: GameHost) {
         super('BlackPeter', DEFAULT_BLACK_PETER_CONFIG, settings, host);
@@ -133,9 +132,10 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         const { row, actions, hand } = this.parts;
         this.listen(row.output.on('pick'), (index) => this.logic.send({ type: 'PICK', index }));
         this.listen(actions.output.on('action'), (id) => id === 'NEW_GAME' && this.newGame());
-        // cards leaving the human's hand: pairs go to the pile, a given card just vanishes
+        // Only laid-down pairs are public. A card taken by another seat travels face down.
         this.listen(hand.output.on('play'), ({ card, from, rotation }) => {
-            if (!this.giving) this.parts.discard.commands.emit('receive', { card, from, rotation });
+            if (this.recipient === null) this.parts.discard.commands.emit('receive', { card, from, rotation });
+            else hand.commands.emit('transfer', { from, to: this.seatPart(this.recipient).toGlobal({ x: 52, y: 30 }) });
         });
     }
 
@@ -150,7 +150,11 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     }
 
     private onDealt({ hands }: Extract<BlackPeterEmitted, { type: 'dealt' }>): void {
-        this.tell(this.parts.hand, 'setCards', hands[HUMAN]);
+        const from = this.parts.discard.getGlobalPosition();
+        this.parts.hand.commands.emit('sync', { cards: hands[HUMAN], from });
+        for (const seat of SEATS) {
+            if (seat !== HUMAN) this.parts.hand.commands.emit('transfer', { from, to: this.seatPart(seat).toGlobal({ x: 52, y: 30 }), count: hands[seat].length });
+        }
         this.notify('dealt');
     }
 
@@ -162,9 +166,12 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
             const origin = row.visible && row.cardCount > 0 ? row : source;
             this.tell(hand, 'add', { card, from: origin?.toGlobal({ x: origin.width / 2, y: 30 }), flip: true });
         } else if (from === HUMAN) {
-            this.giving = true;
+            this.recipient = to;
             this.tell(hand, 'play', cardCode(card));
-            this.giving = false;
+            this.recipient = null;
+        } else {
+            const center = { x: 52, y: 30 };
+            hand.commands.emit('transfer', { from: this.seatPart(from).toGlobal(center), to: this.seatPart(to).toGlobal(center) });
         }
         this.notify('drew', { from, to });
     }
@@ -233,7 +240,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
             const text = loser === HUMAN ? t.loserYou : fill(t.loser, { name: this.name(loser) });
             this.tell(status, 'setText', text);
             this.tell(banner, 'show', { title: text, tone: loser === HUMAN ? 'danger' : 'success' });
-            this.tell(reveal, 'setCards', [PETER]);
+            this.tell(reveal, 'sync', { cards: [PETER], from: this.parts.hand.cardPoint() });
             reveal.visible = true;
         } else if (phase === 'humanTurn' && donor !== null) {
             this.tell(status, 'setText', fill(t.drawFrom, { name: this.name(donor) }));

@@ -21,7 +21,7 @@ export interface CaribbeanComponents extends PuzzleScreen {
 
 const DECK = deckCards('full');
 const TITLE = 'caribbeanPokerTitle';
-const BACKGROUND = GameFactory.backgroundRole('caribbean-poker');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Карибски покер“ screen in the gold skin: the dealer's and your five cards, the result, the ante and the raise / fold buttons. */
 export class CaribbeanFactory extends GameFactory<CaribbeanConfig, CaribbeanComponents, CaribbeanLogic> {

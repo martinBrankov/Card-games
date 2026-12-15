@@ -98,6 +98,7 @@ export class SlotsGame extends PuzzleGame<SlotsConfig, SlotsCommands, SlotsOutpu
         this.listen(p.reels.output.on('stopped'), () => this.logic.send({ type: 'SETTLED' }));
         const on = <T extends SlotsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('spun', (e) => {
+            this.showWager(e.bet);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
             p.result.commands.emit('setText', '');
@@ -192,6 +193,7 @@ export class SlotsGame extends PuzzleGame<SlotsConfig, SlotsCommands, SlotsOutpu
         this.notify('phase', phase);
         const ctx = s.context;
         const auto = this.autoLeft > 0;
+        this.p.bank.commands.emit('setBank', ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         if (ctx.lastWin === null) this.p.win.commands.emit('setText', `${t.win} —`);
         this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet}` });

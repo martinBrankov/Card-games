@@ -8,6 +8,7 @@ export interface CardTableConfig {
     cardWidth: number;
     /** Scale of the cards on the table. */
     cardScale: number;
+    seamless?: boolean;
     texts: { hint: string };
     assets: { felt: number; border: number; cards: Partial<PlayingCardAssets> };
 }
@@ -41,6 +42,7 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
     private readonly felt: Panel;
     private readonly hint: Label;
     private readonly cards = new Container();
+    private round = 0;
     private readonly played: PlayingCard[] = [];
 
     constructor(settings?: Settings<CardTableConfig>, context?: ComponentContext) {
@@ -72,6 +74,11 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
         this.played.push(view);
         this.hint.visible = false;
         const i = this.played.length - 1;
+        if (this.config.seamless) {
+            void moveTo(view, this.cards, { x: i === 0 ? -36 : 36, y: 0 }, { rotation: i === 0 ? -0.05 : 0.05, scale: this.config.cardScale, duration: 300 });
+            this.notify('count', this.played.length);
+            return;
+        }
         const spread = Math.min(4, this.played.length);
         const target = { x: ((i % 4) - (spread - 1) / 2) * 26, y: (Math.random() - 0.5) * 10 };
         void moveTo(view, this.cards, target, { rotation: (Math.random() - 0.5) * 0.4, scale: this.config.cardScale, duration: 300 });
@@ -80,8 +87,10 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
 
     private async collect(): Promise<void> {
         if (!this.played.length) return;
+        const round = this.round;
         const cards = this.played.splice(0);
         await gather(cards, this.cards, { x: 0, y: 0 }, { duration: 200, stagger: 40, rotation: 0 });
+        if (this.destroyed || round !== this.round) return;
         const out = cards.map((c) => ({ card: c.card, from: c.getGlobalPosition() }));
         cards.forEach((c) => c.destroy({ children: true }));
         this.hint.visible = true;
@@ -90,13 +99,16 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
     }
 
     private clear(): void {
-        this.played.splice(0).forEach((c) => c.destroy({ children: true }));
+        this.round++;
+        this.played.length = 0;
+        for (const c of this.cards.removeChildren()) c.destroy({ children: true });
         this.hint.visible = true;
         this.notify('count', 0);
     }
 
     protected render(): void {
         const { width, height, assets } = this.config;
+        this.felt.visible = !this.config.seamless;
         this.tell(this.felt, 'setSize', { width, height });
         this.felt.configure({ background: { fill: assets.felt, fillAlpha: 0.35, border: assets.border, borderWidth: 1.5, radius: 16 } });
         this.felt.position.set(-width / 2, -height / 2);

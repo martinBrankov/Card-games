@@ -42,6 +42,8 @@ const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, header: 24, georgi: { 
  * 500 / 300, going out needs one; the game is to 2500. The factory builds the components and the logic.
  */
 export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOutput> {
+    private source: 'pile' | 'stock' = 'stock';
+    private melding = false;
     private readonly factory: CanastaFactory;
     private parts!: CanastaComponents;
     private logic!: CanastaLogic;
@@ -151,16 +153,29 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         const on = <T extends CanastaEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         const t = this.config.texts;
         on('dealt', () => {
+            this.parts.hand.commands.emit('setCards', []);
+            this.source = 'stock';
+            this.melding = false;
             this.chosen = [];
             this.parts.banner.commands.emit('hide');
             this.notify('dealt');
         });
-        on('drew', (e) => this.notify('drew', e.seat));
+        on('drew', (e) => {
+            const p = this.parts;
+            this.source = e.pile ? 'pile' : 'stock';
+            if (e.seat === 'georgi') p.hand.commands.emit('transfer', { from: p[this.source].getGlobalPosition(), to: p.georgi.getGlobalPosition(), count: e.count });
+            this.notify('drew', e.seat);
+        });
         on('melded', (e) => {
+            const p = this.parts;
+            if (e.seat === 'you') this.melding = true;
+            else p.hand.commands.emit('transfer', { from: p.georgi.getGlobalPosition(), to: p.georgiMelds.toGlobal({ x: p.georgiMelds.layoutWidth / 2, y: 20 }) });
             this.chosen = [];
             this.notify('melded', { canasta: e.canasta });
         });
         on('discarded', (e) => {
+            const p = this.parts;
+            p.pile.commands.emit('arriveFrom', e.seat === 'you' ? p.hand.cardPoint(e.card) : p.georgi.getGlobalPosition());
             if (e.seat === 'you') this.chosen = [];
             this.notify('discarded', e.seat);
         });
@@ -238,7 +253,12 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         this.once('hand', handKey, () => {
             this.handShown = sortHand(table.hands.you);
             this.chosen = [];
-            p.hand.commands.emit('setCards', this.handShown.map((c) => ({ rank: c.rank, suit: c.suit })));
+            p.hand.commands.emit('sync', {
+                cards: this.handShown.map((c) => ({ rank: c.rank, suit: c.suit })),
+                from: p[this.source].getGlobalPosition(),
+                to: this.melding ? p.myMelds.toGlobal({ x: p.myMelds.layoutWidth / 2, y: 20 }) : undefined,
+            });
+            this.melding = false;
         });
         this.once('handOn', String(playing), () => {
             p.hand.commands.emit('setDisabled', !playing);

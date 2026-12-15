@@ -305,7 +305,7 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
         place(p.banner, FRAME.width / 2, 300);
         place(p.playerHand, (FRAME.width - p.playerHand.layoutWidth) / 2, 356);
         place(p.betStepper, (FRAME.width - p.betStepper.layoutWidth) / 2, 420);
-        place(p.playerSeat, 14, 494);
+        place(p.playerSeat, 14, 485);
         place(p.bank, FRAME.width - 80, 566);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, FRAME.height - p.actions.layoutHeight - 8);
     }

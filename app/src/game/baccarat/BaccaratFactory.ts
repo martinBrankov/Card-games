@@ -37,8 +37,8 @@ const PILE_CARD_WIDTH = 50;
 const HAND_WIDTH = 176;
 const CHIP_SIZE = 28;
 
-/** The game's themed background (optional role of the gold pack, under its table). */
-const BACKGROUND = GameFactory.backgroundRole('baccarat');
+/** Shared full-screen scene, with the original table as a fallback. */
+const BACKGROUND = GoldSkin.cardBackground;
 
 /**
  * Creates and configures the baccarat components and logic, and names the asset roles they use.
@@ -97,11 +97,8 @@ export class BaccaratFactory extends GameFactory<BaccaratConfig, BaccaratCompone
     }
 
     private createBackdrop(gold: GoldSkin | null): Backdrop {
-        const { title, subtitle } = this.config.texts;
         return this.create(Backdrop, {
-            texts: { title, subtitle },
-            textY: 0.5,
-            ...(gold ? { textAlpha: 0.22, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) }) } : { assets: { background: { texture: this.asset('table') } } }),
+            ...(gold ? gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles)) : { assets: { background: { texture: this.asset('table') } } }),
         });
     }
 

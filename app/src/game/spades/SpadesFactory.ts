@@ -27,7 +27,7 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
     north: { avatar: 'partner', size: 52, bubbleSide: 'bottom' },
     east: { avatar: 'right', size: 52, bubbleSide: 'left' },
 };
-const BACKGROUND = GameFactory.backgroundRole('spades');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Пика“ components in the gold skin (table, portraits, the trick in the middle, your hand, − / Обяви / +) and the logic. */
 export class SpadesFactory extends GameFactory<SpadesConfig, SpadesComponents, SpadesLogic> {
@@ -44,7 +44,7 @@ export class SpadesFactory extends GameFactory<SpadesConfig, SpadesComponents, S
         const t = this.config.texts;
         const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         return {
-            backdrop: this.create(Backdrop, gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) })),
+            backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             header: plate(300, 24, 0.62, gold.cream),
             portraits: {

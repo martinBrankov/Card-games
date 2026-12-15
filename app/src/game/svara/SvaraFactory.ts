@@ -30,8 +30,8 @@ const PLAYER_CARD_WIDTH = 80;
 const OPPONENT_CARD_WIDTH = 40;
 const AVATARS: Record<Seat, GoldAvatar> = { you: 'player', georgi: 'left', maria: 'right' };
 
-/** The game's themed background (optional role of the gold pack, under its table). */
-const BACKGROUND = GameFactory.backgroundRole('svara');
+/** Shared full-screen scene, with the original table as a fallback. */
+const BACKGROUND = GoldSkin.cardBackground;
 
 /**
  * Creates and configures the „Свара“ components and logic, and names the asset roles they use.
@@ -67,17 +67,15 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
     // ---------------------------------------------------------------- one method per kind of part
 
     private createBackdrop(gold: GoldSkin | null): Backdrop {
-        const { title, subtitle } = this.config.texts;
         return this.create(Backdrop, {
-            texts: { title, subtitle },
-            textY: 0.3,
-            ...(gold ? { textAlpha: 0.16, ...gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) }) } : { assets: { background: { texture: this.asset('table') } } }),
+            ...(gold ? gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles)) : { assets: { background: { texture: this.asset('table') } } }),
         });
     }
 
     private createSeat(seat: Seat, gold: GoldSkin | null): PlayerSeat {
         return this.create(PlayerSeat, {
             texts: { name: this.config.names[seat], status: '' },
+            showChips: true,
             avatarSize: gold ? 56 : 48,
             image: gold ? gold.avatar(AVATARS[seat]) : seat === 'you' ? null : this.asset('opponent'),
             score: this.rules.startingChips,

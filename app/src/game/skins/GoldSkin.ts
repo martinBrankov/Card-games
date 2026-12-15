@@ -28,6 +28,9 @@ const AVATAR_ROLES: Record<GoldAvatar, string> = { player: 'avatarPlayer', partn
  * their frames keep their shape and only the middle stretches.
  */
 export class GoldSkin {
+    /** One quiet, full-bleed felt scene for card games, shared with War. */
+    static readonly cardBackground = 'backgroundWar';
+
     /** Roles the skin takes from the pack (games add their own: cardBack, faces, title…). */
     static readonly roles: readonly string[] = ['surround', 'board', 'buttonDark', 'buttonGold', 'label', 'scorePlate', ...Object.values(AVATAR_ROLES)];
 
@@ -62,6 +65,11 @@ export class GoldSkin {
             },
             boardPadding: 2,
         };
+    }
+
+    /** Never layer a second table over a full-screen scene. */
+    cardBackdrop(cover: string | null, wide: boolean) {
+        return this.backdrop({ wide, cover, table: !cover });
     }
 
     /** A framed picture button: 'dark' for ordinary actions, 'gold' for the main one. */

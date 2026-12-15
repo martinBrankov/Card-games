@@ -7,7 +7,7 @@ import { DEFAULT_HEARTS_CONFIG, type HeartsConfig } from './config';
 import { HeartsFactory, type HeartsComponents } from './HeartsFactory';
 import type { HeartsLogic } from './HeartsLogic';
 import { legalFor } from './moves';
-import { SEATS, TWO_OF_CLUBS, same, trickWinner, type Seat } from './rules';
+import { SEATS, TWO_OF_CLUBS, passTarget, same, trickWinner, type Seat } from './rules';
 import type { HeartsEmitted, HeartsPhase } from './types';
 
 export interface HeartsCommands {
@@ -43,7 +43,7 @@ const TALL = {
     frame: { width: 400, height: 760 },
     menu: { x: 10, y: 8 },
     header: 22,
-    portraits: { north: { x: 200, y: 92 }, west: { x: 40, y: 296 }, east: { x: 360, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
+    portraits: { north: { x: 200, y: 92 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
     trick: { x: 200, y: 290 },
     hint: 412,
     hand: 532,
@@ -138,7 +138,7 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
         this.listen(p.menu.output.on('action'), () => this.openMenu());
         this.listen(p.hand.output.on('select'), (cards) => this.onSelect(cards));
         this.listen(p.hand.output.on('tap'), (card) => this.onTap(card));
-        this.listen(p.hand.output.on('play'), ({ card, from }) => p.trick.commands.emit('place', { slot: 'south', card, from }));
+        this.listen(p.hand.output.on('play'), ({ card, from, rotation }) => p.trick.commands.emit('place', { slot: 'south', card, from, rotation }));
         this.listen(p.actions.output.on('action'), (id) => {
             if (id === 'PASS') this.logic.send({ type: 'PASS', cards: this.chosen });
             if (id === 'NEXT_HAND' || id === 'NEW_GAME') this.logic.send({ type: id });
@@ -190,16 +190,30 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
         this.clearTable();
         const hand = this.parts.hand.commands;
         hand.emit('setSelectMode', direction === 'none' ? 'single' : 'multi');
-        hand.emit('setCards', hands.south);
+        const { trick, portraits } = this.parts;
+        hand.emit('sync', { cards: hands.south, from: trick.getGlobalPosition() });
+        for (const seat of SEATS) {
+            if (seat === 'south') continue;
+            const to = portraits[seat].getGlobalPosition();
+            hands[seat].forEach((_, i) => trick.commands.emit('dealTo', { to, delay: i * 22 }));
+        }
         this.notify('dealt');
     }
 
-    private onPassed({ received, hands }: Emitted<'passed'>): void {
+    private onPassed({ given, received, hands }: Emitted<'passed'>): void {
         this.chosen = [];
         const hand = this.parts.hand.commands;
         hand.emit('setSelectMode', 'single');
         hand.emit('setPlayable', null);
-        hand.emit('setCards', hands.south);
+        const direction = this.logic.snapshot!.context.direction;
+        const point = (seat: Seat) => this.parts.portraits[seat].getGlobalPosition();
+        const donor = SEATS.find((s) => passTarget(s, direction) === 'south')!;
+        hand.emit('sync', { cards: hands.south, from: point(donor), to: point(passTarget('south', direction)) });
+        for (const seat of SEATS) {
+            const target = passTarget(seat, direction);
+            if (seat === 'south' || target === 'south') continue;
+            hand.emit('transfer', { from: point(seat), to: point(target), count: given.length });
+        }
         this.setNote(this.config.texts.hints.received.replace('{cards}', received.map(cardName).join(' ')));
         this.notify('passed');
     }

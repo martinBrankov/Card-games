@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
+import { halo } from './base/halo';
 import { ease, tween } from './base/tween';
 
 import type { Suit } from './base/suits';
@@ -54,6 +55,7 @@ export interface PlayingCardCommands {
     /** Animated turn-over (ms). */
     flip: number | void;
     setSelected: boolean;
+    setGlow: number | null;
 }
 
 export interface PlayingCardOutput {
@@ -103,6 +105,8 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private readonly back = new Container();
     private faceUp: boolean;
     private selected = false;
+    private light?: Graphics;
+    private highlight: number | null = null;
     private flipping = false;
     private drawnFaceFor = '';
 
@@ -116,6 +120,10 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
         this.onCommand('setCard', (card) => this.configure({ card }));
         this.onCommand('setFaceUp', (v) => this.setFaceUp(v));
         this.onCommand('flip', (ms) => void this.flip(ms ?? undefined));
+        this.onCommand('setGlow', (color) => {
+            this.highlight = color;
+            this.drawLight();
+        });
         this.onCommand('setSelected', (v) => this.setSelected(v));
         this.drawBack();
         this.render();
@@ -178,7 +186,22 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private setSelected(v: boolean): void {
         if (v === this.selected) return;
         this.selected = v;
+        this.drawLight();
         tween(this.body, { y: v ? -this.cardHeight * 0.15 : 0 }, 140, ease.outQuad);
+    }
+
+    /** Inside the moving body so lifting, turning and rotating the card carry its glow. */
+    private drawLight(): void {
+        const color = this.highlight ?? (this.selected ? this.context.theme.accent : null);
+        this.light?.clear();
+        if (color === null) return;
+        if (!this.light) {
+            this.light = new Graphics();
+            this.light.eventMode = 'none';
+            this.body.addChildAt(this.light, 0);
+        }
+        const w = this.cardWidth, h = this.cardHeight;
+        halo(this.light, color, -w / 2, -h / 2, w, h, w * 0.1);
     }
 
     protected render(): void {

@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
-import { PlayingCard, ease, moveTo, tween, wait, type CardData, type PlayingCardAssets, type Settings } from '../elements';
+import { halo, PlayingCard, ease, moveTo, tween, wait, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 /** One card on the table: its own id (two decks may hold two of a card), what it is, which side is up. */
@@ -240,10 +240,7 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
         const place = card ? this.places.get(card.id) : undefined;
         if (!place) return;
         const w = this.config.cardWidth;
-        this.ring
-            .roundRect(place.x - 2.5, place.y - 2.5, w + 5, this.cardHeight + 5, w * 0.13)
-            .fill({ color: this.assets().glow, alpha: 0.16 })
-            .stroke({ width: 3, color: this.assets().glow, alpha: 1 });
+        halo(this.ring, this.assets().glow, place.x, place.y, w, this.cardHeight, w * 0.1);
     }
 
     /** A card to its place: slides there (over the others while it moves) and turns over if its side changed. */
@@ -344,11 +341,7 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
         const color = this.assets().glow;
         const w = this.config.cardWidth;
         const h = this.cardHeight;
-        const ring = (x: number, y: number, height: number) =>
-            this.glow
-                .roundRect(x - 3, y - 3, w + 6, height + 6, w * 0.14)
-                .fill({ color, alpha: 0.18 })
-                .stroke({ width: 3, color, alpha: 0.95 });
+        const ring = (x: number, y: number, height: number) => halo(this.glow, color, x, y, w, height, w * 0.1);
         const from = this.pile(hint.from.pile);
         if (from && hint.from.index >= 0) {
             const first = this.places.get(from.cards[hint.from.index]?.id ?? '');

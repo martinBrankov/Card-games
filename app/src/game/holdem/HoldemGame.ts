@@ -182,6 +182,9 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
 
     private onAction({ seat, kind, amount }: Extract<HoldemEmitted, { type: 'action' }>): void {
         if (kind === 'smallBlind' || kind === 'bigBlind') this.placeMarker(kind, seat);
+        // Action amounts are cumulative for this street. Animate only the new chips.
+        const paid = amount - this.parts.bets[seat].value;
+        if (paid > 0 && kind !== 'fold' && kind !== 'check') this.parts.seats[seat].commands.emit('wager', { amount: paid, to: this.parts.pot.topPoint() });
         this.parts.bets[seat].commands.emit('setAmount', amount);
         this.showStatus(seat, kind, amount);
         if (kind === 'fold') this.parts.holes[seat].commands.emit('playAll');
@@ -324,7 +327,7 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
         const marker = this.parts.markers[kind];
         const scale = anchor.scale.x;
         marker.scale.set(scale);
-        marker.position.set(anchor.x + (kind === 'dealer' ? 16 : 88) * scale, anchor.y + 24 * scale);
+        marker.position.set(anchor.x + 10 * scale, anchor.y + (kind === 'dealer' ? 12 : 42) * scale);
         marker.visible = true;
     }
 
@@ -350,23 +353,23 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
         place(p.deck, FRAME.width - 48, 56);
         // north
         place(p.seats[2], FRAME.width / 2 - p.seats[2].layoutWidth / 2, 4);
-        center(p.holes[2], 200, 100);
+        center(p.holes[2], 200, 126);
         place(p.bets[2], 272, 140);
         // west and east
-        place(p.seats[1], 4, 190);
-        center(p.holes[1], 4 + p.seats[1].layoutWidth / 2, 276);
-        place(p.bets[1], 108, 250);
-        place(p.seats[3], FRAME.width - 4 - p.seats[3].layoutWidth, 190);
-        center(p.holes[3], FRAME.width - 4 - p.seats[3].layoutWidth / 2, 276);
-        place(p.bets[3], FRAME.width - 108, 250);
+        place(p.seats[1], 4, 132);
+        center(p.holes[1], 4 + p.seats[1].layoutWidth / 2, 256);
+        place(p.bets[1], 130, 239);
+        place(p.seats[3], FRAME.width - 4 - p.seats[3].layoutWidth, 132);
+        center(p.holes[3], FRAME.width - 4 - p.seats[3].layoutWidth / 2, 256);
+        place(p.bets[3], FRAME.width - 130, 239);
         // middle
         place(p.pot, 200, 222);
-        center(p.board, 200, 332);
+        center(p.board, 200, 334);
         place(p.banner, 200, 226);
         // you
-        place(p.bets[0], 290, 436);
+        place(p.bets[0], 322, 452);
         center(p.holes[0], 200, 440);
-        place(p.seats[0], 8, 520);
+        place(p.seats[0], 8, 510);
         center(p.stepper, 255, 560);
         center(p.actions, 200, FRAME.height - p.actions.layoutHeight - 8);
     }
@@ -378,15 +381,15 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
         place(p.discard, 150, 100);
         place(p.deck, 1050, 100);
         place(p.seats[2], 600 - p.seats[2].layoutWidth / 2, 20);
-        center(p.holes[2], 600, 120);
+        center(p.holes[2], 600, 144);
         place(p.bets[2], 700, 190);
         place(p.seats[1], 90, 250);
-        center(p.holes[1], 90 + p.seats[1].layoutWidth / 2, 320);
+        center(p.holes[1], 90 + p.seats[1].layoutWidth / 2, 376);
         place(p.bets[1], 260, 330);
         place(p.seats[3], 1110 - p.seats[3].layoutWidth, 250);
-        center(p.holes[3], 1110 - p.seats[3].layoutWidth / 2, 320);
+        center(p.holes[3], 1110 - p.seats[3].layoutWidth / 2, 376);
         place(p.bets[3], 940, 330);
-        place(p.pot, 600, 270);
+        place(p.pot, 600, 247);
         center(p.board, 600, 300);
         place(p.banner, 600, 230);
         place(p.bets[0], 700, 450);

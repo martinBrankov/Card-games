@@ -53,7 +53,7 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 ## Layout
 
 - Games place parts on a `FRAME` (400 × 680 / 750 for Belot) scaled to the screen; `Backdrop` and its `board` picture are fit to the whole screen separately. With the gold board the top and bottom rows can sit on the wooden rim (accepted in Belot by design; Santase's top row is an open point).
-- `PlayerSeat` with a name plate puts the status pill above the plate; without a plate it stays at the avatar's bottom.
+- Reserve `PlayerSeat.layoutHeight` below the seat origin. The name, score and status have separate rows below the avatar. Send wager amounts only for new contributions. Holdem and Omaha report cumulative street totals.
 
 ## Images from GPT
 

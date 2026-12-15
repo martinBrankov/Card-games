@@ -22,7 +22,7 @@ export interface CanastaComponents {
 }
 
 const DECK = deckCards('full');
-const BACKGROUND = GameFactory.backgroundRole('canasta');
+const BACKGROUND = GoldSkin.cardBackground;
 
 /** Creates the „Канаста“ components in the gold skin (the table, Георги and his melds, the stock and the pile, your melds and hand) and the logic. */
 export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents, CanastaLogic> {
@@ -40,7 +40,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
         const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         const melds = (width: number) => this.create(MeldRow, { width, cardWidth: 32, step: 9, rows: 2, assets: { ...this.cardAssets, glow: gold.glow, label: gold.cream } });
         return {
-            backdrop: this.create(Backdrop, gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) })),
+            backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             header: plate(300, 24, 0.56, gold.cream),
             georgi: this.create(Portrait, { size: 44, image: gold.avatar('left'), texts: { name: this.config.names.georgi }, labelWidth: 96, labelHeight: 22, bubbleSide: 'bottom', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } }),

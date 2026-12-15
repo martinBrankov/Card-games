@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from 'pixi.js';
-import { PlayingCard, type CardData, type PlayingCardAssets, type Settings } from '../elements';
+import { halo, PlayingCard, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 /** One group of cards laid on the table (a meld): fanned, with a mark when it is finished (a canasta). */
@@ -147,7 +147,7 @@ export class MeldRow extends Component<MeldRowConfig, MeldRowCommands, MeldRowOu
         const color = this.config.assets.glow ?? 0xffd36a;
         for (const b of this.boxes) {
             if (!this.highlight.has(b.id)) continue;
-            this.glow.roundRect(b.x - 4, b.y - 4, b.w + 8, this.cardHeight + 8, 8).fill({ color, alpha: 0.18 }).stroke({ width: 2.5, color, alpha: 0.95 });
+            halo(this.glow, color, b.x, b.y, b.w, this.cardHeight, 6);
         }
     }
 }

@@ -42,7 +42,7 @@ const TALL = {
     frame: { width: 400, height: 760 },
     menu: { x: 10, y: 8 },
     header: 22,
-    portraits: { north: { x: 200, y: 92 }, west: { x: 40, y: 296 }, east: { x: 360, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
+    portraits: { north: { x: 200, y: 92 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
     trick: { x: 200, y: 290 },
     hint: 412,
     hand: 532,
@@ -136,7 +136,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         const p = this.parts;
         this.listen(p.menu.output.on('action'), () => this.openMenu());
         this.listen(p.hand.output.on('tap'), (card) => this.onTap(card));
-        this.listen(p.hand.output.on('play'), ({ card, from }) => p.trick.commands.emit('place', { slot: 'south', card, from }));
+        this.listen(p.hand.output.on('play'), ({ card, from, rotation }) => p.trick.commands.emit('place', { slot: 'south', card, from, rotation }));
         this.listen(p.actions.output.on('action'), (id) => {
             if (id === 'MINUS' || id === 'PLUS') {
                 this.bidValue = Math.max(0, Math.min(13, this.bidValue + (id === 'PLUS' ? 1 : -1)));
@@ -183,7 +183,13 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         this.clearTable();
         const hand = this.parts.hand.commands;
         hand.emit('setSelectMode', 'single');
-        hand.emit('setCards', hands.south);
+        const { trick, portraits } = this.parts;
+        hand.emit('sync', { cards: hands.south, from: trick.getGlobalPosition() });
+        for (const seat of SEATS) {
+            if (seat === 'south') continue;
+            const to = portraits[seat].getGlobalPosition();
+            hands[seat].forEach((_, i) => trick.commands.emit('dealTo', { to, delay: i * 22 }));
+        }
         this.bidValue = estimateBid(hands.south);
         this.notify('dealt');
     }

@@ -87,6 +87,7 @@ export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, R
         this.listen(p.wheel.output.on('stopped'), () => this.logic.send({ type: 'SETTLED' }));
         const on = <T extends RouletteEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('placed', (e) => {
+            this.showWager(this.logic.snapshot?.context.chip ?? 0);
             p.table.commands.emit('setWinners', []);
             p.table.commands.emit('setDolly', null);
             p.table.commands.emit('setChips', e.bets);
@@ -142,6 +143,7 @@ export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, R
         const ctx = s.context;
         const stake = staked(ctx.bets);
         saveBank(BANK_KEY, ctx.balance + stake);
+        this.p.bank.commands.emit('setBank', ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         this.p.stake.commands.emit('setText', `${t.bet} ${chips(stake)}`);
         if (ctx.lastWin === null) this.p.win.commands.emit('setText', `${t.win} —`);

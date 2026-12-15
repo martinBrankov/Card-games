@@ -96,11 +96,12 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
         });
         const on = <T extends CaribbeanEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('dealt', (e) => {
+            this.showWager(this.logic.snapshot?.context.ante ?? 0);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
-            p.playerHand.commands.emit('setCards', e.player);
+            p.playerHand.commands.emit('sync', { cards: e.player, from: p.dealerHand.cardPoint() });
             p.dealerHand.commands.emit('setCards', []);
-            e.dealer.forEach((card, i) => p.dealerHand.commands.emit('add', { card, faceDown: i > 0 }));
+            e.dealer.forEach((card, i) => p.dealerHand.commands.emit('add', { card, from: p.playerHand.cardPoint(), faceDown: i > 0, flip: i === 0 }));
             const mine = evaluate(e.player);
             const name = t.categories[mine.category];
             p.playerLine.commands.emit('setText', `${t.you}: ${name}`);
@@ -109,6 +110,7 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
             this.notify('dealt');
         });
         on('settled', (e) => {
+            if (e.raised) this.showWager(2 * e.ante);
             saveBank(BANK_KEY, e.balance);
             p.dealerHand.commands.emit('reveal');
             const s = e.settlement;
@@ -142,6 +144,7 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
         const t = this.config.texts;
         const phase: CaribbeanPhase = s.hasTag('deciding') ? 'deciding' : s.hasTag('broke') ? 'broke' : 'betting';
         this.notify('phase', phase);
+        p.bank.commands.emit('setBank', ctx.balance);
         p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         const last = ctx.last ? ctx.last.returned - ctx.ante - (ctx.last.outcome === 'fold' ? 0 : ctx.ante * 2) : 0;
         p.win.commands.emit('setText', `${t.win} ${chips(Math.max(0, last))}`);

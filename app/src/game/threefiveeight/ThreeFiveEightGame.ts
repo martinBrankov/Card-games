@@ -41,7 +41,7 @@ const BANNER_SPOT = { x: 200, y: 240 };
 const PORTRAIT_SPOTS: Record<Seat, { x: number; y: number }> = {
     west: { x: 66, y: 120 },
     east: { x: 334, y: 120 },
-    south: { x: 200, y: 588 },
+    south: { x: 200, y: 594 },
 };
 const FLASH_MS = 1400;
 const SWAP_MS = 2200;
@@ -57,6 +57,7 @@ const SUIT_ORDER = ['S', 'H', 'C', 'D'];
  * - the logic's state → what is shown (bars, hints, playable cards, names with tricks / quota)
  */
 export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEightCommands, ThreeFiveEightOutput> {
+    private returnTo: { x: number; y: number } | null = null;
     private readonly factory: ThreeFiveEightFactory;
     private parts!: ThreeFiveEightComponents;
     private logic!: ThreeFiveEightLogic;
@@ -130,7 +131,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.listen(p.hand.output.on('tap'), (card) => this.onCardTap(card));
         this.listen(p.hand.output.on('select'), (cards) => this.onPick('hand', cards[0] ?? null));
         this.listen(p.stage.output.on('select'), (cards) => this.onPick('stage', cards[0] ?? null));
-        this.listen(p.hand.output.on('play'), ({ card, from }) => p.trick.commands.emit('place', { slot: 'south', card, from }));
+        this.listen(p.hand.output.on('play'), ({ card, from, rotation }) => p.trick.commands.emit('place', { slot: 'south', card, from, rotation }));
         this.listen(p.trick.output.on('placed'), () => this.highlightWinner());
     }
 
@@ -173,8 +174,10 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.pickHand = this.pickStage = null;
         this.staged = this.staged.map((c) => (c === up || cardCode(c) === cardCode(up) ? down : c));
         const hand = this.parts.hand.cardData.filter((c) => cardCode(c) !== cardCode(down));
-        this.parts.hand.commands.emit('setCards', sortHand([...hand, up]));
-        this.parts.stage.commands.emit('setCards', this.staged);
+        const fromHand = this.parts.hand.cardPoint(down);
+        const fromStage = this.parts.stage.cardPoint(up);
+        this.parts.hand.commands.emit('sync', { cards: sortHand([...hand, up]), from: fromStage });
+        this.parts.stage.commands.emit('sync', { cards: this.staged, from: fromHand });
     }
 
     private highlightWinner(): void {
@@ -213,6 +216,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
      * (the card you must give back is lit in your hand) or the card you got back.
      */
     private onSwapped(swap: Swap): void {
+        this.returnTo = swap.to === 'south' ? this.portraitPoint(swap.from) : null;
         const t = this.config.texts;
         const names = this.config.names;
         const show = (c: CardData) => `${c.rank}${t.suits[c.suit]}`;
@@ -220,21 +224,26 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const logicHand = this.logic.snapshot?.context.hands.south ?? [];
         if (swap.from === 'south') {
             // gave a card: what came back waits above
-            this.parts.hand.commands.emit('setCards', sortHand(logicHand.filter((c) => cardCode(c) !== cardCode(swap.returned))));
+            this.parts.hand.commands.emit('sync', { cards: sortHand(logicHand.filter((c) => cardCode(c) !== cardCode(swap.returned))), from: this.portraitPoint(swap.to), to: this.portraitPoint(swap.to) });
             this.stage([swap.returned], swap.to);
             this.showBanner({ title: fill(t.returnedHint.title), subtitle: fill(t.returnedHint.subtitle) });
         } else if (swap.to === 'south') {
             // got a card: it waits above, the card to give back stays lit in the hand until you confirm
             const before = cardCode(swap.returned) === cardCode(swap.given) ? logicHand : [...logicHand.filter((c) => cardCode(c) !== cardCode(swap.given)), swap.returned];
-            this.parts.hand.commands.emit('setCards', sortHand(before));
+            this.parts.hand.commands.emit('sync', { cards: sortHand(before), from: this.portraitPoint(swap.from) });
             this.stage([swap.given], swap.from);
             this.showBanner({ title: fill(t.receiveHint.title), subtitle: fill(t.receiveHint.subtitle) });
-        } else this.say(swap.from, t.gives);
+        } else {
+            const from = this.portraitPoint(swap.from), to = this.portraitPoint(swap.to);
+            this.parts.hand.commands.emit('transfer', { from, to });
+            this.parts.hand.commands.emit('transfer', { from: to, to: from });
+            this.say(swap.from, t.gives);
+        }
     }
 
     /** Cards fly face up to the row above the hand. */
     private stage(cards: CardData[], from: Seat | 'kitty'): void {
-        const point = from === 'kitty' ? this.parts.kitty.getGlobalPosition() : this.portraitPoint(from);
+        const point = from === 'kitty' ? this.parts.kitty.cardPoint() : this.portraitPoint(from);
         this.staged = [...cards];
         this.parts.stage.commands.emit('setCards', []);
         for (const card of cards) this.parts.stage.commands.emit('add', { card, from: point, flip: true });
@@ -244,12 +253,11 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     /** After „Потвърди“: the cards above that are now yours fly into the hand. */
     private takeStaged(): void {
         const logicHand = this.logic.snapshot?.context.hands.south ?? [];
-        const from = this.parts.stage.getGlobalPosition();
-        const incoming = this.staged.filter((c) => logicHand.some((h) => cardCode(h) === cardCode(c)));
+        const from = this.parts.stage.cardPoint();
         this.staged = [];
         this.parts.stage.commands.emit('setCards', []);
-        this.parts.hand.commands.emit('setCards', sortHand(logicHand.filter((c) => !incoming.some((i) => cardCode(i) === cardCode(c)))));
-        for (const card of incoming) this.parts.hand.commands.emit('add', { card, from, flip: false, index: this.sortedIndex(card) });
+        this.parts.hand.commands.emit('sync', { cards: sortHand(logicHand), from, to: this.returnTo ?? from });
+        this.returnTo = null;
         this.hideBanner();
     }
 
@@ -264,7 +272,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         if (seat === 'south') {
             this.stage(cards, 'kitty');
             this.showBanner({ ...this.config.texts.kittyHint });
-        } else for (const [i] of cards.entries()) this.parts.trick.commands.emit('dealTo', { to: this.portraitPoint(seat), delay: i * 80 });
+        } else for (const [i] of cards.entries()) this.parts.trick.commands.emit('dealTo', { from: this.parts.kitty.cardPoint(), to: this.portraitPoint(seat), delay: i * 80 });
         this.parts.kitty.commands.emit('setCards', []);
     }
 
@@ -272,7 +280,8 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         if (seat === 'south') {
             this.staged = [];
             this.pickHand = this.pickStage = null;
-            this.parts.stage.commands.emit('setCards', []);
+            const to = this.parts.kitty.cardPoint();
+            this.parts.stage.commands.emit('sync', { cards: [], from: to, to });
             this.hideBanner();
             this.syncHand();
         } else this.say(seat, this.config.texts.laysDown);
@@ -329,10 +338,11 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     /** Put the player's hand as the logic has it (after a swap or laying down). */
     private syncHand(): void {
         const cards = this.logic.snapshot?.context.hands.south ?? [];
-        this.parts.hand.commands.emit('setCards', sortHand(cards));
+        this.parts.hand.commands.emit('sync', { cards: sortHand(cards), from: this.parts.stage.cardPoint() });
     }
 
     private clearTable(): void {
+        this.returnTo = null;
         this.armedCard = null;
         this.staged = [];
         this.pickHand = this.pickStage = null;
@@ -506,7 +516,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
         place(p.banner, BANNER_SPOT.x, BANNER_SPOT.y);
         place(p.scores, (FRAME.width - 300) / 2, 190);
-        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 436);
+        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 426);
         place(p.trumps, (FRAME.width - p.trumps.layoutWidth) / 2, 652);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, 706);
     }
