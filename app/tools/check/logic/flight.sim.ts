@@ -122,6 +122,42 @@ class FakeClock implements FlightClock {
     server.dispose();
 }
 
+// A private round has no other pilots and no countdown before a valid bet.
+{
+    const clock = new FakeClock();
+    const server = new FlightServer({ clock, random: () => 0.6, bots: 4 });
+    const connect = (solo: boolean) => {
+        let view!: FlightView;
+        const session = server.connect({ send: (msg) => {
+            if (msg.type === 'flight:view') view = msg.payload as FlightView;
+        } });
+        let seq = 0;
+        const send = (type: string, payload: unknown) => session.receive({ type, payload, id: String(++seq), ts: clock.now() });
+        send('flight:join', { solo });
+        return { send, view: () => view };
+    };
+    const a = connect(true);
+    const b = connect(true);
+    const shared = connect(false);
+    check('solo rooms exclude other sessions and public matchmaking', new Set([a.view().room, b.view().room, shared.view().room]).size === 3);
+    check('solo rooms never add bots', a.view().seats.length === 1 && !a.view().seats[0].bot);
+    a.send('flight:bet', { amount: 7 });
+    clock.advance(60000);
+    check('invalid bets do not start a solo countdown', a.view().round === 1 && a.view().waitingForBet === true);
+    a.send('flight:bet', { slot: 4, amount: 20 });
+    clock.advance(BETTING_MS - 1);
+    a.send('flight:bet', { slot: 0, amount: 10 });
+    check('another plane does not reset the timer', a.view().phase === 'betting' && a.view().ms === 1);
+    clock.advance(1);
+    check('only the pilot who placed a bet takes off', a.view().phase === 'flying' && b.view().waitingForBet === true);
+    a.send('flight:cashout', { slot: 0 });
+    a.send('flight:cashout', { slot: 4 });
+    check('the last cash-out ends a private flight', a.view().phase === 'crashed');
+    clock.advance(CRASHED_MS + BETTING_MS * 2);
+    check('the next solo round waits for a new bet', a.view().round === 2 && a.view().waitingForBet === true && b.view().round === 1);
+    server.dispose();
+}
+
 // Each plane has its own server deadline. No future crash is sent to clients.
 {
     const clock = new FakeClock();

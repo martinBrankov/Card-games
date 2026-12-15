@@ -1,6 +1,6 @@
 import type { PuzzleConfig, PuzzleTexts } from '../puzzle-kit/PuzzleGame';
 
-/** Input layer of „Полет“: the server (null = a room with bots in the page), texts (Bulgarian), the asset pack. */
+/** Input layer of „Полет“: the server (null = a private local round), texts (Bulgarian), the asset pack. */
 export interface FlightConfig extends PuzzleConfig {
     /** `wss://…` of a real server; null = the demo room in the page. */
     serverUrl: string | null;
@@ -25,9 +25,6 @@ export interface FlightConfig extends PuzzleConfig {
         flewAway: string;
         youWon: string;
         youLost: string;
-        roster: string;
-        rosterEmpty: string;
-        status: { bet: string; flying: string; lost: string };
         broke: string;
         brokeDetails: string;
     };
@@ -42,7 +39,7 @@ export const DEFAULT_FLIGHT_CONFIG: FlightConfig = {
         menu: { title: 'Полет', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         levels: {},
         rules: [
-            'По време на отброяването избери сума с − и +. Докосни номер, за да заложиш за този самолет. Можеш да избереш до пет.',
+            'Летиш сам. Избери сума с − и + и докосни номер. От първия залог имаш 10 секунди да добавиш още самолети, общо до пет.',
             'Всеки самолет влиза отляво и има собствен момент на падане. Когато падне, губиш само неговия залог.',
             'С „Вземи“ прибираш залога по текущия множител. Самолетът излита нагоре и напред.',
             'Можеш да зададеш различна цел за автоматично вземане преди всеки залог.',
@@ -51,15 +48,15 @@ export const DEFAULT_FLIGHT_CONFIG: FlightConfig = {
         win: 'ПЕЧАЛБА',
         bet: 'ЗАЛОГ',
         auto: 'АВТО ×{auto}',
-        autoOff: 'АВТО: НЕ',
+        autoOff: 'АВТО ИЗКЛ.',
         place: 'ЗАЛОЖИ',
-        placed: 'ЗАЛОЖЕНО',
+        placed: 'ЗАЛОГ',
         cash: 'ВЗЕМИ +{win}',
-        wait: 'СЛЕДВАЩИЯ ПОЛЕТ',
+        wait: 'СВОБОДЕН',
         refill: 'НОВИ ЖЕТОНИ',
         you: 'Ти',
-        connecting: 'Влизане в стаята…',
-        offline: 'Няма връзка със стаята',
+        connecting: 'Подготовка на полета…',
+        offline: 'Няма връзка със сървъра',
         countdown: 'Излитане след {seconds}',
         betNow: 'Избери сума и номер на самолет',
         inFlight: 'Вземи за всеки самолет поотделно',
@@ -67,9 +64,6 @@ export const DEFAULT_FLIGHT_CONFIG: FlightConfig = {
         flewAway: 'КРАЙ НА РУНДА',
         youWon: 'Спечели +{win}',
         youLost: 'Загуби {stake}',
-        roster: 'ДРУГИ ИГРАЧИ',
-        rosterEmpty: 'Още никой не е заложил',
-        status: { bet: 'залог', flying: 'лети', lost: 'падна' },
         broke: 'Жетоните свършиха',
         brokeDetails: '„Нови жетони“ пълни банката с 1000',
     },

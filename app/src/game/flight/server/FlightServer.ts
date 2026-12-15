@@ -18,7 +18,7 @@ export const realFlightClock: FlightClock = {
 export interface FlightServerOptions {
     clock?: FlightClock;
     random?: () => number;
-    /** Bots in every room. */
+    /** Bots in shared rooms. Ignored for solo sessions. */
     bots?: number;
     /** People in a room before a new one opens. */
     people?: number;
@@ -81,6 +81,7 @@ class Room {
     phase: FlightPhaseName = 'crashed';
     /** When the phase began (server ms). */
     private since = 0;
+    private waitingForBet = false;
     private crash = 1;
     private history: number[] = [];
     private timers: unknown[] = [];
@@ -92,7 +93,9 @@ class Room {
         private readonly clock: FlightClock,
         private readonly random: () => number,
         bots: number,
+        readonly solo: boolean,
     ) {
+        if (solo) return;
         const names = [...BOT_NAMES].sort(() => random() - 0.5);
         for (let i = 0; i < bots; i++) this.add(names[i % names.length], null, true);
     }
@@ -156,7 +159,8 @@ class Room {
                 this.push();
             });
         }
-        this.later(BETTING_MS, () => this.takeOff());
+        this.waitingForBet = this.solo;
+        if (!this.solo) this.later(BETTING_MS, () => this.takeOff());
         this.push();
     }
 
@@ -206,10 +210,15 @@ class Room {
     bet(id: string, amount: number, auto: number, slot: number, round: number): void {
         const owner = this.players.get(id);
         if (!owner) throw new FlightRefusal('join');
-        if (this.phase !== 'betting' || round !== this.round || this.clock.now() - this.since >= BETTING_MS) throw new FlightRefusal('phase');
+        if (this.phase !== 'betting' || round !== this.round || (!this.waitingForBet && this.clock.now() - this.since >= BETTING_MS)) throw new FlightRefusal('phase');
         const key = slot === 0 ? id : `${id}:${slot}`;
         if (!validSlot(slot) || (slot === 0 ? owner.bet !== null : this.extra.has(key)) || !FLIGHT_BETS.includes(amount)) throw new FlightRefusal('bet');
         const plane = slot === 0 ? owner : { ...owner, id: key, slot, session: null };
+        if (this.waitingForBet) {
+            this.waitingForBet = false;
+            this.since = this.clock.now();
+            this.later(BETTING_MS, () => this.takeOff());
+        }
         plane.bet = amount;
         plane.auto = Number.isFinite(auto) && auto >= 1.01 && auto <= 1000 ? Math.round(auto * 100) / 100 : 0;
         if (slot !== 0) this.extra.set(key, plane);
@@ -232,9 +241,9 @@ class Room {
 
     view(): FlightView {
         const elapsed = this.clock.now() - this.since;
-        const ms = this.phase === 'betting' ? Math.max(0, BETTING_MS - elapsed) : this.phase === 'flying' ? elapsed : Math.max(0, CRASHED_MS - elapsed);
+        const ms = this.waitingForBet ? BETTING_MS : this.phase === 'betting' ? Math.max(0, BETTING_MS - elapsed) : this.phase === 'flying' ? elapsed : Math.max(0, CRASHED_MS - elapsed);
         const seats = this.aircraft().map(({ session: _, ...seat }) => seat);
-        return { room: this.id, round: this.round, phase: this.phase, ms, crash: this.phase === 'crashed' ? this.crash : null, seats, history: this.history };
+        return { room: this.id, waitingForBet: this.waitingForBet, round: this.round, phase: this.phase, ms, crash: this.phase === 'crashed' ? this.crash : null, seats, history: this.history };
     }
 
     /** Everybody connected gets the room as it is now. */
@@ -245,7 +254,7 @@ class Room {
 }
 
 /**
- * The server of „Полет“ over any connection: core's mock transport runs it in the page (a room with bots),
+ * The server of „Полет“ over any connection: the local transport runs a private round in the page,
  * a WebSocket server can run the same class for people on different phones. A connection joins a room
  * (`flight:join`), bets in the betting time (`flight:bet`), cashes out while it flies (`flight:cashout`)
  * and gets the room after every change (`flight:view`).
@@ -310,7 +319,7 @@ export class FlightServer implements LocalServer {
             case 'ping':
                 return { now: this.clock.now() };
             case 'flight:join':
-                return this.join(session, p.name);
+                return this.join(session, p.name, p.solo === true);
             case 'flight:bet':
                 return this.seat(session, (room, id) => (room.bet(id, Number(p.amount), Number(p.auto ?? 0), Number(p.slot ?? 0), Number(p.round ?? room.round)), { ok: true }));
             case 'flight:cashout':
@@ -328,12 +337,12 @@ export class FlightServer implements LocalServer {
         return run(session.room, session.player);
     }
 
-    /** Into a room with space (a new one when all are full). */
-    private join(session: Session, name: unknown): FlightJoined {
+    /** Solo sessions never share a clock, bets or seats with other connections. */
+    private join(session: Session, name: unknown, solo: boolean): FlightJoined {
         if (session.room) this.drop(session);
-        let room = [...this.rooms.values()].find((r) => r.people < this.people);
+        let room = solo ? undefined : [...this.rooms.values()].find((r) => !r.solo && r.people < this.people);
         if (!room) {
-            room = new Room(`r${this.nextRoom++}`, this.clock, this.random, this.bots);
+            room = new Room(`r${this.nextRoom++}`, this.clock, this.random, this.bots, solo);
             this.rooms.set(room.id, room);
         }
         const player = room.add(cleanName(name), session);

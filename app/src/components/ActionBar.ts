@@ -5,6 +5,8 @@ export interface ActionBarItem {
     /** Sent in `action` when pressed. */
     id: string;
     label: string;
+    /** Optional relative width for wider values between step buttons. */
+    share?: number;
     icon?: IconAsset | null;
     variant?: ButtonVariant;
     /** Own looks per state, e.g. images (anything missing comes from `variant`). */
@@ -46,7 +48,7 @@ const DEFAULTS: ActionBarConfig = {
     visible: null,
 };
 
-/** A row of action buttons that share the width equally (Hit / Stand / Double…). Origin = top-left. */
+/** A row of action buttons that share the width equally by default (Hit / Stand / Double…). Origin = top-left. */
 export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, ActionBarOutput> {
     private readonly buttons = new Map<string, Button>();
     private visibleIds: string[];
@@ -97,16 +99,20 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
         if (button) fn(button);
     }
 
-    /** Lay the visible buttons out in configured order, equal widths. */
+    /** Lay the visible buttons out in configured order. */
     protected render(): void {
         const shown = this.config.actions.filter((a) => this.visibleIds.includes(a.id));
         const { maxWidth, gap } = this.config;
-        const width = shown.length ? Math.floor((maxWidth - gap * (shown.length - 1)) / shown.length) : 0;
+        const total = shown.reduce((sum, item) => sum + (item.share ?? 1), 0);
+        const unit = total ? (maxWidth - gap * (shown.length - 1)) / total : 0;
         for (const [id, button] of this.buttons) button.visible = shown.some((a) => a.id === id);
-        shown.forEach((item, i) => {
+        let x = 0;
+        shown.forEach((item) => {
+            const width = Math.floor(unit * (item.share ?? 1));
             const button = this.buttons.get(item.id)!;
             this.tell(button, 'setWidth', width);
-            button.position.set(i * (width + gap), 0);
+            button.position.set(x, 0);
+            x += width + gap;
         });
     }
 }

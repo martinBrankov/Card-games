@@ -1,4 +1,4 @@
-import { ActionBar, FlightSky, Modal, RosterPanel, TextPlate } from '../../components';
+import { ActionBar, FlightSky, Modal, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,7 +9,6 @@ import type { FlightConfig } from './config';
 
 export interface FlightComponents extends PuzzleScreen {
     sky: FlightSky;
-    roster: RosterPanel;
     bank: TextPlate;
     win: TextPlate;
     bets: ActionBar;
@@ -30,10 +29,10 @@ export const FLIGHT_ART = {
 const TITLE = 'flightTitle';
 const BACKGROUND = GameFactory.backgroundRole('flight');
 
-/** Creates the „Полет“ screen in the gold skin: the sky, who is in the room, the bet, the auto cash-out and the main button. */
+/** Creates the „Полет“ screen in the gold skin: the sky, the bet, auto cash-out and five plane controls. */
 export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, FlightLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(FLIGHT_ART), TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, FLIGHT_ART.player, FLIGHT_ART.cloud, FLIGHT_ART.contrail, TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -53,44 +52,25 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
         const t = this.config.texts;
         const kit = this.kit;
         const sky = this.create(FlightSky, {
-            width: 380,
-            height: 270,
+            width: 400,
+            height: 580,
             rate: RATE,
-            planeWidth: 72,
-            assets: { sky: this.optionalAsset(BACKGROUND), cloud: this.art('cloud'), contrail: this.art('contrail'), planes: [this.art('player'), this.art('blue'), this.art('ivory')] },
+            planeWidth: 112,
+            transparent: true,
+            assets: { cloud: this.art('cloud'), contrail: this.art('contrail'), planes: [this.art('player')] },
         });
-        // the panel picture: 900 × 448 px (450 × 224 points), corners of 48 × 36 points
-        const roster = this.create(RosterPanel, {
-            width: 380,
-            rows: 2,
-            rowHeight: 20,
-            fontSize: 13,
-            texts: { title: t.roster, empty: t.rosterEmpty },
-            columns: [
-                { share: 0.4, align: 'left' },
-                { share: 0.22, align: 'right' },
-                { share: 0.38, align: 'right' },
+        const bank = kit.plate('', 164);
+        const win = kit.plate('', 164);
+        const stepper = (id: string, value: string) => this.create(ActionBar, {
+            maxWidth: 188, buttonHeight: 44, gap: 4, fontSize: 14, font: 'serif',
+            actions: [
+                { id: id + '_DOWN', label: '−', assets: kit.gold.button('dark') },
+                { id, label: value, share: 2.45, assets: kit.gold.button('dark') },
+                { id: id + '_UP', label: '+', assets: kit.gold.button('dark') },
             ],
-            assets: { panel: this.art('panel'), slice: [48, 36, 48, 36], scale: 0.5, padding: [20, 8] },
         });
-        const bank = kit.plate('', 170);
-        const win = kit.plate('', 170);
-        const bets = kit.bar(
-            [
-                { id: 'BET_DOWN', label: '−' },
-                { id: 'BET', label: `${t.bet} 0` },
-                { id: 'BET_UP', label: '+' },
-            ],
-            { maxWidth: 300, height: 38, fontSize: 15 },
-        );
-        const autos = kit.bar(
-            [
-                { id: 'AUTO_DOWN', label: '−' },
-                { id: 'AUTO', label: t.autoOff },
-                { id: 'AUTO_UP', label: '+' },
-            ],
-            { maxWidth: 300, height: 38, fontSize: 15 },
-        );
+        const bets = stepper('BET', t.bet);
+        const autos = stepper('AUTO', t.autoOff);
         const planes = Array.from({ length: MAX_PLANES }, (_, slot) => kit.bar(
             [
                 { id: 'PLACE', label: t.place, gold: slot < 4 },
@@ -98,17 +78,17 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
                 { id: 'WAIT', label: t.wait },
                 { id: 'REFILL', label: t.refill, gold: true },
             ],
-            { maxWidth: 360, height: 40, fontSize: 16 },
+            { maxWidth: 188, height: 46, fontSize: 15 },
         ));
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, sky, roster, bank, win, bets, autos, planes,
+            backdrop, title, menu, banner, sky, bank, win, bets, autos, planes,
             plates: [bank, win],
-            body: [sky, bets, autos, ...planes, roster],
-            all: [backdrop, title, menu, bank, win, sky, bets, autos, ...planes, roster, banner],
+            body: [sky, bets, autos, ...planes],
+            all: [backdrop, sky, title, menu, bank, win, bets, autos, ...planes, banner],
         };
     }
 

@@ -1,6 +1,7 @@
 import { animationFrames, type Subscription } from 'rxjs';
-import type { FlightPlane, Modal, RosterRow, Settings } from '../../components';
-import type { GameHost } from '../base/GameHost';
+import type { FlightPlane, Modal, Settings } from '../../components';
+import type { Placeable } from '../base/FrameLayout';
+import type { GameHost, SceneSize } from '../base/GameHost';
 import type { GameNetwork, NetState } from '../base/GameNetwork';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -32,13 +33,7 @@ const BANK_KEY = 'flight.bank';
 const GREEN = 0x9be08a;
 const RED = 0xf08070;
 
-/**
- * „Полет“ (a crash game for several players): in every round the players bet, the planes take off and the
- * multiplier grows until the flight ends – at a point nobody knows in advance. Who cashes out before that
- * wins bet × the multiplier of that moment. The room (rounds, the end of each flight, everybody's bets and
- * cash-outs) is the server's – `FlightServer` in the page with bots, or the same class on a WebSocket
- * server; the player's bank and bet are the game's logic.
- */
+/** One pilot controls up to five aircraft on a private round clock. */
 export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightOutput> {
     private readonly factory: FlightFactory;
     private logic!: FlightLogic;
@@ -93,12 +88,55 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.logic?.destroy();
     }
 
+    /** Keep the cockpit at the edges. Use the full remaining rectangle for the flight. */
+    protected override layout(size: SceneSize): void {
+        super.layout(size);
+        const p = this.p;
+        const wide = size.width >= 680 || size.width >= size.height * 1.15;
+        const scale = wide
+            ? Math.min(size.width / 800, size.height / 376, 1.35)
+            : Math.min(size.width / 400, size.height / 510, 1.45);
+        const width = size.width / scale;
+        const height = size.height / scale;
+        const place = (part: Placeable, x: number, y: number) => {
+            part.scale.set(scale);
+            part.position.set(x * scale, y * scale);
+        };
+        const gap = 7;
+        const inset = 9;
+        const header = wide ? inset : (width - 386) / 2;
+        place(p.menu, header, 6);
+        place(p.bank, header + 52, 8);
+        place(p.win, header + 222, 8);
+        const row = height - inset - p.planes[0].layoutHeight;
+        const upper = row - gap - p.planes[0].layoutHeight;
+        const stepY = wide ? 6 : upper - gap - p.bets.layoutHeight;
+        const stepX = wide ? width - inset - 384 : (width - 384) / 2;
+        place(p.bets, stepX, stepY);
+        place(p.autos, stepX + 196, stepY);
+        const controlsWidth = Math.min(width - 2 * inset, wide ? 1280 : 490);
+        p.planes.forEach((bar, slot) => {
+            const count = wide ? MAX_PLANES : slot < 3 ? 3 : 2;
+            const index = wide || slot < 3 ? slot : slot - 3;
+            const buttonWidth = Math.floor((controlsWidth - gap * (count - 1)) / count);
+            bar.commands.emit('setMaxWidth', buttonWidth);
+            place(bar, (width - controlsWidth) / 2 + index * (buttonWidth + gap), wide || slot >= 3 ? row : upper);
+        });
+        const skyTop = 54;
+        const skyBottom = wide ? row : p.bets.visible ? stepY : upper;
+        const skyHeight = skyBottom - skyTop - 3;
+        p.sky.commands.emit('setSize', { width, height: skyHeight });
+        place(p.sky, 0, skyTop);
+        place(p.title, (width - p.title.layoutWidth) / 2, skyTop + 4);
+        place(p.banner, width / 2, skyTop + skyHeight / 2);
+    }
+
     // ---------------------------------------------------------------- the room
 
     private async connectRoom(): Promise<void> {
         const t = this.config.texts;
         if (!this.host.network) return this.p.sky.commands.emit('setCaption', { big: '', small: t.offline });
-        const net = this.host.network({ url: this.config.serverUrl, localServer: this.config.serverUrl ? undefined : new FlightServer(), requestTimeout: 8000 });
+        const net = this.host.network({ url: this.config.serverUrl, localServer: this.config.serverUrl ? undefined : new FlightServer({ bots: 0, people: 1 }), requestTimeout: 8000 });
         this.net = net;
         this.listen(net.state$, (state) => {
             const before = this.netState;
@@ -122,7 +160,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
 
     private async join(): Promise<void> {
         if (!this.net) return;
-        const joined = await this.net.request<FlightJoined>('flight:join', { name: 'Играч' });
+        const joined = await this.net.request<FlightJoined>('flight:join', { name: 'Играч', solo: true });
         this.you = joined.you;
         this.capacity = Math.min(MAX_PLANES, joined.maxPlanes ?? 1);
         if (this.view?.phase === 'betting') this.p.sky.commands.emit('setFormation', this.formation(this.view));
@@ -146,20 +184,25 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             this.notify('takeOff');
         }
         for (const seat of view.seats) {
-            if (seat.bet === null || newRound) continue;
+            if (seat.bet === null || newRound || !this.mine(seat)) continue;
             const was = before?.seats.find((s) => s.id === seat.id);
             const slot = seat.slot ?? 0;
             if (seat.cashedAt !== null && was?.cashedAt == null) {
-                if (this.mine(seat)) this.logic.send({ type: 'CASHED', slot, round: view.round, multiplier: seat.cashedAt });
+                this.logic.send({ type: 'CASHED', slot, round: view.round, multiplier: seat.cashedAt });
                 sky.commands.emit('cashOut', { id: seat.id, text: `×${times(seat.cashedAt)}` });
             } else if (seat.crashedAt != null && was?.crashedAt == null) {
-                if (this.mine(seat)) this.logic.send({ type: 'FELL', slot, round: view.round, multiplier: seat.crashedAt });
+                this.logic.send({ type: 'FELL', slot, round: view.round, multiplier: seat.crashedAt });
                 sky.commands.emit('fall', seat.id);
             }
         }
         this.logic.send({ type: 'ROUND', round: view.round, phase: view.phase });
         if (phaseChanged && view.phase === 'crashed') sky.commands.emit('crash');
-        this.showRoster();
+        this.p.title.visible = Boolean(view.waitingForBet);
+        const choosing = view.phase === 'betting';
+        if (this.p.bets.visible !== choosing) {
+            this.p.bets.visible = this.p.autos.visible = choosing;
+            this.relayout();
+        }
     }
 
     private mine(seat: FlightSeat): boolean {
@@ -167,13 +210,10 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
     }
 
     private formation(view: FlightView): FlightPlane[] {
-        const seats = view.seats.filter((s) => s.bet !== null && s.cashedAt === null && s.crashedAt == null);
-        seats.sort((a, b) => Number(this.mine(b)) - Number(this.mine(a)) || a.slot - b.slot);
-        let rival = 0;
-        return seats.map((s) => ({
-            id: s.id, plane: this.mine(s) ? 0 : 1 + (rival++ % 2), name: s.name,
-            number: this.mine(s) ? (s.slot ?? 0) + 1 : undefined,
-        }));
+        return view.seats
+            .filter((s) => this.mine(s) && s.bet !== null && s.cashedAt === null && s.crashedAt == null)
+            .sort((a, b) => a.slot - b.slot)
+            .map((s) => ({ id: s.id, plane: 0, name: s.name, number: (s.slot ?? 0) + 1 }));
     }
 
     private frame(): void {
@@ -186,7 +226,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         const staked = ctx.planes.reduce((n, plane) => n + (plane?.stake ?? 0), 0);
         if (view.phase === 'betting') {
             const seconds = Math.max(0, Math.ceil((view.ms - since) / 1000));
-            sky.commands.emit('setCaption', { big: t.countdown.replace('{seconds}', String(seconds)), small: staked ? `${t.placed} ${chips(staked)}` : t.betNow });
+            sky.commands.emit('setCaption', { big: view.waitingForBet ? '' : t.countdown.replace('{seconds}', String(seconds)), small: staked ? `${t.placed} ${chips(staked)}` : t.betNow });
         } else if (view.phase === 'flying') {
             const elapsed = view.ms + since;
             const m = multiplierAt(elapsed);
@@ -199,24 +239,12 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             ctx.planes.forEach((plane, slot) => {
                 if (!plane || plane.cashedAt !== null || plane.crashedAt !== null) return;
                 const label = t.cash.replace('{win}', chips(payout(plane.stake, m)));
-                this.p.planes[slot].commands.emit('setLabel', { id: 'CASH', label: `№${slot + 1}   ·   ${chips(plane.stake)}   ·   ${label}` });
+                this.p.planes[slot].commands.emit('setLabel', { id: 'CASH', label: `№${slot + 1} · ${label}` });
             });
         } else {
             const result = ctx.lastWin ? t.youWon.replace('{win}', chips(ctx.lastWin)) : staked ? t.youLost.replace('{stake}', chips(staked)) : '';
             sky.commands.emit('setCaption', { big: t.flewAway, small: result, color: ctx.lastWin ? GREEN : RED });
         }
-    }
-
-    private showRoster(): void {
-        if (!this.view) return;
-        const t = this.config.texts;
-        const rows: RosterRow[] = this.view.seats.filter((s) => s.bet !== null && !this.mine(s)).map((s) => {
-            const bet = chips(s.bet!);
-            if (s.cashedAt !== null) return { cells: [s.name, bet, `×${times(s.cashedAt)} +${chips(payout(s.bet!, s.cashedAt))}`], color: GREEN };
-            if (s.crashedAt != null || this.view?.phase === 'crashed') return { cells: [s.name, bet, t.status.lost], color: RED };
-            return { cells: [s.name, bet, this.view?.phase === 'flying' ? t.status.flying : t.status.bet] };
-        });
-        this.p.roster.commands.emit('setRows', rows);
     }
 
     // ---------------------------------------------------------------- the player
@@ -294,12 +322,12 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             if (cash && plane) {
                 const due = payout(plane.stake, Math.max(1, this.lastMultiplier));
                 const label = t.cash.replace('{win}', chips(due));
-                bar.commands.emit('setLabel', { id: 'CASH', label: `№${slot + 1}   ·   ${chips(plane.stake)}   ·   ${label}` });
+                bar.commands.emit('setLabel', { id: 'CASH', label: `№${slot + 1} · ${label}` });
             }
-            const prefix = `№${slot + 1}   ·   `;
-            const label = plane?.cashedAt != null ? `Взе ×${times(plane.cashedAt)}   ·   +${chips(payout(plane.stake, plane.cashedAt))}`
-                : plane?.crashedAt != null ? `Падна ×${times(plane.crashedAt)}   ·   −${chips(plane.stake)}`
-                : plane ? `${t.placed} ${chips(plane.stake)}${plane.auto ? '   ·   авто ×' + times(plane.auto) : ''}` : t.wait;
+            const prefix = `№${slot + 1} · `;
+            const label = plane?.cashedAt != null ? `×${times(plane.cashedAt)}  +${chips(payout(plane.stake, plane.cashedAt))}`
+                : plane?.crashedAt != null ? `×${times(plane.crashedAt)}  −${chips(plane.stake)}`
+                : plane ? `${chips(plane.stake)} ${plane.auto ? '· ×' + times(plane.auto) : '· ' + t.placed}` : t.wait;
             bar.commands.emit('setLabel', { id: 'WAIT', label: prefix + label });
             bar.commands.emit('setLabel', { id: 'PLACE', label: prefix + t.place + ' ' + chips(ctx.bet) });
             bar.commands.emit('setEnabled', { id: 'PLACE', enabled: (this.wallet?.enabled ?? true) && ctx.balance >= ctx.bet && this.netState === 'open' });

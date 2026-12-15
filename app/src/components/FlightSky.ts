@@ -11,6 +11,8 @@ export interface FlightPlane {
 }
 
 export interface FlightSkyConfig {
+    /** Use the full-scene backdrop instead of a second framed sky. */
+    transparent: boolean;
     width: number;
     height: number;
     /** How fast the multiplier grows: m = e^(rate · s). */
@@ -33,6 +35,7 @@ export interface FlightSkyConfig {
 }
 
 export interface FlightSkyCommands {
+    setSize: { width: number; height: number };
     /** The planes of this round (the first leads); before take-off they wait at the start. */
     setFormation: FlightPlane[];
     /** Off they go: the curve starts again. */
@@ -51,6 +54,7 @@ export interface FlightSkyCommands {
 export type FlightSkyOutput = object;
 
 const DEFAULTS: FlightSkyConfig = {
+    transparent: false,
     width: 380,
     height: 300,
     rate: 0.12,
@@ -60,7 +64,7 @@ const DEFAULTS: FlightSkyConfig = {
 
 /** Where the curve starts and how far from the edges it stays, px. */
 const MARGIN = { left: 26, right: 74, top: 92, bottom: 34 };
-const START = 1.65;
+const LANES = [2, 1, 3, 0, 4];
 const ENTRY_SECONDS = 0.62;
 const CLOUDS = 3;
 
@@ -101,6 +105,9 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         super('FlightSky', DEFAULTS, settings, context);
         this.addChild(this.back, this.sky, this.clouds, this.curve, this.trail, this.planes, this.leaving, this.caption, this.clip);
         this.mask = this.clip;
+        this.onCommand('setSize', ({ width, height }) => {
+            if (width !== this.config.width || height !== this.config.height) this.configure({ width, height });
+        });
         this.onCommand('setFormation', (planes) => this.setFormation(planes));
         this.onCommand('takeOff', () => {
             this.flight = { elapsed: 0, multiplier: 1, flying: true, crashed: false };
@@ -135,26 +142,28 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     protected render(): void {
         const { width, height, assets } = this.config;
         this.hitArea = new Rectangle(0, 0, width, height);
-        this.clip.clear().roundRect(0, 0, width, height, 14).fill(0xffffff);
+        this.clip.clear().roundRect(0, 0, width, height, this.config.transparent ? 0 : 14).fill(0xffffff);
         this.back.clear();
-        const texture = this.loadedTexture(assets.sky);
-        if (texture) {
-            // cover: fill the box, keep the horizon (bottom) in view
-            const k = Math.max(width / texture.width, height / texture.height);
-            this.sky.texture = texture;
-            this.sky.scale.set(k);
-            this.sky.position.set((width - texture.width * k) / 2, height - texture.height * k);
-            this.sky.visible = true;
-        } else {
-            this.sky.visible = false;
-            for (let i = 0; i < 12; i++) {
-                const t = i / 11;
-                const mix = (a: number, b: number, s: number) => Math.round(a + (b - a) * s);
-                const c = (shift: number) => mix((assets.top >> shift) & 255, (assets.bottom >> shift) & 255, t);
-                this.back.rect(0, (height * i) / 12, width, height / 12 + 1).fill((c(16) << 16) | (c(8) << 8) | c(0));
+        this.sky.visible = false;
+        if (!this.config.transparent) {
+            const texture = this.loadedTexture(assets.sky);
+            if (texture) {
+                // cover: fill the box, keep the horizon (bottom) in view
+                const k = Math.max(width / texture.width, height / texture.height);
+                this.sky.texture = texture;
+                this.sky.scale.set(k);
+                this.sky.position.set((width - texture.width * k) / 2, height - texture.height * k);
+                this.sky.visible = true;
+            } else {
+                for (let i = 0; i < 12; i++) {
+                    const t = i / 11;
+                    const mix = (a: number, b: number, s: number) => Math.round(a + (b - a) * s);
+                    const c = (shift: number) => mix((assets.top >> shift) & 255, (assets.bottom >> shift) & 255, t);
+                    this.back.rect(0, (height * i) / 12, width, height / 12 + 1).fill((c(16) << 16) | (c(8) << 8) | c(0));
+                }
             }
+            this.back.roundRect(0.5, 0.5, width - 1, height - 1, 14).stroke({ color: 0xc9a24b, width: 1.5, alpha: 0.7 });
         }
-        this.back.roundRect(0.5, 0.5, width - 1, height - 1, 14).stroke({ color: 0xc9a24b, width: 1.5, alpha: 0.7 });
         this.buildClouds();
         const contrail = this.loadedTexture(assets.contrail);
         this.trail.visible = Boolean(contrail);
@@ -166,13 +175,15 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
             this.trail.alpha = 0;
         }
         for (const child of this.caption.removeChildren()) child.destroy({ children: true });
+        const previous = this.shown;
         this.shown = { big: '', small: '', color: 0 };
         this.big = this.make(Label, { texts: { text: '' }, size: Math.min(52, height * 0.17), weight: '800', font: 'serif', color: 0xfff4d6, anchorX: 0.5, anchorY: 0.5 });
         this.small = this.make(Label, { texts: { text: '' }, size: 15, weight: '700', font: 'serif', color: 0xf3e6c4, anchorX: 0.5, anchorY: 0.5 });
-        this.big.position.set(width / 2, height * 0.19);
-        this.small.position.set(width / 2, height * 0.19 + Math.min(52, height * 0.17) * 0.72);
+        this.big.position.set(width / 2, 34);
+        this.small.position.set(width / 2, 76);
         this.caption.addChild(this.big, this.small);
-        this.setFormation(this.views.map((v) => v.data));
+        this.writeCaption(previous.big, previous.small, previous.color);
+        if (this.flight.crashed) this.drawCurve();
         this.place();
     }
 
@@ -248,20 +259,19 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         }
         // Keep existing aircraft on screen when another bet arrives.
         const old = new Map(this.views.map((v) => [v.data.id, v]));
-        const ownCount = planes.filter((p) => p.number != null).length;
-        let rival = 0;
-        this.views = planes.filter((p) => p.number != null || rival++ < 4).map((data, index) => {
-            const slot = data.number != null ? data.number - 1 : 5 + index - ownCount;
+        this.views = planes.slice(0, LANES.length).map((data, index) => {
+            const slot = data.number != null ? data.number - 1 : index;
             const existing = old.get(data.id);
             if (existing) {
                 old.delete(data.id);
                 return { ...existing, data, slot };
             }
-            const view = this.planeView(data.plane, this.config.planeWidth * (data.number ? 0.78 : 0.57));
+            const view = this.planeView(data.plane, this.config.planeWidth);
             if (data.number) {
-                const badge = new Graphics().circle(-28, 0, 9).fill(0xffda82).stroke({ color: 0x412710, width: 1 });
+                const badgeX = -this.config.planeWidth * 0.4;
+                const badge = new Graphics().circle(badgeX, 0, 11).fill(0xffda82).stroke({ color: 0x412710, width: 1 });
                 const label = this.make(Label, { texts: { text: String(data.number) }, size: 13, weight: '800', color: 0x241709, anchorX: 0.5, anchorY: 0.5 });
-                label.x = -28;
+                label.x = badgeX;
                 view.addChild(badge, label);
             }
             this.planes.addChildAt(view, 0);
@@ -293,7 +303,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
 
     /** Where the curve starts (the leader waits there). */
     private get startX(): number {
-        return MARGIN.left + this.config.planeWidth * START;
+        return Math.min(this.config.width * 0.21, 148);
     }
 
     /** The scale of the picture: the time and multiplier at its right and top edges. */
@@ -302,18 +312,21 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     }
 
     private placePlanes(): void {
-        const w = this.config.planeWidth;
         const { x, y, angle } = this.head;
-        const { height } = this.config;
+        const { height, width, planeWidth } = this.config;
+        const w = Math.min(planeWidth, width * 0.28, Math.max(64, (height - 90) * 0.4));
+        const rise = this.flight.flying ? Math.min(1, (height - MARGIN.bottom - y) / ((height - MARGIN.top - MARGIN.bottom) * 0.82)) : 0;
+        const span = Math.max(0, height - 148);
+        // Keep a stable lane per button. Stagger adjacent aircraft on short, wide screens.
+        const stagger = Math.min(height < 400 ? w * 0.65 : w * 0.34, width * 0.14);
         for (const v of this.views) {
-            const own = v.data.number != null;
-            const lane = own ? v.slot : v.slot - 5;
+            const lane = LANES[v.slot] ?? v.slot;
             const bob = Math.sin(this.time * 2.2 + v.slot * 1.3) * 1.6;
             const arrival = 1 - Math.pow(1 - Math.min(1, (this.time - v.entered) / ENTRY_SECONDS), 3);
-            const travel = (height - MARGIN.bottom - y) * 0.17;
-            const laneY = 124 + (height - 149) * (lane / (own ? 4 : 3));
-            const target = x + (own ? 22 + (lane % 2) * 51 : -68 + (lane % 2) * 20);
-            v.view.position.set(-w + (w + target) * arrival, laneY - travel + bob);
+            const laneY = 116 + span * (0.24 * (1 - rise) + 0.76 * lane / 4);
+            const target = x + (lane % 2) * stagger;
+            v.view.scale.set(w / planeWidth);
+            v.view.position.set(-w + (w + target) * arrival, laneY + bob);
             v.view.rotation = angle * 0.36;
         }
         if (this.trail.visible) {

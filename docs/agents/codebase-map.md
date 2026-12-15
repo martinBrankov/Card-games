@@ -154,7 +154,7 @@ check.sh                                every check of both projects
     - `keno/` – `PAYS[picks][hits]` (exact return 92–95 %), `drawNumbers`; `NumberBoard` (10 × 8, keno frame 9-sliced) + `BallTray`; balls shown one by one, then `DONE` pays.
     - `bingo/` – 75 balls, 2 / 4 cards (menu level; two cards per `NumberBoard` with `splitEvery: 5`), `firstBingo` decides the winner on `PLAY`, `PRIZES[cards]` fall per ball, none after 36.
     - `scratch/` – 6 cells, `printTicket` (chances 16 / 6 / 2 / 0,4 % → 96 %, at most one triple), `ScratchCard` (inverse stencil mask; no masks inside it – a nested mask flips it).
-    - `flight/` – crash game for several players: `rules.ts` (`RATE`, `crashPoint`, `multiplierAt`, `timeOf`), `server/FlightServer.ts` (`LocalServer`: rooms of ≤ 6 people + 4 bots, betting 6 s → flying → crashed 3,5 s; crash rolled at take-off, cash-outs and auto targets judged by the server clock; pushes `flight:view`), the client's `FlightLogic` keeps the bank / stake / cash-out; `FlightSky` + `RosterPanel`; real WebSocket server `server/flight/` (reuses `server/associations/ws.ts`).
+    - `flight/` – solo game with up to five separately staked planes. `FlightServer` isolates `solo: true` sessions and starts the 10 s countdown on the first valid bet. The last exit starts a 3.5 s pause. `FlightGame.layout` sizes the transparent `FlightSky` between the controls. Legacy shared rooms still work with `server/flight/`.
   - `threefiveeight/` – 3 players, quotas, exchanges (`playerConfirms`), kitty / stage rows.
   - `santase/` – double-tap to play, talon / trump / close / exchange.
   - `blackjack/` – `rules.ts` hand values and payouts; `newShoe(decks)`.

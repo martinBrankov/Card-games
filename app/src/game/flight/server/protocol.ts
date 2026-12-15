@@ -24,6 +24,8 @@ export interface FlightView {
     room: string;
     round: number;
     phase: FlightPhaseName;
+    /** A solo round only starts its countdown after the first accepted bet. */
+    waitingForBet?: boolean;
     /** Betting: ms left; flying: ms since take-off; crashed: ms left of the pause. */
     ms: number;
     /** Where the flight ended (only once it has). */
@@ -33,7 +35,7 @@ export interface FlightView {
     history: number[];
 }
 
-/** `flight:join {name}` → */
+/** `flight:join {name, solo}` → */
 export interface FlightJoined {
     you: string;
     maxPlanes: number;

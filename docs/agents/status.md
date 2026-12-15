@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · Flight now requests a private room without bots. The first accepted bet starts the 10 s countdown. The sky spans the screen between the header and five controls, with stake settings hidden during flight. Added clock and room isolation tests.
+
 - 2026-12-15 · Flight now supports five numbered aircraft, per-slot stakes, deadlines, auto or manual cash-out and independent animations. Deploy the matching FlightServer and wallet adapter together for hosted rooms. Offline rooms use the bundled server.
 
 - 2026-12-15 · Belot speech positions follow the layout above the hand. War takes one card per tap, the last winner leads each pair and each hidden card updates the two stacks individually. Updated the ordered-deck simulations.
