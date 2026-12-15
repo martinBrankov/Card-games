@@ -104,9 +104,13 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
+    private clearTimers(): void {
         for (const timer of this.timers) clearTimeout(timer);
         this.timers.clear();
+    }
+
+    protected stopLogic(): void {
+        this.clearTimers();
         this.logic?.destroy();
     }
 
@@ -145,6 +149,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
 
         const on = <T extends BilliardsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => {
+            this.clearTimers();
             this.hideBanner();
             this.rackBalls();
             this.angle = -Math.PI / 2;

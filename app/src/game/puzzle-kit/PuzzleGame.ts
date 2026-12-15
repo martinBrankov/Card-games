@@ -1,7 +1,7 @@
 import type { ActionBar, Backdrop, Banner, BannerMessage, Modal, Picture, Settings, SignalMap, TextPlate } from '../../components';
 import { Game } from '../base/Game';
 import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide } from '../base/FrameLayout';
+import { fitFrame, isWide, placeInTopRow, reserveBottomAction } from '../base/FrameLayout';
 import type { PuzzleDialogButton } from './PuzzleKit';
 
 /** Anything placed on a puzzle screen: a component with a size. */
@@ -13,6 +13,8 @@ export interface PuzzleScreen {
     /** The name: a plate with text, or the game's title picture. */
     title: TextPlate | Picture;
     menu: ActionBar;
+    /** For games that otherwise only offer a new game in the menu. */
+    restartButton?: ActionBar;
     /** Counters in a row under the title. */
     plates: TextPlate[];
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
@@ -96,6 +98,13 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
 
     protected build(): void {
         this.parts = this.screen();
+        const restart = this.parts.restartButton;
+        if (restart) {
+            this.parts.all.push(restart);
+            this.listen(restart.output.on('action'), () => {
+                if (this.isRunning && !this.dialogOpen) this.newGame(this.level);
+            });
+        }
         this.host.scene.add(...this.parts.all);
         this.listen(this.parts.menu.output.on('action'), () => this.openMenu());
         this.wire();
@@ -193,38 +202,43 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
         this.dialog?.commands.emit('setScreen', size);
-        if (isWide(size)) return this.layoutWide(size);
+        const inlineTitle = placeInTopRow(size, p.title);
+        if (p.restartButton) size = reserveBottomAction(size, p.restartButton);
+        if (isWide(size)) return this.layoutWide(size, inlineTitle);
+        const platesTop = inlineTitle ? 10 : TOP.plates;
+        const bodyTop = platesTop + TOP.body - TOP.plates;
 
         const body = p.body.filter((item) => item.visible);
-        const height = body.reduce((y, item) => y + item.layoutHeight + GAP, TOP.body) + 6;
+        const height = body.reduce((y, item) => y + item.layoutHeight + GAP, bodyTop) + 6;
         const { place, center } = fitFrame(size, { width: FRAME_WIDTH, height: Math.max(height, 640) });
         place(p.menu, 10, TOP.menu);
-        center(p.title, FRAME_WIDTH / 2, TOP.title);
+        if (!inlineTitle) center(p.title, FRAME_WIDTH / 2, TOP.title);
         const platesWidth = p.plates.reduce((w, plate) => w + plate.layoutWidth, 0) + (p.plates.length - 1) * 8;
         let x = (FRAME_WIDTH - platesWidth) / 2;
         for (const plate of p.plates) {
-            place(plate, x, TOP.plates);
+            place(plate, x, platesTop);
             x += plate.layoutWidth + 8;
         }
-        let y = TOP.body;
+        let y = bodyTop;
         for (const item of body) {
             center(item, FRAME_WIDTH / 2, y);
             y += item.layoutHeight + GAP;
         }
         const board = body[0];
         // the banner's origin is its centre (and so are the parts over the board)
-        if (board) for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, TOP.body + board.layoutHeight / 2);
+        if (board) for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, bodyTop + board.layoutHeight / 2);
     }
 
     /** Desktop: the board on the left; title, counters and the other parts in a column on the right. */
-    private layoutWide(size: SceneSize): void {
+    private layoutWide(size: SceneSize, inlineTitle: boolean): void {
         const p = this.parts;
         const [board, ...rest] = p.body.filter((item) => item.visible);
         const bw = board?.layoutWidth ?? 0;
         const bh = board?.layoutHeight ?? 0;
         const column = 400;
         const restHeight = rest.reduce((h, item) => h + item.layoutHeight + GAP, 0);
-        const columnHeight = 70 + p.plates.length * 48 + 16 + restHeight;
+        const titleHeight = inlineTitle ? 0 : 70;
+        const columnHeight = titleHeight + p.plates.length * 48 + 16 + restHeight;
         const H = Math.max(bh + 60, columnHeight + 40, 520);
         const { place, center } = fitFrame(size, { width: bw + 60 + column, height: H });
         if (board) place(board, 30, (H - bh) / 2);
@@ -232,8 +246,8 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const cx = bw + 60 + column / 2;
         let y = (H - columnHeight) / 2;
         place(p.menu, bw + 60, y);
-        center(p.title, cx + 20, y + 2);
-        y += 70;
+        if (!inlineTitle) center(p.title, cx + 20, y + 2);
+        y += titleHeight;
         for (const plate of p.plates) {
             center(plate, cx, y);
             y += 48;

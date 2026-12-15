@@ -2,7 +2,7 @@ import { Subscription, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, type Placeable } from '../base/FrameLayout';
+import { fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { HAND_FIELD, MorrisFactory, type MorrisComponents } from './MorrisFactory';
 import type { MorrisLogic } from './MorrisLogic';
 import { DEFAULT_MORRIS_CONFIG, type MorrisConfig } from './config';
@@ -343,7 +343,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         };
 
         place(p.menu, 10, 8);
-        place(p.title, FRAME.width / 2, 32);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 32);
         place(p.botPortrait, 46, 120);
         place(p.botName, 88, 100);
         place(p.botCaptures, 244, 97);
@@ -368,7 +368,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         place(p.board, 30, by);
         place(p.banner, 30 + bw / 2, by + bh / 2);
         place(p.menu, x0, 12);
-        place(p.title, pc + 30, 36);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, pc + 30, 36);
         const row = (portrait: Placeable, name: Placeable, captures: Placeable, y: number) => {
             place(portrait, x0 + 36, y + 20);
             place(name, x0 + 78, y);

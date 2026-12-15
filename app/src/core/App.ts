@@ -1,3 +1,4 @@
+import { ActionBar, Modal } from '../components';
 import { Button, DEFAULT_THEME, SignalBus, TextInput, pixiAssets } from '../elements';
 import { Injector } from './di/Injector';
 import { APP_BUS, ASSETS, KEYBOARD, MODALS, NETWORK, OVERLAY, SCREEN, SOUND, STAGE, THEME, TOASTS } from './di/tokens';
@@ -26,6 +27,7 @@ export interface AppOptions {
 export interface PlayOptions {
     /** Height reserved for floating page controls. Backgrounds still fill the canvas. */
     topInset?: () => number;
+    linkMenu?: (open: () => void) => void;
     /** Element that receives the Pixi canvas. */
     stageHost: HTMLElement;
     /** Game id from the catalog (unknown ids open the first game). */
@@ -55,7 +57,7 @@ export class App {
         return { app, game };
     }
 
-    private async bootGame({ stageHost, game, pack, topInset }: PlayOptions): Promise<AnyGame> {
+    private async bootGame({ stageHost, game, pack, topInset, linkMenu }: PlayOptions): Promise<AnyGame> {
         this.stage = await Stage.create(stageHost);
         this.registerServices(null);
         this.wireSounds();
@@ -66,6 +68,17 @@ export class App {
         this.startUpdateChecker();
         Object.assign(globalThis, { app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
         await launched.game.start();
+        const view = launched.host.view;
+        const bars = view.children.filter((part): part is ActionBar => part instanceof ActionBar);
+        const menu = bars.find((bar) => bar.singleActionId === 'MENU');
+        if (linkMenu && menu) {
+            linkMenu(() => {
+                if (!menu.destroyed && !view.children.some((part) => part instanceof Modal)) menu.commands.emit('openMenu');
+            });
+            menu.visible = false;
+            // Tabla has a second shortcut to the same menu.
+            for (const bar of bars) if (bar.singleActionId === 'SETTINGS') bar.visible = false;
+        }
         return launched.game;
     }
 

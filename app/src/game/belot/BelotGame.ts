@@ -2,7 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { WIDE_FRAME, isWide } from '../base/FrameLayout';
+import { WIDE_FRAME, isWide, placeInTopRow } from '../base/FrameLayout';
 import type { TableView } from './server';
 import type { GameNetwork } from '../base/GameNetwork';
 import type { BelotLogic } from './BelotLogic';
@@ -609,7 +609,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
             place(part, spot.x - part.layoutWidth / 2, spot.y);
 
         place(p.menu, L.menu.x, L.menu.y);
-        place(p.title, L.title.x, L.title.y);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, L.title.x, L.title.y);
         place(p.score, L.score.x - p.score.layoutWidth, L.score.y);
         for (const seat of SEATS) {
             const { x, y } = L.portraits[seat];

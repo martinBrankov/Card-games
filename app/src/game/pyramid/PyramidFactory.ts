@@ -67,6 +67,7 @@ export class PyramidFactory extends GameFactory<PyramidConfig, PyramidComponents
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
+            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, table, left, stock, time, hint, tools,
             plates: [left, stock, time],
             body: [table, hint, tools],

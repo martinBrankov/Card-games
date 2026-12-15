@@ -72,6 +72,7 @@ export class EstatesFactory extends GameFactory<EstatesConfig, EstatesComponents
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
+            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, board, dice, you, them, round, info, status, actions,
             plates: [you, them, round],
             body: [board, info, status, actions],

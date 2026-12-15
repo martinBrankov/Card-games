@@ -2,7 +2,7 @@ import './play.css';
 import { App } from './core/App';
 import { gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
-import { byId, linkSound, playControls } from './playControls';
+import { byId, linkMenu, linkSound, playControls } from './playControls';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
@@ -13,7 +13,7 @@ const info = gameInfo(gameId ?? '');
 const topInset = playControls(Boolean(standalone));
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
 
-App.play({ stageHost: byId('stage'), game: gameId, pack, topInset })
+App.play({ stageHost: byId('stage'), game: gameId, pack, topInset, linkMenu })
     .then(({ app }) => linkSound(app.injector.get(SOUND)))
     .catch((error: unknown) => {
         if (gameId === 'forest-sprint' && !standalone) {

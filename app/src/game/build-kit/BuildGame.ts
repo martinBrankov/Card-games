@@ -279,6 +279,7 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
     // ---------------------------------------------------------------- the level and the design
 
     private openLevel(index: number): void {
+        this.level = String(index);
         this.stopTest();
         this.hideBanner();
         const level = this.levels[index];

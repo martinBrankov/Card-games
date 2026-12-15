@@ -75,6 +75,7 @@ export class WordBoardFactory extends GameFactory<WordBoardConfig, WordBoardComp
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
+            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, board, rack, you, them, bag, status, actions, tools,
             plates: [you, them, bag],
             body: [board, status, rack, actions, tools],

@@ -37,3 +37,26 @@ export function fitFrame({ width, height }: SceneSize, frame: { width: number; h
     };
     return { frame, scale, place, center: (part, x, y) => place(part, x - part.layoutWidth / 2, y) };
 }
+
+type SizedPart = Placeable & { layoutWidth: number; layoutHeight: number };
+
+/** In play.html the scene starts just below the single 40px controls row. */
+export function placeInTopRow(size: SceneSize, title: SizedPart, centered = false): boolean {
+    if (!size.topInset) return false;
+    const button = 40;
+    const side = 8 + button * 2 + 7 + 6;
+    const room = Math.max(1, size.width - 2 * side);
+    const scale = Math.min(1.25, room / Math.max(1, title.layoutWidth), button / Math.max(1, title.layoutHeight));
+    title.scale.set(scale);
+    title.position.set(size.width / 2 - (centered ? 0 : title.layoutWidth * scale / 2), -button / 2 - (centered ? 0 : title.layoutHeight * scale / 2));
+    return true;
+}
+
+/** Keep replay reachable at the bottom centre without covering the board or the player's hand. */
+export function reserveBottomAction(size: SceneSize, button: SizedPart): SceneSize {
+    const scale = Math.min(1, size.width / (button.layoutWidth + 16), size.height / 360);
+    const top = size.height - (button.layoutHeight + 8) * scale;
+    button.scale.set(scale);
+    button.position.set((size.width - button.layoutWidth * scale) / 2, top);
+    return { ...size, height: top - 6 * scale };
+}

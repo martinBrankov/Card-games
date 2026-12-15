@@ -52,6 +52,7 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
+            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, field, score, balls, hint,
             plates: [score, balls],
             body: [field, hint],

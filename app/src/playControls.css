@@ -3,21 +3,21 @@
     --control: 40px;
 }
 
-#back,
+.play-navigation,
 .play-options {
     position: fixed;
+    display: flex;
+    gap: 7px;
     top: var(--edge);
     z-index: 2;
 }
 
-#back {
+.play-navigation {
     left: max(8px, env(safe-area-inset-left));
 }
 
 .play-options {
     right: max(8px, env(safe-area-inset-right));
-    display: flex;
-    gap: 7px;
 }
 
 .play-control {
@@ -28,7 +28,7 @@
     width: var(--control);
     height: var(--control);
     padding: 0;
-    border-radius: 50%;
+    border-radius: 7px;
     color: #ffebba;
     background: linear-gradient(160deg, #213737f5, #071519ef 75%);
     border: 1px solid #e6bb6f;
@@ -62,10 +62,6 @@
 #mute[aria-pressed="false"] .waves,
 #mute:not([aria-pressed="false"]) .silent {
     display: none;
-}
-
-@media (max-height: 480px) {
-    #play-controls { --control: 34px; }
 }
 
 #play-tip {

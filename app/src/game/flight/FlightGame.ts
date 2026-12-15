@@ -117,7 +117,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         };
         const gap = 7;
         const inset = 9;
-        const header = wide ? inset : (width - 386) / 2;
+        const header = (wide ? inset : (width - 386) / 2) - (size.topInset ? (wide ? 52 : 26) : 0);
         place(p.menu, header, 6);
         place(p.bank, header + 52, 8);
         place(p.win, header + 222, 8);
@@ -141,7 +141,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         p.sky.commands.emit('setSize', { width, height: skyHeight });
         place(p.sky, 0, skyTop);
         place(p.replay, (width - p.replay.layoutWidth) / 2, skyBottom - gap - p.replay.layoutHeight);
-        place(p.title, (width - p.title.layoutWidth) / 2, skyTop + 4);
+        if (!size.topInset) place(p.title, (width - p.title.layoutWidth) / 2, skyTop + 4);
         place(p.banner, width / 2, skyTop + skyHeight / 2);
     }
 

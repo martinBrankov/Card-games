@@ -2,7 +2,7 @@ import { distinctUntilChanged, interval, map, timer, type Subscription } from 'r
 import type { BoardMove, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, type Placeable } from '../base/FrameLayout';
+import { fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { DamaFactory, type DamaComponents } from './DamaFactory';
 import type { DamaLogic } from './DamaLogic';
 import { DEFAULT_DAMA_CONFIG, type DamaConfig } from './config';
@@ -315,7 +315,7 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         };
 
         place(p.menu, 10, 8);
-        place(p.title, FRAME.width / 2, 32);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 32);
         // opponent row, board, your row
         place(p.botPortrait, 46, 112);
         place(p.botName, 90, 92);
@@ -343,7 +343,7 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         place(p.board, 30, by);
         place(p.banner, 30 + bw / 2, by + bh / 2);
         place(p.menu, x0, 12);
-        place(p.title, pc + 30, 36);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, pc + 30, 36);
         const row = (portrait: Placeable, name: Placeable, clock: Placeable, captures: Placeable, y: number) => {
             place(portrait, x0 + 36, y + 20);
             place(name, x0 + 80, y);

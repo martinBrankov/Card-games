@@ -50,6 +50,7 @@ export class KidsJigsawFactory extends GameFactory<KidsJigsawConfig, KidsJigsawC
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
+            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, table, stars, hint, tools,
             plates: [stars],
             body: [table, hint, tools],

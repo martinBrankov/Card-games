@@ -57,6 +57,7 @@ export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComp
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
+            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, field, you, bot, hint,
             plates: [bot, you],
             body: [field, hint],

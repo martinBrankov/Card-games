@@ -2,7 +2,7 @@ import { timer, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide } from '../base/FrameLayout';
+import { fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { BattleshipFactory, shipButtonId, type BattleshipComponents } from './BattleshipFactory';
 import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
@@ -299,7 +299,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const centred = (part: { layoutWidth: number }) => (FRAME.width - part.layoutWidth) / 2;
 
         place(p.menu, 8, 6);
-        place(p.title, centred(p.title), 6);
+        if (!placeInTopRow(size, p.title)) place(p.title, centred(p.title), 6);
         place(p.botPortrait, 34, 70);
         place(p.botName, 62, 54);
         place(p.status, 184, 50);
@@ -326,7 +326,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const lx = 30;
         const rx = W - 30 - bw;
         place(p.menu, 8, 6);
-        center(p.title, W / 2, 6);
+        if (!placeInTopRow(size, p.title)) center(p.title, W / 2, 6);
         place(p.botPortrait, lx + 26, 74);
         place(p.botName, lx + 54, 58);
         place(p.status, rx, 54);

@@ -132,9 +132,13 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         this.logic.send({ type: 'NEW_GAME' });
     }
 
-    protected stopLogic(): void {
+    private clearTimers(): void {
         for (const timer of this.timers) clearTimeout(timer);
         this.timers.clear();
+    }
+
+    protected stopLogic(): void {
+        this.clearTimers();
         this.logic?.destroy();
     }
 
@@ -154,7 +158,10 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));
 
         const on = <T extends MiniGolfEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
-        on('started', () => this.hideBanner());
+        on('started', () => {
+            this.clearTimers();
+            this.hideBanner();
+        });
         on('hole', (e) => this.buildHole(e.hole));
         on('water', () => {
             this.flash(this.config.texts.water);

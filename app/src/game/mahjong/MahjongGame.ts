@@ -2,7 +2,7 @@ import { interval, type Subscription } from 'rxjs';
 import type { BoardTile, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide } from '../base/FrameLayout';
+import { fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { MahjongFactory, type MahjongComponents } from './MahjongFactory';
 import type { MahjongLogic } from './MahjongLogic';
 import { DEFAULT_MAHJONG_CONFIG, type MahjongConfig } from './config';
@@ -280,7 +280,7 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         };
 
         place(p.menu, 10, 8);
-        place(p.title, FRAME.width / 2, 34);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 34);
         const plates = [p.tilesLeft, p.pairs, p.time];
         plates.forEach((plate, i) => place(plate, 8 + i * 130, 88));
         const boardTop = 146;
@@ -300,7 +300,7 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         place(p.board, 30, by);
         place(p.banner, 30 + bw / 2, by + bh / 2);
         place(p.menu, bw + 60, 12);
-        place(p.title, pc + 20, 38);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, pc + 20, 38);
         [p.tilesLeft, p.pairs, p.time].forEach((plate, i) => center(plate, pc, 130 + i * 56));
         center(p.buttons, pc, H - by - 50);
     }

@@ -52,6 +52,7 @@ export class ColouringFactory extends GameFactory<ColouringConfig, ColouringComp
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
+            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, book, stars, hint, tools,
             plates: [stars],
             body: [book, hint, tools],

@@ -26,6 +26,8 @@ export interface ActionBarConfig {
 }
 
 export interface ActionBarCommands {
+    /** Open the same menu from the page controls. */
+    openMenu: void;
     /** Show only these actions (in the configured order), hide the rest. */
     showOnly: string[];
     setEnabled: { id: string; enabled: boolean };
@@ -61,6 +63,10 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
         this.render();
     }
 
+    get singleActionId(): string | undefined {
+        return this.config.actions.length === 1 ? this.config.actions[0].id : undefined;
+    }
+
     get layoutWidth(): number {
         return this.config.maxWidth;
     }
@@ -85,6 +91,9 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     }
 
     private registerCommands(): void {
+        this.onCommand('openMenu', () => {
+            if (this.singleActionId === 'MENU' && this.visibleIds.includes('MENU')) this.notify('action', 'MENU');
+        });
         this.onCommand('showOnly', (ids) => {
             this.visibleIds = ids.filter((id) => this.buttons.has(id));
             this.render();

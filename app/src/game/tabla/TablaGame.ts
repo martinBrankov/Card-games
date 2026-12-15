@@ -2,7 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import type { BannerMessage, BoardSpot, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide } from '../base/FrameLayout';
+import { fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { TablaFactory, type TablaComponents } from './TablaFactory';
 import type { TablaLogic } from './TablaLogic';
 import { DEFAULT_TABLA_CONFIG, type TablaConfig } from './config';
@@ -336,7 +336,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
 
         place(p.menu, 8, 8);
         place(p.settings, FRAME.width - 70, 8);
-        place(p.title, FRAME.width / 2, 26);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 26);
         place(p.score, center(p.score), 50);
         place(p.botPortrait, 38, 102);
         place(p.botName, 76, 84);
@@ -368,7 +368,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         place(p.banner, 20 + bw / 2, by + bh * 0.36);
         place(p.menu, x0, 12);
         place(p.settings, x0 + 300, 12);
-        place(p.title, pc, 30);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, pc, 30);
         center(p.score, pc, 70);
         place(p.botPortrait, x0 + 34, 160);
         place(p.botName, x0 + 72, 142);

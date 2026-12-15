@@ -80,9 +80,14 @@ export function playControls(standalone = false) {
     controls.id = 'play-controls';
     controls.setAttribute('aria-label', 'Управление на играта');
     controls.innerHTML = `
-        <a class="play-control" id="back" href="./lobby/" title="Към лобито" aria-label="Към лобито">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9"/></svg>
-        </a>
+        <div class="play-navigation">
+            <a class="play-control" id="back" href="./lobby/" title="Към лобито" aria-label="Към лобито">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9"/></svg>
+            </a>
+            <button class="play-control" id="game-menu" type="button" aria-label="Меню на играта" title="Меню на играта" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
         <div class="play-options">
             <button class="play-control" id="mute" type="button" aria-label="Звук" title="Звук" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -114,4 +119,11 @@ export function linkSound(sound: Sound): void {
     mute.onclick = () => (sound.muted = !sound.muted);
     sound.onMuteChange(show);
     show();
+}
+
+/** The play page owns the menu shortcut only after a game has supplied its own menu. */
+export function linkMenu(open: () => void): void {
+    const menu = byId<HTMLButtonElement>('game-menu');
+    menu.onclick = open;
+    menu.hidden = false;
 }

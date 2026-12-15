@@ -2,7 +2,7 @@ import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide } from '../base/FrameLayout';
+import { fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { KINDS, LudoFactory, type LudoComponents } from './LudoFactory';
 import type { LudoLogic } from './LudoLogic';
 import { DEFAULT_LUDO_CONFIG, type LudoConfig } from './config';
@@ -277,7 +277,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         };
 
         place(p.menu, 10, 8);
-        place(p.title, FRAME.width / 2, 34);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 34);
         // the players around the board: 1 top-left, 2 top-right, 0 (you) bottom-left, 3 bottom-right
         const seats: [number, number, number, number][] = [
             [40, 604, 76, 587], // portrait x, y, name x, y
@@ -308,7 +308,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         place(p.board, bx, by);
         place(p.banner, bx + bw / 2, by + bh / 2);
         place(p.menu, 14, 12);
-        place(p.title, bx + bw / 2, 36);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, bx + bw / 2, 36);
         const left = 60;
         const right = bx + bw + 60;
         // 1 top-left, 0 (you) bottom-left, 2 top-right, 3 bottom-right – the corners of their colours
