@@ -55,7 +55,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - **Banners: one picture per orientation, the lobby crops** (Martin: „да може да се комбинират хоризонтални или вертикални банери в различни размери“): GPT makes 3:2 (`-wide`) and 2:3 (`-tall`), its native sizes; a tile of any shape shows the closer one with `object-fit: cover`. No text in the pictures (GPT spells Cyrillic badly and crops would cut it) – the lobby writes the name; subject in the middle 60 %.
 - **Lobby effects stay in `lobby/src/fx/`, CSS-first**: endless animations only transform / opacity (they keep running during a scroll; nothing is paused by a page-wide class), only for what is on screen, entrances only while the page rests; one canvas; everything off with reduced motion; no animation library (no npm deps). See pitfalls „The lobby lags when scrolling on a phone“.
 - **Packing is our own code, not CSS `dense`**: deterministic and tested, no holes (lookahead 2 → shrink → justify the last band → grow a neighbour), the order moves by a few places at most.
-- **Reply format** (Martin, end of session 2): Заявка / Какво направих (Claude) / Какво трябва да направиш ти (Martin) + links: game, edit view, documentation and (since 2026-12-10) the lobby – the lobby link in every reply, also without a commit – see `AGENTS.md`.
+- **Reply format** (2026-12-15). Every agent follows [AGENTS.md](../../AGENTS.md#reply-format) in Bulgarian. **Заявка** → **Какво направих** → **Какво остава** → **Какво трябва да направиш ти**. End with the live lobby link, including when there was no commit.
 
 ## Known issues and limits
 

@@ -199,7 +199,8 @@ jobs:
             first fix the cause of the stop (e.g. work in smaller steps, commit and push often), then finish the task by its spec
             and acceptance criteria, run the checks the repo allows, commit and `git push origin HEAD` (this branch, never main).
             Then comment on the issue (gh issue comment ${{ inputs.issue }}) starting with `<!-- ai-team:result -->`, in Bulgarian:
-            what you did, how you checked it, what is left, and the game / edit view / documentation links.
+            what you did, how you checked it, and the game / edit view / documentation links.
+            Follow the report in ai-team/AGENTS.md. Include remaining work, actions for Martin, and the live lobby link last.
           claude_args: >-
             --model ${{ needs.guard.outputs.claude_model }}
             --max-turns 150
@@ -284,6 +285,7 @@ jobs:
             Fix every finding on the current branch (${{ github.event.pull_request.head.ref }}), run the checks the repo allows,
             commit and `git push origin HEAD`. Then comment on the PR (gh pr comment) starting with `<!-- ai-team:result -->`,
             in Bulgarian: what you fixed for each finding and how you checked it. Never push to main.
+            Follow the report in ai-team/AGENTS.md. Include remaining work, actions for Martin, and the live lobby link last.
           claude_args: >-
             --model ${{ needs.guard.outputs.claude_model }}
             --max-turns 60
@@ -354,6 +356,7 @@ jobs:
             and `git push origin HEAD:${{ steps.merge.outputs.branch }}`. Never push to ${{ steps.merge.outputs.base }}.
             Finally comment on the PR (gh pr comment ${{ github.event.issue.number }}) starting with `<!-- ai-team:result -->`, in Bulgarian:
             which files conflicted, how you resolved each one and how you checked it.
+            Follow the report in ai-team/AGENTS.md. Include remaining work, actions for Martin, and the live lobby link last.
           claude_args: >-
             --model ${{ needs.guard.outputs.claude_model }}
             --max-turns 80
