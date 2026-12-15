@@ -1261,6 +1261,42 @@ body::after {
     filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
 }
 
+/* Keep the middle of the illustrated cover clear of text on small screens. */
+@media (max-width: 599px) {
+    .spot-cover .spot-shade {
+        background: linear-gradient(0deg, rgba(4, 10, 7, 0.96), rgba(4, 10, 7, 0.68) 18%, transparent 48%);
+    }
+
+    .spot-cover .spot-text {
+        left: 14px;
+        right: 14px;
+        bottom: 12px;
+        gap: 6px;
+    }
+
+    .spot-cover .spot-kicker {
+        display: none;
+    }
+
+    .spot-cover .spot-name {
+        font-size: clamp(18px, 5.55vw, 29px);
+    }
+
+    .spot-cover .spot-tagline {
+        max-width: calc(100% - 96px);
+        line-height: 26px;
+    }
+
+    .spot-cover .spot-play {
+        position: absolute;
+        right: 0;
+        bottom: -2px;
+        margin: 0;
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+}
+
 /* a game with a logo (lobby/banners/<id>-logo.webp) shows it instead of its written name */
 .spot-logo {
     position: absolute;
@@ -1688,6 +1724,11 @@ body::after {
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
     overflow-wrap: anywhere;
     transition: text-shadow 0.3s ease, color 0.3s ease;
+}
+
+/* Fit the longest word of the title on one line on a two-column phone grid. */
+.tile[data-game="dino-valley"] .tile-name {
+    font-size: clamp(12px, 9.1cqmin, 30px);
 }
 
 .tile.tilting .tile-name {

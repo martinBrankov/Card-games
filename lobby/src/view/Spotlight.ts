@@ -176,9 +176,11 @@ export class Spotlight {
             ? h('img', { class: 'spot-img', src: url, alt: '', decoding: 'async', draggable: 'false', loading: i < 2 ? 'eager' : 'lazy' })
             : h('div', { class: 'spot-img spot-placeholder' }, h('span', { class: 'tile-mark' }, game.mark));
         if (url && game.focus) art.style.objectPosition = game.focus;
+        const illustrated = game.badge === '3D' && !logo;
+        const kicker = game.badge && !game.kind.startsWith(game.badge) ? `${game.badge} · ${game.kind}` : game.kind;
         const slide = h(
             'a',
-            { class: 'spot-slide', href: gameUrl(game.id, this.version), 'data-leave': '', 'data-game': game.id, 'aria-label': `${game.name} – ${game.tagline}` },
+            { class: illustrated ? 'spot-slide spot-cover' : 'spot-slide', href: gameUrl(game.id, this.version), 'data-leave': '', 'data-game': game.id, 'aria-label': `${game.name} – ${game.tagline}` },
             h('div', { class: 'spot-art' }, art),
             h('div', { class: 'spot-shade' }),
             // a logo sits in the top-left corner; without one the name is written above the tagline
@@ -186,7 +188,7 @@ export class Spotlight {
             h(
                 'div',
                 { class: 'spot-text' },
-                h('span', { class: 'spot-kicker' }, game.badge ? `${game.badge} · ${game.kind}` : game.kind),
+                h('span', { class: 'spot-kicker' }, kicker),
                 game.banners.logo ? null : h('span', { class: 'spot-name' }, game.name),
                 h('span', { class: 'spot-tagline' }, game.tagline),
                 h('span', { class: 'spot-play' }, h('span', { class: 'spot-play-icon', 'aria-hidden': 'true' }, '▶'), this.play),

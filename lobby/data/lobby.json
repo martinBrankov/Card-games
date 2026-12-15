@@ -19,7 +19,7 @@
         ]
     },
     "spotlight": {
-        "games": ["samurai", "forest-sprint", "colour-square", "kids-jigsaw", "animal-sounds", "maze", "counting", "alphabet", "colouring", "runner", "space-shooter", "flappy", "fishing", "archery", "curling", "penalties", "basketball", "darts", "bowling", "table-tennis", "bricks", "snake", "bubbles", "block-puzzle", "falling-blocks", "islands", "tangram", "jigsaw", "liquid-sort", "connect-colours", "crates", "five-letters", "crossword", "nonogram", "word-search", "lights-out", "kakuro", "killer-sudoku", "word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["dragon-rider", "samurai", "forest-sprint", "dino-valley", "colour-square", "kids-jigsaw", "reef-hunter", "animal-sounds", "maze", "lost-island", "counting", "alphabet", "pirate-seas", "colouring", "runner", "my-kingdom", "space-shooter", "flappy", "ridge-rally", "fishing", "archery", "eagle-flight", "curling", "penalties", "last-light", "basketball", "darts", "star-voyage", "bowling", "table-tennis", "wild-west", "bricks", "snake", "savanna", "bubbles", "block-puzzle", "wild", "falling-blocks", "islands", "tangram", "jigsaw", "liquid-sort", "connect-colours", "crates", "five-letters", "crossword", "nonogram", "word-search", "lights-out", "kakuro", "killer-sudoku", "word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -140,18 +140,18 @@
             "name": "3D приключения",
             "color": "#133951",
             "games": [
-                { "id": "dragon-rider", "shape": "square", "mark": "🐉", "badge": "3D" },
-                { "id": "dino-valley", "shape": "square", "mark": "🦖", "badge": "3D" },
-                { "id": "reef-hunter", "shape": "square", "mark": "🦈", "badge": "3D" },
-                { "id": "lost-island", "shape": "square", "mark": "🏝", "badge": "3D" },
-                { "id": "pirate-seas", "shape": "square", "mark": "🏴‍☠️", "badge": "3D" },
-                { "id": "my-kingdom", "shape": "square", "mark": "🏰", "badge": "3D" },
-                { "id": "ridge-rally", "shape": "square", "mark": "🚙", "badge": "3D" },
-                { "id": "eagle-flight", "shape": "square", "mark": "🦅", "badge": "3D" },
-                { "id": "last-light", "shape": "square", "mark": "🧟", "badge": "3D" },
-                { "id": "star-voyage", "shape": "square", "mark": "🚀", "badge": "3D" },
-                { "id": "wild-west", "shape": "square", "mark": "🐎", "badge": "3D" },
-                { "id": "savanna", "shape": "square", "mark": "🦁", "badge": "3D" }
+                { "id": "dragon-rider", "shape": "square", "mark": "🐉", "badge": "3D", "focus": "50% 28%" },
+                { "id": "dino-valley", "shape": "square", "mark": "🦖", "badge": "3D", "focus": "50% 5%" },
+                { "id": "reef-hunter", "shape": "square", "mark": "🦈", "badge": "3D", "focus": "50% 28%" },
+                { "id": "lost-island", "shape": "square", "mark": "🏝", "badge": "3D", "focus": "50% 5%" },
+                { "id": "pirate-seas", "shape": "square", "mark": "🏴‍☠️", "badge": "3D", "focus": "50% 28%" },
+                { "id": "my-kingdom", "shape": "square", "mark": "🏰", "badge": "3D", "focus": "50% 5%" },
+                { "id": "ridge-rally", "shape": "square", "mark": "🚙", "badge": "3D", "focus": "50% 28%" },
+                { "id": "eagle-flight", "shape": "square", "mark": "🦅", "badge": "3D", "focus": "50% 28%" },
+                { "id": "last-light", "shape": "square", "mark": "🧟", "badge": "3D", "focus": "50% 5%" },
+                { "id": "star-voyage", "shape": "square", "mark": "🚀", "badge": "3D", "focus": "50% 28%" },
+                { "id": "wild-west", "shape": "square", "mark": "🐎", "badge": "3D", "focus": "50% 5%" },
+                { "id": "savanna", "shape": "square", "mark": "🦁", "badge": "3D", "focus": "50% 5%" }
             ]
         },
         {
@@ -179,7 +179,7 @@
                 { "id": "flappy", "shape": "square", "mark": "🕊", "badge": "Ново" },
                 { "id": "space-shooter", "shape": "square", "mark": "🚀", "badge": "Ново" },
                 { "id": "forest-sprint", "shape": "square", "mark": "🦊", "badge": "3D" },
-                { "id": "wild", "shape": "square", "mark": "🐺", "badge": "3D" },
+                { "id": "wild", "shape": "square", "mark": "🐺", "badge": "3D", "focus": "50% 5%" },
                 { "id": "runner", "shape": "square", "mark": "🦊", "badge": "Ново" }
             ]
         },
