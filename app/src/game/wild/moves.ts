@@ -20,7 +20,7 @@ function animal(kind: Animal['kind'], x: number, z: number, yaw: number, team = 
 }
 export function fresh(): Valley {
     const rand = random(253);
-    const animals = [animal('wolf', 0, 32, -0.83, 0), animal('stag', -2.95, 16, 1.15), animal('hare', 2.8, 21, -1.2)];
+    const animals = [animal('wolf', 0, 32, -2.34, 0), animal('stag', -2.95, 16, 1.15), animal('hare', 2.8, 21, -1.2)];
     for (const team of [1, 2]) {
         const c = camps[team];
         for (const dx of [-2, 2]) animals.push(animal('wolf', c.x + dx, c.z, Math.PI, team));

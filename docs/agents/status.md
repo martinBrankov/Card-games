@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **2026-12-15 · Сребърният вълк.** The player in wild uses asset-packs/wild/silver-wolf.glb (Meshy run 49483093115, custom 24-joint rig, five clips). SilverWolf.ts samples locomotion by distance and layers Hunt and Howl over it. Canvas, other animals, pending or failed downloads retain the procedural Beast. Ensure the renderer redraws after async loading even before input.
+
 - **2026-12-15 · Meshy за Дивият зов.** .github/workflows/meshy.yml проверява достъпа при промени по интеграцията в main. Една платена поръчка за GLB изисква ръчен избор wolf и потвърждение от собственика. Виж app/docs/development.md и tools/meshy.
 
 - **2026-12-14 · Дивият зов без WebGL 2.** При отваряне на локалния HTML като текст използвай директния адрес wolf.html. В браузъри без WebGL 2 createWorld избира CanvasWorld и проектира същите модели и движения на животните. За проверка добави ?lite=1. При грешка в инициализацията на Pixi играта wild се отваря самостоятелно.

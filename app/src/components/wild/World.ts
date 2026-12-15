@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { camps, colors, distance, height, type Valley } from './valley';
+import { SilverWolf } from './SilverWolf';
 import { Beast } from './animals';
 import { landscape } from './landscape';
 import { CanvasWorld } from './CanvasWorld';
@@ -7,12 +8,12 @@ import { CanvasWorld } from './CanvasWorld';
 export type ValleyRenderer = Pick<World, 'canvas' | 'resize' | 'project' | 'draw' | 'destroy'>;
 
 /** Browsers may expose a WebGL API but decline to allocate the context. */
-export function createWorld(): ValleyRenderer {
+export function createWorld(invalidate: () => void): ValleyRenderer {
     if (new URLSearchParams(location.search).get('lite') !== '1' && typeof WebGL2RenderingContext !== 'undefined') {
         try {
             const canvas = document.createElement('canvas');
             const context = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
-            if (context) return new World(new T.WebGLRenderer({ canvas, context }));
+            if (context) return new World(new T.WebGLRenderer({ canvas, context }), invalidate);
         } catch (error) {
             console.warn('Using Canvas rendering for the valley', error);
         }
@@ -48,9 +49,20 @@ export class World {
     });
     private w = 1;
     private h = 1;
-    constructor(private renderer: T.WebGLRenderer) {
+    private player?: SilverWolf;
+    private destroyed = false;
+    constructor(private renderer: T.WebGLRenderer, invalidate: () => void) {
         this.canvas = renderer.domElement;
         this.scene.add(this.howl);
+        // Start immediately with the lightweight wolf, even on a slow connection.
+        void SilverWolf.load().then(
+            (player) => {
+                if (this.destroyed) return player.destroy();
+                this.player = player;
+                invalidate();
+            },
+            (error) => console.warn('Using the lightweight wolf', error),
+        );
     }
     resize(w: number, h: number) {
         this.w = w;
@@ -70,7 +82,7 @@ export class World {
         const p = s.animals[0],
             dx = Math.sin(s.yaw),
             dz = -Math.cos(s.yaw);
-        const dist = this.w < this.h ? 7.4 : 6.95;
+        const dist = this.w < this.h ? 6.58 : 6.15;
         const floor = height(p.x, p.z);
         const eye = Math.max(floor, 0) + 1.08;
         const arm = dist;
@@ -81,7 +93,7 @@ export class World {
 
         this.camera.position.set(x, y, z);
         this.meadow.clearView(p.x, p.z, this.camera.position);
-        this.camera.rotation.set(-Math.atan2(y - eye, arm * Math.cos(elevation)) + (this.h > this.w ? 0.165 : 0.131), -s.yaw, 0, 'YXZ');
+        this.camera.rotation.set(-Math.atan2(y - eye, arm * Math.cos(elevation)) + (this.h > this.w ? 0.102 : 0.086), -s.yaw, 0, 'YXZ');
         this.meadow.wind.value = s.time;
         this.meadow.tiles.forEach((tile) => {
             tile.visible = (tile.position.x - p.x) ** 2 + (tile.position.z - p.z) ** 2 < 32 ** 2;
@@ -107,7 +119,7 @@ export class World {
                 shadow = this.shadows[i];
             b.root.visible = shadow.visible = !a.rest && distance(a, p) < 65;
             if (!b.root.visible) return;
-            b.pose(a, s.time, i === 0 ? s.howl : 0);
+            b.pose(a, s.time, i === 0 ? s.howl : 0, i === 0 ? this.player : undefined);
             shadow.position.copy(b.root.position);
             shadow.position.y += 0.082;
             shadow.rotation.copy(b.root.rotation);
@@ -120,6 +132,8 @@ export class World {
         this.renderer.render(this.scene, this.camera);
     }
     destroy() {
+        this.destroyed = true;
+        this.player?.destroy();
         const all = new Set<T.Material | T.BufferGeometry>();
         this.scene.traverse((o) => {
             if (o instanceof T.Mesh) {

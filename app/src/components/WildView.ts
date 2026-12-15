@@ -46,7 +46,7 @@ export class WildView extends Component<object, Commands, Output> {
         void import('./wild/World')
             .then(({ createWorld }) => {
                 if (this.destroyed) return;
-                this.world = createWorld();
+                this.world = createWorld(() => this.render());
                 this.resizeLayers();
             })
             .catch((error) => {

@@ -15,7 +15,7 @@ const hud = new Interface((action) => {
 });
 let world: ValleyRenderer | undefined;
 try {
-    world = createWorld();
+    world = createWorld(() => { dirty = true; });
     page.append(world.canvas);
 } catch (error) {
     console.error(error);
