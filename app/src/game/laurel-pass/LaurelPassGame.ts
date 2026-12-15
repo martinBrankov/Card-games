@@ -2,9 +2,10 @@ import { Subscription, interval, timer } from 'rxjs';
 import type { BuildPadStatus, DefenseTowerView, Modal, Settings, TowerMenuAction, TowerMenuView } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, type FramePlacer } from '../base/FrameLayout';
+import type { Placeable } from '../base/FrameLayout';
+import { battlefield } from './viewport';
 import { canStartWave, enemyPoint, levelOf, maxLevel, orderCost, orderProblem, refundOf, soldiersIn, towerAt, towerStats, type DeniedReason, type Job, type Tower, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
-import { FIELD_WIDTH, LaurelPassFactory, MAP, MENU_WIDTH, START, type LaurelPassComponents } from './LaurelPassFactory';
+import { LaurelPassFactory, MENU_WIDTH, START, type LaurelPassComponents } from './LaurelPassFactory';
 import { DEFAULT_LAUREL_CONFIG, TOWER_ACTIONS, TOWER_KINDS, stageRules, type LaurelPassConfig } from './config';
 import type { TowerDefenseLogic } from '../tower-defense';
 
@@ -35,11 +36,7 @@ type Kind = (typeof TOWER_KINDS)[number];
 type Action = (typeof TOWER_ACTIONS)[number];
 
 const PHASES: TowerDefensePhase[] = ['ready', 'wave', 'paused', 'won', 'lost'];
-/** Phone layout: the map fills the width (400 × 711), the HUD lies over its top, the commander and his bubble over its bottom corner, the tower cards and the start button under it. */
 const FRAME = { width: 400, height: 800 };
-const TALL = { map: 711, hudX: 8, hudY: 8, hudWidth: 384, advisor: { x: 282, y: 614 }, hint: { x: 84, y: 640, width: 196 }, shop: { x: 8, y: 716 }, start: { x: 240, y: 728, width: 152 } };
-/** Wide layout: the map on the left, the controls in a column beside it. */
-const WIDE = { width: 860, height: 711, columnX: 440, hudWidth: 412, advisor: { x: 730, y: 121 }, hint: { x: 440, y: 100, width: 280 }, shop: { x: 440, y: 238 }, start: { x: 672, y: 250, width: 180 } };
 const FLASH_MS = 1300;
 const NOTE_MS = 1800;
 const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
@@ -47,8 +44,6 @@ const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
 const SPEEDS = [1, 2, 4];
 /** Keys for the tower orders (by key position, any layout): R – soldiers, F – repair, U – the next level, Delete / Backspace – pull down. */
 const KEY_ACTIONS: Record<string, Action> = { KeyR: 'reinforce', KeyF: 'repair', KeyU: 'upgrade', Delete: 'sell', Backspace: 'sell' };
-/** Where the tower menu goes: above the tower when there is room under the HUD, else under its foot (frame px). */
-const MENU_PLACE = { towerTop: 82, gap: 6, below: 28, minTop: 64, margin: 6 };
 /** Where the levels opened and their best stars are kept (this browser only). */
 const PROGRESS_KEY = 'laurel-pass.progress';
 /** Stars for a won level by the base left: 9–10 → 3, 5–8 → 2, else 1. */
@@ -137,8 +132,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private menuPad: number | null = null;
     /** The last order given (a refusal „full“ means a whole building for a repair, a full garrison for soldiers). */
     private lastOrder: Action | null = null;
-    /** The frame of the last layout (to put the menu by its tower). */
-    private placer: FramePlacer | null = null;
+    private view?: ReturnType<typeof battlefield>;
+    private ui = 1;
     /** The game speed: this many TICKs every clock step (×1, ×2, ×4). */
     private speed = 1;
     /** Inside one clock step: the screen is refreshed once after all its TICKs (if they changed anything), not after each. */
@@ -253,7 +248,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
 
     private phase(): TowerDefensePhase | null {
         const s = this.logic.snapshot;
-        return s ? PHASES.find((p) => s.hasTag(p)) ?? null : null;
+        return s ? (PHASES.find((p) => s.hasTag(p)) ?? null) : null;
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -411,10 +406,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.notify('ordered', { pad, job });
         });
         const field = this.parts.field.commands;
-        on('volley', ({ unit, enemy, from, to, melee }) =>
-            field.emit('attack', { source: 'u' + unit, target: 'e' + enemy, from, to, style: melee ? 'melee' : 'volley' }));
+        on('volley', ({ unit, enemy, from, to, melee }) => field.emit('attack', { source: 'u' + unit, target: 'e' + enemy, from, to, style: melee ? 'melee' : 'volley' }));
         on('thrown', ({ enemy, from, to, unit, melee }) =>
-            field.emit('attack', { source: 'e' + enemy, target: unit === undefined ? 'tower' : 'u' + unit, from, to, style: melee ? 'melee' : 'throw' }));
+            field.emit('attack', { source: 'e' + enemy, target: unit === undefined ? 'tower' : 'u' + unit, from, to, style: melee ? 'melee' : 'throw' }),
+        );
         on('smashed', ({ pad, enemy }) => {
             const ctx = this.context;
             const actor = ctx?.enemies.find((e) => e.id === enemy);
@@ -456,10 +451,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.flash(t.waveCleared, 'success');
             this.say(this.waveTalk(wave + 1));
         });
-        on('shot', ({ from, to, kind, enemy }) =>
-            field.emit('attack', { source: 'tower', target: 'e' + enemy, from, to, style: kind === 'pulse' ? 'pulse' : 'bolt' }));
-        on('fired', ({ from, to, unit }) =>
-            field.emit('attack', { source: 'tower', target: 'u' + unit, from, to, style: 'hostile' }));
+        on('shot', ({ from, to, kind, enemy }) => field.emit('attack', { source: 'tower', target: 'e' + enemy, from, to, style: kind === 'pulse' ? 'pulse' : 'bolt' }));
+        on('fired', ({ from, to, unit }) => field.emit('attack', { source: 'tower', target: 'u' + unit, from, to, style: 'hostile' }));
         on('killed', ({ id, reward }) => {
             field.emit('casualty', 'e' + id);
             this.notify('killed', { reward });
@@ -528,7 +521,20 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             if (id === 'sell') return { id, label, price: refundOf(rules, tower), gain: true, enabled: !taken, affordable: true, note: taken ? t.cardNotes.held : null };
             const problem = orderProblem(ctx, tower.pad, id);
             const working = ctx.units.some((u) => u.kind === 'builder' && u.pad === tower.pad && u.working);
-            const note = problem === 'busy' ? (id !== 'reinforce' && working ? t.cardNotes.working : t.cardNotes.busy) : problem === 'maxLevel' ? t.cardNotes.top : problem === 'enemyTower' ? t.cardNotes.held : problem === 'full' ? (id === 'repair' ? t.cardNotes.whole : t.cardNotes.full) : null;
+            const note =
+                problem === 'busy'
+                    ? id !== 'reinforce' && working
+                        ? t.cardNotes.working
+                        : t.cardNotes.busy
+                    : problem === 'maxLevel'
+                      ? t.cardNotes.top
+                      : problem === 'enemyTower'
+                        ? t.cardNotes.held
+                        : problem === 'full'
+                          ? id === 'repair'
+                              ? t.cardNotes.whole
+                              : t.cardNotes.full
+                          : null;
             return { id, label, price: orderCost(ctx, tower.pad, id), enabled: problem === null || problem === 'funds', affordable: problem !== 'funds', note };
         };
         const next = tower.level < maxLevel(rules, tower.kind) && levelOf(rules, tower.kind, tower.level + 1) ? t.levels[tower.level] : null;
@@ -566,15 +572,27 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
 
         this.push('chosen', ctx.selected, (v) => p.shop.commands.emit('setChosen', v));
         this.push('shop', active, (v) => p.shop.commands.emit('setEnabled', v));
-        this.push('affordable', TOWER_KINDS.filter((kind) => ctx.supplies >= rules.towers[kind].cost), (v) => p.shop.commands.emit('setAffordable', v));
+        this.push(
+            'affordable',
+            TOWER_KINDS.filter((kind) => ctx.supplies >= rules.towers[kind].cost),
+            (v) => p.shop.commands.emit('setAffordable', v),
+        );
         this.push('start', phase === 'ready' && canStartWave(ctx), (enabled) => p.start.commands.emit('setEnabled', { id: START, enabled }));
         // after a wave the button counts down to the wave that comes by itself
         const seconds = ctx.nextWaveInMs !== null ? Math.ceil(ctx.nextWaveInMs / 1000) : null;
         const label = phase === 'wave' ? t.waveRunning : seconds !== null ? t.startIn.replace('{s}', String(seconds)) : t.startWave;
         this.push('start-label', label, (text) => p.start.commands.emit('setLabel', { id: START, label: text }));
 
-        this.push('pads', rules.pads.map((_, i) => this.statusOf(ctx, i, active)), (v) => p.field.commands.emit('setPads', v));
-        this.push('towers', ctx.towers.map((tw) => this.towerView(ctx, tw)), (v) => p.field.commands.emit('setTowers', v));
+        this.push(
+            'pads',
+            rules.pads.map((_, i) => this.statusOf(ctx, i, active)),
+            (v) => p.field.commands.emit('setPads', v),
+        );
+        this.push(
+            'towers',
+            ctx.towers.map((tw) => this.towerView(ctx, tw)),
+            (v) => p.field.commands.emit('setTowers', v),
+        );
         p.field.commands.emit(
             'setEnemies',
             ctx.enemies.map((e) => {
@@ -585,7 +603,15 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const crew = rules.crew;
         p.field.commands.emit(
             'setUnits',
-            ctx.units.map((u) => ({ id: u.id, kind: u.kind, x: u.at.x, y: u.at.y, pad: u.pad, ratio: crew ? u.hp / (u.kind === 'squad' ? crew.squad.soldiers * crew.soldierHp : crew.builderHp) : 1, working: u.working })),
+            ctx.units.map((u) => ({
+                id: u.id,
+                kind: u.kind,
+                x: u.at.x,
+                y: u.at.y,
+                pad: u.pad,
+                ratio: crew ? u.hp / (u.kind === 'squad' ? crew.squad.soldiers * crew.soldierHp : crew.builderHp) : 1,
+                working: u.working,
+            })),
         );
         // the menu follows its tower live (soldiers, building, prices); a pause, the end or a fallen tower closes it
         const menuTower = this.menuPad !== null && active ? towerAt(ctx, this.menuPad) : undefined;
@@ -594,8 +620,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.push('cursor', this.cursor, (v) => p.field.commands.emit('setCursor', v));
         this.showRange();
         this.push('hint', this.bubbleText(ctx, phase), (v) => p.hint.commands.emit('setText', v));
-        p.advisor.visible = this.advisorShown;
-        p.hint.visible = this.advisorShown;
+        p.advisor.visible = p.hint.visible = this.advisorShown && this.menuPad === null && (phase === 'ready' || !!this.note);
 
         if (phase === 'paused') this.openPause();
     }
@@ -693,7 +718,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const message = won ? (last ? t.allWonText : t.stageWonText).replace('{stars}', starText(this.endStars)) : t.lostText;
         const buttons = won
             ? [...(last ? [] : [{ label: t.nextStage, value: 'next', primary: true }]), { label: t.restart, value: 'restart', primary: last }, { label: t.stagesButton, value: 'stages' }]
-            : [{ label: t.tryAgain, value: 'restart', primary: true }, { label: t.stagesButton, value: 'stages' }];
+            : [
+                  { label: t.tryAgain, value: 'restart', primary: true },
+                  { label: t.stagesButton, value: 'stages' },
+              ];
         this.openDialog(this.factory.dialog({ title, message, buttons }), (value) => {
             if (value === 'next') return () => this.startStage(this.stage + 1);
             if (value === 'stages') return () => this.openStages('end');
@@ -706,7 +734,11 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const t = this.config.texts;
         const buttons = this.config.stages.map((stage, i) => {
             const stars = this.progress.stars[i];
-            const label = t.stageButton.replace('{n}', String(i + 1)).replace('{name}', stage.name).replace('{stars}', stars ? starText(stars) : '').trim();
+            const label = t.stageButton
+                .replace('{n}', String(i + 1))
+                .replace('{name}', stage.name)
+                .replace('{stars}', stars ? starText(stars) : '')
+                .trim();
             return { label, value: String(i), primary: i === this.stage, disabled: i >= this.progress.opened };
         });
         buttons.push({ label: t.back, value: 'back', primary: false, disabled: false });
@@ -743,57 +775,59 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
+        const { width: w, height: h, topInset: top = 0 } = size;
+        if (w <= 0 || h <= 0) return;
         this.size = size;
         const p = this.parts;
-        p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
+        const full = h + top;
+        const wide = w > full && this.factory.hasPanorama;
+        const view = (this.view = battlefield(w, full, wide));
+        p.backdrop.commands.emit('setSize', { width: w, height: h });
         this.dialog?.commands.emit('setScreen', size);
-        if (isWide(size)) return this.layoutWide(size);
+        p.field.position.set(0, -top);
+        p.field.commands.emit('setViewport', view);
 
-        this.placer = fitFrame(size, FRAME);
-        const { place } = this.placer;
-        const L = TALL;
-        p.hud.commands.emit('setWidth', L.hudWidth);
-        p.hint.commands.emit('setWidth', L.hint.width);
-        p.start.commands.emit('setMaxWidth', L.start.width);
-        place(p.field, 0, 0);
-        place(p.hud, L.hudX, L.hudY);
-        place(p.advisor, L.advisor.x, L.advisor.y);
-        place(p.hint, L.hint.x, L.hint.y);
-        place(p.shop, L.shop.x, L.shop.y);
-        place(p.start, L.start.x, L.start.y);
-        place(p.banner, FRAME.width / 2, L.map / 2);
+        // Only scenery extends behind the host's corner buttons on a narrow phone.
+        const s = (this.ui = wide ? Math.min(1.23, full / 530, (w - 160) / 384) : Math.min(1.3, (w - 12) / 384, full / 650));
+        const place = (part: Placeable, x: number, y: number, scale = s) => {
+            part.position.set(x, y);
+            part.scale.set(scale);
+        };
+        p.hud.commands.emit('setWidth', 384);
+        p.hint.commands.emit('setWidth', 196);
+        p.start.commands.emit('setMaxWidth', 152);
+        const hud = wide ? Math.min(s, Math.max(0.55, (w * 0.46 - 54) / 384)) : s;
+        place(p.hud, wide ? Math.max(54, w * 0.26 - 192 * hud) : (w - 384 * hud) / 2, wide ? 6 - top : 4, hud);
+        const bar = wide ? s : Math.min(s, (w * 0.85 - 8) / 384);
+        const left = wide ? (w - 384 * bar) / 2 : w - 384 * bar - 6;
+        const bottom = h - 82 * bar - 7;
+        place(p.shop, left, bottom, bar);
+        place(p.start, left + 232 * bar, bottom + 12 * bar, bar);
+        const speech = wide ? Math.min(s, (w * 0.32) / 318) : Math.min(bar, full / 860);
+        const y = wide ? Math.max(5, full * 0.09 - top) : bottom - 103 * speech;
+        place(p.advisor, w - 118 * speech - 4, y, speech);
+        place(p.hint, w - 316 * speech - 4, y + 24 * speech, speech);
+        place(p.banner, w / 2, (h - top) / 2);
         this.placeMenu();
     }
 
-    /** The tower menu by its tower: above it when there is room under the HUD, else under its foot; inside the map. */
+    /** Anchor the order panel at the same projected pad used for taps, even during rotation. */
     private placeMenu(): void {
-        const ctx = this.context;
-        if (!this.placer || this.menuPad === null || !ctx) return;
-        const unit = FIELD_WIDTH / MAP.width;
-        const pad = ctx.rules.pads[this.menuPad];
-        const height = this.parts.menu.layoutHeight;
-        const x = Math.max(MENU_PLACE.margin, Math.min(FIELD_WIDTH - MENU_WIDTH - MENU_PLACE.margin, pad.x * unit - MENU_WIDTH / 2));
-        const above = pad.y * unit - MENU_PLACE.towerTop - MENU_PLACE.gap - height;
-        const y = above >= MENU_PLACE.minTop ? above : pad.y * unit + MENU_PLACE.below;
-        this.placer.place(this.parts.menu, x, y);
-    }
-
-    /** Wide frame (desktop, or a phone held sideways): the map on the left, the controls in a column on the right. */
-    private layoutWide(size: SceneSize): void {
-        const p = this.parts;
-        this.placer = fitFrame(size, WIDE);
-        const { place } = this.placer;
-        const L = WIDE;
-        p.hud.commands.emit('setWidth', L.hudWidth);
-        p.hint.commands.emit('setWidth', L.hint.width);
-        p.start.commands.emit('setMaxWidth', L.start.width);
-        place(p.field, 0, 0);
-        place(p.hud, L.columnX, 16);
-        place(p.advisor, L.advisor.x, L.advisor.y);
-        place(p.hint, L.hint.x, L.hint.y);
-        place(p.shop, L.shop.x, L.shop.y);
-        place(p.start, L.start.x, L.start.y);
-        place(p.banner, FIELD_WIDTH / 2, p.field.layoutHeight / 2);
-        this.placeMenu();
+        const ctx = this.context,
+            view = this.view;
+        if (!ctx || this.menuPad === null || !view) return;
+        const { width, height, topInset = 0 } = this.size;
+        const pad = view.project(ctx.rules.pads[this.menuPad]);
+        const menu = this.parts.menu;
+        const s = Math.min(this.ui, (height - 12) / menu.layoutHeight);
+        const w = MENU_WIDTH * s,
+            h = menu.layoutHeight * s;
+        const x = pad.x * view.scale,
+            y = pad.y * view.scale - topInset;
+        const above = y - 130 * view.scale - h;
+        const below = y + 34 * view.scale;
+        const top = above >= 6 ? above : below;
+        menu.scale.set(s);
+        menu.position.set(Math.max(6, Math.min(width - w - 6, x - w / 2)), Math.max(6, Math.min(height - h - 6, top)));
     }
 }

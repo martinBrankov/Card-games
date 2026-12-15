@@ -1,4 +1,5 @@
 /** „Лавровият проход“ (tower defense) logic: building, funds, the route, targeting, slowing, rewards, the base, garrisons and capture, breakers, builders (repair, upgrade), reinforcements, pulling down, pause, win, loss, restart. Run with `node tools/check/logic.mjs laurel-pass`. */
+import { battlefield } from '../../../src/game/laurel-pass/viewport';
 import { LAUREL_RULES, LAUREL_STAGES, stageRules, waveOf } from '../../../src/game/laurel-pass/config';
 import { TowerDefenseLogic, build, chooseTarget, crewRoute, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
 
@@ -510,6 +511,22 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     check('no building after the end', ctx(logic).towers.length === 0);
     logic.send({ type: 'RESTART' });
     check('restart after a defeat', tag(logic) === 'ready' && ctx(logic).base === 10 && ctx(logic).supplies === 120 && ctx(logic).wave === 0);
+}
+
+// ---- rotating the viewport changes only the presentation
+for (const [width, height] of [[390, 844], [844, 390], [1200, 800], [1024, 1024], [320, 568]]) {
+    const wide = width > height;
+    const view = battlefield(width, height, wide);
+    const title = width + '×' + height;
+    check(title + ' covers the screen', Math.abs(view.width * view.scale - width) < 0.01 && Math.abs(view.height * view.scale - height) < 0.01);
+    const pads = LAUREL_RULES.pads.map(view.project);
+    check(title + ' all seven pads are usable', pads.length === 7 && pads.every(({ x, y }, i) =>
+        x >= 42 && x <= view.width - 42 && y >= 42 && y <= view.height - 42 &&
+        pads.every((other, j) => i === j || Math.hypot(x - other.x, y - other.y) > 80)));
+    const road = LAUREL_RULES.route.map(view.project);
+    const exit = road[road.length - 1];
+    check(title + ' road reaches the edge', Math.abs(wide ? view.width - exit.x : view.height - exit.y) < 0.01);
+    check(title + ' visible route', road.every(({ x, y }) => x >= 0 && x <= view.width + 0.01 && y >= 0 && y <= view.height + 0.01));
 }
 
 // ---- the same input gives the same game

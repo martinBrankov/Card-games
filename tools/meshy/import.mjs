@@ -8,11 +8,12 @@ import { catalog } from './catalog.mjs'
 const source = process.argv[2]
 if (!source) throw new Error('Pass the folder of reviewed GLB files.')
 const pack = process.argv[3] ?? 'adventures'
-if (pack !== 'adventures' && pack !== 'forest-sprint') throw new Error('Unknown asset pack')
+if (pack !== 'adventures' && pack !== 'forest-sprint' && pack !== 'laurel-pass') throw new Error('Unknown asset pack')
 const sprint = pack === 'forest-sprint'
-const names = sprint ? ['fox', 'acorn', 'rock', 'log', 'sign', 'fir', 'maple'] : Object.keys(catalog)
+const laurel = pack === 'laurel-pass'
+const names = laurel ? ['squad', 'builder', 'scout', 'heavy', 'breaker', 'chief'] : sprint ? ['fox', 'acorn', 'rock', 'log', 'sign', 'fir', 'maple'] : Object.keys(catalog)
 const destination = fileURLToPath(new URL('../../app/public/asset-packs/' + pack + '/', import.meta.url))
-const registry = new URL('../../app/src/components/' + (sprint ? 'forest-assets.json' : 'expeditions/assets.json'), import.meta.url)
+const registry = new URL('../../app/src/components/' + (laurel ? 'laurel-assets.json' : sprint ? 'forest-assets.json' : 'expeditions/assets.json'), import.meta.url)
 const versions = JSON.parse(await readFile(registry, 'utf8'))
 const files = []
 for (const name of names) {

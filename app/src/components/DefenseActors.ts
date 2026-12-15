@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { LaurelModels } from './LaurelModels';
 import type { DefenseEnemyView, DefenseFieldConfig, DefensePoint, DefenseUnitView, FieldAttack } from './DefenseField';
 
 const { sin, cos, PI, atan2, hypot, max, min } = Math;
@@ -41,9 +42,19 @@ class Miniature {
     readonly bow = joint(this.torso, 0.1, 0.25, 0.4);
     readonly shield = joint(this.elbows[1], 0.033, -0.17, 0.086);
     readonly cape = joint(this.torso, 0, 0.26, -0.135);
+    readonly joints = [this.hips, this.torso, this.head, ...this.legs, ...this.knees, ...this.arms, ...this.elbows];
+    readonly inverses: T.Matrix4[];
     readonly parts: { node: T.Object3D; shape: Shape; color: T.Color }[] = [];
 
     constructor(readonly kind: string) {
+        // The GLBs arrive with the arms slightly spread. Record that rest pose before animating.
+        for (const [i, arm] of this.arms.entries()) {
+            arm.position.y = 0.34;
+            arm.rotation.z = (i ? 1 : -1) * 0.46;
+        }
+        this.root.updateMatrixWorld(true);
+        this.inverses = this.joints.map((j) => j.matrixWorld.clone().invert());
+        for (const arm of this.arms) arm.position.y = 0.24;
         const part = (
             parent: T.Object3D,
             shape: Shape,
@@ -226,7 +237,14 @@ export class DefenseActors {
     private time = 0;
     private camp?: Walker;
 
-    constructor(private config: DefenseFieldConfig) {
+    private readonly models: LaurelModels;
+    private pads: DefensePoint[];
+    constructor(
+        private config: DefenseFieldConfig,
+        changed: () => void = () => {},
+    ) {
+        this.models = new LaurelModels(this.scene, changed);
+        this.pads = config.pads;
         const { width, height } = config.map;
         if (config.camp) {
             const at = { x: config.camp.x - 24, y: config.camp.y + 21 };
@@ -249,6 +267,18 @@ export class DefenseActors {
             this.batches.set(name as Shape, batch);
             this.scene.add(batch);
         }
+    }
+
+    /** Reframe the projection on rotation. The simulation remains in its original coordinates. */
+    resize(width: number, height: number, pads: DefensePoint[], camp: DefensePoint | null) {
+        this.reset();
+        this.pads = pads;
+        if (this.camp && camp) this.camp.at = this.camp.goal = { x: camp.x - 24, y: camp.y + 21 };
+        this.camera.right = width;
+        this.camera.bottom = -height;
+        this.camera.updateProjectionMatrix();
+        const scale = Math.min(1.6, 1600 / Math.max(width, height));
+        this.renderer.setSize(Math.round(width * scale), Math.round(height * scale), false);
     }
 
     get canvas() {
@@ -274,7 +304,7 @@ export class DefenseActors {
             };
             actor.goal = { x, y };
             actor.slowed = 'slowed' in view && view.slowed;
-            actor.work = 'working' in view && view.working && view.pad !== undefined ? this.config.pads[view.pad] : undefined;
+            actor.work = 'working' in view && view.working && view.pad !== undefined ? this.pads[view.pad] : undefined;
             actor.count = count;
             this.walkers.set(key, actor);
         };
@@ -351,8 +381,10 @@ export class DefenseActors {
             const phase = a.work ? (this.time * 2.3) % 1 : min(1, (action?.age ?? 0) / 0.46);
             rig.pose(a.stride + i * 1.86, moving, this.time, a.work ? 'build' : action?.style, phase, hurt);
             root.updateMatrixWorld(true);
+            const dressed = this.models.place(a.kind, rig.joints, rig.inverses, hurt, a.slowed);
             for (const part of rig.parts) {
-                if (!part.node.parent!.visible) continue;
+                const parent = part.node.parent!;
+                if (!parent.visible || (dressed && parent !== rig.hand && parent !== rig.shield && parent !== rig.bow)) continue;
                 this.tint.copy(part.color);
                 if (a.slowed) this.tint.lerp(slowBlue, 0.4);
                 this.tint.r += hurt * 0.91;
@@ -412,6 +444,7 @@ export class DefenseActors {
 
     draw(seconds: number) {
         this.time += seconds;
+        this.models.begin();
         this.shade.count = 0;
         for (const m of this.batches.values()) m.count = 0;
         for (const f of this.shots) f.age += seconds;
@@ -450,6 +483,7 @@ export class DefenseActors {
             m.geometry.dispose();
             m.dispose();
         }
+        this.models.destroy();
         this.material.dispose();
         this.shade.material.dispose();
         this.renderer.dispose();

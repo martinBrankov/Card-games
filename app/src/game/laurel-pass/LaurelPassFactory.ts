@@ -45,7 +45,11 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
     ];
     /** The themed background around the map (cover-fit; without it a dark brown fill). */
-    protected readonly optionalAssetRoles = ['background'];
+    protected readonly optionalAssetRoles = ['background', 'defenseWide'];
+
+    get hasPanorama():boolean {
+        return this.hasRole('defenseWide');
+    }
 
     createLogic(): TowerDefenseLogic {
         return new TowerDefenseLogic();
@@ -114,6 +118,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             texts: { entry: t.entry, base: t.baseMark },
             assets: {
                 board: this.asset('defenseBoard'),
+                wideBoard: this.optionalAsset('defenseWide'),
                 base: null,
                 towers: { bolt: this.asset('towerBolt'), pulse: this.asset('towerPulse') },
                 enemies: { heavy: this.asset('enemyHeavy'), breaker: this.asset('enemyBreaker'), chief: this.asset('enemyHeavy') },
