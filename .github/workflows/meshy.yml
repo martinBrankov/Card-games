@@ -8,13 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check • проверка, wolf • вълк, heroes • 12 герои, full • 36 модела"
+        description: "check • проверка, wolf • вълк, heroes • 12 герои, full • 36 модела, sprint • 7, sprint-track • 5, sprint-fox • 1"
         type: choice
-        options: [check, wolf, heroes, full]
+        options: [check, wolf, heroes, full, sprint, sprint-track, sprint-fox]
         default: check
         required: true
       confirm:
-        description: "Потвърждавам платената поръчка и публични GLB файлове (wolf 15, heroes 180, full 540 кредита)"
+        description: "Потвърждавам платената поръчка и публични GLB файлове (wolf 15, heroes 180, full 540, sprint 105, sprint-track 75, sprint-fox 15 кредита)"
         type: boolean
         default: false
 
@@ -56,13 +56,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Save finished adventure models, including partial results
+      - name: Save finished game models, including partial results
         if: >-
           always() && github.event_name == 'workflow_dispatch' && inputs.confirm &&
-          (inputs.mode == 'heroes' || inputs.mode == 'full') && github.run_attempt == '1'
+          (inputs.mode == 'heroes' || inputs.mode == 'full' || startsWith(inputs.mode, 'sprint')) && github.run_attempt == '1'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: adventures-${{ inputs.mode }}
+          name: ${{ startsWith(inputs.mode, 'sprint') && 'forest' || 'adventures' }}-${{ inputs.mode }}
           path: generated/*.glb
           if-no-files-found: warn
           compression-level: 0

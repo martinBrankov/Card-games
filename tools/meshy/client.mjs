@@ -1,6 +1,26 @@
 import { heroes, catalog, spec, price } from './catalog.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { readFile } from 'node:fs/promises'
+
+// The runner accepts only these local illustrations, never an input URL or path.
+const sprint = { fox: 14500, acorn: 700, log: 1800, rock: 950, sign: 1200, fir: 850, maple: 1500 }
+const sizes = { 'sprint-fox': 1, 'sprint-track': 5, sprint: 7 }
+async function imageSpec(id) {
+  const image = await readFile(new URL('./sprint/' + id + '.webp', import.meta.url))
+  if (image.toString('ascii', 8, 12) !== 'WEBP' || image.length > 2000000) throw new SafeError('Invalid reference.')
+  return {
+    image_url: 'data:image/webp;base64,' + image.toString('base64'),
+    model_type: 'smart-topology',
+    ai_model: 'meshy-t2.5',
+    target_polycount: sprint[id],
+    should_texture: true,
+    texture_model: 'meshy-7',
+    texture_resolution: '2k',
+    target_formats: ['glb'],
+  }
+}
+
 const wolf = {
   prompt:
     'One adult silver-gray timber wolf for a stylized woodland adventure game. Athletic realistic proportions, long muzzle, amber eyes, dark charcoal saddle, pale cream chin and chest, pointed ears, bushy tail hanging low. Sculpted angular tufts with hand-painted soft color transitions. Neutral standing pose with four separate straight legs, paws flat and spaced for rigging, mouth closed, symmetrical. Full body only, no scenery, base or accessories.',
@@ -22,7 +42,7 @@ export async function run(env, request = fetch, wait = delay, save) {
   if (
     !check &&
     !(
-      ['wolf', 'heroes', 'full'].includes(env.MODE) &&
+      ['wolf', 'heroes', 'full', ...Object.keys(sizes)].includes(env.MODE) &&
       env.ORDER_ALLOWED === 'true' &&
       env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
       env.GITHUB_REF === 'refs/heads/main' &&
@@ -62,19 +82,22 @@ export async function run(env, request = fetch, wait = delay, save) {
     return
   }
   if (env.MODE === 'wolf') return generate(wolf)
-  const ids = Object.keys(env.MODE === 'heroes' ? heroes : catalog)
-  const expected = env.MODE === 'heroes' ? 12 : 36
+  const fromImage = Object.hasOwn(sizes, env.MODE)
+  const expected = fromImage ? sizes[env.MODE] : env.MODE === 'heroes' ? 12 : 36
+  const ids = fromImage ? Object.keys(sprint).slice(0, expected) : Object.keys(env.MODE === 'heroes' ? heroes : catalog)
   if (ids.length !== expected || price !== 15 || typeof save !== 'function') {
     throw new SafeError('Unexpected batch settings.')
   }
   if ((await balance()) < ids.length * price)
     throw new SafeError('Insufficient credits for this batch. No order submitted.')
+  // Validate all files before the first billable request.
+  const inputs = new Map(await Promise.all(ids.map(async (id) => [id, fromImage ? await imageSpec(id) : spec(id)])))
   // Finish both in-flight requests before propagating a failure. Never retry a billable call.
   for (let i = 0; i < ids.length; i += 2) {
     const pair = ids.slice(i, i + 2)
     const settled = await Promise.allSettled(
       pair.map(async (id) => {
-        const file = await generate(spec(id))
+        const file = await generate(inputs.get(id))
         await save(id, file)
       }),
     )
@@ -85,20 +108,22 @@ export async function run(env, request = fetch, wait = delay, save) {
 
   async function generate(settings) {
     // Never retry the billable POST, even if a response gets lost.
-    let task = await api('v2/text-to-3d', settings)
-    const id = task.data?.id
+    const image = !!settings.image_url
+    let task = await api(image ? 'v1/image-to-3d' : 'v2/text-to-3d', settings)
+    const id = image ? task.data?.result : task.data?.id
     if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(id)) throw new SafeError('Missing task ID.')
+    if (image) task.data = { status: 'PENDING' }
     const deadline = Date.now() + 20 * 60 * 1000
     while (['PENDING', 'IN_PROGRESS'].includes(task.data.status)) {
       if (Date.now() + task.pause > deadline) throw new SafeError('Timed out. Check Meshy before ordering again.')
       await wait(task.pause)
-      task = await api('v2/tasks/' + id)
+      task = await api((image ? 'v1/image-to-3d/' : 'v2/tasks/') + id)
     }
     if (task.data.status !== 'SUCCEEDED') throw new SafeError('Task did not succeed. Check Meshy.')
     if (task.data.consumed_credits != null && task.data.consumed_credits > price) {
       throw new SafeError('Unexpected credit charge. Stopping before further orders.')
     }
-    const url = new URL(task.data.output.model_urls.glb)
+    const url = new URL((image ? task.data : task.data.output).model_urls.glb)
     if (url.origin !== 'https://assets.meshy.ai' || url.username || url.password) {
       throw new SafeError('Unexpected model host.')
     }

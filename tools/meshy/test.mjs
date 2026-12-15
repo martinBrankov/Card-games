@@ -174,3 +174,38 @@ for (const mode of ['heroes', 'full']) {
       }
     })
 }
+
+for (const [mode, count] of [['sprint-fox', 1], ['sprint-track', 5], ['sprint', 7]]) {
+  test(mode + ' uses only fixed references with owner confirmation and sufficient balance', async () => {
+    const env = { ...order, MODE: mode }
+    await assert.rejects(run({ ...env, ORDER_ALLOWED: 'false' }, assert.fail, undefined, assert.fail), /owner-confirmed/)
+    await assert.rejects(run({ ...env, GITHUB_RUN_ATTEMPT: '2' }, assert.fail, undefined, assert.fail), /owner-confirmed/)
+    await assert.rejects(run(env, (_, req) => {
+      assert.equal(req.method, 'GET')
+      return Response.json({ balance: count * 15 - 1 })
+    }, undefined, assert.fail), /Insufficient/)
+    const inputs = new Set(), saved = new Set()
+    const result = await run(env, async (url, opts) => {
+      if (String(url).endsWith('/balance')) return Response.json({ balance: count * 15 })
+      if (opts.method === 'POST') {
+        assert.equal(url, 'https://api.meshy.ai/openapi/v1/image-to-3d')
+        const input = JSON.parse(opts.body)
+        assert.match(input.image_url, /^data:image[/]webp;base64,UklGR/)
+        assert.equal(input.model_type, 'smart-topology')
+        assert.equal(input.ai_model, 'meshy-t2.5')
+        assert.equal(input.texture_model, 'meshy-7')
+        assert.equal(input.texture_resolution, '2k')
+        inputs.add(input.image_url)
+        return Response.json({ result: 'image-' + inputs.size })
+      }
+      if (String(url).includes('/v1/image-to-3d/image-')) {
+        return Response.json({ status: 'SUCCEEDED', model_urls: { glb: 'https://assets.meshy.ai/example.glb' } })
+      }
+      assert.equal(opts.headers, undefined)
+      return new Response(Buffer.from('676c54460200000018000000040000004a534f4e7b7d2020', 'hex'))
+    }, async () => {}, async (id) => saved.add(id))
+    assert.equal(result, count)
+    assert.equal(inputs.size, count)
+    assert.deepEqual(saved, new Set(['fox', 'acorn', 'log', 'rock', 'sign', 'fir', 'maple'].slice(0, count)))
+  })
+}

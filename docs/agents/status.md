@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · Added fixed Image to 3D references for Forest Sprint from its lobby art. Meshy modes sprint-fox, sprint-track and sprint are overlapping orders for 1, 5 and 7 assets. Choose exactly one after owner approval. Push is balance-only, never an order. See app/docs/development.md.
+
 - 2026-12-15 · Version the design script and stylesheet in the built HTML so the editor loads the current card layouts on repeat visits.
 
 - 2026-12-15 · Checked the seven reported games on the published site. Gave the upper War deck more clearance on phones, isolated consecutive collections and moved the local portrait away from wide hands in Hearts, Spades and Macao.
