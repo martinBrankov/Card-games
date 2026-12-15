@@ -22,6 +22,9 @@ export function cardCode(card: CardData): string {
 const SUIT_SYMBOL: Record<Suit, string> = { S: '♠', H: '♥', D: '♦', C: '♣' };
 
 export interface PlayingCardAssets {
+    slot?: string | null;
+    badge?: string | null;
+    pick?: string | null;
     /** Back image (asset alias / URL / Texture). null = drawn pattern. */
     back: string | Texture | null;
     /** Face images by code ("AS", "10H"…). Missing cards are drawn. */
@@ -102,6 +105,7 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private readonly face = new Container();
     private readonly back = new Container();
     private faceUp: boolean;
+    private readonly pick = new Sprite();
     private selected = false;
     private flipping = false;
     private drawnFaceFor = '';
@@ -109,7 +113,7 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     constructor(settings?: Settings<PlayingCardConfig>, context?: ElementContext) {
         super('PlayingCard', DEFAULTS, settings, context);
         this.faceUp = this.config.faceUp;
-        this.body.addChild(this.face, this.back);
+        this.body.addChild(this.face, this.back, this.pick);
         this.addChild(this.body);
         this.on('pointertap', () => this.notify('tap', this.card));
 
@@ -178,6 +182,7 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private setSelected(v: boolean): void {
         if (v === this.selected) return;
         this.selected = v;
+        this.drawPick();
         tween(this.body, { y: v ? -this.cardHeight * 0.15 : 0 }, 140, ease.outQuad);
     }
 
@@ -187,6 +192,18 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
         if (this.faceUp && this.drawnFaceFor !== this.faceKey()) this.drawFace();
         this.face.visible = this.faceUp;
         this.back.visible = !this.faceUp;
+        this.drawPick();
+    }
+
+    private drawPick(): void {
+        const ref = this.config.assets.pick;
+        const texture = ref && this.selected && this.faceUp ? this.context.assets.texture(ref) : null;
+        this.pick.visible = !!texture;
+        if (!texture) return;
+        this.pick.texture = texture;
+        this.pick.anchor.set(0.5);
+        this.pick.setSize(this.cardWidth * 0.39);
+        this.pick.position.set(this.cardWidth * 0.22, -this.cardHeight * 0.34);
     }
 
     private assets(): PlayingCardAssets {

@@ -3,22 +3,15 @@ Builds all 52 card faces (2 … A of every suit) for the gold asset pack, in the
 cards that came with the GPT design. The games take the decks they need from them:
 all 52 (Blackjack), 7 – A = 32 (Belot), 9 – A = 24 (Santase).
 
-The design had only 12 card faces, with uneven pip layouts and a fake checkerboard behind them.
-This script makes every card the same way:
-  - each GPT card is cut out of its background and given a clean rounded shape;
-  - a blank card is made from the GPT ace of diamonds (its ink painted over with the paper);
-  - 2 – 10 are laid out on that paper with the GPT suit shapes as pips; the ace of hearts gets
-    one large GPT heart;
-  - aces and court cards keep their GPT pictures; their corner indexes are removed and drawn again,
-    so every card has the same lettering;
-  - court cards that are missing reuse a figure of the same rank with its robe recoloured
-    (J from the J of clubs; Q from Q of clubs / diamonds; K from K of clubs / hearts).
+The original art provides the paper, index suits and five court portraits.
+New transparent illustrations in extras/illustrations supply seven double-ended
+courts, the heart ace and four pip designs. The numeric layout is deterministic.
 
 Usage:  python3 scripts/build-gold-deck.py public/asset-packs/gold/extras/cards public/asset-packs/gold/cards
         (the first folder holds the GPT cards: AC.webp / AC.png …)
 Needs:  Pillow, numpy, scipy and the Gelasio font.
 """
-import colorsys
+import os
 import sys
 from pathlib import Path
 
@@ -31,7 +24,7 @@ RADIUS = 14
 RED = np.array([176, 8, 6], float)
 BLACK = np.array([26, 21, 15], float)
 RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
-SERIF = '/usr/share/fonts/truetype/google-fonts/ofl/gelasio/Gelasio[wght].ttf'
+SERIF = os.environ.get('GELASIO_FONT', '/usr/share/fonts/truetype/google-fonts/ofl/gelasio/Gelasio[wght].ttf')
 
 # Where each suit shape is cut from, in a cut-out GPT card: (card, x0, y0, x1, y1).
 SUIT_SOURCE = {
@@ -53,14 +46,6 @@ PIPS = {
     '8': [(L, 60), (R, 60), (C, 117), (L, 175), (R, 175), (C, 233), (L, 290), (R, 290)],
     '9': [(L, 60), (R, 60), (L, 137), (R, 137), (C, 175), (L, 213), (R, 213), (L, 290), (R, 290)],
     '10': [(L, 60), (R, 60), (C, 98), (L, 137), (R, 137), (L, 213), (R, 213), (C, 252), (L, 290), (R, 290)],
-}
-
-# Which GPT picture each ace / court card is made from, and how its robe is recoloured.
-PICTURES = {
-    'A': {'C': ('AC', None), 'D': ('AD', None), 'S': ('AS', None)},
-    'J': {'C': ('JC', None), 'S': ('JC', 'swap'), 'D': ('JC', 'green'), 'H': ('JC', 'purple')},
-    'Q': {'C': ('QC', None), 'S': ('QC', 'swap'), 'D': ('QD', None), 'H': ('QD', 'swap')},
-    'K': {'C': ('KC', None), 'S': ('KC', 'swap'), 'H': ('KH', None), 'D': ('KH', 'swap')},
 }
 
 # Corner indexes: centre x, top / bottom y.
@@ -141,39 +126,6 @@ def remove_indexes(card, paper):
     return out
 
 
-# ------------------------------------------------------------------ recolouring
-
-def large(mask, min_size=80):
-    """Only the big patches (robes), not small ones such as lips."""
-    labels, n = ndimage.label(mask)
-    sizes = ndimage.sum(mask, labels, range(1, n + 1))
-    return np.isin(labels, np.where(sizes >= min_size)[0] + 1)
-
-
-def recolour(card, mode):
-    """Change the robe colours of a court figure; skin, gold and paper stay."""
-    rgb = card[..., :3] / 255
-    flat = rgb.reshape(-1, 3)
-    hsv = np.array([colorsys.rgb_to_hsv(*p) for p in flat]).reshape(rgb.shape)
-    h, s, v = hsv[..., 0] * 360, hsv[..., 1], hsv[..., 2]
-    vivid = (s > 0.45) & (v > 0.15)
-    red = large(vivid & ((h > 335) | (h < 12) | ((h < 20) & (s > 0.6))))
-    blue = large(vivid & (h > 185) & (h < 255))
-    new_h = h.copy()
-    if mode == 'swap':
-        new_h[red] = 222
-        new_h[blue] = 2
-    elif mode == 'green':
-        new_h[red] = 150
-    elif mode == 'purple':
-        new_h[red] = 282
-    hsv[..., 0] = (new_h % 360) / 360
-    back = np.array([colorsys.hsv_to_rgb(*p) for p in hsv.reshape(-1, 3)]).reshape(rgb.shape)
-    out = card.copy()
-    out[..., :3] = back * 255
-    return out
-
-
 # ------------------------------------------------------------------ glyphs
 
 def suit_shape(cards, suit):
@@ -249,15 +201,24 @@ def draw_indexes(card, rank, suit, shapes):
     stamp(card, r, color, BOTTOM_RIGHT_X, rank_bottom - r.shape[0])
 
 
-def draw_pips(card, rank, suit, shapes):
-    color = RED if suit in 'DH' else BLACK
-    if rank == 'A':
-        big = scaled(shapes[suit], 112, sharpen=True)
-        stamp(card, big, color, 125, 175 - 56)
-        return
-    pip = scaled(shapes[suit], 40 + (6 if suit == 'D' else 0))
-    for x, y in PIPS[rank]:
-        stamp(card, pip, color, x, y - pip.shape[0] // 2)
+def illustrated_face(paper, art, rank, suit):
+    """Keep the original paper clear beneath the indexes at both corners."""
+    face = Image.fromarray(paper.clip(0, 255).astype('uint8'), 'RGBA')
+    if rank in 'JQK':
+        portrait = art[rank + suit].resize((130, 162), Image.LANCZOS)
+        face.alpha_composite(portrait, (60, 13))
+        face.alpha_composite(portrait.transpose(Image.Transpose.ROTATE_180), (60, 175))
+    elif rank == 'A':
+        face.alpha_composite(art['AH'].resize((138, 138), Image.LANCZOS), (56, 106))
+    else:
+        pip = art[suit].copy()
+        pip.thumbnail((38, 40), Image.LANCZOS)
+        positions = PIPS[rank]
+        assert len(positions) == int(rank)
+        for x, y in positions:
+            symbol = pip if y <= H // 2 else pip.transpose(Image.Transpose.ROTATE_180)
+            face.alpha_composite(symbol, (x - pip.width // 2, y - pip.height // 2))
+    return np.array(face, dtype=float)
 
 
 def build(source: Path, out: Path):
@@ -266,18 +227,15 @@ def build(source: Path, out: Path):
     cards = {p.stem: cut_out(p) for p in files}
     paper = blank_paper(cards['AD'])
     shapes = {s: suit_shape(cards, s) for s in 'CDHS'}
+    art = {p.stem: Image.open(p).convert('RGBA') for p in (source.parent / 'illustrations').glob('*.webp')}
     mask = rounded_mask()
     for suit in 'CDHS':
         for rank in RANKS:
-            picture = PICTURES.get(rank, {}).get(suit)
-            if picture:
-                name, mode = picture
-                card = remove_indexes(cards[name], paper)
-                if mode:
-                    card = recolour(card, mode)
+            code = rank + suit
+            if rank in 'AJQK' and code in cards and code not in art:
+                card = remove_indexes(cards[code], paper)
             else:
-                card = paper.copy()
-                draw_pips(card, rank, suit, shapes)
+                card = illustrated_face(paper, art, rank, suit)
             draw_indexes(card, rank, suit, shapes)
             card[..., 3] = mask
             Image.fromarray(card.clip(0, 255).astype('uint8'), 'RGBA').save(out / f'{rank}{suit}.webp', 'WEBP', quality=90, method=6)

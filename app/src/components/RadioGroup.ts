@@ -14,6 +14,7 @@ export interface RadioGroupConfig {
     /** Space between options; null = 4 vertical / 24 horizontal. */
     gap: number | null;
     disabled: boolean;
+    plates?: { off: string | null; on: string | null };
 }
 
 export interface RadioGroupCommands {
@@ -58,6 +59,7 @@ export class RadioGroup extends Component<RadioGroupConfig, RadioGroupCommands, 
     private createOptions(): void {
         for (const option of this.config.options) {
             const radio = this.make(RadioButton, {
+                plates: this.config.plates,
                 texts: { label: option.label },
                 value: option.value,
                 selected: option.value === this.value,

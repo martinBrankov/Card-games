@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, type PointData } from 'pixi.js';
+import { Container, Graphics, Sprite, Rectangle, type PointData } from 'pixi.js';
 import { Badge, Label, PlayingCard, moveTo, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 import { deckCards, shuffle, type DeckKind } from './base/decks';
@@ -43,6 +43,7 @@ export function shuffledDeck(deck: DeckKind = 'full'): CardData[] {
 export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPileOutput> {
     private cards: CardData[];
     private readonly tilts: number[] = [];
+    private readonly slot = new Sprite();
     private readonly empty = new Graphics();
     private readonly layers = new Container();
     private readonly flying = new Container();
@@ -53,9 +54,9 @@ export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPi
         super('CardPile', DEFAULTS, settings, context);
         this.cards = [...this.config.cards];
         this.cards.forEach(() => this.tilts.push(this.randomTilt()));
-        this.badge = this.make(Badge, { value: 0, color: this.context.theme.accent, textColor: this.context.theme.onAccent, hideZero: false });
+        this.badge = this.make(Badge, { value: 0, color: this.context.theme.accent, textColor: this.context.theme.onAccent, hideZero: false, image: this.config.assets.badge ?? null });
         this.caption = this.make(Label, { texts: { text: this.config.texts.label }, size: 13, color: this.context.theme.muted, anchorX: 0.5 });
-        this.addChild(this.empty, this.layers, this.flying, this.badge, this.caption);
+        this.addChild(this.empty, this.slot, this.layers, this.flying, this.badge, this.caption);
 
         this.eventMode = 'static';
         this.cursor = 'pointer';
@@ -142,6 +143,17 @@ export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPi
     }
 
     private drawEmpty(w: number, h: number): void {
+        const ref = this.config.assets.slot;
+        const texture = ref ? this.context.assets.texture(ref) : null;
+        this.slot.visible = !!texture && !this.cards.length;
+        if (texture) {
+            this.empty.visible = false;
+            this.slot.texture = texture;
+            this.slot.anchor.set(0.5);
+            this.slot.setSize(w, h);
+            this.slot.alpha = 0.65;
+            return;
+        }
         const border = this.context.theme.border;
         this.empty
             .clear()

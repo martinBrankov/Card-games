@@ -34,6 +34,28 @@ export class GoldSkin {
     /** Landscape table pictures, for games with a wide (desktop) layout: `backdrop({ wide: true })`. */
     static readonly wideRoles: readonly string[] = ['boardWide', 'surroundWide'];
 
+    static readonly casinoRoles = ['chip1', 'chip5', 'chip25', 'chip100', 'chip500', 'stepperMinus', 'stepperPlus'];
+    static readonly cardRoles = ['badge', 'turnGlow', 'cardSlot', 'speechBubble'];
+
+    chips(): Record<string, string> {
+        return Object.fromEntries([1, 5, 25, 100, 500].map(value => [value, this.asset('chip' + value)]));
+    }
+
+    stepper() {
+        return { minus: this.pictureButton('stepperMinus'), plus: this.pictureButton('stepperPlus') };
+    }
+
+    portrait() {
+        return {
+            label: this.namePlate(), glow: this.glow, ring: this.asset('turnGlow'),
+            mark: this.asset('badge'), bubble: this.plate('speechBubble', [50, 18, 30, 34]),
+        };
+    }
+
+    seat() {
+        return { namePlate: this.namePlate(), glow: this.glow, ring: this.asset('turnGlow'), countBadge: this.asset('badge'), countColor: this.darkBrown };
+    }
+
     /** Text on dark plates and buttons. */
     readonly cream = 0xf3e6c4;
     /** Text on gold buttons. */

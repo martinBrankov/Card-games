@@ -1,4 +1,4 @@
-import { Graphics } from 'pixi.js';
+import { Graphics, Sprite } from 'pixi.js';
 import { PlayingCard, cardCode, moveTo, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -92,7 +92,19 @@ export class CommunityCards extends Component<CommunityCardsConfig, CommunityCar
         const { slots, cardWidth, outline } = this.config;
         const h = this.layoutHeight;
         this.places.clear();
+        this.places.removeChildren().forEach(child => child.destroy());
+        const ref = this.config.assets.slot;
+        const texture = ref ? this.context.assets.texture(ref) : null;
         for (let i = 0; i < slots; i++) {
+            if (texture) {
+                const slot = new Sprite(texture);
+                slot.anchor.set(0.5);
+                slot.x = this.slotX(i);
+                slot.setSize(cardWidth, h);
+                slot.alpha = 0.65;
+                this.places.addChild(slot);
+                continue;
+            }
             this.places.roundRect(this.slotX(i) - cardWidth / 2, -h / 2, cardWidth, h, 6).fill({ color: 0x000000, alpha: 0.18 }).stroke({ width: 1.5, color: outline, alpha: 0.7 });
         }
     }

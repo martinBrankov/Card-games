@@ -39,7 +39,7 @@ const BACKGROUND = GameFactory.backgroundRole('holdem');
  */
 export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, HoldemLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND, 'holdemDealer', 'holdemSmallBlind', 'holdemBigBlind'];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...GoldSkin.casinoRoles, ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND, 'holdemDealer', 'holdemSmallBlind', 'holdemBigBlind'];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -93,7 +93,7 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
             cardWidth: 44,
             texts: { label },
             showCount: true,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
@@ -120,7 +120,7 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
             image: this.seatImage(seat, gold),
             score: this.rules.startingChips,
             formatScore: (chips: number) => this.money(chips),
-            assets: gold ? { namePlate: gold.namePlate(), glow: gold.glow } : {},
+            assets: gold ? gold.seat() : {},
         });
     }
 
@@ -134,7 +134,7 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
@@ -143,22 +143,23 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
             maxWidth: 330,
             cardWidth: BOARD_CARD_WIDTH,
             spread: 1.08,
+            places: this.hasRole('cardSlot') ? 5 : undefined,
             fan: 0,
             arc: 0,
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 
     private createChips(amount: number, showZero: boolean, chipSize: number): ChipStack {
-        return this.create(ChipStack, { amount, showZero, chipSize, maxPerColumn: 5, format: this.money });
+        return this.create(ChipStack, { assets: this.gold?.chips() ?? {}, amount, showZero, chipSize, maxPerColumn: 5, format: this.money });
     }
 
     private createStepper(): Stepper {
         const { bigBlind } = this.rules;
-        return this.create(Stepper, { value: bigBlind * 2, min: bigBlind * 2, max: this.rules.startingChips, step: bigBlind, valueWidth: 110, format: this.money });
+        return this.create(Stepper, { pictures: this.gold?.stepper(), value: bigBlind * 2, min: bigBlind * 2, max: this.rules.startingChips, step: bigBlind, valueWidth: 110, format: this.money });
     }
 
     private createActionBar(gold: GoldSkin | null): ActionBar {

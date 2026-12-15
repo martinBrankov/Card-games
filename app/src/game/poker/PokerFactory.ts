@@ -39,7 +39,7 @@ const BACKGROUND = GameFactory.backgroundRole('poker');
  */
 export class PokerFactory extends GameFactory<PokerConfig, PokerComponents, PokerLogic> {
     protected readonly assetRoles = ['table', 'cardBack', 'opponent'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...GoldSkin.casinoRoles, 'dealerButton', 'cardPick', ...DECK.map(cardFaceRole), ...GoldSkin.roles, ...GoldSkin.wideRoles, BACKGROUND];
 
     private get gold(): GoldSkin | null {
         return this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;
@@ -56,7 +56,7 @@ export class PokerFactory extends GameFactory<PokerConfig, PokerComponents, Poke
             seats: { you: this.createSeat('you', gold), georgi: this.createSeat('georgi', gold), elena: this.createSeat('elena', gold) },
             opponentHands: { georgi: this.createHand(OPPONENT_CARD_WIDTH, 150, false), elena: this.createHand(OPPONENT_CARD_WIDTH, 150, false) },
             playerHand: this.createHand(PLAYER_CARD_WIDTH, 360, true),
-            pot: this.create(ChipStack, { amount: 0, showZero: true, chipSize: 30, format: (n: number) => `${this.config.texts.pot} ${this.config.texts.chips(n)}` }),
+            pot: this.create(ChipStack, { assets: this.gold?.chips() ?? {}, amount: 0, showZero: true, chipSize: 30, format: (n: number) => `${this.config.texts.pot} ${this.config.texts.chips(n)}` }),
             stage: this.createPlate(240, 34, 0.6, gold),
             hint: this.createPlate(300, 26, 0.55, null),
             actions: this.createActionBar(gold),
@@ -82,7 +82,7 @@ export class PokerFactory extends GameFactory<PokerConfig, PokerComponents, Poke
             image: gold ? gold.avatar(AVATARS[seat]) : seat === 'you' ? null : this.asset('opponent'),
             score: this.rules.startingChips,
             formatScore: (n: number) => this.config.texts.chips(n),
-            assets: gold ? { namePlate: gold.namePlate(), glow: gold.glow } : {},
+            assets: gold ? { ...gold.seat(), dealer: this.optionalAsset('dealerButton') ?? undefined } : {},
         });
     }
 
@@ -96,7 +96,7 @@ export class PokerFactory extends GameFactory<PokerConfig, PokerComponents, Poke
             selectMode: 'none',
             reorder: false,
             playDistance: 0,
-            assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
+            assets: { pick: mine ? this.optionalAsset('cardPick') : null, slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
     }
 

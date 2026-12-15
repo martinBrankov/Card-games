@@ -165,6 +165,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
         const p = this.parts;
         this.clearTable();
         for (const seat of SEATS) {
+            p.seats[seat].commands.emit('setDealer', seat === dealer);
             if (!seats.includes(seat)) continue;
             if (seat === 'you') p.playerHand.commands.emit('setCards', hands.you);
             else p.opponentHands[seat].commands.emit('setCards', hands[seat]);

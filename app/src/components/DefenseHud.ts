@@ -1,4 +1,5 @@
-import { Button, DurabilityMeter, Label, Panel, type Settings } from '../elements';
+import { Sprite } from 'pixi.js';
+import { type ButtonAssets, type DeepPartial, type SkinAsset, Button, DurabilityMeter, Label, Panel, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface DefenseHudConfig {
@@ -10,6 +11,12 @@ export interface DefenseHudConfig {
     baseMax: number;
     /** Show a speed button under the pause button (a tap reports `speed`; the game decides the factor). */
     speedButton: boolean;
+    art?: {
+        plate: SkinAsset;
+        icons: string[];
+        pause: DeepPartial<ButtonAssets>;
+        speed: DeepPartial<ButtonAssets>;
+    };
 }
 
 export interface DefenseHudCommands {
@@ -47,7 +54,7 @@ const SPEED_HEIGHT = 36;
  * pause button (outside `layoutHeight`). Origin = top-left.
  */
 export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, DefenseHudOutput> {
-    private readonly cells: { panel: Panel; caption: Label; value: Label }[] = [];
+    private readonly cells: { panel: Panel; caption: Label; value: Label; icon: Sprite | null }[] = [];
     private readonly meter: DurabilityMeter;
     private readonly pauseButton: Button;
     private readonly speedButton: Button | null = null;
@@ -58,19 +65,28 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
     constructor(settings?: Settings<DefenseHudConfig>, context?: ComponentContext) {
         super('DefenseHud', DEFAULTS, settings, context);
         this.base = this.config.baseMax;
+        const art = this.config.art;
         for (const caption of [this.config.texts.base, this.config.texts.supplies, this.config.texts.wave]) {
-            const panel = this.make(Panel, { width: 100, height: this.config.height });
-            const captionLabel = this.make(Label, { texts: { text: caption }, size: 11, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0, color: this.context.theme.muted });
+            const ref = art?.icons[this.cells.length];
+            const texture = ref && this.context.assets.texture(ref);
+            const icon = texture ? new Sprite(texture) : null;
+            const panel = this.make(Panel, { width: 100, height: this.config.height, ...(art ? { background: art.plate } : {}) });
+            const captionLabel = this.make(Label, { texts: { text: caption }, size: 11, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0, color: art ? 0xffe6af : this.context.theme.muted });
             const value = this.make(Label, { texts: { text: '' }, size: 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
-            this.cells.push({ panel, caption: captionLabel, value });
+            this.cells.push({ panel, caption: captionLabel, value, icon });
             this.addChild(panel, captionLabel, value);
+            if (icon) {
+                icon.anchor.set(0.5);
+                icon.setSize(17);
+                this.addChild(icon);
+            }
         }
         this.meter = this.make(DurabilityMeter, { width: 60, height: 9, segments: this.config.baseMax, value: 1 });
-        this.pauseButton = this.make(Button, { texts: { label: '' }, icon: 'pause', variant: 'secondary', width: PAUSE_SIDE, height: PAUSE_SIDE });
+        this.pauseButton = this.make(Button, { texts: { label: '' }, icon: art ? null : 'pause', assets: art?.pause ?? {}, variant: 'secondary', width: PAUSE_SIDE, height: PAUSE_SIDE });
         this.addChild(this.meter, this.pauseButton);
         this.listen(this.pauseButton.output.on('press'), () => this.notify('pause'));
         if (this.config.speedButton) {
-            this.speedButton = this.make(Button, { texts: { label: this.config.texts.speed.replace('{n}', '1') }, variant: 'secondary', font: 'serif', width: PAUSE_SIDE, height: SPEED_HEIGHT });
+            this.speedButton = this.make(Button, { texts: { label: this.config.texts.speed.replace('{n}', '1') }, assets: art?.speed ?? {}, paddingX: 4, variant: 'secondary', font: 'serif', width: PAUSE_SIDE, height: SPEED_HEIGHT });
             this.addChild(this.speedButton);
             this.listen(this.speedButton.output.on('press'), () => this.notify('speed'));
         }
@@ -109,13 +125,18 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
             const x = i * (cellW + GAP);
             this.tell(cell.panel, 'setSize', { width: cellW, height });
             cell.panel.position.set(x, 0);
-            cell.caption.position.set(x + cellW / 2, 4);
+            const showIcon = !!cell.icon && cellW >= 84;
+            if (cell.icon) {
+                cell.icon.visible = showIcon;
+                cell.icon.position.set(x + cellW / 2 - 25, 13);
+            }
+            cell.caption.position.set(x + cellW / 2 + (showIcon ? 9 : 0), cell.icon ? 7 : 4);
             this.tell(cell.value, 'setText', values[i]);
             cell.value.position.set(x + cellW / 2, i === 0 ? height * 0.5 : height * 0.62);
         });
         this.tell(this.meter, 'setValue', this.base / baseMax);
         this.meter.position.set(cellW / 2 - 30, height - 13);
-        this.cells[0].value.y = height * 0.46;
+        this.cells[0].value.y = height * 0.53;
         this.pauseButton.position.set(width - PAUSE_SIDE, (height - PAUSE_SIDE) / 2);
         this.speedButton?.position.set(width - PAUSE_SIDE, height + GAP);
     }

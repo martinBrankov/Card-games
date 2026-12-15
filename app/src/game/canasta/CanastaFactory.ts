@@ -27,7 +27,7 @@ const BACKGROUND = GameFactory.backgroundRole('canasta');
 /** Creates the „Канаста“ components in the gold skin (the table, Георги and his melds, the stock and the pile, your melds and hand) and the logic. */
 export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents, CanastaLogic> {
     protected readonly assetRoles = [...GoldSkin.roles, 'cardBack', 'menuButton'];
-    protected readonly optionalAssetRoles = [...DECK.map(cardFaceRole), ...GoldSkin.wideRoles, BACKGROUND];
+    protected readonly optionalAssetRoles = [...GoldSkin.cardRoles, ...DECK.map(cardFaceRole), ...GoldSkin.wideRoles, BACKGROUND];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): CanastaLogic {
@@ -43,7 +43,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
             backdrop: this.create(Backdrop, gold.backdrop({ wide: this.hasSkin(GOLD, GoldSkin.wideRoles), cover: this.optionalAsset(BACKGROUND) })),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             header: plate(300, 24, 0.56, gold.cream),
-            georgi: this.create(Portrait, { size: 44, image: gold.avatar('left'), texts: { name: this.config.names.georgi }, labelWidth: 96, labelHeight: 22, bubbleSide: 'bottom', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } }),
+            georgi: this.create(Portrait, { size: 44, image: gold.avatar('left'), texts: { name: this.config.names.georgi }, labelWidth: 96, labelHeight: 22, bubbleSide: 'bottom', textColor: gold.cream, assets: gold.portrait() }),
             georgiMelds: melds(282),
             stock: this.create(CardPile, { faceUp: false, cardWidth: 56, texts: { label: t.stock }, showCount: true, assets: this.cardAssets }),
             pile: this.create(CardPile, { faceUp: true, cardWidth: 56, texts: { label: t.pile }, showCount: true, assets: this.cardAssets }),
@@ -68,7 +68,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
     }
 
     get cardAssets(): Partial<PlayingCardAssets> {
-        return { style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
+        return { style: 'classic', slot: this.optionalAsset('cardSlot'), badge: this.optionalAsset('badge'), back: this.asset('cardBack'), faces: this.cardFaces(DECK) };
     }
 
     /** A dialog in the gold look (the menu, the rules). */

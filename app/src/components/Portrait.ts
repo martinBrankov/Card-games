@@ -1,4 +1,4 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import { Avatar, Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -22,6 +22,8 @@ export interface PortraitConfig {
         bubble: SkinAsset;
         /** Ring around the picture on this player's turn. */
         glow: number;
+        mark?: string;
+        ring?: string;
     };
 }
 
@@ -59,6 +61,7 @@ const GLOW_PULSE_MS = 700;
 
 /** A player at the table: framed picture, name plate, turn glow, speech bubbles. Origin = center of the picture. */
 export class Portrait extends Component<PortraitConfig, PortraitCommands, PortraitOutput> {
+    private readonly ring = new Sprite();
     private readonly glow = new Graphics();
     private readonly avatar: Avatar;
     private readonly plate: Panel;
@@ -82,7 +85,21 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         this.bubbleText = this.make(Label, { size: 16, weight: '800', font, color: 0x2a1a0a, anchorX: 0.5, anchorY: 0.5 });
         this.markText = this.make(Label, { size: 12, weight: '800', font, color: 0x2a1a0a, anchorX: 0.5, anchorY: 0.5 });
         this.bubble.addChild(this.bubbleBg, this.bubbleText);
-        this.mark.addChild(this.markBg, this.markText);
+        const { mark, ring } = this.config.assets;
+        const medallion = mark && this.context.assets.texture(mark);
+        const halo = ring && this.context.assets.texture(ring);
+        if (halo) {
+            this.ring.texture = halo;
+            this.ring.anchor.set(0.5);
+            this.glow.addChild(this.ring);
+        }
+        if (medallion) {
+            const picture = new Sprite(medallion);
+            picture.setSize(28);
+            picture.anchor.set(0.5);
+            this.mark.addChild(picture);
+        } else this.mark.addChild(this.markBg);
+        this.mark.addChild(this.markText);
         this.bubble.visible = false;
         this.mark.visible = false;
         this.addChild(this.glow, this.avatar, this.plate, this.nameLabel, this.mark, this.bubble);
@@ -115,7 +132,12 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
     private drawGlow(): void {
         const r = this.config.size / 2;
         this.glow.clear();
+        this.ring.visible = this.active;
         if (!this.active) return;
+        if (this.ring.parent) {
+            this.ring.setSize((r * 2 + 6) * 1.2);
+            return;
+        }
         const color = this.config.assets.glow;
         this.glow.circle(0, 0, r + 10).fill({ color, alpha: 0.18 }).circle(0, 0, r + 4).stroke({ width: 4, color, alpha: 0.9 });
     }

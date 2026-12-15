@@ -1,7 +1,7 @@
 {
   "id": "laurel-pass",
   "name": "Лавровият проход",
-  "description": "Дизайн на „Лавровият проход“: римска долина с път от портата надолу, кули със стрелци и балиста, келтски воини (анимации ходене и тичане), светещи места за кули и римски пълководец-съветник. Картините са от Martin (декември 2026), почистени с app/scripts/laurel-pass/assets.py; легионерът, строителят, разрушителят, келтският щит и иконките на менюто на кулата са от app/scripts/laurel-pass/units.py (изрязани от макета и от тежкия келт, иконките нарисувани) – временни, докато дойдат истински картини.",
+  "description": "Дизайн на „Лавровият проход“: римска долина с път от портата надолу, кули със стрелци и балиста, келтски воини (анимации ходене и тичане), светещи места за кули и римски пълководец-съветник. Картините са от Martin (декември 2026), почистени с app/scripts/laurel-pass/assets.py. Обновени бойци, икони, табели, карти за строеж и ефекти от GPT.",
   "theme": {
     "font": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
     "serif": "Georgia, \"Times New Roman\", \"Noto Serif\", serif",
@@ -48,7 +48,18 @@
     "iconRepair": "icon-repair.webp",
     "iconUpgrade": "icon-upgrade.webp",
     "iconDemolish": "icon-demolish.webp",
-    "background": "background@2x.webp"
+    "background": "background@2x.webp",
+    "arrow": "arrow.webp",
+    "bolt": "bolt.webp",
+    "buttonPause": "button-pause.webp",
+    "buttonSpeed": "button-speed.webp",
+    "hudPlate": "hud-plate.webp",
+    "iconCoin": "icon-coin.webp",
+    "iconHeart": "icon-heart.webp",
+    "iconSwords": "icon-swords.webp",
+    "menuPanel": "menu-panel.webp",
+    "shopCard": "shop-card.webp",
+    "speechBubble": "speech-bubble.webp"
   },
   "extras": {}
 }

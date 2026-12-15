@@ -1,4 +1,4 @@
-import { Graphics, Rectangle, Text, type FederatedPointerEvent } from 'pixi.js';
+import { Graphics, Sprite, Rectangle, Text, type FederatedPointerEvent } from 'pixi.js';
 import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
 import type { Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -17,6 +17,7 @@ export interface RadioButtonConfig extends ControlConfig {
     /** The value this option stands for. */
     value: string;
     selected: boolean;
+    plates?: { off: string | null; on: string | null };
     assets: DeepPartial<{ selected: Record<ControlState, RadioLook>; unselected: Record<ControlState, RadioLook> }>;
 }
 
@@ -47,6 +48,7 @@ function themeLooks(theme: Theme) {
  */
 export class RadioButton extends Control<RadioButtonConfig, RadioButtonCommands, RadioButtonOutput> {
     private selected: boolean;
+    private readonly plate = new Sprite();
     private readonly circle = new Graphics();
     private readonly labelText = new Text({ text: '' });
 
@@ -54,7 +56,7 @@ export class RadioButton extends Control<RadioButtonConfig, RadioButtonCommands,
         super('RadioButton', DEFAULTS, settings, context);
         this.selected = this.config.selected;
         this.labelText.anchor.set(0, 0.5);
-        this.addChild(this.circle, this.labelText);
+        this.addChild(this.plate, this.circle, this.labelText);
 
         this.onCommand('setSelected', (v) => this.setSelected(v));
         this.onCommand('setLabel', (label) => this.configure({ texts: { label } }));
@@ -105,6 +107,17 @@ export class RadioButton extends Control<RadioButtonConfig, RadioButtonCommands,
         const looks = mergeConfig(themeLooks(this.context.theme), this.config.assets);
         const look = (this.selected ? looks.selected : looks.unselected)[this.state];
         const cy = this.rowHeight / 2;
+        const ref = this.selected ? this.config.plates?.on : this.config.plates?.off;
+        const texture = ref ? this.context.assets.texture(ref) : null;
+        this.plate.visible = !!texture;
+        if (texture) {
+            this.plate.texture = texture;
+            this.plate.setSize(this.rowWidth + 2, this.rowHeight - 4);
+            this.plate.position.set(-1, 2);
+            this.circle.x = 7;
+            this.circle.scale.set(0.72);
+            this.circle.y = cy * 0.28;
+        }
         const g = this.circle.clear();
         if (this.state === 'hover' || this.state === 'pressed') {
             g.circle(R, cy, R + (this.state === 'pressed' ? 9 : 7)).fill({ color: look.ring, alpha: this.state === 'pressed' ? 0.25 : 0.14 });
