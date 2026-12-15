@@ -1,0 +1,60 @@
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { catalog } from './catalog.mjs'
+
+// Import reviewed GLBs only. The game never directly follows a provider URL.
+const source = process.argv[2]
+if (!source) throw new Error('Pass the folder of reviewed GLB files.')
+const destination = fileURLToPath(new URL('../../app/public/asset-packs/adventures/', import.meta.url))
+const registry = new URL('../../app/src/components/expeditions/assets.json', import.meta.url)
+const versions = JSON.parse(await readFile(registry, 'utf8'))
+const files = []
+for (const name of Object.keys(catalog)) {
+  const file = name + '.glb'
+  let data
+  try {
+    data = await readFile(join(source, file))
+  } catch (e) {
+    if (e.code === 'ENOENT') continue
+    throw e
+  }
+  const fail = () => {
+    throw new Error('Expected a local, self-contained GLB with textured geometry: ' + file)
+  }
+  if (
+    data.length < 28 ||
+    data.length > 16 * 1024 * 1024 ||
+    data.toString('ascii', 0, 4) !== 'glTF' ||
+    data.readUInt32LE(4) !== 2 ||
+    data.readUInt32LE(8) !== data.length ||
+    data.toString('ascii', 16, 20) !== 'JSON'
+  )
+    fail()
+  const end = 20 + data.readUInt32LE(12)
+  if (
+    end + 8 > data.length ||
+    data.readUInt32LE(end) + end + 8 !== data.length ||
+    data.toString('ascii', end + 4, end + 7) !== 'BIN'
+  )
+    fail()
+  const g = JSON.parse(data.toString('utf8', 20, end))
+  if (
+    g.buffers?.length !== 1 ||
+    g.buffers[0].uri != null ||
+    !g.images?.length ||
+    g.images.some((item) => item.uri != null || !Number.isInteger(item.bufferView)) ||
+    !g.meshes?.length ||
+    !g.nodes?.length ||
+    !g.meshes.every((mesh) => mesh.primitives.every((p) => Number.isInteger(p.attributes.POSITION)))
+  )
+    fail()
+  versions[name] = createHash('sha256').update(data).digest('hex').slice(0, 12)
+  files.push({ file, data })
+}
+if (!files.length) throw new Error('No matching adventure models in this folder')
+await mkdir(destination, { recursive: true })
+for (const { file, data } of files) await writeFile(join(destination, file), data)
+await writeFile(registry, JSON.stringify(versions, null, 4) + '\n')
+console.log('Imported', files.map((f) => f.file).join(', '))

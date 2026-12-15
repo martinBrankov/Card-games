@@ -87,6 +87,10 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · All 36 GLBs in app/public/asset-packs/adventures come from Meshy run 49524265153 (full, owner confirmed). Source ZIP adventures-full has SHA256 a5c6c5b8353cbf3958873ee80a304645249d3fb7e3ba1d329f373ab03c027995 and 14-day retention. Runtime copies use compact indices and smaller embedded textures. All 12 heroes, 24 secondary models and their variants share the same scene adapter. Movement uses shader deformation, without authored skeletons. Do not rerun paid batches to recover existing files. Lobby covers are rendered from the models.
+
+- 2026-12-15 · AdventureModels lazily loads reviewed GLBs registered by tools/meshy/import.mjs. Static assets share geometry and textures, moving actors get independent shader motion. Empty manifest or failed load keeps the built-in version. Calibrate facing and proportions before publishing any new batch. See app/docs/development.md.
+
 - 2026-12-15 · Meshy supports owner-confirmed manual batches for 3D adventures. heroes orders 12 assets. full orders those same 12 plus 24 more. Never dispatch both for one set. Push still only checks authentication. See app/docs/development.md and tools/meshy/catalog.mjs. Test offline with node --test tools/meshy/test.mjs.
 
 - 2026-12-15 · Added the **3D приключения** lobby tab (#adventures) and twelve standalone catalog entries, each with a short playable mission. Shared simulation and XState adapter in app/src/game/expeditions, touch and keyboard controls and lazy Three.js renderer in app/src/components/expeditions. The geometry is procedural. WebGL 2 required. No Meshy jobs or changes to Wild. Run node tools/check/logic.mjs expeditions from app to exercise all twelve missions at two step sizes. Banners are renders of the actual models, tracked in docs/gpt-assets/adventures.md.

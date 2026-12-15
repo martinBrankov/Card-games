@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { AdventureModels } from './AdventureModels';
 import { model } from './models';
 import { terrain } from './terrain';
 import { clamp, land, distance, reach, type State } from './world';
@@ -16,9 +17,18 @@ export class Scene {
     private flame = new T.Mesh(new T.CylinderGeometry(0.13, 0.96, 1, 9), new T.MeshBasicMaterial({ color: 0xff7c21 }));
     private shadow = new T.Mesh(
         new T.CircleGeometry(1.14, 20),
-        new T.MeshBasicMaterial({ color: 0x102039, transparent: true, opacity: 0.32, depthWrite: false }),
+        new T.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            vertexShader: 'varying vec2 vShadow; void main(){ vShadow=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+            fragmentShader: 'varying vec2 vShadow; void main(){ gl_FragColor=vec4(.04,.08,.14,.42*(1.-smoothstep(.15,1.,length(vShadow)))); }',
+        }),
     );
     private cache = new Map<string, T.Group>();
+    private models: AdventureModels;
+    constructor(invalidate: () => void = () => {}) {
+        this.models = new AdventureModels(invalidate);
+    }
     private initialized = false;
     private size = 1;
     resize(w: number, h: number) {
@@ -44,6 +54,8 @@ export class Scene {
             this.cache.set(key, group);
             this.scene.add(group);
         }
+        this.models.attach(group, kind);
+        this.models.animate(group, t, walk);
         group.visible = true;
         group.position.set(x, y, z);
         group.rotation.y = -yaw;
@@ -64,13 +76,17 @@ export class Scene {
             ship = m === 'pirate';
         const center = ship ? 2 : m === 'west' || m === 'dino' ? 1.31 : m === 'space' || air || m === 'shark' ? 0 : 0.95;
         const growth = m === 'dino' ? 1 + s.score * 0.14 : m === 'dragon' ? 1 + s.score * 0.08 : 1;
+        // Give the player a three-quarter view before steering takes over.
+        const pose =
+            yaw -
+            (ship ? 1.08 : m === 'jeep' || m === 'space' ? 0.39 : m === 'dragon' || m === 'eagle' ? 0.23 : 0.88) * Math.max(0, 1 - t / 0.58) ** 2;
         const hero = this.put(
             'player',
             m,
             x,
             y + (s.altitude || ship ? 0.1 * Math.sin(t * 3) : 0.049 * Math.sin(s.stride * 3)),
             z,
-            yaw,
+            pose,
             t,
             s.stride * 1.72,
         );
@@ -79,15 +95,25 @@ export class Scene {
         if (m === 'jeep') hero.rotation.x = Math.atan((land(m, x, z + 0.8) - land(m, x, z - 0.8)) / 1.6) * -1;
         this.shadow.visible = m !== 'space';
         this.shadow.position.set(x, ground + 0.093, z);
-        this.shadow.scale.set(growth, 1.43 * growth, 1);
+        const person = m === 'island' || m === 'city' || m === 'kingdom';
+        this.shadow.scale.set((person ? 0.69 : ship ? 0.92 : 1.04) * growth, (person ? 0.72 : ship ? 2.45 : 1.65) * growth, 1);
+        this.shadow.rotation.set(-Math.PI / 2, 0, -pose, 'YXZ');
         const camera = this.camera;
-        const dist = (m === 'dragon' ? 8.55 : ship ? 7.4 : air || m === 'space' ? 6.62 : 5.54) * Math.max(1, 0.77 / this.size) * Math.sqrt(growth);
+        const dist =
+            (m === 'dragon' ? 8.55 : ship ? 7.4 : air || m === 'space' ? 6.62 : 5.54) *
+            Math.max(1, (m === 'space' || m === 'west' ? 0.75 : 0.674) / this.size) *
+            Math.sqrt(growth);
         camera.fov = this.size < 0.72 ? 65 : 55;
         camera.updateProjectionMatrix();
         const high = dist * (air ? 0.51 : ship ? 0.4 : 0.45);
-        camera.position.set(x - Math.sin(view) * dist, y + center + high, z + Math.cos(view) * dist);
+        const lateral = ship ? dist * 0.42 : 0;
+        camera.position.set(
+            x - Math.sin(view) * dist + Math.cos(view) * lateral,
+            y + center + high,
+            z + Math.cos(view) * dist + Math.sin(view) * lateral,
+        );
         const aim = air ? 0.172 : m === 'space' ? 0.226 : 0.189;
-        camera.lookAt(x, y + center + dist * aim, z);
+        camera.lookAt(x + Math.cos(view) * lateral * 0.25, y + center + dist * aim, z + Math.sin(view) * lateral * 0.25);
         const a = s.items[s.goal];
         for (const [index, v] of [...s.items, ...s.danger].entries()) {
             let k = v.kind;
@@ -163,10 +189,11 @@ export class Scene {
         this.renderer.render(this.scene, camera);
     }
     destroy() {
+        this.models.destroy();
         this.scene.traverse((obj) => {
             if (obj instanceof T.Mesh) {
                 obj.geometry.dispose();
-                obj.material.dispose();
+                for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) mat.dispose();
             }
         });
         if (this.scene.background instanceof T.Texture) this.scene.background.dispose();

@@ -46,7 +46,7 @@ export class ExpeditionView extends Component<object, Commands, Output> {
         void import('./expeditions/Scene')
             .then(({ Scene }) => {
                 if (this.destroyed) return;
-                this.world = new Scene();
+                this.world = new Scene(() => this.render());
                 this.resizeLayers();
             })
             .catch((error) => {
