@@ -256,7 +256,7 @@ interface Spots {
 }
 
 /** Phone: Георги and his deck on top, the two cards in the middle, you and your deck below, the button at the bottom. */
-const TALL: Spots = { centerX: 200, georgiX: 200, youX: 200, georgiPlateY: 66, georgiDeckY: 121, youDeckY: 514, youPlateY: 556, namesY: 161, tableY: 258, bannerY: 374, scoreY: 416, stakeY: 442, hintY: 656, actionsY: 606 };
+const TALL: Spots = { centerX: 200, georgiX: 200, youX: 200, georgiPlateY: 16, georgiDeckY: 106, youDeckY: 517, youPlateY: 560, namesY: 152, tableY: 253, bannerY: 367, scoreY: 409, stakeY: 439, hintY: 656, actionsY: 606 };
 
 /** Desktop: the decks at the two sides, the cards, the result and the button in the centre. */
 const WIDE: Spots = { centerX: 600, georgiX: 260, youX: 940, georgiPlateY: 250, georgiDeckY: 340, youDeckY: 340, youPlateY: 250, namesY: 166, tableY: 270, bannerY: 390, scoreY: 450, stakeY: 480, hintY: 590, actionsY: 520 };

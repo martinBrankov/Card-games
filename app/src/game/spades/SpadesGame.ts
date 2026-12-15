@@ -53,7 +53,7 @@ const WIDE = {
     frame: WIDE_FRAME,
     menu: { x: 18, y: 14 },
     header: 24,
-    portraits: { north: { x: 600, y: 96 }, west: { x: 380, y: 300 }, east: { x: 820, y: 300 }, south: { x: 360, y: 520 } } as Record<Seat, Spot>,
+    portraits: { north: { x: 600, y: 96 }, west: { x: 380, y: 300 }, east: { x: 820, y: 300 }, south: { x: 326, y: 520 } } as Record<Seat, Spot>,
     trick: { x: 600, y: 300 },
     hint: 432,
     hand: 476,

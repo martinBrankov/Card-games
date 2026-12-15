@@ -114,12 +114,14 @@ export class TrickArea extends Component<TrickAreaConfig, TrickAreaCommands, Tri
 
     private async collect(to: PointData, pause = 0): Promise<void> {
         const round = this.generation;
-        if (pause) await wait(pause);
-        if (this.destroyed || round !== this.generation) return;
+        // Release the slots immediately. A quick next turn must never enter this collection.
         const views = [...this.columns.values()].flat().concat([...this.cards.values()]);
-        this.highlight(null);
+        this.highlighted = null;
         this.cards.clear();
         this.columns.clear();
+        if (pause) await wait(pause);
+        if (this.destroyed || round !== this.generation) return;
+        for (const view of views) this.tell(view, 'setGlow', null);
         const point = this.toLocal(to);
         const stagger = Math.min(40, 190 / Math.max(1, views.length - 1));
         await Promise.all(views.map(async (view, i) => {
