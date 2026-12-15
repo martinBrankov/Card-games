@@ -1,0 +1,54 @@
+name: Meshy
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/meshy.yml
+      - tools/meshy/**
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check — проверка на връзката, wolf — поръчка на 3D вълк"
+        type: choice
+        options: [check, wolf]
+        default: check
+        required: true
+      confirm:
+        description: "Потвърждавам платена поръчка за един вълк и публичен GLB файл"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  meshy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' &&
+        github.actor == github.repository_owner &&
+        github.triggering_actor == github.repository_owner))
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/meshy
+      - name: Test without credentials
+        run: node --test tools/meshy/test.mjs
+      - name: Check Meshy access or process the confirmed order
+        env:
+          MESHY_API_KEY: ${{ secrets.MESHY_APPY_KEY || secrets.MESHY_API_KEY }}
+          MODE: ${{ inputs.mode || 'check' }}
+          ORDER_ALLOWED: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'wolf' && inputs.confirm && github.run_attempt == '1' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner }}
+        run: node tools/meshy/run.mjs
+      - name: Publish model for review
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'wolf' && inputs.confirm && github.run_attempt == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wild-wolf
+          path: wolf.glb
+          if-no-files-found: error
+          retention-days: 14
