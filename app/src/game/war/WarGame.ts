@@ -6,7 +6,7 @@ import { WIDE_FRAME, fitFrame, isWide, type FramePlacer } from '../base/FrameLay
 import { ACTION_IDS, WarFactory, type ActionId, type WarComponents } from './WarFactory';
 import type { WarLogic } from './WarLogic';
 import { DEFAULT_WAR_CONFIG, type WarConfig } from './config';
-import { SIDES, type Side } from './rules';
+import type { Side } from './rules';
 import type { Counts, WarEmitted, WarPhase } from './types';
 
 export interface WarCommands {
@@ -61,6 +61,10 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.listen(this.parts.actions.output.on('action'), (id) => this.onAction(id as ActionId));
+        this.listen(this.parts.youDeck.output.on('tap'), () => {
+            if (this.logic.can({ type: 'FLIP' })) this.onAction('FLIP');
+            else if (this.logic.can({ type: 'WAR' })) this.onAction('WAR');
+        });
         this.bindAnnouncements();
         this.listen(this.logic.state$.pipe(map((s) => this.viewKey(s)), distinctUntilChanged()), () => this.refresh());
     }
@@ -107,6 +111,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
     private bindAnnouncements(): void {
         const logic = this.logic;
         this.listen(logic.on$('dealt'), (e) => this.onDealt(e));
+        this.listen(logic.on$('placed'), (e) => this.onPlaced(e));
         this.listen(logic.on$('revealed'), (e) => this.onRevealed(e));
         this.listen(logic.on$('tie'), (e) => this.onTie(e));
         this.listen(logic.on$('collected'), (e) => this.onCollected(e));
@@ -137,16 +142,17 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         this.notify('dealt');
     }
 
-    private onRevealed({ kind, cards, hidden, stake, counts, comparisons }: Extract<WarEmitted, { type: 'revealed' }>): void {
+    private onPlaced({ side, card, faceDown, stake, counts }: Extract<WarEmitted, { type: 'placed' }>): void {
         const p = this.parts;
         p.banner.commands.emit('hide');
-        for (const side of SIDES) {
-            const deck = side === 'you' ? p.youDeck : p.georgiDeck;
-            p.table.commands.emit('place', { slot: side, card: cards[side], from: deck.getGlobalPosition(), hidden, flip: true });
-        }
+        const deck = side === 'you' ? p.youDeck : p.georgiDeck;
         p.table.commands.emit('highlight', null);
+        p.table.commands.emit('place', { slot: side, card, from: deck.getGlobalPosition(), stack: true, faceDown, flip: !faceDown });
         this.showCounts(counts);
         p.stake.commands.emit('setText', this.config.texts.stake(stake));
+    }
+
+    private onRevealed({ kind, comparisons }: Extract<WarEmitted, { type: 'revealed' }>): void {
         const score = this.logic.snapshot?.context.score ?? { you: 0, georgi: 0 };
         this.showScore(score, comparisons);
         this.notify('revealed', { kind });
@@ -197,7 +203,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
     }
 
     private viewKey(snapshot: Snapshot): string {
-        return [this.phaseOf(snapshot), snapshot.context.comparisons, snapshot.context.wars].join('|');
+        return [this.phaseOf(snapshot), snapshot.context.comparisons, snapshot.context.stake.length, snapshot.context.downLeft].join('|');
     }
 
     /** The one main button is always at the same place: it changes its label (turn / war / new game) or hides while cards move. */
@@ -208,8 +214,17 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         const { actions, hint } = this.parts;
         const { texts } = this.config;
         const shown: ActionId[] = phase === 'ready' ? ['FLIP'] : phase === 'tie' ? ['WAR'] : phase === 'over' ? ['NEW_GAME'] : [];
+        const { downLeft, rules, stake, winner } = snapshot.context;
+        let line = '';
+        if (phase === 'ready') line = texts.hints.turn;
+        if (phase === 'tie') {
+            const remaining = downLeft ?? 0;
+            line = remaining ? texts.hints.war(rules.warDown - remaining + 1, rules.warDown) : texts.hints.reveal;
+            actions.commands.emit('setLabel', { id: 'WAR', label: remaining ? texts.actions.war : texts.actions.flip });
+        }
+        if (phase === 'busy' && stake.length % 2 && winner === 'georgi') line = texts.hints.busy;
         actions.commands.emit('showOnly', shown);
-        hint.commands.emit('setText', phase === 'ready' ? texts.hints.turn : phase === 'tie' ? texts.hints.war(snapshot.context.rules.warDown) : '');
+        hint.commands.emit('setText', line);
     }
 
     // ---------------------------------------------------------------- layout

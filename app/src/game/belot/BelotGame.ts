@@ -44,6 +44,7 @@ interface TableLayout {
     score: Spot;
     trick: Spot;
     portraits: Record<Seat, Spot>;
+    speech: Record<Seat, Spot>;
     /** Top centers of the hand and the two button rows. */
     hand: Spot;
     suits: Spot;
@@ -62,6 +63,7 @@ const TALL: TableLayout = {
     score: { x: 394, y: 6 },
     trick: { x: 200, y: 335 },
     portraits: { north: { x: 200, y: 126 }, west: { x: 56, y: 336 }, east: { x: 344, y: 336 }, south: { x: 200, y: 594 } },
+    speech: { north: { x: 200, y: 227 }, west: { x: 89, y: 265 }, east: { x: 311, y: 265 }, south: { x: 200, y: 400 } },
     hand: { x: 200, y: 432 },
     suits: { x: 200, y: 652 },
     calls: { x: 200, y: 706 },
@@ -79,6 +81,7 @@ const WIDE: TableLayout = {
     score: { x: 1184, y: 12 },
     trick: { x: 600, y: 252 },
     portraits: { north: { x: 600, y: 104 }, west: { x: 240, y: 270 }, east: { x: 960, y: 270 }, south: { x: 330, y: 462 } },
+    speech: { north: { x: 600, y: 205 }, west: { x: 360, y: 260 }, east: { x: 840, y: 260 }, south: { x: 330, y: 397 } },
     hand: { x: 600, y: 350 },
     suits: { x: 600, y: 506 },
     calls: { x: 600, y: 560 },
@@ -244,11 +247,11 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
             p.title,
             p.score,
             p.menu,
+            p.trick,
+            p.hand,
             p.portraits.north,
             p.portraits.west,
             p.portraits.east,
-            p.trick,
-            p.hand,
             p.portraits.south,
             p.suits,
             p.calls,
@@ -608,7 +611,11 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         place(p.menu, L.menu.x, L.menu.y);
         place(p.title, L.title.x, L.title.y);
         place(p.score, L.score.x - p.score.layoutWidth, L.score.y);
-        for (const seat of SEATS) place(p.portraits[seat], L.portraits[seat].x, L.portraits[seat].y);
+        for (const seat of SEATS) {
+            const { x, y } = L.portraits[seat];
+            place(p.portraits[seat], x, y);
+            p.portraits[seat].commands.emit('setBubbleCenter', { x: L.speech[seat].x - x, y: L.speech[seat].y - y });
+        }
         place(p.trick, L.trick.x, L.trick.y);
         place(p.banner, L.trick.x, L.trick.y);
         centered(p.hand, L.hand);

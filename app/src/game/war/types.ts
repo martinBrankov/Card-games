@@ -20,8 +20,10 @@ export interface WarContext {
     /** Test hook: fixed decks instead of dealing from `shuffle`. */
     queues: Record<Side, CardData[]> | null;
     decks: Record<Side, CardData[]>;
-    /** The cards in play, in the order they were played (the player's card first in each pair). */
+    /** The cards in play, in the order they were played (the previous winner leads each pair). */
     stake: CardData[];
+    /** null for an ordinary pair, otherwise hidden pairs still to play before the war reveal. */
+    downLeft: number | null;
     /** The face-up cards of the current comparison. */
     table: Record<Side, CardData | null>;
     comparisons: number;
@@ -42,6 +44,7 @@ export type WarEvent = { type: 'FLIP' } | { type: 'WAR' } | { type: 'NEW_GAME' }
 /** Announcements of the logic; the game turns them into component commands. */
 export type WarEmitted =
     | { type: 'dealt'; counts: Counts }
+    | { type: 'placed'; side: Side; card: CardData; faceDown: boolean; stake: number; counts: Counts }
     | { type: 'revealed'; kind: 'turn' | 'war'; cards: Record<Side, CardData>; hidden: number; stake: number; comparisons: number; counts: Counts }
     | { type: 'tie'; stake: number; rank: string; comparisons: number; counts: Counts }
     | { type: 'collected'; winner: Side; won: number; counts: Counts; score: Counts; wars: number; comparisons: number }

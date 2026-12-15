@@ -4,7 +4,7 @@ import { deckCards, type CardData, type DeckKind } from '../../components';
 
 export type Side = 'you' | 'georgi';
 
-/** Players in the order cards go into the stake: the player's card comes before Георги's. */
+/** Both seats, independent of who leads this pair. */
 export const SIDES: readonly Side[] = ['you', 'georgi'];
 
 /** The deck of the game: 52 cards, no jokers. */
@@ -16,12 +16,13 @@ export interface WarRules {
     /** Comparisons (turns and war reveals) after which a game without a winner is a draw. */
     limit: number;
     /** Pacing in ms. */
+    stepDelay: number;
     revealDelay: number;
     collectDelay: number;
     warDelay: number;
 }
 
-export const DEFAULT_RULES: WarRules = { warDown: 3, limit: 1000, revealDelay: 650, collectDelay: 900, warDelay: 1100 };
+export const DEFAULT_RULES: WarRules = { warDown: 3, limit: 1000, stepDelay: 480, revealDelay: 650, collectDelay: 900, warDelay: 1100 };
 
 const STRENGTH: Record<string, number> = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, J: 11, Q: 12, K: 13, A: 14 };
 

@@ -19,7 +19,7 @@ export interface TrickAreaConfig {
 
 export interface TrickAreaCommands {
     /** A card comes to its player's slot (from a point on screen, e.g. the hand or the portrait). */
-    place: { slot: string; card: CardData; from?: PointData; flip?: boolean; rotation?: number; hidden?: number };
+    place: { slot: string; card: CardData; from?: PointData; flip?: boolean; rotation?: number; stack?: boolean; faceDown?: boolean };
     /** Glow around one slot's card (null = none). */
     highlight: string | null;
     /** All cards fly to a point and vanish (the trick is taken). */
@@ -70,36 +70,30 @@ export class TrickArea extends Component<TrickAreaConfig, TrickAreaCommands, Tri
         return this.cards.size + [...this.columns.values()].reduce((n, pile) => n + pile.length, 0);
     }
 
-    private async place({ slot, card, from, flip = false, rotation = 0, hidden }: TrickAreaCommands['place']): Promise<void> {
+    private async place({ slot, card, from, flip = false, rotation = 0, stack = false, faceDown = false }: TrickAreaCommands['place']): Promise<void> {
         const target = this.config.slots[slot] ?? { x: 0, y: 0 };
         const previous = this.cards.get(slot);
         const start = from ? this.toLocal(from) : target;
         const column = this.columns.get(slot) ?? [];
-        if (hidden === undefined) previous?.destroy({ children: true });
+        if (!stack) previous?.destroy({ children: true });
         else {
             if (previous) column.push(previous);
             this.columns.set(slot, column);
             // Compress long wars into a fixed strip so no card reaches the captions.
-            const step = Math.min(9, 36 / Math.max(1, column.length + hidden));
-            for (let i = 0; i < hidden; i++) {
-                const back = this.makeCard(card, false);
-                back.position.set(start.x, start.y);
-                this.addChild(back);
-                column.push(back);
-            }
+            const step = Math.min(9, 36 / Math.max(1, column.length));
             column.forEach((v, i) => {
                 const y = target.y - 18 + i * step;
-                void moveTo(v, this, { x: target.x, y }, { rotation: target.rotation, duration: PLACE_MS, delay: Math.max(0, i - column.length + hidden) * 55 });
+                void moveTo(v, this, { x: target.x, y }, { rotation: target.rotation, duration: PLACE_MS });
             });
         }
-        const view = this.makeCard(card, !flip);
+        const view = this.makeCard(card, !faceDown && !flip);
         this.cards.set(slot, view);
         this.addChild(view);
         view.position.set(start.x, start.y);
         view.rotation = rotation;
         this.drawGlow();
         const y = column.length ? target.y - 18 + Math.min(36, column.length * 9) : target.y;
-        await moveTo(view, this, { x: target.x, y }, { rotation: target.rotation ?? 0, flip, duration: PLACE_MS, delay: (hidden ?? 0) * 55 });
+        await moveTo(view, this, { x: target.x, y }, { rotation: target.rotation ?? 0, flip: flip && !faceDown, duration: PLACE_MS });
         if (!this.destroyed && this.cards.get(slot) === view) this.notify('placed', slot);
     }
 

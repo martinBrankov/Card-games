@@ -27,6 +27,8 @@ export interface PortraitConfig {
 
 export interface PortraitCommands {
     setName: string;
+    /** Fixed speech center relative to the avatar, including while resizing. */
+    setBubbleCenter: { x: number; y: number };
     /** Whose turn it is. */
     setActive: boolean;
     /** A short speech bubble (“Пас”, “♥”, “Терца”) that hides itself. */
@@ -63,6 +65,7 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
     private readonly avatar: Avatar;
     private readonly plate: Panel;
     private readonly nameLabel: Label;
+    private bubbleCenter: { x: number; y: number } | null = null;
     private readonly bubble = new Container();
     private readonly bubbleBg: Panel;
     private readonly bubbleText: Label;
@@ -90,6 +93,10 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
 
         this.onCommand('setName', (name) => this.configure({ texts: { name } }));
         this.onCommand('setActive', (active) => this.setActive(active));
+        this.onCommand('setBubbleCenter', (center) => {
+            this.bubbleCenter = center;
+            this.bubble.position.copyFrom(center);
+        });
         this.onCommand('say', ({ text, ms }) => this.say(text, ms ?? BUBBLE_MS));
         this.onCommand('setMark', (mark) => this.setMark(mark));
         this.render();
@@ -138,7 +145,7 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         const height = 34;
         this.tell(this.bubbleBg, 'setSize', { width, height });
         this.bubbleBg.position.set(-width / 2, -height / 2);
-        this.bubble.position.copyFrom(this.bubbleSpot(width, height));
+        this.bubble.position.copyFrom(this.bubbleCenter ?? this.bubbleSpot(width, height));
         this.bubble.visible = true;
         this.bubble.alpha = 0;
         this.bubble.scale.set(0.7);

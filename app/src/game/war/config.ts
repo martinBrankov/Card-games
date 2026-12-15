@@ -13,7 +13,7 @@ export interface WarConfig {
         /** „Резултат 3 : 5 · сравнения 12“. */
         score: (you: number, georgi: number, comparisons: number) => string;
         stake: (cards: number) => string;
-        hints: { turn: string; war: (down: number) => string; busy: string };
+        hints: { turn: string; war: (step: number, total: number) => string; reveal: string; busy: string };
         actions: { flip: string; war: string; newGame: string };
         war: { title: string; same: (rankName: string) => string };
         result: { won: (cards: number) => string; lost: (cards: number) => string; warWon: (cards: number) => string; warLost: (cards: number) => string };
@@ -34,8 +34,13 @@ export const DEFAULT_WAR_CONFIG: WarConfig = {
         deckCount: (n) => `${n} ${n === 1 ? 'карта' : 'карти'} в тестето`,
         score: (a, b, n) => `Резултат ${a} : ${b} · сравнения ${n}`,
         stake: (n) => `На масата: ${n} ${n === 1 ? 'карта' : 'карти'}`,
-        hints: { turn: 'Обърни по една карта', war: (n) => `${n} скрити и 1 открита карта от всеки`, busy: '' },
-        actions: { flip: 'Обърни карти', war: 'Разиграй войната', newGame: 'Нова игра' },
+        hints: {
+            turn: 'Твой ход · Докосни тестето или бутона',
+            war: (step, total) => `Война · Закрита карта ${step} от ${total}`,
+            reveal: 'Война · Обърни решаващата карта',
+            busy: 'Георги играе…',
+        },
+        actions: { flip: 'Обърни карта', war: 'Постави закрита карта', newGame: 'Нова игра' },
         war: { title: 'Война!', same: (r) => `И двете карти са ${r}.` },
         result: {
             won: (n) => `Печелиш ${n} ${n === 1 ? 'карта' : 'карти'}`,

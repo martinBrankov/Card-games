@@ -1,6 +1,6 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { collect, createContext, deal, flip, judge, war, type Step, type WarInput } from './moves';
+import { collect, createContext, deal, judge, playOne, turnOf, type Step, type WarInput } from './moves';
 import type { WarContext, WarEmitted, WarEvent, WarPhase } from './types';
 
 export type { WarInput };
@@ -20,12 +20,18 @@ const warMachine = setup({
     types: { input: {} as WarInput, context: {} as WarContext, events: {} as WarEvent, emitted: {} as WarEmitted, tags: {} as WarPhase },
 
     delays: {
-        reveal: ({ context }) => context.rules.revealDelay,
+        step: ({ context }) => context.rules.stepDelay,
+        pause: ({ context }) => {
+            if (!context.table.you || !context.table.georgi) return context.rules.stepDelay;
+            return context.downLeft === null ? context.rules.revealDelay : context.rules.warDelay;
+        },
         collect: ({ context }) => context.rules.collectDelay,
-        war: ({ context }) => context.rules.warDelay,
     },
 
     guards: {
+        botTurn: ({ context }) => turnOf(context) === 'georgi',
+        inWar: ({ context }) => context.downLeft !== null,
+        pairOpen: ({ context }) => !!context.table.you && !!context.table.georgi,
         isOver: ({ context }) => context.verdict === 'over',
         isTie: ({ context }) => context.verdict === 'tie',
         hasResult: ({ context }) => context.result !== null,
@@ -33,53 +39,50 @@ const warMachine = setup({
 
     actions: {
         deal: enqueueActions(({ context, enqueue }) => commit(enqueue, deal(context))),
-        flip: enqueueActions(({ context, enqueue }) => commit(enqueue, flip(context))),
-        war: enqueueActions(({ context, enqueue }) => commit(enqueue, war(context))),
+        play: enqueueActions(({ context, enqueue }) => commit(enqueue, playOne(context))),
         judge: enqueueActions(({ context, enqueue }) => commit(enqueue, judge(context))),
         collect: enqueueActions(({ context, enqueue }) => commit(enqueue, collect(context))),
     },
 }).createMachine({
     id: 'war',
     context: ({ input }) => createContext(input),
-    initial: 'ready',
+    initial: 'next',
     entry: 'deal',
     states: {
-        /** The main button turns the cards. */
-        ready: { tags: 'ready', on: { FLIP: 'revealing', NEW_GAME: { target: 'ready', reenter: true, actions: 'deal' } } },
+        next: {
+            always: [{ guard: 'botTurn', target: 'moving' }, { guard: 'inWar', target: 'tie' }, { target: 'ready' }],
+        },
+        ready: { tags: 'ready', on: { FLIP: 'moving', NEW_GAME: { target: 'next', actions: 'deal' } } },
+        tie: { tags: 'tie', on: { WAR: 'moving', NEW_GAME: { target: 'next', actions: 'deal' } } },
 
-        /** The cards fly out; after a pause they are compared. A second tap here is ignored. */
-        revealing: { tags: 'busy', entry: 'flip', after: { reveal: { target: 'judging', actions: 'judge' } } },
-
+        // Only a player action or the bot's own turn can enter this state.
+        moving: {
+            tags: 'busy',
+            entry: 'play',
+            after: { pause: [{ guard: 'pairOpen', target: 'judging', actions: 'judge' }, { target: 'next' }] },
+        },
         judging: {
             tags: 'busy',
-            always: [{ guard: 'isOver', target: 'over' }, { guard: 'isTie', target: 'tie' }, { target: 'collecting' }],
+            always: [{ guard: 'isOver', target: 'over' }, { guard: 'isTie', target: 'warStart' }, { target: 'collecting' }],
         },
-
-        /** Equal ranks: the stake stays and the button says „Разиграй войната“. */
-        tie: { tags: 'tie', on: { WAR: 'warring', NEW_GAME: { target: 'ready', actions: 'deal' } } },
-
-        warring: { tags: 'busy', entry: 'war', after: { war: { target: 'judging', actions: 'judge' } } },
+        // Keep the tie visible before an automatic lead.
+        warStart: {
+            tags: 'busy',
+            always: [{ guard: 'botTurn', target: 'botLead' }, { target: 'tie' }],
+        },
+        botLead: { tags: 'busy', after: { step: 'moving' } },
 
         collecting: {
             tags: 'busy',
             entry: 'collect',
-            after: { collect: [{ guard: 'hasResult', target: 'over' }, { target: 'ready' }] },
+            after: { collect: [{ guard: 'hasResult', target: 'over' }, { target: 'next' }] },
         },
 
         over: { tags: 'over', on: { NEW_GAME: { target: 'ready', actions: 'deal' } } },
     },
 });
 
-/**
- * All of War's behaviour as a state machine:
- *
- *   ready ─FLIP→ revealing ─after→ judging ─┬ different ranks → collecting ─after→ ready (or over)
- *                                          ├ equal ranks     → tie ─WAR→ warring ─after→ judging
- *                                          └ no cards for a war / limit → over ─NEW_GAME→ ready
- *
- * `FLIP` and `WAR` are only accepted in `ready` / `tie`, so a double tap or a tap during an animation does nothing.
- * Leaving the game stops the machine, which cancels every pending delay.
- */
+/** A single-card turn machine. XState cancels pending plays when restarted or stopped. */
 export class WarLogic extends GameLogic<typeof warMachine> {
     protected readonly machine = warMachine;
 }

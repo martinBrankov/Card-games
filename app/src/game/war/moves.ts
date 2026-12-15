@@ -30,6 +30,7 @@ export function createContext(input: WarInput = {}): WarContext {
         queues: input.queues ?? null,
         decks: record([], []),
         stake: [],
+        downLeft: null,
         table: record(null, null),
         comparisons: 0,
         score: record(0, 0),
@@ -44,37 +45,44 @@ export function createContext(input: WarInput = {}): WarContext {
 export function deal(ctx: WarContext): Step {
     const cards = ctx.queues ? null : ctx.shuffle();
     const decks = ctx.queues ? record([...ctx.queues.you], [...ctx.queues.georgi]) : record(cards!.slice(0, 26), cards!.slice(26, 52));
-    const next: WarContext = { ...ctx, decks, stake: [], table: record(null, null), comparisons: 0, score: record(0, 0), wars: 0, verdict: 'none', winner: null, result: null };
+    const next: WarContext = { ...ctx, decks, stake: [], downLeft: null, table: record(null, null), comparisons: 0, score: record(0, 0), wars: 0, verdict: 'none', winner: null, result: null };
     return { context: next, events: [{ type: 'dealt', counts: countsOf(next) }] };
 }
 
-/** Each side adds `down` hidden cards and then one open card to the stake; the pair order is you, Георги. */
-function reveal(ctx: WarContext, down: number, kind: 'turn' | 'war'): Step {
-    const decks = record([...ctx.decks.you], [...ctx.decks.georgi]);
-    const stake = [...ctx.stake];
-    const open = record<CardData | null>(null, null);
-    for (let i = 0; i < down + 1; i++) {
-        for (const side of SIDES) {
-            const card = decks[side].shift()!;
-            stake.push(card);
-            if (i === down) open[side] = card;
-        }
-    }
-    const next: WarContext = { ...ctx, decks, stake, table: open, comparisons: ctx.comparisons + 1, verdict: 'none' };
-    return {
-        context: next,
-        events: [{ type: 'revealed', kind, cards: open as Record<Side, CardData>, hidden: down, stake: stake.length, comparisons: next.comparisons, counts: countsOf(next) }],
+/** An odd stake means the leader has played and the other seat must answer. */
+export function turnOf(ctx: WarContext): Side {
+    const leader = ctx.winner ?? 'you';
+    return ctx.stake.length % 2 ? other(leader) : leader;
+}
+
+/** One action plays exactly one card. Only a complete, face-up pair is compared. */
+export function playOne(ctx: WarContext): Step {
+    const side = turnOf(ctx);
+    const [card, ...rest] = ctx.decks[side];
+    if (!card || ctx.result) return { context: ctx, events: [] };
+    const decks = { ...ctx.decks, [side]: rest };
+    const stake = [...ctx.stake, card];
+    const second = stake.length % 2 === 0;
+    const faceDown = (ctx.downLeft ?? 0) > 0;
+    const table = second ? { ...ctx.table } : record<CardData | null>(null, null);
+    if (!faceDown) table[side] = card;
+    const firstWarCard = ctx.verdict === 'tie';
+    const next: WarContext = {
+        ...ctx, decks, stake, table, verdict: 'none',
+        wars: ctx.wars + (firstWarCard ? 1 : 0),
+        downLeft: second && faceDown ? ctx.downLeft! - 1 : ctx.downLeft,
     };
-}
-
-/** A normal turn: one card from each top. */
-export function flip(ctx: WarContext): Step {
-    return reveal({ ...ctx, stake: [], table: record(null, null) }, 0, 'turn');
-}
-
-/** A war: three hidden and one open card from each. The caller has checked that both can pay (see `judge`). */
-export function war(ctx: WarContext): Step {
-    return reveal({ ...ctx, wars: ctx.wars + 1 }, ctx.rules.warDown, 'war');
+    const counts = countsOf(next);
+    const events: WarEmitted[] = [{ type: 'placed', side, card, faceDown, stake: stake.length, counts }];
+    if (table.you && table.georgi) {
+        next.comparisons++;
+        const kind = ctx.downLeft === null ? 'turn' : 'war';
+        events.push({
+            type: 'revealed', kind, cards: { you: table.you, georgi: table.georgi },
+            hidden: kind === 'war' ? ctx.rules.warDown : 0, stake: stake.length, comparisons: next.comparisons, counts,
+        });
+    }
+    return { context: next, events };
 }
 
 function finish(ctx: WarContext, result: WarResult): Step {
@@ -97,7 +105,7 @@ export function judge(ctx: WarContext): Step {
     if (short.length === 2) return finish(ctx, { winner: null, reason: 'bothShort' });
     if (short.length === 1) return finish(ctx, { winner: other(short[0]), reason: 'shortage' });
     if (ctx.comparisons >= ctx.rules.limit) return finish(ctx, { winner: null, reason: 'limit' });
-    const tied = { ...ctx, verdict: 'tie' as const };
+    const tied = { ...ctx, verdict: 'tie' as const, downLeft: ctx.rules.warDown };
     return { context: tied, events: [{ type: 'tie', stake: ctx.stake.length, rank: you.rank, comparisons: ctx.comparisons, counts: countsOf(tied) }] };
 }
 
@@ -108,7 +116,7 @@ export function collect(ctx: WarContext): Step {
     decks[winner].push(...ctx.stake);
     const won = ctx.stake.length;
     const score = { ...ctx.score, [winner]: ctx.score[winner] + 1 };
-    const next: WarContext = { ...ctx, decks, stake: [], score, verdict: 'none' };
+    const next: WarContext = { ...ctx, decks, stake: [], downLeft: null, table: record(null, null), score, verdict: 'none' };
     const events: WarEmitted[] = [{ type: 'collected', winner, won, counts: countsOf(next), score, wars: next.wars, comparisons: next.comparisons }];
     // the rules' win comes before the limit
     const empty = SIDES.find((side) => decks[side].length === 0);

@@ -1,6 +1,6 @@
 /** War logic: card order, single and repeated wars, shortage, normal end, the limit, restart, the 52-card invariant and double taps. Run with `node tools/check/logic.mjs`. */
 import { WarLogic } from '../../../src/game/war/WarLogic';
-import { collect, createContext, deal, flip, judge, war, type Step } from '../../../src/game/war/moves';
+import { collect, createContext, deal, playOne, judge, type Step } from '../../../src/game/war/moves';
 import { fullDeck, type Side } from '../../../src/game/war/rules';
 import type { WarContext, WarEmitted } from '../../../src/game/war/types';
 import type { CardData, Rank, Suit } from '../../../src/components';
@@ -11,6 +11,18 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const H = (text: string): CardData[] => (text ? text.split(' ') : []).map((t) => ({ rank: t.slice(0, -1) as Rank, suit: t.slice(-1) as Suit }));
 const code = (cards: CardData[]) => cards.map((c) => c.rank + c.suit).join(' ');
+
+function playCards(ctx: WarContext, count: number): Step {
+    const events: WarEmitted[] = [];
+    for (let i = 0; i < count; i++) {
+        const step = playOne(ctx);
+        ctx = step.context;
+        events.push(...step.events);
+    }
+    return { context: ctx, events };
+}
+const flip = (ctx: WarContext) => playCards(ctx, 2);
+const war = (ctx: WarContext) => playCards(ctx, 2 * (1 + ctx.rules.warDown));
 
 /** Plays one full comparison with the pure rules: flip → judge → (collect | war → judge …). Returns the context and the announcements. */
 function turn(ctx: WarContext): { ctx: WarContext; events: WarEmitted[] } {
@@ -37,6 +49,9 @@ check('K♥ vs 9♣: player takes both', r.ctx.decks.you.length === 4 && r.ctx.d
 check('winner gets the pair in play order (player first)', code(r.ctx.decks.you) === '2S 3S KH 9C', code(r.ctx.decks.you));
 r = turn(start('KS 2S', 'AH 4S'));
 check('A beats K (Georgi wins, his card goes after the player\'s)', code(r.ctx.decks.georgi) === '4S KS AH', code(r.ctx.decks.georgi));
+const answer = playOne(r.ctx);
+check('previous winner leads alone', code(answer.context.stake) === '4S' && answer.context.table.you === null);
+check('player answers second', code(playOne(answer.context).context.stake) === '4S 2S');
 check('10 beats 9', turn(start('10S 2S', '9H 3S')).ctx.score.you === 1);
 check('J < Q < K < A', ['JS QH', 'QS KH', 'KS AH'].every((p) => turn(start(p.split(' ')[0] + ' 2S', p.split(' ')[1] + ' 3S')).ctx.score.georgi === 1));
 check('one flip reveals exactly one card each', flip(start('KH 2S', '9C 3S')).context.stake.length === 2);
@@ -104,7 +119,7 @@ check('shortage win comes before the limit', judge(flip(ctx).context).context.re
 
 // ---- a real cyclic game ends at the limit (bots always flip)
 {
-    let c = deal(createContext({ queues: { you: H('3S 2S'), georgi: H('2H 3H') }, rules: { limit: 40 } })).context;
+    let c = deal(createContext({ queues: { you: H('2S 3S 6S'), georgi: H('4H 7H 5H') }, rules: { limit: 40 } })).context;
     for (let i = 0; i < 100 && !c.result; i++) c = turn(c).ctx;
     check('cyclic game ends at the limit', c.result?.reason === 'limit' && c.comparisons === 40, `${c.comparisons} ${JSON.stringify(c.result)}`);
 }
@@ -131,28 +146,43 @@ check('shortage win comes before the limit', judge(flip(ctx).context).context.re
     // ---- the machine: phases, double taps, restart
     const events: string[] = [];
     const logic = new WarLogic();
+    logic.on$('placed').subscribe((event) => events.push(event.side));
     logic.on$('revealed').subscribe(() => events.push('revealed'));
     logic.on$('collected').subscribe(() => events.push('collected'));
     logic.on$('ended').subscribe(() => events.push('ended'));
-    logic.start({ rules: { revealDelay: 20, collectDelay: 20, warDelay: 20 }, queues: { you: H('KH 2S 3S'), georgi: H('9C 4S 5S') } });
+    logic.start({ rules: { stepDelay: 5, revealDelay: 20, collectDelay: 20, warDelay: 20 }, queues: { you: H('KH 2S 3S'), georgi: H('9C 4S 5S') } });
     check('starts ready on 3 : 3', logic.snapshot?.hasTag('ready') === true && logic.snapshot.context.decks.you.length === 3);
     logic.send({ type: 'FLIP' }); logic.send({ type: 'FLIP' }); logic.send({ type: 'WAR' });
-    check('double tap: only one card each was turned', logic.snapshot?.context.stake.length === 2 && logic.snapshot.context.comparisons === 1 && events.join() === 'revealed');
+    check('double tap: only your card was turned', logic.snapshot?.context.stake.length === 1 && logic.snapshot.context.comparisons === 0 && events.join() === 'you');
     check('busy while the cards move', logic.snapshot?.hasTag('busy') === true);
     await sleep(120);
-    check('then collected and ready again', events.join() === 'revealed,collected' && logic.snapshot?.hasTag('ready') === true);
+    check('then collected and ready again', events.join() === 'you,georgi,revealed,collected' && logic.snapshot?.hasTag('ready') === true);
+
+    events.length = 0;
+    logic.start({ rules: { stepDelay: 5, revealDelay: 5, collectDelay: 5 }, queues: { you: H('2H AS 3S'), georgi: H('KS 4S 5S') } });
+    logic.send({ type: 'FLIP' });
+    await sleep(60);
+    check('bot wins and leads, then waits for a tap', logic.snapshot?.hasTag('ready') === true && events.join() === 'you,georgi,revealed,collected,georgi');
+    logic.send({ type: 'FLIP' });
+    await sleep(50);
+    check('lead returns to player', logic.snapshot?.hasTag('ready') === true && logic.snapshot.context.stake.length === 0 && logic.snapshot.context.winner === 'you');
 
     // war through the machine
-    logic.start({ rules: { revealDelay: 5, collectDelay: 5, warDelay: 5 }, queues: { you: H('9S 2S 3S 4S 5S 6S'), georgi: H('9H 2H 3H 4H 5H 6H') } });
+    logic.start({ rules: { stepDelay: 5, revealDelay: 5, collectDelay: 5, warDelay: 5 }, queues: { you: H('9S 2S 3S 4S 5S 6S'), georgi: H('9H 2H 3H 4H 5H 6H') } });
     logic.send({ type: 'FLIP' });
     await sleep(40);
-    check('tie waits for „Разиграй войната“', logic.snapshot?.hasTag('tie') === true);
+    check('tie waits for first hidden card', logic.snapshot?.hasTag('tie') === true);
     logic.send({ type: 'FLIP' });
     check('FLIP is ignored in a tie', logic.snapshot?.hasTag('tie') === true && logic.snapshot.context.comparisons === 1);
-    logic.send({ type: 'WAR' }); logic.send({ type: 'WAR' });
-    check('double WAR runs one war', logic.snapshot?.context.wars === 1 && logic.snapshot.context.stake.length === 10);
+    for (let i = 0; i < 3; i++) {
+        logic.send({ type: 'WAR' }); logic.send({ type: 'WAR' });
+        check('one hidden card per tap', logic.snapshot?.context.stake.length === 3 + 2 * i && logic.snapshot.context.table.you === null);
+        await sleep(40);
+        check('wait for the next pair', logic.snapshot?.hasTag('tie') === true && logic.snapshot.context.stake.length === 4 + 2 * i && logic.snapshot.context.comparisons === 1);
+    }
+    logic.send({ type: 'WAR' });
     await sleep(40);
-    check('after the war the 6s tie again (decks hold 1 : 1) → draw by shortage', logic.snapshot?.hasTag('over') === true && logic.snapshot.context.result?.reason === 'bothShort');
+    check('after the final reveal a repeated tie with one card each is a draw', logic.snapshot?.hasTag('over') === true && logic.snapshot.context.result?.reason === 'bothShort' && logic.snapshot.context.wars === 1);
     logic.send({ type: 'FLIP' });
     check('no moves after the end', logic.snapshot?.hasTag('over') === true);
 
@@ -162,9 +192,9 @@ check('shortage win comes before the limit', judge(flip(ctx).context).context.re
     check('new game: cleared stake, score, counters, result', logic.snapshot?.hasTag('ready') === true && c.stake.length === 0 && c.comparisons === 0 && c.wars === 0 && c.result === null && c.score.you === 0);
 
     // restart during an animation cancels the pending delay
-    logic.start({ rules: { revealDelay: 30, collectDelay: 30, warDelay: 30 }, queues: { you: H('KH 2S 3S'), georgi: H('9C 4S 5S') } });
+    logic.start({ rules: { stepDelay: 5, revealDelay: 30, collectDelay: 30, warDelay: 30 }, queues: { you: H('KH 2S 3S'), georgi: H('9C 4S 5S') } });
     logic.send({ type: 'FLIP' });
-    logic.start({ rules: { revealDelay: 30, collectDelay: 30, warDelay: 30 }, queues: { you: H('KH 2S 3S'), georgi: H('9C 4S 5S') } });
+    logic.start({ rules: { stepDelay: 5, revealDelay: 30, collectDelay: 30, warDelay: 30 }, queues: { you: H('KH 2S 3S'), georgi: H('9C 4S 5S') } });
     await sleep(80);
     check('restart mid-animation: the old timer does nothing', logic.snapshot?.hasTag('ready') === true && logic.snapshot.context.comparisons === 0);
     logic.destroy();
