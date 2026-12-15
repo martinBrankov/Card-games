@@ -67,7 +67,11 @@ await esbuild.build({
 });
 
 cpSync(join(DESIGN, 'src/styles.css'), join(OUT, 'design.css'));
-writeFileSync(join(OUT, 'index.html'), readFileSync(join(DESIGN, 'index.html'), 'utf8'));
+// A versioned editor link must also load this build's game code and styles.
+const html = readFileSync(join(DESIGN, 'index.html'), 'utf8')
+    .replace('out/design.js"', `out/design.js?v=${version}"`)
+    .replace('design.css"', `design.css?v=${version}"`);
+writeFileSync(join(OUT, 'index.html'), html);
 writeFileSync(join(OUT, 'version.json'), JSON.stringify({ version }));
 mkdirSync(join(OUT, 'data'), { recursive: true });
 cpSync(join(DESIGN, 'data'), join(OUT, 'data'), { recursive: true });

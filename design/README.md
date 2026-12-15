@@ -81,4 +81,6 @@ node design/build.mjs            # bundle в design/.site (CI: node design/build
 python3 design/shot.py --name x --js "workspace.focusFrame(workspace.frame('games/belot'))" --tap 195,420
 ```
 
+При всяко публикуване `build.mjs` добавя версията на комита към адресите на скрипта и стиловете. Така новата връзка към редактора зарежда същата версия на игрите като лобито.
+
 `build.mjs` взима pixi.js / rxjs / xstate от `app/node_modules`, ако ги има, иначе от изходния им код в `app/tools/check/.vendor` (`app/tools/check/setup.sh`).

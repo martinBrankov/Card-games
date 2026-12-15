@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · Version the design script and stylesheet in the built HTML so the editor loads the current card layouts on repeat visits.
+
 - 2026-12-15 · Checked the seven reported games on the published site. Gave the upper War deck more clearance on phones, isolated consecutive collections and moved the local portrait away from wide hands in Hearts, Spades and Macao.
 
 - 2026-12-15 · Card tables share War's single background. Card-local glow, separate status rows and a higher Bridge hand. Hand.sync reconciles duplicate cards, TrickArea keeps War columns and collects them into the winner's deck. Seat and bank chips animate wagers using game events. No changes to rules or accounting.
