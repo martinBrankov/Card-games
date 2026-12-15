@@ -647,8 +647,9 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
                 const motion = this.config.assets.motion[view.kind];
                 const still = this.config.assets.enemies[view.kind] ?? motion?.front?.texture ?? motion?.side?.texture;
                 const { sprite, shape } = this.figure(still, size, Math.max(0, kinds.indexOf(view.kind)));
-                const meter = this.make(DurabilityMeter, { width: 40, height: 8, hideWhenFull: true });
-                meter.position.set(-20, this.config.standing ? -size * FOOT - 10 : -size / 2 - 8);
+                const width = Math.min(40, Math.round(size * 0.72));
+                const meter = this.make(DurabilityMeter, { width, height: 6, hideWhenFull: true });
+                meter.position.set(-width / 2, this.config.standing ? -size * FOOT - 9 : -size / 2 - 8);
                 const box = new Container();
                 box.addChild(sprite, shape, meter);
                 this.enemyLayer.addChild(box);
@@ -713,8 +714,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             }
         }
         box.addChild(shapes);
-        const meter = this.make(DurabilityMeter, { width: 36, height: 7, hideWhenFull: true });
-        meter.position.set(-18, this.config.standing ? -size * FOOT - 12 : -size / 2 - 8);
+        const meter = this.make(DurabilityMeter, { width: 32, height: 6, hideWhenFull: true });
+        meter.position.set(-16, this.config.standing ? -size * FOOT - 10 : -size / 2 - 8);
         box.addChild(meter);
         this.enemyLayer.addChild(box);
         const part: UnitPart = { id: view.id, kind: view.kind, box, figures, shapes, meter, x: view.x, dx: 0, working: view.working };

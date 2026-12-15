@@ -5,15 +5,17 @@ import { readFile } from 'node:fs/promises'
 
 // The runner accepts only these local illustrations, never an input URL or path.
 const sprint = { fox: 14500, acorn: 700, log: 1800, rock: 950, sign: 1200, fir: 850, maple: 1500 }
-const sizes = { 'sprint-fox': 1, 'sprint-track': 5, sprint: 7 }
-async function imageSpec(id) {
-  const image = await readFile(new URL('./sprint/' + id + '.webp', import.meta.url))
+const laurel = { squad: 5200, builder: 4200, scout: 4400, heavy: 5200, breaker: 5200, chief: 6500 }
+const sizes = { 'sprint-fox': 1, 'sprint-track': 5, sprint: 7, laurel: 6 }
+async function imageSpec(id, models) {
+  const folder = models === laurel ? './laurel/' : './sprint/'
+  const image = await readFile(new URL(folder + id + '.webp', import.meta.url))
   if (image.toString('ascii', 8, 12) !== 'WEBP' || image.length > 2000000) throw new SafeError('Invalid reference.')
   return {
     image_url: 'data:image/webp;base64,' + image.toString('base64'),
     model_type: 'smart-topology',
     ai_model: 'meshy-t2.5',
-    target_polycount: sprint[id],
+    target_polycount: models[id],
     should_texture: true,
     texture_model: 'meshy-7',
     texture_resolution: '2k',
@@ -84,14 +86,15 @@ export async function run(env, request = fetch, wait = delay, save) {
   if (env.MODE === 'wolf') return generate(wolf)
   const fromImage = Object.hasOwn(sizes, env.MODE)
   const expected = fromImage ? sizes[env.MODE] : env.MODE === 'heroes' ? 12 : 36
-  const ids = fromImage ? Object.keys(sprint).slice(0, expected) : Object.keys(env.MODE === 'heroes' ? heroes : catalog)
+  const models = env.MODE === 'laurel' ? laurel : sprint
+  const ids = fromImage ? Object.keys(models).slice(0, expected) : Object.keys(env.MODE === 'heroes' ? heroes : catalog)
   if (ids.length !== expected || price !== 15 || typeof save !== 'function') {
     throw new SafeError('Unexpected batch settings.')
   }
   if ((await balance()) < ids.length * price)
     throw new SafeError('Insufficient credits for this batch. No order submitted.')
   // Validate all files before the first billable request.
-  const inputs = new Map(await Promise.all(ids.map(async (id) => [id, fromImage ? await imageSpec(id) : spec(id)])))
+  const inputs = new Map(await Promise.all(ids.map(async (id) => [id, fromImage ? await imageSpec(id, models) : spec(id)])))
   // Finish both in-flight requests before propagating a failure. Never retry a billable call.
   for (let i = 0; i < ids.length; i += 2) {
     const pair = ids.slice(i, i + 2)

@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-15 · Reduced Laurel Pass troops and their projectiles and meters to fit the road. Six original, front-facing Roman and Celtic character references are available for the owner-confirmed Meshy laurel workflow. A push only checks connectivity and never orders models.
+
 - 2026-12-15 · Laurel Pass now renders articulated Three.js troop formations over the map with the previous sprites as fallback. Builders and squads follow the road from the village. During a wave a full tower accepts a squad on patrol. Combat includes ranged volleys, melee, casualties and a return to the tower. See crewRoute, crew.combat and the laurel-pass simulation tests.
 
 - 2026-12-15 · All 137 catalog games share floating home, sound and fullscreen controls via `playControls.ts`. Reserve `SceneSize.topInset` for scenery only. Modal uses ScrollView for overflow and reflows on rotation. Audited restart paths, added in-game replay to Macao, Associations, Flight and Samurai. Flight's optional server supports `flight:next` only after a private round ends.

@@ -296,7 +296,7 @@ export class DefenseActors {
         this.shots.push(shot);
         if (event.style === 'volley' && a) {
             for (let i = 1; i < a.count; i++) {
-                const dx = (i === 1 ? -1 : 1) * a.size * 0.48;
+                const dx = (i === 1 ? -1 : 1) * a.size * 0.58;
                 this.shots.push({ ...shot, from: { x: event.from.x + dx * cos(a.yaw), y: event.from.y - dx * sin(a.yaw) * depth }, age: -0.032 * i });
             }
         }
@@ -325,7 +325,7 @@ export class DefenseActors {
         if (travel > 0.03) a.heading = direction(at, goal);
         at.x += dx;
         at.y += dy;
-        a.stride += (travel * 2 * PI) / (size * 0.9);
+        a.stride += (travel * 2 * PI) / (size * 1.15);
         const action = a.attack;
         if (action && action.age >= 0.51) a.attack = undefined;
         const facing = a.attack?.to ?? a.work;
@@ -338,8 +338,8 @@ export class DefenseActors {
         if (!rig) this.costumes.set(a.kind, (rig = new Miniature(a.kind)));
         for (let i = 0; i < a.count; i++) {
             // The leader stays at the simulated point. Rear ranks turn with the column.
-            const side = i === 0 ? 0 : i === 1 ? -0.53 : 0.53;
-            const back = i === 0 ? 0 : 0.54;
+            const side = i === 0 ? 0 : i === 1 ? -0.58 : 0.58;
+            const back = i === 0 ? 0 : 0.59;
             const x = at.x + (side * cos(a.yaw) - back * sin(a.yaw)) * size;
             const z = at.y / depth - (side * sin(a.yaw) + back * cos(a.yaw)) * size;
             const s = size * (1 - smoothstep(fall, 0.65, 1));
@@ -384,26 +384,26 @@ export class DefenseActors {
             o.position.set(from.x + dx * p, y, from.y / depth + dz * p);
             const velocity = new T.Vector3(dx, f.end - f.start + arc * 4 * (1 - 2 * p), dz).normalize();
             o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), velocity);
-            const length = style === 'throw' ? 42 : 31;
-            o.scale.set(4, length, 4);
+            const length = style === 'throw' ? 29 : 23;
+            o.scale.set(3, length, 3);
             o.updateMatrix();
             this.put('drum', o.matrix, ink);
             o.position.addScaledVector(velocity, length * 0.54);
-            o.scale.set(9, 15, 9);
+            o.scale.set(7, 11, 7);
             o.updateMatrix();
             this.put('tip', o.matrix, color);
             o.position.addScaledVector(velocity, -length);
-            o.scale.set(7, 12, 7);
+            o.scale.set(5, 9, 5);
             o.updateMatrix();
             this.put('flare', o.matrix, color);
         } else {
             const p = min(1, (age - impact) / 0.24);
             for (let i = 0; i < 8; i++) {
                 const angle = (i * PI) / 4;
-                const d = 7 + p * (i % 2 ? 18 : 28);
+                const d = 5 + p * (i % 2 ? 13 : 20);
                 o.position.set(to.x + sin(angle) * d, f.end + cos(angle) * d, to.y / depth + 5);
                 o.rotation.set(0, 0, -angle);
-                o.scale.set(5 * (1 - p), 15 * (1 - p), 5 * (1 - p));
+                o.scale.set(4 * (1 - p), 11 * (1 - p), 4 * (1 - p));
                 o.updateMatrix();
                 this.put('tip', o.matrix, i % 2 ? color : 0xfff6bd);
             }
