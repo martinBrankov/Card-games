@@ -46,27 +46,33 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 - **Every new picture is GPT's** (Martin, 10.12.2026: „всички нови асети да се оставят за генериране от GPT“): when something new must be seen, order it in `docs/gpt-assets/` (code, role, shape, background, English description, and a text for Codex in its README) and put only a temporary placeholder of the same name in the game (`app/scripts/game-packs/placeholders.py`), which GPT's picture replaces by name (`import.py`). Never make the final art yourself. Lines and grids stay code (geometry).
 - He decides scope; when a request is ambiguous and expensive, ask one short question, otherwise act.
 
-## Reply format (Martin, session 2 – every reply, every prompt)
+## Reply format
 
-End **every** reply in Bulgarian with exactly this shape (headings in Bulgarian, bold, short lines):
+Всеки агент (GPT/Codex, Claude и други) прилага този формат във **всеки отговор към Мартин** в чата и в GitHub, включително при въпрос, частичен резултат, блокирана задача или работа без комит. Пиши кратко на български. Запази задължителните маркери на AI Team в началото на коментара.
 
+```markdown
+**Заявка**
+
+<Какво поиска Мартин с едно изречение.>
+
+**Какво направих**
+
+<Конкретният резултат, как го проверих и къде е достъпен.>
+
+**Какво остава**
+
+<Какво предстои, какво е блокирано и защо. Ако задачата е завършена, напиши „Нищо.“>
+
+**Какво трябва да направиш ти**
+
+<Точното действие, въпрос или решение за Мартин с нужния линк. Ако няма такова, напиши „Нищо.“>
+
+[🏠 Лоби](https://martinbrankov.github.io/Card-games/lobby/?v=<sha>)
 ```
-**Заявка:** <one sentence: what Martin asked in this prompt>
 
-**Какво направих (Claude):**
-- <done item, in his words, result first>
-- …
-
-**Какво трябва да направиш ти (Martin):**
-- <concrete action for him: check X on the link, answer a question, write the text of comment #N, save in the tool…>
-- or „Нищо – само погледни.“ when nothing is needed
-
-🎮 Игра: <link> · ✏️ Едит: <link> · 📖 Документация: <link> · 🏠 Лоби: <link>
-```
-
-- Keep it short: no recaps of earlier prompts, no technical detail he didn't ask for (file names only if he must act on them).
-- Questions you need answered go under „Какво трябва да направиш ти“, not hidden in the text.
-- The links line is required whenever something was committed; a reply that changed nothing (a question, an explanation) still has the three sections and ends with the lobby link alone (`🏠 Лоби: <link>`, the sha of the latest green deploy of `main`).
+- Не пропускай раздели. Разграничавай оставащата работа на агента от действията за Мартин.
+- При промени добави линковете за играта, редактора и документацията преди линка за лобито. При отворена заявка за сливане добави линк към нея в отчета и уточни дали промените са публикувани.
+- Винаги завършвай с активен линк към последното успешно публикувано лоби от `main`. Замени `<sha>` с краткия хеш на публикуваната версия. Ако не можеш да го провериш, използвай [🏠 Лоби](https://martinbrankov.github.io/Card-games/lobby/) без параметър и отбележи, че версията не е потвърдена.
 
 ## The links
 
@@ -82,8 +88,8 @@ Every reply that changed something ends with four live links, **all with the sam
 How to get them right:
 1. `./check.sh` green → commit → `git pull -q --no-rebase --no-edit origin main` (Martin's saves from the tool add „Design: …“ commits) → `git push origin HEAD:main` (and the session branch, if the session names one).
 2. `git log --oneline -1` → the short sha (7 chars) **after** the pull/merge – that is the commit being deployed.
-3. Wait for the deploy: `gh api "repos/martinBrankov/Card-games/actions/runs?per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:7]) \(.status) \(.conclusion)"'` until it shows your sha `completed success` (≈ 1–2 min). Never send links before that – he opens them right away.
-4. Put the sha in all four links. If the deploy failed, say so and fix it before replying with links.
+3. Wait for the deploy: `gh api "repos/martinBrankov/Card-games/actions/runs?per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:7]) \(.status) \(.conclusion)"'` until it shows your sha `completed success` (≈ 1–2 min). Use the new version in links only after deployment succeeds.
+4. Put the sha in all four links. If deployment failed or is pending, report that under „Какво остава“ and link to the last successful deployment.
 
 ## Definition of done
 
@@ -92,7 +98,7 @@ How to get them right:
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. Committed on `main` with a clear message and the attribution lines the session asks for, pushed, deploy green (`gh run list -R martinBrankov/Card-games -L 1`).
-6. Reply in Bulgarian in the **reply format** (Заявка / Какво направих (Claude) / Какво трябва да направиш ти (Martin)) ending with the four `?v=` links (see „The links“).
+6. Follow the [reply format](#reply-format) for every agent and include the [live links](#the-links).
 
 ## Architecture rules of the app (enforced by `node app/scripts/check-architecture.mjs`)
 
