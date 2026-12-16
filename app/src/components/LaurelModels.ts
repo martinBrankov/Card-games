@@ -19,11 +19,17 @@ function skin(geometry: T.BufferGeometry) {
         const body = smoothstep(y, 0.36, 0.49),
             head = smoothstep(y, 0.69, 0.775);
         const arm = smoothstep(Math.abs(x), 0.155, 0.204) * smoothstep(y, 0.31, 0.395) * (1 - smoothstep(y, 0.63, 0.75));
-        const leg = (1 - smoothstep(y, 0.275, 0.405)) * (1 - arm);
+        // Keep the tunic hem with the pelvis as the knees pass under it.
+        const leg = (1 - smoothstep(y, 0.215, 0.34)) * smoothstep(Math.abs(x), 0.01, 0.07);
         if (arm > 0) {
             const elbow = 1 - smoothstep(y, 0.49, 0.59);
             indices.set([7 + side, 9 + side, 1, 0], 4 * i);
             weights.set([arm * (1 - elbow), arm * elbow, (1 - arm) * body, (1 - arm) * (1 - body)], 4 * i);
+        } else if (y < 0.12) {
+            // Blend into the shin above the boot. Keep both heel and toe on one rigid joint.
+            const shin = smoothstep(y, 0.055, 0.12);
+            indices.set([11 + side, 5 + side], 4 * i);
+            weights.set([1 - shin, shin], 4 * i);
         } else if (leg > 0) {
             const knee = 1 - smoothstep(y, 0.164, 0.247);
             indices.set([3 + side, 5 + side, 0, 1], 4 * i);

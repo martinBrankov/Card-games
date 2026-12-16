@@ -6,6 +6,9 @@ const { sin, cos, PI, atan2, hypot, max, min } = Math;
 const { smoothstep, lerp } = T.MathUtils;
 const tilt = 0.53; // camera elevation, radians
 const depth = sin(tilt);
+// Midpoints of the boots in each normalized A pose. Record the exported stance
+// in the bind matrices, then let both the GLBs and fallback use the same gait.
+const bootOffset: Record<string, number> = { squad: 0.106, builder: 0.15, scout: 0.14, heavy: 0.15, breaker: 0.156, chief: 0.144 };
 const slowBlue = new T.Color(0x54cfff);
 const gold = 0xffc442,
     leather = 0x512d25,
@@ -34,21 +37,23 @@ class Miniature {
     readonly hips = joint(this.root, 0, 0.34, 0);
     readonly torso = joint(this.hips, 0, 0, 0);
     readonly head = joint(this.torso, 0, 0.38, 0);
-    readonly legs = [-1, 1].map((side) => joint(this.hips, side * 0.095, 0, 0));
+    readonly legs = [-1, 1].map((side) => joint(this.hips, side * 0.09, 0, 0));
     readonly knees = this.legs.map((thigh) => joint(thigh, 0, -0.145, 0));
+    readonly ankles = this.knees.map((knee) => joint(knee, 0, -0.14, 0));
     readonly arms = [-1, 1].map((side) => joint(this.torso, side * 0.182, 0.24, 0));
     readonly elbows = this.arms.map((arm) => joint(arm, 0, -0.154, 0));
     readonly hand = joint(this.elbows[0], 0, -0.14, 0);
     readonly bow = joint(this.torso, 0.1, 0.25, 0.4);
     readonly shield = joint(this.elbows[1], 0.033, -0.17, 0.086);
     readonly cape = joint(this.torso, 0, 0.26, -0.135);
-    readonly joints = [this.hips, this.torso, this.head, ...this.legs, ...this.knees, ...this.arms, ...this.elbows];
+    readonly joints = [this.hips, this.torso, this.head, ...this.legs, ...this.knees, ...this.arms, ...this.elbows, ...this.ankles];
     readonly inverses: T.Matrix4[];
     readonly parts: { node: T.Object3D; shape: Shape; color: T.Color }[] = [];
 
     constructor(readonly kind: string) {
         // The GLBs arrive with the arms slightly spread. Record that rest pose before animating.
         for (const [i, arm] of this.arms.entries()) {
+            this.legs[i].position.x = (i ? 1 : -1) * (bootOffset[kind] ?? 0.09);
             arm.position.y = 0.34;
             arm.rotation.z = (i ? 1 : -1) * 0.46;
         }
@@ -90,7 +95,7 @@ class Miniature {
             part(leg, 'drum', skin, 0, -0.08, 0, 0.111, 0.17, 0.115);
             part(knee, 'flare', leather, 0, -0.075, 0, 0.132, 0.18, 0.13);
             part(knee, 'drum', trim, 0, -0.036, 0, 0.128, 0.031, 0.129);
-            part(knee, 'round', 0x39212a, 0, -0.148, 0.035, 0.136, 0.105, 0.211);
+            part(this.ankles[i], 'round', 0x39212a, 0, -0.008, 0.035, 0.136, 0.105, 0.211);
             part(this.arms[i], 'drum', skin, 0, -0.086, 0, 0.12, 0.19, 0.12);
             part(this.arms[i], 'round', roman ? steel : 0xdfac68, 0, -0.017, 0, 0.18, 0.15, 0.202);
             part(this.elbows[i], 'drum', leather, 0, -0.061, 0, 0.118, 0.11, 0.123);
@@ -162,16 +167,24 @@ class Miniature {
         const pull = smoothstep(phase, 0, 0.32) * (1 - smoothstep(phase, 0.32, 0.56));
         const swing = smoothstep(phase, 0.32, 0.56) * (1 - smoothstep(phase, 0.56, 1));
         const ranged = action === 'throw' || action === 'volley';
-        this.hips.position.y = 0.34 + 0.031 * Math.abs(step) + 0.008 * sin(time * 4);
+        // The pelvis is highest as the body passes over the planted foot.
+        const reach = 0.48 * step;
+        this.hips.position.y = 0.055 + 0.285 * cos(reach) + 0.004 * sin(time * 4) * (1 - moving);
         this.torso.rotation.set(0.1 * moving + swing * 0.29 - pull * 0.22 - hurt * 0.37, step * 0.154 + (swing - pull) * 0.69, hurt * 0.19);
         this.cape.rotation.x = 0.26 + moving * (0.53 + 0.2 * sin(stride * 2)) + swing * 0.5;
         this.head.rotation.y = -this.torso.rotation.y * 0.71;
         this.head.rotation.x = -0.08 + 0.052 * sin(stride * 2) * moving;
         for (let i = 0; i < 2; i++) {
             const side = i ? 1 : -1;
-            const knee = max(0, cos(stride) * side) * moving;
-            this.legs[i].rotation.set(side * step * 0.74 - knee * 0.4, 0, side * 0.14);
-            this.knees[i].rotation.x = 0.08 + knee * 0.92;
+            // Only bend the advancing leg. The ankle counters the shin rotation
+            // so the supporting sole stays flat while the other toe clears the road.
+            const lift = max(0, -cos(stride) * side) * moving;
+            const knee = 0.08 + 0.92 * lift * lift;
+            const thigh = side * reach - knee * 0.5;
+            this.legs[i].position.x = side * (0.092 - 0.014 * moving);
+            this.legs[i].rotation.x = thigh;
+            this.knees[i].rotation.x = knee;
+            this.ankles[i].rotation.x = -thigh - knee + 0.12 * lift;
             this.arms[i].rotation.set(-side * step * (i ? 0.18 : 0.45) - 0.14, 0, side * 0.21);
             this.elbows[i].rotation.x = i ? -1.02 : -0.61;
         }
@@ -201,6 +214,7 @@ interface Walker {
     heading: number;
     size: number;
     stride: number;
+    moving: number;
     count: number;
     work?: DefensePoint;
     slowed: boolean;
@@ -248,7 +262,7 @@ export class DefenseActors {
         const { width, height } = config.map;
         if (config.camp) {
             const at = { x: config.camp.x - 24, y: config.camp.y + 21 };
-            this.camp = { at, goal: at, yaw: -0.15, heading: -0.15, size: config.unitSize, count: 3, kind: 'squad', stride: 0, slowed: false };
+            this.camp = { at, goal: at, yaw: -0.15, heading: -0.15, size: config.unitSize, count: 3, kind: 'squad', stride: 0, moving: 0, slowed: false };
         }
         this.camera = new T.OrthographicCamera(0, width, 0, -height, 1, 6000);
         this.camera.position.set(0, 3000 * depth, 3000 * cos(tilt));
@@ -299,6 +313,7 @@ export class DefenseActors {
                 heading: yaw,
                 size,
                 stride: view.id * 2.17,
+                moving: 0,
                 count,
                 slowed: false,
             };
@@ -355,7 +370,10 @@ export class DefenseActors {
         if (travel > 0.03) a.heading = direction(at, goal);
         at.x += dx;
         at.y += dy;
-        a.stride += (travel * 2 * PI) / (size * 1.15);
+        // Filter the 50 ms simulation ticks so the stance does not pulse between updates.
+        const pace = min(1, travel / max(0.001, dt * 18));
+        a.moving = lerp(a.moving, pace, 1 - Math.exp(-dt * 14));
+        a.stride += (travel * 2 * PI) / (size * 0.92);
         const action = a.attack;
         if (action && action.age >= 0.51) a.attack = undefined;
         const facing = a.attack?.to ?? a.work;
@@ -377,9 +395,8 @@ export class DefenseActors {
             root.position.set(x, 0, z);
             root.rotation.set(-fall * 1.48, a.yaw, 0, 'YXZ');
             root.scale.setScalar(s);
-            const moving = min(1, travel / max(0.001, dt * 30));
             const phase = a.work ? (this.time * 2.3) % 1 : min(1, (action?.age ?? 0) / 0.46);
-            rig.pose(a.stride + i * 1.86, moving, this.time, a.work ? 'build' : action?.style, phase, hurt);
+            rig.pose(a.stride + i * 1.86, a.moving, this.time, a.work ? 'build' : action?.style, phase, hurt);
             root.updateMatrixWorld(true);
             const dressed = this.models.place(a.kind, rig.joints, rig.inverses, hurt, a.slowed);
             for (const part of rig.parts) {
