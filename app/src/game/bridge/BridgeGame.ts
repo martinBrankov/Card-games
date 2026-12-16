@@ -75,9 +75,9 @@ const WIDE: TableLayout = { frame: WIDE_FRAME, cx: 500, k: 0.84, menu: { x: 18, 
 /** Positions inside the 400 × 750 phone column. */
 const COL = {
     header: 44,
-    portraits: { north: { x: 200, y: 94 }, west: { x: 32, y: 362 }, east: { x: 368, y: 362 }, south: { x: 26, y: 451 } } as Record<Seat, Spot>,
-    top: 154,
-    info: 246,
+    portraits: { north: { x: 200, y: 114 }, west: { x: 42, y: 362 }, east: { x: 358, y: 362 }, south: { x: 26, y: 451 } } as Record<Seat, Spot>,
+    top: 177,
+    info: 266,
     trick: 362,
     tricks: 462,
     hintPlaying: 643,
@@ -197,6 +197,8 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
 
     /** First tap lifts a card, the second plays it. */
     private onCardTap(seat: Seat, card: CardData): void {
+        const s = this.logic.snapshot;
+        if (!s?.matches({ hand: { playing: 'playerMove' } }) || s.context.turn !== seat) return;
         const key = `${seat}:${cardCode(card)}`;
         if (this.armed !== key) {
             this.armed = key;
@@ -241,11 +243,13 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         on('tableCleared', () => this.clearTable());
     }
 
+    private counts: Record<Seat, number> = { north: 0, east: 0, west: 0, south: 0 };
+
     private onCardDealt({ to, card }: Emitted<'cardDealt'>): void {
         const center = this.parts.trick.getGlobalPosition();
         if (to === 'south') this.parts.hand.commands.emit('add', { card, from: center, flip: true, index: this.sortedIndex(this.parts.hand.cardData, card) });
-        else if (to === 'north') this.parts.top.commands.emit('add', { card, from: center, faceDown: true });
         else this.parts.trick.commands.emit('dealTo', { to: this.portraitPoint(to) });
+        if (to !== 'south') this.parts.portraits[to].commands.emit('setBacks', ++this.counts[to]);
         this.notify('cardDealt', to);
     }
 
@@ -271,14 +275,17 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private onDummyShown({ seat, cards }: Emitted<'dummyShown'>): void {
         if (seat === 'south') return; // your own hand is already open at the bottom; the partner's hidden cards stay as they are
         this.topSeat = seat;
+        this.parts.portraits[seat].commands.emit('setBacks', 0);
+        this.counts[seat] = 0;
         this.parts.top.commands.emit('sync', { cards: this.sorted(cards), from: this.portraitPoint(seat), open: true });
     }
 
     private onCardPlayed({ seat, card }: Emitted<'cardPlayed'>): void {
         this.armed = null;
         if (seat === 'south') this.parts.hand.commands.emit('play', cardCode(card));
-        else if (seat === this.topSeat) this.parts.top.commands.emit('play', cardCode(card));
+        else if (seat === this.topSeat && this.parts.top.visible) this.parts.top.commands.emit('play', cardCode(card));
         else this.parts.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat), flip: true });
+        if (seat !== 'south') this.parts.portraits[seat].commands.emit('setBacks', Math.max(0, --this.counts[seat]));
         this.notify('cardPlayed', seat);
     }
 
@@ -296,6 +303,10 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.topSeat = 'north';
         this.level = null;
         this.strain = null;
+        for (const seat of SEATS) {
+            this.counts[seat] = 0;
+            this.parts.portraits[seat].commands.emit('setBacks', 0);
+        }
         this.parts.hand.commands.emit('setCards', []);
         this.parts.top.commands.emit('setCards', []);
         this.parts.trick.commands.emit('clear');
@@ -417,7 +428,6 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
             if (phase) this.notify('phase', phase);
             this.layout(this.size);
         }
-        const dealing = phase === 'dealing';
         const bidding = phase === 'bidding';
         const playing = phase === 'playing';
         const over = phase === 'handOver';
@@ -433,7 +443,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         for (const part of [p.levels, p.strains]) this.visible(part, bidding);
         this.visible(p.calls, bidding || over);
         // the partner's cards (backs) are on the table from the deal on; the trick area also carries the dealing and the last trick's collect
-        this.visible(p.top, dealing || bidding || playing);
+        this.visible(p.top, playing && ctx.dummyShown && !!ctx.contract && dummyOf(ctx.contract) !== 'south');
         this.visible(p.trick, !bidding);
         this.visible(p.tricks, playing);
         this.visible(p.result, over);
@@ -582,12 +592,12 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         const codes = (seat: Seat) => playableCards(ctx, seat).map(cardCode);
         this.once('hand', southMove ? `move:${codes('south').join()}` : 'wait', () => {
             hand.emit('setDisabled', !southMove);
-            hand.emit('setPlayable', southMove ? codes('south') : null);
+            hand.emit('setPlayable', southMove ? codes('south') : []);
             if (!southMove) hand.emit('clearSelection');
         });
         this.once('top', topMove ? `move:${this.topSeat}:${codes(turn).join()}` : 'wait', () => {
             top.emit('setDisabled', !topMove);
-            top.emit('setPlayable', topMove ? codes(turn) : null);
+            top.emit('setPlayable', topMove ? codes(turn) : []);
             if (!topMove) top.emit('clearSelection');
         });
         if (!southMove && !topMove) this.armed = null;
@@ -629,7 +639,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         putCentered(p.header, 206, COL.header - 12);
         for (const seat of SEATS) put(p.portraits[seat], col(COL.portraits[seat].x, COL.portraits[seat].y));
         putCentered(p.top, 200, COL.top);
-        putCentered(p.info, 200, COL.info);
+        putCentered(p.info, 200, this.phase === 'playing' ? COL.info : 238);
         put(p.trick, col(200, COL.trick));
         put(p.banner, col(200, COL.trick));
         putCentered(p.tricks, 200, COL.tricks);

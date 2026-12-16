@@ -24,7 +24,6 @@ export interface SantaseComponents {
     banner: Banner;
 }
 
-const PLAYER_CARD_WIDTH = 68;
 const BOT_CARD_WIDTH = 46;
 const TALON_CARD_WIDTH = 54;
 const TRICKS_CARD_WIDTH = 40;
@@ -95,6 +94,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
         return this.create(Hand, {
             maxWidth: 200,
             cardWidth: BOT_CARD_WIDTH,
+            spread: 0.32,
             fan: 10,
             arc: 4,
             faceUp: false,
@@ -108,7 +108,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
     private createPlayerHand(): Hand {
         return this.create(Hand, {
             maxWidth: 380,
-            cardWidth: PLAYER_CARD_WIDTH,
+            cardWidth: BOT_CARD_WIDTH,
             fan: 14,
             arc: 10,
             selectMode: 'single',

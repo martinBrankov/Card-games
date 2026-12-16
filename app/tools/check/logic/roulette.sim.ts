@@ -15,12 +15,12 @@ check('18 red numbers', RED.size === 18);
 check('red and black alternate round the wheel', WHEEL_ORDER.slice(1).every((n, i, a) => i === 0 || RED.has(n) !== RED.has(a[i - 1])));
 for (const spot of SPOTS) {
     const count = Array.from({ length: 37 }, (_, n) => n).filter((n) => covers(spot, n)).length;
-    const expected = spot.startsWith('n') ? 1 : spot.startsWith('col') || spot.startsWith('doz') ? 12 : 18;
+    const expected = spot.startsWith('corner') ? 4 : /^(zero|vertical|horizontal)/.test(spot) ? 2 : spot.startsWith('n') ? 1 : spot.startsWith('col') || spot.startsWith('doz') ? 12 : 18;
     const rtp = (count * (odds(spot) + 1)) / 37;
     if (count !== expected || Math.abs(rtp - 36 / 37) > 1e-9) check(`${spot} covers ${expected} and returns 36/37`, false, `${count} · ${rtp}`);
 }
 check('every spot returns 36/37 = 97,3 %', true);
-check('the zero loses every outside bet', SPOTS.filter((s) => !s.startsWith('n')).every((s) => !covers(s, 0)));
+check('the zero loses every outside bet', SPOTS.filter((s) => !s.startsWith('n') && !s.startsWith('zero')).every((s) => !covers(s, 0)));
 check('a roll of 0…1 gives every number', new Set(Array.from({ length: 3700 }, (_, i) => numberOf(i / 3700))).size === 37);
 const spots = tableSpots({ dozens: ['a', 'b', 'c'], low: '', high: '', even: '', odd: '', red: '', black: '', column: '' });
 check('the table has a box for every spot, inside its size', SPOTS.every((s) => spots.some((b) => b.id === s)) && spots.every((b) => b.x >= 0 && b.y >= 0 && b.x + b.width <= TABLE.width && b.y + b.height <= TABLE.height));

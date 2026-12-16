@@ -87,6 +87,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Card Games mobile pass. Modal rules page, card/chip layers, game layout fixes, split/corner roulette, three cancellable flight stakes, variable mines, puzzle art, ornament matching and tabla. Flight cancellation requires the updated server and wallet adapter for externally hosted games. Canasta currently computes the winner from two scores automatically. No three-way winner picker found. Quarter turns in Colour Square rotate the loose frame. The staggered rows accept only matching orientations.
 - 2026-12-16 · Laurel Pass Canvas fallback. Skip the river mesh, displacement filter and 3D stage without WebGL. Canvas has no mesh render pipe, so adding a MeshSimple there broke the entire frame. Keep the animated graphics for foam, spray and reflections.
 
 - 2026-12-16 · Laurel Pass. Gate damage tint now clears, and collapse survives portrait / landscape changes. The optional gate shares the Three.js stage with the towers. The laurel-heroes importer validates both rigs and keeps the existing units. See app/docs/development.md. No paid order dispatched by this change. Check Actions before ordering and reuse any finished GLBs.

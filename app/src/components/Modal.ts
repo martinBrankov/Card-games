@@ -99,8 +99,21 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         if (first) this.animateIn();
     }
 
+    private returnedToMenu = false;
+
+    private get rulesPage(): ModalButton | undefined {
+        return !this.returnedToMenu && this.config.texts.message && !this.config.content
+            ? this.config.buttons.find(b => b.value.toLowerCase() === 'rules') : undefined;
+    }
+
     private close(value: string): void {
         if (this.closing) return;
+        if (this.rulesPage) {
+            this.returnedToMenu = true;
+            this.scroll = null;
+            this.render();
+            return;
+        }
         this.closing = true;
         this.notify('close', value);
         tween<Container>(this.backdrop, { alpha: 0 }, 140);
@@ -119,7 +132,10 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     // ---------------------------------------------------------------- building
 
     private buildDialog(): void {
-        const { content, buttons, buttonLayout, texts, textColor } = this.config;
+        const { content, buttonLayout, texts, textColor } = this.config;
+        const rules = this.rulesPage;
+        const buttons = rules ? [{ ...rules, label: 'Назад', value: 'back' }] : this.config.buttons;
+        const title = rules?.label ?? texts.title;
         const previous = this.scroll?.scrollPosition ?? 0;
         this.scroll = null;
         // A form belongs to the caller. Detach it before destroying a previous scroll container.
@@ -132,9 +148,9 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const parts: Container[] = [];
         const body: Container[] = [];
         let y = PAD;
-        if (texts.title) y = this.addText(parts, texts.title, y, inner, { size: 20, weight: '700', color: textColor ?? undefined }) + 10;
+        if (title) y = this.addText(parts, title, y, inner, { size: 20, weight: '700', color: textColor ?? undefined }) + 10;
         let bodyH = 0;
-        if (texts.message) bodyH = this.addText(body, texts.message, 0, Math.max(1, inner - 10), { size: 16, color: textColor ?? 0xc8d3de });
+        if (!this.returnedToMenu && texts.message) bodyH = this.addText(body, texts.message, 0, Math.max(1, inner - 10), { size: 16, color: textColor ?? 0xc8d3de });
         if (content) {
             if (bodyH) bodyH += 14;
             content.position.set(PAD, bodyH);
@@ -143,7 +159,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         }
 
         const actions: Container[] = [];
-        const actionH = buttons.length ? this.addButtons(actions, 0, inner) + BUTTON_H : 0;
+        const actionH = buttons.length ? this.addButtons(actions, 0, inner, buttons) + BUTTON_H : 0;
         const space = maxHeight - y - PAD;
         const gap = 14;
         // Keep actions stationary while reading. On short screens scroll long level lists too.
@@ -198,8 +214,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     }
 
     /** Returns the y of the last row of buttons. */
-    private addButtons(parts: Container[], y: number, inner: number): number {
-        const buttons = this.config.buttons;
+    private addButtons(parts: Container[], y: number, inner: number, buttons: ModalButton[]): number {
         const gap = BUTTON_GAP;
         const columns = this.config.buttonLayout === 'grid' ? 2 : this.config.buttonLayout === 'column' ? 1 : buttons.length;
         const bw = Math.floor((inner - gap * (columns - 1)) / columns);

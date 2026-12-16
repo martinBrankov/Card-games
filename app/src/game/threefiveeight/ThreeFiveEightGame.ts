@@ -515,7 +515,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         place(p.stage, (FRAME.width - p.stage.layoutWidth) / 2, STAGE_Y);
         place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
         place(p.banner, BANNER_SPOT.x, BANNER_SPOT.y);
-        place(p.scores, (FRAME.width - 300) / 2, 190);
+        place(p.scores, (FRAME.width - 300) / 2, 304);
         place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 426);
         place(p.trumps, (FRAME.width - p.trumps.layoutWidth) / 2, 652);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, 706);
@@ -532,7 +532,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         center(p.stage, 600, 262);
         place(p.trick, 600, 250);
         place(p.banner, 600, 200);
-        place(p.scores, 450, 150);
+        place(p.scores, 450, 264);
         center(p.hand, 600, 350);
         center(p.trumps, 600, 506);
         center(p.actions, 600, 560);

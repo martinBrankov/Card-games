@@ -12,6 +12,7 @@ export const original = [...keys].map((key) => [...template].flatMap((c, i) => (
 
 export function shape(id: number, face: number) {
     const points = original[id].map((k) => ({ x: xOf(k) * (face & 1 ? -1 : 1), y: yOf(k) * (face & 2 ? -1 : 1) }));
+    if (face & 4) for (const p of points) [p.x, p.y] = [-2 * p.y, p.x / 2];
     const left = Math.min(...points.map((p) => p.x)),
         top = Math.min(...points.map((p) => p.y));
     return points.map((p) => ({ x: p.x - left, y: p.y - top })).sort((a, b) => a.y - b.y || a.x - b.x);

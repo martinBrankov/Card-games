@@ -129,6 +129,7 @@ export class ScoreBoard extends Component<ScoreBoardConfig, ScoreBoardCommands, 
 
         const ty = this.layoutHeight - TOTAL_H / 2;
         const sum = this.cell(this.config.texts.total, 16, { weight: '700' });
+        sum.scale.set(Math.min(1, (NUM_W - 6) / Math.max(1, sum.width)));
         sum.position.set(NUM_W / 2, ty);
         this.header.addChild(sum);
         this.config.players.forEach((_, i) => {

@@ -232,6 +232,17 @@ class Room {
         this.push();
     }
 
+    cancel(id: string, slot: number, round: number): void {
+        if (this.phase !== 'betting' || round !== this.round || this.clock.now() - this.since >= BETTING_MS)
+            throw new FlightRefusal('phase');
+        const key = `${id}:${slot}`;
+        const plane = slot === 0 ? this.players.get(id) : this.extra.get(key);
+        if (!validSlot(slot) || !plane || plane.bet === null) throw new FlightRefusal('none');
+        if (slot) this.extra.delete(key);
+        else Object.assign(plane, { bet: null, auto: 0 });
+        this.push();
+    }
+
     cashOut(id: string, slot: number, round: number): number {
         if (this.phase !== 'flying' || round !== this.round) throw new FlightRefusal('late');
         const plane = slot === 0 ? this.players.get(id) : this.extra.get(`${id}:${slot}`);
@@ -329,6 +340,12 @@ export class FlightServer implements LocalServer {
                 return this.join(session, p.name, p.solo === true);
             case 'flight:next':
                 return this.seat(session, (room) => room.next(Number(p.round)));
+            case 'flight:cancel':
+                return this.seat(session, (room, id) => {
+                    const slot = Number(p.slot);
+                    room.cancel(id, slot, Number(p.round));
+                    return { slot, round: room.round };
+                });
             case 'flight:bet':
                 return this.seat(session, (room, id) => (room.bet(id, Number(p.amount), Number(p.auto ?? 0), Number(p.slot ?? 0), Number(p.round ?? room.round)), { ok: true }));
             case 'flight:cashout':

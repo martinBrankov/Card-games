@@ -55,7 +55,7 @@ export function change(ctx: SquareContext, event: SquareEvent): SquareContext {
         if (!candidate && event.cells.length) return ctx;
         next = candidate ?? { cells: [], face: current.face };
     } else {
-        next = { cells: [], face: current.face ^ (event.type === 'TURN' ? 3 : 1) };
+        next = { cells: [], face: event.type === 'TURN' ? current.face ^ (current.face & 4 ? 7 : 4) : current.face ^ (current.face & 4 ? 2 : 1) };
     }
     for (let i = 0; i < pieces.length; i++) {
         if (i === id || !pieces[i].cells.some((k) => next.cells.includes(k))) continue;

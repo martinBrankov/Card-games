@@ -30,7 +30,7 @@ export const FLIGHT_ART = {
 const TITLE = 'flightTitle';
 const BACKGROUND = GameFactory.backgroundRole('flight');
 
-/** Creates the „Полет“ screen in the gold skin: the sky, the bet, auto cash-out and five plane controls. */
+/** Creates the „Полет“ screen in the gold skin: the sky, the bet, auto cash-out and three plane controls. */
 export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, FlightLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, FLIGHT_ART.player, FLIGHT_ART.cloud, FLIGHT_ART.contrail, TITLE, BACKGROUND];
@@ -72,10 +72,11 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
         });
         const bets = stepper('BET', t.bet);
         const autos = stepper('AUTO', t.autoOff);
-        const planes = Array.from({ length: MAX_PLANES }, (_, slot) => kit.bar(
+        const planes = Array.from({ length: MAX_PLANES }, () => kit.bar(
             [
-                { id: 'PLACE', label: t.place, gold: slot < 4 },
+                { id: 'PLACE', label: t.place, gold: true },
                 { id: 'CASH', label: t.cash, gold: true },
+                { id: 'CANCEL', label: t.cancel },
                 { id: 'WAIT', label: t.wait },
                 { id: 'REFILL', label: t.refill, gold: true },
             ],

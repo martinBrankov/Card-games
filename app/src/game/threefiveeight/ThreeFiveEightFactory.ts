@@ -59,13 +59,13 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             portraits: this.createPortraits(),
             kitty: this.create(Hand, { maxWidth: 4 * 50, cardWidth: 46, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),
-            stage: this.create(Hand, { maxWidth: 4 * 64, cardWidth: 58, fan: 0, arc: 0, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
-            trick: this.create(TrickArea, { cardWidth: 58, slots: TRICK_SLOTS, assets: this.cardAssets }),
+            stage: this.create(Hand, { maxWidth: 4 * 64, cardWidth: 46, fan: 0, arc: 0, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
+            trick: this.create(TrickArea, { cardWidth: 46, slots: TRICK_SLOTS, assets: this.cardAssets }),
             hand: this.createHand(),
             trumps: this.createTrumpBar(),
             actions: this.createActionBar(),
             banner: this.create(Banner, { width: 320, height: 96, ...this.gold.banner() }),
-            scores: this.create(ScoreBoard, { players: SEATS.map((s) => this.config.names[s]), width: 300, visibleRounds: 9, texts: { title: t.scoreTitle, total: t.total } }),
+            scores: this.create(ScoreBoard, { players: SEATS.map((s) => this.config.names[s]), width: 300, visibleRounds: 6, texts: { title: t.scoreTitle, total: t.total } }),
         };
     }
 
@@ -96,7 +96,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
     private createHand(): Hand {
         return this.create(Hand, {
             maxWidth: 390,
-            cardWidth: 62,
+            cardWidth: 46,
             fan: 12,
             arc: 12,
             selectMode: 'single',

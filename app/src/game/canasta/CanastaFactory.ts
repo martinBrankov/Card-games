@@ -49,7 +49,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
             pile: this.create(CardPile, { faceUp: true, cardWidth: 56, texts: { label: t.pile }, showCount: true, assets: this.cardAssets }),
             myMelds: melds(380),
             hint: plate(380, 24, 0.55, gold.glow),
-            hand: this.create(Hand, { maxWidth: 392, cardWidth: 58, fan: 4, arc: 4, selectMode: 'multi', reorder: false, playDistance: 0, assets: this.cardAssets }),
+            hand: this.create(Hand, { maxWidth: 392, cardWidth: 56, fan: 4, arc: 4, selectMode: 'multi', reorder: false, playDistance: 0, assets: this.cardAssets }),
             actions: this.create(ActionBar, {
                 maxWidth: 360,
                 buttonHeight: 46,
@@ -63,7 +63,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
                 ],
                 visible: [],
             }),
-            banner: this.create(Banner, { width: 360, height: 110, ...gold.banner() }),
+            banner: this.create(Banner, { width: 352, height: 138, ...gold.banner() }),
         };
     }
 
@@ -81,7 +81,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
             font: 'serif',
             textColor: look.text,
             dismissValue: 'back',
-            width: 320,
+            width: 352,
             assets: { dialog: look.dialog, dim: 0.6 },
         });
     }

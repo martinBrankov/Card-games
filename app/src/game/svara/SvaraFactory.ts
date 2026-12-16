@@ -26,7 +26,6 @@ export interface SvaraComponents {
 export const ACTION_IDS = ['CHECK', 'BET', 'CALL', 'RAISE', 'FOLD', 'NEXT_HAND', 'NEW_GAME'] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
-const PLAYER_CARD_WIDTH = 80;
 const OPPONENT_CARD_WIDTH = 40;
 const AVATARS: Record<Seat, GoldAvatar> = { you: 'player', georgi: 'left', maria: 'right' };
 
@@ -55,7 +54,7 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
             backdrop: this.createBackdrop(gold),
             seats: { you: this.createSeat('you', gold), georgi: this.createSeat('georgi', gold), maria: this.createSeat('maria', gold) },
             opponentHands: { georgi: this.createHand(OPPONENT_CARD_WIDTH, 130, false), maria: this.createHand(OPPONENT_CARD_WIDTH, 130, false) },
-            playerHand: this.createHand(PLAYER_CARD_WIDTH, 300, true),
+            playerHand: this.createHand(OPPONENT_CARD_WIDTH, 300, true),
             pot: this.create(ChipStack, { amount: 0, showZero: true, chipSize: 30, format: (n: number) => `${this.config.texts.pot} ${this.config.texts.chips(n)}` }),
             stage: this.createPlate(240, 34, 0.6, gold),
             hint: this.createPlate(300, 26, 0.55, null),
@@ -91,6 +90,7 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
             fan: mine ? 6 : 0,
             arc: mine ? 4 : 0,
             faceUp: mine,
+            spread: mine ? 0.9 : 0.34,
             selectMode: 'none',
             reorder: false,
             playDistance: 0,

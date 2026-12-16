@@ -19,6 +19,7 @@ export interface PuzzleScreen {
     plates: TextPlate[];
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
     body: PuzzleItem[];
+    expandBoard?: boolean;
     banner: Banner;
     /** Parts shown in the middle of the board, origin = their centre (dice). */
     overBoard?: AnyComponent[];
@@ -210,7 +211,12 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
 
         const body = p.body.filter((item) => item.visible);
         const height = body.reduce((y, item) => y + item.layoutHeight + GAP, bodyTop) + 6;
-        const { place, center } = fitFrame(size, { width: FRAME_WIDTH, height: Math.max(height, 640) });
+        const boardScale = p.expandBoard && body[0] ? Math.max(1, Math.min(
+            (FRAME_WIDTH - 4) / body[0].layoutWidth,
+            1 + (size.height * FRAME_WIDTH / size.width - height) / body[0].layoutHeight
+        )) : 1;
+        const extra = (body[0]?.layoutHeight ?? 0) * (boardScale - 1);
+        const { place, center } = fitFrame(size, { width: FRAME_WIDTH, height: Math.max(height + extra, 640) });
         place(p.menu, 10, TOP.menu);
         if (!inlineTitle) center(p.title, FRAME_WIDTH / 2, TOP.title);
         const platesWidth = p.plates.reduce((w, plate) => w + plate.layoutWidth, 0) + (p.plates.length - 1) * 8;
@@ -221,12 +227,16 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         }
         let y = bodyTop;
         for (const item of body) {
-            center(item, FRAME_WIDTH / 2, y);
+            if (item === body[0] && boardScale > 1) {
+                place(item, (FRAME_WIDTH - item.layoutWidth * boardScale) / 2, y);
+                item.scale.set(item.scale.x * boardScale);
+                y += extra;
+            } else center(item, FRAME_WIDTH / 2, y);
             y += item.layoutHeight + GAP;
         }
         const board = body[0];
         // the banner's origin is its centre (and so are the parts over the board)
-        if (board) for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, bodyTop + board.layoutHeight / 2);
+        if (board) for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, bodyTop + (board.layoutHeight + extra) / 2);
     }
 
     /** Desktop: the board on the left; title, counters and the other parts in a column on the right. */

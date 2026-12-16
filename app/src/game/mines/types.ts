@@ -2,6 +2,7 @@ export interface CasinoMinesContext {
     balance: number;
     bet: number;
     /** How many mines a round has (the level). */
+    size: number;
     mineCount: number;
     /** Where the mines are this round (hidden from the screen until the end). */
     mines: number[];
@@ -13,7 +14,7 @@ export interface CasinoMinesContext {
     lastWin: number | null;
 }
 
-export type CasinoMinesEvent = { type: 'START'; mines: number[] } | { type: 'OPEN'; index: number } | { type: 'CASH' } | { type: 'BET_STEP'; step: number } | { type: 'SET_MINES'; count: number } | { type: 'REFILL' };
+export type CasinoMinesEvent = { type: 'START'; mines: number[] } | { type: 'OPEN'; index: number } | { type: 'CASH' } | { type: 'BET_STEP'; step: number } | { type: 'SET_MINES'; count: number; size?: number } | { type: 'REFILL' };
 
 export type CasinoMinesEmitted =
     | { type: 'started'; balance: number }

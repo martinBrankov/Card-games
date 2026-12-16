@@ -37,27 +37,20 @@ function centre(cells: number[]) {
 
 // Only exposed half-cell edges form the continuous walls of a frame.
 function frame(g: Graphics, pts: Point[], x: number, y: number, u: number, colour: number) {
-    const tiles = new Set(pts.flatMap((p) => [p.y * 32 + p.x, p.y * 32 + p.x + 1]));
-    const lines: number[][] = [];
-    for (const n of tiles) {
-        const l = x + ((n % 32) * u) / 2,
-            t = y + Math.floor(n / 32) * u,
-            r = l + u / 2,
-            b = t + u;
-        g.rect(l, t, u / 2, u).fill({ color: colour, alpha: 0.22 });
-        if (!tiles.has(n - 32)) lines.push([l, t, r, t]);
-        if (!tiles.has(n + 32)) lines.push([l, b, r, b]);
-        if (!tiles.has(n - 1)) lines.push([l, t, l, b]);
-        if (!tiles.has(n + 1)) lines.push([r, t, r, b]);
+    const occupied = new Set(pts.flatMap(p => [0, 1, 32, 33].map(d => 64 * p.y + p.x + d)));
+    const half = u / 2, inset = u * 0.105;
+    for (const n of occupied) {
+        const x0 = x + (n % 32) * half, y0 = y + Math.floor(n / 32) * half;
+        const l = x0 + (occupied.has(n - 1) ? 0 : inset), r = x0 + half - (occupied.has(n + 1) ? 0 : inset);
+        const t = y0 + (occupied.has(n - 32) ? 0 : inset), b = y0 + half - (occupied.has(n + 32) ? 0 : inset);
+        g.rect(l, t, r - l, b - t).fill({ color: colour, alpha: 0.23 });
+        if (l === x0 && r === x0 + half && t === y0 && b === y0 + half) continue;
+        if (l > x0) g.moveTo(l, t).lineTo(l, b);
+        if (r < x0 + half) g.moveTo(r, t).lineTo(r, b);
+        if (t > y0) g.moveTo(l, t).lineTo(r, t);
+        if (b < y0 + half) g.moveTo(l, b).lineTo(r, b);
+        g.stroke({ color: colour, width: u * 0.13, cap: 'round' });
     }
-    const stroke = (dy: number, width: number, color: number, alpha = 1) => {
-        for (const [a, b, c, d] of lines) g.moveTo(a, b + dy).lineTo(c, d + dy);
-        g.stroke({ color, width, alpha, cap: 'round' });
-    };
-    stroke(u * 0.07, u * 0.23, 0x020718);
-    stroke(u * 0.055, u * 0.19, colour, 0.68);
-    stroke(-u * 0.023, u * 0.175, colour);
-    stroke(-u * 0.076, u * 0.035, 0xffffff, 0.62);
 }
 export class ColourSquareBoard extends Component<Config, Commands, Output> {
     private readonly surface = new Graphics();

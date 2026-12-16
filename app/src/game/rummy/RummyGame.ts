@@ -103,7 +103,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.header, p.georgi, p.georgiHand, p.stock, p.discard, p.hint, p.you, p.hand, p.actions, p.banner];
+        return [p.backdrop, p.menu, p.header, p.georgiHand, p.georgi, p.stock, p.discard, p.hint, p.you, p.hand, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic

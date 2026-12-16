@@ -115,7 +115,7 @@ export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, R
             p.result.commands.emit('setText', (e.win > 0 ? t.result : t.lost).replace('{number}', String(e.number)).replace('{color}', color).replace('{win}', chips(e.win)));
             p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
             if (e.win > 0) p.wheel.commands.emit('celebrate');
-            if (e.winners.some((s) => s.startsWith('n'))) this.showBanner({ title: t.bigWin.replace('{win}', chips(e.win)), subtitle: `${e.number} · ${color}`, tone: 'success' });
+            // Keep the winning pocket visible during the camera close-up.
             this.notify('paid', { win: e.win, stake: e.stake });
         });
         on('denied', (e) => {

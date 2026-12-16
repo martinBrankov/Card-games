@@ -56,7 +56,8 @@ export class PlinkoFactory extends GameFactory<PlinkoConfig, PlinkoComponents, P
         const field = this.create(PhysicsField, {
             width: BOARD.width,
             height: BOARD.height,
-            assets: { background: this.art('board'), color: 0x3a0f18, edge: 0xc9a24b, body: 0xe2b85a, bodyEdge: 0x7a5a20, label: 0x1a1208 },
+            surface: false,
+            assets: { background: null, color: 0x3a0f18, edge: 0xc9a24b, body: 0xe2b85a, bodyEdge: 0x7a5a20, label: 0x1a1208 },
         });
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
@@ -83,6 +84,7 @@ export class PlinkoFactory extends GameFactory<PlinkoConfig, PlinkoComponents, P
         return {
             backdrop, title, menu, banner, field, bank, win, bets, drops,
             plates: [bank, win],
+            expandBoard: true,
             body: [field, bets, drops],
             all: [backdrop, title, menu, bank, win, field, bets, drops, banner],
         };

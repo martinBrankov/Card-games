@@ -11,6 +11,13 @@ const check = (name: string, ok: boolean, info = '') => {
 let seed = 3;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+for (let size = 3; size <= 9; size++) {
+    const n = size * size;
+    const c = createContext({ size, mineCount: n - 1 });
+    const field = start(c, Array.from({ length: n - 1 }, (_, i) => i)).context;
+    check(size + ' last safe tile', field.playing && !open(field, n - 1).context.playing && open(field, n).context === field);
+    check(size + ' multiplier', multiplier(1, n - 1, n) === Math.floor(97 * n) / 100);
+}
 check('no safe tile yet: ×1', multiplier(0, 3) === 1);
 check('3 mines, one safe tile: 25/22 × 0,97 = ×1,10', multiplier(1, 3) === 1.1, `${multiplier(1, 3)}`);
 check('more mines grow faster', multiplier(3, 10) > multiplier(3, 3) && multiplier(5, 3) > multiplier(4, 3));

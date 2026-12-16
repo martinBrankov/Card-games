@@ -17,7 +17,7 @@ export interface TablaComponents {
     dice: Dice;
     playerPortrait: Portrait;
     playerName: TextPlate;
-    yourTurn: Picture;
+    yourTurn: TextPlate;
     rollBar: ActionBar;
     answerBar: ActionBar;
     undoBar: ActionBar;
@@ -27,7 +27,7 @@ export interface TablaComponents {
 }
 
 /** Where the points are in board.webp (747 × 567): the two fields, the bar, the points' edges. */
-const BOARD_GEOMETRY = { left: [43 / 747, 351 / 747] as [number, number], right: [416 / 747, 709 / 747] as [number, number], bar: 384 / 747, top: 30 / 567, bottom: 537 / 567 };
+const BOARD_GEOMETRY = { left: [28 / 450, 209 / 450] as [number, number], right: [252 / 450, 433 / 450] as [number, number], bar: 384 / 747, top: 30 / 567, bottom: 537 / 567 };
 /** The framed plate (plate@2x, 216 × 82 pt): its corner. */
 const PLATE_SLICE: Slice = [18, 18, 18, 18];
 
@@ -62,7 +62,7 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
             botPortrait: portrait('avatarOpponent'),
             botName: text(this.config.botName, 200),
             board: this.create(BackgammonBoard, {
-                width: 392,
+                width: 398,
                 height: 560,
                 geometry: BOARD_GEOMETRY,
                 assets: { board: this.asset('tablaBoard'), checkers: { w: this.asset('checkerWhite'), b: this.asset('checkerBlack') } },
@@ -70,7 +70,7 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
             dice: this.create(Dice, { size: 40, gap: 8, assets: { faces: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, this.asset(`die${n}`)])) } }),
             playerPortrait: portrait('avatarPlayer'),
             playerName: text(this.config.playerName, 136),
-            yourTurn: this.create(Picture, { image: this.asset('yourTurn'), width: 160 }),
+            yourTurn: text(this.config.texts.yourTurn, 152, 36),
             rollBar: bar(2 * 92 + 12, 58, [{ id: 'ROLL', assets: picture('buttonRoll') }, { id: 'DOUBLE', assets: picture('buttonDouble') }]),
             answerBar: bar(2 * 92 + 12, 58, [{ id: 'TAKE', assets: picture('buttonAccept') }, { id: 'DROP', assets: picture('buttonDecline') }]),
             undoBar: bar(48, 56, [{ id: 'UNDO', assets: picture('buttonUndo') }]),

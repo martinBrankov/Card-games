@@ -6,8 +6,8 @@ import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
 import { CasinoMinesFactory, type CasinoMinesComponents } from './CasinoMinesFactory';
 import type { CasinoMinesLogic } from './CasinoMinesLogic';
 import { DEFAULT_CASINO_MINES_CONFIG, type CasinoMinesConfig } from './config';
-import { MINE_COUNTS, winNow } from './moves';
-import { TILES, multiplier, placeMines } from './rules';
+import { MINE_COUNTS, maxMines, winNow } from './moves';
+import { SIZE, multiplier, placeMines } from './rules';
 import type { CasinoMinesContext, CasinoMinesEmitted, CasinoMinesPhase } from './types';
 
 export interface CasinoMinesCommands {
@@ -33,7 +33,7 @@ const LEVEL_MINES: Record<string, number> = { three: 3, five: 5, ten: 10 };
 const GEM: GridCell = { icon: 'gem', raised: false };
 
 /**
- * „Мини“ (the casino game): bet, then open tiles of a 5 × 5 field – every safe one raises the multiplier, a mine
+ * „Мини“ (the casino game): bet, then open tiles of a configurable square field – every safe one raises the multiplier, a mine
  * loses the bet; „Вземи“ banks the bet × the multiplier. The mines are placed by the game when a round starts.
  */
 export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCommands, CasinoMinesOutput> {
@@ -69,8 +69,8 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
     }
 
     protected newGame(level: string): void {
-        if (this.logic.snapshot?.hasTag('playing')) this.logic.send({ type: 'CASH' });
-        this.logic.send({ type: 'SET_MINES', count: LEVEL_MINES[level] ?? MINE_COUNTS[0] });
+        if (this.ctx?.playing) return;
+        this.logic.send({ type: 'SET_MINES', count: Math.min(maxMines(this.ctx?.size ?? SIZE), LEVEL_MINES[level] ?? MINE_COUNTS[0]) });
         this.coverAll();
         this.p.result.commands.emit('setText', this.config.texts.idle);
         this.showState();
@@ -81,7 +81,9 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
     }
 
     private coverAll(): void {
-        this.p.grid.commands.emit('setCells', Array.from({ length: TILES }, () => ({ raised: true })));
+        const size = this.ctx?.size ?? SIZE;
+        this.p.grid.commands.emit('setSize', { rows: size, cols: size, cell: 310 / size });
+        this.p.grid.commands.emit('setCells', Array.from({ length: size ** 2 }, () => ({ raised: true })));
     }
 
     protected wire(): void {
@@ -89,11 +91,20 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('tap'), (index) => this.logic.send({ type: 'OPEN', index }));
+        this.listen(p.field.output.on('action'), id => {
+            const c = this.ctx;
+            if (!c || c.playing) return;
+            const size = id === 'SIZE' ? (c.size === 9 ? 3 : c.size + 1) : c.size;
+            const count = Math.min(maxMines(size), Math.max(1, c.mineCount + (id === 'MORE' ? 1 : id === 'LESS' ? -1 : 0)));
+            this.logic.send({ type: 'SET_MINES', size, count });
+            this.coverAll();
+            p.result.commands.emit('setText', t.idle);
+        });
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });
         this.listen(p.actions.output.on('action'), (id) => {
-            if (id === 'PLAY') this.logic.send({ type: 'START', mines: placeMines(this.logic.snapshot?.context.mineCount ?? 3, Math.random) });
+            if (id === 'PLAY') this.logic.send({ type: 'START', mines: placeMines(this.logic.snapshot?.context.mineCount ?? 3, Math.random, (this.ctx?.size ?? SIZE) ** 2) });
             if (id === 'CASH' || id === 'REFILL') this.logic.send({ type: id });
         });
         const on = <T extends CasinoMinesEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -121,7 +132,7 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
             saveBank(BANK_KEY, e.balance);
             this.reveal(e.mines, null);
             const ctx = this.logic.snapshot?.context;
-            const x = ctx ? multiplier(ctx.opened.length, ctx.mineCount) : 1;
+            const x = ctx ? multiplier(ctx.opened.length, ctx.mineCount, ctx.size ** 2) : 1;
             p.result.commands.emit('setText', e.cleared ? t.cleared : t.cashed.replace('{n}', chips(e.win)).replace('{x}', times(x)));
             if (ctx && e.win >= ctx.bet * BIG) this.showBanner({ title: t.bigWin, subtitle: `+${chips(e.win)}`, tone: 'success' });
             this.notify('cashed', { win: e.win });
@@ -144,7 +155,7 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
 
     private nextMultiplier(): number {
         const ctx = this.ctx;
-        return ctx ? multiplier(ctx.opened.length + 1, ctx.mineCount) : 1;
+        return ctx ? multiplier(ctx.opened.length + 1, ctx.mineCount, ctx.size ** 2) : 1;
     }
 
     /** The end of a round: the mines show (the one that went off red), the other tiles stay as they are. */
@@ -160,6 +171,9 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
         const t = this.config.texts;
         const phase: CasinoMinesPhase = s.hasTag('playing') ? 'playing' : s.hasTag('broke') ? 'broke' : 'idle';
         this.notify('phase', phase);
+        p.field.commands.emit('setLabel', { id: 'SIZE', label: `${ctx.size}×${ctx.size}` });
+        p.field.commands.emit('setLabel', { id: 'COUNT', label: `${ctx.mineCount} / ${maxMines(ctx.size)}` });
+        for (const id of ['SIZE', 'MORE', 'LESS', 'COUNT']) p.field.commands.emit('setEnabled', { id, enabled: !ctx.playing && id !== 'COUNT' && (id !== 'LESS' || ctx.mineCount > 1) && (id !== 'MORE' || ctx.mineCount < maxMines(ctx.size)) });
         p.bank.commands.emit('setBank', ctx.balance);
         p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         const win = phase === 'playing' ? winNow(ctx) : (ctx.lastWin ?? 0);

@@ -47,7 +47,7 @@ const DEFAULTS: TubeRackConfig = {
     capacity: 4,
     perRow: 7,
     lift: 16,
-    pourMs: 320,
+    pourMs: 860,
     assets: {
         glass: 0xbfe3ff,
         glassEdge: 0xe8f4ff,
@@ -185,7 +185,7 @@ export class TubeRack extends Component<TubeRackConfig, TubeRackCommands, TubeRa
         root.eventMode = 'static';
         root.cursor = 'pointer';
         root.hitArea = new Rectangle(-g.slot / 2, -lift - 6, g.slot, g.height + lift + SHELF + 8);
-        root.on('pointertap', () => this.tapsOn && this.notify('tap', i));
+        root.on('pointertap', () => !this.pouring && this.tapsOn && this.notify('tap', i));
         this.rack.addChild(root);
         return { root, liquid };
     }
@@ -202,6 +202,7 @@ export class TubeRack extends Component<TubeRackConfig, TubeRackCommands, TubeRa
             const picture = this.loadedTexture(assets.shelfImage);
             if (picture) {
                 const s = pieceSprite(picture, w, SHELF + 6);
+                s.width = w;
                 s.position.set(x + w / 2, y + (SHELF + 6) / 2);
                 this.shelves.addChild(s);
                 continue;
@@ -254,6 +255,13 @@ export class TubeRack extends Component<TubeRackConfig, TubeRackCommands, TubeRa
             return;
         }
         this.pouring?.stop();
+        this.pouring = null;
+        this.pouringFrom = -1;
+        this.stream.clear();
+        this.views.forEach(({ root }, i) => {
+            root.rotation = 0;
+            root.position.copyFrom(this.home(i));
+        });
         if (!pour || !before[pour.from] || !before[pour.to]) {
             this.views.forEach((_, i) => this.fill(i, this.tubes[i], [], [], 0));
             return;
@@ -274,14 +282,21 @@ export class TubeRack extends Component<TubeRackConfig, TubeRackCommands, TubeRa
         const progress = { t: 0 };
         this.views.forEach((_, i) => i !== from && i !== to && this.fill(i, this.tubes[i], [], [], 0));
         this.pouringFrom = from;
-        this.raise();
+        const root = this.views[from].root;
+        this.rack.addChild(root);
+        const a = this.home(from), b = this.home(to);
+        const dir = b.x > this.layoutWidth / 2 ? 1 : -1;
         const draw = () => {
-            this.fill(from, before[from].slice(0, kf), before[from].slice(kf), this.tubes[from].slice(kf), progress.t);
-            this.fill(to, before[to].slice(0, kt), before[to].slice(kt), this.tubes[to].slice(kt), progress.t);
-            this.drawStream(from, to, colour, progress.t);
+            const travel = ease.inOutQuad(Math.min(1, progress.t * 3.5, (1 - progress.t) * 3.5));
+            const pour = Math.max(0, Math.min(1, (progress.t - 0.29) / 0.42));
+            root.position.set(a.x + (b.x - a.x) * travel, a.y + (b.y - 30 - a.y) * travel - 20 * Math.sin(Math.PI * travel));
+            root.rotation = dir * travel * 1.48;
+            this.fill(from, before[from].slice(0, kf), before[from].slice(kf), this.tubes[from].slice(kf), pour);
+            this.fill(to, before[to].slice(0, kt), before[to].slice(kt), this.tubes[to].slice(kt), pour);
+            this.drawStream(from, to, colour, pour);
         };
         draw();
-        const handle = tween(progress, { t: 1 }, this.config.pourMs, ease.inOutQuad, draw);
+        const handle = tween(progress, { t: 1 }, this.config.pourMs, t => t, draw);
         this.pouring = handle;
         void handle.done.then(() => {
             if (this.pouring !== handle || this.destroyed) return;
@@ -301,14 +316,14 @@ export class TubeRack extends Component<TubeRackConfig, TubeRackCommands, TubeRa
         const a = this.views[from].root.position;
         const b = this.home(to);
         const surface = b.y + g.height - 2.5 - this.tubes[to].length * g.layer * t;
-        const lift = Math.min(a.y, b.y) - 26;
-        s.moveTo(a.x, a.y).quadraticCurveTo((a.x + b.x) / 2, lift, b.x, b.y).lineTo(b.x, Math.max(b.y, surface));
+        s.moveTo(a.x, a.y).lineTo(b.x, b.y).lineTo(b.x, Math.max(b.y, surface));
         s.stroke({ color: colour, width: 5, cap: 'round', join: 'round', alpha: 0.95 });
     }
 
     /** Raises the picked (or pouring) tube, lowers the rest. */
     private raise(now = false): void {
         this.views.forEach((view, i) => {
+            if (i === this.pouringFrom) return;
             const home = this.home(i);
             const y = home.y - (i === this.selected || i === this.pouringFrom ? this.config.lift : 0);
             if (now) view.root.y = y;

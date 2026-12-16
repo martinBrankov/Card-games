@@ -109,7 +109,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.table, p.talon, p.botTricks, p.playerTricks, p.botSeat, p.botHand, p.playerSeat, p.playerHand, p.actions, p.banner];
+        return [p.backdrop, p.table, p.talon, p.botTricks, p.playerTricks, p.botHand, p.botSeat, p.playerSeat, p.playerHand, p.actions, p.banner];
     }
 
     private handOf(side: Side): Hand {

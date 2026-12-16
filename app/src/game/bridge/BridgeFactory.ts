@@ -75,7 +75,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
             tricks: this.plate(284, 28, 0.55, this.gold.cream, this.gold.plate()),
             hint: this.plate(330, 22, 0.62, this.gold.glow),
             result: this.plate(270, 170, 0.085, this.gold.cream, this.gold.plate(), true),
-            hand: this.createHand(64, 392),
+            hand: this.createHand(48, 392),
             levels: this.createLevels(),
             strains: this.createStrains(),
             calls: this.createCalls(),
@@ -101,7 +101,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
     private createPortraits(): Record<Seat, Portrait> {
         const portrait = (seat: Seat) =>
             this.create(Portrait, {
-                size: PORTRAITS[seat].size,
+                size: PORTRAITS[seat].size, backWidth: 48, cardBack: this.asset('cardBack'),
                 image: this.gold.avatar(PORTRAITS[seat].avatar),
                 texts: { name: this.config.texts.seats[seat] },
                 showLabel: seat !== 'south',

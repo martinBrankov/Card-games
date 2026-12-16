@@ -22,7 +22,9 @@ const machine = setup({
         tags: {} as CasinoMinesPhase,
     },
     guards: {
-        canStart: ({ context }) => context.balance >= context.bet,
+        canStart: ({ context, event }) => event.type === 'START' && context.balance >= context.bet &&
+            event.mines.length === context.mineCount && new Set(event.mines).size === context.mineCount &&
+            event.mines.every(i => Number.isInteger(i) && i >= 0 && i < context.size ** 2),
         over: ({ context }) => !context.playing,
         broke: ({ context }) => broke(context),
     },
@@ -32,7 +34,7 @@ const machine = setup({
         open: enqueueActions(({ context, event, enqueue }) => event.type === 'OPEN' && commit(enqueue, open(context, event.index))),
         cash: enqueueActions(({ context, enqueue }) => commit(enqueue, cash(context))),
         betStep: enqueueActions(({ context, event, enqueue }) => event.type === 'BET_STEP' && commit(enqueue, betStep(context, event.step))),
-        setMines: enqueueActions(({ context, event, enqueue }) => event.type === 'SET_MINES' && commit(enqueue, setMines(context, event.count))),
+        setMines: enqueueActions(({ context, event, enqueue }) => event.type === 'SET_MINES' && commit(enqueue, setMines(context, event.count, event.size))),
         refill: enqueueActions(({ context, enqueue }) => commit(enqueue, refill(context))),
     },
 }).createMachine({

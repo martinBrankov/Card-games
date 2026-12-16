@@ -29,7 +29,7 @@ type Emitted<T extends TablaEmitted['type']> = Extract<TablaEmitted, { type: T }
 const PHASES: TablaPhase[] = ['opening', 'playerRoll', 'playerMove', 'playerAnswer', 'botTurn', 'gameOver', 'matchOver'];
 /** The screen is laid out on this frame (the GPT design), scaled to fit. */
 const FRAME = { width: 400, height: 830 };
-const BOARD = { x: 4, y: 132 };
+const BOARD = { x: 1, y: 132 };
 const FLASH_MS = 1600;
 
 /**
@@ -333,6 +333,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
+        p.board.commands.emit('setWidth', isWide(size) ? Math.min(738, Math.max(398, Math.floor(600 * width / height) - 440)) : 398);
         if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);
@@ -356,7 +357,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         place(p.banner, FRAME.width / 2, BOARD.y + p.board.layoutHeight * 0.36);
         place(p.playerPortrait, 38, 732);
         place(p.playerName, 76, 714);
-        place(p.yourTurn, FRAME.width - 98, 732);
+        place(p.yourTurn, FRAME.width - 168, 714);
         place(p.rollBar, center(p.rollBar), 766);
         place(p.answerBar, center(p.answerBar), 766);
         place(p.undoBar, FRAME.width / 2 - 100, 768);
@@ -384,7 +385,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         place(p.botName, x0 + 72, 142);
         place(p.playerPortrait, x0 + 34, H - 160);
         place(p.playerName, x0 + 72, H - 178);
-        place(p.yourTurn, x0 + 290, H - 160);
+        place(p.yourTurn, x0 + 214, H - 178);
         center(p.rollBar, pc, H - 110);
         center(p.answerBar, pc, H - 110);
         place(p.undoBar, pc - 100, H - 108);

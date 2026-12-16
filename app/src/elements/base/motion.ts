@@ -1,11 +1,37 @@
+import { RenderLayer } from 'pixi.js';
 import type { Container, PointData } from 'pixi.js';
 import { ease, tween, type Easing, type TweenHandle } from './tween';
 
 /** Running motion per object, so a new move cancels the old one instead of fighting it. */
+const layers = new WeakMap<Container, RenderLayer>();
+const raised = new WeakMap<Container, RenderLayer>();
+
+/** Preserve local transforms and hit testing while rendering a flying piece above the table. */
+function raise(obj: Container): void {
+    let root = obj;
+    while (root.parent) root = root.parent;
+    if (root === obj || !root.parent && !obj.parent?.parent) return;
+    let layer = layers.get(root);
+    if (!layer || layer.destroyed) {
+        layer = new RenderLayer();
+        layers.set(root, layer);
+    }
+    if (root.children.at(-1) !== layer) root.addChild(layer);
+    layer.attach(obj);
+    raised.set(obj, layer);
+}
+
+function lower(obj: Container): void {
+    const layer = raised.get(obj);
+    if (layer && !layer.destroyed && !obj.destroyed) layer.detach(obj);
+    raised.delete(obj);
+}
+
 const active = new WeakMap<Container, TweenHandle[]>();
 
 export function stopMotion(obj: Container): void {
     for (const h of active.get(obj) ?? []) h.stop();
+    lower(obj);
     active.delete(obj);
 }
 
@@ -29,6 +55,7 @@ export async function moveTo(obj: Container, to: Container, point: PointData, op
     if (obj.destroyed || to.destroyed) return;
     stopMotion(obj);
     reparent(obj, to);
+    raise(obj);
 
     const duration = options.duration ?? 320;
     const easing = options.easing ?? ease.outQuad;
@@ -41,7 +68,7 @@ export async function moveTo(obj: Container, to: Container, point: PointData, op
     const flippable = obj as Container & { flip?: (duration: number) => Promise<void> };
     const flip = options.flip && typeof flippable.flip === 'function' ? flippable.flip(duration) : Promise.resolve();
     await Promise.all([...handles.map((h) => h.done), flip]);
-    if (active.get(obj) === handles) active.delete(obj);
+    if (active.get(obj) === handles) { lower(obj); active.delete(obj); }
 }
 
 /** Change parent but keep the same place / size on screen. Assumes parents are not rotated. */

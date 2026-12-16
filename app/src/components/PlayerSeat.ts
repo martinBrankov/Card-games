@@ -147,7 +147,7 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
         this.glow.clear();
         if (this.active) halo(this.glow, glow, -avatarSize / 2, -avatarSize / 2, avatarSize, avatarSize, avatarSize / 2, 20);
         this.cards.position.set(WIDTH - 12, 14);
-        this.chips?.position.set(WIDTH - 11, ay + 10);
+        this.chips?.position.set(cx + avatarSize / 2 + 26, ay + 16);
         this.chips?.show(score ?? 0);
 
         // Fixed rows below the portrait keep wagers and scores clear of the picture.

@@ -32,7 +32,6 @@ export interface OmahaComponents {
     banner: Banner;
 }
 
-const CARD_WIDTH = 66;
 const BOT_CARD_WIDTH = 34;
 const BOARD_CARD_WIDTH = 56;
 
@@ -108,7 +107,7 @@ export class OmahaFactory extends GameFactory<OmahaConfig, OmahaComponents, Omah
         const you = seat === 0;
         return this.create(Hand, {
             maxWidth: you ? 300 : 100,
-            cardWidth: you ? CARD_WIDTH : BOT_CARD_WIDTH,
+            cardWidth: BOT_CARD_WIDTH,
             spread: you ? 1.05 : 0.45,
             fan: 0,
             arc: 0,

@@ -6,7 +6,7 @@ export const RATE = 0.12;
 export const RETURN = 0.97;
 /** Betting before each flight, the pause after it, ms. */
 export const BETTING_MS = 10000;
-export const MAX_PLANES = 5;
+export const MAX_PLANES = 3;
 export const validSlot = (slot: number) => Number.isInteger(slot) && slot >= 0 && slot < MAX_PLANES;
 export const CRASHED_MS = 3500;
 /** No flight goes further than this. */

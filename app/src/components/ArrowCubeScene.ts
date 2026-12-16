@@ -20,7 +20,6 @@ type Button = Point & { w: number; h: number; press: () => void };
 type Plane = ReturnType<typeof project>[number];
 type Flight = {
     track: readonly number[]; length: number; time: number; duration: number;
-    yaw: number; pitch: number; entryYaw: number; follow: boolean;
 };
 const YAW = [0, -HALF_PI, 0, Math.PI, HALF_PI, 0];
 type Brush = CanvasRenderingContext2D;
@@ -59,24 +58,20 @@ export class ArrowCubeScene {
             this.pitch = HOME.pitch;
             return;
         }
-        const face = Math.floor(effect.id / (n * n));
         if (effect.kind === 'hint') {
             this.hintId = effect.id;
-            this.orient(face);
         }
         if (effect.kind === 'blocked') {
             const obstacleFace = faceOfCell(effect.obstacle, n);
-            if (!this.faces.some(f => f.face === obstacleFace && f.depth > 0.3)) this.orient(obstacleFace);
+            this.orient(obstacleFace);
             return;
         }
         if (effect.kind !== 'fly') return;
         const { track } = effect;
         const length = track.indexOf(effect.id);
-        const entryFace = faceOfCell(track[track.length - n - 1], n);
         const duration = Math.min(3200, 900 + track.length * 41);
         this.turn = undefined;
-        this.flight = { track, length, time: this.effectAt, duration, yaw: this.yaw, pitch: this.pitch,
-            entryYaw: YAW[entryFace] - 0.39, follow: true };
+        this.flight = { track, length, time: this.effectAt, duration };
     }
 
     resetMotion() {
@@ -102,7 +97,6 @@ export class ArrowCubeScene {
         if (!start.drag && Math.hypot(dx, dy) < 7) return;
         start.drag = true;
         if (start.button || !this.state?.remaining) return;
-        if (this.flight) this.flight.follow = false;
         this.turn = undefined;
         this.yaw = start.yaw + dx * this.sensitivity;
         this.pitch = clamp(start.pitch + dy * this.sensitivity, -HALF_PI, HALF_PI);
@@ -133,7 +127,6 @@ export class ArrowCubeScene {
         }
         if (this.flight) {
             if (now - this.flight.time >= this.flight.duration) this.flight = undefined;
-            else if (this.flight.follow) this.followHead(this.flight, s.size, now);
         }
         const wide = w > h * 1.18;
         const scale = wide ? Math.min(1.45, w / 790, h / 372) : Math.min(1.4, w / 374, h / 685);
@@ -277,20 +270,6 @@ export class ArrowCubeScene {
 
     private distance(f: Flight, now: number) {
         return (f.track.length + 0.7) * clamp((now - f.time - 330) / (f.duration - 330), 0, 1);
-    }
-
-    /** The last three faces along a long approach are bottom, wall, then
-     * yellow. Follow the front around the folds and hold the final view. */
-    private followHead(f: Flight, n: number, now: number) {
-        const untilExit = (f.track.length - n - 0.5 - f.length - this.distance(f, now)) / n;
-        const under = clamp(untilExit - 1, 0, 1);
-        const yaw = f.entryYaw + Math.PI * under * under * (3 - 2 * under);
-        const pitch = untilExit <= 1 ? 0.79 - 1.55 * Math.max(0, untilExit)
-            : -0.76 - 0.74 * Math.sin(Math.PI * under);
-        const k = 1 - (1 - clamp((now - f.time) / 330, 0, 1)) ** 3;
-        const angle = yaw - f.yaw;
-        this.yaw = f.yaw + k * Math.atan2(Math.sin(angle), Math.cos(angle));
-        this.pitch = f.pitch + k * (pitch - f.pitch);
     }
 
     /** The front and rear of the moving arrow follow the very same folded track.

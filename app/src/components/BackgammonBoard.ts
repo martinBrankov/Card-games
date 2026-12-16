@@ -34,6 +34,7 @@ export interface BackgammonBoardConfig {
 }
 
 export interface BackgammonBoardCommands {
+    setWidth: number;
     setPosition: BackgammonPosition;
     /** One checker slides from → to (a hit checker goes to the bar); then the board shows `position`. */
     move: { side: 'w' | 'b'; from: BoardSpot; to: BoardSpot; position: BackgammonPosition };
@@ -67,6 +68,7 @@ const DEFAULTS: BackgammonBoardConfig = {
  * what they mean. Origin = top-left.
  */
 export class BackgammonBoard extends Component<BackgammonBoardConfig, BackgammonBoardCommands, BackgammonBoardOutput> {
+    private readonly rim = new Graphics();
     private readonly boardSprite = new Sprite();
     private readonly drawn = new Graphics();
     private readonly marks = new Graphics();
@@ -79,9 +81,12 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
 
     constructor(settings?: Settings<BackgammonBoardConfig>, context?: ComponentContext) {
         super('BackgammonBoard', DEFAULTS, settings, context);
-        this.addChild(this.drawn, this.boardSprite, this.marks, this.layer, this.over);
+        this.addChild(this.drawn, this.boardSprite, this.rim, this.marks, this.layer, this.over);
         this.eventMode = 'static';
         this.on('pointertap', (e: FederatedPointerEvent) => this.onTap(e));
+        this.onCommand('setWidth', width => {
+            if (width !== this.config.width) this.configure({ width });
+        });
         this.onCommand('setPosition', (p) => {
             this.checkers = p;
             this.drawCheckers();
@@ -196,8 +201,17 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
         const lifted = this.removeOne(from, side);
         const ghost = this.makeChecker(side, start);
         this.layer.addChild(ghost);
-        await tween(ghost, { x: end.x, y: end.y }, MOVE_MS, ease.inOutQuad).done;
+        const progress = { t: 0 };
+        // A resize or a second move during flight must pick up the committed position.
         this.checkers = after;
+        const scale = ghost.scale.x;
+        await tween(progress, { t: 1 }, MOVE_MS, ease.inOutQuad, () => {
+            if (ghost.destroyed) return;
+            const t = progress.t, lift = Math.sin(Math.PI * t);
+            ghost.position.set(start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t - lift * this.pointWidth * 0.65);
+            ghost.scale.set(scale * (1 + lift * 0.12));
+        }).done;
+        if (ghost.destroyed) return;
         if (!this.destroyed && lifted !== undefined) this.drawCheckers();
     }
 
@@ -245,7 +259,10 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
             const n = Math.abs(this.checkers.points[t]);
             const mine = this.checkers.points[t] > 0;
             const c = this.slot(t, mine ? n : 0, mine ? n + 1 : 1);
-            g.circle(c.x, c.y, d * 0.36).fill({ color: highlight, alpha: 0.75 });
+            for (let i = 8; i > 0; i--)
+                g.circle(c.x, c.y, d * (0.32 + i * 0.047)).fill({ color: highlight, alpha: 0.085 });
+            g.circle(c.x, c.y, d * 0.42).stroke({ color: 0xfff2ae, width: 2 });
+            g.circle(c.x, c.y, d * 0.17).fill(0xfff8cf);
         }
     }
 
@@ -271,6 +288,8 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
         const texture = assets.board ? this.context.assets.texture(assets.board) : null;
         this.boardSprite.visible = Boolean(texture);
         if (texture) {
+            this.rim.clear().roundRect(1, 1, width - 2, height - 4, 12).fill(0xffffff);
+            this.boardSprite.mask = this.rim;
             this.boardSprite.texture = texture;
             this.boardSprite.setSize(width, height);
         }

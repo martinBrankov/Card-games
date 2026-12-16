@@ -205,7 +205,7 @@ function grow(random: () => number, compact: boolean): Placement[] | null {
         const fb = cellBounds(figure);
         const tries: { p: Placement; keys: number[]; score: number }[] = [];
         for (let attempt = 0; attempt < 500 && tries.length < (compact ? 14 : 5); attempt++) {
-            const r = randomInt(random, 0, 3);
+            const r = randomInt(random, 0, kind === 'parallelogram' ? 1 : 3);
             const f = kind === 'parallelogram' && random() < 0.5;
             const sb = boundsOf(shapeOf(kind, r, f));
             const p = { r, f, x: randomInt(random, fb.minI - sb.maxX, fb.maxI + 1 - sb.minX), y: randomInt(random, fb.minJ - sb.maxY, fb.maxJ + 1 - sb.minY) };

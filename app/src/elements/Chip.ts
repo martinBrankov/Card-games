@@ -62,6 +62,16 @@ export class Chip extends Element<ChipConfig, ChipCommands, ChipOutput> {
 
     protected render(): void {
         for (const c of this.removeChildren()) c.destroy();
+        const r = this.config.size / 2;
+        const edge = new Graphics();
+        for (let i = 5; i > 0; i--) edge.circle(r * 0.09, r * 0.28, r * (0.9 + i * 0.065)).fill({ color: 0x080304, alpha: 0.085 });
+        edge.circle(0, r * 0.21, r).fill(0x291e17).circle(0, r * 0.14, r).fill(this.denomination().color);
+        for (let i = 0; i < 6; i++) {
+            const a = i * Math.PI / 3;
+            edge.moveTo(0, r * 0.14).arc(0, r * 0.14, r, a - 0.18, a + 0.18).fill(this.denomination().edge);
+        }
+        edge.circle(0, r * 0.14, r).fill({ color: 0x120714, alpha: 0.38 });
+        this.addChild(edge);
         if (this.addPicture()) return;
         this.drawChip();
     }

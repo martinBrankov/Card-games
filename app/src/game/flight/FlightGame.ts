@@ -122,21 +122,19 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         place(p.bank, header + 52, 8);
         place(p.win, header + 222, 8);
         const row = height - inset - p.planes[0].layoutHeight;
-        const upper = row - gap - p.planes[0].layoutHeight;
-        const stepY = wide ? 6 : upper - gap - p.bets.layoutHeight;
+        const stepY = wide ? 6 : row - gap - p.bets.layoutHeight;
         const stepX = wide ? width - inset - 384 : (width - 384) / 2;
         place(p.bets, stepX, stepY);
         place(p.autos, stepX + 196, stepY);
         const controlsWidth = Math.min(width - 2 * inset, wide ? 1280 : 490);
         p.planes.forEach((bar, slot) => {
-            const count = wide ? MAX_PLANES : slot < 3 ? 3 : 2;
-            const index = wide || slot < 3 ? slot : slot - 3;
+            const count = MAX_PLANES;
             const buttonWidth = Math.floor((controlsWidth - gap * (count - 1)) / count);
             bar.commands.emit('setMaxWidth', buttonWidth);
-            place(bar, (width - controlsWidth) / 2 + index * (buttonWidth + gap), wide || slot >= 3 ? row : upper);
+            place(bar, (width - controlsWidth) / 2 + slot * (buttonWidth + gap), row);
         });
         const skyTop = 54;
-        const skyBottom = wide ? row : p.bets.visible ? stepY : upper;
+        const skyBottom = wide ? row : p.bets.visible ? stepY : row;
         const skyHeight = skyBottom - skyTop - 3;
         p.sky.commands.emit('setSize', { width, height: skyHeight });
         place(p.sky, 0, skyTop);
@@ -276,6 +274,12 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             if (id === 'AUTO_DOWN' || id === 'AUTO_UP') this.logic.send({ type: 'AUTO_STEP', step: id === 'AUTO_UP' ? 1 : -1 });
         });
         p.planes.forEach((bar, slot) => this.listen(bar.output.on('action'), (id) => {
+            if (id === 'CANCEL' && this.view?.phase === 'betting') {
+                const round = this.view.round;
+                this.net?.request('flight:cancel', { round, slot })
+                    .then(() => this.logic.send({ type: 'REFUSED', slot, round }))
+                    .catch(() => this.showState());
+            }
             if (id === 'PLACE' && slot < this.capacity) this.logic.send({ type: 'PLACE', slot });
             if (id === 'CASH') this.logic.send({ type: 'CASHOUT', slot });
             if (id === 'REFILL' && !this.wallet) this.logic.send({ type: 'REFILL' });
@@ -333,7 +337,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             const active = plane && plane.cashedAt === null && plane.crashedAt === null;
             const cash = phase === 'flying' && active;
             const place = phase === 'betting' && !plane && slot < this.capacity && this.you !== null;
-            const show = broke && slot === 0 ? 'REFILL' : cash ? 'CASH' : place ? 'PLACE' : 'WAIT';
+            const show = broke && slot === 0 ? 'REFILL' : cash ? 'CASH' : place ? 'PLACE' : active && phase === 'betting' ? 'CANCEL' : 'WAIT';
             bar.commands.emit('showOnly', [show]);
             if (cash && plane) {
                 const due = payout(plane.stake, Math.max(1, this.lastMultiplier));
@@ -344,6 +348,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             const label = plane?.cashedAt != null ? `×${times(plane.cashedAt)}  +${chips(payout(plane.stake, plane.cashedAt))}`
                 : plane?.crashedAt != null ? `×${times(plane.crashedAt)}  −${chips(plane.stake)}`
                 : plane ? `${chips(plane.stake)} ${plane.auto ? '· ×' + times(plane.auto) : '· ' + t.placed}` : t.wait;
+            bar.commands.emit('setLabel', { id: 'CANCEL', label: t.cancel + ' ' + chips(plane?.stake ?? 0) });
             bar.commands.emit('setLabel', { id: 'WAIT', label: prefix + label });
             bar.commands.emit('setLabel', { id: 'PLACE', label: prefix + t.place + ' ' + chips(ctx.bet) });
             bar.commands.emit('setEnabled', { id: 'PLACE', enabled: (this.wallet?.enabled ?? true) && ctx.balance >= ctx.bet && this.netState === 'open' });

@@ -16,10 +16,20 @@ export function colorOf(n: number): NumberColor {
  * every bet but its own.
  */
 export const OUTSIDE = ['col1', 'col2', 'col3', 'doz1', 'doz2', 'doz3', 'low', 'high', 'even', 'odd', 'red', 'black'] as const;
-export const SPOTS: readonly string[] = [...Array.from({ length: 37 }, (_, n) => `n${n}`), ...OUTSIDE];
+export const groups = new Map<string, number[]>();
+for (let n = 1; n <= 36; n++) {
+    if (n <= 3) groups.set('zero' + n, [0, n]);
+    if (n % 3) groups.set('vertical' + n, [n, n + 1]);
+    if (n <= 33) {
+        groups.set('horizontal' + n, [n, n + 3]);
+        if (n % 3) groups.set('corner' + n, [n, n + 1, n + 3, n + 4]);
+    }
+}
+export const SPOTS: readonly string[] = [...Array.from({ length: 37 }, (_, n) => `n${n}`), ...OUTSIDE, ...groups.keys()];
 
 /** Whether a bet on `spot` wins when `n` comes up. */
 export function covers(spot: string, n: number): boolean {
+    if (groups.has(spot)) return groups.get(spot)!.includes(n);
     if (spot.startsWith('n')) return Number(spot.slice(1)) === n;
     if (n === 0) return false;
     switch (spot) {
@@ -50,6 +60,7 @@ export function covers(spot: string, n: number): boolean {
 
 /** What a winning bet on `spot` pays, × the stake (the stake comes back too). */
 export function odds(spot: string): number {
+    if (groups.has(spot)) return groups.get(spot)!.length === 2 ? 17 : 8;
     if (spot.startsWith('n')) return 35;
     if (spot.startsWith('col') || spot.startsWith('doz')) return 2;
     return 1;

@@ -36,5 +36,17 @@ export function tableSpots(texts: { dozens: string[]; low: string; high: string;
         ['high', texts.high, null],
     ];
     outside.forEach(([id, label, color], k) => spots.push({ id, x: left + k * 2 * number, y: bottom, width: 2 * number, height: band, label, color, textSize: 11 }));
+    // Small hit regions take precedence over the underlying number.
+    const add = (id: string, cx: number, cy: number, w: number, h: number) =>
+        spots.unshift({ id, x: cx - w / 2, y: cy - h / 2, width: w, height: h, label: '' });
+    for (let n = 1; n <= 36; n++) {
+        const x = left + Math.floor((n - 1) / 3) * number;
+        const y = pad + (2 - (n - 1) % 3) * row;
+        if (n <= 3) add('zero' + n, x, y + row / 2, 10, row);
+        if (n <= 33) add('horizontal' + n, x + number, y + row / 2, 10, row);
+        if (n % 3) add('vertical' + n, x + number / 2, y, number, 10);
+    }
+    for (let n = 1; n <= 33; n++) if (n % 3)
+        add('corner' + n, left + Math.ceil(n / 3) * number, pad + (3 - n % 3) * row, 12, 12);
     return spots;
 }

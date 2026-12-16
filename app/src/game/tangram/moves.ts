@@ -31,7 +31,10 @@ export function newGame(_ctx: TangramContext, level: string, random: () => numbe
 
 /** The new pieces; the win when they cover the figure. */
 function settle(ctx: TangramContext, pieces: Placement[], events: TangramEmitted[], now: number, hinted = false): Step {
-    const won = solved(pieces, ctx.quarters);
+    const won = solved(pieces, ctx.quarters) && pieces.every((p, i) => {
+        const target = ctx.solution[i];
+        return p.x === target.x && p.y === target.y && p.r === target.r && p.f === target.f;
+    });
     const context = { ...ctx, pieces, moves: ctx.moves + 1, hints: ctx.hints + (hinted ? 1 : 0), won, finishedAt: won ? now : null };
     if (won) events.push({ type: 'won', time: now - ctx.startedAt, moves: context.moves, hints: context.hints });
     return { context, events };
@@ -60,11 +63,10 @@ export function hint(ctx: TangramContext, now = Date.now()): Step {
     if (ctx.won) return same(ctx);
     const spots = ctx.solution.map((p, i) => keysOf(i, p));
     const mine = ctx.pieces.map((p, i) => keysOf(i, p));
-    const fits = (piece: number, spot: number) => KINDS[piece] === KINDS[spot] && sameSpot(mine[piece], spots[spot]);
+    const fits = (piece: number, spot: number) => piece === spot && ctx.pieces[piece].r === ctx.solution[spot].r && ctx.pieces[piece].f === ctx.solution[spot].f && sameSpot(mine[piece], spots[spot]);
     const spot = spots.findIndex((_, s) => !ctx.pieces.some((_p, i) => fits(i, s)));
     if (spot < 0) return same(ctx);
-    // a piece of that kind not already filling another spot of its kind
-    const piece = KINDS.map((_, i) => i).find((i) => KINDS[i] === KINDS[spot] && !spots.some((_s, s) => fits(i, s))) ?? spot;
+    const piece = spot;
     const target = new Set(spots[spot]);
     const pieces = ctx.pieces.map((p, i) => {
         if (i === piece) return { ...ctx.solution[spot] };

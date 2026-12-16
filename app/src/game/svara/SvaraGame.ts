@@ -103,7 +103,7 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
     /** Back to front: the backdrop first, the banner on top. */
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.seats.georgi, p.seats.maria, p.opponentHands.georgi, p.opponentHands.maria, p.pot, p.stage, p.hint, p.playerHand, p.seats.you, p.actions, p.banner];
+        return [p.backdrop, p.opponentHands.georgi, p.opponentHands.maria, p.seats.georgi, p.seats.maria, p.pot, p.stage, p.hint, p.playerHand, p.seats.you, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic

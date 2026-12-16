@@ -137,10 +137,11 @@ export class BetTable extends Component<BetTableConfig, BetTableCommands, BetTab
         }
         const g = this.grid.clear();
         for (const s of spots) if (s.color !== undefined && s.color !== null) g.rect(s.x + 2, s.y + 2, s.width - 4, s.height - 4).fill({ color: s.color, alpha: 0.92 });
-        for (const s of spots) g.rect(s.x, s.y, s.width, s.height);
+        for (const s of spots) if (s.label) g.rect(s.x, s.y, s.width, s.height);
         g.stroke({ color: assets.line, width: 1.2, alpha: 0.85 });
         for (const child of this.texts.removeChildren()) child.destroy({ children: true });
         for (const s of spots) {
+            if (!s.label) continue;
             const size = s.textSize ?? Math.min(s.height * 0.5, (s.width * 1.5) / Math.max(1, s.label.length), 16);
             const label = this.make(Label, { texts: { text: s.label }, size, weight: '700', font: 'serif', color: s.textColor ?? assets.text, anchorX: 0.5, anchorY: 0.5 });
             label.position.set(s.x + s.width / 2, s.y + s.height / 2);

@@ -95,6 +95,8 @@ export class SpinWheel extends Component<SpinWheelConfig, SpinWheelCommands, Spi
     private readonly ball = new Container({ label: 'ball' });
     private readonly pointer = new Container({ label: 'pointer' });
     private readonly sparkles = new Container({ label: 'sparkles' });
+    private readonly camera = new Container();
+    private zoomAt = 0;
     private rotationNow = 0;
     private litIndex: number | null = null;
     private run: { from: number; to: number; start: number; ms: number; index: number; ballFrom: number; ballTo: number } | null = null;
@@ -104,7 +106,13 @@ export class SpinWheel extends Component<SpinWheelConfig, SpinWheelCommands, Spi
     constructor(settings?: Settings<SpinWheelConfig>, context?: ComponentContext) {
         super('SpinWheel', DEFAULTS, settings, context);
         this.disc.addChild(this.drawnWheel, this.picture, this.faces, this.lit, this.labels, this.hub);
-        this.addChild(this.disc, this.ball, this.pointer, this.sparkles);
+        this.addChild(this.camera);
+        this.camera.addChild(this.disc, this.ball, this.pointer, this.sparkles);
+        if (this.config.ball) {
+            const clip = new Graphics().rect(0, 0, this.config.size, this.config.size).fill(0xffffff);
+            this.addChild(clip);
+            this.camera.mask = clip;
+        }
         this.onCommand('setSectors', (sectors) => this.configure({ sectors }));
         this.onCommand('spin', ({ index, ms, turns }) => this.spin(index, ms ?? SPIN_MS, turns));
         this.onCommand('show', (index) => {
@@ -271,9 +279,13 @@ export class SpinWheel extends Component<SpinWheelConfig, SpinWheelCommands, Spi
     private setRotation(angle: number): void {
         this.rotationNow = angle;
         this.disc.rotation = angle;
+        if (this.config.ball) this.picture.rotation = -angle;
     }
 
     private spin(index: number, ms: number, turns = 4): void {
+        this.zoomAt = 0;
+        this.camera.scale.set(1);
+        this.camera.position.set(0, 0);
         const from = this.rotationNow;
         const jitter = this.config.pointer ? (Math.random() - 0.5) * 0.7 : 0;
         let to = this.restAngle(index, jitter);
@@ -285,12 +297,25 @@ export class SpinWheel extends Component<SpinWheelConfig, SpinWheelCommands, Spi
         this.lastTick = Math.floor((from + this.step / 2) / this.step);
         this.litIndex = null;
         this.drawLit();
-        if (this.config.ball) this.ball.alpha = 1;
+        if (this.config.ball) {
+            this.ball.alpha = 1;
+            this.placeBall(this.run, 0);
+        }
     }
 
     private update(): void {
         const run = this.run;
-        if (!run) return;
+        if (!run) {
+            if (this.zoomAt) {
+                const age = performance.now() - this.zoomAt;
+                const z = ease.inOutQuad(Math.max(0, Math.min(1, age / 620, (2300 - age) / 520)));
+                const r = this.config.size / 2;
+                this.camera.scale.set(1 + z);
+                this.camera.position.set(z * (r - 2 * this.ball.x), z * (r - 2 * this.ball.y));
+                if (age >= 2300) this.zoomAt = 0;
+            }
+            return;
+        }
         const t = Math.min(1, (performance.now() - run.start) / run.ms);
         // a long slow end: ease-out with the fourth power
         const k = 1 - (1 - t) ** 4;
@@ -299,6 +324,7 @@ export class SpinWheel extends Component<SpinWheelConfig, SpinWheelCommands, Spi
         this.placeBall(run, t);
         if (t < 1) return;
         this.run = null;
+        if (this.config.ball) this.zoomAt = performance.now();
         this.notify('stopped', run.index);
     }
 
@@ -320,8 +346,8 @@ export class SpinWheel extends Component<SpinWheelConfig, SpinWheelCommands, Spi
         const R = this.config.size / 2;
         // relative to the wheel: from far ahead to its pocket by 80 % of the time, then still in the pocket
         const into = Math.min(1, t / 0.8);
-        const relative = run.ballTo + (run.ballFrom - run.ballTo) * (1 - ease.outQuad(into));
-        const angle = this.rotationNow + relative;
+        const angle = run.ballTo + run.to + (run.ballFrom - run.ballTo) * (1 - into) ** 2
+            + (this.rotationNow - run.to) * into ** 4;
         // the track until half-way, then spiralling in with two little bounces
         let radius = ball.track;
         if (t > 0.5) {

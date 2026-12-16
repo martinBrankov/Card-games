@@ -157,7 +157,7 @@ export class TangramBoard extends Component<TangramBoardConfig, TangramBoardComm
                 view = this.makePiece(i);
                 this.views[i] = view;
             }
-            const shape = this.shapeKey(flat);
+            const shape = this.shapeKey(flat) + ':' + this.figurePolygons.polygons[i]?.join(',');
             const at = this.px(flat[0], flat[1]);
             if (shape === view.shape && this.drag?.piece !== i) {
                 if (Math.abs(view.root.x - at.x) > 0.5 || Math.abs(view.root.y - at.y) > 0.5) void tween(view.root, { x: at.x, y: at.y }, 140, ease.outQuad);
@@ -194,6 +194,35 @@ export class TangramBoard extends Component<TangramBoardConfig, TangramBoardComm
         const points = [];
         for (let k = 0; k < flat.length; k++) points.push(flat[k] * unit - (k % 2 ? dy : dx));
         view.root.hitArea = new Polygon(points);
+        for (const child of g.removeChildren()) child.destroy();
+        const target = this.figurePolygons.polygons[i];
+        if (!target) return;
+        // Transfer one continuous rosette from the solution into each piece's local basis.
+        const clip = this.trace(new Graphics(), flat, dx, dy).fill(0xffffff);
+        const art = new Graphics();
+        g.addChild(art, clip);
+        art.mask = clip;
+        const cross = (p: number[]) => (p[2] - p[0]) * (p[5] - p[1]) - (p[4] - p[0]) * (p[3] - p[1]);
+        const angle = (p: number[]) => Math.atan2(p[3] - p[1], p[2] - p[0]);
+        const sign = Math.sign(cross(target) * cross(flat));
+        art.scale.y = sign;
+        art.rotation = angle(flat) - sign * angle(target);
+        const all = this.figurePolygons.polygons.flat();
+        const mid = (axis: number) => {
+            const values = all.filter((_, k) => k % 2 === axis);
+            return (Math.min(...values) + Math.max(...values)) / 2;
+        };
+        art.pivot.set((target[0] - mid(0)) * unit, (target[1] - mid(1)) * unit);
+        for (let ring = 1; ring <= 9; ring++) {
+            for (let k = 0; k <= 240; k++) {
+                const a = k * Math.PI / 120;
+                const r = unit * (ring * 0.55 + 0.18 * Math.sin(7 * a + ring * 0.35));
+                const x = r * Math.cos(a), y = r * Math.sin(a);
+                if (k) art.lineTo(x, y);
+                else art.moveTo(x, y);
+            }
+            art.stroke({ color: ring % 2 ? 0xfff2b5 : 0x502e20, width: ring % 2 ? 2 : 1.4, alpha: 0.86 });
+        }
     }
 
     private onDown(i: number, e: FederatedPointerEvent): void {

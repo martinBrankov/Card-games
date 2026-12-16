@@ -19,7 +19,11 @@ for (let index = 0; index < 120; index++) {
         check(change(ctx, { type: 'MOVE', id, cells: [49] }) === ctx, 'outside');
         const target = answer(index, id);
         const delta = ctx.pieces[id].face ^ target.face;
-        if (delta & 2) ctx = change(ctx, { type: 'TURN', id });
+        if (delta & 2) {
+            ctx = change(ctx, { type: 'TURN', id });
+            check(Boolean(ctx.pieces[id].face & 4), 'quarter turn');
+            ctx = change(ctx, { type: 'TURN', id });
+        }
         if (ctx.pieces[id].face !== target.face) {
             ctx = change(ctx, { type: 'MOVE', id, cells: [] });
             ctx = change(ctx, { type: 'FLIP' });

@@ -146,6 +146,8 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         p.hand.commands.emit('setDisabled', !view.playable.length);
         p.hand.commands.emit('setPlayable', view.playable.map(cardCode));
         for (const seat of SEATS) {
+            if (seat !== 'south') p.portraits[seat].commands.emit('setBacks', Math.max(0, view.hand.length
+                + Number(view.trick.some(p => p.seat === 'south')) - Number(view.trick.some(p => p.seat === seat))));
             p.portraits[seat].commands.emit('setMark', seat === view.dealer ? this.config.texts.dealer : null);
             p.portraits[seat].commands.emit('setName', view.bots?.[seat] ? 'Бот ' + view.bots[seat] : { south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' }[seat]);
         }
@@ -326,10 +328,13 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         on('tableCleared', () => this.clearTable());
     }
 
+    private counts: Record<Seat, number> = { north: 0, east: 0, west: 0, south: 0 };
+
     private onCardDealt({ to, card }: Emitted<'cardDealt'>): void {
         const center = this.parts.trick.getGlobalPosition();
         if (to === 'south') this.parts.hand.commands.emit('add', { card, from: center, flip: true, index: this.sortedIndex(card) });
         else this.parts.trick.commands.emit('dealTo', { to: this.portraitPoint(to) });
+        if (to !== 'south') this.parts.portraits[to].commands.emit('setBacks', ++this.counts[to]);
         this.notify('cardDealt', to);
     }
 
@@ -349,6 +354,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         this.armedCard = null;
         if (seat === 'south') this.parts.hand.commands.emit('play', cardCode(card));
         else this.parts.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat), flip: true });
+        if (seat !== 'south') this.parts.portraits[seat].commands.emit('setBacks', Math.max(0, --this.counts[seat]));
         this.notify('cardPlayed', seat);
     }
 
@@ -393,6 +399,10 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
     private clearTable(): void {
         this.armedCard = null;
+        for (const seat of SEATS) {
+            this.counts[seat] = 0;
+            this.parts.portraits[seat].commands.emit('setBacks', 0);
+        }
         this.parts.hand.commands.emit('setCards', []);
         this.parts.trick.commands.emit('clear');
         this.hideBanner();
@@ -610,7 +620,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
         place(p.menu, L.menu.x, L.menu.y);
         if (!placeInTopRow(size, p.title, true)) place(p.title, L.title.x, L.title.y);
-        place(p.score, L.score.x - p.score.layoutWidth, L.score.y);
+        place(p.score, L.score.x - p.score.layoutWidth, L.menu.y - top / scale);
         for (const seat of SEATS) {
             const { x, y } = L.portraits[seat];
             place(p.portraits[seat], x, y);

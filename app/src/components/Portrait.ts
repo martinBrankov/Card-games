@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { halo, Avatar, Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
+import { PlayingCard, halo, Avatar, Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export type BubbleSide = 'top' | 'bottom' | 'left' | 'right';
@@ -9,6 +9,8 @@ export interface PortraitConfig {
     size: number;
     /** Framed portrait picture (asset alias); initials until it loads. */
     image: string | null;
+    cardBack: string | null;
+    backWidth: number;
     texts: { name: string };
     showLabel: boolean;
     labelWidth: number;
@@ -26,6 +28,7 @@ export interface PortraitConfig {
 }
 
 export interface PortraitCommands {
+    setBacks: number;
     setName: string;
     /** Fixed speech center relative to the avatar, including while resizing. */
     setBubbleCenter: { x: number; y: number };
@@ -42,6 +45,8 @@ export type PortraitOutput = object;
 const DEFAULTS: PortraitConfig = {
     size: 80,
     image: null,
+    cardBack: null,
+    backWidth: 40,
     texts: { name: '' },
     showLabel: true,
     labelWidth: 110,
@@ -88,6 +93,21 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         this.mark.addChild(this.markBg, this.markText);
         this.bubble.visible = false;
         this.mark.visible = false;
+        const backs = new Container({ eventMode: 'none' });
+        this.addChild(backs);
+        this.onCommand('setBacks', count => {
+            if (!this.config.cardBack || backs.children.length === count) return;
+            for (const card of backs.removeChildren()) card.destroy({ children: true });
+            const w = this.config.backWidth;
+            const step = Math.min(w * 0.28, this.config.size * (this.config.size < 60 ? 0.39 : 0.54) / Math.max(1, count - 1));
+            for (let i = 0; i < count; i++) {
+                const card = this.make(PlayingCard, { width: w, faceUp: false, interactive: false, assets: { back: this.config.cardBack } });
+                const offset = i - (count - 1) / 2;
+                card.position.set(offset * step, -this.config.size * 0.37 + Math.abs(offset) * 0.65);
+                card.rotation = offset * 0.018;
+                backs.addChild(card);
+            }
+        });
         this.addChild(this.glow, this.avatar, this.plate, this.nameLabel, this.mark, this.bubble);
         this.eventMode = 'none';
 

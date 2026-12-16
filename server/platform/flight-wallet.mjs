@@ -55,6 +55,14 @@ export function flightWallet(identity, send) {
             last = null;
             sync();
         }
+        if (type === 'flight:cancel' && !error) {
+            const bet = stakes.get(payload?.slot);
+            if (bet && bet.round === payload.round && bet.room === view?.room) {
+                stakes.delete(bet.slot);
+                exposures.delete(bet.exposure);
+                settle(bet, 'refund', bet.amount, { reason: 'cancelled before takeoff' });
+            }
+        }
         if (type !== 'flight:view') return;
         view = payload;
         for (const [slot, bet] of stakes) {
@@ -85,14 +93,19 @@ export function flightWallet(identity, send) {
             return false;
         };
         if (type === 'flight:join' || type === 'flight:leave') return stakes.size || pending ? reject() : true;
+        if (type === 'flight:cancel') {
+            const bet = stakes.get(payload?.slot);
+            return id && bet && bet.round === payload.round && view?.phase === 'betting' ? true : reject();
+        }
         if (type !== 'flight:bet') return true;
         const slot = payload?.slot ?? 0;
-        if (!Number.isInteger(slot) || slot < 0 || slot >= 5 || (payload?.round != null && payload.round !== view?.round)) return reject();
+        if (!Number.isInteger(slot) || slot < 0 || slot >= 3 || (payload?.round != null && payload.round !== view?.round)) return reject();
         if (!id || !seat || view?.phase !== 'betting' || pending || stakes.has(slot) || ![10, 20, 50, 100, 200, 500].includes(payload?.amount))
             return reject();
         if (payload.auto != null && (!Number.isFinite(payload.auto) || payload.auto < 0 || payload.auto > 1000)) return reject();
-        const reference = [boot, pool, view.room, view.round, slot].join(':');
-        const exposure = JSON.stringify([operator, player, reference]);
+        const key = [boot, pool, view.room, view.round, slot].join(':');
+        const reference = key + ':' + randomUUID();
+        const exposure = JSON.stringify([operator, player, key]);
         if (exposures.has(exposure)) return reject();
         exposures.add(exposure);
         setTimeout(() => exposures.delete(exposure), 120000).unref();
@@ -110,7 +123,7 @@ export function flightWallet(identity, send) {
                 },
             });
             if (receipt.status !== 'open') return reject();
-            pending = { id: receipt.id, reference, request: id, amount: payload.amount, round, room: view.room, slot };
+            pending = { id: receipt.id, exposure, reference, request: id, amount: payload.amount, round, room: view.room, slot };
             if (detached || view.round !== round || view.phase !== 'betting') {
                 settle(pending, 'refund', pending.amount, { reason: 'window closed' });
                 pending = null;

@@ -108,7 +108,7 @@ export class JewelsGame extends PuzzleGame<JewelsConfig, JewelsCommands, JewelsO
             this.play([{ swap: [e.a, e.b] }, ...e.stages], () => {
                 if (ctx) this.shown = { level: ctx.level, score: ctx.score, target: ctx.target, movesLeft: ctx.movesLeft };
                 this.showCounters();
-                if (e.chains > 1 && this.phase() === 'playing') this.showBanner({ title: t.cascade.replace('{chains}', String(e.chains)), tone: 'info' });
+                if (e.chains > 1 && this.phase() === 'playing') p.levelPlate.commands.emit('setText', t.cascade.replace('{chains}', String(e.chains)));
             });
             this.notify('swapped', { chains: e.chains });
         });
@@ -119,7 +119,7 @@ export class JewelsGame extends PuzzleGame<JewelsConfig, JewelsCommands, JewelsO
         on('shuffled', (e) =>
             this.afterPlay.push(() => {
                 p.board.commands.emit('setGems', e.board);
-                this.showBanner({ title: t.shuffled, tone: 'warning' });
+                p.levelPlate.commands.emit('setText', t.shuffled);
             }),
         );
         on('won', (e) =>

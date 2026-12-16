@@ -42,5 +42,5 @@ export interface FlightJoined {
     room: string;
 }
 
-/** `flight:bet {amount, auto, slot, round}` → {ok}; `flight:cashout {slot, round}` → {multiplier}. Errors: phase, bet, none, late. */
+/** `flight:bet {amount, auto, slot, round}` → {ok}; `flight:cancel {slot, round}` → {slot, round}; `flight:cashout {slot, round}` → {multiplier}. Errors: phase, bet, none, late. */
 export type FlightError = 'phase' | 'bet' | 'none' | 'late' | 'join';

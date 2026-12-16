@@ -52,7 +52,7 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
         const tray = (owner: string) => this.create(CapturedTray, { width: 192, height: 60, show: 'pieces', color: this.gold.cream, assets: { background: this.gold.plate('buttonDark'), pieces, icon: this.asset(owner) } });
         const portrait = (role: string) => this.create(Portrait, { size: 70, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
         return {
-            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
+            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x2d180c, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),

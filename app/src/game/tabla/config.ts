@@ -6,6 +6,7 @@ export interface TablaConfig {
     playerName: string;
     botName: string;
     texts: {
+        yourTurn: string;
         commit: string;
         /** `{n}`: checkers borne off. */
         off: string;
@@ -39,6 +40,7 @@ export const DEFAULT_TABLA_CONFIG: TablaConfig = {
     playerName: 'Ти',
     botName: 'Георги',
     texts: {
+        yourTurn: 'Твой ход',
         commit: 'ХОД',
         off: 'изнесени: {n}',
         thinking: 'мисли…',

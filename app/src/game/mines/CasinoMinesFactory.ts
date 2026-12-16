@@ -12,6 +12,7 @@ export interface CasinoMinesComponents extends PuzzleScreen {
     result: TextPlate;
     bank: TextPlate;
     win: TextPlate;
+    field: ActionBar;
     bets: ActionBar;
     actions: ActionBar;
 }
@@ -21,7 +22,7 @@ const ART = ['minesTray', 'minesTile', 'minesTileOpen', 'minesMine', 'minesMineH
 const TITLE = 'casinoMinesTitle';
 const BACKGROUND = GameFactory.backgroundRole('mines');
 
-/** Creates the „Мини“ screen in the gold skin: the 5 × 5 field, the result, the bet and play / take buttons. */
+/** Creates the „Мини“ screen in the gold skin: the resizable field, the result, the bet and play / take buttons. */
 export class CasinoMinesFactory extends GameFactory<CasinoMinesConfig, CasinoMinesComponents, CasinoMinesLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...ART, 'casinoMinesGem', TITLE, BACKGROUND];
@@ -62,6 +63,10 @@ export class CasinoMinesFactory extends GameFactory<CasinoMinesConfig, CasinoMin
         const result = kit.line('', 370, 26);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
+        const field = kit.bar([
+            { id: 'SIZE', label: '5×5' }, { id: 'LESS', label: '−' },
+            { id: 'COUNT', label: t.title }, { id: 'MORE', label: '+' },
+        ], { maxWidth: 350, height: 40, fontSize: 14 });
         const bets = kit.bar(
             [
                 { id: 'BET_DOWN', label: '−' },
@@ -83,10 +88,10 @@ export class CasinoMinesFactory extends GameFactory<CasinoMinesConfig, CasinoMin
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, grid, result, bank, win, bets, actions,
+            backdrop, title, menu, banner, grid, result, bank, win, field, bets, actions,
             plates: [bank, win],
-            body: [grid, result, bets, actions],
-            all: [backdrop, title, menu, bank, win, grid, result, bets, actions, banner],
+            body: [grid, result, field, bets, actions],
+            all: [backdrop, title, menu, bank, win, grid, result, field, bets, actions, banner],
         };
     }
 

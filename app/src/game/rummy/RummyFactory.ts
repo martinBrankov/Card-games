@@ -47,11 +47,11 @@ export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, Rumm
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             header: plate(300, 24, 0.62, gold.cream),
             georgi: portrait('left', this.config.names.georgi, 52),
-            georgiHand: this.create(Hand, { maxWidth: 300, cardWidth: 40, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cardAssets }),
+            georgiHand: this.create(Hand, { maxWidth: 300, cardWidth: 40, fan: 0, arc: 0, faceUp: false, spread: 0.28, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cardAssets }),
             stock: this.create(CardPile, { faceUp: false, cardWidth: 70, texts: { label: t.stock }, showCount: true, assets: this.cardAssets }),
             discard: this.create(CardPile, { faceUp: true, cardWidth: 70, texts: { label: t.discard }, showCount: false, assets: this.cardAssets }),
             hint: plate(360, 24, 0.6, gold.glow),
-            hand: this.create(Hand, { maxWidth: 392, cardWidth: 66, fan: 5, arc: 5, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
+            hand: this.create(Hand, { maxWidth: 392, cardWidth: 40, fan: 5, arc: 5, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
             you: portrait('player', this.config.names.you, 40),
             actions: this.create(ActionBar, {
                 maxWidth: 330,

@@ -86,7 +86,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     private createPortraits(): Record<Seat, Portrait> {
         const portrait = (seat: Seat) =>
             this.create(Portrait, {
-                size: PORTRAITS[seat].size,
+                size: PORTRAITS[seat].size, backWidth: 60, cardBack: this.asset('cardBack'),
                 image: this.gold.avatar(PORTRAITS[seat].avatar),
                 texts: { name: this.config.names[seat] },
                 // your own portrait has no name plate (Martin's design comment)
@@ -103,7 +103,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     private createHand(): Hand {
         return this.create(Hand, {
             maxWidth: 390,
-            cardWidth: 74,
+            cardWidth: 60,
             fan: 10,
             arc: 14,
             selectMode: 'single',

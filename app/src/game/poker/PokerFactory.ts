@@ -26,7 +26,6 @@ export interface PokerComponents {
 export const ACTION_IDS = ['CHECK', 'BET', 'CALL', 'RAISE', 'FOLD', 'DRAW', 'KEEP', 'NEXT_HAND', 'NEW_GAME'] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
-const PLAYER_CARD_WIDTH = 62;
 const OPPONENT_CARD_WIDTH = 34;
 const AVATARS: Record<Seat, GoldAvatar> = { you: 'player', georgi: 'left', elena: 'right' };
 
@@ -55,7 +54,7 @@ export class PokerFactory extends GameFactory<PokerConfig, PokerComponents, Poke
             backdrop: this.createBackdrop(gold),
             seats: { you: this.createSeat('you', gold), georgi: this.createSeat('georgi', gold), elena: this.createSeat('elena', gold) },
             opponentHands: { georgi: this.createHand(OPPONENT_CARD_WIDTH, 150, false), elena: this.createHand(OPPONENT_CARD_WIDTH, 150, false) },
-            playerHand: this.createHand(PLAYER_CARD_WIDTH, 360, true),
+            playerHand: this.createHand(OPPONENT_CARD_WIDTH, 360, true),
             pot: this.create(ChipStack, { amount: 0, showZero: true, chipSize: 30, format: (n: number) => `${this.config.texts.pot} ${this.config.texts.chips(n)}` }),
             stage: this.createPlate(240, 34, 0.6, gold),
             hint: this.createPlate(300, 26, 0.55, null),
@@ -91,6 +90,7 @@ export class PokerFactory extends GameFactory<PokerConfig, PokerComponents, Poke
             fan: mine ? 6 : 0,
             arc: mine ? 4 : 0,
             faceUp: mine,
+            spread: mine ? 0.9 : 0.34,
             selectMode: 'none',
             reorder: false,
             playDistance: 0,

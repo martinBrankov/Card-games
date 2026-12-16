@@ -102,7 +102,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
     /** Back to front: the backdrop first, the banner on top. */
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.seats.georgi, p.seats.elena, p.opponentHands.georgi, p.opponentHands.elena, p.pot, p.stage, p.hint, p.playerHand, p.seats.you, p.actions, p.banner];
+        return [p.backdrop, p.opponentHands.georgi, p.opponentHands.elena, p.seats.georgi, p.seats.elena, p.pot, p.stage, p.hint, p.playerHand, p.seats.you, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic

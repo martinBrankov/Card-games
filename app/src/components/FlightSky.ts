@@ -295,7 +295,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
             const y = height - MARGIN.bottom - (spanY * (multiplier - 1)) / (view.multiplier - 1);
             const dx = spanX / view.time;
             const dy = (spanY * rate * multiplier) / (view.multiplier - 1);
-            this.head = { x, y, angle: Math.max(-0.75, -Math.atan2(dy, dx)) };
+            this.head = { x, y, angle: -Math.atan2(dy, dx) };
             this.drawCurve();
         }
         this.placePlanes();
@@ -308,7 +308,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
 
     /** The scale of the picture: the time and multiplier at its right and top edges. */
     private viewOf(elapsed: number, multiplier: number): { time: number; multiplier: number } {
-        return { time: Math.max(9, elapsed / 0.82), multiplier: Math.max(1.9, 1 + (multiplier - 1) / 0.82) };
+        return { time: Math.max(1.6, elapsed / 0.52), multiplier: Math.max(1.9, 1 + (multiplier - 1) / 0.82) };
     }
 
     private placePlanes(): void {
@@ -327,14 +327,19 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
             const target = x + (lane % 2) * stagger;
             v.view.scale.set(w / planeWidth);
             v.view.position.set(-w + (w + target) * arrival, laneY + bob);
-            v.view.rotation = angle * 0.36;
+            if (this.flight.flying) {
+                const offset = this.views.indexOf(v);
+                const shift = offset * Math.min(w * 0.64, span / 5);
+                v.view.position.set(x - shift * Math.sin(-angle), y - shift * Math.cos(angle));
+            }
+            v.view.rotation = angle;
         }
         if (this.trail.visible) {
             const lead = this.views[0]?.view;
             this.trail.position.set((lead?.x ?? x) - w * 0.34, lead?.y ?? y);
             this.trail.rotation = angle;
             // behind the leader only while one flies
-            this.trail.alpha = this.flight.flying && this.views.length ? 0.75 : 0;
+            this.trail.alpha = 0;
         }
     }
 
@@ -349,7 +354,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         const points: [number, number][] = [];
         for (let i = 0; i <= 40; i++) {
             const t = (elapsed * i) / 40;
-            const m = Math.exp(rate * t);
+            const m = i === 40 ? multiplier : Math.min(multiplier, Math.exp(rate * t));
             points.push([this.startX + (spanX * t) / view.time, height - MARGIN.bottom - (spanY * (m - 1)) / (view.multiplier - 1)]);
         }
         const color = crashed ? this.config.assets.crash : this.config.assets.line;
@@ -357,6 +362,9 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         g.moveTo(this.startX, height - MARGIN.bottom);
         for (const [px, py] of points) g.lineTo(px, py);
         g.lineTo(points[points.length - 1][0], height - MARGIN.bottom).closePath().fill({ color, alpha: 0.12 });
+        g.moveTo(points[0][0], points[0][1]);
+        for (const [px, py] of points.slice(1)) g.lineTo(px, py);
+        g.stroke({ color, width: 8, alpha: 0.2, cap: 'round' });
         g.moveTo(points[0][0], points[0][1]);
         for (const [px, py] of points.slice(1)) g.lineTo(px, py);
         g.stroke({ color, width: 3, alpha: 0.9, cap: 'round', join: 'round' });

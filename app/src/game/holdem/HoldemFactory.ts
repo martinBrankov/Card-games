@@ -26,7 +26,6 @@ export interface HoldemComponents {
     banner: Banner;
 }
 
-const CARD_WIDTH = 64;
 const BOT_CARD_WIDTH = 40;
 const BOARD_CARD_WIDTH = 56;
 
@@ -126,8 +125,9 @@ export class HoldemFactory extends GameFactory<HoldemConfig, HoldemComponents, H
         const you = seat === 0;
         return this.create(Hand, {
             maxWidth: you ? 150 : 84,
-            cardWidth: you ? CARD_WIDTH : BOT_CARD_WIDTH,
+            cardWidth: BOT_CARD_WIDTH,
             fan: you ? 10 : 8,
+            spread: you ? 0.92 : 0.35,
             arc: 2,
             selectMode: 'none',
             reorder: false,
