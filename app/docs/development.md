@@ -3,7 +3,7 @@
 ## Пускане и build
 
 ```bash
-npm install
+npm ci             # точните версии от package-lock.json
 npm run dev        # http://localhost:5173; с --host е достъпно и от телефона в същата мрежа
 npm run check      # границите между пакетите (scripts/check-architecture.mjs)
 npm run typecheck  # tsc --noEmit
@@ -11,11 +11,15 @@ npm run build      # check + typecheck + build в dist/
 npm run preview    # пуска dist/
 ```
 
-Зависимости: `pixi.js` 8.22, `rxjs` 7.8, `xstate` 5.33; за build `typescript` и `vite`.
+Зависимости с точни версии (`package.json` + `package-lock.json` в git): `pixi.js` 8.23.0, `three` 0.180.0, `rxjs` 7.8.2, `xstate` 5.33.5; за build `typescript` 5.9.3 и `vite` 7.3.8. Версия се сменя само нарочно, в двата файла, с `./check.sh`.
+
+Всяка игра е отделен пакет (chunk): `GAME_ENTRIES` зарежда папката ѝ с `import()`, когато я отворят, така страницата тегли само играта, която показва (Белот: 858 KB вместо 3 MB). Pixi класовете, които регистрират рендерите си при зареждане (`Mesh`, `TilingSprite`, `BitmapText` …), се зареждат предварително в `core/Stage.ts`.
 
 ## Публикуване
 
-Всеки push в `main` минава през GitHub Actions (`.github/workflows/deploy.yml`): `npm install` → `npm run build` → GitHub Pages. Отнема около минута.
+Всеки push в `main` минава през GitHub Actions (`.github/workflows/deploy.yml`): `npm ci` → `npm run build` → GitHub Pages. Отнема около минута. Паралелно `.github/workflows/checks.yml` пуска всички проверки (`./check.sh`); червен резултат там значи, че `main` е счупен.
+
+Оригиналите на GPT не стоят в `main`: след импорта `ai-team/scripts/archive-gpt-originals.sh` ги мести в клона `gpt-originals` (`--restore <папка>` ги връща за нов импорт).
 
 ```bash
 gh run list -R martinBrankov/Card-games -L 1     # дали е минало
@@ -28,13 +32,15 @@ gh run list -R martinBrankov/Card-games -L 1     # дали е минало
 В облачните сесии на Claude npm пакетите не могат да се свалят, но GitHub работи. `tools/check` проверява проекта само с git, Node, esbuild, TypeScript, Python и Chrome, които вече са там:
 
 ```bash
-tools/check/setup.sh                 # клонира pixi.js, rxjs и xstate (същите версии) в tools/check/.vendor
-node tools/check/typecheck.mjs       # tsc срещу изходния код на библиотеките
+tools/check/setup.sh                 # клонира pixi.js, rxjs и xstate (версиите от package.json) в tools/check/.vendor
+node tools/check/typecheck.mjs       # tsc като в CI (с node_modules) или срещу изходния код на библиотеките
 node tools/check/build.mjs           # bundle на play / docs / showcase в tools/check/.site
-python3 tools/check/smoke.py         # отваря трите игри, документацията и showcase; грешки + снимки
+python3 tools/check/smoke.py         # отваря всяка игра, документацията и showcase; грешки + снимки
 python3 tools/check/shot.py "play.html?game=blackjack" --tap "text:Раздай"   # снимки след докосване на бутон по текста му
-node tools/check/logic.mjs           # симулации: стотици раздавания на всяка игра с ботове
+node tools/check/logic.mjs           # симулации: стотици раздавания на всяка игра с ботове (паралелно)
 ```
+
+`./check.sh` в корена работи и на Windows (намира `python` и Chrome сам).
 
 Снимките отиват в `tools/check/.shots/` (телефон 390 × 844, мащаб 2). `.vendor`, `.site` и `.shots` не влизат в git. Подробности в `tools/check/README.md`.
 

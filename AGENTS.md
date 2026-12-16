@@ -42,7 +42,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 
 ## Session bootstrap (cloud session)
 
-1. Get the repo: `add_repo` owner `martinBrankov`, repo `Card-games`, access `push`; clone into `/home/claude/card-games`; `register_repo_root`. (If it is already there: `git pull`.)
+1. Get the repo: `add_repo` owner `martinBrankov`, repo `Card-games`, access `push`; clone into `/home/claude/card-games` with `git clone --filter=blob:none --single-branch` (the history holds ~2 GB of GPT originals; they now live in the branch `gpt-originals`); `register_repo_root`. (If it is already there: `git pull`.)
 2. `git log --oneline -15` and `docs/agents/status.md` → what happened last.
 3. `app/tools/check/setup.sh` (≈ 5 s: clones the library sources). If npm works in the session, `cd app && npm install` instead/as well (the checks then use `app/node_modules`).
 4. `./check.sh` once, to know the baseline is green (≈ 2 min: the app checks, then the design tool's typecheck, build and smoke screenshot).
@@ -101,7 +101,7 @@ Follow [Publication](#publication) and the [release checklist](docs/agents/recip
 ## Definition of done
 
 1. The change follows the architecture rules below.
-2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, 14-page browser smoke test; design: typecheck, build, smoke; lobby: tests, typecheck, build, smoke).
+2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, browser smoke test of every game; design: typecheck, build, smoke; lobby: tests, account tests, typecheck, build, smoke; backoffice; servers). CI runs the same script on every push (`.github/workflows/checks.yml`, beside the deploy); a red run after your push is yours to fix.
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. All changes for the task are on `main`. The `build` and `deploy` jobs for the published SHA succeeded as described in [Publication](#publication).
@@ -112,10 +112,13 @@ Follow [Publication](#publication) and the [release checklist](docs/agents/recip
 ```
 core        → game, components, elements     npm: anything
 game        → components                     npm: rxjs, xstate   (never pixi.js)
-components  → elements                       npm: pixi.js, rxjs
+components  → elements                       npm: pixi.js, rxjs, three   (three only for 3D parts, loaded lazily)
 elements    → (nothing)                      npm: pixi.js, rxjs
 docs        → core data modules only         npm: virtual:docs-model, virtual:docs-guide
+pages       → core (+ page helpers, shared)  npm: none   (src/*.ts: play.ts, showcase.ts …; STANDALONE prototypes listed in the script)
 ```
+
+The script checks static and dynamic (`import('…')`) imports. A page that builds its own scene (`carrot.ts`, `sprint.ts`, `wolf.ts`, `samurai-stage.ts`) is a known exception in `STANDALONE`; don't add another one – make it a catalog game.
 
 - Every element / component / game has three layers: input `config` (with `texts`, `assets`), communication `commands`, `output` – typed RxJS `SignalBus`es. Parts never hold references to each other's internals; they talk through signals, wired by the level above.
 - A game = **Factory** (asset roles, builds configured components and the logic) + **Logic** (XState machine; rules are pure functions returning `Step { context, events }`) + **Game** (wiring + layout). Games put **only components** on the scene; if something new must appear, write a component first.
@@ -123,6 +126,7 @@ docs        → core data modules only         npm: virtual:docs-model, virtual:
 - **One continuous scene per game** (Martin, 13.12.2026, „без бекграунд в бекграунда“). Use a single full-screen background. Keep the playfield transparent over it. Never repeat the scenery inside a smaller rectangle. Functional surfaces (paper, boards, water below the horizon) must fit the scene. Check a running round on phone and desktop, including motion, collisions, and the result.
 - Assets live in asset packs (`app/public/asset-packs/<pack>/pack.json`, roles described in `index.json`), never in code. The `gold` pack is a *skin* with a theme; `GoldSkin` (game/skins) builds parts from it.
 - `core/game/catalog.ts` and `core/game/assetPacks.ts` must stay Pixi-free (the docs site imports them).
+- Games are loaded on demand: `GAME_ENTRIES` maps each id to `() => import('<folder>/entry')`, so a page only downloads the game it shows. Core must not import a game folder statically or the `game` barrel's values (only `game/base/*`), or every game lands in the first download again.
 
 ## The design tool (`design/`)
 
@@ -142,4 +146,5 @@ docs        → core data modules only         npm: virtual:docs-model, virtual:
 - Texts for people are Bulgarian and live in game configs / catalog, not in components.
 - Commit messages: imperative summary line, then bullets of what changed and why.
 - Don't add npm dependencies (they can't be installed here, and the game package may only use rxjs / xstate).
+- Library versions are pinned exactly in `app/package.json` and `app/package-lock.json` (committed); CI runs `npm ci`, and `app/tools/check/setup.sh` clones the same versions. Change a version only on purpose, in both files, with `./check.sh`.
 - Python image work: Pillow / numpy / scipy; run with `python3 -I` on files that came from outside; never run code inside an unpacked upload folder.

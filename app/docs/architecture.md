@@ -15,12 +15,13 @@ docs              ← сайтът с документацията (DOM, без 
 | пакет | може да импортира | npm пакети |
 |---|---|---|
 | `elements` | нищо | `pixi.js`, `rxjs` |
-| `components` | `elements` | `pixi.js`, `rxjs` |
+| `components` | `elements` | `pixi.js`, `rxjs`, `three` (само 3D части, зареждани при нужда) |
 | `game` | `components` | само `rxjs` и `xstate` (без `pixi.js`) |
 | `core` | всички | всички |
 | `docs` | модули с данни от `core` (`core/game/catalog.ts`, `core/game/assetPacks.ts`) | само `virtual:docs-model` (моделът, генериран от кода) |
+| страници (`src/*.ts`: `play.ts`, `showcase.ts` …) | `core` и помощниците на страниците | нищо; изключения са четирите самостоятелни страници в `STANDALONE` (`carrot`, `sprint`, `wolf`, `samurai-stage`) |
 
-Границите се проверяват от `scripts/check-architecture.mjs` (`npm run check`) при всеки build. Ако някой файл ги наруши, build-ът спира с името на файла и на забранения импорт.
+Границите се проверяват от `scripts/check-architecture.mjs` (`npm run check`) при всеки build – и обикновените, и динамичните импорти (`import('…')`). Ако някой файл ги наруши, build-ът спира с името на файла и на забранения импорт.
 
 Защо така: всяка част се сменя и тества сама. Играта не знае как се рисува бутон, компонентът не знае какво е мрежа, а елементът не знае в каква игра е.
 
