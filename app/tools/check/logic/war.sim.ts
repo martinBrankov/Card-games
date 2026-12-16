@@ -8,6 +8,14 @@ import type { CardData, Rank, Suit } from '../../../src/components';
 let failures = 0;
 const check = (name: string, ok: boolean, info = '') => { if (!ok) failures++; console.log(`${ok ? '✓' : '✗'} ${name} ${info}`); };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Waits until `ready()` holds, at most 3 s. The machine runs on real timers, and on a busy computer (parallel
+ * simulations, a browser test) they fire late: a fixed sleep made these checks fail at random.
+ */
+const until = async (ready: () => boolean, ms = 3000) => {
+    const end = Date.now() + ms;
+    while (!ready() && Date.now() < end) await sleep(5);
+};
 
 const H = (text: string): CardData[] => (text ? text.split(' ') : []).map((t) => ({ rank: t.slice(0, -1) as Rank, suit: t.slice(-1) as Suit }));
 const code = (cards: CardData[]) => cards.map((c) => c.rank + c.suit).join(' ');
@@ -155,33 +163,33 @@ check('shortage win comes before the limit', judge(flip(ctx).context).context.re
     logic.send({ type: 'FLIP' }); logic.send({ type: 'FLIP' }); logic.send({ type: 'WAR' });
     check('double tap: only your card was turned', logic.snapshot?.context.stake.length === 1 && logic.snapshot.context.comparisons === 0 && events.join() === 'you');
     check('busy while the cards move', logic.snapshot?.hasTag('busy') === true);
-    await sleep(120);
+    await until(() => events.join() === 'you,georgi,revealed,collected' && logic.snapshot?.hasTag('ready') === true);
     check('then collected and ready again', events.join() === 'you,georgi,revealed,collected' && logic.snapshot?.hasTag('ready') === true);
 
     events.length = 0;
     logic.start({ rules: { stepDelay: 5, revealDelay: 5, collectDelay: 5 }, queues: { you: H('2H AS 3S'), georgi: H('KS 4S 5S') } });
     logic.send({ type: 'FLIP' });
-    await sleep(60);
+    await until(() => logic.snapshot?.hasTag('ready') === true && events.join() === 'you,georgi,revealed,collected,georgi');
     check('bot wins and leads, then waits for a tap', logic.snapshot?.hasTag('ready') === true && events.join() === 'you,georgi,revealed,collected,georgi');
     logic.send({ type: 'FLIP' });
-    await sleep(50);
+    await until(() => logic.snapshot?.hasTag('ready') === true && logic.snapshot.context.stake.length === 0 && logic.snapshot.context.winner === 'you');
     check('lead returns to player', logic.snapshot?.hasTag('ready') === true && logic.snapshot.context.stake.length === 0 && logic.snapshot.context.winner === 'you');
 
     // war through the machine
     logic.start({ rules: { stepDelay: 5, revealDelay: 5, collectDelay: 5, warDelay: 5 }, queues: { you: H('9S 2S 3S 4S 5S 6S'), georgi: H('9H 2H 3H 4H 5H 6H') } });
     logic.send({ type: 'FLIP' });
-    await sleep(40);
+    await until(() => logic.snapshot?.hasTag('tie') === true);
     check('tie waits for first hidden card', logic.snapshot?.hasTag('tie') === true);
     logic.send({ type: 'FLIP' });
     check('FLIP is ignored in a tie', logic.snapshot?.hasTag('tie') === true && logic.snapshot.context.comparisons === 1);
     for (let i = 0; i < 3; i++) {
         logic.send({ type: 'WAR' }); logic.send({ type: 'WAR' });
         check('one hidden card per tap', logic.snapshot?.context.stake.length === 3 + 2 * i && logic.snapshot.context.table.you === null);
-        await sleep(40);
+        await until(() => logic.snapshot?.hasTag('tie') === true && logic.snapshot.context.stake.length === 4 + 2 * i && logic.snapshot.context.comparisons === 1);
         check('wait for the next pair', logic.snapshot?.hasTag('tie') === true && logic.snapshot.context.stake.length === 4 + 2 * i && logic.snapshot.context.comparisons === 1);
     }
     logic.send({ type: 'WAR' });
-    await sleep(40);
+    await until(() => logic.snapshot?.hasTag('over') === true && logic.snapshot.context.result?.reason === 'bothShort' && logic.snapshot.context.wars === 1);
     check('after the final reveal a repeated tie with one card each is a draw', logic.snapshot?.hasTag('over') === true && logic.snapshot.context.result?.reason === 'bothShort' && logic.snapshot.context.wars === 1);
     logic.send({ type: 'FLIP' });
     check('no moves after the end', logic.snapshot?.hasTag('over') === true);
