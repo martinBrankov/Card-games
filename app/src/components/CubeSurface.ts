@@ -1,5 +1,5 @@
 /** Face order is shared with the camera: front, right, top, back, left, bottom. */
-type Vector = [number, number, number];
+export type Vector = [number, number, number];
 const X: Vector = [1, 0, 0], Y: Vector = [0, 1, 0], Z: Vector = [0, 0, 1];
 const NX: Vector = [-1, 0, 0], NY: Vector = [0, -1, 0], NZ: Vector = [0, 0, -1];
 export const AXES = [[Z, X, Y], [X, NZ, Y], [NY, X, Z], [NZ, NX, Y], [NX, Z, Y], [Y, X, NZ]];

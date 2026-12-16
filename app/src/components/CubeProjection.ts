@@ -1,4 +1,4 @@
-import { AXES, DX, DY, faceOfCell, heading } from './CubeSurface';
+import { AXES, DX, DY, faceOfCell, heading, type Vector } from './CubeSurface';
 type Point = { x: number; y: number };
 type Face = { face: number; u: Point; v: Point; origin: Point; depth: number };
 export const HALF_PI = Math.PI / 2;
