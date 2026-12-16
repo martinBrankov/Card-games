@@ -1,4 +1,5 @@
-import { drawPath, gradient, grid, HALF_PI, HOME, PALETTES, pick, project, round } from './CubeProjection';
+import { EXIT, faceOfCell } from './CubeSurface';
+import { drawTrack, exitMark, gradient, grid, HALF_PI, HOME, PALETTES, pick, project, round } from './CubeProjection';
 
 export interface CubeFrame {
     level: number;
@@ -7,17 +8,21 @@ export interface CubeFrame {
     paths: readonly (readonly number[])[];
     remaining: number;
     effect: { kind: 'new' } | { kind: 'blocked'; id: number; obstacle: number }
-        | { kind: 'fly'; id: number } | { kind: 'hint'; id: number };
+        | { kind: 'fly'; id: number; track: readonly number[] } | { kind: 'hint'; id: number };
 }
 export type CubeAction = { type: 'tap'; id: number } | { type: 'hint'; face: number } | { type: 'next' } | { type: 'restart' };
 export const EMPTY_TEXTS = {
     title: '', dimension: '', level: '', left: '', hint: '', drag: '', tap: '',
-    blocked: '', clear: '', won: '', next: '', done: '', restart: '', home: '',
+    blocked: '', exit: '', moving: '', won: '', next: '', done: '', restart: '', home: '',
 };
 type Point = { x: number; y: number };
 type Button = Point & { w: number; h: number; press: () => void };
 type Plane = ReturnType<typeof project>[number];
-type Flight = { plane: Plane; path: readonly number[]; time: number; travel: number; duration: number };
+type Flight = {
+    track: readonly number[]; length: number; time: number; duration: number;
+    yaw: number; pitch: number; entryYaw: number; follow: boolean;
+};
+const YAW = [0, -HALF_PI, 0, Math.PI, HALF_PI, 0];
 type Brush = CanvasRenderingContext2D;
 const INK = '#101632';
 const GOLD = '#ffe27b';
@@ -31,24 +36,24 @@ export class ArrowCubeScene {
     private state?: CubeFrame;
     private faces: Plane[] = [];
     private buttons: Button[] = [];
-    private flights: Flight[] = [];
+    private flight?: Flight;
+    private tracks: number[][] = [];
     private effectAt = 0;
     private hintId = -1;
     private gesture?: { point: Point; yaw: number; pitch: number; drag: boolean; button?: Button };
     private sensitivity = 0.01;
-    private sideClear = false;
     private emit: (action: CubeAction) => void;
 
     constructor(emit: (action: CubeAction) => void) { this.emit = emit; }
 
     update(state: CubeFrame) {
-        const previous = this.state;
+        if (state.paths !== this.state?.paths) this.tracks = state.paths.map(path => [...path].reverse());
         this.state = state;
         this.hintId = -1;
         const { effect, size: n } = state;
         this.effectAt = performance.now();
-        this.sideClear = false;
         if (effect.kind === 'new') {
+            this.flight = undefined;
             this.resetMotion();
             this.yaw = HOME.yaw;
             this.pitch = HOME.pitch;
@@ -59,26 +64,27 @@ export class ArrowCubeScene {
             this.hintId = effect.id;
             this.orient(face);
         }
+        if (effect.kind === 'blocked') {
+            const obstacleFace = faceOfCell(effect.obstacle, n);
+            if (!this.faces.some(f => f.face === obstacleFace && f.depth > 0.3)) this.orient(obstacleFace);
+            return;
+        }
         if (effect.kind !== 'fly') return;
-        this.sideClear = state.cells.slice(face * n * n, (face + 1) * n * n).every(d => d < 0);
-        const plane = this.faces.find(f => f.face === face);
-        if (!plane || !previous) return;
-        const path = previous.paths[previous.cells[effect.id]];
-        if (!path) return;
-        const col = effect.id % n + 0.5, row = Math.floor(effect.id / n) % n + 0.5;
-        const dir = [1, n, -1, -n].indexOf(path[0] - path[1]);
-        const travel = [n - col, n - row, col, row][dir] + path.length + 0.5;
-        const duration = Math.min(1050, 360 + 32 * travel);
-        this.flights.push({ plane, path, travel, duration, time: this.effectAt });
+        const { track } = effect;
+        const length = track.indexOf(effect.id);
+        const entryFace = faceOfCell(track[track.length - n - 1], n);
+        const duration = Math.min(3200, 900 + track.length * 41);
+        this.turn = undefined;
+        this.flight = { track, length, time: this.effectAt, duration, yaw: this.yaw, pitch: this.pitch,
+            entryYaw: YAW[entryFace] - 0.39, follow: true };
     }
 
     resetMotion() {
-        this.flights = [];
         this.turn = this.gesture = undefined;
     }
 
     private orient(face: number) {
-        const yaw = [0, -HALF_PI, 0, Math.PI, HALF_PI, 0][face] ?? HOME.yaw;
+        const yaw = YAW[face] ?? HOME.yaw;
         const pitch = [0, 0, HALF_PI, 0, 0, -HALF_PI][face] ?? HOME.pitch;
         const a = yaw - this.yaw;
         this.turn = { yaw: this.yaw, pitch: this.pitch, dx: Math.atan2(Math.sin(a), Math.cos(a)), dy: pitch - this.pitch, time: performance.now() };
@@ -96,6 +102,7 @@ export class ArrowCubeScene {
         if (!start.drag && Math.hypot(dx, dy) < 7) return;
         start.drag = true;
         if (start.button || !this.state?.remaining) return;
+        if (this.flight) this.flight.follow = false;
         this.turn = undefined;
         this.yaw = start.yaw + dx * this.sensitivity;
         this.pitch = clamp(start.pitch + dy * this.sensitivity, -HALF_PI, HALF_PI);
@@ -106,6 +113,7 @@ export class ArrowCubeScene {
         const start = this.gesture;
         this.gesture = undefined;
         if (!start || start.drag || !this.state) return;
+        if (this.flight) return;
         if (start.button) return start.button.press();
         if (this.turn || !this.state.remaining) return;
         const id = pick(this.faces, this.state.size, point);
@@ -123,6 +131,10 @@ export class ArrowCubeScene {
             this.pitch = a.pitch + k * a.dy;
             if (k === 1) this.turn = undefined;
         }
+        if (this.flight) {
+            if (now - this.flight.time >= this.flight.duration) this.flight = undefined;
+            else if (this.flight.follow) this.followHead(this.flight, s.size, now);
+        }
         const wide = w > h * 1.18;
         const scale = wide ? Math.min(1.45, w / 790, h / 372) : Math.min(1.4, w / 374, h / 685);
         const panel = wide ? 356 * scale : 0;
@@ -139,22 +151,10 @@ export class ArrowCubeScene {
         glow.addColorStop(1, '#2244ff00');
         g.fillStyle = glow;
         g.fillRect(0, 0, w, h);
-        const hit = s.effect.kind === 'blocked' && age < 480;
-        for (const plane of this.faces) this.drawFace(g, s, plane, age);
-        this.flights = this.flights.filter(f => now - f.time < f.duration);
-        if (this.flights.length) {
-            // Let the arrows fly off the cube without covering the controls.
-            g.save();
-            g.beginPath();
-            if (wide) g.rect(0, 0, w - panel, h);
-            else g.rect(0, 110 * scale, w, h - 314 * scale);
-            g.clip();
-            for (const f of this.flights) this.fly(g, f, (now - f.time) / f.duration);
-            g.restore();
-        }
-        const won = !s.remaining && !this.flights.length;
-        const blocked = s.effect.kind === 'blocked' && age < 1200;
-        const clear = this.sideClear && age < 1400;
+        for (const plane of this.faces) this.drawFace(g, s, plane, age, t.exit);
+        if (this.flight) this.fly(g, this.flight, s.size, now);
+        const won = !s.remaining && !this.flight;
+        const blocked = s.effect.kind === 'blocked' && age < 1400;
         const px = wide ? w - panel / 2 - 10 * scale : w / 2;
         const py = wide ? (h - scale * 344) / 2 : 0;
         const bottom = wide ? 344 : h / scale;
@@ -195,20 +195,20 @@ export class ArrowCubeScene {
             target(0, bottom - 53, 246, 56, () => this.emit({ type: 'next' }));
         } else {
             const y = bottom - 187;
-            if (blocked || clear) text(blocked ? t.blocked : t.clear, 0, y + 9, 19, blocked ? '#ff99a7' : '#9bffc9');
+            if (blocked || this.flight) text(blocked ? t.blocked : t.moving, 0, y + 9, 17, blocked ? '#ff99a7' : GOLD);
             else {
                 text(t.drag, 0, y, 16);
                 text(t.tap, 0, y + 22, 15, '#c3d2fc', 500);
             }
             const n = s.size * s.size;
             PALETTES.forEach((colors, i) => {
-                const count = s.paths.filter(([head]) => Math.floor(head / n) === i && s.cells[head] >= 0).length;
+                const count = s.paths.filter(path => s.cells[path[0]] >= 0 && path.some(id => Math.floor(id / n) === i)).length;
                 const x = (i - 2.5) * 50, y = bottom - 117;
                 const active = this.faces[0].face === i && this.faces[0].depth > 0.999;
                 if (active) round(g, x - 23, y - 23, 46, 46, 13, '#fff');
                 round(g, x - 20, y - 20, 40, 41, 11, colors[3]);
                 round(g, x - 20, y - 20, 40, 38, 11, gradient(g, y - 20, 38, colors.slice(0, 3)));
-                text(count ? String(count) : '✓', x, y, 18, INK, 900);
+                text(i === EXIT ? t.exit : count ? String(count) : '✓', x, y, i === EXIT ? 10 : 18, INK, 900);
                 target(x, y, 48, 48, () => this.orient(i));
             });
             const actionY = bottom - 49;
@@ -238,7 +238,7 @@ export class ArrowCubeScene {
             }
         }
         g.restore();
-        return !!this.turn || !!this.flights.length || hit || blocked || clear || (!s.remaining && !won);
+        return !!this.turn || !!this.flight || blocked;
     }
 
     private goldButton(g: Brush, y: number, w: number) {
@@ -247,39 +247,69 @@ export class ArrowCubeScene {
         round(g, -w / 2 + 2, y - 24, w - 4, 46, 16, gradient(g, y - 24, 46, ['#ffec85', '#ffb921']));
     }
 
-    private drawFace(g: Brush, s: CubeFrame, plane: Plane, age: number) {
+    private drawFace(g: Brush, s: CubeFrame, plane: Plane, age: number, label: string) {
         const { face, origin, u, v } = plane;
         const { size: n, effect } = s;
-        const hit = effect.kind === 'blocked' && age < 480;
+        const hit = effect.kind === 'blocked' && age < 1250;
         g.save();
         g.transform(u.x, u.y, v.x, v.y, origin.x, origin.y);
         grid(g, PALETTES[face], n);
-        for (const path of s.paths) {
-            const head = path[0], owner = s.cells[head];
-            if (owner < 0 || Math.floor(head / (n * n)) !== face) continue;
+        if (face === EXIT) exitMark(g, n, label, !!this.flight, this.yaw);
+        g.beginPath();
+        g.rect(0, 0, n, n);
+        g.clip();
+        for (const track of this.tracks) {
+            const head = track[track.length - 1], owner = s.cells[head];
+            if (owner < 0 || !track.some(id => faceOfCell(id, n) === face)) continue;
             const obstacle = hit && s.cells[effect.obstacle] === owner;
             const bump = hit && effect.id === head;
             const hint = this.hintId === head;
             if (obstacle || hint) {
-                for (const id of path) {
+                for (const id of track) {
+                    if (faceOfCell(id, n) !== face) continue;
                     round(g, id % n + 0.04, Math.floor(id / n) % n + 0.04, 0.92, 0.92, 0.16, obstacle ? '#fff3f0' : '#f1fff8');
                 }
             }
-            const shift = bump ? Math.sin(Math.min(1, age / 320) * Math.PI) * 0.18 : 0;
-            drawPath(g, path, n, shift, obstacle ? '#df103b' : hint ? '#007956' : bump ? '#fff' : INK);
+            drawTrack(g, track, n, face, 0, track.length - 1, obstacle ? '#df103b' : hint ? '#007956' : bump ? '#fff' : INK);
         }
         g.restore();
     }
 
-    /** Keep the departing line on its launch plane while the cube turns. */
-    private fly(g: Brush, f: Flight, k: number) {
-        const { origin, u, v } = f.plane;
-        g.save();
-        g.transform(u.x, u.y, v.x, v.y, origin.x, origin.y);
-        g.globalAlpha = Math.min(1, 5 * (1 - k));
-        g.shadowBlur = 7;
-        g.shadowColor = '#126be2';
-        drawPath(g, f.path, this.state!.size, f.travel * k * (0.72 + 0.28 * k), '#fff');
-        g.restore();
+    private distance(f: Flight, now: number) {
+        return (f.track.length + 0.7) * clamp((now - f.time - 330) / (f.duration - 330), 0, 1);
+    }
+
+    /** The last three faces along a long approach are bottom, wall, then
+     * yellow. Follow the front around the folds and hold the final view. */
+    private followHead(f: Flight, n: number, now: number) {
+        const untilExit = (f.track.length - n - 0.5 - f.length - this.distance(f, now)) / n;
+        const under = clamp(untilExit - 1, 0, 1);
+        const yaw = f.entryYaw + Math.PI * under * under * (3 - 2 * under);
+        const pitch = untilExit <= 1 ? 0.79 - 1.55 * Math.max(0, untilExit)
+            : -0.76 - 0.74 * Math.sin(Math.PI * under);
+        const k = 1 - (1 - clamp((now - f.time) / 330, 0, 1)) ** 3;
+        const angle = yaw - f.yaw;
+        this.yaw = f.yaw + k * Math.atan2(Math.sin(angle), Math.cos(angle));
+        this.pitch = f.pitch + k * (pitch - f.pitch);
+    }
+
+    /** The front and rear of the moving arrow follow the very same folded track.
+     * Only the yellow face may extend the line beyond its far edge. */
+    private fly(g: Brush, f: Flight, n: number, now: number) {
+        const offset = this.distance(f, now);
+        for (const { face, origin, u, v } of this.faces) {
+            g.save();
+            g.transform(u.x, u.y, v.x, v.y, origin.x, origin.y);
+            g.beginPath();
+            if (face === EXIT) {
+                // Keep the airborne section short and the controls unobstructed.
+                g.rect(-1.6, -1.6, n + 3.2, n + 3.2);
+            } else g.rect(0, 0, n, n);
+            g.clip();
+            g.shadowBlur = 6;
+            g.shadowColor = '#1068de';
+            drawTrack(g, f.track, n, face, offset, offset + f.length, '#fff');
+            g.restore();
+        }
     }
 }

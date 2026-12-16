@@ -1,9 +1,6 @@
-type Vector = [number, number, number];
+import { AXES, DX, DY, faceOfCell, heading } from './CubeSurface';
 type Point = { x: number; y: number };
 type Face = { face: number; u: Point; v: Point; origin: Point; depth: number };
-const X: Vector = [1, 0, 0], Y: Vector = [0, 1, 0], Z: Vector = [0, 0, 1];
-const NX: Vector = [-1, 0, 0], NY: Vector = [0, -1, 0], NZ: Vector = [0, 0, -1];
-const AXES = [[Z, X, Y], [X, NZ, Y], [NY, X, Z], [NZ, NX, Y], [NX, Z, Y], [Y, X, NZ]];
 export const HALF_PI = Math.PI / 2;
 export const HOME = { yaw: -0.68, pitch: 0.51 };
 
@@ -81,34 +78,97 @@ export function grid(g: Brush, palette: string[], n: number) {
     g.restore();
 }
 
-/** The polyline is measured in cells. Negative indices extend the head in
- * its exit direction. Cutting the other end at length - offset makes the
- * tail pass through every bend in order, even during a partial step. */
-export function drawPath(g: Brush, path: readonly number[], n: number, offset: number, color: string) {
-    const x = (i: number) => path[i] % n + 0.5;
-    const y = (i: number) => Math.floor(path[i] / n) % n + 0.5;
-    const dx = x(0) - x(1), dy = y(0) - y(1);
-    const hx = x(0) + offset * dx, hy = y(0) + offset * dy;
-    const end = path.length - 1 - offset;
-    const last = Math.floor(end);
+/** The one open face. A double border and a contrasting label stay on
+ * this surface when the cube rotates. */
+export function exitMark(g: Brush, n: number, label: string, active: boolean, yaw: number) {
     g.save();
+    g.scale(n, n);
+    g.strokeStyle = active ? '#fff' : '#934d08';
+    g.lineWidth = 0.015;
     g.beginPath();
-    g.moveTo(hx - dx * 0.13, hy - dy * 0.13);
-    for (let i = 1; i <= last; i++) g.lineTo(x(i), y(i));
-    if (end < 0) g.lineTo(x(0) - end * dx, y(0) - end * dy);
-    else if (end > last) {
-        const f = end - last;
-        g.lineTo(x(last) * (1 - f) + x(last + 1) * f, y(last) * (1 - f) + y(last + 1) * f);
+    g.roundRect(0.035, 0.035, 0.93, 0.93, 0.06);
+    g.stroke();
+    g.lineWidth = 0.012;
+    g.setLineDash([0.053, 0.028]);
+    g.strokeStyle = '#fffcea';
+    g.beginPath();
+    g.roundRect(0.064, 0.064, 0.872, 0.872, 0.04);
+    g.stroke();
+    g.setLineDash([]);
+    g.translate(0.5, 0.5);
+    for (let i = 0; i < 4; i++) {
+        g.rotate(HALF_PI);
+        for (const y of [-0.38, -0.31]) {
+            g.beginPath();
+            g.moveTo(-0.066, y);
+            g.lineTo(0, y + 0.045);
+            g.lineTo(0.066, y);
+            g.strokeStyle = '#864005';
+            g.lineWidth = 0.023;
+            g.lineJoin = 'round';
+            g.stroke();
+        }
     }
+    g.rotate(yaw);
+    round(g, -0.286, -0.124, 0.572, 0.26, 0.065, '#b36b00');
+    round(g, -0.286, -0.136, 0.572, 0.25, 0.065, '#171c42');
+    g.scale(0.001, 0.001);
+    g.font = '900 145px Arial, "Liberation Sans", sans-serif';
+    g.fillStyle = '#fff4af';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(label, 0, 0, 490);
+    g.restore();
+}
+
+/** Draw the visible slice of a tail-to-head track. A segment over a seam
+ * consists of two half steps meeting at the very same 3D edge point. */
+export function drawTrack(g: Brush, track: readonly number[], n: number, face: number,
+    start: number, end: number, color: string) {
+    const x = (id: number) => id % n + 0.5;
+    const y = (id: number) => Math.floor(id / n) % n + 0.5;
+    let tip: Point | undefined;
+    let angle = 0;
+    let last = -1;
+    g.beginPath();
+    function line(time: number, length: number, px: number, py: number, dir: number) {
+        const a = Math.max(start, time), b = Math.min(end, time + length);
+        if (b <= a) return;
+        const dx = DX[dir], dy = DY[dir];
+        if (a !== last) g.moveTo(px + (a - time) * dx, py + (a - time) * dy);
+        const tx = px + (b - time) * dx, ty = py + (b - time) * dy;
+        g.lineTo(tx, ty);
+        last = b;
+        if (end === b) {
+            tip = { x: tx, y: ty };
+            angle = dir * HALF_PI;
+        }
+    }
+    for (let i = Math.floor(start); i < end && i < track.length - 1; i++) {
+        const a = track[i], b = track[i + 1];
+        const from = faceOfCell(a, n), to = faceOfCell(b, n);
+        if (from === face) line(i, from === to ? 1 : 0.5, x(a), y(a), heading(a, b, n));
+        if (to === face && from !== face) {
+            const dir = (heading(b, a, n) + 2) % 4;
+            line(i + 0.5, 0.5, x(b) - 0.5 * DX[dir], y(b) - 0.5 * DY[dir], dir);
+        }
+    }
+    const final = track.length - 1;
+    if (end > final && faceOfCell(track[final], n) === face) {
+        line(final, end - final, x(track[final]), y(track[final]), heading(track[final - 1], track[final], n));
+    }
+    if (last < 0) return;
     g.lineCap = g.lineJoin = 'round';
-    g.lineWidth = 0.325;
-    g.strokeStyle = '#ffffff80';
+    g.lineWidth = 0.335;
+    g.strokeStyle = '#ffffff88';
     g.stroke();
     g.strokeStyle = g.fillStyle = color;
     g.lineWidth = 0.265;
     g.stroke();
-    g.translate(hx, hy);
-    g.rotate(Math.atan2(dy, dx));
+    if (!tip) return;
+    g.save();
+    g.translate(tip.x, tip.y);
+    g.rotate(angle);
     g.beginPath();
     g.moveTo(0.39, 0);
     g.lineTo(-0.25, -0.36);

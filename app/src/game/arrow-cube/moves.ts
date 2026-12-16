@@ -1,4 +1,4 @@
-import { blocker, EMPTY, generate } from './rules';
+import { blocker, EMPTY, generate, routeFor } from './rules';
 
 export interface CubeState {
     level: number;
@@ -7,7 +7,7 @@ export interface CubeState {
     paths: number[][];
     remaining: number;
     effect: { kind: 'new' } | { kind: 'blocked'; id: number; obstacle: number }
-        | { kind: 'fly'; id: number } | { kind: 'hint'; id: number };
+        | { kind: 'fly'; id: number; track: number[] } | { kind: 'hint'; id: number };
 }
 
 export type CubeEvent = { type: 'tap'; id: number } | { type: 'hint'; face: number } | { type: 'restart' } | { type: 'next' };
@@ -38,5 +38,5 @@ export function change(state: CubeState, event: CubeEvent): CubeState {
     if (obstacle !== EMPTY) return { ...state, effect: { kind: 'blocked', id, obstacle } };
     const next = cells.slice();
     for (const square of path) next[square] = EMPTY;
-    return { ...state, cells: next, remaining: remaining - 1, effect: { kind: 'fly', id } };
+    return { ...state, cells: next, remaining: remaining - 1, effect: { kind: 'fly', id, track: [...path].reverse().concat(routeFor(path, size)) } };
 }
