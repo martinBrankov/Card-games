@@ -57,45 +57,65 @@ export function gradient(g: Brush, y: number, height: number, colors: string[]) 
     return paint;
 }
 
-/** One tile in local coordinates, from -0.5 to +0.5 on each axis. */
-export function tile(g: Brush, palette: string[], empty: boolean, highlight: 'hint' | 'hit' | null) {
+/** A continuous surface with shallow grid lines under the paths. */
+export function grid(g: Brush, palette: string[], n: number) {
     const [light, mid, dark, rim] = palette;
-    if (empty) {
-        round(g, -0.478, -0.473, 0.956, 0.946, 0.14, rim);
-        round(g, -0.46, -0.46, 0.92, 0.92, 0.13, gradient(g, -0.46, 0.92, ['#06091fc9', '#101c3d89']));
-        round(g, -0.045, -0.045, 0.09, 0.09, 0.045, mid);
-        return;
+    round(g, -0.015, -0.015, n + 0.03, n + 0.03, 0.13, '#141934');
+    round(g, 0.028, 0.028, n - 0.056, n - 0.056, 0.12, rim);
+    round(g, 0.04, 0.04, n - 0.08, n - 0.15, 0.11, gradient(g, 0, n, [light, mid, dark]));
+    g.beginPath();
+    for (let i = 1; i < n; i++) {
+        g.moveTo(i, 0.05);
+        g.lineTo(i, n - 0.1);
+        g.moveTo(0.05, i);
+        g.lineTo(n - 0.05, i);
     }
-    round(g, -0.489, -0.487, 0.978, 0.974, 0.15, rim);
-    round(g, -0.482, -0.488, 0.964, 0.934, 0.15, gradient(g, -0.49, 0.94, ['#fffce7', light, dark]));
-    round(g, -0.455, -0.45, 0.91, 0.869, 0.13, gradient(g, -0.45, 0.92, [light, mid, dark]));
-    if (highlight) {
-        round(g, -0.456, -0.453, 0.912, 0.91, 0.14, highlight === 'hint' ? '#fffcec' : '#f2234e');
-        g.lineWidth = 0.05;
-        g.strokeStyle = highlight === 'hint' ? '#5dffbd' : '#fff';
-        g.stroke();
-    }
+    g.strokeStyle = '#24254d40';
+    g.lineWidth = 0.044;
+    g.stroke();
+    g.save();
+    g.translate(0.037, 0.037);
+    g.strokeStyle = '#ffffff52';
+    g.lineWidth = 0.03;
+    g.stroke();
+    g.restore();
 }
 
-export function arrow(g: Brush, direction: number, lit: boolean) {
+/** The polyline is measured in cells. Negative indices extend the head in
+ * its exit direction. Cutting the other end at length - offset makes the
+ * tail pass through every bend in order, even during a partial step. */
+export function drawPath(g: Brush, path: readonly number[], n: number, offset: number, color: string) {
+    const x = (i: number) => path[i] % n + 0.5;
+    const y = (i: number) => Math.floor(path[i] / n) % n + 0.5;
+    const dx = x(0) - x(1), dy = y(0) - y(1);
+    const hx = x(0) + offset * dx, hy = y(0) + offset * dy;
+    const end = path.length - 1 - offset;
+    const last = Math.floor(end);
     g.save();
-    g.rotate(direction * HALF_PI);
     g.beginPath();
-    g.moveTo(-0.3, -0.082);
-    g.lineTo(0.035, -0.082);
-    g.lineTo(0.035, -0.223);
-    g.lineTo(0.31, 0);
-    g.lineTo(0.035, 0.223);
-    g.lineTo(0.035, 0.082);
-    g.lineTo(-0.3, 0.082);
+    g.moveTo(hx - dx * 0.13, hy - dy * 0.13);
+    for (let i = 1; i <= last; i++) g.lineTo(x(i), y(i));
+    if (end < 0) g.lineTo(x(0) - end * dx, y(0) - end * dy);
+    else if (end > last) {
+        const f = end - last;
+        g.lineTo(x(last) * (1 - f) + x(last + 1) * f, y(last) * (1 - f) + y(last + 1) * f);
+    }
+    g.lineCap = g.lineJoin = 'round';
+    g.lineWidth = 0.325;
+    g.strokeStyle = '#ffffff80';
+    g.stroke();
+    g.strokeStyle = g.fillStyle = color;
+    g.lineWidth = 0.265;
+    g.stroke();
+    g.translate(hx, hy);
+    g.rotate(Math.atan2(dy, dx));
+    g.beginPath();
+    g.moveTo(0.39, 0);
+    g.lineTo(-0.25, -0.36);
+    g.lineTo(-0.25, 0.36);
     g.closePath();
-    g.lineJoin = 'round';
-    g.lineWidth = 0.062;
-    g.strokeStyle = '#ffffff73';
-    g.stroke();
-    g.fillStyle = g.strokeStyle = lit ? '#fff' : '#11193f';
-    g.lineWidth = 0.042;
-    g.stroke();
+    g.lineWidth = 0.06;
     g.fill();
+    g.stroke();
     g.restore();
 }
