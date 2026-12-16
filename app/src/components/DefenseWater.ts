@@ -85,24 +85,43 @@ function surface(scene: WaterScene, texture: Texture) {
     return { mesh, ripple };
 }
 
-/** Tapered moving highlights. The current accelerates as it goes over a ledge. */
+/** Short reflections drift locally, then fade before a new one appears. Falls keep their continuous streaks. */
 function glints(g: Graphics, channel: Current, time: number) {
     const { banks, vertical, fall, speed } = channel;
     const start = banks[0][0],
         span = banks[banks.length - 1][0] - start;
     const count = Math.ceil(span / (fall ? 4 : 14));
     for (let i = 0; i < count; i++) {
-        const phase = (i * 0.618 + (time * speed * (0.9 + 0.15 * sin(i * 7))) / span) % 1;
-        const distance = start + span * (fall ? phase * (0.5 + 0.5 * phase) : phase);
-        const length = Math.min(distance - start, (fall ? 24 : 16) * (0.78 + 0.22 * sin(i * 9)));
-        const side = 0.5 + 0.36 * sin(i * 13.97) + 0.04 * sin(time * 3 + i);
+        let distance: number, length: number, side: number, fade: number;
+        if (fall) {
+            const phase = (i * 0.618 + (time * speed * (0.9 + 0.15 * sin(i * 7))) / span) % 1;
+            distance = start + span * phase * (0.5 + 0.5 * phase);
+            length = Math.min(distance - start, 24 * (0.78 + 0.22 * sin(i * 9)));
+            side = 0.5 + 0.36 * sin(i * 13.97) + 0.04 * sin(time * 3 + i);
+            fade = sin(phase * PI);
+        } else {
+            // Stagger the flashes in seconds, independent of the length of the river.
+            const seed = i * 0.618 + start * 0.037;
+            const clock = seed + time / (0.81 + 0.14 * sin(seed * 19));
+            const cycle = Math.floor(clock);
+            const phase = (clock - cycle) / 0.63;
+            if (phase >= 1) continue;
+            const spot = seed * 31 + cycle * 4.7;
+            const drift = Math.min(9, speed * 0.14, span * 0.16);
+            const size = Math.min(12 + 3 * sin(spot), span * 0.42);
+            const offset = (i + 0.5 + 0.45 * sin(spot * 2.3)) / count;
+            distance = start + size + offset * (span - size - drift) + phase * drift;
+            side = 0.5 + 0.36 * sin(spot * 1.7);
+            fade = sin(phase * PI);
+            length = size * (0.55 + 0.45 * fade);
+        }
         const [lo, hi] = section(channel, distance);
         const [a, b] = section(channel, distance - length);
         const head = lo + (hi - lo) * side,
             tail = a + (b - a) * side;
         const mid = distance - length * 0.48,
             center = (head + tail) / 2;
-        const r = (fall ? 2.6 : 2.1) * sin(phase * PI);
+        const r = (fall ? 2.6 : 2.1) * fade;
         if (vertical)
             g.moveTo(head, distance)
                 .lineTo(center - r, mid)
@@ -115,8 +134,9 @@ function glints(g: Graphics, channel: Current, time: number) {
                 .lineTo(distance - length, tail)
                 .lineTo(mid, center + r)
                 .closePath();
+        if (!fall) g.fill({ color: 0xf1ffff, alpha: 0.65 * fade });
     }
-    g.fill({ color: 0xf1ffff, alpha: fall ? 0.9 : 0.65 });
+    if (fall) g.fill({ color: 0xf1ffff, alpha: 0.9 });
 }
 
 function spray(g: Graphics, [x, y, radius]: WaterScene['pools'][number], time: number) {
