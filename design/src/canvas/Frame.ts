@@ -59,7 +59,12 @@ export class Frame {
             injector: scope,
         };
         try {
-            const built = this.entry.build(ctx);
+            const built = await this.entry.build(ctx);
+            // Rebuilt or disposed while a game's code was loading: this build is stale.
+            if (this.scope !== scope) {
+                built.dispose?.();
+                return;
+            }
             this.built = built;
             this.width = built.width;
             this.height = built.height;

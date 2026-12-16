@@ -23,12 +23,14 @@ export interface LaunchOptions {
 
 /**
  * Builds a game with core's services: DI scope, asset packs, app bus, sounds. Call `game.start()` next.
- * The game comes from its folder's `entry.ts` (generated registry), so new games need no code here.
+ * The game comes from its folder's `entry.ts` (generated registry), loaded on demand as its own chunk,
+ * so new games need no code here and a page downloads only the game it shows.
  */
-export function launchGame(id: GameId, injector: Injector, options: LaunchOptions = {}): LaunchedGame {
+export async function launchGame(id: GameId, injector: Injector, options: LaunchOptions = {}): Promise<LaunchedGame> {
     const info = gameInfo(id);
-    const entry = GAME_ENTRIES[id];
-    if (!info || !entry) throw new Error(`Няма игра „${id}“`);
+    const load = GAME_ENTRIES[id];
+    if (!info || !load) throw new Error(`Няма игра „${id}“`);
+    const entry = await load();
     const asked = options.pack || info.defaultPack;
     const pack = RENAMED_PACKS[asked] ?? asked;
     const host = new ContainerGameHost(injector);

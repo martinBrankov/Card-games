@@ -23,7 +23,7 @@ await build({
         enforce: 'pre',
         load(id) {
             if (id.endsWith('/core/game/entries.generated.ts')) {
-                return `import {entry} from '../../${game.folder}/entry'; export const GAME_ENTRIES = {'${game.id}':entry};`;
+                return `import {entry} from '../../${game.folder}/entry'; export const GAME_ENTRIES = {'${game.id}': async () => entry};`;
             }
             if (id.endsWith('/core/game/games.generated.ts')) return 'export const GAME_LIST = ' + catalog;
             if (id.endsWith('/src/game/games.generated.ts')) return `export * from './${game.dir}';`;

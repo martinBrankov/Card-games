@@ -14,8 +14,8 @@ export const GAME_ENTRIES: LibraryEntry[] = GAMES.map((info) => ({
     level: 'games',
     name: info.name,
     file: `app/src/${info.file}`,
-    build(ctx) {
-        const launched = launchGame(info.id, ctx.injector);
+    async build(ctx) {
+        const launched = await launchGame(info.id, ctx.injector);
         launched.host.resize(PHONE.width, PHONE.height);
         return {
             view: launched.host.view,

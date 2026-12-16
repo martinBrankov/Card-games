@@ -1,4 +1,4 @@
-import { Application, Container, type ColorSource, type Ticker } from 'pixi.js';
+import { Application, BitmapText, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, type ColorSource, type Ticker } from 'pixi.js';
 
 export interface StageOptions {
     background?: ColorSource;
@@ -7,6 +7,14 @@ export interface StageOptions {
 }
 
 export type ResizeListener = (width: number, height: number) => void;
+
+/**
+ * Pixi registers the render pipe of these classes when their module loads, and a renderer only knows the pipes
+ * that were registered before it was created. Games come later in their own chunks (`GAME_ENTRIES`), so a game
+ * whose first `Mesh` or `TilingSprite` arrives with it would crash the renderer ("reading 'validateRenderable'").
+ * Referencing the classes here loads them with core, before `Application.init`.
+ */
+const RENDERABLES = [Graphics, Text, BitmapText, HTMLText, Mesh, NineSliceSprite, TilingSprite, ParticleContainer];
 
 /**
  * Owns the Pixi Application and its <canvas>.
@@ -37,6 +45,7 @@ export class Stage {
     private constructor() {}
 
     private async init(host: HTMLElement, options: StageOptions): Promise<void> {
+        if (RENDERABLES.some((type) => typeof type !== 'function')) throw new Error('Pixi renderables are missing');
         const resolution = Math.min(window.devicePixelRatio || 1, options.maxResolution ?? 2);
 
         await this.app.init({

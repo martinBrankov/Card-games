@@ -18,10 +18,19 @@ function gameStory(info: GameInfo): Story {
             let running: LaunchedGame | null = null;
             let size = { width: 0, height: 0 };
             let closed = false;
+            let runs = 0;
 
-            const run = (pack: string | null) => {
+            const run = async (pack: string | null) => {
                 stop();
-                running = launchGame(info.id, injector, { pack });
+                const id = ++runs;
+                const launched = await launchGame(info.id, injector, { pack });
+                // The game's chunk arrived after the story was closed or another pack was chosen.
+                if (closed || id !== runs) {
+                    launched.game.destroy();
+                    launched.host.dispose();
+                    return;
+                }
+                running = launched;
                 view.addChild(running.host.view);
                 running.host.resize(size.width, size.height);
                 const { game, pack: used } = running;
@@ -38,14 +47,14 @@ function gameStory(info: GameInfo): Story {
 
             action('Нова игра', () => running?.game.commands.emit('restart'));
             void addPackActions();
-            run(null);
+            void run(null).catch((error: unknown) => log(`грешка: ${String(error)}`));
 
             async function addPackActions(): Promise<void> {
                 const index = await loadPackIndex().catch(() => null);
                 for (const pack of index?.packs ?? []) {
                     const manifest = await loadPackManifest(pack).catch(() => null);
                     if (closed) return;
-                    action(`🎨 ${manifest?.name ?? pack}`, () => run(pack));
+                    action(`🎨 ${manifest?.name ?? pack}`, () => void run(pack).catch((error: unknown) => log(`грешка: ${String(error)}`)));
                 }
             }
 

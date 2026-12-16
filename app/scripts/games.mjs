@@ -8,7 +8,7 @@
  *
  * Generated (git-ignored, rewritten only when they change):
  *   src/core/game/games.generated.ts    – `GAME_LIST` + `GameId` (pure data, the docs site may import it)
- *   src/core/game/entries.generated.ts  – `GAME_ENTRIES` (id → entry)
+ *   src/core/game/entries.generated.ts  – `GAME_ENTRIES` (id → () => import(entry), one chunk per game)
  *   src/game/games.generated.ts         – `export * from './<folder>'` for every game
  *
  * Run: node scripts/games.mjs  (also called by npm build / dev, tools/check, design/build.mjs, the Vite plugin)
@@ -83,14 +83,14 @@ export function writeGameRegistry(app = APP) {
             `\nexport type GameId = ${ids.join(' | ') || 'never'};\n\n` +
             `/** Every game folder with a game.json, in menu order (\`order\`). */\n` +
             `export const GAME_LIST = ${JSON.stringify(data, null, 4)} as const;\n`,
+        // Dynamic imports: the bundler makes one chunk per game, so a page downloads only the game it shows.
         'src/core/game/entries.generated.ts':
             HEADER +
             `import type { GameEntry } from '../../game/base/GameEntry';\n` +
-            games.map((g, i) => `import { entry as game${i} } from '../../game/${g.dir}/entry';\n`).join('') +
             `import type { GameId } from './games.generated';\n\n` +
-            `/** How core creates each game (\`entry.ts\` of its folder). */\n` +
-            `export const GAME_ENTRIES: Record<GameId, GameEntry> = {\n` +
-            games.map((g, i) => `    ${JSON.stringify(g.id)}: game${i},\n`).join('') +
+            `/** How core loads each game (\`entry.ts\` of its folder), on demand. */\n` +
+            `export const GAME_ENTRIES: Record<GameId, () => Promise<GameEntry>> = {\n` +
+            games.map((g) => `    ${JSON.stringify(g.id)}: () => import('../../game/${g.dir}/entry').then((m) => m.entry),\n`).join('') +
             `};\n`,
         'src/game/games.generated.ts': HEADER + games.map((g) => `export * from './${g.dir}';\n`).join(''),
     };

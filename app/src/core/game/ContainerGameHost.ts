@@ -2,7 +2,9 @@ import { Assets, Container } from 'pixi.js';
 import { BehaviorSubject } from 'rxjs';
 import { Backdrop, type Buildable } from '../../components';
 import type { Theme } from '../../elements';
-import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameNetwork, type GameNetworkOptions, type GameScene, type LoadedPack, type SceneSize } from '../../game';
+// game/base directly, not the `game` barrel: the barrel re-exports every game and would put them all in this chunk.
+import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type LoadedPack, type SceneSize } from '../../game/base/GameHost';
+import type { GameNetwork, GameNetworkOptions } from '../../game/base/GameNetwork';
 import { GameNetworkClient } from '../net/GameNetworkClient';
 import type { Injector } from '../di/Injector';
 import { THEME } from '../di/tokens';

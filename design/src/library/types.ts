@@ -52,5 +52,6 @@ export interface LibraryEntry {
     name: string;
     /** Source file, relative to the repo root. */
     file: string;
-    build(ctx: BuildContext): Built;
+    /** Games load their code on demand, so they build asynchronously. */
+    build(ctx: BuildContext): Built | Promise<Built>;
 }

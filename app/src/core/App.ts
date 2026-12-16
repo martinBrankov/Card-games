@@ -71,7 +71,7 @@ export class App {
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
         if (ads?.enabled) this.wireAds(ads, info.id);
-        const launched = launchGame(info.id, this.injector.child(), { pack });
+        const launched = await launchGame(info.id, this.injector.child(), { pack });
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.()));
         this.startUpdateChecker();
