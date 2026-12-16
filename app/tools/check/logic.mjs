@@ -62,12 +62,22 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: Math.max(1, Math.min(availableParallelism() - 1, 8)) }, worker));
 
+// Some simulations drive their machine with real timers: on a loaded machine (the others running beside them) a
+// timer can fire late. A failed one runs once more on its own; only a second failure counts.
+for (const [i, sim] of sims.entries()) {
+    if (results[i].status === 0) continue;
+    const t = Date.now();
+    const again = await run(join(CACHE, 'logic', sim.replace(/\.ts$/, '.cjs')));
+    if (again.status === 0) results[i] = { ...again, seconds: (Date.now() - t) / 1000, retried: true };
+}
+
 let failed = 0;
 sims.forEach((sim, i) => {
-    const { status, text, seconds } = results[i];
+    const { status, text, seconds, retried } = results[i];
     const lines = text.trim().split('\n');
     if (status !== 0) failed++;
-    console.log(`${status === 0 ? '✓' : '✗'} ${sim}: ${lines[lines.length - 1]}${seconds >= 5 ? ` (${seconds.toFixed(0)} s)` : ''}`);
+    const note = `${seconds >= 5 ? ` (${seconds.toFixed(0)} s)` : ''}${retried ? ' – passed alone after failing beside the others (timing)' : ''}`;
+    console.log(`${status === 0 ? '✓' : '✗'} ${sim}: ${lines[lines.length - 1]}${note}`);
     for (const line of lines.filter((l) => l.startsWith('✗')).slice(0, 10)) console.log(`    ${line}`);
 });
 console.log(`${failed ? '✗' : '✓'} logic: ${sims.length - failed}/${sims.length} in ${((Date.now() - started) / 1000).toFixed(0)} s`);

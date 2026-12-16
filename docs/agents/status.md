@@ -78,6 +78,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 - Lobby: for the 16 games after the first five, GPT's `-square` / `-tall` / `-tower` are its panorama extended up and down: the subject is small in vertical tiles (baccarat's slim tile shows mostly felt). The 27 newer logos are crests with a scene inside (the old five: name + cards): on small tiles (dots slim, 80 px wide on a phone) the name on the ribbon is tiny.
 - Open comment **#10** (tabla, `BackgammonBoard[0]`) has no text; asked Martin to write it or delete it.
+- **The offline check site (`tools/check/.site`, esbuild) shows Belot and chess without their table** (backdrop and title only, DOM controls unstyled) – also on `origin/main` before 2026-12-16; the smoke test passes because nothing throws. The real Vite build is fine (checked with `CHECK_SITE=<vite dist built with NODE_ENV=development>`). Not investigated yet; until then look at games through a Vite build, not `.site`.
 
 ## Ideas Martin may ask for next
 

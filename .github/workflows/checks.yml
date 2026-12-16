@@ -38,6 +38,9 @@ jobs:
       - name: Python packages (the installed Chrome is used, no browser download)
         run: pip install playwright pyyaml
 
+      - name: Playwright for the MCP server's live tools (mcp/node_modules, not committed)
+        run: npm install --no-save --no-audit --no-fund --prefix mcp playwright
+
       - name: Install the app (package-lock.json)
         working-directory: app
         run: npm ci --no-audit --no-fund
@@ -46,7 +49,18 @@ jobs:
         run: app/tools/check/setup.sh
 
       - name: ./check.sh
-        run: ./check.sh
+        run: |
+          set -o pipefail
+          ./check.sh 2>&1 | tee check.log
+
+      # The job log needs a GitHub login; annotations are public (API: check-runs/<id>/annotations), so the lines
+      # that failed can be read by every agent.
+      - name: Failed checks as annotations
+        if: failure()
+        run: |
+          grep -E '✗|Error|error TS|FAIL|Traceback' check.log | tail -15 | while IFS= read -r line; do
+            echo "::error title=check.sh::${line//%/%25}"
+          done
 
       - name: Sign-in gate of the built site
         run: |
