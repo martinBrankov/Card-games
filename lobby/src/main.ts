@@ -14,6 +14,7 @@ import { watchScrolling } from './fx/scrolling';
 import { pictureUrl } from './model/banners';
 import { headerScenes } from './model/header';
 import { buildLobby, LOBBY_ART_ID, type LobbyConfig } from './model/lobby';
+import { mountAccount } from './view/Account';
 import { LobbyPage } from './view/LobbyPage';
 
 // Preview is scoped to the editor tab. Public visits always use the built configuration.
@@ -42,6 +43,7 @@ const page = new LobbyPage(root, categories, config, version, {
     look,
 });
 page.scenes.mount(document.body);
+if (!draft) mountAccount(page.header.element);
 if (!categories.length) {
     const message = document.createElement('p');
     message.style.textAlign = 'center';

@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Lobby profiles. GitHub Pages uses browser-only IndexedDB profiles with PBKDF2, 12-hour sign-in and guest access. LOBBY_AUTH=server builds for the separate same-origin Node 24 / SQLite service in server/lobby-auth/README.md. No hosted account API yet. Operator sessions stay separate. Check with node lobby/check.mjs, python3 lobby/test_account.py and node --test server/lobby-auth/test.mjs.
+
 - 2026-12-16 · Laurel Pass bridge pools now use inward-spiralling foam over a shaded centre. Both boards distinguish eddies from waterfall spray in game/laurel-pass/water.ts. Landscape controls leave a gap for the bridge.
 
 - 2026-12-16 · Laurel Pass waterfall pools use 50 smaller droplets at 60% of their previous diameter. Bridge pools, foam rings and river glints are unchanged.

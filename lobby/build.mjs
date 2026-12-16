@@ -55,6 +55,8 @@ export function collectBanners(from, to, version) {
 }
 
 export async function build(out = OUT) {
+    const auth = process.env.LOBBY_AUTH ?? 'local';
+    if (!['local', 'server'].includes(auth)) throw new Error('LOBBY_AUTH must be local or server');
     const esbuild = await loadEsbuild();
     const { writeGameRegistry } = await import(pathToFileURL(join(APP, 'scripts/games.mjs')).href);
     writeGameRegistry();
@@ -78,7 +80,7 @@ export async function build(out = OUT) {
         logLevel: 'error',
     });
     copyFileSync(join(LOBBY, 'src/styles.css'), join(out, 'lobby.css'));
-    writeFileSync(join(out, 'index.html'), readFileSync(join(LOBBY, 'index.html'), 'utf8').replaceAll('__VERSION__', version));
+    writeFileSync(join(out, 'index.html'), readFileSync(join(LOBBY, 'index.html'), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth));
     writeFileSync(join(out, 'version.json'), JSON.stringify({ version }));
     const { buildBackoffice } = await import('../backoffice/build.mjs');
     await buildBackoffice(esbuild, out, banners, version);
