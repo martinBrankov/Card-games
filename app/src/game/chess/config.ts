@@ -11,16 +11,12 @@ export interface ChessConfig {
         yourTurn: string;
         botTurn: string;
         check: string;
-        draw: string;
-        resign: string;
-        confirmResign: string;
-        drawDeclined: string;
         won: string;
         lost: string;
         drawn: string;
         reasons: Record<EndReason, string>;
         newGame: string;
-        menu: { title: string; newGame: string; rules: string; back: string; yes: string; no: string };
+        menu: { title: string; newGame: string; rules: string; back: string };
         rules: string;
     };
     /** Asset pack to load (a folder in public/asset-packs). */
@@ -36,10 +32,6 @@ export const DEFAULT_CHESS_CONFIG: ChessConfig = {
         yourTurn: 'Твой ход',
         botTurn: 'Георги мисли…',
         check: 'Шах!',
-        draw: 'Реми',
-        resign: 'Предаване',
-        confirmResign: 'Да се предадеш ли?',
-        drawDeclined: 'Георги отказва реми',
         won: 'Печелиш!',
         lost: 'Георги печели',
         drawn: 'Реми',
@@ -54,13 +46,13 @@ export const DEFAULT_CHESS_CONFIG: ChessConfig = {
             agreed: 'По съгласие',
         },
         newGame: 'Нова игра',
-        menu: { title: 'Шах', newGame: 'Нова игра', rules: 'Правила', back: 'Назад', yes: 'Да', no: 'Не' },
+        menu: { title: 'Шах', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         rules: [
             'Ти си с белите и започваш; Георги е с черните. Всеки има 5 минути за цялата игра.',
             'Докосни фигура: зелените точки са ходовете ѝ; докосни точка, за да я преместиш.',
             'Рокада: премести царя с две полета. Взимане ан пасан и произвеждане (в дама) – както в правилата.',
             'Мат печели; пат, 50 хода без вземане и пешка, три пъти една позиция и липса на фигури за мат са реми.',
-            'Ако времето ти свърши, губиш. „Реми“ предлага реми (Георги приема, ако не е по-добре); „Предаване“ – губиш.',
+            'Ако времето ти свърши, губиш.',
         ].join('\n'),
     },
     assetPack: 'chess',

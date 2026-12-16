@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, CapturedTray, ChessBoard, Modal, Picture, Portrait, TextPlate } from '../../components';
+import { ActionBar, Backdrop, Banner, ChessBoard, Modal, Picture, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GoldSkin } from '../skins/GoldSkin';
 import { ChessLogic } from './ChessLogic';
@@ -17,8 +17,6 @@ export interface ChessComponents {
     playerPortrait: Portrait;
     playerName: TextPlate;
     playerClock: TextPlate;
-    playerCaptures: CapturedTray;
-    botCaptures: CapturedTray;
     turn: TextPlate;
     buttons: ActionBar;
     banner: Banner;
@@ -49,7 +47,6 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
         const plate = (text: string, extra: object = {}) => this.create(TextPlate, { width: 170, height: 40, texts: { text }, color: this.gold.cream, assets: { background: this.gold.namePlate(), icon: null }, ...extra });
         const clock = () => this.create(TextPlate, { width: 112, height: 46, heading: t.clock, texts: { text: '05:00' }, color: this.gold.glow, fontScale: 0.42, assets: { background: this.gold.plate('buttonDark'), icon: null } });
         // pictures only: whose they are (a small portrait) and every piece taken
-        const tray = (owner: string) => this.create(CapturedTray, { width: 192, height: 52, show: 'pieces', color: this.gold.cream, assets: { background: this.gold.plate('buttonDark'), pieces, icon: this.asset(owner) } });
         const portrait = (role: string) => this.create(Portrait, { size: 60, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x2d180c, radius: 0 }, cover: this.asset('background'), board: null } }),
@@ -62,32 +59,28 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
             playerClock: clock(),
-            playerCaptures: tray('avatarPlayer'),
-            botCaptures: tray('avatarOpponent'),
             turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wN } }),
             buttons: this.create(ActionBar, {
-                maxWidth: 380,
+                maxWidth: 260,
                 buttonHeight: 46,
                 gap: 12,
                 font: 'serif',
                 fontSize: 18,
                 actions: [
-                    { id: 'RESIGN', label: t.resign, assets: this.gold.button('dark') },
-                    { id: 'DRAW', label: t.draw, assets: this.gold.button('dark') },
                     { id: 'NEW_GAME', label: t.newGame, assets: this.gold.button('gold') },
                 ],
-                visible: ['RESIGN', 'DRAW'],
+                visible: [],
             }),
             banner: this.create(Banner, { width: 320, height: 100, ...this.gold.banner() }),
         };
     }
 
-    /** Piece code → picture alias, for the board and the trays. */
+    /** Piece code → picture alias, for the board. */
     get pieceAssets(): Record<string, string> {
         return Object.fromEntries(PIECES.map((p) => [p, this.asset(pieceRole(p))]));
     }
 
-    /** A dialog in the design's look (menu, „resign?“). */
+    /** A dialog in the design's look (menu and rules). */
     dialog(settings: { title: string; message?: string; buttons: { label: string; value: string; gold?: boolean }[] }): Modal {
         const look = this.gold.dialog();
         return this.create(Modal, {

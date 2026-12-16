@@ -90,6 +90,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 — Chess now omits both capture trays and the resign/draw buttons. Replay shares the turn indicator row.
+
 - 2026-12-16 — All 21 games in the board category use fitBoardColumn in portrait. Independent board and control scales, responsive Tabla geometry, vertical Mancala with local hit testing.
 
 - 2026-12-16 — All catalog games now play in a centered portrait viewport, including fullscreen and the Sprint/Wolf fallback pages. Controls and title scale together on short displays.

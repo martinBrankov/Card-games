@@ -9,7 +9,7 @@ import type { OnlineView } from './server';
 import { inCheck } from './rules';
 import type { ChessLogic } from './ChessLogic';
 import { DEFAULT_CHESS_CONFIG, type ChessConfig } from './config';
-import { capturedCounts, timeLeft } from './moves';
+import { timeLeft } from './moves';
 import { colorOf, kingSquare, legalMoves, other, type Color, type Move, type Outcome } from './rules';
 import type { ChessEmitted, ChessPhase } from './types';
 
@@ -37,8 +37,8 @@ const FLASH_MS = 1500;
  * Chess against the bot Георги, in the GPT chess design.
  * Tap a piece: its moves show as dots; tap a dot to move. The factory builds the components and
  * the logic; this class connects them:
- * - board taps → selection → MOVE; buttons → RESIGN / OFFER_DRAW / NEW_GAME; menu
- * - logic announcements (started, moved, game over) → board, trays, banner
+ * - board taps → selection → MOVE; button → NEW_GAME; menu
+ * - logic announcements (started, moved, game over) → board, banner
  * - the logic's state → clocks, whose turn, the buttons
  */
 export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
@@ -54,7 +54,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.online = null;
         this.select(null);
         this.showTurn(null);
-        this.parts.buttons.commands.emit('showOnly', []);
         this.parts.botName.commands.emit('setText', 'Съперник');
         this.parts.board.commands.emit('setPosition', Array(64).fill(null));
         this.showBanner({ title: 'Търсене на съперник…' });
@@ -87,13 +86,11 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         }
         this.parts.playerName.commands.emit('setText', me === 'w' ? 'Ти · бели' : 'Ти · черни');
         this.parts.botName.commands.emit('setText', me === 'w' ? 'Черни' : 'Бели');
-        this.showCaptured();
         this.showClocks();
         const phase = ctx.result ? 'over' : ctx.position.turn === me ? 'playerTurn' : 'botTurn';
         this.showTurn(phase);
         this.notify('phase', phase);
         if (ctx.result) this.onGameOver(ctx.result, me);
-        else if (view.offer) this.flash({ title: view.offer === me ? 'Предложи реми' : 'Приеми с „Реми“' });
         else if (check) this.flash({ title: this.config.texts.check });
     }
     private parts!: ChessComponents;
@@ -172,8 +169,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             p.playerName,
             p.playerClock,
             p.playerPortrait,
-            p.playerCaptures,
-            p.botCaptures,
             p.turn,
             p.buttons,
             p.banner,
@@ -185,7 +180,10 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     private bindInput(): void {
         const p = this.parts;
         this.listen(p.board.output.on('tap'), (square) => this.onSquare(square));
-        this.listen(p.buttons.output.on('action'), (id) => this.onButton(id));
+        this.listen(p.buttons.output.on('action'), () => {
+            if (this.network) return this.join();
+            this.logic.send({ type: 'NEW_GAME' });
+        });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
     }
 
@@ -224,14 +222,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.parts.board.commands.emit('setTargets', square === null ? [] : this.targetsOf(square));
     }
 
-    private onButton(id: string): void {
-        if (this.network && id === 'DRAW') return this.remote('draw');
-        if (this.network && id === 'NEW_GAME') return this.join();
-        if (id === 'DRAW') return this.logic.send({ type: 'OFFER_DRAW' });
-        if (id === 'NEW_GAME') return this.logic.send({ type: 'NEW_GAME' });
-        if (id === 'RESIGN') this.confirmResign();
-    }
-
     // ---------------------------------------------------------------- logic → components
 
     private bindAnnouncements(): void {
@@ -239,7 +229,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             this.listen(this.logic.on$(type), handler);
         on('started', (e) => this.onStarted(e));
         on('moved', (e) => this.onMoved(e));
-        on('drawDeclined', () => this.flash({ title: this.config.texts.drawDeclined }));
         on('gameOver', (e) => this.onGameOver(e.result, e.playerColor));
     }
 
@@ -250,7 +239,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         board.emit('setPosition', position.board);
         board.emit('setLastMove', null);
         board.emit('setCheck', null);
-        this.showCaptured();
     }
 
     private onMoved({ move, position, check, by }: Emitted<'moved'>): void {
@@ -260,7 +248,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         board.emit('setLastMove', { from: move.from, to: move.to });
         board.emit('setCheck', check ? kingSquare(position.board, position.turn) : null);
         if (check) this.flash({ title: this.config.texts.check });
-        this.showCaptured();
         this.notify('moved', { by, capture: Boolean(move.captured), check });
     }
 
@@ -277,14 +264,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.notify('gameOver', { win, draw });
     }
 
-    private showCaptured(): void {
-        const ctx = this.context;
-        if (!ctx) return;
-        const me = ctx.rules.playerColor;
-        this.parts.playerCaptures.commands.emit('setPieces', capturedCounts(ctx, me));
-        this.parts.botCaptures.commands.emit('setPieces', capturedCounts(ctx, other(me)));
-    }
-
     private bindState(): void {
         const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void) =>
             this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged()), apply);
@@ -295,13 +274,10 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
                 this.showTurn(phase);
             }
         );
-        this.listen(this.logic.state$, () => {
-            this.showCaptured();
-            this.showClocks();
-        });
+        this.listen(this.logic.state$, () => this.showClocks());
     }
 
-    /** „ТВОЙ ХОД“ on your turn; the bot's portrait glows on its turn; buttons for a game / after it. */
+    /** „ТВОЙ ХОД“ on your turn; the bot's portrait glows on its turn; replay after the game. */
     private showTurn(phase: ChessPhase | null): void {
         const t = this.config.texts;
         const p = this.parts;
@@ -310,7 +286,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         p.turn.alpha = phase === 'playerTurn' ? 1 : 0.6;
         p.playerPortrait.commands.emit('setActive', phase === 'playerTurn');
         p.botPortrait.commands.emit('setActive', phase === 'botTurn');
-        p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['RESIGN', 'DRAW']);
+        p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : []);
         this.layout(this.size);
     }
 
@@ -343,23 +319,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.bannerTimer?.unsubscribe();
         this.bannerTimer = null;
         this.parts.banner.commands.emit('hide');
-    }
-
-    private confirmResign(): void {
-        const m = this.config.texts.menu;
-        this.openDialog(
-            this.factory.dialog({
-                title: this.config.texts.confirmResign,
-                buttons: [
-                    { label: m.yes, value: 'yes', gold: true },
-                    { label: m.no, value: 'back' },
-                ],
-            }),
-            (value) => {
-                if (value === 'yes' && this.network) return this.remote('resign');
-                if (value === 'yes') this.logic.send({ type: 'RESIGN' });
-            }
-        );
     }
 
     private openMenu(message = ''): void {
@@ -401,7 +360,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         if (!this.rulesNext) return;
         this.rulesNext = false;
         this.openMenu(
-            this.network ? 'Белите започват. Всеки разполага с 5 минути. За реми и двамата потвърждават с „Реми“.' : this.config.texts.rules
+            this.network ? 'Белите започват. Всеки разполага с 5 минути.' : this.config.texts.rules
         );
     }
 
@@ -422,7 +381,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 234);
+        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 128);
         place(p.menu, 10, 8);
         if (!placeInTopRow(size, p.title, true)) place(p.title, 200, 32);
         place(p.botPortrait, 46, inset + 35);
@@ -431,10 +390,8 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         place(p.playerPortrait, 46, bottom + 35);
         place(p.playerName, 90, bottom + 15);
         place(p.playerClock, 280, bottom + 12);
-        place(p.playerCaptures, 4, bottom + 70);
-        place(p.botCaptures, 204, bottom + 70);
-        center(p.turn, bottom + 130);
-        center(p.buttons, bottom + 182);
+        center(p.turn, bottom + 74);
+        center(p.buttons, bottom + 74);
         place(p.banner, 200, middle);
     }
 
@@ -451,15 +408,14 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         place(p.banner, 30 + bw / 2, by + bh / 2);
         place(p.menu, x0, 12);
         if (!placeInTopRow(size, p.title, true)) place(p.title, pc + 30, 36);
-        const row = (portrait: Placeable, name: Placeable, clock: Placeable, captures: Placeable, y: number) => {
+        const row = (portrait: Placeable, name: Placeable, clock: Placeable, y: number) => {
             place(portrait, x0 + 36, y + 20);
             place(name, x0 + 80, y);
             place(clock, x0 + 270, y - 3);
-            place(captures, x0, y + 52);
         };
-        row(p.botPortrait, p.botName, p.botClock, p.botCaptures, by + 10);
+        row(p.botPortrait, p.botName, p.botClock, by + 10);
         center(p.turn, pc, by + bh / 2 - 34);
-        row(p.playerPortrait, p.playerName, p.playerClock, p.playerCaptures, by + bh / 2 + 34);
+        row(p.playerPortrait, p.playerName, p.playerClock, by + bh / 2 + 34);
         center(p.buttons, pc, by + bh - 44);
     }
 }
