@@ -60,6 +60,7 @@ export class DominoesFactory extends GameFactory<DominoesConfig, DominoesCompone
         return {
             backdrop, title, menu, banner, line, hand, score, pile, status, actions,
             plates: [score, pile],
+            maximizeBoard: true,
             body: [line, status, hand, actions],
             all: [backdrop, title, menu, score, pile, line, status, hand, actions, banner],
         };

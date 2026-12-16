@@ -2,7 +2,7 @@ import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
+import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { KINDS, LudoFactory, type LudoComponents } from './LudoFactory';
 import type { LudoLogic } from './LudoLogic';
 import { DEFAULT_LUDO_CONFIG, type LudoConfig } from './config';
@@ -271,32 +271,19 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const scale = Math.min(width / FRAME.width, height / FRAME.height);
-        const left = (width - FRAME.width * scale) / 2;
-        const top = (height - FRAME.height * scale) / 2;
-        const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
-            part.position.set(left + x * scale, top + y * scale);
-            part.scale.set(scale);
-        };
-
+        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 190);
         place(p.menu, 10, 8);
-        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 34);
-        // the players around the board: 1 top-left, 2 top-right, 0 (you) bottom-left, 3 bottom-right
-        const seats: [number, number, number, number][] = [
-            [40, 604, 76, 587], // portrait x, y, name x, y
-            [40, 126, 76, 109],
-            [360, 126, 212, 109],
-            [360, 604, 212, 587],
-        ];
-        seats.forEach(([px, py, nx, ny], seat) => {
-            place(p.portraits[seat], px, py);
-            place(p.names[seat], nx, ny);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, 200, 34);
+        const seats = [bottom + 35, inset + 35, inset + 35, bottom + 35];
+        seats.forEach((y, seat) => {
+            const left = seat < 2;
+            place(p.portraits[seat], left ? 40 : 360, y);
+            place(p.names[seat], left ? 76 : 212, y - 17);
         });
-        place(p.board, (FRAME.width - p.board.layoutWidth) / 2, 166);
-        place(p.dice, FRAME.width / 2, 668);
-        place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 704);
-        place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 752);
-        place(p.banner, FRAME.width / 2, 360);
+        place(p.dice, 42, bottom + 100);
+        place(p.turn, 86, bottom + 79);
+        center(p.buttons, bottom + 134);
+        place(p.banner, 200, middle);
     }
 
     /** Desktop: the board in the middle, two players on each side, dice, turn and buttons on the right. */

@@ -2,7 +2,7 @@ import { distinctUntilChanged, interval, map, timer, type Subscription } from 'r
 import type { BoardMove, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
+import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { ChessFactory, type ChessComponents } from './ChessFactory';
 import type { GameNetwork } from '../base/GameNetwork';
 import type { OnlineView } from './server';
@@ -422,29 +422,20 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const scale = Math.min(width / FRAME.width, height / FRAME.height);
-        const left = (width - FRAME.width * scale) / 2;
-        const top = (height - FRAME.height * scale) / 2;
-        const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
-            part.position.set(left + x * scale, top + y * scale);
-            part.scale.set(scale);
-        };
-
+        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 234);
         place(p.menu, 10, 8);
-        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 32);
-        // opponent row, board, your row
-        place(p.botPortrait, 46, 112);
-        place(p.botName, 90, 92);
-        place(p.botClock, 280, 89);
-        place(p.board, (FRAME.width - p.board.layoutWidth) / 2, 154);
-        place(p.playerPortrait, 46, 592);
-        place(p.playerName, 90, 572);
-        place(p.playerClock, 280, 569);
-        place(p.playerCaptures, 4, 634);
-        place(p.botCaptures, FRAME.width - 4 - p.botCaptures.layoutWidth, 634);
-        place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 704);
-        place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 758);
-        place(p.banner, FRAME.width / 2, 350);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, 200, 32);
+        place(p.botPortrait, 46, inset + 35);
+        place(p.botName, 90, inset + 15);
+        place(p.botClock, 280, inset + 12);
+        place(p.playerPortrait, 46, bottom + 35);
+        place(p.playerName, 90, bottom + 15);
+        place(p.playerClock, 280, bottom + 12);
+        place(p.playerCaptures, 4, bottom + 70);
+        place(p.botCaptures, 204, bottom + 70);
+        center(p.turn, bottom + 130);
+        center(p.buttons, bottom + 182);
+        place(p.banner, 200, middle);
     }
 
     /** Desktop: the board on the left, the players, the turn and the buttons in a column on the right. */

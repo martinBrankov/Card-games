@@ -69,6 +69,7 @@ export class ShogiFactory extends GameFactory<ShogiConfig, ShogiComponents, Shog
         return {
             backdrop, title, menu, banner, board, score, botHand, status, hand, tools,
             plates: [score, botHand],
+            maximizeBoard: true,
             body: [board, status, hand, tools],
             all: [backdrop, title, menu, score, botHand, board, status, hand, tools, banner],
         };

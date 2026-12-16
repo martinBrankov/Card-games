@@ -59,6 +59,7 @@ export class GomokuFactory extends GameFactory<GomokuConfig, GomokuComponents, G
         return {
             backdrop, title, menu, banner, board, you, moves, status, tools,
             plates: [you, moves],
+            maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, you, moves, board, status, tools, banner],
         };

@@ -56,6 +56,7 @@ export class ConnectFourFactory extends GameFactory<ConnectFourConfig, ConnectFo
         return {
             backdrop, title, menu, banner, board, score, draws, status, tools,
             plates: [score, draws],
+            maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, score, draws, board, status, tools, banner],
         };

@@ -60,3 +60,39 @@ export function reserveBottomAction(size: SceneSize, button: SizedPart): SceneSi
     button.position.set((size.width - button.layoutWidth * scale) / 2, top);
     return { ...size, height: top - 6 * scale };
 }
+
+/** Give the board the available width, then compact the control rows on short screens.
+ * Rows use a 400-point column. Board coordinates use their own uniform scale.
+ * Outside pieces (Morris) and the second fleet (Battleship) count towards the height.
+ */
+export function fitBoardColumn(size: SceneSize, board: SizedPart, above: number, below: number, options: { outside?: number; gap?: number } = {}) {
+    const width = Math.max(1, size.width);
+    const height = Math.max(1, size.height);
+    const full = width / 400;
+    const inset = size.topInset ? 0 : 62;
+    const chrome = inset + above + below + (options.gap ?? 0);
+    const outside = options.outside ?? 0;
+    const rows = options.gap === undefined ? 1 : 2;
+    const span = board.layoutHeight * (rows + 2 * outside);
+    const maxScale = width * 0.99 / board.layoutWidth;
+    // Keep controls legible even for very tall boards that always run out of height first.
+    const minUi = full * (span > board.layoutWidth * 2.5 ? 0.95 : 0.76);
+    const ui = Math.min(full, Math.max(minUi, (height - span * maxScale) / chrome), height / (chrome + 120));
+    const scale = Math.min(maxScale, (height - chrome * ui) / span);
+    const padding = Math.max(0, (height - chrome * ui - span * scale) / 2);
+    const top = inset + above;
+    const boardHeight = board.layoutHeight * scale / ui;
+    const first = top + outside * boardHeight;
+    const bottom = top + span * scale / ui + (options.gap ?? 0);
+    const place = (part: Placeable, x: number, y: number) => {
+        part.position.set(width / 2 + (x - 200) * ui, padding + y * ui);
+        part.scale.set(ui);
+    };
+    const center = (part: SizedPart, y: number) => place(part, 200 - part.layoutWidth / 2, y);
+    const placeBoard = (part: SizedPart, y: number) => {
+        part.position.set((width - part.layoutWidth * scale) / 2, padding + y * ui);
+        part.scale.set(scale);
+    };
+    placeBoard(board, first);
+    return { place, center, placeBoard, inset, first, bottom, boardHeight, middle: first + boardHeight / 2 };
+}

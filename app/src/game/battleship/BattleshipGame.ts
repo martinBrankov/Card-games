@@ -2,7 +2,7 @@ import { timer, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
+import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { BattleshipFactory, shipButtonId, type BattleshipComponents } from './BattleshipFactory';
 import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
@@ -288,32 +288,22 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const scale = Math.min(width / FRAME.width, height / FRAME.height);
-        const left = (width - FRAME.width * scale) / 2;
-        const top = (height - FRAME.height * scale) / 2;
-        const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
-            part.position.set(left + x * scale, top + y * scale);
-            part.scale.set(scale);
-        };
-        const boardX = (FRAME.width - p.enemyBoard.layoutWidth) / 2;
-        const centred = (part: { layoutWidth: number }) => (FRAME.width - part.layoutWidth) / 2;
-
+        const gap = 28;
+        const { place, center, placeBoard, inset, first, bottom, boardHeight } = fitBoardColumn(size, p.enemyBoard, 80, 102, { gap });
         place(p.menu, 8, 6);
-        if (!placeInTopRow(size, p.title)) place(p.title, centred(p.title), 6);
-        place(p.botPortrait, 34, 70);
-        place(p.botName, 62, 54);
-        place(p.status, 184, 50);
-        place(p.enemyBoard, boardX, 100);
-        place(p.enemyHeading, centred(p.enemyHeading), 88);
-        place(p.fleetBoard, boardX, 100 + p.enemyBoard.layoutHeight + 16);
-        place(p.fleetHeading, centred(p.fleetHeading), 88 + p.enemyBoard.layoutHeight + 16);
-        const bottom = 100 + 2 * p.enemyBoard.layoutHeight + 16 + 10;
-        place(p.playerPortrait, 34, bottom + 27);
-        place(p.turn, 62, bottom + 8);
-        place(p.fire, FRAME.width - 10 - p.fire.layoutWidth, bottom + 4);
-        place(p.ships, 10, bottom + 2);
-        place(p.tools, 10, bottom + 48);
-        place(p.banner, FRAME.width / 2, 400);
+        if (!placeInTopRow(size, p.title)) center(p.title, 6);
+        place(p.botPortrait, 34, inset + 26);
+        place(p.botName, 62, inset + 11);
+        place(p.status, 184, inset + 6);
+        center(p.enemyHeading, first - 26);
+        placeBoard(p.fleetBoard, first + boardHeight + gap);
+        center(p.fleetHeading, first + boardHeight + 2);
+        place(p.playerPortrait, 34, bottom + 32);
+        place(p.turn, 62, bottom + 13);
+        place(p.fire, 390 - p.fire.layoutWidth, bottom + 8);
+        place(p.ships, 10, bottom + 8);
+        place(p.tools, 10, bottom + 54);
+        place(p.banner, 200, first + boardHeight + gap / 2);
     }
 
     /** Desktop: the two boards side by side (enemy left, your fleet right), players above, tools below. */

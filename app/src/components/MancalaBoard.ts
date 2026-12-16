@@ -25,6 +25,7 @@ export interface MancalaArt {
 
 export interface MancalaBoardConfig {
     /** Pits on each side. */
+    vertical: boolean;
     pits: number;
     /** Size of a pit, px (width; a pit is `pitHeight` tall). */
     pitWidth: number;
@@ -70,6 +71,7 @@ export interface MancalaBoardOutput {
 }
 
 const DEFAULTS: MancalaBoardConfig = {
+    vertical: false,
     pits: 6,
     pitWidth: 44,
     pitHeight: 62,
@@ -98,6 +100,8 @@ const DEFAULTS: MancalaBoardConfig = {
  * and the seeds are glass pictures. Origin = top-left.
  */
 export class MancalaBoard extends Component<MancalaBoardConfig, MancalaBoardCommands, MancalaBoardOutput> {
+    // Seed animation and hit testing share the original board coordinates.
+    private readonly surface = new Container();
     private readonly board = new Sprite();
     private readonly back = new Graphics();
     private readonly lit = new Graphics();
@@ -110,7 +114,8 @@ export class MancalaBoard extends Component<MancalaBoardConfig, MancalaBoardComm
 
     constructor(settings?: Settings<MancalaBoardConfig>, context?: ComponentContext) {
         super('MancalaBoard', DEFAULTS, settings, context);
-        this.addChild(this.back, this.board, this.lit, this.seedLayer);
+        this.addChild(this.surface);
+        this.surface.addChild(this.back, this.board, this.lit, this.seedLayer);
         this.eventMode = 'static';
         this.on('pointertap', (e: FederatedPointerEvent) => this.onTap(e));
         this.onCommand('setPits', (counts) => this.show(counts));
@@ -126,12 +131,20 @@ export class MancalaBoard extends Component<MancalaBoardConfig, MancalaBoardComm
     }
 
     get layoutWidth(): number {
+        return this.config.vertical ? this.artHeight : this.artWidth;
+    }
+
+    get layoutHeight(): number {
+        return this.config.vertical ? this.artWidth : this.artHeight;
+    }
+
+    private get artWidth(): number {
         if (this.picture) return this.config.art.width;
         const { pits, pitWidth, gap, padding } = this.config;
         return padding * 2 + (pits + 2) * pitWidth + (pits + 1) * gap;
     }
 
-    get layoutHeight(): number {
+    private get artHeight(): number {
         const picture = this.picture;
         if (picture) return (this.config.art.width * picture.height) / picture.width;
         const { pitHeight, gap, padding } = this.config;
@@ -156,8 +169,8 @@ export class MancalaBoard extends Component<MancalaBoardConfig, MancalaBoardComm
     /** A place in the board picture: the player's pits in the bottom row, the other's in the top row (right to left), the stores at the ends. */
     private placeInPicture(i: number): { x: number; y: number; w: number; h: number } {
         const { pits, art } = this.config;
-        const W = this.layoutWidth;
-        const H = this.layoutHeight;
+        const W = this.artWidth;
+        const H = this.artHeight;
         const box = (cx: number, cy: number, w: number, h: number) => ({ x: cx - w / 2, y: cy - h / 2, w, h });
         if (i === pits || i === pits * 2 + 1) return box(art.stores[i === pits ? 1 : 0] * W, H / 2, art.storeWidth * W, art.storeHeight * H);
         const column = i < pits ? i : pits * 2 - i;
@@ -166,8 +179,8 @@ export class MancalaBoard extends Component<MancalaBoardConfig, MancalaBoardComm
 
     protected render(): void {
         const { pits, assets } = this.config;
-        const W = this.layoutWidth;
-        const H = this.layoutHeight;
+        const W = this.artWidth;
+        const H = this.artHeight;
         const g = this.back.clear();
         const picture = this.picture;
         this.board.visible = Boolean(picture);
@@ -194,9 +207,12 @@ export class MancalaBoard extends Component<MancalaBoardConfig, MancalaBoardComm
             const beside = picture ? 7.5 : -10;
             label.position.set(r.x + r.w / 2, store ? r.y + r.h - 12 : i < pits ? r.y + r.h + beside : r.y - beside);
             this.labels.push(label);
-            this.addChild(label);
+            label.rotation = this.config.vertical ? -Math.PI / 2 : 0;
+            this.surface.addChild(label);
         }
-        this.hitArea = new Rectangle(0, 0, W, H);
+        this.surface.rotation = this.config.vertical ? Math.PI / 2 : 0;
+        this.surface.x = this.config.vertical ? H : 0;
+        this.hitArea = new Rectangle(0, 0, this.layoutWidth, this.layoutHeight);
         const counts = this.counts;
         this.counts = [];
         if (counts.length) this.show(counts);
@@ -264,7 +280,7 @@ export class MancalaBoard extends Component<MancalaBoardConfig, MancalaBoardComm
 
     private onTap(e: FederatedPointerEvent): void {
         if (!this.tapsOn) return;
-        const p = this.toLocal(e.global);
+        const p = this.surface.toLocal(e.global);
         const { pits } = this.config;
         for (let i = 0; i < pits * 2 + 2; i++) {
             const r = this.place(i);

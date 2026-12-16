@@ -80,6 +80,7 @@ export class XiangqiFactory extends GameFactory<XiangqiConfig, XiangqiComponents
         return {
             backdrop, title, menu, banner, board, score, moves, status, tools,
             plates: [score, moves],
+            maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, score, moves, board, status, tools, banner],
         };

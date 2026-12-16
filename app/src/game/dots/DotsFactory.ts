@@ -70,6 +70,7 @@ export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLog
         return {
             backdrop, title, menu, banner, board, you, bot, status, tools,
             plates: [you, bot],
+            maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],
         };

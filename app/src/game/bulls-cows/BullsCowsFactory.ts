@@ -79,6 +79,7 @@ export class BullsCowsFactory extends GameFactory<BullsCowsConfig, BullsCowsComp
         return {
             backdrop, title, menu, banner, grid, tries, best, status, legend, keysTop, keysBottom, actions,
             plates: [tries, best],
+            maximizeBoard: true,
             body: [grid, legend, status, keysTop, keysBottom, actions],
             all: [backdrop, title, menu, tries, best, grid, legend, status, keysTop, keysBottom, actions, banner],
         };

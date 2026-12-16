@@ -1,7 +1,7 @@
 import type { ActionBar, Backdrop, Banner, BannerMessage, Modal, Picture, Settings, SignalMap, TextPlate } from '../../components';
 import { Game } from '../base/Game';
 import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, placeInTopRow, reserveBottomAction } from '../base/FrameLayout';
+import { fitBoardColumn, fitFrame, isWide, placeInTopRow, reserveBottomAction } from '../base/FrameLayout';
 import type { PuzzleDialogButton } from './PuzzleKit';
 
 /** Anything placed on a puzzle screen: a component with a size. */
@@ -20,6 +20,8 @@ export interface PuzzleScreen {
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
     body: PuzzleItem[];
     expandBoard?: boolean;
+    /** Table games use the first item as the main playing surface. */
+    maximizeBoard?: boolean;
     banner: Banner;
     /** Parts shown in the middle of the board, origin = their centre (dice). */
     overBoard?: AnyComponent[];
@@ -210,6 +212,27 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const bodyTop = platesTop + TOP.body - TOP.plates;
 
         const body = p.body.filter((item) => item.visible);
+        if (p.maximizeBoard && body.length && body[0] === p.body[0]) {
+            const [board, ...controls] = body;
+            const gap = 8;
+            const above = Math.max(0, ...p.plates.map((plate) => plate.layoutHeight)) + 2 * gap;
+            const below = controls.reduce((sum, item) => sum + item.layoutHeight + gap, gap);
+            const { place, center, bottom, middle, inset } = fitBoardColumn(size, board, above, below);
+            place(p.menu, 10, TOP.menu);
+            if (!inlineTitle) center(p.title, TOP.title);
+            let x = (FRAME_WIDTH - p.plates.reduce((w, plate) => w + plate.layoutWidth + gap, -gap)) / 2;
+            for (const plate of p.plates) {
+                place(plate, x, inset + gap);
+                x += plate.layoutWidth + gap;
+            }
+            let y = bottom + gap;
+            for (const item of controls) {
+                center(item, y);
+                y += item.layoutHeight + gap;
+            }
+            for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, middle);
+            return;
+        }
         const height = body.reduce((y, item) => y + item.layoutHeight + GAP, bodyTop) + 6;
         const boardScale = p.expandBoard && body[0] ? Math.max(1, Math.min(
             (FRAME_WIDTH - 4) / body[0].layoutWidth,

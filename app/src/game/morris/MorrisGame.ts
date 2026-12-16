@@ -2,7 +2,7 @@ import { Subscription, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
+import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { HAND_FIELD, MorrisFactory, type MorrisComponents } from './MorrisFactory';
 import type { MorrisLogic } from './MorrisLogic';
 import { DEFAULT_MORRIS_CONFIG, type MorrisConfig } from './config';
@@ -334,26 +334,18 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const scale = Math.min(width / FRAME.width, height / FRAME.height);
-        const left = (width - FRAME.width * scale) / 2;
-        const top = (height - FRAME.height * scale) / 2;
-        const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
-            part.position.set(left + x * scale, top + y * scale);
-            part.scale.set(scale);
-        };
-
+        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 76, 182, { outside: 0.14 });
         place(p.menu, 10, 8);
-        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 32);
-        place(p.botPortrait, 46, 120);
-        place(p.botName, 88, 100);
-        place(p.botCaptures, 244, 97);
-        place(p.board, (FRAME.width - p.board.layoutWidth) / 2, 206);
-        place(p.playerPortrait, 46, 626);
-        place(p.playerName, 88, 606);
-        place(p.playerCaptures, 244, 603);
-        place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 700);
-        place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, 756);
-        place(p.banner, FRAME.width / 2, 376);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, 200, 32);
+        place(p.botPortrait, 46, inset + 38);
+        place(p.botName, 88, inset + 19);
+        place(p.botCaptures, 244, inset + 16);
+        place(p.playerPortrait, 46, bottom + 38);
+        place(p.playerName, 88, bottom + 19);
+        place(p.playerCaptures, 244, bottom + 16);
+        center(p.turn, bottom + 76);
+        center(p.buttons, bottom + 130);
+        place(p.banner, 200, middle);
     }
 
     /** Desktop: the board on the left, the players, the turn and the buttons in a column on the right. */

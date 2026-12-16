@@ -2,7 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import type { BannerMessage, BoardSpot, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
+import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { TablaFactory, type TablaComponents } from './TablaFactory';
 import type { TablaLogic } from './TablaLogic';
 import { DEFAULT_TABLA_CONFIG, type TablaConfig } from './config';
@@ -29,7 +29,6 @@ type Emitted<T extends TablaEmitted['type']> = Extract<TablaEmitted, { type: T }
 const PHASES: TablaPhase[] = ['opening', 'playerRoll', 'playerMove', 'playerAnswer', 'botTurn', 'gameOver', 'matchOver'];
 /** The screen is laid out on this frame (the GPT design), scaled to fit. */
 const FRAME = { width: 400, height: 830 };
-const BOARD = { x: 1, y: 132 };
 const FLASH_MS = 1600;
 
 /**
@@ -333,36 +332,29 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
-        p.board.commands.emit('setWidth', isWide(size) ? Math.min(738, Math.max(398, Math.floor(600 * width / height) - 440)) : 398);
+        // Widen the points on short displays so the board can still fill the column.
+        const available = height * 400 / Math.max(1, width) - 208 - (size.topInset ? 0 : 62);
+        const portraitWidth = Math.min(560, Math.max(398, Math.ceil(p.board.layoutHeight * 396 / Math.max(1, available))));
+        p.board.commands.emit('setWidth', isWide(size) ? Math.min(738, Math.max(398, Math.floor(600 * width / height) - 440)) : portraitWidth);
         if (isWide(size)) return this.layoutWide(size);
 
-        const scale = Math.min(width / FRAME.width, height / FRAME.height);
-        const left = (width - FRAME.width * scale) / 2;
-        const top = (height - FRAME.height * scale) / 2;
-        const place = (part: { position: { set(x: number, y: number): void }; scale: { set(v: number): void } }, x: number, y: number) => {
-            part.position.set(left + x * scale, top + y * scale);
-            part.scale.set(scale);
-        };
-        const center = (part: { layoutWidth: number }) => (FRAME.width - part.layoutWidth) / 2;
-
+        const { place, center, inset, bottom, first, middle, boardHeight } = fitBoardColumn(size, p.board, 70, 138);
         place(p.menu, 8, 8);
-        place(p.settings, FRAME.width - 70, 8);
-        if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 26);
-        place(p.score, center(p.score), 40);
-        place(p.botPortrait, 38, 102);
-        place(p.botName, 76, 84);
-        place(p.board, BOARD.x, BOARD.y);
-        // the dice lie on the right half of the board, in the middle
-        place(p.dice, BOARD.x + p.board.layoutWidth * 0.73, BOARD.y + p.board.layoutHeight / 2);
-        place(p.banner, FRAME.width / 2, BOARD.y + p.board.layoutHeight * 0.36);
-        place(p.playerPortrait, 38, 732);
-        place(p.playerName, 76, 714);
-        place(p.yourTurn, FRAME.width - 168, 714);
-        place(p.rollBar, center(p.rollBar), 766);
-        place(p.answerBar, center(p.answerBar), 766);
-        place(p.undoBar, FRAME.width / 2 - 100, 768);
-        place(p.commitBar, FRAME.width / 2 - 40, 772);
-        place(p.endBar, center(p.endBar), 770);
+        place(p.settings, 330, 8);
+        if (!placeInTopRow(size, p.title, true)) place(p.title, 200, 26);
+        place(p.score, 256, inset + 17);
+        place(p.botPortrait, 38, inset + 35);
+        place(p.botName, 76, inset + 17);
+        place(p.dice, 200 + boardHeight * p.board.layoutWidth / p.board.layoutHeight * 0.23, middle);
+        place(p.banner, 200, first + boardHeight * 0.36);
+        place(p.playerPortrait, 38, bottom + 35);
+        place(p.playerName, 76, bottom + 17);
+        place(p.yourTurn, 232, bottom + 17);
+        center(p.rollBar, bottom + 72);
+        center(p.answerBar, bottom + 72);
+        place(p.undoBar, 100, bottom + 73);
+        place(p.commitBar, 160, bottom + 76);
+        center(p.endBar, bottom + 76);
     }
 
     /** Desktop: the board on the left, score, players and buttons in a column on the right. */

@@ -50,6 +50,7 @@ export class MancalaFactory extends GameFactory<MancalaConfig, MancalaComponents
         const t = this.config.texts;
         const kit = this.kit;
         const board = this.create(MancalaBoard, {
+            vertical: true,
             pitWidth: 42,
             pitHeight: 84,
             gap: 5,
@@ -67,7 +68,8 @@ export class MancalaFactory extends GameFactory<MancalaConfig, MancalaComponents
         const banner = kit.banner();
         return {
             backdrop, title, menu, banner, board, you, bot, status, tools,
-            plates: [bot, you],
+            plates: [you, bot],
+            maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],
         };

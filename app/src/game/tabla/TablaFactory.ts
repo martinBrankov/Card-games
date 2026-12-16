@@ -60,7 +60,7 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
             menu: bar(42, 34, [{ id: 'MENU', assets: picture('menuButton') }]),
             settings: bar(62, 34, [{ id: 'SETTINGS', label: '⚙︎', assets: this.gold.button('dark') }]),
             botPortrait: portrait('avatarOpponent'),
-            botName: text(this.config.botName, 200),
+            botName: text(this.config.botName, 166),
             board: this.create(BackgammonBoard, {
                 width: 398,
                 height: 560,
