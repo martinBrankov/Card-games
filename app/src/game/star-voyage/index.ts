@@ -1,1 +1,0 @@
-export { StarVoyageGame } from './StarVoyageGame';

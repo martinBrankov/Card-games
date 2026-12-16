@@ -1,1 +1,0 @@
-export { MyKingdomGame } from './MyKingdomGame';

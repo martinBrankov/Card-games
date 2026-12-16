@@ -1,1 +1,0 @@
-export { LostIslandGame } from './LostIslandGame';

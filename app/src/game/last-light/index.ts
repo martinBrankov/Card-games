@@ -1,1 +1,0 @@
-export { LastLightGame } from './LastLightGame';
