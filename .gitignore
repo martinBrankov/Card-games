@@ -26,3 +26,6 @@ server/*/.build/
 
 # Blender working scenes and intermediate geometry
 app/.blender/
+
+# Codex desktop attachments (screenshots from the chat), never part of the project
+.codex-attachments/
