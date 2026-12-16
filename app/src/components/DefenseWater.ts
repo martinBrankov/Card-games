@@ -12,7 +12,7 @@ export interface WaterScene {
     width: number;
     height: number;
     channels: Current[];
-    pools: [x: number, y: number, radius: number][];
+    pools: [x: number, y: number, radius: number, waterfall?: boolean][];
 }
 
 const columns = 8;
@@ -140,19 +140,21 @@ function glints(g: Graphics, channel: Current, time: number) {
     if (fall) g.fill({ color: 0xf1ffff, alpha: 0.9 });
 }
 
-function spray(g: Graphics, [x, y, radius]: WaterScene['pools'][number], time: number) {
+function spray(g: Graphics, [x, y, radius, waterfall]: WaterScene['pools'][number], time: number) {
     // Foam spreads across the surface while individual drops arc back into the pool.
     for (let i = 0; i < 3; i++) {
         const t = (time * 0.92 + i / 3) % 1;
         g.ellipse(x, y + t * 5, radius * (0.32 + t * 0.68), radius * (0.12 + t * 0.26)).stroke({ width: 2.8, color: 0xe6ffff, alpha: 0.84 * (1 - t) });
     }
-    for (let i = 0; i < 25; i++) {
+    const drops = waterfall ? 50 : 25;
+    const dropScale = Math.min(1, radius / 30) * (waterfall ? 0.6 : 1);
+    for (let i = 0; i < drops; i++) {
         const t = (time * (1.4 + 0.34 * sin(i)) + i * 0.618) % 1;
         const height = radius * (0.11 + 0.29 * ((i * 0.371) % 1));
         g.circle(
             x + radius * (0.35 + 0.55 * t) * sin(i * 4.9),
             y + cos(i) * 5 - height * 4 * t * (1 - t),
-            (1.3 + 2.7 * (1 - t)) * Math.min(1, radius / 30),
+            (1.3 + 2.7 * (1 - t)) * dropScale,
         );
     }
     g.fill({ color: 0xf4ffff, alpha: 0.88 });
