@@ -14,7 +14,6 @@ lobby/.site/
 lobby/.shots/
 lobby/.cache/
 __pycache__/
-app/package-lock.json
 
 # AI Team Manager test screenshots
 ai-team/tests/.shots/

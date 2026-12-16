@@ -16,7 +16,8 @@ function raise(obj: Container): void {
         layer = new RenderLayer();
         layers.set(root, layer);
     }
-    if (root.children.at(-1) !== layer) root.addChild(layer);
+    // `as Container`: the cloud-session typecheck compiles pixi's sources, where RenderLayer does not match ContainerChild.
+    if (root.children.at(-1) !== layer) root.addChild(layer as Container);
     layer.attach(obj);
     raised.set(obj, layer);
 }

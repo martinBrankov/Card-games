@@ -3,7 +3,7 @@
 В облачните сесии на Claude npm пакетите не могат да се свалят, но git, Node, Python, Chrome, esbuild и TypeScript ги има. Тези скриптове проверяват проекта само с тях. На компютър с `npm install` същото се прави с `npm run build` и `npm run dev`; тези скриптове пак работят (взимат esbuild и TypeScript от `node_modules`).
 
 ```bash
-tools/check/setup.sh                 # веднъж: клонира pixi.js 8.22.0, rxjs 7.8.2, xstate 5.33.4 в .vendor/
+tools/check/setup.sh                 # веднъж: клонира pixi.js, rxjs, xstate в .vendor/ (точните версии от package.json)
 tools/check/all.sh                   # всичко по ред: граници, typecheck, симулации, bundle, браузър
 ```
 
@@ -12,7 +12,7 @@ tools/check/all.sh                   # всичко по ред: граници,
 | команда | какво прави |
 |---|---|
 | `node scripts/check-architecture.mjs` | границите между пакетите |
-| `node tools/check/typecheck.mjs` | `tsc` срещу изходния код на библиотеките (грешките в библиотеките не се броят) |
+| `node tools/check/typecheck.mjs` | с `npm ci` (има `app/node_modules`): точно `tsc --noEmit` като в CI; без node_modules: `tsc` срещу изходния код на библиотеките (приближение – грешките в библиотеките не се броят; `CHECK_TYPES=source` го пуска и при инсталирани пакети) |
 | `node tools/check/logic.mjs [игра]` | симулации на логиката: сценарии и стотици раздавания с ботове (`logic/*.sim.ts`) |
 | `node tools/check/build.mjs` | bundle на трите страници в `.site/` (както Vite, но с esbuild) |
 | `python3 tools/check/smoke.py` | отваря игрите, документацията и showcase на 390 × 844; спира при грешка; снимки в `.shots/smoke-*.png` |

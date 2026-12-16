@@ -30,7 +30,8 @@ jobs:
 
       - name: Install
         working-directory: app
-        run: npm install --no-audit --no-fund
+        # Exact versions from package-lock.json: every deploy builds with the same pixi.js / three / vite.
+        run: npm ci --no-audit --no-fund
 
       - name: Typecheck & build the app
         working-directory: app
