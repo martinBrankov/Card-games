@@ -136,6 +136,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
 
     private bindAnnouncements(): void {
         const on = <T extends LudoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        this.listen(this.parts.dice.output.on('landed'), () => this.parts.buttons.commands.emit('setEnabled', { id: 'ROLL', enabled: true }));
         on('started', (e) => this.onStarted(e));
         on('rolled', (e) => this.onRolled(e));
         on('moved', (e) => this.onMoved(e));
@@ -151,10 +152,12 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         this.parts.board.commands.emit('setPieces', boardPieces(pieces, KINDS));
         this.parts.board.commands.emit('setMovable', []);
         this.parts.board.commands.emit('setDestinations', []);
+        this.parts.buttons.commands.emit('setEnabled', { id: 'ROLL', enabled: true });
         this.parts.dice.commands.emit('hide');
     }
 
     private onRolled({ player, value, moves }: Emitted<'rolled'>): void {
+        this.parts.buttons.commands.emit('setEnabled', { id: 'ROLL', enabled: false });
         this.parts.dice.commands.emit('show', { values: [value], roll: true });
         if (player === this.human && !moves && value === 6) this.flash({ title: this.config.texts.again });
         this.notify('rolled', { value });

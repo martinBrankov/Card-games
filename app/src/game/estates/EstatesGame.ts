@@ -32,6 +32,7 @@ const die = () => 1 + Math.floor(Math.random() * 6);
 export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, EstatesOutput> {
     private readonly factory: EstatesFactory;
     private logic!: EstatesLogic;
+    private rolling = false;
     /** The space shown in the info line. */
     private shown: number | null = null;
     /** What happened in the last turn, in words. */
@@ -60,7 +61,6 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
 
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
-        this.p.dice.commands.emit('show', { values: [5, 2] });
     }
 
     protected newGame(level: string): void {
@@ -88,8 +88,15 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
-        this.listen(p.board.output.on('tap'), (space) => this.show(space));
+        this.listen(p.dice.output.on('landed'), () => {
+            this.rolling = false;
+            this.showState();
+        });
+        this.listen(p.board.output.on('tap'), (space) => {
+            if (!this.rolling) this.show(space);
+        });
         this.listen(p.actions.output.on('action'), (id) => {
+            if (this.rolling) return;
             if (id === 'ROLL') this.logic.send({ type: 'ROLL', dice: [die(), die()] });
             if (id === 'BUY') this.logic.send({ type: 'BUY' });
             if (id === 'SKIP') this.logic.send({ type: 'SKIP' });
@@ -98,12 +105,16 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
         const on = <T extends EstatesEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         const say = (text: string) => this.log.push(text);
         on('started', () => {
+            this.rolling = false;
+            p.dice.commands.emit('show', { values: [5, 2] });
             this.hideBanner();
             this.log = [];
             this.shown = null;
         });
         on('rolled', (e) => {
             this.log = [t.rolled.replace('{who}', this.who(e.side)).replace('{a}', String(e.dice[0])).replace('{b}', String(e.dice[1])).replace('{name}', this.name(e.to))];
+            this.rolling = true;
+            p.actions.commands.emit('setEnabled', { id: 'ROLL', enabled: false });
             p.dice.commands.emit('show', { values: e.dice, roll: true });
             this.shown = e.to;
             this.notify('rolled');
@@ -155,7 +166,7 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
 
     private showState(): void {
         const ctx = this.logic.snapshot?.context;
-        if (!ctx) return;
+        if (!ctx || this.rolling) return;
         const t = this.config.texts;
         const p = this.p;
         const phase = this.phase();
@@ -172,6 +183,7 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
         p.status.commands.emit('setText', status);
         const canBuild = phase === 'playerRoll' && this.shown !== null && mayBuild(ctx, 'player', this.shown);
         const shown = phase === 'playerRoll' ? (canBuild ? ['BUILD', 'ROLL'] : ['ROLL']) : phase === 'playerBuy' ? ['BUY', 'SKIP'] : [];
+        p.actions.commands.emit('setEnabled', { id: 'ROLL', enabled: true });
         p.actions.commands.emit('showOnly', shown);
         if (canBuild && this.shown !== null) p.actions.commands.emit('setLabel', { id: 'BUILD', label: `${t.build} ${houseCost(this.shown)}` });
         if (phase === 'playerBuy') p.actions.commands.emit('setLabel', { id: 'BUY', label: `${t.buy} ${SPACES[ctx.at.player].price ?? 0}` });

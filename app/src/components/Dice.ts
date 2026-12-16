@@ -1,5 +1,6 @@
-import { Container, Graphics, Sprite } from 'pixi.js';
-import { ease, tween, type Settings } from '../elements';
+import { Container, Graphics, Matrix, Sprite } from 'pixi.js';
+import type { Settings } from '../elements';
+import { diePose, faceValues } from './diceMotion';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface DiceConfig {
@@ -25,51 +26,71 @@ export interface DiceOutput {
     landed: number[];
 }
 
-const ROLL_MS = 520;
-const FLIPS = 6;
-
+const ROLL_MS = 610;
 const DEFAULTS: DiceConfig = { size: 44, gap: 10, assets: { faces: {} } };
 
-/** Dice: shows values as face pictures, tumbles when rolled, dims the ones played. Origin = centre. */
+interface Die {
+    root: Container;
+    cube: Container;
+    shadow: Graphics;
+    faces: Container[];
+    variation: number;
+}
+
+/** Six textured planes per die, projected directly into the scene. Origin = centre of the row. */
 export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
     private readonly row = new Container({ label: 'dice' });
-    private dice: Container[] = [];
+    private readonly matrix = new Matrix();
+    private dice: Die[] = [];
     private values: number[] = [];
+    private frame: number | null = null;
+    private started = 0;
+    private progress = 1;
 
     constructor(settings?: Settings<DiceConfig>, context?: ComponentContext) {
         super('Dice', DEFAULTS, settings, context);
         this.addChild(this.row);
         this.eventMode = 'none';
-        this.onCommand('show', ({ values, roll }) => void this.showValues(values, roll ?? false));
-        this.onCommand('setUsed', (used) => this.dice.forEach((d, i) => (d.alpha = used[i] ? 0.35 : 1)));
-        this.onCommand('hide', () => {
-            this.values = [];
-            this.render();
-        });
+        this.onCommand('show', ({ values, roll }) => this.showValues(values, !!roll));
+        this.onCommand('setUsed', (used) => this.dice.forEach((d, i) => (d.root.alpha = used[i] ? 0.35 : 1)));
+        this.onCommand('hide', () => this.showValues([], false));
+        this.addSubscription(() => this.stopRoll());
         this.render();
     }
 
-    private async showValues(values: number[], roll: boolean): Promise<void> {
-        this.values = values;
+    private stopRoll(): void {
+        if (this.frame !== null) cancelAnimationFrame(this.frame);
+        this.frame = null;
+    }
+
+    private showValues(values: number[], roll: boolean): void {
+        this.stopRoll();
+        this.values = [...values];
+        this.started = performance.now();
+        this.progress = !roll || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
         this.render();
-        if (!roll) return;
-        for (let i = 0; i < FLIPS; i++) {
-            this.dice.forEach((d) => this.face(d, 1 + Math.floor(Math.random() * 6)));
-            this.dice.forEach((d) => (d.rotation = (Math.random() - 0.5) * 0.8));
-            await new Promise((r) => setTimeout(r, ROLL_MS / FLIPS));
-            if (this.destroyed) return;
+        if (roll) {
+            // Even reduced motion must land asynchronously: the game queues the move after the roll.
+            const tick = (now: number) => {
+                if (this.progress < 1) {
+                    // Keep the airborne pose visible even if the device missed the first frames.
+                    const elapsed = Math.max(0, now - this.started) / ROLL_MS;
+                    this.progress = this.progress < 0.1 && elapsed > 0.58 ? 0.29 : Math.min(1, elapsed);
+                    this.positionDice(this.progress);
+                }
+                if (this.progress < 1) this.frame = requestAnimationFrame(tick);
+                else {
+                    this.frame = null;
+                    this.notify('landed', [...this.values]);
+                }
+            };
+            this.frame = requestAnimationFrame(tick);
         }
-        this.dice.forEach((d, i) => {
-            this.face(d, this.values[i]);
-            void tween(d, { rotation: (i % 2 ? 1 : -1) * 0.12 }, 120, ease.outQuad);
-        });
-        this.notify('landed', this.values);
     }
 
     /** Put a face on a die. */
     private face(die: Container, value: number): void {
         const { size, assets } = this.config;
-        for (const c of die.removeChildren()) c.destroy();
         const alias = assets.faces[value];
         const texture = alias ? this.context.assets.texture(alias) : null;
         if (texture) {
@@ -93,17 +114,52 @@ export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
         die.addChild(g);
     }
 
-    protected render(): void {
+    /** Project only the camera-facing plane of each opposing pair. Tint follows the rotated normal. */
+    private positionDice(progress: number): void {
         const { size, gap } = this.config;
-        for (const d of this.row.removeChildren()) d.destroy({ children: true });
-        this.dice = this.values.map((v, i) => {
-            const die = new Container();
-            this.face(die, v);
-            die.rotation = (i % 2 ? 1 : -1) * 0.12;
-            this.row.addChild(die);
-            return die;
+        const count = this.dice.length;
+        this.dice.forEach(({ root, cube, shadow, faces, variation }, i) => {
+            const { x, y, height, axes } = diePose(progress, i, count, variation);
+            root.position.set((i - (count - 1) / 2) * (size + gap) + x * size, y * size);
+            cube.y = -height * size * 0.68;
+            cube.scale.set(0.86 + 0.06 * height);
+            shadow.position.set(size * (0.04 + height * 0.16), size * 0.32);
+            shadow.alpha = 0.95 / (1 + 1.2 * height);
+            shadow.scale.set(1 + height * 0.26);
+
+            axes.forEach((normal, k) => {
+                const u = axes[(k + 1) % 3], v = axes[(k + 2) % 3];
+                const sign = normal.z > 0 ? 1 : -1;
+                const front = faces[k * 2], back = faces[k * 2 + 1];
+                front.visible = sign > 0;
+                back.visible = sign < 0;
+                const face = sign > 0 ? front : back;
+                const radius = sign * size * 0.43;
+                face.setFromMatrix(this.matrix.set(sign * u.x, sign * u.y, v.x, v.y, normal.x * radius, normal.y * radius));
+                const light = sign * (normal.z - 0.26 * normal.x - 0.38 * normal.y);
+                face.tint = Math.round(255 * Math.min(1, 0.58 + 0.47 * light)) * 0x010101;
+            });
         });
-        const total = this.values.length * size + (this.values.length - 1) * gap;
-        this.dice.forEach((d, i) => d.position.set(-total / 2 + size / 2 + i * (size + gap), 0));
+    }
+
+    protected render(): void {
+        const { size } = this.config;
+        for (const d of this.row.removeChildren()) d.destroy({ children: true });
+        this.dice = this.values.map((value, i) => {
+            const root = this.row.addChild(new Container());
+            const shadow = root.addChild(new Graphics());
+            for (let j = 0; j < 5; j++) {
+                shadow.ellipse(0, 0, size * (0.6 - j * 0.055), size * (0.26 - j * 0.028)).fill({ color: 0x140b04, alpha: 0.15 });
+            }
+            const cube = root.addChild(new Container());
+            const faces = faceValues(value).map((n) => {
+                const plane = cube.addChild(new Container({ label: `face-${n}` }));
+                this.face(plane, n);
+                return plane;
+            });
+            const variation = 0.5 + 0.5 * Math.sin(this.started + i * 2.4);
+            return { root, cube, shadow, faces, variation };
+        });
+        this.positionDice(this.progress);
     }
 }

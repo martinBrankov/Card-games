@@ -34,6 +34,7 @@ const die = () => 1 + Math.floor(Math.random() * 6);
 export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutput> {
     private readonly factory: CrapsFactory;
     private logic!: CrapsLogic;
+    private pendingRoll: Emitted<'rolled'> | null = null;
 
     constructor(settings: Settings<CrapsConfig> | undefined, host: GameHost) {
         super('Craps', DEFAULT_CRAPS_CONFIG, settings, host);
@@ -64,6 +65,11 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
     }
 
     protected newGame(): void {
+        if (this.pendingRoll) {
+            this.p.dice.commands.emit('show', { values: this.pendingRoll.dice });
+            this.pendingRoll = null;
+            this.showState();
+        }
         this.p.result.commands.emit('setText', this.config.texts.comeOut);
     }
 
@@ -75,11 +81,15 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
-        this.listen(p.bets.output.on('action'), (id) => this.logic.send({ type: 'TOGGLE', bet: id as BetKind }));
+        this.listen(p.bets.output.on('action'), (id) => {
+            if (!this.pendingRoll) this.logic.send({ type: 'TOGGLE', bet: id as BetKind });
+        });
         this.listen(p.sizes.output.on('action'), (id) => {
+            if (this.pendingRoll) return;
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });
         this.listen(p.actions.output.on('action'), (id) => {
+            if (this.pendingRoll) return;
             if (id === 'ROLL') this.logic.send({ type: 'ROLL', dice: [die(), die()] });
             if (id === 'REFILL') this.logic.send({ type: 'REFILL' });
         });
@@ -87,7 +97,18 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
         on('rolled', (e) => {
             this.showWager(e.results.some((r) => r.bet === 'field') ? this.logic.snapshot?.context.unit ?? 0 : 0);
             saveBank(BANK_KEY, e.balance);
+            // Persist the bet immediately, reveal the result when all dice have settled.
+            this.pendingRoll = e;
+            p.result.commands.emit('setText', '');
+            p.actions.commands.emit('setEnabled', { id: 'ROLL', enabled: false });
             p.dice.commands.emit('show', { values: e.dice, roll: true });
+        });
+        this.listen(p.dice.output.on('landed'), () => {
+            const e = this.pendingRoll;
+            if (!e) return;
+            this.pendingRoll = null;
+            this.showState();
+            if (this.logic.snapshot?.hasTag('broke')) this.showBanner({ title: t.broke, subtitle: t.brokeDetails, tone: 'warning' });
             const results = e.results.map((r) => `${t.bets[r.bet]} ${t.outcomes[r.outcome]}${r.outcome === 'win' ? ` +${chips(r.returned)}` : ''}`).join(' · ');
             const text = e.pointSet ? t.pointSet.replace('{n}', String(e.point)) : results ? t.rolled.replace('{sum}', String(e.sum)).replace('{results}', results) : e.point ? t.rolledPoint.replace('{point}', String(e.point)) : String(e.sum);
             p.result.commands.emit('setText', text);
@@ -102,7 +123,6 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
             p.result.commands.emit('setText', e.reason === 'noBet' ? t.noBet : e.reason === 'locked' ? t.locked : t.denied);
             this.notify('denied');
         });
-        on('broke', () => this.showBanner({ title: t.broke, subtitle: t.brokeDetails, tone: 'warning' }));
         on('refilled', (e) => {
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
@@ -113,7 +133,7 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
     /** The plates, the bet buttons (✓ and the stake when on), the stake size and „Хвърли“. */
     private showState(): void {
         const s = this.logic?.snapshot;
-        if (!s) return;
+        if (!s || this.pendingRoll) return;
         const ctx = s.context;
         const p = this.p;
         const t = this.config.texts;
@@ -130,6 +150,7 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
         p.sizes.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${chips(ctx.unit)}` });
         const canSize = ctx.point === null && !ctx.stakes.pass && !ctx.stakes.dontPass;
         for (const id of ['BET_DOWN', 'BET_UP']) p.sizes.commands.emit('setEnabled', { id, enabled: canSize });
+        p.actions.commands.emit('setEnabled', { id: 'ROLL', enabled: true });
         p.actions.commands.emit('showOnly', phase === 'broke' ? ['REFILL'] : ['ROLL']);
     }
 }

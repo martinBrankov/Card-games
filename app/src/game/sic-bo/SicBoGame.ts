@@ -36,6 +36,7 @@ const MAINS: readonly BetId[] = ['small', 'big', 'triple'];
 export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutput> {
     private readonly factory: SicBoFactory;
     private logic!: SicBoLogic;
+    private pendingRoll: Emitted<'rolled'> | null = null;
 
     constructor(settings: Settings<SicBoConfig> | undefined, host: GameHost) {
         super('SicBo', DEFAULT_SIC_BO_CONFIG, settings, host);
@@ -66,6 +67,11 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
     }
 
     protected newGame(): void {
+        if (this.pendingRoll) {
+            this.p.dice.commands.emit('show', { values: this.pendingRoll.dice });
+            this.pendingRoll = null;
+            this.showState();
+        }
         this.logic.send({ type: 'CLEAR' });
         this.showIdle();
     }
@@ -84,7 +90,7 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
         const toggle = (id: string) => {
-            if (!BET_IDS.includes(id as BetId)) return;
+            if (this.pendingRoll || !BET_IDS.includes(id as BetId)) return;
             this.logic.send({ type: 'TOGGLE', bet: id as BetId });
             this.showIdle();
             this.notify('toggled');
@@ -92,10 +98,12 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
         this.listen(p.mains.output.on('action'), toggle);
         this.listen(p.numbers.output.on('action'), toggle);
         this.listen(p.sizes.output.on('action'), (id) => {
+            if (this.pendingRoll) return;
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
             this.showIdle();
         });
         this.listen(p.actions.output.on('action'), (id) => {
+            if (this.pendingRoll) return;
             if (id === 'ROLL') this.logic.send({ type: 'ROLL', dice: [die(), die(), die()] });
             if (id === 'CLEAR') {
                 this.logic.send({ type: 'CLEAR' });
@@ -108,7 +116,18 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
             this.showWager(e.staked);
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
+            // Persist the bet immediately, reveal the result when all dice have settled.
+            this.pendingRoll = e;
+            p.result.commands.emit('setText', '');
+            p.actions.commands.emit('setEnabled', { id: 'ROLL', enabled: false });
             p.dice.commands.emit('show', { values: e.dice, roll: true });
+        });
+        this.listen(p.dice.output.on('landed'), () => {
+            const e = this.pendingRoll;
+            if (!e) return;
+            this.pendingRoll = null;
+            this.showState();
+            if (this.logic.snapshot?.hasTag('broke')) this.showBanner({ title: t.broke, subtitle: t.brokeDetails, tone: 'warning' });
             const sum = e.dice.reduce((a, b) => a + b, 0);
             const result = (e.returned > 0 ? t.won : t.lost).replace('{n}', chips(e.returned)).replace('{s}', chips(e.staked));
             p.result.commands.emit('setText', t.rolled.replace('{dice}', e.dice.join(' ')).replace('{sum}', String(sum)).replace('{result}', isTriple(e.dice) ? `${t.triple} ${result}` : result));
@@ -120,7 +139,6 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
             p.result.commands.emit('setText', e.reason === 'noBet' ? t.noBet : t.denied);
             this.notify('denied');
         });
-        on('broke', () => this.showBanner({ title: t.broke, subtitle: t.brokeDetails, tone: 'warning' }));
         on('refilled', (e) => {
             saveBank(BANK_KEY, e.balance);
             this.hideBanner();
@@ -132,7 +150,7 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
     /** The plates, the bets (✓ when on), the stake and the buttons. */
     private showState(): void {
         const s = this.logic?.snapshot;
-        if (!s) return;
+        if (!s || this.pendingRoll) return;
         const ctx = s.context;
         const p = this.p;
         const t = this.config.texts;
@@ -144,6 +162,7 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
         for (const bet of MAINS) p.mains.commands.emit('setLabel', { id: bet, label: ctx.placed.includes(bet) ? `✓ ${t.bets[bet]}` : t.bets[bet] });
         for (const bet of NUMBER_BETS) p.numbers.commands.emit('setLabel', { id: bet, label: ctx.placed.includes(bet) ? `✓${t.bets[bet]}` : t.bets[bet] });
         p.sizes.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${chips(ctx.unit)}` });
+        p.actions.commands.emit('setEnabled', { id: 'ROLL', enabled: true });
         p.actions.commands.emit('showOnly', phase === 'broke' ? ['REFILL'] : ['ROLL', 'CLEAR']);
         p.actions.commands.emit('setEnabled', { id: 'CLEAR', enabled: ctx.placed.length > 0 });
     }

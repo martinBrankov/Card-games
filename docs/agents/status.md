@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Dice now projects six textured faces per die in Pixi for tabla, ludo, ladders, estates, craps and sic-bo. The game supplies the result, the throw adds two rebounds and a moving shadow. The current roll alone emits landed, asynchronously even with reduced motion. Casino balances persist immediately, the result is revealed on landing. Run node app/tools/check/logic.mjs dice for geometry checks.
+
 - 2026-12-16 · Laurel Pass. Independent wave queues, destructible gate with archer fire, equal advisors with area spells, 3 builders and 6 squads per level, forward rejoin, softer shadows, projected range and platform menu. See app/docs/games.md. New Meshy mode laurel-heroes (55 credits, manual only) uses gate, druid and legatus art. Check Actions before any paid dispatch. Until dedicated models are available, the game uses the gate illustration and existing Meshy rigs with Walk and Run.
 
 - 2026-12-16 · Signed-in local profiles can change their password. Check the active session stamp inside the write transaction, use a fresh salt and invalidate stale verifications. One existing local profile has a shorter minimum on change and login only. Keep 12 characters for registration and the server. Run python3 lobby/test_password.py after node lobby/check.mjs. Never commit a user's password or verifier.

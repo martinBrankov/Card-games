@@ -151,13 +151,24 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
     private bindAnnouncements(): void {
         const on = <T extends TablaEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         const t = this.config.texts;
+        let opening: Emitted<'opening'> | null = null;
+        this.listen(this.parts.dice.output.on('landed'), () => {
+            if (opening) this.onOpening(opening);
+            opening = null;
+        });
         on('started', (e) => {
+            opening = null;
             this.hideBanner();
             this.parts.dice.commands.emit('hide');
             this.parts.board.commands.emit('setPosition', e.position);
         });
-        on('opening', (e) => this.onOpening(e));
+        on('opening', (e) => {
+            this.hideBanner();
+            opening = e;
+            this.parts.dice.commands.emit('show', { values: [e.dice.w, e.dice.b], roll: true });
+        });
         on('rolled', (e) => {
+            opening = null;
             this.parts.dice.commands.emit('show', { values: diceToPlay(e.dice), roll: true });
             this.notify('rolled', e.side);
         });
@@ -175,7 +186,6 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
 
     private onOpening({ dice, starts }: Emitted<'opening'>): void {
         const t = this.config.texts;
-        this.parts.dice.commands.emit('show', { values: [dice.w, dice.b], roll: true });
         const subtitle = t.opening.replace('{you}', String(dice.w)).replace('{bot}', String(dice.b));
         this.flash({ title: starts === null ? t.again : starts === 'w' ? t.youStart : t.botStarts, subtitle });
     }
