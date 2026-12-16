@@ -34,18 +34,18 @@ export const ACTION_IDS = ['JOIN', 'START', 'BOT', 'INVITE', 'CONFIRM', 'AGAIN',
 export type ActionId = (typeof ACTION_IDS)[number];
 
 /** The pictures of the GPT design beyond the cards; a pack without them is drawn in the theme colours. */
-const LOOK_ROLES = ['panel', 'field', 'plate', 'button', 'buttonDark', 'buttonDanger', 'cardChosen', 'cardCorrect', 'token', 'tokenRight', 'avatarDisc'];
-/** 9-slice edges in points (files @2x): pills with a rim (buttons, plate, field) and the panel with vines in its corners. */
-const BUTTON_SLICE: Slice = [40, 28, 40, 28];
+const LOOK_ROLES = ['label', 'panel', 'field', 'plate', 'button', 'buttonDark', 'buttonDanger', 'cardChosen', 'cardCorrect', 'token', 'tokenRight', 'avatarDisc'];
+/** 9-slice edges in points (files @2x): rounded buttons, plate, input field and room panel. */
+const BUTTON_SLICE: Slice = [22, 22, 22, 22];
 const PLATE_SLICE: Slice = [30, 20, 30, 20];
-const FIELD_SLICE: Slice = [24, 16, 24, 16];
+const FIELD_SLICE: Slice = [22, 22, 22, 22];
 const PANEL_SLICE: Slice = [90, 90, 90, 90];
 /** The panel's corners with their vines are drawn at this scale (at 1 they took a third of the lobby). */
 const PANEL_SCALE = 0.7;
 /** Text colours on the pictures: light on indigo / rose, dark on amber. */
-const LIGHT = 0xf6f1e7;
-const MUTED = 0xb8b2d8;
-const ON_AMBER = 0x241a05;
+const LIGHT = 0xfafbfc;
+const MUTED = 0xc6cbd3;
+const ON_AMBER = 0x19140f;
 /** Which button picture each action wears. */
 const ACTION_LOOK: Record<ActionId, 'button' | 'buttonDark' | 'buttonDanger'> = { JOIN: 'button', START: 'button', BOT: 'buttonDark', INVITE: 'buttonDark', CONFIRM: 'button', AGAIN: 'button', LEAVE: 'buttonDanger' };
 
@@ -143,7 +143,7 @@ export class AssociationsFactory extends GameFactory<AssociationsConfig, Associa
             score: player.score,
             online: player.connected,
             formatScore: this.config.texts.points,
-            assets: { avatarDisc: this.picture('avatarDisc') },
+            assets: { avatarDisc: this.picture('avatarDisc'), namePlate: this.hasRole('label') ? picturePlate(this.asset('label'), [38, 38, 38, 38]) : null },
         });
     }
 
@@ -167,7 +167,7 @@ export class AssociationsFactory extends GameFactory<AssociationsConfig, Associa
         return this.hasRole('plate') ? picturePlate(this.asset('plate'), PLATE_SLICE, { tint }) : null;
     }
 
-    /** A picture button: amber with dark text, indigo / rose with light text; null = the theme's button. */
+    /** A picture button: gold with dark text, graphite / rose with light text; null = the theme's button. */
     private button(role: 'button' | 'buttonDark' | 'buttonDanger') {
         return this.hasRole(role) ? pictureButton(this.asset(role), BUTTON_SLICE, role === 'button' ? ON_AMBER : LIGHT, LIGHT) : null;
     }

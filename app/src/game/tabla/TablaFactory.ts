@@ -35,7 +35,7 @@ const PLATE_SLICE: Slice = [18, 18, 18, 18];
 export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, TablaLogic> {
     protected readonly assetRoles = [
         'tablaBoard', 'felt', 'title', 'plate', 'yourTurn', 'checkerWhite', 'checkerBlack', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6',
-        'buttonDark', 'buttonGold', 'menuButton', 'settingsButton', 'avatarPlayer', 'avatarOpponent',
+        'buttonDark', 'buttonGold', 'menuButton', 'avatarPlayer', 'avatarOpponent',
     ];
     /** The themed background over the felt (cover-fit; without it the felt alone). */
     protected readonly optionalAssetRoles = ['background'];
@@ -56,9 +56,9 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
         return {
             backdrop: this.create(Backdrop, { assets: { background: { texture: this.asset('felt') }, cover: this.optionalAsset('background') } }),
             title: this.create(Picture, { image: this.asset('title'), width: 230 }),
-            score: this.create(TextPlate, { width: 110, height: 34, texts: { text: '0 : 0' }, fontScale: 0.58, color: this.gold.cream, assets: { background: plate } }),
+            score: this.create(TextPlate, { width: 136, height: 36, texts: { text: '0 : 0' }, fontScale: 0.56, color: this.gold.glow, assets: { background: plate } }),
             menu: bar(42, 34, [{ id: 'MENU', assets: picture('menuButton') }]),
-            settings: bar(62, 34, [{ id: 'SETTINGS', assets: picture('settingsButton') }]),
+            settings: bar(62, 34, [{ id: 'SETTINGS', label: '⚙︎', assets: this.gold.button('dark') }]),
             botPortrait: portrait('avatarOpponent'),
             botName: text(this.config.botName, 200),
             board: this.create(BackgammonBoard, {
@@ -87,10 +87,10 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
 
     /** A dialog (menu) in the design's look. */
     dialog(settings: { title: string; message?: string; buttons: { label: string; value: string }[] }): Modal {
-        const button = this.gold.pictureButton('plate', PLATE_SLICE);
+        const button = this.gold.button('dark');
         return this.create(Modal, {
             texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: button })),
+            buttons: settings.buttons.map((b, i) => ({ label: b.label, value: b.value, assets: i === 0 ? this.gold.button('gold') : button })),
             buttonLayout: 'column',
             font: 'serif',
             textColor: this.gold.cream,

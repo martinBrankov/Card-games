@@ -1,5 +1,6 @@
 import { verges } from './road';
 import { currents } from './water';
+import { GoldSkin } from '../skins/GoldSkin';
 import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate, TowerMenu } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { TowerDefenseLogic } from '../tower-defense';
@@ -33,9 +34,9 @@ export const FIELD_WIDTH = 400;
 /** Actions of the bars. */
 export const START = 'START';
 
-const PLATE = { fill: 0x0b2025, fillAlpha: 0.92, border: 0xe6bb6f, borderWidth: 2, radius: 10 } as const;
-const BUBBLE = { fill: 0xfbf0d6, fillAlpha: 0.97, border: 0x8a5a2b, borderWidth: 2, radius: 14 } as const;
-const CARD = { fill: 0x0b2025, fillAlpha: 0.96, border: 0xe6bb6f, borderWidth: 2, radius: 12 } as const;
+const PLATE = { fill: 0x1b1e24, fillAlpha: 0.92, border: 0x898b92, borderWidth: 1, radius: 10 } as const;
+const BUBBLE = { fill: 0x1b1e24, fillAlpha: 0.97, border: 0x898b92, borderWidth: 1, radius: 14 } as const;
+const CARD = { fill: 0x1b1e24, fillAlpha: 0.96, border: 0x898b92, borderWidth: 1, radius: 12 } as const;
 /** Pictures of the tower kinds (asset roles). */
 const TOWER_ROLES: Record<(typeof TOWER_KINDS)[number], string> = { bolt: 'towerBolt', pulse: 'towerPulse' };
 /** Icons of the tower menu's cards (asset roles). */
@@ -45,8 +46,9 @@ export const MENU_WIDTH = 252;
 
 /** Creates the components and the logic of „Лавровият проход“. */
 export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassComponents, TowerDefenseLogic> {
+    private readonly gold = new GoldSkin((role) => this.asset(role));
     protected readonly assetRoles = [
-        'gate', 'legatus', 'druid', 'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
+        'buttonDark', 'buttonGold', 'gate', 'legatus', 'druid', 'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
         'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
     ];
     /** The themed background around the map (cover-fit; without it a dark brown fill). */
@@ -67,7 +69,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x241a12, radius: 0 }, cover: this.optionalAsset('background'), board: null } }),
             field: this.createField(),
             hud: this.create(DefenseHud, { width: 384, height: 46, reserves: { builders: t.builders, squads: t.squads }, baseMax: rules.startBase, speedButton: true, texts: { base: t.base, supplies: t.supplies, wave: t.wave, pause: t.pause, speed: t.speed } }),
-            pause: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', icon: 'menu', variant: 'secondary' }] }),
+            pause: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', icon: 'menu', assets: this.gold.button('dark') }] }),
             rival: this.create(Picture, { image: this.asset('druid'), width: 76, anchorX: 0, anchorY: 0 }),
             threat: this.create(TextPlate, {
                 width: 204, height: 58, multiline: true, wrap: true, padding: 8, fontScale: 0.24,
@@ -82,7 +84,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 padding: 8,
                 fontScale: 0.2,
                 tappable: true,
-                color: 0x3a2410,
+                color: 0xfafbfc,
                 texts: { text: t.hintPick },
                 assets: { background: BUBBLE, icon: null },
             }),
@@ -91,17 +93,17 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 cardWidth: 108,
                 cardHeight: 82,
                 gap: 8,
-                textColor: 0xfff0cd,
+                textColor: 0xfafbfc,
                 assets: { card: CARD },
             }),
             menu: this.create(TowerMenu, {
                 width: MENU_WIDTH,
-                textColor: 0xfff0cd,
+                textColor: 0xfafbfc,
                 texts: { soldiers: t.soldiers, building: t.building },
-                assets: { panel: PLATE, card: { ...CARD, fill: 0x071519, radius: 9, borderWidth: 1.5 }, icons: Object.fromEntries(TOWER_ACTIONS.map((a) => [a, this.asset(ACTION_ROLES[a])])) },
+                assets: { panel: PLATE, card: { ...CARD, fill: 0x15181e, radius: 9, borderWidth: 1.5 }, icons: Object.fromEntries(TOWER_ACTIONS.map((a) => [a, this.asset(ACTION_ROLES[a])])) },
             }),
-            start: this.create(ActionBar, { maxWidth: 152, buttonHeight: 58, font: 'serif', fontSize: 16, actions: [{ id: START, label: t.startWave, variant: 'primary' }] }),
-            banner: this.create(Banner, { width: 320, height: 92, font: 'serif', textColor: 0xfff0cd, assets: { info: PLATE, success: { ...PLATE, fill: 0x1f6f6b }, warning: PLATE, danger: { ...PLATE, fill: 0xa63a2c } } }),
+            start: this.create(ActionBar, { maxWidth: 152, buttonHeight: 58, font: 'serif', fontSize: 16, actions: [{ id: START, label: t.startWave, assets: this.gold.button('gold') }] }),
+            banner: this.create(Banner, { width: 320, height: 92, font: 'serif', textColor: 0xfafbfc, assets: { info: PLATE, success: { ...PLATE, fill: 0x1f6f6b }, warning: PLATE, danger: { ...PLATE, fill: 0xa63a2c } } }),
         };
     }
 
@@ -155,12 +157,12 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
     dialog(settings: { title: string; message?: string; dismiss?: string | null; buttons: { label: string; value: string; primary?: boolean; disabled?: boolean }[] }): Modal {
         return this.create(Modal, {
             texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, variant: b.primary ? ('primary' as const) : ('secondary' as const), disabled: b.disabled })),
+            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: this.gold.button(b.primary ? 'gold' : 'dark'), disabled: b.disabled })),
             buttonLayout: 'column',
             font: 'serif',
             dismissValue: settings.dismiss ?? null,
             width: 320,
-            assets: { dialog: PLATE, dim: 0.6 },
+            assets: { dialog: this.gold.plate(), dim: 0.6 },
         });
     }
 }

@@ -76,7 +76,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
         this.addChild(this.meter, this.pauseButton);
         this.listen(this.pauseButton.output.on('press'), () => this.notify('pause'));
         if (this.config.speedButton) {
-            this.speedButton = this.make(Button, { texts: { label: this.config.texts.speed.replace('{n}', '1') }, variant: 'secondary', font: 'serif', width: PAUSE_SIDE, height: SPEED_HEIGHT });
+            this.speedButton = this.make(Button, { texts: { label: this.config.texts.speed.replace('{n}', '1') }, variant: 'primary', font: 'ui', width: PAUSE_SIDE, height: SPEED_HEIGHT });
             this.addChild(this.speedButton);
             this.listen(this.speedButton.output.on('press'), () => this.notify('speed'));
         }

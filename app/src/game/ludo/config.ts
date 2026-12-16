@@ -27,8 +27,8 @@ export const DEFAULT_LUDO_CONFIG: LudoConfig = {
     rules: {},
     names: ['Ти', 'Георги', 'Иван', 'Елена'],
     texts: {
-        roll: 'ХВЪРЛИ',
-        yourRoll: 'ТВОЙ ХОД – хвърли',
+        roll: 'Хвърли',
+        yourRoll: 'Твой ход',
         yourMove: 'Избери пул',
         thinks: 'играе…',
         noMove: 'Няма ход',
@@ -36,7 +36,7 @@ export const DEFAULT_LUDO_CONFIG: LudoConfig = {
         knocked: 'Не се сърди!',
         won: 'Печелиш!',
         lost: 'печели',
-        newGame: 'НОВА ИГРА',
+        newGame: 'Нова игра',
         menu: { title: 'Не се сърди, човече', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         rules: [
             'Четирима играчи, по 4 пула. Ти си с червените (долу вляво), срещу Георги, Иван и Елена.',

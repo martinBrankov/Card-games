@@ -1,8 +1,11 @@
 {
   "id": "associations",
   "name": "Съзвучия",
-  "description": "Дизайн на „Съзвучия“ (GPT, 7.12.2026): нощно индигово небе с прасковени облаци, 12 илюстрации в гваш, панел и полета от индигово стъкло със златен кант, кехлибарен / индигов / розов бутон, светеща рамка на избрана и на позната карта, жетони 1 / 2, кръг за инициалите.",
+  "description": "Дизайн на „Съзвучия“ (GPT, 7.12.2026): нощно индигово небе с прасковени облаци, 12 илюстрации в гваш, графитени полета и табелки, златен основен бутон, светеща рамка на избрана и на позната карта, жетони 1 / 2, кръг за инициалите.",
   "theme": {
+    "font": "Segoe UI, Roboto, Arial, sans-serif",
+    "serif": "Segoe UI, Roboto, Arial, sans-serif",
+    "mono": "Segoe UI, Roboto, Arial, sans-serif",
     "bg": "#120f36",
     "panel": "#1b1e24",
     "panelHover": "#32353d",
@@ -27,6 +30,7 @@
     "disabledText": "#9b9ea5"
   },
   "assets": {
+    "label": "label@2x.webp",
     "background": "background@2x.webp",
     "artMoonDoor": "art/moon-door@2x.webp",
     "artPaperTide": "art/paper-tide@2x.webp",

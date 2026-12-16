@@ -50,20 +50,20 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
         const t = this.config.texts;
         const gold = this.gold;
         const plate = (text: string, width: number, height = 34, fontScale = 0.5) => this.create(TextPlate, { width, height, texts: { text }, color: gold.cream, fontScale, assets: { background: gold.namePlate(), icon: null } });
-        const darkPlate = (text: string, width: number, height: number, fontScale = 0.4) => this.create(TextPlate, { width, height, texts: { text }, color: gold.cream, fontScale, assets: { background: gold.plate('buttonDark'), icon: null } });
+        const darkPlate = (text: string, width: number, height: number, fontScale = 0.4, color = gold.cream) => this.create(TextPlate, { width, height, texts: { text }, color, fontScale, assets: { background: gold.plate('buttonDark'), icon: null } });
         const portrait = (role: string) => this.create(Portrait, { size: 46, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: gold.glow } });
         const board = () => this.create(BattleshipBoard, { texts: { columns: [...COLUMNS] }, assets: this.boardAssets() });
         const button = (id: string, label: string, kind: 'dark' | 'gold') => ({ id, label, assets: gold.button(kind) });
         return {
-            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
-            title: plate(t.title, 250, 40, 0.55),
+            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
+            title: darkPlate(t.title, 198, 40, 0.5, gold.glow),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName, 110, 30),
             status: darkPlate(t.enemyWaits, 200, 40),
-            enemyHeading: darkPlate(t.enemy, 150, 24, 0.5),
+            enemyHeading: darkPlate(t.enemy, 180, 24, 0.55, gold.glow),
             enemyBoard: board(),
-            fleetHeading: darkPlate(t.fleet, 150, 24, 0.5),
+            fleetHeading: darkPlate(t.fleet, 180, 24, 0.55, gold.glow),
             fleetBoard: board(),
             playerPortrait: portrait('avatarPlayer'),
             turn: darkPlate(t.yourTurn, 150, 38, 0.44),

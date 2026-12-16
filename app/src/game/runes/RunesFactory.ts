@@ -29,7 +29,7 @@ export interface RunesComponents {
 export const ACTION = { draw: 'DRAW', endTurn: 'END_TURN', newRound: 'NEW_ROUND', menu: 'MENU' } as const;
 
 /** Colours of the table (the GPT design: dark blue, light text, amber accent). */
-export const RUNES_LOOK = { table: 0x0f1830, plate: 0x16223f, border: 0x3a4f80, text: 0xeef2ff, accent: 0xf5c15c } as const;
+export const RUNES_LOOK = { table: 0x0f1830, plate: 0x1b1e24, border: 0x898b92, text: 0xfafbfc, accent: 0xffcb62 } as const;
 /** Card colours, for outlines and texts. */
 export const RUNE_TINT: Record<RuneColor, number> = { amber: 0xf5c15c, teal: 0x6fe3c8, iris: 0xb8a6ff, rose: 0xff8fa3 };
 
@@ -37,13 +37,13 @@ const PLATE = { fill: RUNES_LOOK.plate, fillAlpha: 0.94, border: RUNES_LOOK.bord
 const HAND_CARD = 76;
 const PILE_CARD = 104;
 /** The GPT pictures' 9-slice edges in points (buttons and the plate are pills with ornaments at the ends; files @2x). */
-const PILL_SLICE: Slice = [40, 28, 40, 28];
+const PILL_SLICE: Slice = [22, 22, 22, 22];
 /** Text on the amber main button. */
 const ON_AMBER = 0x1f1405;
 /** Portrait roles of the seats: you, then Георги, Мария, Иван left to right. */
 const AVATAR_ROLES = ['avatarPlayer', 'avatarLeft', 'avatarPartner', 'avatarRight'];
 /** The pictures of the GPT design beyond the cards; a pack without them is drawn in the table colours. */
-const LOOK_ROLES = ['background', ...AVATAR_ROLES, 'button', 'buttonMain', 'plate', 'countBadge'];
+const LOOK_ROLES = ['background', 'label', ...AVATAR_ROLES, 'button', 'buttonMain', 'plate', 'countBadge'];
 
 /** Role of the picture of a face: „amber-sun“ → „runeAmberSun“. */
 export function faceRole(color: RuneColor, symbol: RuneSymbol): string {
@@ -153,7 +153,7 @@ export class RunesFactory extends GameFactory<RunesConfig, RunesComponents, Rune
             image: this.picture(AVATAR_ROLES[index]),
             cardCount: 0,
             formatScore: (v: number) => String(v),
-            assets: { countBadge: this.picture('countBadge') },
+            assets: { countBadge: this.picture('countBadge'), namePlate: this.hasRole('label') ? picturePlate(this.asset('label'), [38, 38, 38, 38]) : null },
         });
     }
 }

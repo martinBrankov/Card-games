@@ -35,10 +35,10 @@ export class MahjongFactory extends GameFactory<MahjongConfig, MahjongComponents
     createComponents(): MahjongComponents {
         const t = this.config.texts;
         const gold = this.gold;
-        const plate = (text: string) => this.create(TextPlate, { width: 122, height: 40, texts: { text }, color: gold.cream, fontScale: 0.42, assets: { background: gold.namePlate(), icon: null } });
+        const plate = (heading: string) => this.create(TextPlate, { width: 122, height: 50, heading, color: gold.glow, fontScale: 0.4, assets: { background: gold.plate(), icon: null } });
         const extent = layoutExtent(layoutSpots(this.config.rules.layout ?? DEFAULT_MAHJONG_RULES.layout));
         return {
-            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
+            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             tilesLeft: plate(t.tiles),
@@ -58,9 +58,9 @@ export class MahjongFactory extends GameFactory<MahjongConfig, MahjongComponents
                 buttonHeight: 46,
                 gap: 8,
                 font: 'serif',
-                fontSize: 15,
+                fontSize: 16,
                 actions: [
-                    { id: 'HINT', label: t.hint, assets: gold.button('dark') },
+                    { id: 'HINT', label: t.hint, assets: gold.button('gold') },
                     { id: 'SHUFFLE', label: t.shuffle, assets: gold.button('dark') },
                     { id: 'UNDO', label: t.undo, assets: gold.button('dark') },
                     { id: 'NEW_GAME', label: t.newGame, assets: gold.button('gold') },

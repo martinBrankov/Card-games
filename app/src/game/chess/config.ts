@@ -7,6 +7,7 @@ export interface ChessConfig {
     playerName: string;
     botName: string;
     texts: {
+        clock: string;
         yourTurn: string;
         botTurn: string;
         check: string;
@@ -31,11 +32,12 @@ export const DEFAULT_CHESS_CONFIG: ChessConfig = {
     playerName: 'Ти',
     botName: 'Георги',
     texts: {
-        yourTurn: 'ТВОЙ ХОД',
+        clock: 'Време',
+        yourTurn: 'Твой ход',
         botTurn: 'Георги мисли…',
         check: 'Шах!',
-        draw: 'РЕМИ',
-        resign: 'ПРЕДАВАНЕ',
+        draw: 'Реми',
+        resign: 'Предаване',
         confirmResign: 'Да се предадеш ли?',
         drawDeclined: 'Георги отказва реми',
         won: 'Печелиш!',
@@ -51,7 +53,7 @@ export const DEFAULT_CHESS_CONFIG: ChessConfig = {
             resign: 'Предаване',
             agreed: 'По съгласие',
         },
-        newGame: 'НОВА ИГРА',
+        newGame: 'Нова игра',
         menu: { title: 'Шах', newGame: 'Нова игра', rules: 'Правила', back: 'Назад', yes: 'Да', no: 'Не' },
         rules: [
             'Ти си с белите и започваш; Георги е с черните. Всеки има 5 минути за цялата игра.',

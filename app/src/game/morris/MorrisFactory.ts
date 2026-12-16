@@ -52,7 +52,7 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
         const tray = (owner: string) => this.create(CapturedTray, { width: 150, height: 44, show: 'pieces', color: gold.cream, assets: { background: gold.plate('buttonDark'), pieces, icon: this.asset(owner) } });
         const portrait = (role: string) => this.create(Portrait, { size: 66, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: gold.glow } });
         return {
-            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
+            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
@@ -62,13 +62,13 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
             playerCaptures: tray('avatarPlayer'),
-            turn: this.create(TextPlate, { width: 240, height: 46, texts: { text: t.place }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }),
+            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.place }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }),
             buttons: this.create(ActionBar, {
                 maxWidth: 380,
                 buttonHeight: 46,
                 gap: 12,
                 font: 'serif',
-                fontSize: 16,
+                fontSize: 18,
                 actions: [
                     { id: 'RESIGN', label: t.resign, assets: gold.button('dark') },
                     { id: 'DRAW', label: t.draw, assets: gold.button('dark') },

@@ -634,7 +634,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
     private arrange(at: FramePlacer, s: Spots): void {
         const { place, center, scale } = at;
         const p = this.parts;
-        place(p.status, s.cx, s.statusY + 20); // ConnectionStatus is centred on its own middle
+        place(p.status, s.cx, s.statusY + (this.screen === 'outside' ? 8 : 20)); // ConnectionStatus is centred on its own middle
         center(p.name, s.cx, s.nameY);
         center(p.lobby, s.cx, s.lobbyY);
         center(p.roomPlate, s.cx, s.roomY);

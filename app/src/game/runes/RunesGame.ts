@@ -306,7 +306,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         const { place, center } = fitFrame(size, FRAME);
         p.hand.commands.emit('setMaxWidth', 384);
         p.seats.forEach((seat, i) => place(seat, 70 + i * 130 - seat.layoutWidth / 2, 96));
-        place(p.status, 10, 214);
+        place(p.status, size.topInset ? (FRAME.width - p.status.layoutWidth) / 2 : 10, 214);
         place(p.menu, FRAME.width - p.menu.layoutWidth - 8, 217);
         place(p.drawPile, 125, 350);
         place(p.discard, 275, 350);
@@ -323,7 +323,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         const mid = WIDE_FRAME.width / 2;
         p.hand.commands.emit('setMaxWidth', 860);
         p.seats.forEach((seat, i) => place(seat, mid - 300 + i * 300 - seat.layoutWidth / 2, 70));
-        place(p.status, mid - p.status.layoutWidth / 2 - 50, 196);
+        place(p.status, mid - p.status.layoutWidth / 2 - (size.topInset ? 0 : 50), 196);
         place(p.menu, mid + p.status.layoutWidth / 2 - 42, 199);
         place(p.drawPile, mid - 90, 330);
         place(p.discard, mid + 90, 330);

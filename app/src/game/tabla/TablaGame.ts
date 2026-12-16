@@ -348,7 +348,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         place(p.menu, 8, 8);
         place(p.settings, FRAME.width - 70, 8);
         if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 26);
-        place(p.score, center(p.score), 50);
+        place(p.score, center(p.score), 40);
         place(p.botPortrait, 38, 102);
         place(p.botName, 76, 84);
         place(p.board, BOARD.x, BOARD.y);

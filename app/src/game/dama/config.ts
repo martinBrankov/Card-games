@@ -7,6 +7,7 @@ export interface DamaConfig {
     playerName: string;
     botName: string;
     texts: {
+        clock: string;
         yourTurn: string;
         mustCapture: string;
         botTurn: string;
@@ -32,11 +33,12 @@ export const DEFAULT_DAMA_CONFIG: DamaConfig = {
     playerName: 'Ти',
     botName: 'Георги',
     texts: {
-        yourTurn: 'ТВОЙ ХОД',
-        mustCapture: 'ВЗЕМИ!',
+        clock: 'Време',
+        yourTurn: 'Твой ход',
+        mustCapture: 'Вземи!',
         botTurn: 'Георги мисли…',
-        draw: 'РЕМИ',
-        resign: 'ПРЕДАВАНЕ',
+        draw: 'Реми',
+        resign: 'Предаване',
         confirmResign: 'Да се предадеш ли?',
         drawDeclined: 'Георги отказва реми',
         won: 'Печелиш!',
@@ -52,7 +54,7 @@ export const DEFAULT_DAMA_CONFIG: DamaConfig = {
             resign: 'Предаване',
             agreed: 'По съгласие',
         },
-        newGame: 'НОВА ИГРА',
+        newGame: 'Нова игра',
         menu: { title: 'Шашки', newGame: 'Нова игра', rules: 'Правила', back: 'Назад', yes: 'Да', no: 'Не' },
         rules: [
             'Ти си с белите пулове и започваш; Георги е с черните. Всеки има 5 минути за цялата игра.',

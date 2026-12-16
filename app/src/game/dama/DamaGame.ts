@@ -319,11 +319,11 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         // opponent row, board, your row
         place(p.botPortrait, 46, 112);
         place(p.botName, 90, 92);
-        place(p.botClock, 280, 92);
+        place(p.botClock, 280, 89);
         place(p.board, (FRAME.width - p.board.layoutWidth) / 2, 154);
         place(p.playerPortrait, 46, 592);
         place(p.playerName, 90, 572);
-        place(p.playerClock, 280, 572);
+        place(p.playerClock, 280, 569);
         place(p.playerCaptures, 4, 634);
         place(p.botCaptures, FRAME.width - 4 - p.botCaptures.layoutWidth, 634);
         place(p.turn, (FRAME.width - p.turn.layoutWidth) / 2, 704);
@@ -347,7 +347,7 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         const row = (portrait: Placeable, name: Placeable, clock: Placeable, captures: Placeable, y: number) => {
             place(portrait, x0 + 36, y + 20);
             place(name, x0 + 80, y);
-            place(clock, x0 + 270, y);
+            place(clock, x0 + 270, y - 3);
             place(captures, x0, y + 52);
         };
         row(p.botPortrait, p.botName, p.botClock, p.botCaptures, by + 10);

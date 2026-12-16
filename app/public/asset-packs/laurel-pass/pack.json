@@ -30,6 +30,8 @@
     "disabledText": "#9b9ea5"
   },
   "assets": {
+    "buttonGold": "button-gold@2x.webp",
+    "buttonDark": "button-dark@2x.webp",
     "gate": "gate.webp",
     "legatus": "legatus.webp",
     "druid": "druid.webp",

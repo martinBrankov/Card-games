@@ -47,12 +47,12 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
         const t = this.config.texts;
         const pieces = this.pieceAssets;
         const plate = (text: string, extra: object = {}) => this.create(TextPlate, { width: 170, height: 40, texts: { text }, color: this.gold.cream, assets: { background: this.gold.namePlate(), icon: null }, ...extra });
-        const clock = () => this.create(TextPlate, { width: 112, height: 40, texts: { text: '05:00' }, color: this.gold.cream, fontScale: 0.55, assets: { background: this.gold.plate('buttonDark'), icon: null } });
+        const clock = () => this.create(TextPlate, { width: 112, height: 46, heading: t.clock, texts: { text: '05:00' }, color: this.gold.glow, fontScale: 0.42, assets: { background: this.gold.plate('buttonDark'), icon: null } });
         // pictures only: whose they are (a small portrait) and every piece taken
         const tray = (owner: string) => this.create(CapturedTray, { width: 192, height: 60, show: 'pieces', color: this.gold.cream, assets: { background: this.gold.plate('buttonDark'), pieces, icon: this.asset(owner) } });
         const portrait = (role: string) => this.create(Portrait, { size: 70, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
         return {
-            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x2d180c, radius: 0 }, board: this.asset('background') }, boardFit: 'cover' }),
+            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x2d180c, radius: 0 }, cover: this.asset('background'), board: null } }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
@@ -64,13 +64,13 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
             playerClock: clock(),
             playerCaptures: tray('avatarPlayer'),
             botCaptures: tray('avatarOpponent'),
-            turn: this.create(TextPlate, { width: 230, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wN } }),
+            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wN } }),
             buttons: this.create(ActionBar, {
                 maxWidth: 380,
                 buttonHeight: 46,
                 gap: 12,
                 font: 'serif',
-                fontSize: 16,
+                fontSize: 18,
                 actions: [
                     { id: 'RESIGN', label: t.resign, assets: this.gold.button('dark') },
                     { id: 'DRAW', label: t.draw, assets: this.gold.button('dark') },

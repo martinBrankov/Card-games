@@ -189,13 +189,12 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         if (!s) return;
         const ctx = s.context;
         const p = this.parts;
-        const t = this.config.texts;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
         if (phase === 'playing') this.hideBanner();
         if (this.selected && !ctx.tiles.some((x) => x.id === this.selected)) this.select(null);
-        p.tilesLeft.commands.emit('setText', `${t.tiles} ${ctx.tiles.length}`);
-        p.pairs.commands.emit('setText', `${t.pairs} ${freePairs(ctx.tiles).length}`);
+        p.tilesLeft.commands.emit('setText', String(ctx.tiles.length));
+        p.pairs.commands.emit('setText', String(freePairs(ctx.tiles).length));
         p.board.commands.emit('setFree', freeTiles(ctx.tiles).map((x) => x.id));
         // the same three buttons while playing (a button never turns into „new game“ under the finger)
         p.buttons.commands.emit('showOnly', phase === 'won' ? ['NEW_GAME'] : ['HINT', 'SHUFFLE', 'UNDO']);
@@ -208,7 +207,7 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
     private showClock(): void {
         const ctx = this.logic.snapshot?.context;
         if (!ctx) return;
-        this.parts.time.commands.emit('setText', `${this.config.texts.time} ${clockText((ctx.finishedAt ?? Date.now()) - ctx.startedAt)}`);
+        this.parts.time.commands.emit('setText', clockText((ctx.finishedAt ?? Date.now()) - ctx.startedAt));
     }
 
     // ---------------------------------------------------------------- banner and dialogs
@@ -282,7 +281,7 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         place(p.menu, 10, 8);
         if (!placeInTopRow(size, p.title, true)) place(p.title, FRAME.width / 2, 34);
         const plates = [p.tilesLeft, p.pairs, p.time];
-        plates.forEach((plate, i) => place(plate, 8 + i * 130, 88));
+        plates.forEach((plate, i) => place(plate, 8 + i * 130, 82));
         const boardTop = 146;
         place(p.board, (FRAME.width - p.board.layoutWidth) / 2, boardTop);
         place(p.buttons, (FRAME.width - p.buttons.layoutWidth) / 2, boardTop + p.board.layoutHeight + 28);
@@ -294,9 +293,10 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         const p = this.parts;
         const { layoutWidth: bw, layoutHeight: bh } = p.board;
         const H = Math.max(bh + 60, 520);
-        const { place, center } = fitFrame(size, { width: bw + 380, height: H });
+        const controls = p.buttons.layoutWidth;
+        const { place, center } = fitFrame(size, { width: bw + 90 + controls, height: H });
         const by = (H - bh) / 2;
-        const pc = bw + 60 + 140;
+        const pc = bw + 60 + controls / 2;
         place(p.board, 30, by);
         place(p.banner, 30 + bw / 2, by + bh / 2);
         place(p.menu, bw + 60, 12);
