@@ -105,7 +105,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
     protected override layout(size: SceneSize): void {
         super.layout(size);
         const p = this.p;
-        const wide = size.width >= 680 || size.width >= size.height * 1.15;
+        const wide = size.width >= size.height * 1.15;
         const scale = wide
             ? Math.min(size.width / 800, size.height / 376, 1.35)
             : Math.min(size.width / 400, size.height / 510, 1.45);

@@ -65,8 +65,8 @@ const TALL: TableLayout = {
     portraits: { north: { x: 200, y: 126 }, west: { x: 56, y: 336 }, east: { x: 344, y: 336 }, south: { x: 200, y: 594 } },
     speech: { north: { x: 200, y: 227 }, west: { x: 89, y: 265 }, east: { x: 311, y: 265 }, south: { x: 200, y: 400 } },
     hand: { x: 200, y: 432 },
-    suits: { x: 200, y: 652 },
-    calls: { x: 200, y: 706 },
+    suits: { x: 200, y: 644 },
+    calls: { x: 200, y: 698 },
 };
 
 /**

@@ -40,11 +40,11 @@ export function fitFrame({ width, height }: SceneSize, frame: { width: number; h
 
 type SizedPart = Placeable & { layoutWidth: number; layoutHeight: number };
 
-/** In play.html the scene starts just below the single 40px controls row. */
+/** In play.html the scene starts just below the controls row (scaled with playControls.css on narrow screens). */
 export function placeInTopRow(size: SceneSize, title: SizedPart, centered = false): boolean {
     if (!size.topInset) return false;
-    const button = 40;
-    const side = 8 + button * 2 + 7 + 6;
+    const button = Math.min(40, size.width * 0.105);
+    const side = button * 2 + Math.min(15, size.width * 0.0394) + 6;
     const room = Math.max(1, size.width - 2 * side);
     const scale = Math.min(1.25, room / Math.max(1, title.layoutWidth), button / Math.max(1, title.layoutHeight));
     title.scale.set(scale);

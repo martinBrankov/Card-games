@@ -1,23 +1,46 @@
+/* Shared by the game page and the two standalone canvas players.
+   Keep the same portrait bounds in fullscreen and after device rotation. */
+:root {
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --game-width: min(100% - var(--safe-left) - var(--safe-right), 60dvh);
+}
+
+#play,
+#play-controls,
+body > main,
+body > header,
+body > #panel {
+    width: var(--game-width);
+    left: var(--safe-left);
+    right: var(--safe-right);
+    margin-inline: auto;
+}
+
 #play-controls {
+    position: fixed;
+    top: 0;
+    z-index: 2;
+    container-type: inline-size;
     --edge: max(5px, env(safe-area-inset-top));
-    --control: 40px;
 }
 
 .play-navigation,
 .play-options {
-    position: fixed;
+    position: absolute;
     display: flex;
-    gap: 7px;
+    --control: min(40px, 10.5cqw);
+    gap: min(7px, 1.84cqw);
     top: var(--edge);
     z-index: 2;
 }
 
 .play-navigation {
-    left: max(8px, env(safe-area-inset-left));
+    left: min(8px, 2.1cqw);
 }
 
 .play-options {
-    right: max(8px, env(safe-area-inset-right));
+    right: min(8px, 2.1cqw);
 }
 
 .play-control {
@@ -28,7 +51,7 @@
     width: var(--control);
     height: var(--control);
     padding: 0;
-    border-radius: 10px;
+    border-radius: 25%;
     color: #fafbfc;
     background: linear-gradient(180deg, #292c33ed, #12151bed);
     border: 1px solid #878991;
@@ -65,7 +88,7 @@
 }
 
 #play-tip {
-    position: fixed;
+    position: absolute;
     left: 12px;
     right: 12px;
     top: calc(max(6px, env(safe-area-inset-top)) + 52px);

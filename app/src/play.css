@@ -9,7 +9,7 @@ body {
 }
 
 #play {
-    position: relative;
+    position: absolute;
     height: 100dvh;
     overflow: hidden;
     isolation: isolate;
@@ -17,7 +17,7 @@ body {
 
 #stage {
     position: absolute;
-    inset: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    inset: 0 0 env(safe-area-inset-bottom);
     touch-action: none;
 }
 

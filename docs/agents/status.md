@@ -90,6 +90,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 — All catalog games now play in a centered portrait viewport, including fullscreen and the Sprint/Wolf fallback pages. Controls and title scale together on short displays.
+
 - 2026-12-16 — Applied the reference UI to the 10 custom-pack games, including clock and counter headings, full-height backgrounds, player labels, fields, defense controls and wide Mahjong spacing.
 
 - 2026-12-16 — Graphite and gold controls across 138 games via the shared shell and 11 default packs. Belot score and bids, Flight balance and segmented controls, Tabla text actions. See app/docs/assets-and-skins.md.
