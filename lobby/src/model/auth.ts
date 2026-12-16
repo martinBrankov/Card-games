@@ -2,6 +2,7 @@ import { credentials, SESSION_MS, type AccountAction, type Session } from './acc
 
 export const localProfiles = document.documentElement.dataset.auth === 'local';
 export class AccountError extends Error {}
+export class ExistingLocalProfile extends AccountError {}
 
 const errors: Record<number, string> = {
     400: 'Провери името и паролата.',
@@ -47,12 +48,33 @@ function read<T>(db: IDBDatabase, key: string): Promise<T | undefined> {
     });
 }
 
+/** Only this browser's profile names are shown. Never query the server for a user list. */
+export async function savedNames(): Promise<string[]> {
+    if (!localProfiles) return [];
+    const db = await openStore();
+    try {
+        return await new Promise<string[]>((resolve, reject) => {
+            const names: string[] = [];
+            const request = db.transaction(STORE).objectStore(STORE).openCursor();
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const cursor = request.result;
+                if (!cursor) return resolve(names);
+                if (cursor.key !== ACTIVE) names.push(cursor.value.name);
+                cursor.continue();
+            };
+        });
+    } finally {
+        db.close();
+    }
+}
+
 /** Commit registration and sign-in together. add() also handles simultaneous registrations in two tabs. */
 function save(db: IDBDatabase, session: Session, key?: string, profile?: Profile): Promise<void> {
     return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, 'readwrite');
         tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error?.name === 'ConstraintError' ? new AccountError(errors[409]) : tx.error);
+        tx.onabort = () => reject(tx.error?.name === 'ConstraintError' ? new ExistingLocalProfile(errors[409]) : tx.error);
         const store = tx.objectStore(STORE);
         if (profile) store.add(profile, key);
         if (session) store.put(session, ACTIVE);
@@ -83,11 +105,23 @@ async function localAccount(action: AccountAction, username: string, password: s
         const user = credentials(username, password);
         if (!user) throw new AccountError(errors[400]);
         const profile = await read<Profile>(db, user.key);
-        const salt = profile?.salt ?? crypto.randomUUID();
-        const verifier = await derive(password, salt);
-        if (action === 'login' && profile?.verifier !== verifier) throw new AccountError(errors[401]);
-        const session = { name: profile?.name ?? user.name, expires: Date.now() + SESSION_MS };
-        await save(db, session, user.key, action === 'register' ? { name: user.name, salt, verifier } : undefined);
+        if (action === 'register') {
+            if (profile) throw new ExistingLocalProfile(errors[409]);
+            const salt = crypto.randomUUID();
+            const verifier = await derive(password, salt);
+            const session = { name: user.name, expires: Date.now() + SESSION_MS };
+            await save(db, session, user.key, { name: user.name, salt, verifier });
+            return session;
+        }
+        if (!profile) throw new AccountError('В този браузър няма профил с това име. Провери в кой браузър се регистрира.');
+        // Check the exact original first, including deliberate spaces. Only retry a padded paste
+        // if removing the outer whitespace produces the exact stored verifier.
+        const matches = async (value: string) => await derive(value, profile.salt) === profile.verifier;
+        if (!await matches(password) && (password === password.trim() || !await matches(password.trim()))) {
+            throw new AccountError('Паролата не съвпада. Натисни „Покажи“ и провери езика на клавиатурата и главните букви.');
+        }
+        const session = { name: profile.name, expires: Date.now() + SESSION_MS };
+        await save(db, session);
         return session;
     } finally {
         db.close();

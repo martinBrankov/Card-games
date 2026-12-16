@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Local lobby login offers the exact saved names from this browser. Check the original password first, then retry without accidental outer whitespace. Duplicate local registration switches to login without changing the existing verifier. No server account enumeration. Verified the previous build’s IndexedDB profile survives the update, including a duplicate registration with a different password.
+
 - 2026-12-16 · Both Laurel Pass towers now use the reviewed Meshy GLBs from Actions run 49782539721. Reuse the game files, do not reorder. The importer in app/scripts/laurel-pass/towers.mjs now requires the original extracted pair and ImageMagick. The originals have 2K textures and the mobile versions use 768 px. LaurelTowers aligns each pivot with the pad and shares geometry and maps.
 
 - 2026-12-16 · Owner-confirmed Meshy mode `laurel-towers` uses only the two existing Laurel Pass tower illustrations, 30 credits total. A push only checks authentication. API output is separate from My Assets. Retain the GLBs and use Upload to add them to the workspace.

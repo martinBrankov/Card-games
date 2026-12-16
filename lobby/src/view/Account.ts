@@ -1,5 +1,5 @@
 import { credentials, MAX_NAME, MAX_PASSWORD, MIN_PASSWORD, type Session } from '../model/account';
-import { account, AccountError, localProfiles } from '../model/auth';
+import { account, AccountError, ExistingLocalProfile, localProfiles, savedNames } from '../model/auth';
 import { h } from './dom';
 
 type Mode = 'login' | 'register' | 'logout';
@@ -17,13 +17,14 @@ export function mountAccount(header: HTMLElement): void {
     const title = h('h2', { id: 'account-title' });
     const close = button('×', 'account-close', () => dialog.close());
     close.setAttribute('aria-label', 'Затвори');
-    const info = h('p', { class: 'account-info' }, localProfiles
+    const info = h('p', { class: 'account-info' });
+    const description = localProfiles
         ? 'Профилът се пази само в този браузър. Използвай отделна парола.'
-        : 'С този профил можеш да влизаш и от други устройства.');
-    const username = h('input', { name: 'username', autocomplete: 'username', autocapitalize: 'none',
-        spellcheck: 'false', maxlength: MAX_NAME, required: true });
-    const password = h('input', { type: 'password', name: 'password', maxlength: MAX_PASSWORD, required: true });
-    const confirm = h('input', { type: 'password', name: 'confirm', maxlength: MAX_PASSWORD, autocomplete: 'new-password' });
+        : 'С този профил можеш да влизаш и от други устройства.';
+    const literal = { autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' };
+    const username = h('input', { ...literal, name: 'username', autocomplete: 'username', maxlength: MAX_NAME, required: true });
+    const password = h('input', { ...literal, type: 'password', name: 'password', maxlength: MAX_PASSWORD, required: true });
+    const confirm = h('input', { ...literal, type: 'password', name: 'confirm', maxlength: MAX_PASSWORD, autocomplete: 'new-password' });
     const error = h('p', { class: 'account-error', role: 'alert' });
     const submit = h('button', { class: 'account-primary', type: 'submit' });
     const form = h('form', { method: 'post', novalidate: true });
@@ -66,10 +67,26 @@ export function mountAccount(header: HTMLElement): void {
         }
     }
 
-    function show(action: Mode) {
+    /** Selecting a saved spelling avoids visually identical Latin and Cyrillic letters on mobile. */
+    async function offerNames(container: HTMLElement) {
+        const names = await savedNames().catch(() => []);
+        if (!container.isConnected || !names.length) return;
+        const choices = names.map(name => button(name, 'account-choice', () => {
+            if (username.value !== name) password.value = '';
+            username.value = name;
+            error.textContent = '';
+            password.focus();
+        }));
+        container.append(h('small', {}, 'Запазени профили в този браузър'), h('div', { class: 'account-choices' }, ...choices));
+        container.hidden = false;
+    }
+
+    function show(action: Mode, existing = false) {
         mode = action;
+        info.textContent = description;
         error.textContent = '';
-        password.value = confirm.value = '';
+        confirm.value = '';
+        if (!existing) password.value = '';
         password.type = 'password';
         const register = action === 'register';
         title.textContent = action === 'logout' ? session?.name ?? '' : register ? 'Регистрация' : 'Вход';
@@ -78,6 +95,11 @@ export function mountAccount(header: HTMLElement): void {
         switchMode.textContent = register ? 'Имаш профил? Влез' : 'Нямаш профил? Регистрирай се';
         fields.replaceChildren();
         if (action !== 'logout') {
+            if (localProfiles && !register && !existing) {
+                const profiles = h('div', { hidden: true });
+                fields.append(profiles);
+                void offerNames(profiles);
+            }
             password.autocomplete = register ? 'new-password' : 'current-password';
             const toggle = button('Покажи', 'account-toggle', () => {
                 const visible = password.type === 'text';
@@ -85,15 +107,24 @@ export function mountAccount(header: HTMLElement): void {
                 toggle.textContent = visible ? 'Покажи' : 'Скрий';
             });
             password.id = 'account-password';
+            const hint = h('small', {}, 'Поне ' + MIN_PASSWORD + ' знака');
+            password.oninput = () => {
+                hint.textContent = password.value !== password.value.trim()
+                    ? 'Има интервал в началото или в края. Той ще е част от паролата.'
+                    : 'Поне ' + MIN_PASSWORD + ' знака';
+            };
             fields.append(
                 h('label', {}, 'Потребителско име', username, register ? h('small', {}, '3–24 букви, цифри, _ или -') : null),
                 h('div', {}, h('label', { for: password.id }, 'Парола'), h('div', { class: 'account-pass' }, password, toggle),
-                    register ? h('small', {}, 'Поне ' + MIN_PASSWORD + ' знака') : null),
+                    register ? hint : null),
             );
             if (register) fields.append(h('label', {}, 'Повтори паролата', confirm));
         }
         if (!dialog.open) dialog.showModal();
-        if (action !== 'logout') username.focus();
+        if (existing) {
+            info.textContent = 'Този профил вече съществува. Натисни „Влез“ с паролата от първата регистрация.';
+            submit.focus();
+        } else if (action !== 'logout') username.focus();
     }
 
     form.onsubmit = async (event) => {
@@ -101,8 +132,9 @@ export function mountAccount(header: HTMLElement): void {
         if (busy) return;
         const user = credentials(username.value, password.value);
         if (mode !== 'logout' && !user) {
-            error.textContent = mode === 'login' ? 'Провери потребителското име и паролата.'
-                : 'Въведи валидно име и парола от 12 до 128 знака.';
+            error.textContent = !password.value.trim() || [...password.value].length < MIN_PASSWORD
+                ? 'Въведи паролата си от поне ' + MIN_PASSWORD + ' знака.'
+                : 'Името трябва да съдържа от 3 до 24 букви, цифри, долни черти или тирета.';
             return;
         }
         if (mode === 'register' && password.value !== confirm.value) {
@@ -117,12 +149,14 @@ export function mountAccount(header: HTMLElement): void {
         close.disabled = true;
         const label = submit.textContent;
         submit.textContent = 'Моля, изчакай…';
+        let existing = false;
         try {
             display(await account(mode, user?.name, user?.password));
             dialog.close();
             bar.querySelector('button')?.focus({ preventScroll: true });
         } catch (reason) {
-            error.textContent = reason instanceof AccountError ? reason.message : localProfiles
+            if (reason instanceof ExistingLocalProfile) existing = true;
+            else error.textContent = reason instanceof AccountError ? reason.message : localProfiles
                 ? 'Провери дали браузърът позволява запазване на данни за сайта.'
                 : 'Няма връзка със сървъра. Опитай пак.';
         } finally {
@@ -130,6 +164,7 @@ export function mountAccount(header: HTMLElement): void {
             submit.textContent = label;
             close.disabled = busy = false;
         }
+        if (existing) show('login', true);
     };
     dialog.oncancel = (event) => { if (busy) event.preventDefault(); };
     dialog.onclose = () => { username.value = password.value = confirm.value = ''; };
