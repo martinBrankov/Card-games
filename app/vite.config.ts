@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { defineConfig, type Plugin } from 'vite';
 import { buildDocsGuide, buildDocsModel } from './scripts/docs-model.mjs';
 import { gamesJson, writeGameRegistry } from './scripts/games.mjs';
+import ads from './src/core/ads/ads.json';
 
 // Build id: the git commit on GitHub Actions, a timestamp elsewhere, "dev" for the dev server.
 const isBuild = process.argv.includes('build');
@@ -20,6 +21,22 @@ function versionFile(): Plugin {
                 fileName: 'version.json',
                 source: JSON.stringify({ version, builtAt }),
             });
+        },
+    };
+}
+
+/**
+ * Writes dist/ads.txt once src/core/ads/ads.json has an AdSense publisher id: the list of who may sell ads
+ * on the site. Google reads it at the root of the domain, so it counts only where the app is served there.
+ */
+function adsTxt(): Plugin {
+    return {
+        name: 'ads-txt',
+        apply: 'build',
+        generateBundle() {
+            const publisher = ads.client.replace(/^ca-/, '');
+            if (!publisher) return;
+            this.emitFile({ type: 'asset', fileName: 'ads.txt', source: `google.com, ${publisher}, DIRECT, f08c47fec0942fa0\n` });
         },
     };
 }
@@ -93,7 +110,7 @@ export default defineConfig({
         __APP_VERSION__: JSON.stringify(version),
         __APP_BUILT_AT__: JSON.stringify(builtAt),
     },
-    plugins: [gameRegistry(), versionFile(), docsModel(), docsGuide()],
+    plugins: [gameRegistry(), versionFile(), adsTxt(), docsModel(), docsGuide()],
     build: {
         target: 'es2022',
         chunkSizeWarningLimit: 1500,

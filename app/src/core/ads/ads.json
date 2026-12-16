@@ -1,0 +1,9 @@
+{
+    "client": "",
+    "test": false,
+    "frequency": "120s",
+    "placements": {
+        "preroll": true,
+        "next": true
+    }
+}

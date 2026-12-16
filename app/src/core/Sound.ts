@@ -30,6 +30,8 @@ export class Sound {
     private background: 'wind' | 'rain' | null = null;
     private _muted: boolean;
     private _volume = 0.6;
+    /** Silenced for a while by the page (a full-screen ad), without touching the player's choice. */
+    private held = false;
     private readonly listeners = new Set<(muted: boolean) => void>();
 
     constructor() {
@@ -64,6 +66,12 @@ export class Sound {
 
     set volume(v: number) {
         this._volume = Math.max(0, Math.min(1, v));
+        this.refresh();
+    }
+
+    /** Silence everything for a while (an ad is on screen) and bring it back; `muted` and its stored choice stay. */
+    hold(on: boolean): void {
+        this.held = on;
         this.refresh();
     }
 
@@ -107,20 +115,20 @@ export class Sound {
 
     private refresh(): void {
         if (!this.master || !this.bank) return;
-        const silent = this._muted || document.hidden;
+        const silent = this._muted || this.held || document.hidden;
         this.master.gain.value = silent ? 0 : this._volume;
         if (silent) this.bank.silence();
         else if (this.ctx?.state === 'running') this.bank.ambience(this.background);
     }
 
     play(name: GameSound): void {
-        if (this._muted || document.hidden) return;
+        if (this._muted || this.held || document.hidden) return;
         this.unlock();
         if (this.ctx?.state === 'running') this.bank?.play(name, (cue) => this.synthesize(cue));
     }
 
     private synthesize(name: SoundName): void {
-        if (this._muted) return;
+        if (this._muted || this.held) return;
         const ctx = this.ctx;
         if (!ctx || !this.master || ctx.state !== 'running') return;
         const t = ctx.currentTime + 0.005;

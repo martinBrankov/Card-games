@@ -12,6 +12,10 @@ import { Showcase } from './showcase/Showcase';
 import { stories } from './showcase/stories';
 import { GAMES, gameInfo } from './game/catalog';
 import { launchGame, type AnyGame } from './game/launch';
+import type { GoogleAds } from './ads/GoogleAds';
+
+/** Values of a game dialog's buttons that begin the next round – a natural break for an ad. */
+const NEXT_ROUND = new Set(['new', 'restart', 'next']);
 
 export interface AppOptions {
     /** Element that receives the Pixi canvas. */
@@ -34,6 +38,8 @@ export interface PlayOptions {
     game: string | null;
     /** Asset pack; null = the game's default. */
     pack: string | null;
+    /** Google's full-screen ads between rounds (play.html); left out = none. */
+    ads?: GoogleAds;
 }
 
 /**
@@ -57,16 +63,20 @@ export class App {
         return { app, game };
     }
 
-    private async bootGame({ stageHost, game, pack, topInset, linkMenu }: PlayOptions): Promise<AnyGame> {
+    private async bootGame({ stageHost, game, pack, topInset, linkMenu, ads }: PlayOptions): Promise<AnyGame> {
+        // Google answers about the preroll while the stage and the game's code load.
+        const preroll = ads?.preroll();
         this.stage = await Stage.create(stageHost);
         this.registerServices(null);
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
+        if (ads?.enabled) this.wireAds(ads, info.id);
         const launched = launchGame(info.id, this.injector.child(), { pack });
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.()));
         this.startUpdateChecker();
         Object.assign(globalThis, { app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
+        await preroll;
         await launched.game.start();
         const view = launched.host.view;
         const bars = view.children.filter((part): part is ActionBar => part instanceof ActionBar);
@@ -113,6 +123,28 @@ export class App {
         const network = new NetworkClient(wsUrl ? { url: wsUrl } : { mock: true, debug: import.meta.env.DEV });
         if (network.mock) installMockGame(network.mock); // fake chat + lobby server
         return network;
+    }
+
+    /**
+     * Ads at the breaks of a game: while one covers the screen the sound is held and the stage stops;
+     * a dialog button that begins the next round („Нова игра“…) may show one. Google hears the mute button.
+     */
+    private wireAds(ads: GoogleAds, gameId: string): void {
+        const sound = this.injector.get(SOUND);
+        const ticker = this.stage.ticker;
+        ads.sound(!sound.muted);
+        sound.onMuteChange((muted) => ads.sound(!muted));
+        ads.paused$.subscribe((paused) => {
+            sound.hold(paused);
+            if (paused) ticker.stop();
+            else ticker.start();
+        });
+        this.injector.onCreate((part) => {
+            if (!(part instanceof Modal)) return;
+            part.output.on('close').subscribe((value) => {
+                if (NEXT_ROUND.has(value)) ads.next(`${gameId}-${value}`);
+            });
+        });
     }
 
     /** Click on every button press (keyboard keys included); unlock audio on the first tap. */

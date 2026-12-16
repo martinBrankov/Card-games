@@ -3,6 +3,7 @@ import './play.css';
 import { App } from './core/App';
 import { gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
+import { GoogleAds } from './core/ads/GoogleAds';
 import { byId, linkMenu, linkSound, playControls } from './playControls';
 
 const params = new URLSearchParams(location.search);
@@ -16,7 +17,10 @@ const info = gameInfo(gameId ?? '');
 const topInset = playControls(Boolean(standalone));
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
 
-App.play({ stageHost: byId('stage'), game: gameId, pack, topInset, linkMenu })
+// AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.
+const ads = standalone ? undefined : GoogleAds.forPage();
+
+App.play({ stageHost: byId('stage'), game: gameId, pack, topInset, linkMenu, ads })
     .then(({ app }) => linkSound(app.injector.get(SOUND)))
     .catch((error: unknown) => {
         if (gameId === 'forest-sprint' && !standalone) {
