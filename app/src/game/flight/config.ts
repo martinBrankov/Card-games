@@ -10,6 +10,7 @@ export interface FlightConfig extends PuzzleConfig {
         cancel: string;
         bet: string;
         auto: string;
+        autoHeading: string;
         autoOff: string;
         place: string;
         placed: string;
@@ -36,7 +37,7 @@ export const DEFAULT_FLIGHT_CONFIG: FlightConfig = {
     assetPack: 'gold',
     serverUrl: null,
     texts: {
-        title: 'ПОЛЕТ',
+        title: 'Полет',
         menu: { title: 'Полет', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         levels: {},
         rules: [
@@ -45,17 +46,18 @@ export const DEFAULT_FLIGHT_CONFIG: FlightConfig = {
             'С „Вземи“ прибираш залога по текущия множител. Самолетът излита нагоре и напред.',
             'Можеш да зададеш различна цел за автоматично вземане преди всеки залог.',
         ].join('\n'),
-        bank: 'БАНКА',
-        win: 'ПЕЧАЛБА',
+        bank: 'Банка',
+        win: 'Печалба',
         cancel: 'Откажи',
-        bet: 'ЗАЛОГ',
-        auto: 'АВТО ×{auto}',
-        autoOff: 'АВТО ИЗКЛ.',
-        place: 'ЗАЛОЖИ',
-        placed: 'ЗАЛОГ',
-        cash: 'ВЗЕМИ +{win}',
-        wait: 'СВОБОДЕН',
-        refill: 'НОВИ ЖЕТОНИ',
+        bet: 'Залог',
+        autoHeading: 'Авто',
+        auto: '×{auto}',
+        autoOff: 'Изкл.',
+        place: 'Заложи',
+        placed: 'Залог',
+        cash: 'Вземи +{win}',
+        wait: 'Свободен',
+        refill: 'Нови жетони',
         you: 'Ти',
         connecting: 'Подготовка на полета…',
         offline: 'Няма връзка със сървъра',
@@ -63,7 +65,7 @@ export const DEFAULT_FLIGHT_CONFIG: FlightConfig = {
         betNow: 'Избери сума и номер на самолет',
         inFlight: 'Вземи за всеки самолет поотделно',
         cashedOut: 'Взе при ×{multiplier} · +{win}',
-        flewAway: 'КРАЙ НА РУНДА',
+        flewAway: 'Край на рунда',
         youWon: 'Спечели +{win}',
         youLost: 'Загуби {stake}',
         broke: 'Жетоните свършиха',

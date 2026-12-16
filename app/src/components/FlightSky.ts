@@ -167,7 +167,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         const previous = this.shown;
         this.shown = { big: '', small: '', color: 0 };
         this.big = this.make(Label, { texts: { text: '' }, size: Math.min(52, height * 0.17), weight: '800', font: 'serif', color: 0xfff4d6, anchorX: 0.5, anchorY: 0.5 });
-        this.small = this.make(Label, { texts: { text: '' }, size: 15, weight: '700', font: 'serif', color: 0xf3e6c4, anchorX: 0.5, anchorY: 0.5 });
+        this.small = this.make(Label, { texts: { text: '' }, size: 16, weight: '700', font: 'ui', color: 0xfafbfc, anchorX: 0.5, anchorY: 0.5 });
         this.big.position.set(width / 2, 34);
         this.small.position.set(width / 2, 76);
         this.caption.addChild(this.big, this.small);

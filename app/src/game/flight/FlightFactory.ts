@@ -9,6 +9,7 @@ import type { FlightConfig } from './config';
 
 export interface FlightComponents extends PuzzleScreen {
     sky: FlightSky;
+    summary: TextPlate;
     bank: TextPlate;
     win: TextPlate;
     bets: ActionBar;
@@ -19,6 +20,7 @@ export interface FlightComponents extends PuzzleScreen {
 
 /** GPT pictures of „Полет“ in the gold pack (`gold/games/flight/…`; without them: drawn). */
 export const FLIGHT_ART = {
+    chips: 'flightChips',
     player: 'flightPlayer',
     blue: 'flightRivalBlue',
     ivory: 'flightRivalIvory',
@@ -33,7 +35,7 @@ const BACKGROUND = GameFactory.backgroundRole('flight');
 /** Creates the „Полет“ screen in the gold skin: the sky, the bet, auto cash-out and three plane controls. */
 export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, FlightLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, FLIGHT_ART.player, FLIGHT_ART.cloud, FLIGHT_ART.contrail, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, FLIGHT_ART.chips, FLIGHT_ART.player, FLIGHT_ART.cloud, FLIGHT_ART.contrail, TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -60,18 +62,21 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
             transparent: true,
             assets: { cloud: this.art('cloud'), contrail: this.art('contrail'), planes: [this.art('player')] },
         });
-        const bank = kit.plate('', 164);
-        const win = kit.plate('', 164);
+        const summary = this.create(TextPlate, { width: 354, height: 54, assets: { background: kit.gold.plate(), icon: null } });
+        const transparent = { fill: 0, fillAlpha: 0 };
+        const metric = { width: 177, height: 54, padding: 18, fontScale: 0.37 };
+        const bank = this.create(TextPlate, { ...metric, heading: t.bank, divider: true, assets: { icon: this.art('chips'), background: transparent } });
+        const win = this.create(TextPlate, { ...metric, heading: t.win, assets: { background: transparent, icon: null } });
         const stepper = (id: string, value: string) => this.create(ActionBar, {
-            maxWidth: 188, buttonHeight: 44, gap: 4, fontSize: 14, font: 'serif',
+            maxWidth: 188, buttonHeight: 52, gap: 0, fontSize: 20, surface: kit.gold.plate(),
             actions: [
-                { id: id + '_DOWN', label: '−', assets: kit.gold.button('dark') },
-                { id, label: value, share: 2.45, assets: kit.gold.button('dark') },
-                { id: id + '_UP', label: '+', assets: kit.gold.button('dark') },
+                { id: id + '_DOWN', label: '−' },
+                { id, heading: value, label: '', share: 2.45 },
+                { id: id + '_UP', label: '+' },
             ],
         });
         const bets = stepper('BET', t.bet);
-        const autos = stepper('AUTO', t.autoOff);
+        const autos = stepper('AUTO', t.autoHeading);
         const planes = Array.from({ length: MAX_PLANES }, () => kit.bar(
             [
                 { id: 'PLACE', label: t.place, gold: true },
@@ -80,7 +85,7 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
                 { id: 'WAIT', label: t.wait },
                 { id: 'REFILL', label: t.refill, gold: true },
             ],
-            { maxWidth: 188, height: 46, fontSize: 15 },
+            { maxWidth: 188, height: 60, fontSize: 16 },
         ));
         const replay = kit.bar([{ id: 'NEXT', label: t.menu.newGame, gold: true }], { maxWidth: 188, height: 46 });
         replay.visible = false;
@@ -89,10 +94,10 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, sky, bank, win, bets, autos, planes, replay,
+            backdrop, title, menu, banner, sky, summary, bank, win, bets, autos, planes, replay,
             plates: [bank, win],
             body: [sky, bets, autos, ...planes],
-            all: [backdrop, sky, title, menu, bank, win, bets, autos, ...planes, replay, banner],
+            all: [backdrop, sky, title, menu, summary, bank, win, bets, autos, ...planes, replay, banner],
         };
     }
 

@@ -43,10 +43,10 @@ export const DEFAULT_BELOT_CONFIG: BelotConfig = {
     assetPack: 'gold',
     names: { south: 'Вие', north: 'Иван', west: 'Георги', east: 'Елена' },
     texts: {
-        us: 'НИЕ',
-        them: 'ТЕ',
+        us: 'Ние',
+        them: 'Те',
         calls: { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'Без коз', AT: 'Всичко коз', PASS: 'Пас', DOUBLE: 'Контра!', REDOUBLE: 'Ре-контра!' },
-        buttons: { pass: 'ПАС', noTrumps: 'БЕЗ КОЗ', allTrumps: 'ВСИЧКО КОЗ', double: 'КОНТРА', redouble: 'РЕ-КОНТРА', nextHand: 'СЛЕДВАЩА РАЗДАВКА', newMatch: 'НОВА ИГРА' },
+        buttons: { pass: 'Пас', noTrumps: 'Без коз', allTrumps: 'Всичко коз', double: 'Контра', redouble: 'Ре-контра', nextHand: 'Следваща раздавка', newMatch: 'Нова игра' },
         declarations: { tierce: 'Терца', quarte: 'Кварта', quint: 'Квинта', carre: 'Каре' },
         belot: 'Белот!',
         dealer: 'Р',

@@ -8,6 +8,7 @@ export interface TablaConfig {
     texts: {
         yourTurn: string;
         commit: string;
+        controls: { roll: string; double: string; accept: string; decline: string; undo: string; next: string; rematch: string };
         /** `{n}`: checkers borne off. */
         off: string;
         thinking: string;
@@ -41,7 +42,8 @@ export const DEFAULT_TABLA_CONFIG: TablaConfig = {
     botName: 'Георги',
     texts: {
         yourTurn: 'Твой ход',
-        commit: 'ХОД',
+        commit: 'Ход',
+        controls: { roll: 'Хвърли', double: 'Удвои', accept: 'Приеми', decline: 'Откажи', undo: '↶', next: 'Нова игра', rematch: 'Реванш' },
         off: 'изнесени: {n}',
         thinking: 'мисли…',
         opening: 'Ти: {you} · Георги: {bot}',

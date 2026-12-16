@@ -119,8 +119,10 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         const inset = 9;
         const header = (wide ? inset : (width - 386) / 2) - (size.topInset ? (wide ? 52 : 26) : 0);
         place(p.menu, header, 6);
-        place(p.bank, header + 52, 8);
-        place(p.win, header + 222, 8);
+        const summaryX = wide ? header + 52 : (width - p.summary.layoutWidth) / 2;
+        place(p.summary, summaryX, 8);
+        place(p.bank, summaryX, 8);
+        place(p.win, summaryX + p.bank.layoutWidth, 8);
         const row = height - inset - p.planes[0].layoutHeight;
         const stepY = wide ? 6 : row - gap - p.bets.layoutHeight;
         const stepX = wide ? width - inset - 384 : (width - 384) / 2;
@@ -133,7 +135,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             bar.commands.emit('setMaxWidth', buttonWidth);
             place(bar, (width - controlsWidth) / 2 + slot * (buttonWidth + gap), row);
         });
-        const skyTop = 54;
+        const skyTop = 66;
         const skyBottom = wide ? row : stepY;
         const skyHeight = skyBottom - skyTop - 3;
         place(p.sky, 0, skyTop);
@@ -252,7 +254,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             ctx.planes.forEach((plane, slot) => {
                 if (!plane || plane.cashedAt !== null || plane.crashedAt !== null) return;
                 const label = t.cash.replace('{win}', chips(payout(plane.stake, m)));
-                this.p.planes[slot].commands.emit('setLabel', { id: 'CASH', label: `№${slot + 1} · ${label}` });
+                this.p.planes[slot].commands.emit('setLabel', { id: 'CASH', label: `✈︎ №${slot + 1}\n${label}` });
             });
         } else {
             const result = ctx.lastWin ? t.youWon.replace('{win}', chips(ctx.lastWin)) : staked ? t.youLost.replace('{stake}', chips(staked)) : '';
@@ -324,9 +326,9 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         const phase: FlightPhase = ctx.phase;
         this.notify('phase', phase);
         this.p.bank.commands.emit('setBank', this.wallet?.balance ?? ctx.balance);
-        this.p.bank.commands.emit('setText', `${t.bank} ${chips(this.wallet?.balance ?? ctx.balance)}`);
-        this.p.win.commands.emit('setText', `${t.win} ${ctx.lastWin === null ? '—' : chips(ctx.lastWin)}`);
-        this.p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${ctx.bet}` });
+        this.p.bank.commands.emit('setText', chips(this.wallet?.balance ?? ctx.balance));
+        this.p.win.commands.emit('setText', ctx.lastWin === null ? '—' : chips(ctx.lastWin));
+        this.p.bets.commands.emit('setLabel', { id: 'BET', label: chips(ctx.bet) });
         this.p.autos.commands.emit('setLabel', { id: 'AUTO', label: ctx.auto ? t.auto.replace('{auto}', times(ctx.auto)) : t.autoOff });
         const canChoose = phase === 'betting' && ctx.planes.some((p, i) => !p && i < this.capacity);
         for (const id of ['BET_DOWN', 'BET_UP']) this.p.bets.commands.emit('setEnabled', { id, enabled: canChoose });
@@ -342,13 +344,13 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             if (cash && plane) {
                 const due = payout(plane.stake, Math.max(1, this.lastMultiplier));
                 const label = t.cash.replace('{win}', chips(due));
-                bar.commands.emit('setLabel', { id: 'CASH', label: `№${slot + 1} · ${label}` });
+                bar.commands.emit('setLabel', { id: 'CASH', label: `✈︎ №${slot + 1}\n${label}` });
             }
-            const prefix = `№${slot + 1} · `;
+            const prefix = `✈︎ №${slot + 1}\n`;
             const label = plane?.cashedAt != null ? `×${times(plane.cashedAt)}  +${chips(payout(plane.stake, plane.cashedAt))}`
                 : plane?.crashedAt != null ? `×${times(plane.crashedAt)}  −${chips(plane.stake)}`
                 : plane ? `${chips(plane.stake)} ${plane.auto ? '· ×' + times(plane.auto) : '· ' + t.placed}` : t.wait;
-            bar.commands.emit('setLabel', { id: 'CANCEL', label: t.cancel + ' ' + chips(plane?.stake ?? 0) });
+            bar.commands.emit('setLabel', { id: 'CANCEL', label: prefix + t.cancel + ' ' + chips(plane?.stake ?? 0) });
             bar.commands.emit('setLabel', { id: 'WAIT', label: prefix + label });
             bar.commands.emit('setLabel', { id: 'PLACE', label: prefix + t.place + ' ' + chips(ctx.bet) });
             bar.commands.emit('setEnabled', { id: 'PLACE', enabled: (this.wallet?.enabled ?? true) && ctx.balance >= ctx.bet && this.netState === 'open' });

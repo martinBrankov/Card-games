@@ -63,7 +63,7 @@ export class PuzzleKit {
 
     /** A counter plate („ВРЕМЕ 1:05“). */
     plate(text = '', width = 122): TextPlate {
-        return this.create(TextPlate, { width, height: 40, texts: { text }, color: this.gold.cream, fontScale: 0.42, assets: { background: this.gold.namePlate(), icon: null } });
+        return this.create(TextPlate, { width, height: 40, texts: { text }, color: this.gold.cream, fontScale: 0.42, assets: { background: this.gold.plate(), icon: null } });
     }
 
     /** A line of text without a plate (a hint under the board). */

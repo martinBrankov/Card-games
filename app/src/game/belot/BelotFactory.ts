@@ -26,9 +26,9 @@ const DECK = deckCards(BELOT_DECK);
 
 const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 'top' | 'bottom' | 'left' | 'right' }> = {
     south: { avatar: 'player', size: 58, bubbleSide: 'top' },
-    north: { avatar: 'partner', size: 84, bubbleSide: 'bottom' },
-    west: { avatar: 'left', size: 74, bubbleSide: 'right' },
-    east: { avatar: 'right', size: 74, bubbleSide: 'left' },
+    north: { avatar: 'partner', size: 70, bubbleSide: 'bottom' },
+    west: { avatar: 'left', size: 66, bubbleSide: 'right' },
+    east: { avatar: 'right', size: 66, bubbleSide: 'left' },
 };
 
 /** Shared full-screen scene, with the original table as a fallback. */
@@ -74,7 +74,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     private createScore(): TeamScore {
         const { us, them, rounds, current } = this.config.texts;
         return this.create(TeamScore, {
-            width: 100,
+            width: 120,
             height: 44,
             layout: 'stacked',
             expandable: true,
@@ -91,8 +91,8 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
                 texts: { name: this.config.names[seat] },
                 // your own portrait has no name plate (Martin's design comment)
                 showLabel: seat !== 'south',
-                labelWidth: 104,
-                labelHeight: 28,
+                labelWidth: 88,
+                labelHeight: 24,
                 bubbleSide: PORTRAITS[seat].bubbleSide,
                 textColor: this.gold.cream,
                 assets: { label: this.gold.namePlate(), glow: this.gold.glow },
@@ -133,7 +133,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
             buttonHeight: 42,
             gap: 8,
             font: 'serif',
-            fontSize: 14,
+            fontSize: 17,
             actions: [
                 { id: 'PASS', label: b.pass, assets: dark },
                 { id: 'NT', label: b.noTrumps, assets: dark },

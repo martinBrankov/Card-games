@@ -9,9 +9,9 @@ export const GOLD = 'gold';
 
 /** Framed button pictures (button-dark / button-gold): a corner holds the rounded frame. */
 const BUTTON_SLICE: Slice = [22, 22, 22, 22];
-/** Name plate (label@2x, 308 × 79 pt): a rounded end is ≈ 32 pt. */
-const NAME_SLICE: Slice = [32, 32, 32, 32];
-/** Score plate (scoreboard@2x, 387 × 85 pt): a corner is ≈ 24 pt. */
+/** Name plate (label@2x): preserve the pill ends. */
+const NAME_SLICE: Slice = [38, 38, 38, 38];
+/** Score plate (scoreboard@2x): a corner is ≈ 24 pt. */
 const SCORE_SLICE: Slice = [24, 24, 24, 24];
 
 export type GoldAvatar = 'player' | 'partner' | 'left' | 'right';
@@ -19,8 +19,8 @@ const AVATAR_ROLES: Record<GoldAvatar, string> = { player: 'avatarPlayer', partn
 
 /**
  * The gold skin (pack `gold`, the GPT design) for any game: green table in a wooden surround,
- * dark-green buttons with a gold edge (gold ones for the main action), name and score plates,
- * framed portraits, cream serif text. The pack's theme gives the rest (colors, serif font).
+ * graphite buttons with a silver edge (gold ones for the main action), name and score plates,
+ * framed portraits, white text. The pack's theme gives the rest (colors, font).
  *
  * A factory makes one with its `asset()` and uses it when the pack is of this skin:
  *   `const gold = this.hasSkin(GOLD, GoldSkin.roles) ? new GoldSkin((role) => this.asset(role)) : null;`
@@ -38,9 +38,9 @@ export class GoldSkin {
     static readonly wideRoles: readonly string[] = ['boardWide', 'surroundWide'];
 
     /** Text on dark plates and buttons. */
-    readonly cream = 0xf3e6c4;
+    readonly cream = 0xfafbfc;
     /** Text on gold buttons. */
-    readonly darkBrown = 0x2b1a0a;
+    readonly darkBrown = 0x19140f;
     /** Ring around whoever is on turn. */
     readonly glow = 0xffd36a;
 

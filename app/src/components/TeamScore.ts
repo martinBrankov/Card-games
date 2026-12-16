@@ -1,4 +1,4 @@
-import { Container } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import { Label, Panel, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -57,8 +57,8 @@ export interface TeamScoreOutput {
 const LABEL_RATIO = 13 / 40;
 const VALUE_RATIO = 21 / 40;
 /** Stacked: names and scores as a part of the plate's height. */
-const STACKED_LABEL_RATIO = 0.24;
-const STACKED_VALUE_RATIO = 0.36;
+const STACKED_LABEL_RATIO = 0.29;
+const STACKED_VALUE_RATIO = 0.43;
 /** Where the two columns are, as a part of the width (stacked plate and round list). */
 const COLUMN = 0.27;
 /** Room kept between the score and НИЕ / ТЕ. */
@@ -75,8 +75,8 @@ const DEFAULTS: TeamScoreConfig = {
     texts: { left: 'НИЕ', right: 'ТЕ', detail: '', rounds: '{n}', current: '{left} : {right}' },
     assets: { background: { fill: 0x10241a, border: 0xc9a24b, borderWidth: 2, radius: 12 }, list: null },
     font: 'serif',
-    labelColor: 0xe9dcc0,
-    valueColor: 0xf0c060,
+    labelColor: 0xfafbfc,
+    valueColor: 0xffcb62,
     rowHeight: 17,
     maxRows: 12,
 };
@@ -102,6 +102,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
     private readonly rightValue: Label;
     private readonly toggle: Label;
     private readonly detail: Label;
+    private readonly divider = new Graphics();
     private readonly list = new Container({ label: 'rounds' });
     private readonly listPlate: Panel;
     private readonly rows: RoundRow[] = [];
@@ -125,7 +126,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.detail = label(labelColor, 0.5, 0);
         this.listPlate = this.make(Panel, { background: this.config.assets.list ?? this.config.assets.background, width: this.config.width, height: 10 });
         this.list.addChild(this.listPlate);
-        this.addChild(this.plate, this.left, this.right, this.value, this.leftValue, this.rightValue, this.list, this.toggle, this.detail);
+        this.addChild(this.plate, this.divider, this.left, this.right, this.value, this.leftValue, this.rightValue, this.list, this.toggle, this.detail);
         this.on('pointertap', () => this.setExpanded(!this.expanded, true));
 
         this.onCommand('setScore', (score) => this.setScore(score));
@@ -180,7 +181,14 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
 
     protected render(): void {
         const { width, height, texts, layout, expandable, labelColor } = this.config;
-        this.tell(this.plate, 'setSize', { width, height });
+        const footer = layout === 'stacked' && expandable && !this.expanded && (this.rounds.length || this.current !== null);
+        this.tell(this.plate, 'setSize', { width, height: height + (footer ? LINE_SIZE + 9 : 0) });
+        this.divider.clear();
+        if (layout === 'stacked') {
+            this.divider.moveTo(width / 2, 10).lineTo(width / 2, height - 8);
+            if (footer) this.divider.moveTo(14, height).lineTo(width - 14, height);
+            this.divider.stroke({ width: 1, color: 0xffffff, alpha: 0.35 });
+        }
         this.tell(this.left, 'setText', texts.left);
         this.tell(this.right, 'setText', texts.right);
         if (layout === 'stacked') this.renderStacked();
@@ -232,13 +240,14 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         fit(this.value, width - 2 * pad - this.left.width - this.right.width - VALUE_GAP * 2);
     }
 
-    /** НИЕ and ТЕ on top, each team's score under its name, a colon between. */
+    /** НИЕ and ТЕ on top, each team's score under its name, a divider between. */
     private renderStacked(): void {
         const { width, height } = this.config;
         const top = height * 0.3;
         const bottom = height * 0.68;
         const columns = [width * COLUMN, width * (1 - COLUMN)];
-        this.leftValue.visible = this.rightValue.visible = this.value.visible = true;
+        this.leftValue.visible = this.rightValue.visible = true;
+        this.value.visible = false;
         for (const name of [this.left, this.right]) this.tell(name, 'setSize', Math.round(height * STACKED_LABEL_RATIO));
         for (const score of [this.leftValue, this.rightValue, this.value]) this.tell(score, 'setSize', Math.round(height * STACKED_VALUE_RATIO));
         this.tell(this.leftValue, 'setText', String(this.score.left));

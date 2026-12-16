@@ -29,6 +29,7 @@ export interface ButtonConfig extends ControlConfig {
     height: number;
     minWidth: number;
     paddingX: number;
+    heading: string;
     fontSize: number;
     fontWeight: TextStyleFontWeight;
     font: FontKind;
@@ -74,8 +75,9 @@ const DEFAULTS: ButtonConfig = {
     height: 48,
     minWidth: 48,
     paddingX: 20,
+    heading: '',
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: '700',
     font: 'ui',
     radius: 12,
     variant: 'primary',
@@ -118,6 +120,7 @@ export function variantAssets(theme: Theme, variant: ButtonVariant): ButtonAsset
 export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> {
     private readonly skin: SkinView;
     private readonly content = new Container({ label: 'content' });
+    private readonly heading?: Text;
     private readonly labelText = new Text({ text: '' });
     private iconView: Container | null = null;
     private active: boolean;
@@ -129,6 +132,11 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         this.skin = new SkinView(this.context.assets);
         this.labelText.anchor.set(0, 0.5);
         this.content.addChild(this.labelText);
+        if (this.config.heading) {
+            this.heading = new Text({ text: this.config.heading, style: { fontFamily: fontFamily(this.context.theme, this.config.font), fontSize: 13, fill: 0xd8dce2 } });
+            this.heading.anchor.set(0.5);
+            this.content.addChild(this.heading);
+        }
         this.addChild(this.skin, this.content);
 
         this.registerCommands();
@@ -213,7 +221,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     private rebuildContent(): void {
         const c = this.config;
         this.labelText.text = c.texts.label;
-        this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: c.fontSize, fontWeight: c.fontWeight, fill: 0xffffff };
+        this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
         this.labelText.visible = c.texts.label.length > 0;
 
         this.iconView?.destroy();
@@ -232,7 +240,8 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         const gap = iconW && labelW ? ICON_GAP : 0;
         const total = iconW + gap + labelW;
         if (this.iconView) this.iconView.position.set(-total / 2 + iconW / 2, 0);
-        this.labelText.position.set(-total / 2 + iconW + gap, 0);
+        this.labelText.position.set(-total / 2 + iconW + gap, this.heading ? this.config.height * 0.18 : 0);
+        if (this.heading) this.heading.y = -this.config.height * 0.22;
     }
 
     private fitLabel(iconW: number): void {
@@ -240,7 +249,8 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         const { width, paddingX } = this.config;
         if (width === null || !this.labelText.visible) return;
         const room = width - paddingX - iconW - (iconW ? ICON_GAP : 0);
-        if (this.labelText.width > room) this.labelText.scale.set(room / this.labelText.width);
+        const scale = Math.min(1, Math.max(1, room) / Math.max(1, this.labelText.width), (this.config.height - 4) / Math.max(1, this.labelText.height));
+        this.labelText.scale.set(scale);
     }
 
     private contentWidth(): number {

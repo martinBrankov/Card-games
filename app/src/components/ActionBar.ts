@@ -1,10 +1,11 @@
-import { Button, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type IconAsset, type Settings } from '../elements';
+import { Button, Panel, type SkinAsset, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type IconAsset, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface ActionBarItem {
     /** Sent in `action` when pressed. */
     id: string;
     label: string;
+    heading?: string;
     /** Optional relative width for wider values between step buttons. */
     share?: number;
     icon?: IconAsset | null;
@@ -14,6 +15,8 @@ export interface ActionBarItem {
 }
 
 export interface ActionBarConfig {
+    /** Shared surface for a segmented control. */
+    surface: SkinAsset | null;
     actions: ActionBarItem[];
     /** Width the buttons share. */
     maxWidth: number;
@@ -41,6 +44,7 @@ export interface ActionBarOutput {
 }
 
 const DEFAULTS: ActionBarConfig = {
+    surface: null,
     actions: [],
     maxWidth: 360,
     buttonHeight: 52,
@@ -52,12 +56,17 @@ const DEFAULTS: ActionBarConfig = {
 
 /** A row of action buttons that share the width equally by default (Hit / Stand / Double…). Origin = top-left. */
 export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, ActionBarOutput> {
+    private readonly surface?: Panel;
     private readonly buttons = new Map<string, Button>();
     private visibleIds: string[];
 
     constructor(settings?: Settings<ActionBarConfig>, context?: ComponentContext) {
         super('ActionBar', DEFAULTS, settings, context);
         this.visibleIds = this.config.visible ?? this.config.actions.map((a) => a.id);
+        if (this.config.surface) {
+            this.surface = this.make(Panel, { background: this.config.surface });
+            this.addChild(this.surface);
+        }
         this.config.actions.forEach((item) => this.addButton(item));
         this.registerCommands();
         this.render();
@@ -78,9 +87,11 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     private addButton(item: ActionBarItem): void {
         const button = this.make(Button, {
             texts: { label: item.label },
+            heading: item.heading ?? '',
             icon: item.icon ?? null,
             variant: item.variant ?? 'primary',
-            assets: item.assets ?? {},
+            assets: this.surface ? { active: { normal: { background: { fill: 0, fillAlpha: 0, shadow: false }, content: this.context.theme.text } } } : item.assets ?? {},
+            paddingX: this.surface ? 8 : 16,
             height: this.config.buttonHeight,
             font: this.config.font,
             fontSize: this.config.fontSize,
@@ -112,6 +123,10 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     protected render(): void {
         const shown = this.config.actions.filter((a) => this.visibleIds.includes(a.id));
         const { maxWidth, gap } = this.config;
+        if (this.surface) {
+            this.surface.visible = shown.length > 0;
+            this.tell(this.surface, 'setSize', { width: maxWidth, height: this.config.buttonHeight });
+        }
         const total = shown.reduce((sum, item) => sum + (item.share ?? 1), 0);
         const unit = total ? (maxWidth - gap * (shown.length - 1)) / total : 0;
         for (const [id, button] of this.buttons) button.visible = shown.some((a) => a.id === id);

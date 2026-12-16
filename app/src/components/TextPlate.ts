@@ -1,5 +1,5 @@
 import { BetChips, type Wager } from './base/BetChips';
-import { Sprite } from 'pixi.js';
+import { Graphics, Sprite } from 'pixi.js';
 import { Label, Panel, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -7,6 +7,8 @@ export interface TextPlateConfig {
     width: number;
     height: number;
     texts: { text: string };
+    heading: string;
+    divider: boolean;
     font: FontKind;
     /** Font size as a part of the height. */
     fontScale: number;
@@ -52,6 +54,8 @@ const DEFAULTS: TextPlateConfig = {
     width: 180,
     height: 40,
     texts: { text: '' },
+    heading: '',
+    divider: false,
     font: 'serif',
     fontScale: 0.5,
     color: null,
@@ -68,6 +72,8 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     private readonly plate: Panel;
     private bank?: BetChips;
     private readonly icon = new Sprite();
+    private readonly heading?: Label;
+    private readonly divider?: Graphics;
     private readonly caption: Label;
 
     constructor(settings?: Settings<TextPlateConfig>, context?: ComponentContext) {
@@ -76,6 +82,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.caption = this.make(Label, { font: this.config.font, weight: '700', anchorX: 0.5 });
         this.icon.anchor.set(0.5);
         this.addChild(this.plate, this.icon, this.caption);
+        if (this.config.heading) {
+            this.heading = this.make(Label, { texts: { text: this.config.heading }, size: 13, weight: '400', color: 0xd8dce2, anchorX: 0.5, anchorY: 0.5 });
+            this.addChild(this.heading);
+        }
+        if (this.config.divider) this.addChild(this.divider = new Graphics());
         this.on('pointertap', () => this.notify('tap'));
         this.onCommand('setBank', (amount) => {
             if (!this.bank) {
@@ -83,7 +94,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
                 this.addChild(this.bank);
                 this.render();
             }
-            this.bank.show(amount);
+            if (!this.config.assets.icon) this.bank.show(amount);
         });
         this.onCommand('wager', (bet) => this.bank?.send(bet));
         this.onCommand('setText', (text) => this.configure({ texts: { text } }));
@@ -116,13 +127,15 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             this.icon.setSize(iconSide * (texture.width / texture.height), iconSide);
             this.icon.position.set(pad + iconSide / 2, height / 2);
         }
-        this.bank?.position.set(pad + 9, height / 2 + 7);
-        const left = this.bank ? pad + 23 : texture ? pad + iconSide + height * 0.2 : pad;
+        this.bank?.position.set(texture ? this.icon.x : pad + 9, height / 2 + 7);
+        const left = texture ? pad + iconSide + height * 0.2 : this.bank ? pad + 23 : pad;
         // anchor and alignment follow `multiline` here (not only in the constructor), so it can be switched later
         const wrapWidth = multiline && wrap ? Math.max(1, width - left - pad) : 0;
         this.caption.configure({ texts: { text: texts.text }, size: fontSize, color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left', wrapWidth });
         const textX = align === 'center' ? (left + width - pad) / 2 : left;
-        this.caption.position.set(textX, multiline ? pad * 2 : height / 2);
+        this.caption.position.set(textX, multiline ? pad * 2 : this.heading ? height * 0.68 : height / 2);
+        this.heading?.position.set(textX, height * 0.28);
+        this.divider?.clear().moveTo(width, 10).lineTo(width, height - 10).stroke({ width: 1, color: 0xffffff, alpha: 0.4 });
         this.caption.scale.set(1);
         if (wrapWidth) {
             // a speech bubble: smaller font until the wrapped text fits, then centred in the height

@@ -35,7 +35,7 @@ const PLATE_SLICE: Slice = [18, 18, 18, 18];
 export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, TablaLogic> {
     protected readonly assetRoles = [
         'tablaBoard', 'felt', 'title', 'plate', 'yourTurn', 'checkerWhite', 'checkerBlack', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6',
-        'buttonRoll', 'buttonDouble', 'buttonAccept', 'buttonDecline', 'buttonUndo', 'buttonNewGame', 'buttonRematch', 'menuButton', 'settingsButton', 'avatarPlayer', 'avatarOpponent',
+        'buttonDark', 'buttonGold', 'menuButton', 'settingsButton', 'avatarPlayer', 'avatarOpponent',
     ];
     /** The themed background over the felt (cover-fit; without it the felt alone). */
     protected readonly optionalAssetRoles = ['background'];
@@ -71,11 +71,11 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
             playerPortrait: portrait('avatarPlayer'),
             playerName: text(this.config.playerName, 136),
             yourTurn: text(this.config.texts.yourTurn, 152, 36),
-            rollBar: bar(2 * 92 + 12, 58, [{ id: 'ROLL', assets: picture('buttonRoll') }, { id: 'DOUBLE', assets: picture('buttonDouble') }]),
-            answerBar: bar(2 * 92 + 12, 58, [{ id: 'TAKE', assets: picture('buttonAccept') }, { id: 'DROP', assets: picture('buttonDecline') }]),
-            undoBar: bar(48, 56, [{ id: 'UNDO', assets: picture('buttonUndo') }]),
-            commitBar: bar(150, 50, [{ id: 'COMMIT', label: this.config.texts.commit, assets: this.gold.pictureButton('plate', PLATE_SLICE) }]),
-            endBar: bar(220, 52, [{ id: 'NEXT_GAME', assets: picture('buttonNewGame') }, { id: 'NEW_MATCH', assets: picture('buttonRematch') }]),
+            rollBar: bar(2 * 92 + 12, 58, [{ id: 'ROLL', label: this.config.texts.controls.roll, assets: this.gold.button('gold') }, { id: 'DOUBLE', label: this.config.texts.controls.double, assets: this.gold.button('dark') }]),
+            answerBar: bar(2 * 92 + 12, 58, [{ id: 'TAKE', label: this.config.texts.controls.accept, assets: this.gold.button('gold') }, { id: 'DROP', label: this.config.texts.controls.decline, assets: this.gold.button('dark') }]),
+            undoBar: bar(48, 56, [{ id: 'UNDO', label: this.config.texts.controls.undo, assets: this.gold.button('dark') }]),
+            commitBar: bar(150, 50, [{ id: 'COMMIT', label: this.config.texts.commit, assets: this.gold.button('gold') }]),
+            endBar: bar(220, 52, [{ id: 'NEXT_GAME', label: this.config.texts.controls.next, assets: this.gold.button('gold') }, { id: 'NEW_MATCH', label: this.config.texts.controls.rematch, assets: this.gold.button('dark') }]),
             banner: this.create(Banner, { width: 320, height: 100, font: 'serif', textColor: this.gold.cream, assets: { info: plate, success: plate, warning: plate, danger: plate } }),
         };
     }
