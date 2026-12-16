@@ -72,7 +72,7 @@ export const effectsStory: Story = {
         const volume = create(Slider, { width: W, value: Math.round(sound.volume * 100), format: (v: number) => `${Math.round(v)}%` });
         volume.output.on('change').subscribe((v) => (sound.volume = v / 100));
 
-        const height = column(view, [cardBox, 14, caption('Ефекти'), fxGrid, 14, caption('Звуци (синтезирани, без файлове)'), soundGrid, 6, mute, volume], 8);
+        const height = column(view, [cardBox, 14, caption('Ефекти'), fxGrid, 14, caption('Звуци на игрите'), soundGrid, 6, mute, volume], 8);
         cardBox.x = (W - 90) / 2;
         const root = new Container();
         root.addChild(view, fx);

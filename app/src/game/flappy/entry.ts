@@ -5,7 +5,7 @@ import { FlappyGame } from './FlappyGame';
 export const entry = defineGame({
     create: (settings, host) => new FlappyGame(settings, host),
     sounds(game: FlappyGame, play) {
-        game.output.on('flap').subscribe(() => play('tick'));
+        game.output.on('flap').subscribe(() => play('jump'));
         game.output.on('passed').subscribe(() => play('click'));
         game.output.on('coin').subscribe(() => play('chip'));
         game.output.on('crashed').subscribe(() => play('lose'));

@@ -23,7 +23,7 @@ class SprintFactory extends GameFactory<Config, SprintView, SprintLogic> {
         return new SprintLogic();
     }
 }
-export class SprintGame extends Game<Config, { restart: void }, { collect: void; hit: void; jump: void }> {
+export class SprintGame extends Game<Config, { restart: void }, { collect: void; hit: void; jump: void; land: void; step: void; slide: void; running: boolean; over: void }> {
     private factory: SprintFactory;
     private view!: SprintView;
     private logic!: SprintLogic;
@@ -52,8 +52,10 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
     }
     private input(action: Action) {
         const c = this.logic.snapshot?.context;
-        if (action === 'up' && c?.phase === 'running' && !c.y) this.notify('jump');
         this.logic.send({ type: 'input', action });
+        const next = this.logic.snapshot!.context;
+        if (c && next.vy > 0 && c.vy <= 0) this.notify('jump');
+        if (c && next.slide && !c.slide) this.notify('slide');
     }
     protected layout(size: SceneSize) {
         this.view.commands.emit('resize', size);
@@ -69,6 +71,14 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
             if (before.phase === 'running') this.logic.send({ type: 'frame', dt });
             const c = this.logic.snapshot!.context;
             if ((c.phase === 'paused' || c.phase === 'over') && previous === c) return;
+            if (c.phase !== previous.phase) {
+                this.notify('running', c.phase === 'running');
+                if (c.phase === 'over') this.notify('over');
+            }
+            if (c.phase === 'running' && !c.y) {
+                if (before.y > 0) this.notify('land');
+                else if (!c.slide && Math.floor(c.time * 4) !== Math.floor(before.time * 4)) this.notify('step');
+            }
             if (c.nuts > previous.nuts) this.notify('collect');
             if (c.hearts < previous.hearts) this.notify('hit');
             if (c.phase === 'over' && score(c) > this.best) {

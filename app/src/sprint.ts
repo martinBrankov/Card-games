@@ -59,7 +59,11 @@ function display() {
     go.disabled = false;
 }
 function input(action: Action) {
+    const before = state;
     state = act(state, action);
+    if (state.vy > 0 && before.vy <= 0) sound.play('jump');
+    if (state.slide && !before.slide) sound.play('dash');
+    sound.ambience(state.phase === 'running' ? 'wind' : null);
     display();
 }
 function frame(now: number) {
@@ -71,7 +75,15 @@ function frame(now: number) {
         state = tick(state, dt);
         if (state.hearts < before.hearts) sound.play('error');
         else if (state.nuts > before.nuts) sound.play('chip');
-        if (state.hearts === 0) display();
+        if (state.phase === 'running' && !state.y) {
+            if (before.y > 0) sound.play('land');
+            else if (!state.slide && Math.floor(state.time * 4) !== Math.floor(before.time * 4)) sound.play('gravel');
+        }
+        if (state.hearts === 0) {
+            sound.ambience(null);
+            sound.play('lose');
+            display();
+        }
         el('metres').textContent = Math.floor(state.distance) + ' м';
         el('nuts').textContent = '🌰 ' + state.nuts;
         el('lives').textContent = '♥'.repeat(state.hearts);

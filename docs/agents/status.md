@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Shared game audio. SoundBank lazily decodes the 28 MP3s in app/public/asset-packs/sfx. Keep deal, flip, howl and animal voices synthesized. Runner and Sprint signal grounded steps. Sprint and expeditions own their ambience until pause, finish or disposal. Standalone builds copy sfx too.
+
 - 2026-12-16 · Laurel Pass water. DefenseWater moves the board texture inside riverbanks and adds spray and travelling highlights. The two sets of bank coordinates in game/laurel-pass/water.ts follow board.webp and wide.webp separately. Update those if either painting changes.
 
 - 2026-12-16 · Laurel Pass now plays the actual Meshy Walk and Run clips from run 49740726107 on all six models. Reuse the bundled GLBs. The 24-bone rigs supersede the manual boot offsets. Each visible figure has independent playback, with distance-based phase, speed blending and upper-body actions.

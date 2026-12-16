@@ -5,7 +5,7 @@ import { CratesGame } from './CratesGame';
 export const entry = defineGame({
     create: (settings, host) => new CratesGame(settings, host),
     sounds(game: CratesGame, play) {
-        game.output.on('moved').subscribe(({ pushed }) => pushed && play('chip'));
+        game.output.on('moved').subscribe(({ pushed }) => play(pushed ? 'land' : 'wood'));
         game.output.on('bumped').subscribe(() => play('tick'));
         game.output.on('won').subscribe(() => play('win'));
     },

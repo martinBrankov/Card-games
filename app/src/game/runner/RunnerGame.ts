@@ -17,6 +17,9 @@ export interface RunnerCommands {
 export interface RunnerOutput {
     phase: RunnerPhase;
     jumped: void;
+    ducked: void;
+    landed: void;
+    step: void;
     picked: void;
     leaf: void;
     hit: void;
@@ -114,6 +117,10 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         if (!s || this.dialogOpen || dt <= 0) return;
         if (s.hasTag('playing')) this.logic.send({ type: 'TICK', dt });
         const ctx = this.logic.snapshot!.context;
+        if (!ctx.over && ctx.grounded && !ctx.waiting) {
+            if (!s.context.grounded) this.notify('landed');
+            else if (!ctx.duck && Math.floor(ctx.time * 4) !== Math.floor(s.context.time * 4)) this.notify('step');
+        }
         this.p.track.commands.emit('setState', {
             runner: { slideSince: ctx.slideSince, duck: ctx.duck, y: ctx.y, vy: ctx.vy, waiting: ctx.waiting, pose: !ctx.grounded ? 'jump' : ctx.duck > 0 ? 'duck' : 'run', safe: ctx.safe > 0 },
             obstacles: ctx.obstacles.map((o) => ({ id: o.id, kind: o.kind, ...obstacleBox(o.kind, o.x) })),
@@ -145,6 +152,7 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         this.listen(p.tools.output.on('action'), (id) => id === 'NEW' && this.newGame(this.level));
         const on = <T extends RunnerEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => this.hideBanner());
+        on('ducked', () => this.notify('ducked'));
         on('jumped', () => this.notify('jumped'));
         on('picked', (e) => {
             p.track.commands.emit('burst', { x: e.x, y: e.y, colour: e.kind === 'leaf' ? 0xffd54f : 0xffe0b2 });

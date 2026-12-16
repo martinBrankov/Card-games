@@ -116,7 +116,12 @@ export function linkSound(sound: Sound): void {
         mute.setAttribute('aria-label', 'Звук');
         mute.setAttribute('aria-pressed', String(!sound.muted));
     };
-    mute.onclick = () => (sound.muted = !sound.muted);
+    mute.onclick = () => {
+        sound.muted = !sound.muted;
+        if (!sound.muted) sound.play('notify');
+    };
+    byId('game-menu').addEventListener('click', () => sound.play('open'));
+    document.addEventListener('fullscreenchange', () => sound.play(fullscreenElement() ? 'open' : 'back'));
     sound.onMuteChange(show);
     show();
 }

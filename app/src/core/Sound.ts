@@ -1,5 +1,8 @@
+import type { GameSound } from '../game';
+import { SoundBank } from './SoundBank';
+
 /**
- * Small sound effects synthesized with Web Audio – no audio files needed.
+ * Shared Web Audio output for recorded effects and synthesized sounds.
  *
  * ```ts
  * sound.play('deal');
@@ -23,6 +26,8 @@ export class Sound {
     private ctx: AudioContext | null = null;
     private master: GainNode | null = null;
     private noiseBuffer: AudioBuffer | null = null;
+    private bank: SoundBank | null = null;
+    private background: 'wind' | 'rain' | null = null;
     private _muted: boolean;
     private _volume = 0.6;
     private readonly listeners = new Set<(muted: boolean) => void>();
@@ -43,6 +48,7 @@ export class Sound {
 
     set muted(v: boolean) {
         this._muted = v;
+        this.refresh();
         try {
             localStorage.setItem(STORAGE_KEY, v ? '1' : '0');
         } catch {
@@ -58,7 +64,7 @@ export class Sound {
 
     set volume(v: number) {
         this._volume = Math.max(0, Math.min(1, v));
-        if (this.master) this.master.gain.value = this._volume;
+        this.refresh();
     }
 
     onMuteChange(fn: (muted: boolean) => void): () => void {
@@ -73,7 +79,9 @@ export class Sound {
             if (!Ctx) return;
             this.ctx = new Ctx();
             this.master = this.ctx.createGain();
-            this.master.gain.value = this._volume;
+            this.bank = new SoundBank(this.ctx, this.master);
+            this.ctx.onstatechange = () => this.refresh();
+            this.refresh();
             this.master.connect(this.ctx.destination);
         }
         if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -81,6 +89,7 @@ export class Sound {
 
     /** Unlock on the first tap / click anywhere. */
     autoUnlock(): void {
+        document.addEventListener('visibilitychange', () => this.refresh());
         const handler = () => {
             this.unlock();
             window.removeEventListener('pointerdown', handler, true);
@@ -90,9 +99,28 @@ export class Sound {
         window.addEventListener('keydown', handler, true);
     }
 
-    play(name: SoundName): void {
-        if (this._muted) return;
+    /** The active scene owns one loop. Visibility and mute never change the scene's choice. */
+    ambience(track: 'wind' | 'rain' | null): void {
+        this.background = track;
+        this.refresh();
+    }
+
+    private refresh(): void {
+        if (!this.master || !this.bank) return;
+        const silent = this._muted || document.hidden;
+        this.master.gain.value = silent ? 0 : this._volume;
+        if (silent) this.bank.silence();
+        else if (this.ctx?.state === 'running') this.bank.ambience(this.background);
+    }
+
+    play(name: GameSound): void {
+        if (this._muted || document.hidden) return;
         this.unlock();
+        if (this.ctx?.state === 'running') this.bank?.play(name, (cue) => this.synthesize(cue));
+    }
+
+    private synthesize(name: SoundName): void {
+        if (this._muted) return;
         const ctx = this.ctx;
         if (!ctx || !this.master || ctx.state !== 'running') return;
         const t = ctx.currentTime + 0.005;

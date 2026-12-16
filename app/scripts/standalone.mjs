@@ -1,6 +1,6 @@
 /** Single-game web distribution, without rewriting the platform registry. */
 import { build } from 'vite';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gamesJson, readGames } from './games.mjs';
@@ -34,6 +34,7 @@ await build({
     }],
     build: { target: 'es2022', outDir, emptyOutDir: true, rollupOptions: { input: join(root, 'play.html') } }
 });
+cpSync(join(root, 'public/asset-packs/sfx'), join(outDir, 'asset-packs/sfx'), { recursive: true });
 const pack = game.defaultPack;
 const source = join(root, 'public/asset-packs', pack);
 const target = join(outDir, 'asset-packs', pack);

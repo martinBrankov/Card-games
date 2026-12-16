@@ -8,7 +8,11 @@ export type AnyGame = Game<object, { restart: void }, object>;
 export type AnimalVoice = 'meow' | 'woof' | 'croak' | 'oink' | 'cheep' | 'roar' | 'moo' | 'baa' | 'quack' | 'neigh' | 'crow';
 
 /** Sounds a game may ask for (core's `Sound` plays them). */
-export type GameSound = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify' | 'howl' | AnimalVoice;
+export type GameSound = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'error' | 'tick' | 'notify' | 'howl' | AnimalVoice
+    | 'open' | 'back' | 'checkpoint' | 'gem' | 'crystal' | 'cast' | 'heal' | 'portal'
+    | 'jump' | 'land' | 'dash' | 'wood' | 'gravel';
+
+type Ambience = (track: 'wind' | 'rain' | null) => void;
 
 /** What core passes to a new game. */
 export interface GameSettings {
@@ -25,10 +29,10 @@ export interface GameEntry {
     /** A new game of this kind. */
     create(settings: GameSettings, host: GameHost): AnyGame;
     /** Which sound goes with which output of the game (optional). The game only announces; `play` makes the sound. */
-    sounds?(game: AnyGame, play: (sound: GameSound) => void): void;
+    sounds?(game: AnyGame, play: (sound: GameSound) => void, ambience: Ambience): void;
 }
 
 /** Typed helper for `entry.ts`: `create` and `sounds` see the real game class. */
-export function defineGame<G>(entry: { create(settings: GameSettings, host: GameHost): G; sounds?(game: G, play: (sound: GameSound) => void): void }): GameEntry {
+export function defineGame<G>(entry: { create(settings: GameSettings, host: GameHost): G; sounds?(game: G, play: (sound: GameSound) => void, ambience: Ambience): void }): GameEntry {
     return entry as unknown as GameEntry;
 }

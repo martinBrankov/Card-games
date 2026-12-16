@@ -35,7 +35,7 @@ export function launchGame(id: GameId, injector: Injector, options: LaunchOption
     const sound = injector.get(SOUND);
     const game = entry.create({ id, assetPack: pack }, host);
     // Games only announce what happened; core plays the sound their entry asks for.
-    entry.sounds?.(game, (name) => sound.play(name));
+    entry.sounds?.(game, (name) => sound.play(name), (track) => sound.ambience(track));
     if (injector.has(APP_BUS)) game.connect(injector.get(APP_BUS) as SignalBus);
     return { host, game, pack };
 }

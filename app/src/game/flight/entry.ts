@@ -21,7 +21,7 @@ export const entry = defineGame({
     create: (settings, host) => new FlightGame({ ...settings, serverUrl: serverFromPage() }, host),
     sounds(game: FlightGame, play) {
         game.output.on('placed').subscribe(() => play('chip'));
-        game.output.on('takeOff').subscribe(() => play('deal'));
+        game.output.on('takeOff').subscribe(() => play('dash'));
         game.output.on('cashed').subscribe(() => play('win'));
         game.output.on('lost').subscribe(() => play('lose'));
         game.output.on('denied').subscribe(() => play('error'));

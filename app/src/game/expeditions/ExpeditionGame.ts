@@ -38,7 +38,7 @@ class ExpeditionFactory extends GameFactory<Config, ExpeditionView, ExpeditionLo
     }
 }
 
-export class ExpeditionGame extends Game<Config, { restart: void }, { point: void; win: void; lose: void }> {
+export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mode; healed: void; win: void; lose: void; active: Mode | null }> {
     private factory: ExpeditionFactory;
     private view!: ExpeditionView;
     private logic!: ExpeditionLogic;
@@ -69,11 +69,21 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: voi
             const before = this.logic.snapshot!.context;
             this.logic.send({ type: 'frame', keys, dt: this.dt });
             const after = this.logic.snapshot!.context;
+            if (before.phase === 'won' || before.phase === 'lost') return;
             if (after.phase === 'won') this.notify('win');
             else if (after.phase === 'lost') this.notify('lose');
-            else if (after.score > before.score || after.carried > before.carried) this.notify('point');
+            else if (after.hp > before.hp) this.notify('healed');
+            else if (after.score > before.score || after.carried > before.carried) this.notify('point', this.mode);
         });
-        this.listen(this.logic.state$, (s) => this.view.commands.emit('frame', s.context));
+        let active = false;
+        this.listen(this.logic.state$, (s) => {
+            this.view.commands.emit('frame', s.context);
+            const playing = s.context.phase === 'playing';
+            if (active !== playing) {
+                active = playing;
+                this.notify('active', playing ? this.mode : null);
+            }
+        });
         this.logic.start(this.mode);
         this.listen(animationFrames(), ({ timestamp }) => {
             this.dt = last ? Math.min(0.08, (timestamp - last) / 1000) : 0;
@@ -94,8 +104,17 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: voi
 export function expeditionEntry(GameType: new (settings: GameSettings, host: GameHost) => ExpeditionGame) {
     return defineGame({
         create: (settings, host) => new GameType(settings, host),
-        sounds(game: ExpeditionGame, play) {
-            game.output.on('point').subscribe(() => play('chip'));
+        sounds(game: ExpeditionGame, play, ambience) {
+            game.output.on('active').subscribe({
+                next: (mode) => ambience(mode === 'city' ? 'rain' : mode === 'eagle' || mode === 'dragon' ? 'wind' : null),
+                complete: () => ambience(null),
+            });
+            game.output.on('point').subscribe((mode) => {
+                if (mode === 'space') play('portal');
+                else if (mode === 'jeep' || mode === 'city') play('checkpoint');
+                else play('chip');
+            });
+            game.output.on('healed').subscribe(() => play('heal'));
             game.output.on('win').subscribe(() => play('win'));
             game.output.on('lose').subscribe(() => play('lose'));
         },
