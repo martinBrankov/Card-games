@@ -87,9 +87,11 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Both Laurel Pass towers now use the reviewed Meshy GLBs from Actions run 49782539721. Reuse the game files, do not reorder. The importer in app/scripts/laurel-pass/towers.mjs now requires the original extracted pair and ImageMagick. The originals have 2K textures and the mobile versions use 768 px. LaurelTowers aligns each pivot with the pad and shares geometry and maps.
+
 - 2026-12-16 · Owner-confirmed Meshy mode `laurel-towers` uses only the two existing Laurel Pass tower illustrations, 30 credits total. A push only checks authentication. API output is separate from My Assets. Retain the GLBs and use Upload to add them to the workspace.
 
-- 2026-12-16 · Laurel Pass. Both GLB towers share the soldiers’ depth buffer in DefenseActors. Rebuild them with `node scripts/laurel-pass/towers.mjs` in app/. DefenseField keeps tap targets and sorts fallback sprites by their feet. DefenseRoad uses the GPT roadside.webp atlas and separate measured verges for both paintings.
+- 2026-12-16 · Laurel Pass. Both GLB towers share the soldiers’ depth buffer in DefenseActors. This initial procedural version was superseded by Meshy run 49782539721. DefenseField keeps tap targets and sorts fallback sprites by their feet. DefenseRoad uses the GPT roadside.webp atlas and separate measured verges for both paintings.
 
 - 2026-12-16 · Lobby profiles. GitHub Pages uses browser-only IndexedDB profiles with PBKDF2, 12-hour sign-in and guest access. LOBBY_AUTH=server builds for the separate same-origin Node 24 / SQLite service in server/lobby-auth/README.md. No hosted account API yet. Operator sessions stay separate. Check with node lobby/check.mjs, python3 lobby/test_account.py and node --test server/lobby-auth/test.mjs.
 

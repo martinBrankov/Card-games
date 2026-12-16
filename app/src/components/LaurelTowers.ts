@@ -17,8 +17,24 @@ export class LaurelTowers {
         const results = await Promise.allSettled(
             Object.entries(versions).map(async ([kind, hash]) => {
                 const { scene } = await loader.loadAsync('./asset-packs/laurel-pass/tower-' + kind + '.glb?v=' + hash);
+                scene.updateMatrixWorld(true);
                 const mesh = scene.children[0];
                 if (!(mesh instanceof T.Mesh) || !(mesh.material instanceof T.MeshStandardMaterial)) throw Error('Invalid tower model');
+                // Meshy exports centred models in metres. Bake the ground pivot and
+                // the three-quarter view once so every copy sits on its own pad.
+                const geometry = mesh.geometry;
+                geometry.applyMatrix4(mesh.matrixWorld);
+                geometry.computeBoundingBox();
+                const bounds = geometry.boundingBox!;
+                const center = bounds.getCenter(new T.Vector3());
+                const scale = 120 / (bounds.max.y - bounds.min.y);
+                geometry.translate(-center.x, -bounds.min.y, -center.z);
+                geometry.scale(scale, scale, scale);
+                geometry.rotateY(kind === 'bolt' ? 0.39 : 0.44);
+                mesh.position.set(0, 0, 0);
+                mesh.quaternion.identity();
+                mesh.scale.setScalar(1);
+                mesh.material.emissiveMap = mesh.material.map;
                 this.models.set(kind, mesh);
             }),
         );
@@ -46,7 +62,8 @@ export class LaurelTowers {
         keep.mesh.position.set(x, 0, z);
         keep.mesh.scale.setScalar(scale);
         keep.mesh.material.color.setHex(taken ? 0x918999 : 0xffffff);
-        keep.radius = 35 * scale;
+        keep.mesh.material.emissive.setScalar(taken ? 0.04 : 0.24);
+        keep.radius = 36 * scale;
     }
 
     remove(pad: number) {
@@ -82,6 +99,7 @@ export class LaurelTowers {
     destroy() {
         for (const pad of this.standing.keys()) this.remove(pad);
         for (const mesh of this.models.values()) {
+            mesh.material.map?.dispose();
             mesh.material.dispose();
             mesh.geometry.dispose();
         }

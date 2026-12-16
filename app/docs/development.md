@@ -89,7 +89,7 @@ node tools/check/logic.mjs           # симулации: стотици раз
 
 [Моделите от API](https://help.meshy.ai/en/articles/16497761-why-can-t-i-view-my-api-generated-assets-in-workspace) се виждат в API Playground. За да ги запазиш в [My Assets](https://docs.meshy.ai/en/webapp/guides/platform/asset-management), качи разархивираните GLB файлове с Upload. Това не изисква повторно генериране.
 
-Кулите и войниците споделят камера и буфер за дълбочина в `DefenseActors`. `LaurelTowers` поставя основите в проектираните центрове на площадките. За обновяване на двата модела и версиите в `laurel-towers.json` изпълни `node scripts/laurel-pass/towers.mjs` от `app/`. При липса на WebGL 2 или неуспешно зареждане на кулите `DefenseField` подрежда картинките по височината на стъпалата върху екрана.
+Кулите и войниците споделят камера и буфер за дълбочина в `DefenseActors`. `LaurelTowers` поставя основите в проектираните центрове на площадките. Кулите са от [поръчка №16](https://github.com/martinBrankov/Card-games/actions/runs/49782539721). Използвай готовите файлове, без да пускаш поръчката отново. За повторен импорт изпълни `node scripts/laurel-pass/towers.mjs <папка с разархивираните оригинали>` от `app/` с инсталиран ImageMagick. Скриптът намалява текстурите до 768 пиксела и обновява `laurel-towers.json` без промяна на геометрията. При липса на WebGL 2 или неуспешно зареждане на кулите `DefenseField` подрежда картинките по височината на стъпалата върху екрана.
 
 `DefenseRoad` разполага тревата и камъчетата от `roadside.webp` по двойки точки от двата края на пътя в `game/laurel-pass/road.ts`. Координатите са в пиксели на съответната илюстрация. При подмяна на карта провери и двата края на всеки завой.
 
