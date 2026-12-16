@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Owner-confirmed Meshy mode `laurel-motion` rigs the six original GLBs from 0fd4a28, saving the included walk/run clips without separate animation orders. Push only verifies access.
+
 - 2026-12-16 · Laurel Pass gait. DefenseActors compensates for the six exported boot offsets in the bind pose, narrows the stance during motion and bends the knee on the swing leg. LaurelModels weights the new ankle joints and keeps the tunic hem near the pelvis. Recheck bootOffset if any of the six GLBs change. Travel speed and combat timing are unchanged.
 
 - 2026-12-15 · Aligned home, game menu, sound and fullscreen in one row of square buttons on the play page. Kept native menus in previews. Added a bottom-centre new game action to billiards, air hockey, mini golf, pinball, estates, klondike, spider, pyramid, word board, colouring, kids jigsaw, bridge builder, quake, ramp and bridge. Billiards and mini golf cancel pending timers on restart.

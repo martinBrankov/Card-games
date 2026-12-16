@@ -210,3 +210,36 @@ for (const [mode, count] of [['sprint-fox', 1], ['sprint-track', 5], ['sprint', 
     assert.deepEqual(saved, new Set(names.slice(0, count)))
   })
 }
+
+test('laurel-motion uses six paid rigs, with both built-in clips and no animation orders', async () => {
+  const env = { ...order, MODE: 'laurel-motion' }
+  for (const change of [{ ORDER_ALLOWED: 'false' }, { GITHUB_RUN_ATTEMPT: '2' }, { GITHUB_EVENT_NAME: 'push' }, { GITHUB_ACTOR: 'other' }])
+    await assert.rejects(run({ ...env, ...change }, assert.fail, undefined, assert.fail), /owner-confirmed/)
+  await assert.rejects(run(env, (_, req) => {
+    assert.equal(req.method, 'GET')
+    return Response.json({ balance: 29 })
+  }, undefined, assert.fail), /Insufficient/)
+  const names = ['squad', 'builder', 'scout', 'heavy', 'breaker', 'chief']
+  const inputs = [], saved = []
+  const result = await run(env, async (url, opts) => {
+    if (String(url).endsWith('/balance')) return Response.json({ balance: 30 })
+    if (opts.method === 'POST') {
+      assert.equal(url, 'https://api.meshy.ai/openapi/v1/rigging')
+      const data = JSON.parse(opts.body)
+      assert.match(data.model_url, /^https:\/\/raw\.githubusercontent\.com\/martinBrankov\/Card-games\/[a-f0-9]{40}\/app\/public\/asset-packs\/laurel-pass\/[a-z]+\.glb$/)
+      assert.equal(data.animation_type, 'biped')
+      inputs.push(data.model_url.split('/').pop())
+      return Response.json({ result: 'rig-' + inputs.length })
+    }
+    if (String(url).includes('/v1/rigging/rig-')) return Response.json({
+      status: 'SUCCEEDED', consumed_credits: 5, result: { basic_animations: {
+        walking_glb_url: 'https://assets.meshy.ai/walk.glb', running_glb_url: 'https://assets.meshy.ai/run.glb',
+      } },
+    })
+    assert.equal(opts.headers, undefined)
+    return new Response(Buffer.from('676c54460200000018000000040000004a534f4e7b7d2020', 'hex'))
+  }, async () => {}, async (id) => saved.push(id))
+  assert.equal(result, 6)
+  assert.deepEqual(inputs, names.map(id => id + '.glb'))
+  assert.deepEqual(saved.sort(), names.flatMap(id => [id + '-walk', id + '-run']).sort())
+})

@@ -44,7 +44,7 @@ export async function run(env, request = fetch, wait = delay, save) {
   if (
     !check &&
     !(
-      ['wolf', 'heroes', 'full', ...Object.keys(sizes)].includes(env.MODE) &&
+      ['wolf', 'heroes', 'full', 'laurel-motion', ...Object.keys(sizes)].includes(env.MODE) &&
       env.ORDER_ALLOWED === 'true' &&
       env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
       env.GITHUB_REF === 'refs/heads/main' &&
@@ -83,25 +83,37 @@ export async function run(env, request = fetch, wait = delay, save) {
     await balance()
     return
   }
-  if (env.MODE === 'wolf') return generate(wolf)
+  const rig = env.MODE === 'laurel-motion'
   const fromImage = Object.hasOwn(sizes, env.MODE)
-  const expected = fromImage ? sizes[env.MODE] : env.MODE === 'heroes' ? 12 : 36
+  const cost = rig ? 5 : price
+  if (env.MODE === 'wolf') return generate(wolf)
+  const expected = rig ? 6 : fromImage ? sizes[env.MODE] : env.MODE === 'heroes' ? 12 : 36
   const models = env.MODE === 'laurel' ? laurel : sprint
-  const ids = fromImage ? Object.keys(models).slice(0, expected) : Object.keys(env.MODE === 'heroes' ? heroes : catalog)
+  const ids = rig ? Object.keys(laurel) : fromImage ? Object.keys(models).slice(0, expected) : Object.keys(env.MODE === 'heroes' ? heroes : catalog)
   if (ids.length !== expected || price !== 15 || typeof save !== 'function') {
     throw new SafeError('Unexpected batch settings.')
   }
-  if ((await balance()) < ids.length * price)
+  if ((await balance()) < ids.length * cost)
     throw new SafeError('Insufficient credits for this batch. No order submitted.')
   // Validate all files before the first billable request.
-  const inputs = new Map(await Promise.all(ids.map(async (id) => [id, fromImage ? await imageSpec(id, models) : spec(id)])))
+  // Pin the six public, unrigged source models. Do not feed imported animation files back to Meshy.
+  const source = 'https://raw.githubusercontent.com/martinBrankov/Card-games/0fd4a28edd305aae54a3db8cae3f450b432151b1/app/public/asset-packs/laurel-pass/'
+  const inputs = new Map(await Promise.all(ids.map(async (id) => {
+    if (rig) return [id, { model_url: source + id + '.glb', animation_type: 'biped', height_meters: 1.8 }]
+    return [id, fromImage ? await imageSpec(id, models) : spec(id)]
+  })))
   // Finish both in-flight requests before propagating a failure. Never retry a billable call.
   for (let i = 0; i < ids.length; i += 2) {
     const pair = ids.slice(i, i + 2)
     const settled = await Promise.allSettled(
       pair.map(async (id) => {
-        const file = await generate(inputs.get(id))
-        await save(id, file)
+        const result = await generate(inputs.get(id))
+        if (rig) {
+          const clips = result.result?.basic_animations
+          if (!clips?.walking_glb_url || !clips.running_glb_url) throw new SafeError('Missing basic animations. Inspect Meshy before reordering.')
+          await save(id + '-walk', await download(clips.walking_glb_url))
+          await save(id + '-run', await download(clips.running_glb_url))
+        } else await save(id, result)
       }),
     )
     const failure = settled.find((item) => item.status === 'rejected')
@@ -112,21 +124,27 @@ export async function run(env, request = fetch, wait = delay, save) {
   async function generate(settings) {
     // Never retry the billable POST, even if a response gets lost.
     const image = !!settings.image_url
-    let task = await api(image ? 'v1/image-to-3d' : 'v2/text-to-3d', settings)
-    const id = image ? task.data?.result : task.data?.id
+    const endpoint = rig ? 'v1/rigging' : image ? 'v1/image-to-3d' : 'v2/text-to-3d'
+    let task = await api(endpoint, settings)
+    const id = image || rig ? task.data?.result : task.data?.id
     if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(id)) throw new SafeError('Missing task ID.')
-    if (image) task.data = { status: 'PENDING' }
+    if (image || rig) task.data = { status: 'PENDING' }
     const deadline = Date.now() + 20 * 60 * 1000
     while (['PENDING', 'IN_PROGRESS'].includes(task.data.status)) {
       if (Date.now() + task.pause > deadline) throw new SafeError('Timed out. Check Meshy before ordering again.')
       await wait(task.pause)
-      task = await api((image ? 'v1/image-to-3d/' : 'v2/tasks/') + id)
+      task = await api((image || rig ? endpoint + '/' : 'v2/tasks/') + id)
     }
     if (task.data.status !== 'SUCCEEDED') throw new SafeError('Task did not succeed. Check Meshy.')
-    if (task.data.consumed_credits != null && task.data.consumed_credits > price) {
+    if (task.data.consumed_credits != null && task.data.consumed_credits > cost) {
       throw new SafeError('Unexpected credit charge. Stopping before further orders.')
     }
-    const url = new URL((image ? task.data : task.data.output).model_urls.glb)
+    if (rig) return task.data
+    return download((image ? task.data : task.data.output).model_urls.glb)
+  }
+
+  async function download(link) {
+    const url = new URL(link)
     if (url.origin !== 'https://assets.meshy.ai' || url.username || url.password) {
       throw new SafeError('Unexpected model host.')
     }
