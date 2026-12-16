@@ -2,12 +2,14 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { mergeMotion } from './motion.mjs'
 import { catalog } from './catalog.mjs'
 
 // Import reviewed GLBs only. The game never directly follows a provider URL.
 const source = process.argv[2]
 if (!source) throw new Error('Pass the folder of reviewed GLB files.')
-const pack = process.argv[3] ?? 'adventures'
+const motion = process.argv[3] === 'laurel-motion'
+const pack = motion ? 'laurel-pass' : process.argv[3] ?? 'adventures'
 if (pack !== 'adventures' && pack !== 'forest-sprint' && pack !== 'laurel-pass') throw new Error('Unknown asset pack')
 const sprint = pack === 'forest-sprint'
 const laurel = pack === 'laurel-pass'
@@ -20,7 +22,11 @@ for (const name of names) {
   const file = name + '.glb'
   let data
   try {
-    data = await readFile(join(source, file))
+    if (motion) {
+      const walk = await readFile(join(source, name + '-walk.glb'))
+      const run = await readFile(join(source, name + '-run.glb'))
+      data = mergeMotion(walk, run)
+    } else data = await readFile(join(source, file))
   } catch (e) {
     if (e.code === 'ENOENT') continue
     throw e
@@ -45,6 +51,8 @@ for (const name of names) {
   )
     fail()
   const g = JSON.parse(data.toString('utf8', 20, end))
+  if (laurel && (!g.skins?.length || !['Walk', 'Run'].every(name => g.animations?.some(clip => clip.name === name && clip.channels?.length))))
+    throw new Error('Expected rigged Laurel Pass model with Walk and Run: ' + file)
   if (
     g.buffers?.length !== 1 ||
     g.buffers[0].uri != null ||

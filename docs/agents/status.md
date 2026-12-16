@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Laurel Pass now plays the actual Meshy Walk and Run clips from run 49740726107 on all six models. Reuse the bundled GLBs. The 24-bone rigs supersede the manual boot offsets. Each visible figure has independent playback, with distance-based phase, speed blending and upper-body actions.
+
 - 2026-12-16 · Owner-confirmed Meshy mode `laurel-motion` rigs the six original GLBs from 0fd4a28, saving the included walk/run clips without separate animation orders. Push only verifies access.
 
 - 2026-12-16 · Laurel Pass gait. DefenseActors compensates for the six exported boot offsets in the bind pose, narrows the stance during motion and bends the knee on the swing leg. LaurelModels weights the new ankle joints and keeps the tunic hem near the pelvis. Recheck bootOffset if any of the six GLBs change. Travel speed and combat timing are unchanged.

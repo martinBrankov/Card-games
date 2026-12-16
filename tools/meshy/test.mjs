@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { run } from './client.mjs'
+import { mergeMotion } from './motion.mjs'
 
 const read = { MESHY_API_KEY: 'test-token', MODE: 'check', GITHUB_EVENT_NAME: 'push' }
 const order = {
@@ -242,4 +243,42 @@ test('laurel-motion uses six paid rigs, with both built-in clips and no animatio
   assert.equal(result, 6)
   assert.deepEqual(inputs, names.map(id => id + '.glb'))
   assert.deepEqual(saved.sort(), names.flatMap(id => [id + '-walk', id + '-run']).sort())
+})
+
+test('motion import remaps joints by name and only appends animation buffers', () => {
+  function fixture(names, index, value) {
+    const json = Buffer.from(JSON.stringify({
+      buffers: [{ byteLength: 24 }],
+      bufferViews: [{ buffer: 0, byteLength: 4 }, { buffer: 0, byteOffset: 4, byteLength: 12 }],
+      accessors: [{ bufferView: 0 }, { bufferView: 1 }],
+      nodes: names.map(name => ({ name })), skins: [{ joints: [index] }],
+      animations: [{
+        channels: [{ target: { node: index, path: 'translation' }, sampler: 0 }],
+        samplers: [{ input: 0, output: 1 }],
+      }],
+    }))
+    const length = Math.ceil(json.length / 4) * 4
+    const data = Buffer.alloc(28 + length + 24, 32)
+    data.write('glTF')
+    data.writeUInt32LE(2, 4)
+    data.writeUInt32LE(data.length, 8)
+    data.writeUInt32LE(length, 12)
+    data.write('JSON', 16)
+    json.copy(data, 20)
+    data.writeUInt32LE(24, 20 + length)
+    data.write('BIN\0', 24 + length)
+    data.writeFloatLE(value, 32 + length)
+    return data
+  }
+  const walk = fixture(['Hips', 'Body'], 0, 1)
+  const result = mergeMotion(walk, fixture(['Body', 'Hips'], 1, 2))
+  const end = 20 + result.readUInt32LE(12)
+  const model = JSON.parse(result.toString('utf8', 20, end))
+  assert.equal(result.readUInt32LE(8), result.length)
+  assert.deepEqual(model.animations.map(clip => clip.name), ['Walk', 'Run'])
+  assert.equal(model.animations[1].channels[0].target.node, 0)
+  assert.equal(model.buffers[0].byteLength, 40)
+  const { output } = model.animations[1].samplers[0]
+  assert.equal(result.readFloatLE(end + 8 + model.bufferViews[model.accessors[output].bufferView].byteOffset), 2)
+  assert.throws(() => mergeMotion(walk, fixture(['Other'], 0, 3)), /skeletons/)
 })

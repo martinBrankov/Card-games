@@ -6,9 +6,6 @@ const { sin, cos, PI, atan2, hypot, max, min } = Math;
 const { smoothstep, lerp } = T.MathUtils;
 const tilt = 0.53; // camera elevation, radians
 const depth = sin(tilt);
-// Midpoints of the boots in each normalized A pose. Record the exported stance
-// in the bind matrices, then let both the GLBs and fallback use the same gait.
-const bootOffset: Record<string, number> = { squad: 0.106, builder: 0.15, scout: 0.14, heavy: 0.15, breaker: 0.156, chief: 0.144 };
 const slowBlue = new T.Color(0x54cfff);
 const gold = 0xffc442,
     leather = 0x512d25,
@@ -46,20 +43,9 @@ class Miniature {
     readonly bow = joint(this.torso, 0.1, 0.25, 0.4);
     readonly shield = joint(this.elbows[1], 0.033, -0.17, 0.086);
     readonly cape = joint(this.torso, 0, 0.26, -0.135);
-    readonly joints = [this.hips, this.torso, this.head, ...this.legs, ...this.knees, ...this.arms, ...this.elbows, ...this.ankles];
-    readonly inverses: T.Matrix4[];
     readonly parts: { node: T.Object3D; shape: Shape; color: T.Color }[] = [];
 
     constructor(readonly kind: string) {
-        // The GLBs arrive with the arms slightly spread. Record that rest pose before animating.
-        for (const [i, arm] of this.arms.entries()) {
-            this.legs[i].position.x = (i ? 1 : -1) * (bootOffset[kind] ?? 0.09);
-            arm.position.y = 0.34;
-            arm.rotation.z = (i ? 1 : -1) * 0.46;
-        }
-        this.root.updateMatrixWorld(true);
-        this.inverses = this.joints.map((j) => j.matrixWorld.clone().invert());
-        for (const arm of this.arms) arm.position.y = 0.24;
         const part = (
             parent: T.Object3D,
             shape: Shape,
@@ -191,7 +177,9 @@ class Miniature {
         this.arms[0].rotation.x -= pull * 2.35 + swing * 1.17;
         this.arms[0].rotation.z -= pull * 0.46;
         this.elbows[0].rotation.x += swing * 0.47;
-        this.hand.rotation.x = 1.07 + pull * 1.18 + swing * 1.71;
+        // Tilt the hammer outward so it clears the face at the top of a running stride.
+        const tilt = this.kind === 'builder' || this.kind === 'breaker' ? 0.61 * (1 - pull - swing) : 0;
+        this.hand.rotation.set(1.07 + pull * 1.18 + swing * 1.71, 0, tilt);
         this.bow.visible = action === 'volley' && phase < 0.9;
         this.shield.visible = !this.bow.visible;
         this.hand.visible = !this.bow.visible && !(ranged && phase > 0.34 && phase < 0.91);
@@ -215,6 +203,7 @@ interface Walker {
     size: number;
     stride: number;
     moving: number;
+    speed: number;
     count: number;
     work?: DefensePoint;
     slowed: boolean;
@@ -262,7 +251,19 @@ export class DefenseActors {
         const { width, height } = config.map;
         if (config.camp) {
             const at = { x: config.camp.x - 24, y: config.camp.y + 21 };
-            this.camp = { at, goal: at, yaw: -0.15, heading: -0.15, size: config.unitSize, count: 3, kind: 'squad', stride: 0, moving: 0, slowed: false };
+            this.camp = {
+                at,
+                goal: at,
+                yaw: -0.15,
+                heading: -0.15,
+                size: config.unitSize,
+                count: 3,
+                kind: 'squad',
+                stride: 0,
+                moving: 0,
+                speed: 0,
+                slowed: false,
+            };
         }
         this.camera = new T.OrthographicCamera(0, width, 0, -height, 1, 6000);
         this.camera.position.set(0, 3000 * depth, 3000 * cos(tilt));
@@ -314,6 +315,7 @@ export class DefenseActors {
                 size,
                 stride: view.id * 2.17,
                 moving: 0,
+                speed: 0,
                 count,
                 slowed: false,
             };
@@ -371,9 +373,12 @@ export class DefenseActors {
         at.x += dx;
         at.y += dy;
         // Filter the 50 ms simulation ticks so the stance does not pulse between updates.
-        const pace = min(1, travel / max(0.001, dt * 18));
-        a.moving = lerp(a.moving, pace, 1 - Math.exp(-dt * 14));
-        a.stride += (travel * 2 * PI) / (size * 0.92);
+        const speed = travel / max(0.001, dt);
+        a.speed = lerp(a.speed, speed, 1 - Math.exp(-dt * 7));
+        const running = a.slowed ? 0 : smoothstep(a.speed, 60, 86);
+        a.moving = lerp(a.moving, min(1, speed / 18), 1 - Math.exp(-dt * 14));
+        // Drive both in-place Meshy clips from distance. Keep one phase across gait changes.
+        a.stride += (travel * 2 * PI) / (size * lerp(0.88, 1.48, running));
         const action = a.attack;
         if (action && action.age >= 0.51) a.attack = undefined;
         const facing = a.attack?.to ?? a.work;
@@ -398,7 +403,8 @@ export class DefenseActors {
             const phase = a.work ? (this.time * 2.3) % 1 : min(1, (action?.age ?? 0) / 0.46);
             rig.pose(a.stride + i * 1.86, a.moving, this.time, a.work ? 'build' : action?.style, phase, hurt);
             root.updateMatrixWorld(true);
-            const dressed = this.models.place(a.kind, rig.joints, rig.inverses, hurt, a.slowed);
+            const cycle = (a.stride + i * 1.86) / (2 * PI);
+            const dressed = this.models.place(a.kind, rig, cycle, a.moving, running, !!(action || a.work), hurt, a.slowed);
             for (const part of rig.parts) {
                 const parent = part.node.parent!;
                 if (!parent.visible || (dressed && parent !== rig.hand && parent !== rig.shield && parent !== rig.bow)) continue;

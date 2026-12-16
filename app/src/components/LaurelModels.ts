@@ -1,54 +1,143 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import versions from './laurel-assets.json';
 
-type Figure = T.SkinnedMesh<T.BufferGeometry, T.MeshStandardMaterial>;
-type Costume = { source: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>; pool: Figure[]; used: number };
-const { smoothstep } = T.MathUtils;
+type Body = T.SkinnedMesh<T.BufferGeometry, T.MeshStandardMaterial>;
+type Costume = {
+    source: T.Group;
+    walk: T.AnimationClip;
+    run: T.AnimationClip;
+    idle: T.AnimationClip[];
+    pool: Soldier[];
+    used: number;
+    scale: number;
+    floor: number;
+};
+interface Pose {
+    root: T.Group;
+    torso: T.Object3D;
+    arms: T.Object3D[];
+    elbows: T.Object3D[];
+    hand: T.Object3D;
+    shield: T.Object3D;
+    bow: T.Object3D;
+}
+const down = new T.Vector3(0, -1, 0);
+const up = new T.Vector3(0, 1, 0);
+const target = new T.Vector3(),
+    position = new T.Vector3();
+const parentRotation = new T.Quaternion(),
+    rotation = new T.Quaternion(),
+    correction = new T.Quaternion();
 
-/** All six exports face +Z in a relaxed A pose. Bone order matches Miniature.joints.
- * Weight the shoulders and elbows separately so the hands follow the equipment. */
-function skin(geometry: T.BufferGeometry) {
-    const pos = geometry.getAttribute('position');
-    const indices = new Uint16Array(pos.count * 4);
-    const weights = new Float32Array(pos.count * 4);
-    for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i),
-            y = pos.getY(i),
-            side = x < 0 ? 0 : 1;
-        const body = smoothstep(y, 0.36, 0.49),
-            head = smoothstep(y, 0.69, 0.775);
-        const arm = smoothstep(Math.abs(x), 0.155, 0.204) * smoothstep(y, 0.31, 0.395) * (1 - smoothstep(y, 0.63, 0.75));
-        // Keep the tunic hem with the pelvis as the knees pass under it.
-        const leg = (1 - smoothstep(y, 0.215, 0.34)) * smoothstep(Math.abs(x), 0.01, 0.07);
-        if (arm > 0) {
-            const elbow = 1 - smoothstep(y, 0.49, 0.59);
-            indices.set([7 + side, 9 + side, 1, 0], 4 * i);
-            weights.set([arm * (1 - elbow), arm * elbow, (1 - arm) * body, (1 - arm) * (1 - body)], 4 * i);
-        } else if (y < 0.12) {
-            // Blend into the shin above the boot. Keep both heel and toe on one rigid joint.
-            const shin = smoothstep(y, 0.055, 0.12);
-            indices.set([11 + side, 5 + side], 4 * i);
-            weights.set([1 - shin, shin], 4 * i);
-        } else if (leg > 0) {
-            const knee = 1 - smoothstep(y, 0.164, 0.247);
-            indices.set([3 + side, 5 + side, 0, 1], 4 * i);
-            weights.set([leg * (1 - knee), leg * knee, (1 - leg) * (1 - body), (1 - leg) * body], 4 * i);
-        } else {
-            indices.set([0, 1, 2], 4 * i);
-            weights.set([1 - body, body - head, head], 4 * i);
-        }
-    }
-    geometry.setAttribute('skinIndex', new T.BufferAttribute(indices, 4));
-    geometry.setAttribute('skinWeight', new T.BufferAttribute(weights, 4));
+function bodyOf(group: T.Object3D) {
+    const body = group.getObjectByProperty('isSkinnedMesh', true);
+    if (!(body instanceof T.SkinnedMesh) || !(body.material instanceof T.MeshStandardMaterial) || !body.material.map)
+        throw Error('Expected a textured, rigged character');
+    return body as Body;
 }
 
-function release(mesh: T.Mesh) {
-    mesh.geometry.dispose();
-    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        for (const value of new Set(Object.values(material))) if (value instanceof T.Texture) value.dispose();
-        material.dispose();
+/** Blend an arm toward the combat pose in its parent space. Meshy bones point along local +Y. */
+function aim(bone: T.Bone, reference: T.Object3D, amount: number) {
+    bone.parent!.getWorldQuaternion(parentRotation).invert();
+    target.copy(down).applyQuaternion(reference.getWorldQuaternion(rotation)).applyQuaternion(parentRotation);
+    position.copy(up).applyQuaternion(bone.quaternion);
+    correction.setFromUnitVectors(position, target);
+    rotation.copy(bone.quaternion).premultiply(correction);
+    bone.quaternion.slerp(rotation, amount);
+}
+
+function attach(grip: T.Object3D, hand: T.Bone, offset: number) {
+    hand.getWorldPosition(position);
+    if (offset) position.addScaledVector(target.set(0, 0, 1).transformDirection(grip.matrixWorld), offset);
+    grip.matrixWorld.setPosition(position);
+    for (const child of grip.children) child.updateMatrixWorld(true);
+}
+
+/** Independent playback per visible unit. Clips, geometry and textures are shared. */
+class Soldier {
+    readonly root = new T.Group();
+    readonly body: Body;
+    private mixer: T.AnimationMixer;
+    private walk: T.AnimationAction;
+    private run: T.AnimationAction;
+    private idle: T.AnimationAction[];
+    private arms: { upper: T.Bone; lower: T.Bone; hand: T.Bone }[];
+    private spine: T.Bone;
+    private overrides: { bone: T.Bone; original: T.Quaternion }[];
+
+    constructor(costume: Costume) {
+        const figure = clone(costume.source);
+        this.root.add(figure);
+        figure.scale.setScalar(costume.scale);
+        figure.position.y = costume.floor;
+        this.body = bodyOf(figure);
+        this.body.frustumCulled = false;
+        this.body.material = this.body.material.clone();
+        const joint = (name: string) => this.body.skeleton.getBoneByName(name)!;
+        this.arms = ['Right', 'Left'].map((side) => ({ upper: joint(side + 'Arm'), lower: joint(side + 'ForeArm'), hand: joint(side + 'Hand') }));
+        this.spine = joint('Spine02');
+        this.overrides = [this.spine, ...this.arms.flatMap((arm) => [arm.upper, arm.lower])].map((bone) => ({ bone, original: bone.quaternion.clone() }));
+        this.mixer = new T.AnimationMixer(figure);
+        this.walk = this.mixer.clipAction(costume.walk).play();
+        this.run = this.mixer.clipAction(costume.run).play();
+        // Average the opposite support poses for a balanced stop instead of freezing a raised foot.
+        this.idle = costume.idle.map((clip, i) => {
+            const pose = this.mixer.clipAction(clip).play();
+            pose.time = costume.walk.duration * i * 0.5;
+            return pose;
+        });
     }
+
+    pose(rig: Pose, cycle: number, moving: number, running: number, acting: boolean, hurt: number, slowed: boolean) {
+        this.root.visible = true;
+        this.root.position.copy(rig.root.position);
+        this.root.quaternion.copy(rig.root.quaternion);
+        this.root.scale.copy(rig.root.scale);
+        this.body.material.color.setHex(slowed ? 0x75d7ff : 0xffffff);
+        this.body.material.emissive.setRGB(0.23 + hurt * 1.6, 0.2, 0.18);
+        const phase = cycle % 1;
+        this.walk.time = phase * this.walk.getClip().duration;
+        this.run.time = phase * this.run.getClip().duration;
+        this.walk.setEffectiveWeight(moving * (1 - running));
+        this.run.setEffectiveWeight(moving * running);
+        for (const pose of this.idle) pose.setEffectiveWeight((1 - moving) * 0.5);
+        // The mixer can skip unchanged tracks, so undo combat overrides before sampling again.
+        for (const { bone, original } of this.overrides) bone.quaternion.copy(original);
+        this.mixer.update(0);
+        for (const { bone, original } of this.overrides) original.copy(bone.quaternion);
+        // Keep the authored leg motion intact during a volley, swing or repair.
+        const useArms = acting ? 1 : 1 - moving;
+
+        if (acting || hurt > 0) this.spine.quaternion.premultiply(rig.torso.quaternion);
+        for (const [i, arm] of this.arms.entries()) {
+            if (useArms > 0.001) {
+                aim(arm.upper, rig.arms[i], useArms);
+                aim(arm.lower, rig.elbows[i], useArms);
+            }
+            attach(i === 0 ? rig.hand : rig.bow.visible ? rig.bow : rig.shield, arm.hand, i === 0 ? 0 : rig.root.scale.x * 0.095);
+        }
+    }
+    dispose() {
+        this.mixer.stopAllAction();
+        this.mixer.uncacheRoot(this.mixer.getRoot());
+        this.body.material.dispose();
+        this.body.skeleton.dispose();
+        this.root.removeFromParent();
+    }
+}
+
+function release(group: T.Group) {
+    group.traverse((mesh) => {
+        if (!(mesh instanceof T.Mesh)) return;
+        if (mesh instanceof T.SkinnedMesh) mesh.skeleton.dispose();
+        mesh.geometry.dispose();
+        for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+            for (const value of new Set(Object.values(material))) if (value instanceof T.Texture) value.dispose();
+            material.dispose();
+        }
+    });
 }
 
 export class LaurelModels {
@@ -61,83 +150,55 @@ export class LaurelModels {
     ) {
         for (const [id, hash] of Object.entries(versions)) void this.load(id, hash);
     }
-
     private async load(id: string, hash: string) {
         let source: T.Group | undefined;
         try {
-            source = (await this.loader.loadAsync('./asset-packs/laurel-pass/' + id + '.glb?v=' + hash)).scene;
+            const gltf = await this.loader.loadAsync('./asset-packs/laurel-pass/' + id + '.glb?v=' + hash);
+            source = gltf.scene;
             if (this.disposed) return;
+            const walk = gltf.animations.find((clip) => clip.name === 'Walk');
+            const run = gltf.animations.find((clip) => clip.name === 'Run');
+            const body = bodyOf(source);
+            const names = ['Spine02', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand'];
+            if (!walk?.duration || !run?.duration || names.some((name) => !body.skeleton.getBoneByName(name))) throw Error('Missing motion data');
             source.updateMatrixWorld(true);
-            const meshes: T.Mesh[] = [];
-            source.traverse((node) => {
-                if (node instanceof T.Mesh) meshes.push(node);
-            });
-            const mesh = meshes[0];
-            if (meshes.length !== 1 || !(mesh.material instanceof T.MeshStandardMaterial) || !mesh.material.map)
-                throw Error('Expected one textured figure');
-            const geo = mesh.geometry;
-            geo.applyMatrix4(mesh.matrixWorld);
-            geo.computeBoundingBox();
-            const box = geo.boundingBox!,
-                center = box.getCenter(new T.Vector3());
+            const box = new T.Box3().setFromObject(source, true);
             const scale = 1.05 / (box.max.y - box.min.y);
-            geo.translate(-center.x, -box.min.y, -center.z);
-            geo.scale(scale, scale, scale);
-            skin(geo);
-            mesh.material.roughness = 0.85;
-            mesh.material.metalness = 0;
-            mesh.material.emissiveMap = mesh.material.map;
-            this.models.set(id, { source: mesh as Costume['source'], pool: [], used: 0 });
+            body.material.roughness = 0.85;
+            body.material.metalness = 0;
+            body.material.emissiveMap = body.material.map;
+            this.models.set(id, { source, walk, run, idle: [walk.clone(), walk.clone()], scale, floor: -box.min.y * scale, pool: [], used: 0 });
             source = undefined;
             this.changed();
         } catch {
             if (!this.disposed) console.warn('Using built-in miniature for ' + id);
         } finally {
-            source?.traverse((node) => {
-                if (node instanceof T.Mesh) release(node);
-            });
+            if (source) release(source);
         }
     }
-
     begin() {
         for (const costume of this.models.values()) {
-            for (let i = 0; i < costume.used; i++) costume.pool[i].visible = false;
+            for (let i = 0; i < costume.used; i++) costume.pool[i].root.visible = false;
             costume.used = 0;
         }
     }
-
-    /** The pose already includes the actor's world transform. Store its joint matrices on
-     * independent bones, sharing one geometry and texture across the whole column. */
-    place(kind: string, joints: T.Object3D[], inverses: T.Matrix4[], hurt: number, slowed: boolean) {
+    place(kind: string, rig: Pose, cycle: number, moving: number, running: number, acting: boolean, hurt: number, slowed: boolean) {
         const costume = this.models.get(kind);
         if (!costume) return false;
-        let mesh = costume.pool[costume.used++];
-        if (!mesh) {
-            mesh = new T.SkinnedMesh(costume.source.geometry, costume.source.material.clone());
-            const bones = joints.map(() => new T.Bone());
-            for (const bone of bones) bone.matrixAutoUpdate = false;
-            mesh.add(...bones);
-            mesh.bind(new T.Skeleton(bones, inverses), new T.Matrix4());
-            mesh.frustumCulled = false;
-            costume.pool.push(mesh);
-            this.scene.add(mesh);
+        let soldier = costume.pool[costume.used++];
+        if (!soldier) {
+            soldier = new Soldier(costume);
+            costume.pool.push(soldier);
+            this.scene.add(soldier.root);
         }
-        mesh.visible = true;
-        mesh.material.color.setHex(slowed ? 0x75d7ff : 0xffffff);
-        mesh.material.emissive.setRGB(0.23 + hurt * 1.6, 0.2, 0.18);
-        for (let i = 0; i < joints.length; i++) mesh.skeleton.bones[i].matrix.copy(joints[i].matrixWorld);
+        soldier.pose(rig, cycle, moving, running, acting, hurt, slowed);
         return true;
     }
-
     destroy() {
         this.disposed = true;
         for (const { source, pool } of this.models.values()) {
+            for (const soldier of pool) soldier.dispose();
             release(source);
-            for (const mesh of pool) {
-                mesh.removeFromParent();
-                mesh.skeleton.dispose();
-                mesh.material.dispose();
-            }
         }
         this.models.clear();
     }
