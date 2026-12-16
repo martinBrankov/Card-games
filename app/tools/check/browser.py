@@ -13,7 +13,8 @@ import threading
 from pathlib import Path
 
 CHECK = Path(__file__).resolve().parent
-SITE = CHECK / '.site'
+# CHECK_SITE=<folder> serves another build, e.g. a Vite `dist` made with `--mode development` (no lobby sign-in).
+SITE = Path(os.environ['CHECK_SITE']) if os.environ.get('CHECK_SITE') else CHECK / '.site'
 SHOTS = CHECK / '.shots'
 PHONE = {'width': 390, 'height': 844}
 
@@ -33,7 +34,8 @@ def serve(port: int = 0) -> str:
 
 
 def chrome_path() -> str | None:
-    for path in (os.environ.get('CHROME'), '/usr/bin/google-chrome', shutil.which('google-chrome'), shutil.which('chromium'), shutil.which('chromium-browser')):
+    windows = 'C:/Program Files/Google/Chrome/Application/chrome.exe'  # a Windows desktop with Chrome installed
+    for path in (os.environ.get('CHROME'), '/usr/bin/google-chrome', shutil.which('google-chrome'), shutil.which('chromium'), shutil.which('chromium-browser'), windows):
         if path and Path(path).exists():
             return path
     return None  # Playwright's own Chromium, if installed

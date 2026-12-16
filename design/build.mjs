@@ -80,5 +80,5 @@ cpSync(join(DESIGN, 'data'), join(OUT, 'data'), { recursive: true });
 const packs = join(OUT, 'asset-packs');
 rmSync(packs, { recursive: true, force: true });
 if (fromNpm) cpSync(join(APP, 'public/asset-packs'), packs, { recursive: true });
-else symlinkSync(join(APP, 'public/asset-packs'), packs, 'dir');
+else symlinkSync(join(APP, 'public/asset-packs'), packs, process.platform === 'win32' ? 'junction' : 'dir'); // junction: no admin rights needed on Windows
 console.log(`✓ design tool built → ${OUT} (libraries from ${fromNpm ? 'node_modules' : 'sources'})`);

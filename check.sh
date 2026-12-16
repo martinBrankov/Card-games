@@ -1,16 +1,32 @@
 #!/usr/bin/env bash
-# Every check of both projects, in order; stops at the first failure.
-#   ./check.sh          (once before: app/tools/check/setup.sh, or `npm install` in app/)
+# Every check of the repo, in order; stops at the first failure. CI runs the same script (.github/workflows/checks.yml).
+#   ./check.sh          (once before: app/tools/check/setup.sh, or `npm ci` in app/)
 set -euo pipefail
 cd "$(dirname "$0")"
+
+# python3, or `python` where python3 is only the Windows Store alias; UTF-8 output for the ✓ / ✗ lines.
+PY=python3
+"$PY" -c '' 2>/dev/null || PY=python
+export PY PYTHONUTF8=1
+# The browser tests use the installed Chrome (Playwright's own Chromium is not downloaded anywhere).
+if [ -z "${CHROME:-}" ]; then
+    for c in /usr/bin/google-chrome "/c/Program Files/Google/Chrome/Application/chrome.exe"; do [ -x "$c" ] && export CHROME="$c" && break; done
+fi
+
 app/tools/check/all.sh
 node design/typecheck.mjs
 node design/build.mjs
-python3 design/shot.py --name smoke
+"$PY" design/shot.py --name smoke
 node lobby/check.mjs
-python3 lobby/shot.py --name smoke
+"$PY" lobby/shot.py --name smoke
+"$PY" lobby/test_account.py
+"$PY" lobby/test_password.py
+"$PY" lobby/test_remember.py
+"$PY" backoffice/test.py
+node --test server/lobby-auth/test.mjs
 node mcp/check.mjs
 node ai-team/check.mjs
 node server/associations/test.mjs
 node server/flight/test.mjs
-echo "✓ app + design + lobby + ai-team: all checks passed – look at app/tools/check/.shots, design/.shots, lobby/.shots and ai-team/tests/.shots"
+"$PY" server/platform/test.py
+echo "✓ app + design + lobby + backoffice + ai-team + servers: all checks passed – look at app/tools/check/.shots, design/.shots, lobby/.shots and ai-team/tests/.shots"

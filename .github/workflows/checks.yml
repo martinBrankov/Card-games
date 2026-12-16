@@ -1,0 +1,67 @@
+name: Checks
+
+# Every check of the repo – exactly ./check.sh (app: boundaries, typecheck, logic simulations, bundle, browser smoke test;
+# design tool; lobby with its account tests; backoffice; MCP; AI Team; game and lobby servers) – plus the sign-in gate
+# of the built site. Separate from deploy.yml so a slow check never delays the published site: a red run here means
+# main is broken and the agent who pushed it fixes it first.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Python packages (the installed Chrome is used, no browser download)
+        run: pip install playwright pyyaml
+
+      - name: Install the app (package-lock.json)
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+
+      - name: Library sources for the offline checks
+        run: app/tools/check/setup.sh
+
+      - name: ./check.sh
+        run: ./check.sh
+
+      - name: Sign-in gate of the built site
+        run: |
+          npm run build --prefix app
+          node lobby/build.mjs app/dist/lobby
+          python3 lobby/test_access.py
+
+      - name: Screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            app/tools/check/.shots
+            design/.shots
+            lobby/.shots
+            ai-team/tests/.shots
+          if-no-files-found: ignore

@@ -29,7 +29,8 @@ const tsconfig = {
             '#is-development': [join(SHIMS, 'is-dev.d.ts')],
         },
     },
-    include: [join(DESIGN, 'src'), join(APP, 'src/env.d.ts'), join(VENDOR, 'pixijs/src/**/*.d.ts'), join(SHIMS, 'vite-env.d.ts')],
+    // forward slashes: a Windows path with backslashes does not match as a glob (pixi's mixin .d.ts went missing)
+    include: [join(DESIGN, 'src'), join(APP, 'src/env.d.ts'), join(VENDOR, 'pixijs/src/**/*.d.ts'), join(SHIMS, 'vite-env.d.ts')].map((path) => path.replaceAll('\\', '/')),
 };
 const file = join(CACHE, 'tsconfig.design.json');
 writeFileSync(file, JSON.stringify(tsconfig, null, 2));

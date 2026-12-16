@@ -76,5 +76,6 @@ for (const page of PAGES) {
 }
 
 const packs = join(SITE, 'asset-packs');
-if (!existsSync(packs)) symlinkSync(join(ROOT, 'public/asset-packs'), packs, 'dir');
+// A junction on Windows: a directory symlink there needs admin rights or developer mode.
+if (!existsSync(packs)) symlinkSync(join(ROOT, 'public/asset-packs'), packs, process.platform === 'win32' ? 'junction' : 'dir');
 console.log(`✓ built ${PAGES.join(', ')} → ${SITE}`);

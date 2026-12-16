@@ -1,6 +1,8 @@
 """After node lobby/check.mjs, restart Chromium with an isolated disk profile."""
 from datetime import datetime, timedelta, timezone
-from tempfile import TemporaryDirectory
+import shutil
+from contextlib import contextmanager
+from tempfile import mkdtemp
 
 from playwright.sync_api import sync_playwright, expect
 from shot import serve
@@ -10,8 +12,18 @@ NAME = 'Играч_01'
 SECRET = 'only used for testing'
 
 
+@contextmanager
+def scratch_profile():
+    """A temporary Chrome profile whose removal never fails (on Windows Chrome may still hold its cache files)."""
+    path = mkdtemp()
+    try:
+        yield path
+    finally:
+        shutil.rmtree(path, ignore_errors=True)
+
+
 def check(base):
-    with TemporaryDirectory() as profile, sync_playwright() as pw:
+    with scratch_profile() as profile, sync_playwright() as pw:
         def restart(days):
             context = pw.chromium.launch_persistent_context(
                 profile, executable_path=chrome_path(), is_mobile=True, has_touch=True,
