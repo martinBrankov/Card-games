@@ -102,7 +102,7 @@ function glints(g: Graphics, channel: Current, time: number) {
         } else {
             // Stagger the flashes in seconds, independent of the length of the river.
             const seed = i * 0.618 + start * 0.037;
-            const clock = seed + time / (0.81 + 0.14 * sin(seed * 19));
+            const clock = seed + time / (1.25 + 0.16 * sin(seed * 19));
             const cycle = Math.floor(clock);
             const phase = (clock - cycle) / 0.63;
             if (phase >= 1) continue;
@@ -134,7 +134,8 @@ function glints(g: Graphics, channel: Current, time: number) {
                 .lineTo(distance - length, tail)
                 .lineTo(mid, center + r)
                 .closePath();
-        if (!fall) g.fill({ color: 0xf1ffff, alpha: 0.65 * fade });
+        // Squaring the sine eases opacity in and out with zero slope at both ends.
+        if (!fall) g.fill({ color: 0xdff9ff, alpha: 0.46 * fade * fade });
     }
     if (fall) g.fill({ color: 0xf1ffff, alpha: 0.9 });
 }

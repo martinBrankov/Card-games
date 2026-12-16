@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Softer Laurel Pass river reflections. Peak opacity is 46%, easing in and out over 0.69–0.89 seconds total. The short drift, foam and waterfall are unchanged.
+
 - 2026-12-16 · Laurel Pass river glints now fade locally in about half a second with at most 9 picture pixels of downstream drift. Waterfall streaks and foam retain their previous motion.
 
 - 2026-12-16 · Shared game audio. SoundBank lazily decodes the 28 MP3s in app/public/asset-packs/sfx. Keep deal, flip, howl and animal voices synthesized. Runner and Sprint signal grounded steps. Sprint and expeditions own their ambience until pause, finish or disposal. Standalone builds copy sfx too.
