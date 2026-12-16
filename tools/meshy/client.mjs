@@ -6,9 +6,10 @@ import { readFile } from 'node:fs/promises'
 // The runner accepts only these local illustrations, never an input URL or path.
 const sprint = { fox: 14500, acorn: 700, log: 1800, rock: 950, sign: 1200, fir: 850, maple: 1500 }
 const laurel = { squad: 5200, builder: 4200, scout: 4400, heavy: 5200, breaker: 5200, chief: 6500 }
-const sizes = { 'sprint-fox': 1, 'sprint-track': 5, sprint: 7, laurel: 6 }
+const towers = { 'tower-archer': 6000, 'tower-ballista': 6500 }
+const sizes = { 'laurel-towers': 2, 'sprint-fox': 1, 'sprint-track': 5, sprint: 7, laurel: 6 }
 async function imageSpec(id, models) {
-  const folder = models === laurel ? './laurel/' : './sprint/'
+  const folder = models === towers ? '../../app/public/asset-packs/laurel-pass/' : models === laurel ? './laurel/' : './sprint/'
   const image = await readFile(new URL(folder + id + '.webp', import.meta.url))
   if (image.toString('ascii', 8, 12) !== 'WEBP' || image.length > 2000000) throw new SafeError('Invalid reference.')
   return {
@@ -88,7 +89,7 @@ export async function run(env, request = fetch, wait = delay, save) {
   const cost = rig ? 5 : price
   if (env.MODE === 'wolf') return generate(wolf)
   const expected = rig ? 6 : fromImage ? sizes[env.MODE] : env.MODE === 'heroes' ? 12 : 36
-  const models = env.MODE === 'laurel' ? laurel : sprint
+  const models = env.MODE === 'laurel-towers' ? towers : env.MODE === 'laurel' ? laurel : sprint
   const ids = rig ? Object.keys(laurel) : fromImage ? Object.keys(models).slice(0, expected) : Object.keys(env.MODE === 'heroes' ? heroes : catalog)
   if (ids.length !== expected || price !== 15 || typeof save !== 'function') {
     throw new SafeError('Unexpected batch settings.')

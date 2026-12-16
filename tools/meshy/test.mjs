@@ -176,7 +176,7 @@ for (const mode of ['heroes', 'full']) {
     })
 }
 
-for (const [mode, count] of [['sprint-fox', 1], ['sprint-track', 5], ['sprint', 7], ['laurel', 6]]) {
+for (const [mode, count] of [['sprint-fox', 1], ['sprint-track', 5], ['sprint', 7], ['laurel', 6], ['laurel-towers', 2]]) {
   test(mode + ' uses only fixed references with owner confirmation and sufficient balance', async () => {
     const env = { ...order, MODE: mode }
     await assert.rejects(run({ ...env, ORDER_ALLOWED: 'false' }, assert.fail, undefined, assert.fail), /owner-confirmed/)
@@ -207,7 +207,7 @@ for (const [mode, count] of [['sprint-fox', 1], ['sprint-track', 5], ['sprint', 
     }, async () => {}, async (id) => saved.add(id))
     assert.equal(result, count)
     assert.equal(inputs.size, count)
-    const names = mode === 'laurel' ? ['squad', 'builder', 'scout', 'heavy', 'breaker', 'chief'] : ['fox', 'acorn', 'log', 'rock', 'sign', 'fir', 'maple']
+    const names = mode === 'laurel-towers' ? ['tower-archer', 'tower-ballista'] : mode === 'laurel' ? ['squad', 'builder', 'scout', 'heavy', 'breaker', 'chief'] : ['fox', 'acorn', 'log', 'rock', 'sign', 'fir', 'maple']
     assert.deepEqual(saved, new Set(names.slice(0, count)))
   })
 }

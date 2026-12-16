@@ -85,6 +85,10 @@ node tools/check/logic.mjs           # симулации: стотици раз
 
 ### Лавровият проход
 
+Режимът `laurel-towers` в [Meshy](https://github.com/martinBrankov/Card-games/actions/workflows/meshy.yml) използва само двете илюстрации `tower-archer.webp` и `tower-ballista.webp` от пакета на играта. Поръчката струва общо 30 кредита с текстури 2K и изисква ръчно потвърждение от собственика. Готовите GLB файлове са в архива `pass-laurel-towers` за 14 дни. При частичен резултат провери историята, преди да пускаш нова поръчка.
+
+[Моделите от API](https://help.meshy.ai/en/articles/16497761-why-can-t-i-view-my-api-generated-assets-in-workspace) се виждат в API Playground. За да ги запазиш в [My Assets](https://docs.meshy.ai/en/webapp/guides/platform/asset-management), качи разархивираните GLB файлове с Upload. Това не изисква повторно генериране.
+
 Кулите и войниците споделят камера и буфер за дълбочина в `DefenseActors`. `LaurelTowers` поставя основите в проектираните центрове на площадките. За обновяване на двата модела и версиите в `laurel-towers.json` изпълни `node scripts/laurel-pass/towers.mjs` от `app/`. При липса на WebGL 2 или неуспешно зареждане на кулите `DefenseField` подрежда картинките по височината на стъпалата върху екрана.
 
 `DefenseRoad` разполага тревата и камъчетата от `roadside.webp` по двойки точки от двата края на пътя в `game/laurel-pass/road.ts`. Координатите са в пиксели на съответната илюстрация. При подмяна на карта провери и двата края на всеки завой.
