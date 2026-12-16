@@ -1,9 +1,34 @@
 import { change, start } from '../../../src/game/arrow-cube/moves';
 import { blocker, EMPTY, routeFor } from '../../../src/game/arrow-cube/rules';
 import { advance, EXIT, exitRoute, faceOfCell, heading } from '../../../src/components/CubeSurface';
+import { project } from '../../../src/components/CubeProjection';
 
 function check(ok: boolean, what: string) {
     if (!ok) throw Error(what);
+}
+
+// Recover edge length from projected area after removing foreshortening.
+// The silhouette may change, but its centre and the cube's scale must not.
+for (const [width, height, cx, cy] of [[365, 470, 195, 350], [640, 614, 382, 338]]) {
+    const n = 8;
+    const side = project(0, 0, width, height, cx, cy, n)[0].u.x * n;
+    for (let i = 0; i < 48; i++) {
+        for (let j = -12; j <= 12; j++) {
+            const faces = project(i * Math.PI / 24, j * Math.PI / 24, width, height, cx, cy, n);
+            const xs: number[] = [], ys: number[] = [];
+            for (const { origin, u, v, depth } of faces) {
+                const edge = n * Math.sqrt((u.x * v.y - u.y * v.x) / depth);
+                check(Math.abs(edge - side) < 1e-6, 'fixed scale at every angle');
+                for (const x of [0, n]) for (const y of [0, n]) {
+                    xs.push(origin.x + x * u.x + y * v.x - cx);
+                    ys.push(origin.y + x * u.y + y * v.y - cy);
+                }
+            }
+            check(Math.abs(Math.max(...xs) + Math.min(...xs)) < 1e-6, 'fixed horizontal centre');
+            check(Math.abs(Math.max(...ys) + Math.min(...ys)) < 1e-6, 'fixed vertical centre');
+            check(Math.max(...xs) <= width / 2 + 1e-6 && Math.max(...ys) <= height / 2 + 1e-6, 'cube fits');
+        }
+    }
 }
 
 for (const n of [8, 10, 12]) {

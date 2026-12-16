@@ -7,7 +7,9 @@ export const HOME = { yaw: -0.68, pitch: 0.51 };
 /** Orthographic projections of the visible faces. Same basis for drawing, flight and hit tests. */
 export function project(yaw: number, pitch: number, width: number, height: number, cx: number, cy: number, n: number): Face[] {
     const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch);
-    const side = Math.min(width / (Math.abs(a) + Math.abs(b)), height / (c + Math.abs(d) * (Math.abs(a) + Math.abs(b))));
+    // Fit every rotation at one scale. Yaw spans at most a face diagonal
+    // horizontally, and pitch can bring the full space diagonal upright.
+    const side = Math.min(width / Math.SQRT2, height / Math.sqrt(3));
     const rotate = ([x, y, z]: Vector) => {
         const depth = a * z - b * x;
         return { x: (a * x + b * z) * side / n, y: (c * y + d * depth) * side / n, z: c * depth - d * y };
