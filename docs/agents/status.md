@@ -89,6 +89,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+- 2026-12-17 — Laurel Pass now ships a local architectural gate.glb mapped from gate.webp, warms tower stone and slides queued wave warnings down with a new rival portrait. No paid Meshy order submitted. Replace the gate via the standalone laurel-gate workflow only after owner confirmation.
 - 2026-12-17 — Added owner-confirmed Meshy laurel-gate mode for just gate.webp (one GLB, 15 credits). Push runs only verify access.
 - 2026-12-17 — Unified scenery across ten Physics games, linked new basketball hoop and backboard sprites to the court, added an archery target stand and replaced eight temporary Laurel Pass sprites.
 

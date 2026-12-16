@@ -22,7 +22,7 @@ export class LaurelTowers {
                 scene.updateMatrixWorld(true);
                 const mesh = scene.children[0];
                 if (!(mesh instanceof T.Mesh) || !(mesh.material instanceof T.MeshStandardMaterial)) throw Error('Invalid tower model');
-                // Meshy exports centred models in metres. Bake the ground pivot and
+                // Normalise local and Meshy models. Bake the ground pivot and
                 // the three-quarter view once so every copy sits on its own pad.
                 const geometry = mesh.geometry;
                 geometry.applyMatrix4(mesh.matrixWorld);
@@ -37,6 +37,21 @@ export class LaurelTowers {
                 mesh.quaternion.identity();
                 mesh.scale.setScalar(1);
                 mesh.material.emissiveMap = mesh.material.map;
+                // Warm the grey limestone while retaining the painted reds and gold trim.
+                if (kind !== 'gate') {
+                    mesh.material.roughness = 0.92;
+                    mesh.material.metalness = 0;
+                    mesh.material.onBeforeCompile = (shader) => {
+                        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+                            #include <map_fragment>
+                            vec3 paint = diffuseColor.rgb;
+                            float hi = max(max(paint.r, paint.g), paint.b);
+                            float lo = min(min(paint.r, paint.g), paint.b);
+                            float stone = 1.0 - smoothstep(0.20, 0.52, (hi - lo) / max(hi, 0.001));
+                            diffuseColor.rgb = mix(paint, vec3(1.65, 1.10, 0.63) * hi, stone * 0.90);
+                        `);
+                    };
+                }
                 this.models.set(kind, mesh);
                 if (kind === 'gate') {
                     this.gate = mesh;
@@ -75,6 +90,7 @@ export class LaurelTowers {
         if (!keep) {
             const mesh = model.clone();
             mesh.material = model.material.clone();
+            mesh.material.onBeforeCompile = model.material.onBeforeCompile;
             this.scene.add(mesh);
             keep = { mesh, x, z, radius: 0 };
             this.standing.set(pad, keep);

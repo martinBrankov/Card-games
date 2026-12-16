@@ -48,7 +48,7 @@ export const MENU_WIDTH = 252;
 export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassComponents, TowerDefenseLogic> {
     private readonly gold = new GoldSkin((role) => this.asset(role));
     protected readonly assetRoles = [
-        'buttonDark', 'buttonGold', 'gate', 'legatus', 'druid', 'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
+        'buttonDark', 'buttonGold', 'gate', 'legatus', 'druid', 'rival', 'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
         'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
     ];
     /** The themed background around the map (cover-fit; without it a dark brown fill). */
@@ -70,10 +70,10 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             field: this.createField(),
             hud: this.create(DefenseHud, { width: 384, height: 46, reserves: { builders: t.builders, squads: t.squads }, baseMax: rules.startBase, speedButton: true, texts: { base: t.base, supplies: t.supplies, wave: t.wave, pause: t.pause, speed: t.speed } }),
             pause: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', icon: 'menu', assets: this.gold.button('dark') }] }),
-            rival: this.create(Picture, { image: this.asset('druid'), width: 76, anchorX: 0, anchorY: 0 }),
+            rival: this.create(Picture, { image: this.asset('rival'), width: 104, anchorX: 0, anchorY: 0 }),
             threat: this.create(TextPlate, {
-                width: 204, height: 58, multiline: true, wrap: true, padding: 8, fontScale: 0.24,
-                color: 0xffeac2, texts: { text: '' }, assets: { background: { ...PLATE, fill: 0x43182b }, icon: null },
+                width: 208, height: 66, multiline: true, wrap: true, padding: 10, fontScale: 0.26,
+                color: 0xffeac2, texts: { text: '' }, assets: { background: { ...PLATE, fill: 0x50131b, fillAlpha: 0.98, border: 0xffc365, borderWidth: 2 }, icon: null },
             }),
             advisor: this.create(Picture, { image: this.asset('advisor'), width: 118, anchorX: 0, anchorY: 0, mirror: true, tappable: true }),
             hint: this.create(TextPlate, {

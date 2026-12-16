@@ -1,4 +1,4 @@
-import { Subscription, interval, timer } from 'rxjs';
+import { Subscription, animationFrames, interval, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -81,6 +81,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private speech: string[] = [];
     /** The commander and his bubble are on screen (a tap on the last bubble hides them until he has news). */
     private threats: string[] = [];
+    private threatProgress = 0;
     private threatTimer: Subscription | null = null;
     private endTimer: Subscription | null = null;
     private advisorShown = true;
@@ -209,7 +210,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.field, p.hud, p.pause, p.rival, p.threat, p.advisor, p.hint, p.shop, p.start, p.menu, p.banner];
+        return [p.backdrop, p.field, p.hud, p.pause, p.threat, p.rival, p.advisor, p.hint, p.shop, p.start, p.menu, p.banner];
     }
 
     private get context(): TowerDefenseContext | null {
@@ -574,7 +575,29 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         if (!line) return this.clearThreats();
         this.parts.threat.commands.emit('setText', line);
         this.parts.threat.visible = this.parts.rival.visible = true;
-        this.threatTimer = timer(2500).subscribe(() => this.nextThreat());
+        this.placeThreat(0);
+        this.threatTimer = animationFrames().subscribe(({ elapsed }) => {
+            if (elapsed >= 3000) {
+                this.threatTimer?.unsubscribe();
+                this.nextThreat();
+                return;
+            }
+            const t = Math.min(1, elapsed / 350, (3000 - elapsed) / 250);
+            this.placeThreat(1 - (1 - t) ** 3);
+        });
+    }
+
+    private placeThreat(progress: number) {
+        this.threatProgress = progress;
+        const { width, topInset = 0 } = this.size;
+        const s = Math.min(this.ui, (width - 12) / 304);
+        const start = -topInset - 106 * s;
+        const y = start + (52 * this.ui + 6 - start) * progress;
+        const { rival, threat } = this.parts;
+        rival.scale.set(s);
+        threat.scale.set(s);
+        rival.position.set(width - 104 * s - 5, y);
+        threat.position.set(width - 304 * s - 5, y + 34 * s);
     }
 
     private waveTalk(wave: number): string[] {
@@ -752,8 +775,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         place(p.start, wide ? w * 0.555 : left + 232 * bar, bottom + 12 * bar, bar);
         const speech = wide ? Math.min(s, (w * 0.32) / 318) : Math.min(bar, full / 860);
         const y = wide ? Math.max(5, full * 0.09 - top) : bottom - 103 * speech;
-        place(p.rival, w - 80 * speech - 5, y + 10 * speech, speech);
-        place(p.threat, w - 286 * speech - 5, y + 22 * speech, speech);
+        this.placeThreat(this.threatProgress);
         place(p.advisor, w - 118 * speech - 4, y, speech);
         place(p.hint, w - 316 * speech - 4, y + 24 * speech, speech);
         place(p.banner, w / 2, (h - top) / 2);
