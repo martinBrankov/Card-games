@@ -1,4 +1,4 @@
-import { enqueueActions, setup } from 'xstate';
+import { assign, enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
 import { breakOver, build, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, tick, type Step } from './rules';
 import type { Job, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseEvent, TowerDefenseInput, TowerDefensePhase } from './types';
@@ -51,6 +51,7 @@ const machine = setup({
     context: ({ input }) => createContext(input),
     initial: 'starting',
     on: {
+        PROJECT_REACH: { actions: assign({ rules: ({ context, event }) => ({ ...context.rules, reachPlane: event.project }) }) },
         RESTART: { target: '.starting', reenter: true },
     },
     states: {
@@ -86,6 +87,7 @@ const machine = setup({
                 BUILD: { actions: { type: 'build', params: ({ event }) => ({ pad: event.pad }) } },
                 SELL: { actions: { type: 'sell', params: ({ event }) => ({ pad: event.pad }) } },
                 ORDER: { actions: { type: 'order', params: ({ event }) => ({ pad: event.pad, job: event.job }) } },
+                START_WAVE: { guard: 'mayStart', actions: 'startWave' },
                 PAUSE: { target: 'paused', actions: 'pauseWave' },
             },
         },

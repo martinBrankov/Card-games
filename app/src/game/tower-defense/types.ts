@@ -53,6 +53,8 @@ export interface WaveSpec {
 
 /** The player's people: builders (repair, upgrade) and squads of reinforcements, sent from the camp. */
 export interface CrewRules {
+    builders?: number;
+    squads?: number;
     /** Where they set out from, map units. */
     camp: Point;
     /** Join the road at this vertex and follow it back to the turn for the given pad. */
@@ -76,6 +78,15 @@ export interface CrewRules {
 
 /** Everything that defines one tower-defense game (the map, the prices, the waves). Data only – no rules. */
 export interface TowerDefenseRules {
+    /** Road endpoint defended by a tower of this kind. */
+    gate?: { kind: string; contact: number };
+    /** One combat profile for the two rival spellcasters. */
+    heroes?: { ally: string; rival: string; hp: number; speed: number; range: number; damage: number; intervalMs: number; blast: number; spellMs: number; splash: number; post: number };
+    /** Width and foreshortening of a circular ground radius in illustrated map units. */
+    /** Map the centre and target into the same plane as the displayed ellipse. */
+    reachPlane?: (point: Point) => Point;
+    reachWidth?: number;
+    reachDepth?: number;
     /** The fixed route from the entrance to the exit, corner by corner. */
     route: readonly Point[];
     /** Centres of the places where a tower may stand. */
@@ -125,10 +136,14 @@ export interface EnemyAway {
     pad: number;
     /** Going there, hitting it, coming back to the road (to the point it left). */
     phase: 'go' | 'hit' | 'back';
+    rejoin?: number;
     at: Point;
 }
 
 export interface Enemy {
+    spellMs?: number;
+    besieging?: boolean;
+    lane?: number;
     id: number;
     kind: string;
     hp: number;
@@ -149,9 +164,10 @@ export type Job = 'reinforce' | 'repair' | 'upgrade';
 
 /** One of the player's people on the map: a squad going to a tower, or a builder going to / working at it. */
 export interface Unit {
+    spellMs?: number;
     id: number;
     /** A squad brings soldiers (`reinforce`); a builder repairs or upgrades. */
-    kind: 'squad' | 'builder';
+    kind: 'squad' | 'builder' | 'legatus';
     job: Job;
     pad: number;
     at: Point;
@@ -167,6 +183,8 @@ export interface Unit {
 
 /** The running wave. */
 export interface WaveState {
+    concurrent?: { queue: string[]; nextInMs: number; spacingMs: number; lane: number }[];
+    spacingMs?: number;
     /** Enemies not yet released. */
     queue: string[];
     /** Time until the next one comes out, ms. */
@@ -180,6 +198,9 @@ export interface TowerDefenseContext {
     rules: TowerDefenseRules;
     /** Hit points of the base. */
     base: number;
+    gateCooldown: number;
+    builders: number;
+    squads: number;
     supplies: number;
     /** Waves started so far. */
     wave: number;
@@ -206,7 +227,7 @@ export interface TowerDefenseContext {
  * no tower there / the enemy holds it / nothing to do (garrison or building whole) / the last level / someone is
  * already on the way / no crew in these rules (orders).
  */
-export type DeniedReason = 'noTower' | 'occupied' | 'funds' | 'noPad' | 'empty' | 'enemyTower' | 'full' | 'maxLevel' | 'busy' | 'noCrew';
+export type DeniedReason = 'noTower' | 'occupied' | 'funds' | 'noPad' | 'empty' | 'enemyTower' | 'full' | 'maxLevel' | 'busy' | 'noCrew' | 'noBuilder' | 'noSquad';
 
 /** What the logic announces; the game turns it into pictures and sounds. */
 export type TowerDefenseEmitted =
@@ -230,12 +251,15 @@ export type TowerDefenseEmitted =
     | { type: 'reinforced'; pad: number; retaken: boolean }
     | { type: 'repaired'; pad: number }
     | { type: 'upgraded'; pad: number; level: number }
+    | { type: 'duel'; source: string; target: string; from: Point; to: Point; magic: boolean }
+    | { type: 'gateHit'; id: number; from: Point; to: Point }
     | { type: 'leaked'; id: number }
     | { type: 'waveCleared'; wave: number }
     | { type: 'won'; base: number }
     | { type: 'lost' };
 
 export type TowerDefenseEvent =
+    | { type: 'PROJECT_REACH'; project: (point: Point) => Point }
     | { type: 'SELECT'; kind: string | null }
     | { type: 'CANCEL' }
     | { type: 'BUILD'; pad: number }

@@ -3,7 +3,7 @@ import { verges } from '../../../src/game/laurel-pass/road';
 import { currents } from '../../../src/game/laurel-pass/water';
 import { battlefield } from '../../../src/game/laurel-pass/viewport';
 import { LAUREL_RULES, LAUREL_STAGES, stageRules, waveOf } from '../../../src/game/laurel-pass/config';
-import { TowerDefenseLogic, build, chooseTarget, crewRoute, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
+import { TowerDefenseLogic, inRange, freeBuilders, orderProblem, startWave, build, chooseTarget, crewRoute, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
 
 let failures = 0;
 const check = (name: string, ok: boolean, info = '') => {
@@ -52,7 +52,7 @@ function inReach(pad: number, radius: number): [number, number] {
     let from = -1;
     for (let d = 0; d <= length; d++) {
         const at = pointAt(LAUREL_RULES.route, d);
-        const near = Math.hypot(at.x - p.x, at.y - p.y) <= radius;
+        const near = inRange(LAUREL_RULES, p, at, radius);
         if (near && from < 0) from = d;
         if (!near && from >= 0) return [from, d - 1];
     }
@@ -65,6 +65,25 @@ for (const view of ['portrait', 'wide'] as const) {
     check(view + ' road edges stay distinct and inside the painting', road.length > 1 &&
         road.every(([x, y, u, v]) => Math.hypot(x - u, y - v) > 10 &&
             x >= 0 && x <= width && u >= 0 && u <= width && y >= 0 && y <= height && v >= 0 && v <= height));
+}
+
+{
+    const { logic } = start();
+    buy(logic, 'bolt', 2);
+    for (const [w, h] of [[390, 844], [844, 390], [768, 1024]]) {
+        const view = battlefield(w, h, w > h);
+        logic.send({ type: 'PROJECT_REACH', project: view.reachPlane });
+        const rules = ctx(logic).rules;
+        const pad = rules.pads[2], centre = view.project(pad);
+        const radius = rules.towers.bolt.radius;
+        const rx = radius * rules.reachWidth! * view.reachScale;
+        const ry = rx * rules.reachDepth!;
+        check('range matches the displayed ellipse at ' + w, rules.route.every(at => {
+            const q = view.project(at);
+            return inRange(rules, pad, at, radius) === (Math.hypot((q.x - centre.x) / rx, (q.y - centre.y) / ry) <= 1);
+        }) && ctx(logic).towers.length === 1);
+    }
+    logic.destroy();
 }
 
 // Flow strips interpolate along one axis and must stay inside the corresponding board.
@@ -84,21 +103,21 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
 {
     const r = LAUREL_RULES;
     const last = r.route[r.route.length - 1];
-    check('route from the gate (122,150) to the bottom edge (37,1066)', r.route.length === 40 && r.route[0].x === 122 && r.route[0].y === 150 && last.x === 37 && last.y === 1066);
+    check('route from the gate (122,150) to the gate (95,934)', r.route.length === 35 && r.route[0].x === 122 && r.route[0].y === 150 && last.x === 95 && last.y === 934);
     check('seven pads, each off the road and on the map', r.pads.length === 7 && r.pads.every((p) => offRoute(p) > 60 && p.x > 40 && p.x < 560 && p.y > 150 && p.y < 1000), r.pads.map((p) => Math.round(offRoute(p))).join());
     check('every pad reaches the road', r.pads.every((_, i) => inReach(i, 135)[0] >= 0));
     const counts = r.waves.map((w) => w.enemies.length).join();
     const breakers = r.waves.map((w) => w.enemies.filter((k) => k === 'breaker').length).join();
-    check('waves of 4, 6, 9, 12, 15 enemies (0, 0, 1, 2, 3 breakers), 0.8 s apart', counts === '4,6,9,12,15' && breakers === '0,0,1,2,3' && r.waves.every((w) => w.spacingMs === 800), `${counts} / ${breakers}`);
+    check('waves of 4, 6, 9, 12, 16 enemies (0, 0, 1, 2, 3 breakers), 0.8 s apart', counts === '4,6,9,12,16' && breakers === '0,0,1,2,3' && r.waves.every((w) => w.spacingMs === 800), `${counts} / ${breakers}`);
     check('wave 1 all fast; from wave 2 every third warrior heavy; breakers in the middle of the column', r.waves[0].enemies.every((k) => k === 'scout') && r.waves[1].enemies.join() === 'scout,scout,heavy,scout,scout,heavy' && r.waves[2].enemies.join() === 'scout,scout,heavy,scout,breaker,scout,heavy,scout,scout' && r.waves[4].enemies.filter((k) => k === 'heavy').length === 4);
     check('numbers: fast 40 hp 90/s; heavy 90 hp 56/s; reward 15', r.enemies.scout.hp === 40 && r.enemies.scout.speed === 90 && r.enemies.heavy.hp === 90 && r.enemies.heavy.speed === 56 && r.enemies.scout.reward === 15 && r.enemies.heavy.reward === 15);
     check('throws: fast 3 / 1.8 s, heavy 6 / 2 s, reach 95; breaker 140 hp 50/s, 12 a blow / 1 s, looks 160 around, reward 30', r.enemies.scout.attack?.damage === 3 && r.enemies.scout.attack.intervalMs === 1800 && r.enemies.heavy.attack?.damage === 6 && r.enemies.heavy.attack.intervalMs === 2000 && r.enemies.heavy.attack.radius === 95 && r.enemies.breaker.hp === 140 && r.enemies.breaker.speed === 50 && r.enemies.breaker.breaker?.damage === 12 && r.enemies.breaker.breaker.seek === 160 && r.enemies.breaker.reward === 30 && !r.enemies.breaker.attack);
-    check('the chief: 900 hp, 38/s, reward 150, takes 5 points of the base, throws 20 / 1.2 s at 115', r.enemies.chief.hp === 900 && r.enemies.chief.speed === 38 && r.enemies.chief.reward === 150 && r.enemies.chief.harm === 5 && r.enemies.chief.attack?.damage === 20 && r.enemies.chief.attack.radius === 115);
+    check('the chief: 450 hp, 38/s, reward 150, throws 20 / 1.2 s at 115', r.enemies.chief.hp === 450 && r.enemies.chief.speed === 38 && r.enemies.chief.reward === 150 && r.enemies.chief.attack?.damage === 20 && r.enemies.chief.attack.radius === 115);
     check('towers: 60 / 20 dmg / 0.6 s / 145; 80 / 12 / 0.9 s / 135 / slow 35 % 1.5 s', r.towers.bolt.cost === 60 && r.towers.bolt.damage === 20 && r.towers.bolt.intervalMs === 600 && r.towers.bolt.radius === 145 && r.towers.pulse.cost === 80 && r.towers.pulse.damage === 12 && r.towers.pulse.intervalMs === 900 && r.towers.pulse.radius === 135 && r.towers.pulse.slow?.amount === 0.35 && r.towers.pulse.slow?.durationMs === 1500);
     check('towers: building 100 / 120, 4 soldiers; two upgrades each (70 → 100; 80 → 110), stronger every level', r.towers.bolt.hp === 100 && r.towers.pulse.hp === 120 && r.towers.bolt.troops === 4 && r.towers.bolt.upgrades?.map((u) => u.cost).join() === '70,100' && r.towers.pulse.upgrades?.map((u) => u.cost).join() === '80,110' && Object.values(r.towers).every((t) => [t, ...(t.upgrades ?? [])].every((l, i, all) => i === 0 || (l.damage > all[i - 1].damage && l.radius > all[i - 1].radius && (l.hp ?? 0) > (all[i - 1].hp ?? 0) && (l.troops ?? 0) > (all[i - 1].troops ?? 0)))));
     const crew = r.crew!;
     check('crew: camp in the village off the road, 100/s, soldier 10 hp, builder 20, squad of 3 for 30, repair 20 (25/s), upgrade 4 s, half back', offRoute(crew.camp) > 100 && crew.speed === 100 && crew.soldierHp === 10 && crew.builderHp === 20 && crew.squad.soldiers === 3 && crew.squad.cost === 30 && crew.repair.cost === 20 && crew.repair.perSecond === 25 && crew.upgradeMs === 4000 && r.refund === 0.5, `camp ${Math.round(offRoute(crew.camp))} off the road`);
-    check('route about as long as the first map’s (1874), so the balance holds', routeLength(r.route) > 1700 && routeLength(r.route) < 1900, `${Math.round(routeLength(r.route))}`);
+    check('route ends at the gate', routeLength(r.route) > 1600 && routeLength(r.route) < 1650, `${Math.round(routeLength(r.route))}`);
 }
 
 // ---- the levels
@@ -112,18 +131,18 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     const second = stageRules(LAUREL_RULES, s[1]);
     check('a level makes the Celts tougher and pay as much more; the map, towers and crew stay', second.enemies.scout.hp === Math.round(40 * s[1].toughness) && second.enemies.heavy.reward === Math.round(15 * s[1].toughness) && second.pads === LAUREL_RULES.pads && second.towers === LAUREL_RULES.towers && second.crew === LAUREL_RULES.crew);
     check('every level has a line before its first wave and its name', s.every((st) => st.name.length > 0 && st.talk.length === st.counts.length && st.talk[0].length > 0));
-    // the chief at the exit takes five points
+    // the chief stays at the gate
     let c = createContext({ rules: last });
     const end = routeLength(last.route);
     c = { ...c, wave: 1, running: { queue: [], nextInMs: 1e9 }, enemies: [{ id: 1, kind: 'chief', hp: 1e9, dist: end - 1, slowMs: 0, slowBy: 0, cooldownMs: 0, away: null }] };
     const step = tick(c);
-    check('the chief reaching the exit takes 5 points of the base', step.context.base === LAUREL_RULES.startBase - 5 && step.events.some((e) => e.type === 'leaked'));
+    check('the chief stays and attacks the gate', step.context.base === LAUREL_RULES.startBase - 20 && step.events.some((e) => e.type === 'gateHit') && !!step.context.enemies[0].besieging);
 }
 
 // ---- building and funds
 {
     const { logic, events } = start();
-    check('start: base 10, supplies 120, ready, no towers', ctx(logic).base === 10 && ctx(logic).supplies === 120 && tag(logic) === 'ready' && ctx(logic).towers.length === 0);
+    check('start: base 100, supplies 120, ready, no towers', ctx(logic).base === 100 && ctx(logic).supplies === 120 && tag(logic) === 'ready' && ctx(logic).towers.length === 0);
     logic.send({ type: 'BUILD', pad: 0 });
     check('build with nothing chosen: denied, nothing changes', events.at(-1)?.type === 'denied' && ctx(logic).supplies === 120 && ctx(logic).towers.length === 0);
     buy(logic, 'bolt', 0);
@@ -144,19 +163,19 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     check('a pad that does not exist: denied', ctx(logic).supplies === 60 && ctx(logic).towers.length === 1);
 }
 
-// ---- the wave: start, movement along the route, one wave at a time
+// ---- the wave: start, movement along the route, simultaneous launches
 {
     const { logic } = start();
     check('before the wave: can start, TICK does nothing', logic.can({ type: 'START_WAVE' }) && (ticks(logic, 5), ctx(logic).time === 0));
     logic.send({ type: 'START_WAVE' });
     check('wave 1 started: 1 wave, 4 enemies waiting', tag(logic) === 'wave' && ctx(logic).wave === 1 && ctx(logic).running?.queue.length === 4);
-    check('the start is unavailable until the wave ends', !logic.can({ type: 'START_WAVE' }));
+    check('can start another wave immediately', logic.can({ type: 'START_WAVE' }));
     ticks(logic, 1);
     check('first enemy comes out at once (step 50 ms)', ctx(logic).enemies.length === 1 && ctx(logic).time === 50);
     ticks(logic, 16);
     check('one more every 0.8 s', ctx(logic).enemies.length === 2, `${ctx(logic).enemies.length} after ${ctx(logic).time} ms`);
     let worst = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 185; i++) {
         ticks(logic, 1);
         for (const e of ctx(logic).enemies) worst = Math.max(worst, offRoute(enemyPoint(LAUREL_RULES, e)));
     }
@@ -169,7 +188,7 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     const r = LAUREL_RULES.route;
     const first = Math.hypot(r[1].x - r[0].x, r[1].y - r[0].y);
     const p = pointAt(r, first + 0.5 * Math.hypot(r[2].x - r[1].x, r[2].y - r[1].y));
-    check('pointAt walks the corners', pointAt(r, 0).y === 150 && Math.abs(p.x - (r[1].x + r[2].x) / 2) < 1e-9 && Math.abs(p.y - (r[1].y + r[2].y) / 2) < 1e-9 && pointAt(r, 1e9).y === 1066);
+    check('pointAt walks the corners', pointAt(r, 0).y === 150 && Math.abs(p.x - (r[1].x + r[2].x) / 2) < 1e-9 && Math.abs(p.y - (r[1].y + r[2].y) / 2) < 1e-9 && pointAt(r, 1e9).y === 934);
 }
 
 // ---- damage to the base, an empty defence
@@ -177,7 +196,7 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     const { logic, events } = start();
     logic.send({ type: 'START_WAVE' });
     finishWave(logic);
-    check('no towers: all 4 get through, base 6, wave over', ctx(logic).base === 6 && ctx(logic).enemies.length === 0 && tag(logic) === 'ready' && events.filter((e) => e.type === 'leaked').length === 4);
+    check('all four fall to the defenders', ctx(logic).base > 0 && events.filter((e) => e.type === 'killed').length === 4 && !events.some((e) => e.type === 'leaked'));
     check('each one leaves the field', ctx(logic).running === null && ctx(logic).enemies.length === 0);
     check('the wave end is announced', events.some((e) => e.type === 'waveCleared'));
     check('after a wave the next one counts down 30 s', ctx(logic).nextWaveInMs === 30000 && LAUREL_RULES.waveBreakMs === 30000);
@@ -238,8 +257,8 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     // slow: 35 % for 1.5 s, renewed by a new hit, expires
     const rules: TowerDefenseRules = { ...LAUREL_RULES, startSupplies: 1000 };
     let c = createContext({ rules });
-    c = build({ ...c, selected: 'pulse' }, 2).context;
-    const [from, to] = inReach(2, 135);
+    c = build({ ...c, selected: 'pulse' }, 0).context;
+    const [from, to] = inReach(0, 135);
     c = { ...c, wave: 1, running: { queue: [], nextInMs: 99999 }, enemies: [{ id: 1, kind: 'heavy', hp: 90, dist: from + (to - from) * 0.2, slowMs: 0, slowBy: 0 }] };
     let step = tick(c);
     c = step.context;
@@ -393,15 +412,15 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     c = inWave({ ...c, towers: [{ ...c.towers[0], hp: 50 }] }, [foe(1, 'scout', d)]);
     c = order(c, 6, 'repair').context;
     const run = runUntil(c, (e) => e.type === 'unitLost', 200);
-    check('a Celt near the path kills the builder; the repair never happens', run.steps > 0 && run.c.units.length === 0 && run.c.towers[0].hp === 50 && run.all.some((e) => e.type === 'unitLost' && e.kind === 'builder' && e.job === 'repair') && !run.all.some((e) => e.type === 'repaired'), `${run.steps} steps`);
+    check('a Celt near the path kills the builder; the repair never happens', run.steps > 0 && run.c.builders === 2 && run.c.units.length === 0 && run.c.towers[0].hp === 50 && run.all.some((e) => e.type === 'unitLost' && e.kind === 'builder' && e.job === 'repair') && !run.all.some((e) => e.type === 'repaired'), `${run.steps} steps`);
 }
 {
     // a taken tower shoots the builder passing by on his way to another tower
-    let c = withTower({ ...LAUREL_RULES, startSupplies: 1000 }, 'bolt', 5);
-    c = build(select(c, 'bolt').context, 3).context;
-    c = { ...c, towers: c.towers.map((t) => (t.pad === 3 ? { ...t, owner: 'enemy' as const, guard: 0 } : { ...t, hp: 10 })) };
-    const d = Math.hypot(LAUREL_RULES.pads[3].x - crewRules.camp.x, LAUREL_RULES.pads[3].y - crewRules.camp.y);
-    c = order(c, 5, 'repair').context;
+    let c = withTower({ ...LAUREL_RULES, startSupplies: 1000 }, 'bolt', 1);
+    c = build(select(c, 'bolt').context, 5).context;
+    c = { ...c, towers: c.towers.map((t) => (t.pad === 5 ? { ...t, owner: 'enemy' as const, guard: 0 } : { ...t, hp: 10 })) };
+    const d = Math.hypot(LAUREL_RULES.pads[5].x - crewRules.camp.x, LAUREL_RULES.pads[5].y - crewRules.camp.y);
+    c = order(c, 1, 'repair').context;
     const run = runUntil(c, (e) => e.type === 'unitLost' || e.type === 'repaired', 600);
     const shots = run.all.filter((e) => e.type === 'fired');
     check('a taken tower shoots the builder walking by (20 hp: two shots of 10)', shots.length === 2 && run.all.some((e) => e.type === 'unitLost' && e.kind === 'builder') && !run.all.some((e) => e.type === 'repaired'), `${shots.length} shots; camp ${d.toFixed(0)} from the taken tower`);
@@ -420,8 +439,10 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     const down = runUntil(hit.c, (ev) => ev.type === 'destroyed');
     check('nine blows a second apart: the tower falls, the pad is free', down.steps === 8 * 20 && down.c.towers.length === 0 && down.all.filter((ev) => ev.type === 'smashed').length === 8 && down.c.enemies[0].away?.phase === 'back', `${down.steps} steps`);
     const leftAt = down.c.enemies[0].dist;
-    const back = runUntil(down.c, () => false, 200).c.enemies[0];
-    check('… and it goes back to the road, on from where it left it', back.away === null && back.dist > leftAt);
+    let joining = down.c;
+    for (let i = 0; i < 200 && joining.enemies[0].away; i++) joining = tick(joining).context;
+    const back = joining.enemies[0];
+    check('… and it joins the road ahead', back.away === null && back.dist >= leftAt + 65);
     step = tick({ ...c, towers: [] });
     check('no tower in reach: it stays on the road', step.context.enemies[0].away === null);
 }
@@ -517,12 +538,12 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     check('nothing runs after the end', !logic.can({ type: 'START_WAVE' }) && (ticks(logic, 5), ctx(logic).time > 0));
     logic.send({ type: 'RESTART' });
     const c = ctx(logic);
-    check('restart: start values, empty pads, wave 0', tag(logic) === 'ready' && c.base === 10 && c.supplies === 100000 && c.towers.length === 0 && c.wave === 0 && c.enemies.length === 0 && c.outcome === null && c.time === 0);
+    check('restart: start values, empty pads, wave 0', tag(logic) === 'ready' && c.base === 100 && c.supplies === 100000 && c.towers.length === 0 && c.wave === 0 && c.enemies.length === 0 && c.outcome === null && c.time === 0);
 }
 
 // ---- defeat
 {
-    const { logic, events } = start();
+    const { logic, events } = start({ ...LAUREL_RULES, heroes: undefined, waves: [{ enemies: ['scout'], spacingMs: 200 }, { enemies: Array(12).fill('chief'), spacingMs: 200 }] });
     logic.send({ type: 'START_WAVE' });
     finishWave(logic);
     logic.send({ type: 'START_WAVE' });
@@ -533,7 +554,7 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     buy(logic, 'bolt', 0);
     check('no building after the end', ctx(logic).towers.length === 0);
     logic.send({ type: 'RESTART' });
-    check('restart after a defeat', tag(logic) === 'ready' && ctx(logic).base === 10 && ctx(logic).supplies === 120 && ctx(logic).wave === 0);
+    check('restart after a defeat', tag(logic) === 'ready' && ctx(logic).base === 100 && ctx(logic).supplies === 120 && ctx(logic).wave === 0);
 }
 
 // ---- rotating the viewport changes only the presentation
@@ -548,8 +569,49 @@ for (const [width, height] of [[390, 844], [844, 390], [1200, 800], [1024, 1024]
         pads.every((other, j) => i === j || Math.hypot(x - other.x, y - other.y) > 80)));
     const road = LAUREL_RULES.route.map(view.project);
     const exit = road[road.length - 1];
-    check(title + ' road reaches the edge', Math.abs(wide ? view.width - exit.x : view.height - exit.y) < 0.01);
+    check(title + ' gate fits on the road', exit.x >= 54 && exit.x < view.width - 54 && exit.y <= view.height - 30);
     check(title + ' visible route', road.every(({ x, y }) => x >= 0 && x <= view.width + 0.01 && y >= 0 && y <= view.height + 0.01));
+}
+
+{
+    const { logic } = start();
+    for (let i = 0; i < 5; i++) logic.send({ type: 'START_WAVE' });
+    ticks(logic, 1);
+    check('five simultaneous columns, one hero per side', ctx(logic).enemies.length === 5 &&
+        ctx(logic).units.filter(u => u.kind === 'legatus').length === 1 && ctx(logic).enemies.filter(e => e.kind === 'druid').length === 1 &&
+        !logic.can({ type: 'START_WAVE' }));
+    ticks(logic, 16);
+    check('each column keeps its own clock', ctx(logic).enemies.length === 10);
+    finishWave(logic);
+    check('all queues resolve', ctx(logic).outcome !== null);
+    check('only the last wave includes the enemy advisor at every level', LAUREL_STAGES.every(st => {
+        const rules = stageRules(LAUREL_RULES, st);
+        return rules.enemies.druid.hp === rules.heroes!.hp && rules.waves.every((wave, i) =>
+            wave.enemies.filter(k => k === 'druid').length === Number(i === rules.waves.length - 1));
+    }));
+}
+{
+    let c = createContext({ rules: rich });
+    for (let pad = 0; pad < 4; pad++) c = build({ ...c, selected: 'bolt' }, pad).context;
+    for (let pad = 0; pad < 3; pad++) c = order(c, pad, 'upgrade').context;
+    check('three builders, no fourth job', freeBuilders(c) === 0 && orderProblem(c, 3, 'upgrade') === 'noBuilder');
+    c = runUntil(c, e => e.type === 'upgraded').c;
+    check('returning builders can work again', freeBuilders(c) > 0 && orderProblem(c, 3, 'upgrade') === null);
+    c = { ...c, towers: c.towers.map(t => ({ ...t, owner: 'enemy' as const })) };
+    for (let i = 0; i < 6; i++) c = order(c, 0, 'reinforce').context;
+    check('six squads only', c.squads === 0 && orderProblem(c, 0, 'reinforce') === 'noSquad');
+}
+{
+    const c = startWave(createContext({ rules: { ...rich, waves: [{ enemies: ['druid'], spacingMs: 800 }] } })).context;
+    const battle = runUntil(c, e => e.type === 'won' || e.type === 'lost', 2000);
+    const spells = battle.all.filter(e => e.type === 'duel' && e.magic);
+    check('both advisors cast spells', spells.some(e => e.type === 'duel' && e.source === 'u0') && spells.some(e => e.type === 'duel' && e.source.startsWith('e')));
+}
+{
+    const c = inWave(createContext({ rules: LAUREL_RULES }), [foe(1, 'breaker', 1620)]);
+    const step = tick(c);
+    check('gate shoots like a level I tower and takes repeated blows', step.context.gateCooldown === 600 &&
+        step.context.enemies[0].hp === c.enemies[0].hp - 20 && step.context.base === 88 && runUntil(step.context, e => e.type === 'gateHit').c.base === 76);
 }
 
 // ---- the same input gives the same game

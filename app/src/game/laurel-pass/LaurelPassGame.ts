@@ -4,7 +4,7 @@ import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import type { Placeable } from '../base/FrameLayout';
 import { battlefield } from './viewport';
-import { canStartWave, enemyPoint, levelOf, maxLevel, orderCost, orderProblem, refundOf, soldiersIn, towerAt, towerStats, type DeniedReason, type Job, type Tower, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
+import { freeBuilders, canStartWave, enemyPoint, levelOf, maxLevel, orderCost, orderProblem, refundOf, soldiersIn, towerAt, towerStats, type DeniedReason, type Job, type Tower, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
 import { LaurelPassFactory, MENU_WIDTH, START, type LaurelPassComponents } from './LaurelPassFactory';
 import { DEFAULT_LAUREL_CONFIG, TOWER_ACTIONS, TOWER_KINDS, stageRules, type LaurelPassConfig } from './config';
 import type { TowerDefenseLogic } from '../tower-defense';
@@ -47,7 +47,7 @@ const KEY_ACTIONS: Record<string, Action> = { KeyR: 'reinforce', KeyF: 'repair',
 /** Where the levels opened and their best stars are kept (this browser only). */
 const PROGRESS_KEY = 'laurel-pass.progress';
 /** Stars for a won level by the base left: 9–10 → 3, 5–8 → 2, else 1. */
-const STARS = [{ base: 9, stars: 3 }, { base: 5, stars: 2 }];
+const STARS = [{ base: 90, stars: 3 }, { base: 50, stars: 2 }];
 
 /** The levels the player opened (1 = only the first), the best stars of each and the last one played. */
 interface StageProgress {
@@ -81,7 +81,7 @@ function starsFor(base: number): number {
 const starText = (stars: number) => '★'.repeat(stars) + '☆'.repeat(3 - stars);
 
 /** Which refusals the commander explains (the others are said by the cards themselves). */
-const ORDER_NOTES: Partial<Record<DeniedReason, keyof LaurelPassConfig['texts']['notes']>> = { busy: 'busy', enemyTower: 'enemyTower', maxLevel: 'maxLevel' };
+const ORDER_NOTES: Partial<Record<DeniedReason, keyof LaurelPassConfig['texts']['notes']>> = { noBuilder: 'noBuilder', noSquad: 'noSquad', busy: 'busy', enemyTower: 'enemyTower', maxLevel: 'maxLevel' };
 
 /**
  * „Лавровият проход“: a tower-defense game with a Roman look – two towers (archers, ballista), one road from the gate
@@ -116,6 +116,9 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     /** What the commander still has to say, one bubble per tap (the story, the words before a wave). */
     private speech: string[] = [];
     /** The commander and his bubble are on screen (a tap on the last bubble hides them until he has news). */
+    private threats: string[] = [];
+    private threatTimer: Subscription | null = null;
+    private endTimer: Subscription | null = null;
     private advisorShown = true;
     /** The story was told once; a restart only repeats the words before the first wave. */
     private storyTold = false;
@@ -183,6 +186,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         document.removeEventListener('visibilitychange', this.onHidden);
         this.bannerTimer?.unsubscribe();
         this.noteTimer?.unsubscribe();
+        this.threatTimer?.unsubscribe();
+        this.endTimer?.unsubscribe();
         this.closeDialog();
         this.logic?.destroy();
         if (!this.parts) return;
@@ -220,7 +225,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.stage = Math.max(0, Math.min(index, this.config.stages.length - 1));
         this.progress = { ...this.progress, last: this.stage };
         saveProgress(this.progress);
-        this.logic.start({ rules: stageRules(this.config.rules, this.config.stages[this.stage]) });
+        const rules = stageRules(this.config.rules, this.config.stages[this.stage]);
+        this.logic.start({ rules: { ...rules, reachPlane: this.view?.reachPlane } });
     }
 
     private stageName(index: number): string {
@@ -239,7 +245,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.field, p.hud, p.advisor, p.hint, p.shop, p.start, p.menu, p.banner];
+        return [p.backdrop, p.field, p.hud, p.pause, p.rival, p.threat, p.advisor, p.hint, p.shop, p.start, p.menu, p.banner];
     }
 
     private get context(): TowerDefenseContext | null {
@@ -262,6 +268,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         });
         this.listen(p.shop.output.on('pick'), (id) => this.logic.send({ type: 'SELECT', kind: id }));
         this.listen(p.start.output.on('action'), () => this.logic.send({ type: 'START_WAVE' }));
+        this.listen(p.pause.output.on('action'), () => this.logic.send({ type: 'PAUSE' }));
         this.listen(p.hud.output.on('pause'), () => this.logic.send({ type: 'PAUSE' }));
         this.listen(p.hud.output.on('speed'), () => this.nextSpeed());
         this.listen(p.advisor.output.on('tap'), () => this.onAdvisorTap());
@@ -361,7 +368,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             handled();
             if (ctx.selected !== null && this.cursor !== null) this.logic.send({ type: 'BUILD', pad: this.cursor });
             else if (this.cursor !== null && towerAt(ctx, this.cursor)) this.openMenu(this.menuPad === this.cursor ? null : this.cursor);
-            else if (canStartWave(ctx) && phase === 'ready') this.logic.send({ type: 'START_WAVE' });
+            else if (canStartWave(ctx)) this.logic.send({ type: 'START_WAVE' });
         }
     }
 
@@ -371,6 +378,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const on = <T extends TowerDefenseEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         const t = this.config.texts;
         on('started', () => {
+            this.endTimer?.unsubscribe();
+            this.clearThreats();
             this.parts.field.commands.emit('resetActors');
             this.hideBanner();
             this.closeDialog();
@@ -406,6 +415,12 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.notify('ordered', { pad, job });
         });
         const field = this.parts.field.commands;
+        on('duel', ({ source, target, from, to, magic }) =>
+            field.emit('attack', { source, target, from, to, style: magic ? 'spell' : source.startsWith('e') ? 'throw' : 'volley' }));
+        on('gateHit', ({ id, from, to }) => {
+            field.emit('hitBase');
+            field.emit('attack', { source: 'e' + id, target: 'gate', from, to, style: 'smash' });
+        });
         on('volley', ({ unit, enemy, from, to, melee }) => field.emit('attack', { source: 'u' + unit, target: 'e' + enemy, from, to, style: melee ? 'melee' : 'volley' }));
         on('thrown', ({ enemy, from, to, unit, melee }) =>
             field.emit('attack', { source: 'e' + enemy, target: unit === undefined ? 'tower' : 'u' + unit, from, to, style: melee ? 'melee' : 'throw' }),
@@ -433,7 +448,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         });
         on('unitLost', ({ kind, unit }) => {
             field.emit('casualty', 'u' + unit);
-            this.setNote(kind === 'builder' ? t.notes.builderLost : t.notes.squadLost);
+            this.setNote(kind === 'legatus' ? t.notes.heroLost : kind === 'builder' ? t.notes.builderLost : t.notes.squadLost);
             this.notify('unitLost', { kind });
         });
         on('upgraded', ({ pad, level }) => {
@@ -443,7 +458,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         on('repaired', () => this.setNote(t.notes.repaired));
         on('waveStarted', ({ wave }) => {
             this.speech = [];
-            this.flash(`${t.waveStarted} ${wave}`, 'info');
+            this.hideBanner();
+            const final = wave === this.config.stages[this.stage].counts.length;
+            this.threats.push(`${t.waveStarted} ${wave} · ${final ? t.finalTaunt : t.taunts[(wave - 1) % t.taunts.length]}`);
+            if (!this.threatTimer) this.nextThreat();
             this.notify('waveStarted', { wave });
         });
         on('waveCleared', ({ wave }) => {
@@ -462,13 +480,16 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             this.notify('leaked');
         });
         on('won', ({ base }) => {
+            this.clearThreats();
             this.notify('gameOver', { win: true });
             this.endStars = this.stageWon(base);
             this.openEnd(true);
         });
         on('lost', () => {
             this.notify('gameOver', { win: false });
-            this.openEnd(false);
+            this.clearThreats();
+            field.emit('dropGate');
+            this.endTimer = timer(850).subscribe(() => this.openEnd(false));
         });
     }
 
@@ -522,6 +543,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             const problem = orderProblem(ctx, tower.pad, id);
             const working = ctx.units.some((u) => u.kind === 'builder' && u.pad === tower.pad && u.working);
             const note =
+                problem === 'noBuilder' || problem === 'noSquad' ? t.empty :
                 problem === 'busy'
                     ? id !== 'reinforce' && working
                         ? t.cardNotes.working
@@ -565,6 +587,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.notify('phase', phase);
         this.push('freeze', phase === 'paused', (v) => p.field.commands.emit('freeze', v));
 
+        this.push('reserves', { builders: freeBuilders(ctx), squads: ctx.squads }, (v) => p.hud.commands.emit('setReserves', v));
         this.push('base', ctx.base, (v) => p.hud.commands.emit('setBase', v));
         this.push('supplies', ctx.supplies, (v) => p.hud.commands.emit('setSupplies', v));
         this.push('wave', { current: ctx.wave, total: rules.waves.length }, (v) => p.hud.commands.emit('setWave', v));
@@ -577,10 +600,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             TOWER_KINDS.filter((kind) => ctx.supplies >= rules.towers[kind].cost),
             (v) => p.shop.commands.emit('setAffordable', v),
         );
-        this.push('start', phase === 'ready' && canStartWave(ctx), (enabled) => p.start.commands.emit('setEnabled', { id: START, enabled }));
+        this.push('start', active && canStartWave(ctx), (enabled) => p.start.commands.emit('setEnabled', { id: START, enabled }));
         // after a wave the button counts down to the wave that comes by itself
         const seconds = ctx.nextWaveInMs !== null ? Math.ceil(ctx.nextWaveInMs / 1000) : null;
-        const label = phase === 'wave' ? t.waveRunning : seconds !== null ? t.startIn.replace('{s}', String(seconds)) : t.startWave;
+        const label = ctx.wave >= rules.waves.length ? t.waveRunning : seconds !== null ? t.startIn.replace('{s}', String(seconds)) : t.startWave;
         this.push('start-label', label, (text) => p.start.commands.emit('setLabel', { id: START, label: text }));
 
         this.push(
@@ -609,7 +632,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
                 x: u.at.x,
                 y: u.at.y,
                 pad: u.pad,
-                ratio: crew ? u.hp / (u.kind === 'squad' ? crew.squad.soldiers * crew.soldierHp : crew.builderHp) : 1,
+                ratio: u.kind === 'legatus' && rules.heroes ? u.hp / rules.heroes.hp : crew ? u.hp / (u.kind === 'squad' ? crew.squad.soldiers * crew.soldierHp : crew.builderHp) : 1,
                 working: u.working,
             })),
         );
@@ -620,7 +643,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.push('cursor', this.cursor, (v) => p.field.commands.emit('setCursor', v));
         this.showRange();
         this.push('hint', this.bubbleText(ctx, phase), (v) => p.hint.commands.emit('setText', v));
-        p.advisor.visible = p.hint.visible = this.advisorShown && this.menuPad === null && (phase === 'ready' || !!this.note);
+        p.advisor.visible = p.hint.visible = !p.rival.visible && this.advisorShown && this.menuPad === null && (phase === 'ready' || !!this.note);
 
         if (phase === 'paused') this.openPause();
     }
@@ -633,6 +656,22 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     }
 
     /** The commander's words before wave `wave` (1-based) of this level; none if it has none for it. */
+    private clearThreats() {
+        this.threatTimer?.unsubscribe();
+        this.threatTimer = null;
+        this.threats = [];
+        this.parts.threat.visible = this.parts.rival.visible = false;
+    }
+
+    /** Keep every taunt readable even when the player starts several waves together. */
+    private nextThreat() {
+        const line = this.threats.shift();
+        if (!line) return this.clearThreats();
+        this.parts.threat.commands.emit('setText', line);
+        this.parts.threat.visible = this.parts.rival.visible = true;
+        this.threatTimer = timer(2500).subscribe(() => this.nextThreat());
+    }
+
     private waveTalk(wave: number): string[] {
         const line = this.config.stages[this.stage].talk[wave - 1];
         return line ? [line] : [];
@@ -661,10 +700,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         let radius = 0;
         if (pad !== null) {
             const built = ctx.towers.find((tw) => tw.pad === pad);
-            if (built) radius = ctx.rules.towers[built.kind].radius;
+            if (built) radius = towerStats(ctx.rules, built).radius;
             else if (ctx.selected !== null) radius = ctx.rules.towers[ctx.selected].radius;
         }
-        this.push('range', radius > 0 && pad !== null ? { pad, radius } : null, (v) => this.parts.field.commands.emit('showRange', v));
+        this.push('range', radius > 0 && pad !== null ? { pad, radius: radius * (ctx.rules.reachWidth ?? 1) * (this.view?.reachScale ?? 1), depth: ctx.rules.reachDepth } : null, (v) => this.parts.field.commands.emit('showRange', v));
     }
 
     // ---------------------------------------------------------------- banner, hint note and dialogs
@@ -786,6 +825,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.dialog?.commands.emit('setScreen', size);
         p.field.position.set(0, -top);
         p.field.commands.emit('setViewport', view);
+        if (this.context) this.logic.send({ type: 'PROJECT_REACH', project: view.reachPlane });
 
         // Only scenery extends behind the host's corner buttons on a narrow phone.
         const s = (this.ui = wide ? Math.min(1.23, full / 530, (w - 160) / 384) : Math.min(1.3, (w - 12) / 384, full / 650));
@@ -796,8 +836,9 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         p.hud.commands.emit('setWidth', 384);
         p.hint.commands.emit('setWidth', 196);
         p.start.commands.emit('setMaxWidth', 152);
-        const hud = wide ? Math.min(s, Math.max(0.55, (w * 0.46 - 54) / 384)) : s;
-        place(p.hud, wide ? Math.max(54, w * 0.26 - 192 * hud) : (w - 384 * hud) / 2, wide ? 6 - top : 4, hud);
+        const hud = wide ? Math.min(1.12, (w - 210) / 384) : s;
+        place(p.hud, (w - 384 * hud) / 2, wide ? 4 - top : 4, hud);
+        place(p.pause, 6, wide ? 4 - top : 56 * s, s);
         const bar = wide ? s : Math.min(s, (w * 0.85 - 8) / 384);
         // In the panorama the bridge spans the bottom centre. Leave the water visible between controls.
         const left = wide ? Math.max(6, w * 0.465 - p.shop.layoutWidth * bar) : w - 384 * bar - 6;
@@ -806,6 +847,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         place(p.start, wide ? w * 0.555 : left + 232 * bar, bottom + 12 * bar, bar);
         const speech = wide ? Math.min(s, (w * 0.32) / 318) : Math.min(bar, full / 860);
         const y = wide ? Math.max(5, full * 0.09 - top) : bottom - 103 * speech;
+        place(p.rival, w - 80 * speech - 5, y + 10 * speech, speech);
+        place(p.threat, w - 286 * speech - 5, y + 22 * speech, speech);
         place(p.advisor, w - 118 * speech - 4, y, speech);
         place(p.hint, w - 316 * speech - 4, y + 24 * speech, speech);
         place(p.banner, w / 2, (h - top) / 2);
@@ -827,8 +870,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             y = pad.y * view.scale - topInset;
         const above = y - 130 * view.scale - h;
         const below = y + 34 * view.scale;
-        const top = above >= 6 ? above : below;
+        const minY = view.wide ? 6 : 52 * this.ui;
+        const top = above >= minY ? above : below;
+        const side = x < width / 2 ? x + 138 * view.scale : x - w - 138 * view.scale;
         menu.scale.set(s);
-        menu.position.set(Math.max(6, Math.min(width - w - 6, x - w / 2)), Math.max(6, Math.min(height - h - 6, top)));
+        menu.position.set(Math.max(6, Math.min(width - w - 6, view.wide ? side : x - w / 2)), Math.max(minY, Math.min(height - h - 6, view.wide ? y - h / 2 : top)));
     }
 }

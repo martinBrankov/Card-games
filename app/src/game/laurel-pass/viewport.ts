@@ -40,11 +40,6 @@ const road = [
     [1416, 673],
     [1488, 731],
     [1541, 758],
-    [1578, 772],
-    [1604, 780],
-    [1626, 785],
-    [1647, 790],
-    [1672, 794],
 ];
 const pads = [
     [242, 307],
@@ -62,7 +57,7 @@ const landmarks = [...LAUREL_RULES.route, ...LAUREL_RULES.pads, LAUREL_CAMP].map
 });
 
 /** A quarter turn followed by a smooth local correction for the painted bends.
- * Project off-road points too (builders, assaults, range outlines and projectiles). */
+ * Project off-road points too (builders, assaults and projectiles). */
 function landscape({ x, y }: Point) {
     let u = 0,
         v = 0,
@@ -86,5 +81,11 @@ export function battlefield(width: number, height: number, wide: boolean) {
         const p = wide ? landscape(point) : { x: point.x / LAUREL_MAP.width, y: point.y / LAUREL_MAP.height };
         return { x: (p.x * width) / scale, y: (p.y * height) / scale };
     };
-    return { width: width / scale, height: height / scale, scale, wide, project };
+    // Keep the area of a tower's reach proportional to the map area on any screen.
+    const reachScale = Math.sqrt((width * height) / (LAUREL_MAP.width * LAUREL_MAP.height)) / scale;
+    const reachPlane = (point: Point) => {
+        const p = project(point);
+        return { x: p.x / reachScale, y: p.y / reachScale };
+    };
+    return { width: width / scale, height: height / scale, scale, wide, project, reachPlane, reachScale };
 }

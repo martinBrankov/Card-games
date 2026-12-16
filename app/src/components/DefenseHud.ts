@@ -2,6 +2,7 @@ import { Button, DurabilityMeter, Label, Panel, type Settings } from '../element
 import { Component, type ComponentContext } from './base/Component';
 
 export interface DefenseHudConfig {
+    reserves?: { builders: string; squads: string };
     width: number;
     height: number;
     /** `speed` = the speed button's label ({n} = the factor, e.g. „×2“). */
@@ -13,6 +14,7 @@ export interface DefenseHudConfig {
 }
 
 export interface DefenseHudCommands {
+    setReserves: { builders: number; squads: number };
     setBase: number;
     setSupplies: number;
     setWave: { current: number; total: number };
@@ -52,20 +54,24 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
     private readonly pauseButton: Button;
     private readonly speedButton: Button | null = null;
     private base: number;
+    private reserves = { builders: 0, squads: 0 };
     private supplies = 0;
     private wave = { current: 0, total: 0 };
 
     constructor(settings?: Settings<DefenseHudConfig>, context?: ComponentContext) {
         super('DefenseHud', DEFAULTS, settings, context);
         this.base = this.config.baseMax;
-        for (const caption of [this.config.texts.base, this.config.texts.supplies, this.config.texts.wave]) {
+        const { texts, reserves } = this.config;
+        const captions = [texts.base, texts.supplies, texts.wave];
+        if (reserves) captions.push(reserves.builders, reserves.squads);
+        for (const caption of captions) {
             const panel = this.make(Panel, { width: 100, height: this.config.height });
-            const captionLabel = this.make(Label, { texts: { text: caption }, size: 11, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0, color: this.context.theme.muted });
-            const value = this.make(Label, { texts: { text: '' }, size: 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
+            const captionLabel = this.make(Label, { texts: { text: caption }, size: reserves ? 10 : 11, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0, color: this.context.theme.muted });
+            const value = this.make(Label, { texts: { text: '' }, size: reserves ? 18 : 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
             this.cells.push({ panel, caption: captionLabel, value });
             this.addChild(panel, captionLabel, value);
         }
-        this.meter = this.make(DurabilityMeter, { width: 60, height: 9, segments: this.config.baseMax, value: 1 });
+        this.meter = this.make(DurabilityMeter, { width: reserves ? 48 : 60, height: 7, segments: Math.min(10, this.config.baseMax), value: 1 });
         this.pauseButton = this.make(Button, { texts: { label: '' }, icon: 'pause', variant: 'secondary', width: PAUSE_SIDE, height: PAUSE_SIDE });
         this.addChild(this.meter, this.pauseButton);
         this.listen(this.pauseButton.output.on('press'), () => this.notify('pause'));
@@ -75,6 +81,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
             this.listen(this.speedButton.output.on('press'), () => this.notify('speed'));
         }
 
+        this.onCommand('setReserves', (r) => { this.reserves = r; this.render(); });
         this.onCommand('setBase', (base) => {
             this.base = base;
             this.render();
@@ -103,8 +110,10 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
 
     protected render(): void {
         const { width, height, baseMax } = this.config;
-        const cellW = Math.floor((width - PAUSE_SIDE - GAP * 3) / 3);
+        const n = this.cells.length;
+        const cellW = Math.floor((width - PAUSE_SIDE - GAP * n) / n);
         const values = [`${this.base}`, `${this.supplies}`, `${this.wave.current}/${this.wave.total}`];
+        values.push(String(this.reserves.builders), String(this.reserves.squads));
         this.cells.forEach((cell, i) => {
             const x = i * (cellW + GAP);
             this.tell(cell.panel, 'setSize', { width: cellW, height });
@@ -114,8 +123,13 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
             cell.value.position.set(x + cellW / 2, i === 0 ? height * 0.5 : height * 0.62);
         });
         this.tell(this.meter, 'setValue', this.base / baseMax);
-        this.meter.position.set(cellW / 2 - 30, height - 13);
-        this.cells[0].value.y = height * 0.46;
+        this.meter.position.set(cellW / 2 - (this.config.reserves ? 24 : 30), height - 10);
+        this.cells[0].value.y = height * 0.51;
+        if (this.config.reserves && this.speedButton) {
+            this.pauseButton.visible = false;
+            this.speedButton.position.set(width - PAUSE_SIDE, (height - SPEED_HEIGHT) / 2);
+            return;
+        }
         this.pauseButton.position.set(width - PAUSE_SIDE, (height - PAUSE_SIDE) / 2);
         this.speedButton?.position.set(width - PAUSE_SIDE, height + GAP);
     }

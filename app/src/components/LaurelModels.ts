@@ -183,7 +183,7 @@ export class LaurelModels {
         }
     }
     place(kind: string, rig: Pose, cycle: number, moving: number, running: number, acting: boolean, hurt: number, slowed: boolean) {
-        const costume = this.models.get(kind);
+        const costume = this.models.get(kind) ?? this.models.get(kind === 'legatus' ? 'squad' : kind === 'druid' ? 'chief' : '');
         if (!costume) return false;
         let soldier = costume.pool[costume.used++];
         if (!soldier) {
@@ -192,6 +192,7 @@ export class LaurelModels {
             this.scene.add(soldier.root);
         }
         soldier.pose(rig, cycle, moving, running, acting, hurt, slowed);
+        if (!slowed && !this.models.has(kind)) soldier.body.material.color.setHex(kind === 'druid' ? 0x78efcb : 0xffcf65);
         return true;
     }
     destroy() {

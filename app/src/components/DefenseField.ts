@@ -10,7 +10,7 @@ export interface FieldAttack {
     target: string;
     from: DefensePoint;
     to: DefensePoint;
-    style: 'throw' | 'volley' | 'smash' | 'melee' | 'bolt' | 'pulse' | 'hostile';
+    style: 'spell' | 'throw' | 'volley' | 'smash' | 'melee' | 'bolt' | 'pulse' | 'hostile';
 }
 
 export interface DefensePoint {
@@ -157,7 +157,7 @@ export interface DefenseFieldCommands {
     setEnemies: DefenseEnemyView[];
     setUnits: DefenseUnitView[];
     /** A reach circle around a pad (map units); null hides it. */
-    showRange: { pad: number; radius: number } | null;
+    showRange: { pad: number; radius: number; depth?: number } | null;
     /** A flash from a tower to its target; `hostile` = a tower the enemy took shoots at one of the player's people (red). */
     shoot: { from: DefensePoint; to: DefensePoint; kind: string; hostile?: boolean };
     /** An enemy's throw (a spear) at one of the player's people or at a tower's garrison. */
@@ -168,6 +168,7 @@ export interface DefenseFieldCommands {
     fall: number;
     /** The base was hit: it flashes. */
     hitBase: void;
+    dropGate: void;
     /** The keyboard cursor stands on this pad (null = nowhere). */
     setCursor: number | null;
     /** How fast the game runs (1, 2, 4…): walk cycles, sways and blows follow it. */
@@ -442,6 +443,17 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         });
         this.onCommand('attack', (attack) => {
             const event = { ...attack, from: this.project(attack.from), to: this.project(attack.to) };
+            if (event.style === 'spell') {
+                const hostile = event.source.startsWith('e');
+                const color = hostile ? 0xf570ff : 0x5deaff;
+                const { x, y } = event.to;
+                const ring = new Graphics();
+                this.addFx(ring, 750, (t) => {
+                    // The luminous ring spreads across the ground on impact.
+                    const r = 66 * Math.max(0, (t - 0.38) / 0.62);
+                    ring.clear().ellipse(x, y, r, r * 0.62).fill({ color, alpha: 0.24 * (1 - t) }).stroke({ color, width: 5, alpha: 1 - t });
+                });
+            }
             if (this.actors) {
                 this.actors.attack(event);
                 this.drawing = true;
@@ -454,6 +466,11 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.onCommand('casualty', (key) => this.actors?.fall(key));
         this.onCommand('resetActors', () => {
             this.actors?.reset();
+            this.flash = 0;
+            this.baseSprite.tint = 0xffffff;
+            this.baseSprite.rotation = 0;
+            this.baseSprite.alpha = 1;
+            this.baseSprite.visible = !!this.config.assets.base;
             this.dirty = true;
             this.stage3d.visible = false;
             this.frozen = false;
@@ -466,6 +483,17 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.onCommand('fall', (pad) => this.fall(pad));
         this.onCommand('hitBase', () => {
             this.flash = FLASH_MS;
+            const p = this.project(this.config.base);
+            this.dust(p.x, p.y - 20, 24, PUFF_MS, 4);
+        });
+        this.onCommand('dropGate', () => {
+            const p = this.project(this.config.base);
+            this.dust(p.x, p.y - 22, 72, 820, 12);
+            this.addFx(new Graphics(), 700, (t) => {
+                this.baseSprite.rotation = t * t * 0.46;
+                this.baseSprite.alpha = 1 - t * t;
+                if (t >= 1) this.baseSprite.visible = false;
+            });
         });
         this.onCommand('setCursor', (cursor) => this.pads.forEach((pad, i) => this.tell(pad, 'setFocused', i === cursor)));
         this.onCommand('setSpeed', (speed) => {
@@ -835,7 +863,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     }
 
     private makeUnit(view: DefenseUnitView, index: number): UnitPart {
-        const size = this.config.unitSize;
+        const size = view.kind === 'legatus' ? 60 : this.config.unitSize;
         const count = Math.max(1, Math.min(CROWD.length, this.config.unitCrowd[view.kind] ?? 1));
         const box = new Container();
         const figures: Sprite[] = [];
@@ -954,19 +982,16 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     // ---------------------------------------------------------------- effects
 
-    private showRange(range: { pad: number; radius: number } | null): void {
+    private showRange(range: { pad: number; radius: number; depth?: number } | null): void {
         this.activeRange = range;
         const g = this.range.clear();
         const p = range ? this.config.pads[range.pad] : null;
         if (!range || !p) return;
         const theme = this.context.theme;
-        const outline = [];
-        for (let i = 0; i < 96; i++) {
-            const angle = (i * Math.PI) / 48;
-            const q = this.project({ x: p.x + range.radius * Math.cos(angle), y: p.y + range.radius * Math.sin(angle) });
-            outline.push(q.x, q.y);
-        }
-        g.poly(outline).fill({ color: theme.accent, alpha: 0.16 }).stroke({ width: 3, color: theme.accent, alpha: 0.9 });
+        const centre = this.project(p);
+        const ry = range.radius * (range.depth ?? 1);
+        g.ellipse(centre.x, centre.y, range.radius, ry).fill({ color: 0x37e8cb, alpha: 0.14 }).stroke({ width: 6, color: 0x143635, alpha: 0.66 });
+        g.ellipse(centre.x, centre.y, range.radius, ry).stroke({ width: 2.8, color: theme.text, alpha: 0.96 });
     }
 
     private addFx(g: Graphics, total: number, step?: (gone: number) => void): void {
@@ -1149,10 +1174,12 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.flowSprite.x = a.x * sx;
         }
         const baseTexture = this.textureOf(assets.base);
-        this.baseSprite.position.set(base.x, base.y);
+        const at = this.project(base);
+        this.baseSprite.anchor.set(0.5, this.config.standing ? 0.9 : 0.5);
+        this.baseSprite.position.set(at.x, at.y);
         if (baseTexture) {
             this.baseSprite.texture = baseTexture;
-            this.baseSprite.setSize(baseSize, baseSize);
+            this.baseSprite.setSize(baseSize, baseSize * baseTexture.height / baseTexture.width);
         }
         this.baseSprite.visible = Boolean(baseTexture);
         // Different signs: the entrance is a row of arrows pointing into the field, the base stands in a ring.

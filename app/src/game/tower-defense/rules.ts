@@ -36,7 +36,14 @@ export function pointAt(route: readonly Point[], dist: number): Point {
 
 /** Where an enemy stands on the map: on the route, or off it (a breaker going for a tower). */
 export function enemyPoint(rules: TowerDefenseRules, enemy: Enemy): Point {
-    return enemy.away ? { ...enemy.away.at } : pointAt(rules.route, enemy.dist);
+    if (enemy.away) return { ...enemy.away.at };
+    const at = pointAt(rules.route, enemy.dist);
+    // Keep simultaneously released columns and the siege line readable.
+    const lane = enemy.besieging ? ((enemy.id % 5) - 2) * 13 : enemy.lane;
+    if (!lane) return at;
+    const ahead = pointAt(rules.route, enemy.dist + 12);
+    const len = distance(ahead, at) || 1;
+    return { x: at.x - lane * (ahead.y - at.y) / len, y: at.y + lane * (ahead.x - at.x) / len };
 }
 
 /** Walk from `from` towards `to` by at most `step`, stopping `stopAt` short of it; `arrived` once there. */
@@ -105,6 +112,9 @@ export function createContext(input: TowerDefenseInput): TowerDefenseContext {
     return {
         rules,
         base: rules.startBase,
+        gateCooldown: 0,
+        builders: rules.crew?.builders ?? Infinity,
+        squads: rules.crew?.squads ?? Infinity,
         supplies: rules.startSupplies,
         wave: 0,
         running: null,
@@ -181,6 +191,10 @@ export function orderCost(ctx: TowerDefenseContext, pad: number, job: Job): numb
     return levelOf(ctx.rules, tower.kind, tower.level + 1)?.cost ?? null;
 }
 
+export function freeBuilders(ctx: TowerDefenseContext) {
+    return ctx.builders - ctx.units.filter((u) => u.kind === 'builder').length;
+}
+
 /** Why `job` can not be ordered for the tower on `pad` now, or null. One builder and one squad per own tower at a time. */
 export function orderProblem(ctx: TowerDefenseContext, pad: number, job: Job): DeniedReason | null {
     const { rules } = ctx;
@@ -190,12 +204,14 @@ export function orderProblem(ctx: TowerDefenseContext, pad: number, job: Job): D
     if (!tower) return 'empty';
     const stats = towerStats(rules, tower);
     if (job === 'reinforce') {
+        if (ctx.squads <= 0) return 'noSquad';
         if (!stats.troops) return 'full';
         // to take a tower back several squads may go at once (it shoots at them); to one's own, one at a time
         if (tower.owner === 'player' && ctx.units.some((u) => u.kind === 'squad' && u.pad === pad)) return 'busy';
         if (tower.owner === 'player' && tower.guard >= maxGuard(rules, tower) && !(ctx.running && rules.crew.combat)) return 'full';
     } else {
         if (tower.owner !== 'player') return 'enemyTower';
+        if (!freeBuilders(ctx)) return 'noBuilder';
         if (ctx.units.some((u) => u.kind === 'builder' && u.pad === pad)) return 'busy';
         if (job === 'repair' && (!stats.hp || tower.hp >= stats.hp)) return 'full';
         if (job === 'upgrade' && tower.level >= maxLevel(rules, tower.kind)) return 'maxLevel';
@@ -223,21 +239,31 @@ export function order(ctx: TowerDefenseContext, pad: number, job: Job): Step {
         travelled: 0,
         cooldownMs: 0,
     };
-    const next: TowerDefenseContext = { ...ctx, supplies: ctx.supplies - cost, units: [...ctx.units, unit], nextUnitId: ctx.nextUnitId + 1 };
+    const next: TowerDefenseContext = { ...ctx, squads: ctx.squads - Number(squad), supplies: ctx.supplies - cost, units: [...ctx.units, unit], nextUnitId: ctx.nextUnitId + 1 };
     return same(next, [{ type: 'ordered', pad, job, unit: unit.id, cost }]);
 }
 
 // ---------------------------------------------------------------- waves
 
 export function canStartWave(ctx: TowerDefenseContext): boolean {
-    return ctx.running === null && ctx.outcome === null && ctx.wave < ctx.rules.waves.length;
+    return ctx.pausedIn === null && ctx.outcome === null && ctx.wave < ctx.rules.waves.length;
 }
 
 /** Start the next wave: its enemies come out one by one (`auto` = the countdown ran out, the player did not start it). */
 export function startWave(ctx: TowerDefenseContext, auto = false): Step {
     if (!canStartWave(ctx)) return same(ctx);
     const spec = ctx.rules.waves[ctx.wave];
-    const next: TowerDefenseContext = { ...ctx, wave: ctx.wave + 1, running: { queue: [...spec.enemies], nextInMs: 0 }, nextWaveInMs: null };
+    const queue = { queue: [...spec.enemies], nextInMs: 0, spacingMs: spec.spacingMs };
+    const concurrent = ctx.running?.concurrent ?? [];
+    const lane = (concurrent.length % 2 ? -1 : 1) * (10 + 5 * Math.floor(concurrent.length / 2));
+    const running = ctx.running ? { ...ctx.running, concurrent: [...concurrent, { ...queue, lane }] } : queue;
+    const units = [...ctx.units];
+    const { heroes, crew } = ctx.rules;
+    if (!ctx.wave && heroes && crew) {
+        units.push({ id: 0, kind: 'legatus', job: 'reinforce', pad: -1, hp: heroes.hp, at: { ...crew.camp },
+            working: false, workedMs: 0, travelled: -distance(crew.camp, ctx.rules.route[crew.road?.join ?? heroes.post]), cooldownMs: 0 });
+    }
+    const next: TowerDefenseContext = { ...ctx, units, wave: ctx.wave + 1, running, nextWaveInMs: null };
     return same(next, [{ type: 'waveStarted', wave: next.wave, count: spec.enemies.length, auto }]);
 }
 
@@ -258,12 +284,21 @@ export function chooseTarget(ctx: Pick<TowerDefenseContext, 'rules' | 'enemies'>
     const attacking = (e: Enemy) => (e.away?.pad === pad && e.away.phase !== 'back' ? 1 : 0);
     for (const enemy of ctx.enemies) {
         if (enemy.hp <= 0) continue;
-        if (distance(centre, enemyPoint(ctx.rules, enemy)) > radius) continue;
+        if (!inRange(ctx.rules, centre, enemyPoint(ctx.rules, enemy), radius)) continue;
         if (!best) best = enemy;
         else if (attacking(enemy) !== attacking(best)) best = attacking(enemy) > attacking(best) ? enemy : best;
         else if (enemy.dist > best.dist || (enemy.dist === best.dist && enemy.id < best.id)) best = enemy;
     }
     return best;
+}
+
+/** Test the same ground ellipse as the selection overlay. */
+export function inRange(rules: TowerDefenseRules, centre: Point, at: Point, radius: number) {
+    if (rules.reachPlane) {
+        centre = rules.reachPlane(centre);
+        at = rules.reachPlane(at);
+    }
+    return Math.hypot(at.x - centre.x, (at.y - centre.y) / (rules.reachDepth ?? 1)) <= radius * (rules.reachWidth ?? 1);
 }
 
 /** The working copy one step changes (copied from the context first, so the rules stay pure). */
@@ -273,6 +308,7 @@ interface World {
     inWave: boolean;
     events: TowerDefenseEmitted[];
     base: number;
+    gateCooldown: number;
     supplies: number;
     towers: Tower[];
     enemies: Enemy[];
@@ -295,6 +331,7 @@ export function tick(ctx: TowerDefenseContext): Step {
         inWave: ctx.running !== null,
         events: [],
         base: ctx.base,
+        gateCooldown: ctx.gateCooldown,
         supplies: ctx.supplies,
         towers: ctx.towers.map((t) => ({ ...t })),
         enemies: ctx.enemies.map((e) => ({ ...e, away: e.away ? { ...e.away, at: { ...e.away.at } } : null })),
@@ -305,6 +342,8 @@ export function tick(ctx: TowerDefenseContext): Step {
     walkEnemies(w);
     moveCrew(w);
     towersShoot(w);
+    gateFire(w);
+    heroCombat(w);
     squadCombat(w);
     takenTowersShoot(w);
     enemiesStrike(w);
@@ -316,7 +355,7 @@ export function tick(ctx: TowerDefenseContext): Step {
         w.base = 0;
         outcome = 'lost';
         w.events.push({ type: 'lost' });
-    } else if (running && !running.queue.length && !w.enemies.length) {
+    } else if (running && !running.queue.length && !running.concurrent.length && !w.enemies.length) {
         nextRunning = null;
         w.events.push({ type: 'waveCleared', wave: ctx.wave });
         if (ctx.wave >= ctx.rules.waves.length) {
@@ -329,6 +368,8 @@ export function tick(ctx: TowerDefenseContext): Step {
     const next: TowerDefenseContext = {
         ...ctx,
         base: w.base,
+        gateCooldown: w.gateCooldown,
+        builders: ctx.builders - w.events.filter((e) => e.type === 'unitLost' && e.kind === 'builder').length,
         supplies: w.supplies,
         towers: w.towers,
         enemies: w.enemies,
@@ -344,13 +385,19 @@ export function tick(ctx: TowerDefenseContext): Step {
 
 /** 1. Enemies of the wave come out at the gate, one every `spacing` ms. */
 function release(w: World, state: NonNullable<TowerDefenseContext['running']>, spacing: number) {
-    const running = { queue: [...state.queue], nextInMs: state.nextInMs - w.dt };
-    while (running.queue.length && running.nextInMs <= 0) {
-        const kind = running.queue.shift()!;
-        w.enemies.push({ id: w.nextEnemyId++, kind, hp: w.rules.enemies[kind].hp, dist: 0, slowMs: 0, slowBy: 0, cooldownMs: 0, away: null });
-        running.nextInMs += spacing;
-    }
-    return running;
+    const releaseOne = (wave: { queue: string[]; nextInMs: number; spacingMs?: number; lane?: number }) => {
+        const queue = [...wave.queue];
+        let nextInMs = wave.nextInMs - w.dt;
+        while (queue.length && nextInMs <= 0) {
+            const kind = queue.shift()!;
+            w.enemies.push({ id: w.nextEnemyId++, kind, hp: w.rules.enemies[kind].hp, dist: 0, lane: wave.lane, slowMs: 0, slowBy: 0, cooldownMs: 0, away: null });
+            nextInMs += wave.spacingMs ?? spacing;
+        }
+        return { queue, nextInMs };
+    };
+    const first = releaseOne(state);
+    const concurrent = (state.concurrent ?? []).map((q) => ({ ...q, ...releaseOne(q) })).filter((q) => q.queue.length);
+    return { ...first, spacingMs: state.spacingMs, concurrent };
 }
 
 /** 2. Enemies walk the road; breakers leave it for a tower in reach and come back; the ones at the exit take points of the base (`harm`, 1). */
@@ -361,22 +408,33 @@ function walkEnemies(w: World): void {
         const slow = enemy.slowMs > 0 ? 1 - enemy.slowBy : 1;
         const step = (spec.speed * slow * w.dt) / 1000;
         enemy.slowMs = Math.max(0, enemy.slowMs - w.dt);
+        if (enemy.besieging) continue;
         if (enemy.away) {
             walkAway(w, enemy, spec, step);
             continue;
         }
+        const hero = w.rules.heroes;
+        const rival = hero && enemy.kind === hero.rival;
+        const here = enemyPoint(w.rules, enemy);
+        if (rival && (w.units.some((u) => distance(u.at, here) <= hero.range) ||
+            w.towers.some((t) => t.owner === 'player' && distance(w.rules.pads[t.pad], here) <= hero.range))) continue;
         const fight = w.rules.crew?.combat;
-        if (fight && (spec.attack || spec.breaker) && w.units.some((u) => u.kind === 'squad')) {
-            const here = enemyPoint(w.rules, enemy);
-            if (w.units.some((u) => u.kind === 'squad' && distance(u.at, here) <= fight.contact)) continue;
+        if (fight && (spec.attack || spec.breaker) && w.units.some((u) => u.kind !== 'builder')) {
+            if (w.units.some((u) => u.kind !== 'builder' && distance(u.at, here) <= fight.contact)) continue;
             // Keep space behind the front rank so the column does not collapse into one figure at contact.
             const gap = fight.contact * 0.94;
-            const ahead = w.enemies.some((other) => !other.away && other.dist > enemy.dist && other.dist - enemy.dist < gap + step);
+            const ahead = w.enemies.some((other) => !other.besieging && !other.away && other.lane === enemy.lane && other.dist > enemy.dist && other.dist - enemy.dist < gap + step);
             if (ahead) continue;
         }
-        enemy.dist += step;
+        enemy.dist += rival && enemy.dist < 180 ? step * 0.55 : step;
+        if (w.rules.gate && enemy.dist >= length - w.rules.gate.contact) {
+            enemy.dist = length - w.rules.gate.contact;
+            enemy.besieging = true;
+            continue;
+        }
         if (spec.breaker && enemy.dist < length) seekTower(w, enemy, spec.breaker.seek);
     }
+    if (w.rules.gate) return;
     for (const enemy of w.enemies) {
         if (enemy.away || enemy.dist < length) continue;
         w.base -= w.rules.enemies[enemy.kind].harm ?? 1;
@@ -392,7 +450,7 @@ function breakable(w: World, tower: Tower): boolean {
 
 /** A breaker on the road picks the nearest breakable tower within `seek` and leaves the road for it. */
 function seekTower(w: World, enemy: Enemy, seek: number): void {
-    const here = pointAt(w.rules.route, enemy.dist);
+    const here = enemyPoint(w.rules, enemy);
     let best: Tower | null = null;
     let bestDistance = Infinity;
     for (const tower of w.towers) {
@@ -406,7 +464,7 @@ function seekTower(w: World, enemy: Enemy, seek: number): void {
     if (best) enemy.away = { pad: best.pad, phase: 'go', at: here };
 }
 
-/** A breaker off the road: to its tower, at it (the blows are in `enemiesStrike`), back to where it left the road. */
+/** A breaker off the road: to its tower, at it (the blows are in `enemiesStrike`), join the road ahead of the closest point on this bend. */
 function walkAway(w: World, enemy: Enemy, spec: EnemySpec, step: number): void {
     const away = enemy.away!;
     const tower = w.towers.find((t) => t.pad === away.pad);
@@ -416,9 +474,21 @@ function walkAway(w: World, enemy: Enemy, spec: EnemySpec, step: number): void {
         away.at = r.at;
         if (r.arrived) away.phase = 'hit';
     } else if (away.phase === 'back') {
-        const r = approach(away.at, pointAt(w.rules.route, enemy.dist), step, 0);
+        if (away.rejoin === undefined) {
+            const end = routeLength(w.rules.route) - (w.rules.gate?.contact ?? 0);
+            let best = enemy.dist;
+            for (let d = enemy.dist; d <= Math.min(end, enemy.dist + 210); d += 5) {
+                if (distance(away.at, pointAt(w.rules.route, d)) < distance(away.at, pointAt(w.rules.route, best))) best = d;
+            }
+            away.rejoin = Math.min(end, best + 65);
+        }
+        const r = approach(away.at, pointAt(w.rules.route, away.rejoin), step, 0);
         away.at = r.at;
-        if (r.arrived) enemy.away = null;
+        if (r.arrived) {
+            enemy.dist = away.rejoin;
+            enemy.lane = 0;
+            enemy.away = null;
+        }
     }
 }
 
@@ -428,6 +498,11 @@ function moveCrew(w: World): void {
     if (!crew) return;
     const stay: Unit[] = [];
     for (const unit of w.units) {
+        if (unit.kind === 'legatus') {
+            moveHero(w, unit);
+            stay.push(unit);
+            continue;
+        }
         const tower = w.towers.find((t) => t.pad === unit.pad);
         if (!tower || (unit.kind === 'builder' && tower.owner !== 'player')) {
             w.events.push({ type: 'recalled', unit: unit.id, job: unit.job, pad: unit.pad });
@@ -553,7 +628,7 @@ function takenTowersShoot(w: World): void {
         tower.cooldownMs = Math.max(0, tower.cooldownMs - w.dt);
         if (tower.cooldownMs > 0) continue;
         const from = w.rules.pads[tower.pad];
-        const unit = nearest(w.units.filter((u) => u.hp > 0), (u) => u.at, from, spec.radius);
+        const unit = nearest(w.units.filter((u) => u.hp > 0 && inRange(w.rules, from, u.at, spec.radius)), (u) => u.at, from, Infinity);
         if (!unit) continue;
         tower.cooldownMs = spec.intervalMs;
         unit.hp -= spec.damage * fire;
@@ -567,11 +642,17 @@ function takenTowersShoot(w: World): void {
 function enemiesStrike(w: World): void {
     for (const enemy of w.enemies) {
         const spec = w.rules.enemies[enemy.kind];
+        if (enemy.kind === w.rules.heroes?.rival) continue;
         enemy.cooldownMs = Math.max(0, enemy.cooldownMs - w.dt);
         if (enemy.cooldownMs > 0) continue;
         const combat = w.rules.crew?.combat;
         const here = enemyPoint(w.rules, enemy);
-        const opponent = combat && !enemy.away && nearest(w.units.filter((u) => u.kind === 'squad' && u.hp > 0), (u) => u.at, here, combat.contact);
+        if (enemy.besieging) {
+            const hit = spec.attack ?? spec.breaker;
+            hitGate(w, enemy, hit?.damage ?? spec.harm ?? 1, hit?.intervalMs ?? 1200);
+            continue;
+        }
+        const opponent = combat && nearest(w.units.filter((u) => u.hp > 0 && (!enemy.away || u.kind === 'builder')), (u) => u.at, here, combat.contact);
         const attack = spec.attack ?? spec.breaker;
         if (opponent && attack) {
             hitCrew(w, enemy, opponent, attack, true);
@@ -642,4 +723,111 @@ export function pause(ctx: TowerDefenseContext, from: 'ready' | 'wave'): Step {
 
 export function resume(ctx: TowerDefenseContext): Step {
     return same({ ...ctx, pausedIn: null });
+}
+
+function gatePoint(rules: TowerDefenseRules): Point {
+    return rules.route[rules.route.length - 1];
+}
+
+/** The gate uses the basic tower's damage, range and cadence. */
+function gateFire(w: World) {
+    if (!w.rules.gate || !w.base) return;
+    w.gateCooldown = Math.max(0, w.gateCooldown - w.dt);
+    if (w.gateCooldown) return;
+    const kind = w.rules.gate.kind;
+    const spec = w.rules.towers[kind];
+    const from = gatePoint(w.rules);
+    const foe = nearest(w.enemies.filter((e) => inRange(w.rules, from, enemyPoint(w.rules, e), spec.radius)), (e) => enemyPoint(w.rules, e), from, Infinity);
+    if (!foe) return;
+    w.gateCooldown = spec.intervalMs;
+    foe.hp -= spec.damage;
+    const to = enemyPoint(w.rules, foe);
+    w.events.push({ type: 'shot', pad: -1, kind, from, to, enemy: foe.id, killed: foe.hp <= 0 });
+    if (foe.hp <= 0) {
+        rewardKill(w, foe, to);
+        w.enemies = w.enemies.filter((e) => e !== foe);
+    }
+}
+
+function hitGate(w: World, e: Enemy, damage: number, interval: number) {
+    if (w.base <= 0) return;
+    w.base = Math.max(0, w.base - damage);
+    e.cooldownMs = interval;
+    w.events.push({ type: 'gateHit', id: e.id, from: enemyPoint(w.rules, e), to: gatePoint(w.rules) });
+}
+
+/** Join the road from camp, hold the bend, then pursue anyone who breaks through. */
+function moveHero(w: World, unit: Unit) {
+    const { heroes: h, route, crew } = w.rules;
+    if (!h || !crew) return;
+    const join = crew.road?.join ?? h.post;
+    if (unit.travelled < 0) {
+        const step = approach(unit.at, route[join], h.speed * w.dt / 1000, 0);
+        unit.at = step.at;
+        if (step.arrived) unit.travelled = routeLength(route.slice(0, join + 1));
+        return;
+    }
+    const post = routeLength(route.slice(0, h.post + 1));
+    const front = w.enemies.reduce((d, e) => Math.max(d, e.dist), 0);
+    const left = Math.max(post, front - 32) - unit.travelled;
+    const speed = h.speed * (Math.abs(left) < 110 ? 0.55 : 1);
+    unit.travelled += Math.sign(left) * Math.min(Math.abs(left), speed * w.dt / 1000);
+    unit.at = pointAt(route, unit.travelled);
+}
+
+/** Shared spell timing and damage. Both advisors use a direct attack between area spells. */
+function heroCombat(w: World) {
+    const h = w.rules.heroes;
+    if (!h) return;
+    const ally = w.units.find((u) => u.kind === 'legatus');
+    const rival = w.enemies.find((e) => e.kind === h.rival);
+    const cast = (caster: Enemy | Unit, source: string, from: Point, target: string, to: Point) => {
+        const magic = !caster.spellMs;
+        if (magic) caster.spellMs = h.spellMs;
+        caster.cooldownMs = h.intervalMs;
+        w.events.push({ type: 'duel', source, target, from, to, magic });
+        return magic;
+    };
+    if (ally) {
+        ally.cooldownMs = Math.max(0, ally.cooldownMs - w.dt);
+        ally.spellMs = Math.max(0, (ally.spellMs ?? 0) - w.dt);
+        const foe = nearest(w.enemies, (e) => enemyPoint(w.rules, e), ally.at, h.range);
+        if (foe && !ally.cooldownMs) {
+            const to = enemyPoint(w.rules, foe);
+            const magic = cast(ally, 'u' + ally.id, ally.at, 'e' + foe.id, to);
+            for (const e of w.enemies) {
+                const at = enemyPoint(w.rules, e);
+                if (e !== foe && !(magic && distance(at, to) <= h.splash)) continue;
+                e.hp -= magic ? h.blast : h.damage;
+                if (e.hp <= 0) rewardKill(w, e, at);
+            }
+            w.enemies = w.enemies.filter((e) => e.hp > 0);
+        }
+    }
+    if (!rival || rival.hp <= 0) return;
+    rival.cooldownMs = Math.max(0, rival.cooldownMs - w.dt);
+    rival.spellMs = Math.max(0, (rival.spellMs ?? 0) - w.dt);
+    if (rival.cooldownMs) return;
+    const from = enemyPoint(w.rules, rival);
+    const unit = nearest(w.units, (u) => u.at, from, h.range);
+    const tower = nearest(w.towers.filter((t) => t.owner === 'player'), (t) => w.rules.pads[t.pad], from, h.range);
+    if (!unit && !tower && !rival.besieging) return;
+    const to = unit?.at ?? (tower ? w.rules.pads[tower.pad] : gatePoint(w.rules));
+    const magic = cast(rival, 'e' + rival.id, from, unit ? 'u' + unit.id : 'tower', to);
+    const damage = magic ? h.blast : h.damage;
+    if (!unit && !tower) hitGate(w, rival, damage, h.intervalMs);
+    if (!unit && tower) {
+        tower.guard = Math.max(0, tower.guard - damage);
+        if (!tower.guard) {
+            tower.owner = 'enemy';
+            tower.cooldownMs = 0;
+            w.events.push({ type: 'captured', pad: tower.pad, kind: tower.kind });
+        }
+    }
+    for (const u of w.units) {
+        if (u !== unit && !(magic && distance(u.at, to) <= h.splash)) continue;
+        u.hp -= damage;
+        if (u.hp <= 0) w.events.push({ type: 'unitLost', unit: u.id, kind: u.kind, job: u.job, pad: u.pad, at: u.at });
+    }
+    w.units = w.units.filter((u) => u.hp > 0);
 }

@@ -32,6 +32,7 @@ export function waveOf(stage: LaurelStage, wave: number): string[] {
     const list: string[] = Array.from({ length: count }, (_, i) => (wave >= stage.heavy.from && (i + 1) % stage.heavy.every === 0 ? 'heavy' : 'scout'));
     const breakers = wave >= stage.breakers.from ? Math.min(stage.breakers.max, wave - stage.breakers.from + 1) : 0;
     for (let b = 0; b < breakers; b++) list.splice(Math.round(((b + 1) * (count + b)) / (breakers + 1)), 0, 'breaker');
+    if (wave === stage.counts.length) list.unshift('druid');
     if (stage.chief && wave === stage.counts.length) list.push('chief');
     return list;
 }
@@ -99,7 +100,7 @@ export const LAUREL_STAGES: LaurelStage[] = [
         chief: true,
         toughness: 1.4,
         startSupplies: 300,
-        intro: ['Самият вожд води племената. Огромен е и мята копия по-далеч от всички.', 'Стигне ли края на пътя, базата губи пет точки. Не го пускай!'],
+        intro: ['Самият вожд води племената. Огромен е и мята копия по-далеч от всички.', 'Пази портата от вожда и друида му!'],
         talk: ['Последната битка започва.', '', '', '', '', '', 'Вождът е в края на последната вълна. Всички кули – по него!'],
     },
 ];
@@ -107,7 +108,7 @@ export const LAUREL_STAGES: LaurelStage[] = [
 /** The rules of one level: the map, the towers and the crew of `base`, the level's waves and supplies; the Celts are tougher by `toughness` and pay as much more. */
 export function stageRules(base: TowerDefenseRules, stage: LaurelStage): TowerDefenseRules {
     const enemies = Object.fromEntries(
-        Object.entries(base.enemies).map(([kind, spec]) => [kind, { ...spec, hp: Math.round(spec.hp * stage.toughness), reward: Math.round(spec.reward * stage.toughness) }]),
+        Object.entries(base.enemies).map(([kind, spec]) => [kind, { ...spec, hp: kind === base.heroes?.rival ? base.heroes.hp : Math.round(spec.hp * stage.toughness), reward: Math.round(spec.reward * stage.toughness) }]),
     );
     return {
         ...base,
@@ -125,18 +126,21 @@ export const LAUREL_CAMP = { x: 545, y: 790 } as const;
 
 /**
  * The map, prices and waves of „Лавровият проход“. The route is the middle of the drawn road, from the gate at the
- * top to the bottom edge (traced from the picture with `app/scripts/laurel-pass/assets.py --route`); the pads
+ * top to the Roman gate (traced from the picture with `app/scripts/laurel-pass/assets.py --route`); the pads
  * stand on the grass beside its bends. Coordinates are map units.
  */
+const HERO = { ally: 'legatus', rival: 'druid', hp: 240, speed: 94, range: 118, damage: 12, intervalMs: 1100, blast: 28, spellMs: 5500, splash: 66, post: 22 };
 export const LAUREL_RULES: TowerDefenseRules = {
+    heroes: HERO,
+    gate: { kind: 'bolt', contact: 76 },
+    reachWidth: 1.22, reachDepth: 0.74,
     route: [
         { x: 122, y: 150 }, { x: 121, y: 201 }, { x: 150, y: 240 }, { x: 187, y: 263 }, { x: 253, y: 286 }, { x: 340, y: 305 },
         { x: 413, y: 332 }, { x: 434, y: 349 }, { x: 449, y: 393 }, { x: 437, y: 428 }, { x: 420, y: 444 }, { x: 396, y: 457 },
         { x: 324, y: 476 }, { x: 200, y: 489 }, { x: 158, y: 504 }, { x: 129, y: 533 }, { x: 122, y: 560 }, { x: 124, y: 573 },
         { x: 131, y: 594 }, { x: 149, y: 613 }, { x: 196, y: 633 }, { x: 322, y: 643 }, { x: 360, y: 657 }, { x: 384, y: 674 },
         { x: 398, y: 689 }, { x: 406, y: 713 }, { x: 409, y: 746 }, { x: 404, y: 776 }, { x: 395, y: 798 }, { x: 378, y: 820 },
-        { x: 349, y: 847 }, { x: 302, y: 872 }, { x: 187, y: 896 }, { x: 131, y: 914 }, { x: 95, y: 934 }, { x: 74, y: 951 },
-        { x: 57, y: 969 }, { x: 41, y: 999 }, { x: 44, y: 1027 }, { x: 37, y: 1066 },
+        { x: 349, y: 847 }, { x: 302, y: 872 }, { x: 187, y: 896 }, { x: 131, y: 914 }, { x: 95, y: 934 },
     ],
     pads: [
         { x: 395, y: 237 },
@@ -164,19 +168,21 @@ export const LAUREL_RULES: TowerDefenseRules = {
         },
     },
     enemies: {
+        druid: { hp: HERO.hp, speed: HERO.speed, reward: 90, attack: { damage: HERO.damage, intervalMs: HERO.intervalMs, radius: HERO.range } },
         scout: { hp: 40, speed: 90, reward: 15, attack: { damage: 3, intervalMs: 1800, radius: 95 } },
         heavy: { hp: 90, speed: 56, reward: 15, attack: { damage: 6, intervalMs: 2000, radius: 95 } },
         breaker: { hp: 140, speed: 50, reward: 30, breaker: { damage: 12, intervalMs: 1000, seek: 160, reach: 36 } },
-        chief: { hp: 900, speed: 38, reward: 150, harm: 5, attack: { damage: 20, intervalMs: 1200, radius: 115 } },
+        chief: { hp: 450, speed: 38, reward: 150, attack: { damage: 20, intervalMs: 1200, radius: 115 } },
     },
     waves: LAUREL_STAGES[0].counts.map((_, i) => ({ enemies: waveOf(LAUREL_STAGES[0], i + 1), spacingMs: 800 })),
-    startBase: 10,
+    startBase: 100,
     startSupplies: 120,
     stepMs: 50,
     waveBreakMs: 30000,
     refund: 0.5,
     takenFire: 0.5,
     crew: {
+        builders: 3, squads: 6,
         camp: LAUREL_CAMP,
         road: { join: 28, exits: [7, 3, 13, 22, 22, 24, 20] },
         combat: { range: 128, contact: 48, intervalMs: 850, ranged: 3, melee: 5 },
@@ -193,8 +199,8 @@ export const LAUREL_RULES: TowerDefenseRules = {
 /** The running part of the stream on the left (map units): the box of `water.webp`, printed by `assets.py` (below the waterfall, without the foam at the bridge). */
 export const LAUREL_WATER = { x: 1.3, y: 504.4, width: 118.0, height: 323.3 };
 
-/** Where the entrance (the gate) and the base (the road leaving the map) are: the ends of the route. */
-export const LAUREL_MARKS = { entry: { x: 122, y: 150 }, base: { x: 37, y: 1040 } };
+/** Where the entrance (the gate) and the base (the Roman gate) are: the ends of the route. */
+export const LAUREL_MARKS = { entry: { x: 122, y: 150 }, base: LAUREL_RULES.route[LAUREL_RULES.route.length - 1] };
 
 /** Input layer of „Лавровият проход“: rules, levels, texts and the asset pack. */
 export interface LaurelPassConfig {
@@ -203,6 +209,11 @@ export interface LaurelPassConfig {
     /** The levels, easiest first; one opens when the one before it is won. */
     stages: LaurelStage[];
     texts: {
+        builders: string;
+        squads: string;
+        taunts: string[];
+        finalTaunt: string;
+        empty: string;
         base: string;
         supplies: string;
         wave: string;
@@ -265,6 +276,9 @@ export interface LaurelPassConfig {
             retaken: string;
             destroyed: string;
             builderLost: string;
+            noBuilder: string;
+            noSquad: string;
+            heroLost: string;
             squadLost: string;
             upgraded: string;
             repaired: string;
@@ -284,17 +298,29 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
     rules: LAUREL_RULES,
     stages: LAUREL_STAGES,
     texts: {
-        base: 'БАЗА',
+        builders: 'СТРОИТ.',
+        squads: 'ОТРЯДИ',
+        empty: 'няма',
+        taunts: [
+            'Чувам как треперят стражите ви!',
+            'Ще сваля орлите от кулите ви!',
+            'Камък върху камък няма да оставя!',
+            'И последният ти отряд ще падне!',
+            'Ще превърна портата ви в пепел!',
+            'Тази долина ще помни поражението ви!',
+        ],
+        finalTaunt: 'Идвам лично, римляни! Портата е моя!',
+        base: 'ПОРТА',
         supplies: 'ЗАПАС',
         wave: 'ВЪЛНА',
         pause: 'Пауза',
         speed: '×{n}',
         entry: 'ВХОД',
-        baseMark: 'БАЗА',
+        baseMark: 'ПОРТА',
         towers: { bolt: 'Стрелци', pulse: 'Балиста' },
         startWave: 'Пусни вълната',
         startIn: 'Пусни вълната · {s}',
-        waveRunning: 'Вълната тече…',
+        waveRunning: 'Последна вълна',
         hintPick: 'Строй кули на светещите места, за да спреш келтите!',
         hintBuild: 'Докосни светещо място',
         hintFunds: 'Не ти стига запасът',
@@ -303,7 +329,7 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
         noTower: 'Първо избери кула',
         waveStarted: 'Вълна',
         waveCleared: 'Вълната е отблъсната',
-        lost: 'Базата падна',
+        lost: 'Портата падна',
         lostText: 'Келтите преминаха прохода.',
         paused: 'Пауза',
         resume: 'Продължи',
@@ -316,7 +342,7 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
             'Стрелците бият бързо по един келт. Балистата е по-бавна, но забавя целта.',
             'Докосни построена кула: виждаш войниците и здравината ѝ, пращаш войска, ремонт, следващо ниво – или я събаряш.',
             'При вълна дори пълна кула приема заповед „Войска“. Отрядът пази пътя.',
-            'Всеки паднал келт носи запас. Стигне ли някой края на пътя, базата губи сила.',
+            'Всеки паднал келт носи запас. Портата стреля като кула, но падне ли, губим!',
         ],
         more: '»',
         stagesTitle: 'Нива',
@@ -343,6 +369,9 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
             retaken: 'Кулата отново е наша!',
             destroyed: 'Разрушителите събориха кула!',
             builderLost: 'Келтите убиха строител.',
+            noBuilder: 'Няма свободен строител.',
+            noSquad: 'Не са останали отряди за това ниво.',
+            heroLost: 'Съветникът падна в битката!',
             squadLost: 'Отрядът падна, преди да стигне кулата.',
             upgraded: 'Кулата е вече ниво {level}.',
             repaired: 'Кулата е поправена.',

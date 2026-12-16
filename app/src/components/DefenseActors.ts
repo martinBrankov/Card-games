@@ -66,8 +66,8 @@ class Miniature {
             this.parts.push({ node, shape, color: new T.Color(color) });
         };
         const builder = kind === 'builder',
-            roman = kind === 'squad' || builder;
-        const chief = kind === 'chief',
+            roman = kind === 'squad' || kind === 'legatus' || builder;
+        const chief = kind === 'chief' || kind === 'druid',
             breaker = kind === 'breaker',
             scout = kind === 'scout';
         const skin = 0xf3a365,
@@ -221,6 +221,20 @@ interface Flight extends FieldAttack {
 const contact = (style: Action) => style === 'melee' || style === 'smash';
 const direction = (a: DefensePoint, b: DefensePoint) => atan2(b.x - a.x, (b.y - a.y) / depth);
 
+/** Shared radial falloff, soft all the way to transparent at the footprint boundary. */
+function groundShadow() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext('2d')!;
+    const fade = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+    for (const [stop, alpha] of [[0, 1], [0.35, 0.88], [0.62, 0.51], [0.86, 0.08], [1, 0]]) {
+        fade.addColorStop(stop, `rgba(255,255,255,${alpha})`);
+    }
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, 96, 96);
+    return new T.CanvasTexture(canvas);
+}
+
 /** Transparent orthographic stage. The ground projection agrees with the illustrated board in map units. */
 export class DefenseActors {
     private readonly renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -233,8 +247,8 @@ export class DefenseActors {
     private readonly batches = new Map<Shape, T.InstancedMesh>();
     private readonly material = new T.MeshStandardMaterial({ roughness: 0.79 });
     private readonly shade = new T.InstancedMesh(
-        new T.CircleGeometry(0.5, 16),
-        new T.MeshBasicMaterial({ color: 0x361813, transparent: true, opacity: 0.37, depthWrite: false }),
+        new T.PlaneGeometry(1, 1),
+        new T.MeshBasicMaterial({ map: groundShadow(), color: 0x241309, transparent: true, opacity: 0.55, depthWrite: false }),
         160,
     );
     private readonly temp = new T.Object3D();
@@ -332,7 +346,7 @@ export class DefenseActors {
             // Let the builder walk along the verge when following a squad on the same road.
             const offset = u.kind === 'builder' && !u.working && units.some((v) => v.kind === 'squad' && hypot(v.x - u.x, v.y - u.y) < 40);
             const view = offset ? { ...u, x: u.x + 19, y: u.y - 22 } : u;
-            add('u' + u.id, view, this.config.unitSize, Math.ceil(u.ratio * (this.config.unitCrowd[u.kind] ?? 1)));
+            add('u' + u.id, view, u.kind === 'legatus' ? 60 : this.config.unitSize, Math.ceil(u.ratio * (this.config.unitCrowd[u.kind] ?? 1)));
         }
         for (const [key, a] of this.walkers) if (!live.has(key) && a.fellAt === undefined) this.walkers.delete(key);
     }
@@ -388,7 +402,12 @@ export class DefenseActors {
         a.stride += (travel * 2 * PI) / (size * lerp(0.88, 1.48, running));
         const action = a.attack;
         if (action && action.age >= 0.51) a.attack = undefined;
-        const facing = a.attack?.to ?? a.work;
+        const leaving = a.kind === 'breaker' && travel > 0.03 && a.attack?.style === 'smash';
+        const facing = leaving ? undefined : a.attack?.to ?? a.work;
+        if (leaving) {
+            a.attack = undefined;
+            a.yaw = a.heading;
+        }
         const angle = (facing ? direction(at, facing) : a.heading) - a.yaw;
         a.yaw += atan2(sin(angle), cos(angle)) * (1 - Math.exp(-dt * (facing ? 23 : 14)));
         const age = this.time - (a.hitAt ?? Infinity);
@@ -434,7 +453,7 @@ export class DefenseActors {
     private effect(f: Flight) {
         const { age, impact, style, from } = f;
         const to = this.walkers.get(f.target)?.at ?? f.to;
-        const color = style === 'pulse' ? 0x45e6ff : style === 'throw' || style === 'hostile' ? 0xff4a21 : 0xffd035;
+        const color = style === 'spell' ? (f.source.startsWith('e') ? 0xf570ff : 0x5deaff) : style === 'pulse' ? 0x45e6ff : style === 'throw' || style === 'hostile' ? 0xff4a21 : 0xffd035;
         const dx = to.x - from.x,
             dz = (to.y - from.y) / depth;
         const o = this.temp;
@@ -447,6 +466,12 @@ export class DefenseActors {
             o.position.set(from.x + dx * p, y, from.y / depth + dz * p);
             const velocity = new T.Vector3(dx, f.end - f.start + arc * 4 * (1 - 2 * p), dz).normalize();
             o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), velocity);
+            if (style === 'spell') {
+                o.scale.setScalar(17);
+                o.updateMatrix();
+                this.put('round', o.matrix, color);
+                return;
+            }
             const length = style === 'throw' ? 29 : 23;
             o.scale.set(3, length, 3);
             o.updateMatrix();
@@ -480,7 +505,7 @@ export class DefenseActors {
         this.towers.shadows((x, z, diameter) => {
             this.temp.position.set(x, 0, z);
             this.temp.rotation.set(-PI / 2, 0, 0);
-            this.temp.scale.set(diameter, diameter * 0.94, 1);
+            this.temp.scale.set(diameter * 1.53, diameter * 1.39, 1);
             this.temp.updateMatrix();
             this.shade.setMatrixAt(this.shade.count++, this.temp.matrix);
         });
@@ -524,6 +549,7 @@ export class DefenseActors {
         this.towers.destroy();
         this.models.destroy();
         this.material.dispose();
+        this.shade.material.map?.dispose();
         this.shade.material.dispose();
         this.renderer.dispose();
         this.renderer.forceContextLoss();
