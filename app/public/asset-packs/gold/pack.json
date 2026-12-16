@@ -545,6 +545,7 @@
     "runnerCrouch": "games/runner/crouch@2x.webp",
     "colourSquareTitle": "games/colour-square/title@2x.webp",
     "colourSquareBoard": "games/colour-square/board@2x.webp",
+    "backgroundArrowCube": "games/arrow-cube/background@2x.webp",
     "backgroundColourSquare": "games/colour-square/background@2x.webp",
     "samuraiprofile": "games/samurai/profile.webp",
     "samuraiface": "games/samurai/face.webp",

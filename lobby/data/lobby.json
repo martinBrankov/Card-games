@@ -19,7 +19,7 @@
         ]
     },
     "spotlight": {
-        "games": ["dragon-rider", "samurai", "forest-sprint", "dino-valley", "colour-square", "kids-jigsaw", "reef-hunter", "animal-sounds", "maze", "lost-island", "counting", "alphabet", "pirate-seas", "colouring", "runner", "my-kingdom", "space-shooter", "flappy", "ridge-rally", "fishing", "archery", "eagle-flight", "curling", "penalties", "last-light", "basketball", "darts", "star-voyage", "bowling", "table-tennis", "wild-west", "bricks", "snake", "savanna", "bubbles", "block-puzzle", "wild", "falling-blocks", "islands", "tangram", "jigsaw", "liquid-sort", "connect-colours", "crates", "five-letters", "crossword", "nonogram", "word-search", "lights-out", "kakuro", "killer-sudoku", "word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
+        "games": ["arrow-cube", "dragon-rider", "samurai", "forest-sprint", "dino-valley", "colour-square", "kids-jigsaw", "reef-hunter", "animal-sounds", "maze", "lost-island", "counting", "alphabet", "pirate-seas", "colouring", "runner", "my-kingdom", "space-shooter", "flappy", "ridge-rally", "fishing", "archery", "eagle-flight", "curling", "penalties", "last-light", "basketball", "darts", "star-voyage", "bowling", "table-tennis", "wild-west", "bricks", "snake", "savanna", "bubbles", "block-puzzle", "wild", "falling-blocks", "islands", "tangram", "jigsaw", "liquid-sort", "connect-colours", "crates", "five-letters", "crossword", "nonogram", "word-search", "lights-out", "kakuro", "killer-sudoku", "word-board", "estates", "shogi", "xiangqi", "halma", "dominoes", "bulls-cows", "connect-four", "tic-tac-toe", "lotto", "sic-bo", "craps", "mines", "hi-lo", "caribbean-poker", "video-poker", "canasta", "macao", "rummy", "spades", "hearts", "svara", "pyramid", "freecell", "spider", "klondike", "pearl-snake", "cannons", "belot", "flight", "bridge-builder", "laurel-pass", "sudoku", "chess", "roulette", "go", "holdem", "slots", "cargo-truck", "balloons", "jewels", "reversi", "ludo", "black-peter", "mahjong", "runes", "tabla", "associations"],
         "intervalMs": 5500
     },
     "categories": [
@@ -80,6 +80,7 @@
             "name": "Пъзели",
             "color": "#1f3d4d",
             "games": [
+                { "id": "arrow-cube", "shape": "wide", "mark": "↗", "badge": "Ново" },
                 { "id": "sudoku", "shape": "tall", "mark": "9", "badge": "Ново" },
                 { "id": "killer-sudoku", "shape": "square", "mark": "Σ", "badge": "Ново" },
                 { "id": "kakuro", "shape": "square", "mark": "◩", "badge": "Ново" },

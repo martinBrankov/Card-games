@@ -112,3 +112,4 @@ export { ColourSquareBoard } from './ColourSquareBoard';
 export { SprintView } from './SprintView';
 
 export { SamuraiView } from './SamuraiView';
+export { ArrowCubeView } from './ArrowCubeView';

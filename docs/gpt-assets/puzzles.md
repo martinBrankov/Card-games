@@ -292,3 +292,9 @@
 - `mahjong/rR` `rG` `rW` – драконите: червен 中, зелен 發, бял (синя правоъгълна рамка);
 - `mahjong/f1` … `f4` – цветя: слива, орхидея, хризантема, бамбук;
 - `mahjong/s1` … `s4` – сезони: пролет, лято, есен, зима.
+
+## Стрелки 3D (arrow-cube)
+
+- ✅ `arrow-cube/background` · `backgroundArrowCube` · 1024 × 1536, плътен фон от GPT. Midnight blue star field with a small violet ringed planet, dark empty centre, no text.
+- ✅ `lobby/banners/arrow-cube-wide.webp` · 1536 × 1024, банер от GPT. Floating glossy orange, teal and yellow puzzle cube with navy arrows and orbital trails.
+- Кубът, полетата и самите стрелки са интерактивна геометрия. Изображението им следва ъгъла на завъртане и текущите ходове.
