@@ -34,7 +34,7 @@ export class BricksFactory extends GameFactory<BricksConfig, BricksComponents, B
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.picture('field') ?? this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 
@@ -49,7 +49,7 @@ export class BricksFactory extends GameFactory<BricksConfig, BricksComponents, B
     createComponents(): BricksComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('field'), color: 0x0d1424, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
         const score = kit.plate('', 170);
         const state = kit.plate('', 190);
         const status = kit.line(t.start, 376, 26);
@@ -68,6 +68,7 @@ export class BricksFactory extends GameFactory<BricksConfig, BricksComponents, B
         return {
             backdrop, title, menu, banner, field, score, state, status, tools,
             plates: [score, state],
+            maximizeBoard: true,
             body: [field, status, tools],
             all: [backdrop, title, menu, score, state, field, status, tools, banner],
         };

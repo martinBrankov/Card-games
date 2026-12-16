@@ -23,6 +23,8 @@ export interface FieldBody {
     pictureScale?: number;
     /** The picture's own size, px, instead of the shape's box (a windmill's square cross on one long sail). */
     pictureSize?: { width: number; height: number };
+    /** Relative position of the physical centre in asymmetric artwork. */
+    pictureAnchor?: { x: number; y: number };
     /** Mirror the picture left ↔ right (a right kicker). */
     mirror?: boolean;
     /** Mirror the picture top ↔ bottom (the right flipper: turned half round it would stand on its head). */
@@ -402,7 +404,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             view.addChild(rolling.ball);
         } else if (texture) {
             const sprite = new Sprite(texture);
-            sprite.anchor.set(0.5);
+            sprite.anchor.set(body.pictureAnchor?.x ?? 0.5, body.pictureAnchor?.y ?? 0.5);
             const [w, h] = body.pictureSize ? [body.pictureSize.width, body.pictureSize.height] : this.boxOf(body.shape);
             const k = body.pictureScale ?? 1;
             const turn = body.pictureTurn ?? 0;

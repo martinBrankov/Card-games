@@ -36,7 +36,7 @@ export class SnakeFactory extends GameFactory<SnakeConfig, SnakeComponents, Snak
     createComponents(): SnakeComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(SnakeField, { assets: { snakeLawnImage: this.optionalAsset('snakeLawn'), snakeHeadImage: this.optionalAsset('snakeHead'), snakeAppleImage: this.optionalAsset('snakeApple'), snakeBodyImage: this.optionalAsset('snakeBody') }, cols: COLS, rows: ROWS, cell: 22, wrap: (LEVELS[this.config.level] ?? LEVELS.easy).wrap });
+        const field = this.create(SnakeField, { transparent: true, assets: { snakeHeadImage: this.optionalAsset('snakeHead'), snakeAppleImage: this.optionalAsset('snakeApple'), snakeBodyImage: this.optionalAsset('snakeBody') }, cols: COLS, rows: ROWS, cell: 22, wrap: (LEVELS[this.config.level] ?? LEVELS.easy).wrap });
         const score = kit.plate('', 170);
         const best = kit.plate('', 170);
         const status = kit.line(t.start, 376, 26);
@@ -57,6 +57,7 @@ export class SnakeFactory extends GameFactory<SnakeConfig, SnakeComponents, Snak
         return {
             backdrop, title, menu, banner, field, score, best, status, pad,
             plates: [score, best],
+            maximizeBoard: true,
             body: [field, status, pad],
             all: [backdrop, title, menu, score, best, field, status, pad, banner],
         };

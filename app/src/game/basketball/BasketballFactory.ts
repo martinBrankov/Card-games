@@ -5,7 +5,7 @@ import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } f
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { BasketballLogic } from './BasketballLogic';
 import type { BasketballConfig } from './config';
-import { FIELD } from './court';
+import { FIELD, FLOOR_Y } from './court';
 
 export interface BasketballComponents extends PuzzleScreen {
     field: PhysicsField;
@@ -16,6 +16,8 @@ export interface BasketballComponents extends PuzzleScreen {
 }
 
 const ART = {
+    rim: 'basketballRim',
+    backboard: 'basketballBackboard',
     ball: 'basketballBall',
     court: 'basketballCourt',
     parquet: 'basketballParquet',
@@ -30,7 +32,7 @@ export class BasketballFactory extends GameFactory<BasketballConfig, BasketballC
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.picture('court') ?? this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 
@@ -45,7 +47,7 @@ export class BasketballFactory extends GameFactory<BasketballConfig, BasketballC
     createComponents(): BasketballComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('court'), color: 0x1b2433, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false, clip: false });
         const score = kit.plate('', 170);
         const time = kit.plate('', 170);
         const status = kit.line(t.aim, 376, 26);
@@ -57,8 +59,16 @@ export class BasketballFactory extends GameFactory<BasketballConfig, BasketballC
         return {
             backdrop, title, menu, banner, field, score, time, status, tools,
             plates: [score, time],
+            maximizeBoard: true,
+            surround: ({ left, right, bottom }) => {
+                const strip = (top: number, end: number) => [{ x: left, y: top }, { x: right, y: top }, { x: right, y: end }, { x: left, y: end }];
+                field.commands.emit('setAreas', [
+                    { points: strip(FLOOR_Y, bottom + 1), picture: this.picture('parquet'), tile: FIELD.height, color: 0xc98a4b },
+                    { points: strip(FLOOR_Y - 4, FLOOR_Y), color: 0x8a5a2b },
+                ]);
+            },
             body: [field, status, tools],
-            all: [backdrop, title, menu, score, time, field, status, tools, banner],
+            all: [backdrop, field, title, menu, score, time, status, tools, banner],
         };
     }
 

@@ -7,7 +7,7 @@ import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BasketballFactory, type BasketballComponents } from './BasketballFactory';
 import type { BasketballLogic } from './BasketballLogic';
 import { DEFAULT_BASKETBALL_CONFIG, type BasketballConfig } from './config';
-import { BALL_R, BOARD, FIELD, FLOOR_Y, HOLD_Y, MAX_PULL, PULL_POWER, RIM, arc, buildCourt, launch, rimY, shotOver, watch, type Court, type Watch } from './court';
+import { BALL_R, BOARD, FLOOR_Y, HOLD_Y, MAX_PULL, PULL_POWER, RIM, arc, buildCourt, launch, rimY, shotOver, watch, type Court, type Watch } from './court';
 import { LEVELS, THREE_DISTANCE } from './rules';
 import type { BasketballEmitted, BasketballPhase } from './types';
 
@@ -91,7 +91,6 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
 
     protected startLogic(level: string): void {
         this.logic.start({ level });
-        this.drawCourt();
         this.setUp();
         this.startLoop();
     }
@@ -109,23 +108,18 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
         return LEVELS[this.logic.snapshot!.context.level] ?? LEVELS.easy;
     }
 
-    /** The floor and the wall (they never move). */
-    private drawCourt(): void {
-        const rect = (l: number, r: number, t: number, b: number) => [{ x: l, y: t }, { x: r, y: t }, { x: r, y: b }, { x: l, y: b }];
-        this.p.field.commands.emit('setAreas', [
-            { points: rect(0, FIELD.width, FLOOR_Y, FIELD.height), picture: this.factory.picture('parquet'), tile: FIELD.height, color: 0xc98a4b },
-            { points: rect(0, FIELD.width, FLOOR_Y - 4, FLOOR_Y), color: 0x8a5a2b },
-        ]);
-    }
-
     /** The ball at the next spot, the hoop at rest. */
     private setUp(): void {
         const ctx = this.logic.snapshot!.context;
         this.clearWorld();
         this.court = buildCourt(ctx.spot, this.level_.sway);
         this.world = this.court.world;
-        this.show(this.court.board, { color: 0xf5f5f5, edge: 0x8a8a8a, layer: 1 });
-        this.show(this.court.front, { color: 0xe65100, edge: 0x7a2a00, layer: 3 });
+        this.show(this.court.board, {
+            picture: this.factory.picture('backboard'), pictureSize: { width: 46, height: 184 },
+            pictureAnchor: { x: 0.08, y: 0.31 }, color: 0xf5f5f5, edge: 0x8a8a8a, layer: 1 });
+        this.show(this.court.front, {
+            picture: this.factory.picture('rim'), pictureSize: { width: RIM.back - RIM.front + 6, height: 39 },
+            pictureAnchor: { x: 0.05, y: 0.06 }, color: 0xe65100, edge: 0x7a2a00, layer: 3 });
         this.show(this.court.back, { color: 0xe65100, edge: 0x7a2a00, layer: 1 });
         this.show(this.court.ball, { picture: this.factory.picture('ball'), color: 0xe8782a, edge: 0x5a2a0a, layer: 2 });
         this.shot = null;
@@ -137,13 +131,24 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
     /** The net, the pole, the spot, the three-point mark; while pulling, the band and the flight's dots. */
     private drawGuides(): void {
         const y = rimY(this.court);
-        const guides: FieldGuide[] = [
-            { points: [{ x: BOARD.x + BOARD.width + 6, y: y + 20 }, { x: BOARD.x + BOARD.width + 6, y: FLOOR_Y }], color: 0x9aa3ad, width: 6 },
-            { points: [{ x: RIM.front, y }, { x: RIM.back, y }], color: 0xe65100, width: 3 },
-            { points: [{ x: RIM.front, y }, { x: RIM.front + 9, y: y + 34 }, { x: RIM.back - 9, y: y + 34 }, { x: RIM.back, y }], color: 0xffffff, width: 1.5, alpha: 0.8 },
-            { points: [{ x: RIM.front + 4, y }, { x: RIM_MID, y: y + 34 }, { x: RIM.back - 4, y }], color: 0xffffff, width: 1.2, alpha: 0.6 },
-            { points: [{ x: BOARD.x - 1, y: BOARD.top + (y - RIM.y) + 30 }, { x: BOARD.x - 1, y: y - 4 }], color: 0xe65100, width: 2, alpha: 0.8 },
-        ];
+        const guides: FieldGuide[] = [];
+        if (this.factory.picture('backboard')) {
+            // Fixed lower mast, with the upper sleeve following the moving board.
+            const mast = [{ x: BOARD.x + 41, y: y + 70 }, { x: BOARD.x + 41, y: FLOOR_Y }];
+            guides.push({ points: mast, color: 0x102039, width: 11 }, { points: mast, color: 0x536982, width: 3 });
+        } else {
+            guides.push(
+                { points: [{ x: BOARD.x + BOARD.width + 6, y: y + 20 }, { x: BOARD.x + BOARD.width + 6, y: FLOOR_Y }], color: 0x9aa3ad, width: 6 },
+                { points: [{ x: BOARD.x - 1, y: BOARD.top + (y - RIM.y) + 30 }, { x: BOARD.x - 1, y: y - 4 }], color: 0xe65100, width: 2, alpha: 0.8 },
+            );
+        }
+        if (!this.factory.picture('rim')) {
+            guides.push(
+                { points: [{ x: RIM.front, y }, { x: RIM.back, y }], color: 0xe65100, width: 3 },
+                { points: [{ x: RIM.front, y }, { x: RIM.front + 9, y: y + 34 }, { x: RIM.back - 9, y: y + 34 }, { x: RIM.back, y }], color: 0xffffff, width: 1.5, alpha: 0.8 },
+                { points: [{ x: RIM.front + 4, y }, { x: RIM_MID, y: y + 34 }, { x: RIM.back - 4, y }], color: 0xffffff, width: 1.2, alpha: 0.6 },
+            );
+        }
         const threeX = RIM_MID - Math.sqrt(Math.max(0, THREE_DISTANCE ** 2 - (HOLD_Y - RIM.y) ** 2));
         guides.push({ points: [{ x: threeX, y: FLOOR_Y + 2 }, { x: threeX, y: FLOOR_Y + 22 }], color: 0xffffff, width: 3, alpha: 0.8 });
         const ctx = this.logic.snapshot!.context;

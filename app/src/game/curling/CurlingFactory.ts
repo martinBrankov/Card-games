@@ -31,7 +31,7 @@ export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.picture('hall') ?? this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 
@@ -46,7 +46,7 @@ export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents
     createComponents(): CurlingComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('hall'), color: 0x23313f, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
         const you = kit.plate('', 170);
         const bot = kit.plate('', 170);
         const status = kit.line(t.aim, 376, 26);
@@ -64,6 +64,7 @@ export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents
         return {
             backdrop, title, menu, banner, field, you, bot, status, tools,
             plates: [you, bot],
+            maximizeBoard: true,
             body: [field, status, tools],
             all: [backdrop, title, menu, you, bot, field, status, tools, banner],
         };

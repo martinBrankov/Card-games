@@ -53,8 +53,10 @@ export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComp
         return {
             backdrop, title, menu, banner, pitch, you, them, status, tools,
             plates: [you, them],
+            maximizeBoard: true,
+            surround: (bounds) => pitch.commands.emit('setSurround', bounds),
             body: [pitch, status, tools],
-            all: [backdrop, title, menu, you, them, pitch, status, tools, banner],
+            all: [backdrop, pitch, title, menu, you, them, status, tools, banner],
         };
     }
 

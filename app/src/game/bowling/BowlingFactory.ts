@@ -31,7 +31,7 @@ export class BowlingFactory extends GameFactory<BowlingConfig, BowlingComponents
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.picture('hall') ?? this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 
@@ -46,7 +46,7 @@ export class BowlingFactory extends GameFactory<BowlingConfig, BowlingComponents
     createComponents(): BowlingComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('hall'), color: 0x1f1a24, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
         const frame = kit.plate('', 170);
         const score = kit.plate('', 170);
         const sheet = kit.line('', 376, 26);
@@ -64,6 +64,7 @@ export class BowlingFactory extends GameFactory<BowlingConfig, BowlingComponents
         return {
             backdrop, title, menu, banner, field, frame, score, sheet, tools,
             plates: [frame, score],
+            maximizeBoard: true,
             body: [field, sheet, tools],
             all: [backdrop, title, menu, frame, score, field, sheet, tools, banner],
         };

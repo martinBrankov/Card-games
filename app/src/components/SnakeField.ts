@@ -5,6 +5,7 @@ import { Component, type ComponentContext } from './base/Component';
 export type SnakeDir = 'up' | 'down' | 'left' | 'right';
 
 export interface SnakeFieldConfig {
+    transparent: boolean;
     cols: number;
     rows: number;
     /** Px a square. */
@@ -47,6 +48,7 @@ export interface SnakeFieldOutput {
 }
 
 const DEFAULTS: SnakeFieldConfig = {
+    transparent: false,
     cols: 16,
     rows: 18,
     cell: 22,
@@ -131,10 +133,10 @@ export class SnakeField extends Component<SnakeFieldConfig, SnakeFieldCommands, 
 
     protected render(): void {
         const { cols, rows, cell, padding, assets, wrap } = this.config;
-        const g = this.back.clear().roundRect(0, 0, this.layoutWidth, this.layoutHeight, 10).fill(assets.field);
+        const g = this.back.clear().roundRect(0, 0, this.layoutWidth, this.layoutHeight, 10).fill({ color: assets.field, alpha: this.config.transparent ? 0.44 : 1 });
         const lawn = this.loadedTexture(assets.snakeLawnImage);
         if (lawn) g.texture(lawn, 0xffffff, padding, padding, cols * cell, rows * cell);
-        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if ((x + y) % 2) g.rect(padding + x * cell, padding + y * cell, cell, cell).fill({ color: assets.fieldAlt, alpha: lawn ? 0.18 : 1 });
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if ((x + y) % 2) g.rect(padding + x * cell, padding + y * cell, cell, cell).fill({ color: assets.fieldAlt, alpha: lawn || this.config.transparent ? 0.18 : 1 });
         if (wrap) {
             // an open edge: dashes, the snake goes through
             const w = this.layoutWidth;

@@ -22,6 +22,8 @@ export interface PuzzleScreen {
     expandBoard?: boolean;
     /** Table games use the first item as the main playing surface. */
     maximizeBoard?: boolean;
+    /** Local viewport bounds for scenery continuing beneath the controls. */
+    surround?: (bounds: { left: number; top: number; right: number; bottom: number }) => void;
     banner: Banner;
     /** Parts shown in the middle of the board, origin = their centre (dice). */
     overBoard?: AnyComponent[];
@@ -218,6 +220,10 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             const above = Math.max(0, ...p.plates.map((plate) => plate.layoutHeight)) + 2 * gap;
             const below = controls.reduce((sum, item) => sum + item.layoutHeight + gap, gap);
             const { place, center, bottom, middle, inset } = fitBoardColumn(size, board, above, below);
+            if (p.surround) {
+                const { x, y, scale } = board;
+                p.surround({ left: -x / scale.x, top: -(y + (size.topInset ?? 0)) / scale.y, right: (size.width - x) / scale.x, bottom: (size.height - y) / scale.y });
+            }
             place(p.menu, 10, TOP.menu);
             if (!inlineTitle) center(p.title, TOP.title);
             let x = (FRAME_WIDTH - p.plates.reduce((w, plate) => w + plate.layoutWidth + gap, -gap)) / 2;

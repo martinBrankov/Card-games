@@ -28,7 +28,7 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.art('playfield') ?? this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 
@@ -43,7 +43,7 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
     createComponents(): PinballComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: PIN.width, height: PIN.height, radius: 20, assets: { background: this.art('playfield'), color: 0x0c1430, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: PIN.width, height: PIN.height, surface: false });
         const score = kit.plate('', 160);
         const balls = kit.plate('', 196);
         const hint = kit.line(t.launch, 340, 22);
@@ -55,6 +55,7 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
             restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, field, score, balls, hint,
             plates: [score, balls],
+            maximizeBoard: true,
             body: [field, hint],
             all: [backdrop, title, menu, score, balls, field, hint, banner],
         };

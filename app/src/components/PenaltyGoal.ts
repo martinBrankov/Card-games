@@ -37,6 +37,7 @@ export interface PenaltyGoalConfig {
 }
 
 export interface PenaltyGoalCommands {
+    setSurround: { left: number; top: number; right: number; bottom: number };
     setMode: PenaltyMode;
     /** Ball on the spot, keeper in the middle, the taker back. */
     reset: void;
@@ -115,6 +116,7 @@ export class PenaltyGoal extends Component<PenaltyGoalConfig, PenaltyGoalCommand
             this.mode = mode;
             this.shooterView.visible = mode === 'keep';
         });
+        this.onCommand('setSurround', (bounds) => this.drawPitch(bounds));
         this.onCommand('reset', () => this.reset());
         this.onCommand('kick', ({ x, y, flight }) => this.kick(x, y, flight));
         this.onCommand('keeper', (k) => this.dive(k.x, k.y, k.after, k.at));
@@ -145,18 +147,29 @@ export class PenaltyGoal extends Component<PenaltyGoalConfig, PenaltyGoalCommand
     }
 
     protected render(): void {
+        this.drawPitch();
+        this.drawKeeper();
+        this.drawShooter();
+        this.drawBall();
+        this.reset();
+    }
+
+    private drawPitch(bounds?: PenaltyGoalCommands['setSurround']): void {
         const { width, height, goal, scale, goalLine, spot, assets } = this.config;
         const g = this.pitch.clear();
-        g.rect(0, 0, width, height).fill(0x10241a);
-        // the grass in stripes, in perspective from the goal line down
-        for (let k = 0; k < 8; k++) {
-            const y0 = goalLine - 30 + k * ((height - goalLine + 30) / 8);
-            g.rect(0, y0, width, (height - goalLine + 30) / 8).fill(k % 2 ? assets.grass : assets.grassStripe);
-        }
+        const x = bounds ? bounds.left - 1 : 0;
+        const y = bounds ? bounds.top - 1 : 0;
+        const w = width - 2 * x;
+        const horizon = goalLine - 30;
+        const grassHeight = (bounds?.bottom ?? height) - horizon + 1;
         const stands = this.loadedTexture(assets.penaltiesStandsImage);
-        if (stands) g.texture(stands, 0xffffff, 0, 0, width, goalLine - 30);
+        if (stands) g.texture(stands, 0xffffff, x, y, w, horizon - y);
+        else g.rect(x, y, w, horizon - y).fill(0x10241a);
         const turf = this.loadedTexture(assets.penaltiesTurfImage);
-        if (turf) g.texture(turf, 0xffffff, 0, goalLine - 30, width, height - goalLine + 30);
+        if (turf) g.texture(turf, 0xffffff, x, horizon, w, grassHeight);
+        else for (let k = 0; k < 8; k++) {
+            g.rect(x, horizon + k * grassHeight / 8, w, grassHeight / 8).fill(k % 2 ? assets.grass : assets.grassStripe);
+        }
         const gl = this.onGoal(-goal.half, 0);
         const gr = this.onGoal(goal.half, 0);
         // the goal area and the box, wider as they come nearer
@@ -172,10 +185,6 @@ export class PenaltyGoal extends Component<PenaltyGoalConfig, PenaltyGoalCommand
         g.stroke({ color: assets.net, width: 1, alpha: 0.35 });
         g.moveTo(gl.x, goalLine).lineTo(gl.x, top).lineTo(gr.x, top).lineTo(gr.x, goalLine).stroke({ color: assets.posts, width: 6, join: 'round' });
         this.hitArea = new Rectangle(0, 0, width, height);
-        this.drawKeeper();
-        this.drawShooter();
-        this.drawBall();
-        this.reset();
     }
 
     private drawKeeper(): void {

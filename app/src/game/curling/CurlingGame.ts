@@ -117,7 +117,11 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
 
     private drawSheet(): void {
         const rect = (l: number, r: number, t: number, b: number) => [{ x: l, y: t }, { x: r, y: t }, { x: r, y: b }, { x: l, y: b }];
-        this.p.field.commands.emit('setAreas', [{ points: rect(SHEET.left, SHEET.right, 20, FIELD.height), picture: this.factory.picture('ice'), tile: FIELD.height, color: 0xe9f2f8, edge: 0x9fb4c4 }]);
+        this.p.field.commands.emit('setAreas', [
+            { points: rect(SHEET.left - 10, SHEET.right + 10, 10, FIELD.height), color: 0x03101d, alpha: 0.6 },
+            { points: rect(SHEET.left - 6, SHEET.right + 6, 14, FIELD.height), color: 0x476479, edge: 0xc0e2f6 },
+            { points: rect(SHEET.left, SHEET.right, 20, FIELD.height), picture: this.factory.picture('ice'), tile: FIELD.height, color: 0xe9f2f8, edge: 0x9fb4c4 },
+        ]);
         this.drawGuides();
     }
 

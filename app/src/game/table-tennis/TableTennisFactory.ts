@@ -32,7 +32,7 @@ export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTenn
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
+        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.picture('floor') ?? this.optionalAsset(BACKGROUND));
         return this.kitCache;
     }
 
@@ -47,7 +47,7 @@ export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTenn
     createComponents(): TableTennisComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, radius: 12, assets: { background: this.picture('floor'), color: 0x2a1c14, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
         const you = kit.plate('', 170);
         const them = kit.plate('', 170);
         const status = kit.line('', 376, 26);
@@ -65,6 +65,7 @@ export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTenn
         return {
             backdrop, title, menu, banner, field, you, them, status, tools,
             plates: [you, them],
+            maximizeBoard: true,
             body: [field, status, tools],
             all: [backdrop, title, menu, you, them, field, status, tools, banner],
         };

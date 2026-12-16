@@ -3,6 +3,7 @@ import { ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface ArcheryRangeConfig {
+    transparent: boolean;
     width: number;
     height: number;
     /** The face's middle on screen and its radius in cm. */
@@ -17,6 +18,7 @@ export interface ArcheryRangeConfig {
     lift: number;
     texts: { wind: string; calm: string };
     assets: {
+        standImage: string | null;
         archeryMeadowImage: string | null;
         sky: number;
         hills: number;
@@ -51,6 +53,7 @@ export interface ArcheryRangeOutput {
 }
 
 const DEFAULTS: ArcheryRangeConfig = {
+    transparent: false,
     width: 360,
     height: 440,
     centre: { x: 180, y: 200 },
@@ -61,6 +64,7 @@ const DEFAULTS: ArcheryRangeConfig = {
     lift: 64,
     texts: { wind: 'Вятър {v} m/s', calm: 'Тихо' },
     assets: {
+        standImage: null,
         archeryMeadowImage: null,
         sky: 0x9cc9e8,
         hills: 0x5f8f5a,
@@ -88,7 +92,7 @@ export class ArcheryRange extends Component<ArcheryRangeConfig, ArcheryRangeComm
     private readonly face = new Graphics();
     private readonly arrowsLayer = new Container({ label: 'arrows' });
     private readonly windFlag = new Graphics();
-    private readonly windText = new Text({ text: '', style: { fontFamily: 'Georgia, serif', fontSize: 14, fontWeight: 'bold', fill: 0x1b1b1b } });
+    private readonly windText = new Text({ text: '', style: { fontFamily: 'Segoe UI, Arial, sans-serif', fontSize: 14, fontWeight: 'bold', fill: 0x1b1b1b } });
     private readonly overlay = new Graphics();
     private scaleNow: number;
     private sway = 5;
@@ -148,11 +152,13 @@ export class ArcheryRange extends Component<ArcheryRangeConfig, ArcheryRangeComm
     protected render(): void {
         const { width, height, centre, assets } = this.config;
         const g = this.scene.clear();
-        g.rect(0, 0, width, height).fill(assets.sky);
-        g.moveTo(0, centre.y + 40).bezierCurveTo(90, centre.y - 10, 200, centre.y + 50, width, centre.y + 10).lineTo(width, height).lineTo(0, height).closePath().fill(assets.hills);
-        g.rect(0, centre.y + 90, width, height - centre.y - 90).fill(assets.grass);
-        const meadow = this.loadedTexture(assets.archeryMeadowImage);
-        if (meadow) g.texture(meadow, 0xffffff, 0, 0, width, height);
+        if (!this.config.transparent) {
+            g.rect(0, 0, width, height).fill(assets.sky);
+            g.moveTo(0, centre.y + 40).bezierCurveTo(90, centre.y - 10, 200, centre.y + 50, width, centre.y + 10).lineTo(width, height).lineTo(0, height).closePath().fill(assets.hills);
+            g.rect(0, centre.y + 90, width, height - centre.y - 90).fill(assets.grass);
+            const meadow = this.loadedTexture(assets.archeryMeadowImage);
+            if (meadow) g.texture(meadow, 0xffffff, 0, 0, width, height);
+        }
         this.hitArea = new Rectangle(0, 0, width, height);
         this.drawFace();
         this.drawWind();
@@ -163,9 +169,14 @@ export class ArcheryRange extends Component<ArcheryRangeConfig, ArcheryRangeComm
         const s = this.scaleNow;
         const R = faceRadius * s;
         const g = this.face.clear();
-        // the stand: two legs and a straw boss behind the face
-        g.moveTo(centre.x - R * 0.6, centre.y + R * 1.5).lineTo(centre.x - R * 0.25, centre.y).moveTo(centre.x + R * 0.6, centre.y + R * 1.5).lineTo(centre.x + R * 0.25, centre.y).stroke({ color: assets.stand, width: Math.max(3, R * 0.06) });
-        g.rect(centre.x - R * 1.08, centre.y - R * 1.08, R * 2.16, R * 2.16).fill(0xd8b46a).stroke({ color: 0x9a7a3a, width: 2 });
+        const stand = this.loadedTexture(assets.standImage);
+        if (stand) {
+            g.texture(stand, 0xffffff, centre.x - R * 1.12, centre.y - R * 1.08, R * 2.24, R * 2.68);
+        } else {
+            // the stand: two legs and a straw boss behind the face
+            g.moveTo(centre.x - R * 0.6, centre.y + R * 1.5).lineTo(centre.x - R * 0.25, centre.y).moveTo(centre.x + R * 0.6, centre.y + R * 1.5).lineTo(centre.x + R * 0.25, centre.y).stroke({ color: assets.stand, width: Math.max(3, R * 0.06) });
+            g.rect(centre.x - R * 1.08, centre.y - R * 1.08, R * 2.16, R * 2.16).fill(0xd8b46a).stroke({ color: 0x9a7a3a, width: 2 });
+        }
         for (let k = 0; k < 10; k++) {
             const r = R * (1 - k / 10);
             g.circle(centre.x, centre.y, r).fill(assets.rings[k]);
@@ -206,7 +217,11 @@ export class ArcheryRange extends Component<ArcheryRangeConfig, ArcheryRangeComm
         const dir = Math.sign(this.wind) || 1;
         if (len > 2) g.poly([x, y, x + dir * len, y + 5, x, y + 12]).fill(0xff7043);
         this.windText.text = Math.abs(this.wind) < 0.05 ? texts.calm : texts.wind.replace('{v}', `${this.wind > 0 ? '→' : '←'} ${Math.abs(this.wind).toFixed(1)}`);
-        this.windText.style.fill = assets.text;
+        this.windText.style.fill = this.config.transparent ? 0xfafbfc : assets.text;
+        if (this.config.transparent) {
+            const w = this.windText.width + 20;
+            g.roundRect(x - w - 4, y - 2, w, 24, 8).fill({ color: 0x12151b, alpha: 0.88 });
+        }
         this.windText.anchor.set(1, 0);
         this.windText.position.set(x - 8, y + 2);
     }

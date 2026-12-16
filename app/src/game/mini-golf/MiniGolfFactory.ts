@@ -56,7 +56,7 @@ export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfCompone
     createComponents(): MiniGolfComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: COURSE.width, height: COURSE.height, radius: 18, assets: { background: null, color: 0x1d3d22, edge: 0xc9a24b } });
+        const field = this.create(PhysicsField, { width: COURSE.width, height: COURSE.height, surface: false });
         const hole = kit.plate('', 176);
         const strokes = kit.plate('', 176);
         const power = kit.meter(t.power, t.hint, 300);
@@ -68,6 +68,7 @@ export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfCompone
             restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, field, hole, strokes, power,
             plates: [hole, strokes],
+            maximizeBoard: true,
             body: [field, power],
             all: [backdrop, title, menu, hole, strokes, field, power, banner],
         };

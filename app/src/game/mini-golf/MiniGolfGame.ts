@@ -205,7 +205,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         ]);
         for (const b of bodies.borders) this.show(b, { picture: art('wall'), color: 0x8a5a2b, edge: 0x4a2a10 });
         for (const b of bodies.bumpers) this.show(b, { picture: art('bumper'), pictureScale: 1.05, color: 0x9a9a92, edge: 0x4a4a44 });
-        for (const b of bodies.blocks) this.show(b, { color: 0x7a4a24, edge: 0x3a2010 });
+        for (const b of bodies.blocks) this.show(b, { picture: art('wall'), color: 0x7a4a24, edge: 0x3a2010 });
         // the windmill picture is the whole cross (square, as long as a sail) on the first sail; the second is hidden
         const millPicture = art('windmill');
         const reach = (hole.windmill?.length ?? 0) + 8;

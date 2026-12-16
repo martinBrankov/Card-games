@@ -89,6 +89,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+- 2026-12-17 — Unified scenery across ten Physics games, linked new basketball hoop and backboard sprites to the court, added an archery target stand and replaced eight temporary Laurel Pass sprites.
 
 - 2026-12-16 — Chess now omits both capture trays and the resign/draw buttons. Replay shares the turn indicator row.
 

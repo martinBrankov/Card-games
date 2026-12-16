@@ -117,11 +117,18 @@ export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, Bow
         const field = this.p.field;
         const rect = (l: number, r: number, t: number, b: number) => [{ x: l, y: t }, { x: r, y: t }, { x: r, y: b }, { x: l, y: b }];
         const bumpers = (LEVELS[this.logic.snapshot!.context.level] ?? LEVELS.easy).bumpers;
+        const left = LANE.left - GUTTER;
+        const right = LANE.right + GUTTER;
         field.commands.emit('setAreas', [
+            { points: rect(left - 9, right + 9, LANE.top - 32, FIELD.height), color: 0x0c0914, alpha: 0.7 },
+            { points: rect(left - 5, right + 5, LANE.top - 28, FIELD.height), color: 0x573321, edge: 0xd7ae74 },
             { points: rect(LANE.left - GUTTER, LANE.left, LANE.top - 20, FIELD.height), color: bumpers ? 0x8a2b2b : 0x2a2a2e },
             { points: rect(LANE.right, LANE.right + GUTTER, LANE.top - 20, FIELD.height), color: bumpers ? 0x8a2b2b : 0x2a2a2e },
             { points: rect(LANE.left, LANE.right, LANE.top - 20, FIELD.height), picture: this.factory.picture('lane'), tile: FIELD.height, color: 0xd29a5c },
-            { points: rect(LANE.left, LANE.right, LANE.top - 20, LANE.top + 150), picture: this.factory.picture('lane'), tile: FIELD.height, color: 0xe0b276 },
+            ...[left, LANE.right].flatMap((x) => [
+                { points: rect(x, x + 3, LANE.top - 20, FIELD.height), color: 0xffffff, alpha: 0.24 },
+                { points: rect(x + 5, x + 15, LANE.top - 20, FIELD.height), color: 0x05040a, alpha: 0.42 },
+            ]),
         ]);
         const arrows = [-2, -1, 0, 1, 2].map((k) => {
             const x = MID + k * 22;
