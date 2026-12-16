@@ -63,15 +63,14 @@ const DEFAULTS: FlightSkyConfig = {
 };
 
 /** Where the curve starts and how far from the edges it stays, px. */
-const MARGIN = { left: 26, right: 74, top: 92, bottom: 34 };
-const LANES = [2, 1, 3, 0, 4];
+const MARGIN = { right: 12, top: 92, bottom: 36 };
+const CROSSING_SECONDS = 5.2;
 const ENTRY_SECONDS = 0.62;
 const CLOUDS = 3;
 
 interface PlaneView {
     data: FlightPlane;
     view: Container;
-    slot: number;
     entered: number;
 }
 
@@ -86,7 +85,6 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     private readonly sky = new Sprite();
     private readonly clouds = new Container({ label: 'clouds' });
     private readonly curve = new Graphics();
-    private readonly trail = new Sprite();
     private readonly planes = new Container({ label: 'planes' });
     private readonly leaving = new Container({ label: 'leaving' });
     private readonly caption = new Container({ label: 'caption' });
@@ -97,13 +95,13 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     private small: Label | null = null;
     private views: PlaneView[] = [];
     private flight = { elapsed: 0, multiplier: 1, flying: false, crashed: false };
-    private head = { x: MARGIN.left + 30, y: 0, angle: 0 };
+    private head = { x: 0, y: 0, angle: 0 };
     private time = 0;
     private readonly tick = (ticker: Ticker) => this.update(ticker.deltaMS / 1000);
 
     constructor(settings?: Settings<FlightSkyConfig>, context?: ComponentContext) {
         super('FlightSky', DEFAULTS, settings, context);
-        this.addChild(this.back, this.sky, this.clouds, this.curve, this.trail, this.planes, this.leaving, this.caption, this.clip);
+        this.addChild(this.back, this.sky, this.clouds, this.curve, this.planes, this.leaving, this.caption, this.clip);
         this.mask = this.clip;
         this.onCommand('setSize', ({ width, height }) => {
             if (width !== this.config.width || height !== this.config.height) this.configure({ width, height });
@@ -111,7 +109,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         this.onCommand('setFormation', (planes) => this.setFormation(planes));
         this.onCommand('takeOff', () => {
             this.flight = { elapsed: 0, multiplier: 1, flying: true, crashed: false };
-            this.drawCurve();
+            this.place();
         });
         this.onCommand('fly', ({ elapsed, multiplier }) => {
             this.flight.elapsed = elapsed;
@@ -165,15 +163,6 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
             this.back.roundRect(0.5, 0.5, width - 1, height - 1, 14).stroke({ color: 0xc9a24b, width: 1.5, alpha: 0.7 });
         }
         this.buildClouds();
-        const contrail = this.loadedTexture(assets.contrail);
-        this.trail.visible = Boolean(contrail);
-        if (contrail) {
-            this.trail.texture = contrail;
-            this.trail.anchor.set(1, 0.5);
-            this.trail.width = width * 0.42;
-            this.trail.height = (contrail.height / contrail.width) * width * 0.42 * 1.6;
-            this.trail.alpha = 0;
-        }
         for (const child of this.caption.removeChildren()) child.destroy({ children: true });
         const previous = this.shown;
         this.shown = { big: '', small: '', color: 0 };
@@ -183,7 +172,6 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         this.small.position.set(width / 2, 76);
         this.caption.addChild(this.big, this.small);
         this.writeCaption(previous.big, previous.small, previous.color);
-        if (this.flight.crashed) this.drawCurve();
         this.place();
     }
 
@@ -255,16 +243,15 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     private setFormation(planes: FlightPlane[]): void {
         if (this.flight.crashed || !planes.length) {
             this.flight = { elapsed: 0, multiplier: 1, flying: false, crashed: false };
-            this.drawCurve();
+            this.place();
         }
         // Keep existing aircraft on screen when another bet arrives.
         const old = new Map(this.views.map((v) => [v.data.id, v]));
-        this.views = planes.slice(0, LANES.length).map((data, index) => {
-            const slot = data.number != null ? data.number - 1 : index;
+        this.views = planes.slice(0, 3).map((data) => {
             const existing = old.get(data.id);
             if (existing) {
                 old.delete(data.id);
-                return { ...existing, data, slot };
+                return { ...existing, data };
             }
             const view = this.planeView(data.plane, this.config.planeWidth);
             if (data.number) {
@@ -275,99 +262,70 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
                 view.addChild(badge, label);
             }
             this.planes.addChildAt(view, 0);
-            return { data, view, slot, entered: this.time };
+            return { data, view, entered: this.time };
         });
         for (const v of old.values()) v.view.destroy({ children: true });
         this.place();
     }
 
-    /** Where the leader is for the flight now, and the curve behind it. */
+    private get aircraftWidth(): number {
+        const { planeWidth, width, height } = this.config;
+        return Math.min(planeWidth, width * 0.28, Math.max(56, (height - MARGIN.top) * 0.48));
+    }
+
+    /** Ease into the climb and compress long flights without changing the server multiplier.
+     * The rotated propeller, rather than the sprite's centre, stops at the screen margin. */
     private place(): void {
         const { width, height, rate } = this.config;
-        const { elapsed, multiplier, flying } = this.flight;
-        if (!flying && !this.flight.crashed) {
-            this.head = { x: this.startX, y: height - MARGIN.bottom - 6, angle: 0 };
-        } else if (flying) {
-            const spanX = width - this.startX - MARGIN.right;
-            const spanY = height - MARGIN.top - MARGIN.bottom;
-            const view = this.viewOf(elapsed, multiplier);
-            const x = this.startX + (spanX * elapsed) / view.time;
-            const y = height - MARGIN.bottom - (spanY * (multiplier - 1)) / (view.multiplier - 1);
-            const dx = spanX / view.time;
-            const dy = (spanY * rate * multiplier) / (view.multiplier - 1);
-            this.head = { x, y, angle: -Math.atan2(dy, dx) };
-            this.drawCurve();
+        const { elapsed, flying, crashed } = this.flight;
+        const w = this.aircraftWidth;
+        const t = Math.min(1, elapsed / CROSSING_SECONDS);
+        const travel = t * t * (3 - 2 * t);
+        const base = height - MARGIN.bottom;
+        const lane = this.laneSpacing;
+        const room = Math.max(0, base - MARGIN.top - 2 * lane - w * 0.35);
+        const gain = (rate * elapsed) ** 2;
+        const rise = Math.min(room, width * 0.43) * gain / (0.65 + gain);
+        const right = width - MARGIN.right / (this.scale.x || 1);
+        const start = w / 2 + 2;
+        let x = start + travel * (right - w / 2 - start);
+        // Refine the projected nose width with the tangent of the same cubic drawn below.
+        for (let i = 0; i < 3; i++) {
+            const pitch = Math.atan2(1.6 * rise, x);
+            const nose = w * (0.5 - 0.08 * pitch - 0.03 * pitch ** 2);
+            x = start + travel * (right - nose - start);
         }
+        this.head = { x, y: base - rise, angle: -Math.atan2(1.6 * rise, x) };
+        this.curve.clear();
+        if (flying || crashed) this.drawCurve(base, rise);
         this.placePlanes();
     }
 
-    /** Where the curve starts (the leader waits there). */
-    private get startX(): number {
-        return Math.min(this.config.width * 0.21, 148);
-    }
-
-    /** The scale of the picture: the time and multiplier at its right and top edges. */
-    private viewOf(elapsed: number, multiplier: number): { time: number; multiplier: number } {
-        return { time: Math.max(1.6, elapsed / 0.52), multiplier: Math.max(1.9, 1 + (multiplier - 1) / 0.82) };
+    private get laneSpacing(): number {
+        return Math.min(this.aircraftWidth * 0.64, Math.max(0, this.config.height - 134) / 4);
     }
 
     private placePlanes(): void {
         const { x, y, angle } = this.head;
-        const { height, width, planeWidth } = this.config;
-        const w = Math.min(planeWidth, width * 0.28, Math.max(64, (height - 90) * 0.4));
-        const rise = this.flight.flying ? Math.min(1, (height - MARGIN.bottom - y) / ((height - MARGIN.top - MARGIN.bottom) * 0.82)) : 0;
-        const span = Math.max(0, height - 148);
-        // Keep a stable lane per button. Stagger adjacent aircraft on short, wide screens.
-        const stagger = Math.min(height < 400 ? w * 0.65 : w * 0.34, width * 0.14);
-        for (const v of this.views) {
-            const lane = LANES[v.slot] ?? v.slot;
-            const bob = Math.sin(this.time * 2.2 + v.slot * 1.3) * 1.6;
-            const arrival = 1 - Math.pow(1 - Math.min(1, (this.time - v.entered) / ENTRY_SECONDS), 3);
-            const laneY = 116 + span * (0.24 * (1 - rise) + 0.76 * lane / 4);
-            const target = x + (lane % 2) * stagger;
-            v.view.scale.set(w / planeWidth);
-            v.view.position.set(-w + (w + target) * arrival, laneY + bob);
-            if (this.flight.flying) {
-                const offset = this.views.indexOf(v);
-                const shift = offset * Math.min(w * 0.64, span / 5);
-                v.view.position.set(x - shift * Math.sin(-angle), y - shift * Math.cos(angle));
-            }
+        const w = this.aircraftWidth;
+        this.views.forEach((v, index) => {
+            const arrival = 1 - (1 - Math.min(1, (this.time - v.entered) / ENTRY_SECONDS)) ** 3;
+            const shift = index * this.laneSpacing;
+            v.view.scale.set(w / this.config.planeWidth);
+            v.view.position.set(-w + (w + x + shift * Math.sin(angle)) * arrival, y - shift * Math.cos(angle));
             v.view.rotation = angle;
-        }
-        if (this.trail.visible) {
-            const lead = this.views[0]?.view;
-            this.trail.position.set((lead?.x ?? x) - w * 0.34, lead?.y ?? y);
-            this.trail.rotation = angle;
-            // behind the leader only while one flies
-            this.trail.alpha = 0;
-        }
+        });
     }
 
-    private drawCurve(): void {
-        const g = this.curve.clear();
-        const { height, rate } = this.config;
-        const { elapsed, multiplier, flying, crashed } = this.flight;
-        if (!flying && !crashed) return;
-        const spanX = this.config.width - this.startX - MARGIN.right;
-        const spanY = height - MARGIN.top - MARGIN.bottom;
-        const view = this.viewOf(elapsed, multiplier);
-        const points: [number, number][] = [];
-        for (let i = 0; i <= 40; i++) {
-            const t = (elapsed * i) / 40;
-            const m = i === 40 ? multiplier : Math.min(multiplier, Math.exp(rate * t));
-            points.push([this.startX + (spanX * t) / view.time, height - MARGIN.bottom - (spanY * (m - 1)) / (view.multiplier - 1)]);
-        }
-        const color = crashed ? this.config.assets.crash : this.config.assets.line;
-        // the area under the curve, then the curve
-        g.moveTo(this.startX, height - MARGIN.bottom);
-        for (const [px, py] of points) g.lineTo(px, py);
-        g.lineTo(points[points.length - 1][0], height - MARGIN.bottom).closePath().fill({ color, alpha: 0.12 });
-        g.moveTo(points[0][0], points[0][1]);
-        for (const [px, py] of points.slice(1)) g.lineTo(px, py);
-        g.stroke({ color, width: 8, alpha: 0.2, cap: 'round' });
-        g.moveTo(points[0][0], points[0][1]);
-        for (const [px, py] of points.slice(1)) g.lineTo(px, py);
-        g.stroke({ color, width: 3, alpha: 0.9, cap: 'round', join: 'round' });
+    /** A horizontal start at the left edge and a continuous tangent at the propeller. */
+    private drawCurve(base: number, rise: number): void {
+        const g = this.curve;
+        const { x, y } = this.head;
+        const color = this.flight.crashed ? this.config.assets.crash : this.config.assets.line;
+        const path = () => g.moveTo(0, base).bezierCurveTo(x / 3, base, 2 * x / 3, y + rise * 1.6 / 3, x, y);
+        path().lineTo(x, base).closePath().fill({ color, alpha: 0.12 });
+        path().stroke({ color, width: 8, alpha: 0.2, cap: 'round' });
+        path().stroke({ color, width: 3, alpha: 0.9, cap: 'round' });
     }
 
     private peel(id: string, text: string): void {
@@ -399,8 +357,7 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     private crash(): void {
         this.flight.flying = false;
         this.flight.crashed = true;
-        this.drawCurve();
-        this.trail.alpha = 0;
+        this.place();
         for (const v of [...this.views]) this.fall(v.data.id);
     }
 
@@ -414,6 +371,5 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
             if (cloud.x < -half) cloud.x = width + half;
         });
         if (this.views.length) this.placePlanes();
-        else if (this.trail.alpha) this.trail.alpha = 0;
     }
 }

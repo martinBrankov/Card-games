@@ -134,10 +134,10 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             place(bar, (width - controlsWidth) / 2 + slot * (buttonWidth + gap), row);
         });
         const skyTop = 54;
-        const skyBottom = wide ? row : p.bets.visible ? stepY : row;
+        const skyBottom = wide ? row : stepY;
         const skyHeight = skyBottom - skyTop - 3;
-        p.sky.commands.emit('setSize', { width, height: skyHeight });
         place(p.sky, 0, skyTop);
+        p.sky.commands.emit('setSize', { width, height: skyHeight });
         place(p.replay, (width - p.replay.layoutWidth) / 2, skyBottom - gap - p.replay.layoutHeight);
         if (!size.topInset) place(p.title, (width - p.title.layoutWidth) / 2, skyTop + 4);
         place(p.banner, width / 2, skyTop + skyHeight / 2);
