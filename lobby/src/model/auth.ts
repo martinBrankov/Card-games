@@ -1,5 +1,5 @@
 import { ACTIVE, STORE, activeSession, openStore, read } from '../../../shared/playerSession';
-import { credentials, SESSION_MS, type AccountAction, type Session } from './account';
+import { credentials, type AccountAction, type Session } from './account';
 
 export const localProfiles = document.documentElement.dataset.auth === 'local';
 export class AccountError extends Error {}
@@ -88,7 +88,7 @@ async function localAccount(action: AccountAction, username: string, password: s
             if (profile) throw new ExistingLocalProfile(errors[409]);
             const salt = crypto.randomUUID();
             const verifier = await derive(password, salt);
-            const session = { name: user.name, expires: Date.now() + SESSION_MS };
+            const session = { name: user.name, stamp: crypto.randomUUID() };
             await save(db, session, user.key, { name: user.name, salt, verifier });
             return session;
         }
@@ -99,7 +99,7 @@ async function localAccount(action: AccountAction, username: string, password: s
         if (!await matches(password) && (password === password.trim() || !await matches(password.trim()))) {
             throw new AccountError('Паролата не съвпада. Натисни „Покажи“ и провери езика на клавиатурата и главните букви.');
         }
-        const session = { name: profile.name, expires: Date.now() + SESSION_MS };
+        const session = { name: profile.name, stamp: crypto.randomUUID() };
         await save(db, session);
         return session;
     } finally {

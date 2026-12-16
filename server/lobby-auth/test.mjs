@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createAuth } from './service.mjs';
-import { SESSION_MS } from '../../lobby/src/model/account.ts';
+
+const DAY = 86_400_000;
 
 const origin = 'https://games.example';
 const user = { username: ' Играч_1 ', password: 'a long test password' };
@@ -25,13 +26,13 @@ async function setup(t) {
     return { api, advance: ms => { now += ms; } };
 }
 
-test('Registration, case-insensitive uniqueness, login from a second browser, logout and expiry', async t => {
+test('Registration, case-insensitive uniqueness, login from a second browser, renewal and device-specific logout', async t => {
     const { api, advance } = await setup(t);
     const first = await api('register');
     assert.equal(first.status, 201);
-    assert.deepEqual(Object.keys(first.data).sort(), ['expires', 'name']);
+    assert.deepEqual(Object.keys(first.data).sort(), ['name', 'stamp']);
     assert.equal(first.data.name, 'Играч_1');
-    assert.match(first.header, /^__Host-lobby=[a-f0-9]{64}; Path=\/; Max-Age=43200; HttpOnly; SameSite=Strict; Secure$/);
+    assert.match(first.header, /^__Host-lobby=[a-f0-9]{64}; Path=\/; Max-Age=31536000; HttpOnly; SameSite=Strict; Secure$/);
     const session = async cookie => (await api('session', null, cookie)).data;
     assert.equal(await session(''), null);
     assert.deepEqual(await session(first.cookie), first.data);
@@ -42,11 +43,20 @@ test('Registration, case-insensitive uniqueness, login from a second browser, lo
     const second = await api('login', lower);
     assert.equal(second.status, 200);
     assert.notEqual(first.cookie, second.cookie);
-    assert.deepEqual(await session(second.cookie), first.data);
+    assert.notEqual(second.data.stamp, first.data.stamp);
+    assert.deepEqual(await session(second.cookie), second.data);
     assert.match((await api('logout', {}, first.cookie)).header, /Max-Age=0/);
     assert.equal(await session(first.cookie), null);
-    assert.deepEqual(await session(second.cookie), first.data);
-    advance(SESSION_MS);
+    advance(2 * DAY);
+    const refreshed = await api('session', null, second.cookie);
+    assert.deepEqual(refreshed.data, second.data);
+    assert.equal(refreshed.cookie, second.cookie);
+    assert.match(refreshed.header, /Max-Age=31536000/);
+    assert.equal((await api('session', null, second.cookie)).header, '');
+    advance(364 * DAY);
+    assert.deepEqual(await session(second.cookie), second.data);
+    assert.equal(await session(first.cookie), null);
+    advance(366 * DAY);
     assert.equal(await session(second.cookie), null);
 });
 

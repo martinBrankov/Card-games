@@ -49,10 +49,9 @@ export async function requirePlayer(): Promise<void> {
     async function check() {
         if (leaving) return;
         const current = await activeSession(local, lobby).catch(() => null);
-        if (!current || current.name !== player.name || current.expires !== player.expires) leave();
+        if (!current || current.name !== player.name || current.stamp !== player.stamp) leave();
     }
 
-    window.setTimeout(leave, Math.max(0, player.expires - Date.now()));
     if ('BroadcastChannel' in window) {
         const channel = new BroadcastChannel(SESSION_CHANNEL);
         channel.onmessage = check;

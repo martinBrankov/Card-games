@@ -1,5 +1,5 @@
-/** Session contract for the lobby and the published game pages. */
-export type Session = { name: string; expires: number } | null;
+/** The lobby and games use the stamp to distinguish sign-ins. It cannot authenticate a request. */
+export type Session = { name: string; stamp: string } | null;
 export const SESSION_CHANNEL = 'card-games.lobby.session';
 export const PLAYER_PAGES = ['play.html', 'sprint.html', 'wolf.html', 'carrot.html', 'showcase.html'];
 
@@ -23,23 +23,50 @@ export function read<T>(db: IDBDatabase, key: string): Promise<T | undefined> {
     });
 }
 
+/** Promote only a still-valid legacy sign-in, atomically with the profile check and logout. */
+function remembered(db: IDBDatabase): Promise<Session> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        const store = tx.objectStore(STORE);
+        let session: Session = null;
+        tx.oncomplete = () => resolve(session);
+        tx.onabort = () => reject(tx.error);
+        const request = store.get(ACTIVE);
+        request.onsuccess = () => {
+            const saved = request.result;
+            if (!saved || typeof saved.name !== 'string' || !saved.name || saved.name.startsWith('$')) return;
+            const profile = store.get(saved.name.toLowerCase());
+            profile.onsuccess = () => {
+                if (profile.result?.name !== saved.name) return;
+                if ('expires' in saved) {
+                    if (!Number.isFinite(saved.expires) || saved.expires <= Date.now()) {
+                        store.delete(ACTIVE);
+                        return;
+                    }
+                    session = { name: saved.name, stamp: crypto.randomUUID() };
+                    store.put(session, ACTIVE);
+                } else if (typeof saved.stamp === 'string' && saved.stamp) {
+                    session = saved;
+                }
+            };
+        };
+    });
+}
+
 export async function activeSession(local: boolean, lobby: URL): Promise<Session> {
-    let session: Session;
     if (local) {
         const db = await openStore();
         try {
-            session = await read<Session>(db, ACTIVE) ?? null;
-            if (session && !await read(db, session.name.toLowerCase())) return null;
+            return await remembered(db);
         } finally {
             db.close();
         }
-    } else {
-        const response = await fetch(new URL('auth/session', lobby), {
-            cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000),
-        });
-        if (!response.ok) throw new Error('Session unavailable');
-        session = await response.json();
     }
-    return session && typeof session.name === 'string' && session.name.length > 0 &&
-        Number.isFinite(session.expires) && session.expires > Date.now() ? session : null;
+    const response = await fetch(new URL('auth/session', lobby), {
+        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new Error('Session unavailable');
+    const session: Session = await response.json();
+    return session && typeof session.name === 'string' && session.name &&
+        typeof session.stamp === 'string' && session.stamp ? session : null;
 }

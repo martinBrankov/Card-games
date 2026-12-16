@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Remember lobby sign-in until explicit logout. GitHub Pages keeps the active local profile across browser restarts and promotes only valid legacy sessions. Game pages compare a per-login stamp instead of a deadline. The optional server renews a persistent 365-day cookie on use at most daily. Check with python3 lobby/test_remember.py after node lobby/check.mjs and node --test server/lobby-auth/test.mjs.
+
 - 2026-12-16 · Game launch now requires a lobby session on the published site, replacing guest play. Catalog browsing stays public. Banner taps and direct player links resume after sign-in. app/src/playerAccess.ts covers play, sprint, carrot, wolf and playable showcase. shared/playerSession.ts checks the store selected by lobby/version.json. Expiry and logout in another tab return to the lobby. GitHub Pages checks are client-side only. Development tools and the standalone operator build are separate. Run python3 lobby/test_access.py after building app/dist and its lobby.
 
 - 2026-12-16 · Local lobby login offers the exact saved names from this browser. Check the original password first, then retry without accidental outer whitespace. Duplicate local registration switches to login without changing the existing verifier. No server account enumeration. Verified the previous build’s IndexedDB profile survives the update, including a duplicate registration with a different password.

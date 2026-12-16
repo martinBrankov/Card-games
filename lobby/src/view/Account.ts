@@ -57,17 +57,16 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
     let mode: Mode = 'login';
     let session: Session = null;
     let revision = 0;
-    let timer = 0;
+    let restoring = true;
     let busy = false;
     let pending = resumeGame();
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel(SESSION_CHANNEL) : null;
 
     function display(next: Session) {
         session = next;
-        clearTimeout(timer);
+        restoring = false;
         if (next) {
             bar.replaceChildren(button(next.name, 'account-name', () => show('logout')));
-            timer = window.setTimeout(() => void refresh(), Math.max(1000, next.expires - Date.now() + 100));
         } else {
             bar.replaceChildren(button('Вход', 'account-login', () => show('login')),
                 button('Регистрация', 'account-primary', () => show('register')));
@@ -84,8 +83,11 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
             if (dialog.open && next?.name !== session?.name) dialog.close();
             display(next);
         } catch {
-            if (id === revision && session && session.expires <= Date.now()) display(null);
+            if (id !== revision || !restoring) return;
+            display(null);
         }
+        if (session) pending = null;
+        else if (pending && !dialog.open) show('login');
     }
 
     /** Selecting a saved spelling avoids visually identical Latin and Cyrillic letters on mobile. */
@@ -104,7 +106,8 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
 
     function show(action: Mode, existing = false) {
         mode = action;
-        info.textContent = pending && action === 'login' ? 'Влез в профила си или се регистрирай, за да играеш.' : description;
+        info.textContent = action === 'logout' ? 'Оставаш в профила си в този браузър, докато не избереш „Изход“.'
+            : pending && action === 'login' ? 'Влез в профила си или се регистрирай, за да играеш.' : description;
         error.textContent = '';
         confirm.value = '';
         if (!existing) password.value = '';
@@ -199,7 +202,8 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
     // The spotlight consumes swipe clicks first. Prevent the parent's launch effect for guests.
     pager.addEventListener('click', event => {
         const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-leave]');
-        if (!link || event.defaultPrevented || (session && session.expires > Date.now())) return;
+        // An early tap can use the player page's own session check while restoration is in progress.
+        if (!link || event.defaultPrevented || restoring || session) return;
         event.preventDefault();
         pending = link.href;
         show('login');
@@ -207,8 +211,5 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
     if (channel) channel.onmessage = refresh;
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
     window.addEventListener('pageshow', (event) => { if (event.persisted) void refresh(); });
-    display(null);
-    void refresh().then(() => {
-        if (pending && !session && !dialog.open) show('login');
-    });
+    void refresh();
 }

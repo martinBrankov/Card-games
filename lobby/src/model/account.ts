@@ -1,5 +1,4 @@
 /** Shared by the lobby and the Node 24 account service. No operator credentials here. */
-export const SESSION_MS = 12 * 60 * 60 * 1000;
 export const MAX_NAME = 24;
 export const MIN_PASSWORD = 12;
 export const MAX_PASSWORD = 128;
