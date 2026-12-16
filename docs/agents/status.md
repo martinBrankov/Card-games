@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Laurel Pass bridge pools now use inward-spiralling foam over a shaded centre. Both boards distinguish eddies from waterfall spray in game/laurel-pass/water.ts. Landscape controls leave a gap for the bridge.
+
 - 2026-12-16 · Laurel Pass waterfall pools use 50 smaller droplets at 60% of their previous diameter. Bridge pools, foam rings and river glints are unchanged.
 
 - 2026-12-16 · Softer Laurel Pass river reflections. Peak opacity is 46%, easing in and out over 0.69–0.89 seconds total. The short drift, foam and waterfall are unchanged.

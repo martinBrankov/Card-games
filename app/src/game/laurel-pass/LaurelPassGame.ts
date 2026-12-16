@@ -799,10 +799,11 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const hud = wide ? Math.min(s, Math.max(0.55, (w * 0.46 - 54) / 384)) : s;
         place(p.hud, wide ? Math.max(54, w * 0.26 - 192 * hud) : (w - 384 * hud) / 2, wide ? 6 - top : 4, hud);
         const bar = wide ? s : Math.min(s, (w * 0.85 - 8) / 384);
-        const left = wide ? (w - 384 * bar) / 2 : w - 384 * bar - 6;
+        // In the panorama the bridge spans the bottom centre. Leave the water visible between controls.
+        const left = wide ? Math.max(6, w * 0.465 - p.shop.layoutWidth * bar) : w - 384 * bar - 6;
         const bottom = h - 82 * bar - 7;
         place(p.shop, left, bottom, bar);
-        place(p.start, left + 232 * bar, bottom + 12 * bar, bar);
+        place(p.start, wide ? w * 0.555 : left + 232 * bar, bottom + 12 * bar, bar);
         const speech = wide ? Math.min(s, (w * 0.32) / 318) : Math.min(bar, full / 860);
         const y = wide ? Math.max(5, full * 0.09 - top) : bottom - 103 * speech;
         place(p.advisor, w - 118 * speech - 4, y, speech);

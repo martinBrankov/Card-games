@@ -113,9 +113,9 @@ const portrait: WaterScene = {
         },
     ],
     pools: [
-        [28, 642, 20, true],
-        [96, 743, 43, true],
-        [94, 1121, 29],
+        [28, 642, 20, 'waterfall'],
+        [96, 743, 43, 'waterfall'],
+        [87, 1126, 38, 'eddy'],
     ],
 };
 
@@ -230,9 +230,9 @@ const wide: WaterScene = {
         },
     ],
     pools: [
-        [316, 872, 52, true],
-        [852, 895, 38],
-        [1117, 921, 15, true],
+        [316, 872, 52, 'waterfall'],
+        [859, 904, 46, 'eddy'],
+        [1117, 921, 15, 'waterfall'],
     ],
 };
 

@@ -62,6 +62,10 @@ function inReach(pad: number, radius: number): [number, number] {
 for (const [view, { width, height, channels, pools }] of Object.entries(currents)) {
     check(view + ' has falls, splash zones and a current on the right', channels.some(c => c.fall) && pools.length > 0 &&
         channels.some(c => !c.vertical && c.banks.some(([x]) => x > width * 0.8)));
+    const eddies = pools.filter(([, , , kind]) => kind === 'eddy');
+    check(view + ' has one bridge eddy on the map and two separate waterfalls',
+        eddies.length === 1 && pools.filter(([, , , kind]) => kind === 'waterfall').length === 2 &&
+        eddies.every(([x, y, radius]) => radius > 0 && x > radius && x + radius < width && y > radius * 0.53 && y + radius * 0.53 < height));
     check(view + ' water sections are ordered and within the picture', channels.every(({ vertical, banks, speed }) =>
         speed > 0 && banks.length >= 2 && banks.every(([d, l, r], i) => d >= 0 && d <= (vertical ? height : width) &&
             (!i || d > banks[i - 1][0]) && l >= 0 && l < r && r <= (vertical ? width : height))));

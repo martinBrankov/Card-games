@@ -1,4 +1,4 @@
-import { Container, Graphics, MeshSimple, type Texture } from 'pixi.js';
+import { Container, FillGradient, Graphics, MeshSimple, type Texture } from 'pixi.js';
 
 /** Cross sections in picture pixels, ordered downstream. Split the strip at bridges and rocks. */
 interface Current {
@@ -12,7 +12,7 @@ export interface WaterScene {
     width: number;
     height: number;
     channels: Current[];
-    pools: [x: number, y: number, radius: number, waterfall?: boolean][];
+    pools: [x: number, y: number, radius: number, kind: 'waterfall' | 'eddy'][];
 }
 
 const columns = 8;
@@ -140,27 +140,75 @@ function glints(g: Graphics, channel: Current, time: number) {
     if (fall) g.fill({ color: 0xf1ffff, alpha: 0.9 });
 }
 
-function spray(g: Graphics, [x, y, radius, waterfall]: WaterScene['pools'][number], time: number) {
+/** Three streams of foam curl inward along the surface, foreshortened by the camera. */
+function whirlpool(g: Graphics, [x, y, radius]: WaterScene['pools'][number], time: number, shade: FillGradient) {
+    const depth = 0.53;
+    g.ellipse(x, y, radius, radius * depth).fill(shade);
+
+    for (let i = 0; i < 9; i++) {
+        const stream = i % 3;
+        const phase = (time / 3.8 + Math.floor(i / 3) / 3 + stream * 0.135) % 1;
+        const fade = sin(PI * phase);
+        const length = stream === 0 ? 0.3 : 0.19;
+        const width = (stream === 0 ? 0.054 : 0.033) * fade;
+        const offset = stream * ((2 * PI) / 3) + time * 0.46;
+        // Trace the two sides of a tapered ribbon. Its angular speed increases
+        // towards the centre; it fades there before restarting at the edge.
+        for (let k = 0; k <= 32; k++) {
+            const u = k <= 16 ? k / 16 : (32 - k) / 16;
+            const t = phase + (u - 0.5) * length;
+            const angle = offset + t * (4.4 + 3.4 * t);
+            const edge = (k <= 16 ? 1 : -1) * width * sin(PI * u) * (1 + 0.3 * sin(19 * u + i));
+            const r = radius * (0.9 - t * 0.78 + 0.024 * sin(4 * angle + time) + edge);
+            const px = x + r * cos(angle),
+                py = y + depth * r * sin(angle);
+            if (k === 0) g.moveTo(px, py);
+            else g.lineTo(px, py);
+        }
+        g.closePath().fill({ color: stream === 0 ? 0xedffff : 0x95ecff, alpha: 0.81 * fade });
+        // Small flecks follow the same spiral, always on the surface.
+        const heading = offset + phase * (4.4 + 3.4 * phase);
+        for (let j = 0; j < 3; j++) {
+            const angle = heading - 0.17 * j;
+            const r = radius * (0.9 - phase * 0.78 + 0.085 * sin(i * 7 + j * 2));
+            g.circle(x + r * cos(angle), y + depth * r * sin(angle), (1.45 - j * 0.3) * fade);
+        }
+        g.fill({ color: 0xe7ffff, alpha: 0.75 * fade });
+    }
+}
+
+function spray(g: Graphics, [x, y, radius]: WaterScene['pools'][number], time: number) {
     // Foam spreads across the surface while individual drops arc back into the pool.
     for (let i = 0; i < 3; i++) {
         const t = (time * 0.92 + i / 3) % 1;
         g.ellipse(x, y + t * 5, radius * (0.32 + t * 0.68), radius * (0.12 + t * 0.26)).stroke({ width: 2.8, color: 0xe6ffff, alpha: 0.84 * (1 - t) });
     }
-    const drops = waterfall ? 50 : 25;
-    const dropScale = Math.min(1, radius / 30) * (waterfall ? 0.6 : 1);
+    const drops = 50;
+    const dropScale = Math.min(1, radius / 30) * 0.6;
     for (let i = 0; i < drops; i++) {
         const t = (time * (1.4 + 0.34 * sin(i)) + i * 0.618) % 1;
         const height = radius * (0.11 + 0.29 * ((i * 0.371) % 1));
-        g.circle(
-            x + radius * (0.35 + 0.55 * t) * sin(i * 4.9),
-            y + cos(i) * 5 - height * 4 * t * (1 - t),
-            (1.3 + 2.7 * (1 - t)) * dropScale,
-        );
+        g.circle(x + radius * (0.35 + 0.55 * t) * sin(i * 4.9), y + cos(i) * 5 - height * 4 * t * (1 - t), (1.3 + 2.7 * (1 - t)) * dropScale);
     }
     g.fill({ color: 0xf4ffff, alpha: 0.88 });
 }
 
 export class DefenseWater extends Container {
+    // Blend the painted whitewater into a deeper centre without a hard edge.
+    private readonly eddyShade = new FillGradient({
+        type: 'radial',
+        textureSpace: 'local',
+        center: { x: 0.5, y: 0.5 },
+        outerCenter: { x: 0.5, y: 0.5 },
+        innerRadius: 0,
+        outerRadius: 0.5,
+        colorStops: [
+            { offset: 0, color: 'rgba(5, 58, 95, 0.98)' },
+            { offset: 0.38, color: 'rgba(5, 104, 141, 0.91)' },
+            { offset: 0.72, color: 'rgba(12, 144, 170, 0.54)' },
+            { offset: 1, color: 'rgba(10, 143, 180, 0)' },
+        ],
+    });
     private readonly foam = new Graphics();
     private water?: ReturnType<typeof surface>;
     private scene?: WaterScene;
@@ -199,10 +247,14 @@ export class DefenseWater extends Container {
         this.nextFoam = this.time + 1 / 30 - 0.001;
         this.foam.clear();
         for (const channel of this.scene.channels) glints(this.foam, channel, this.time);
-        for (const pool of this.scene.pools) spray(this.foam, pool, this.time);
+        for (const pool of this.scene.pools) {
+            if (pool[3] === 'eddy') whirlpool(this.foam, pool, this.time, this.eddyShade);
+            else spray(this.foam, pool, this.time);
+        }
     }
     override destroy() {
         this.clearSurface();
         super.destroy({ children: true });
+        this.eddyShade.destroy();
     }
 }
