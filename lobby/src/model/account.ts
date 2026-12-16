@@ -7,10 +7,10 @@ export type AccountAction = 'register' | 'login' | 'logout' | 'session';
 export type { Session } from '../../../shared/playerSession';
 
 /** Keep the display spelling, but reserve a single case-insensitive key per name. */
-export function credentials(username: unknown, password: unknown) {
+export function credentials(username: unknown, password: unknown, minimum = MIN_PASSWORD) {
     if (typeof username !== 'string' || typeof password !== 'string') return null;
     const name = username.trim().normalize('NFC');
     if (!/^[\p{L}\p{N}_-]+$/u.test(name) || name.length < 3 || name.length > MAX_NAME) return null;
-    if ([...password].length < MIN_PASSWORD || password.length > MAX_PASSWORD || !password.trim()) return null;
+    if ([...password].length < minimum || password.length > MAX_PASSWORD || !password.trim()) return null;
     return { name, key: name.toLowerCase(), password };
 }

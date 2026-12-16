@@ -1,9 +1,9 @@
 import { PLAYER_PAGES, SESSION_CHANNEL } from '../../../shared/playerSession';
-import { credentials, MAX_NAME, MAX_PASSWORD, MIN_PASSWORD, type Session } from '../model/account';
-import { account, AccountError, ExistingLocalProfile, localProfiles, savedNames } from '../model/auth';
+import { credentials, MAX_NAME, MAX_PASSWORD, type Session } from '../model/account';
+import { account, AccountError, changePassword, ExistingLocalProfile, localProfiles, passwordMinimum, savedNames } from '../model/auth';
 import { h } from './dom';
 
-type Mode = 'login' | 'register' | 'logout';
+type Mode = 'login' | 'register' | 'logout' | 'change';
 
 function button(label: string, style: string, click: () => void) {
     const element = h('button', { type: 'button', class: style }, label);
@@ -80,7 +80,7 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         try {
             const next = await account('session');
             if (id !== revision) return;
-            if (dialog.open && next?.name !== session?.name) dialog.close();
+            if (dialog.open && next?.stamp !== session?.stamp) dialog.close();
             display(next);
         } catch {
             if (id !== revision || !restoring) return;
@@ -113,55 +113,63 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         if (!existing) password.value = '';
         password.type = 'password';
         const register = action === 'register';
-        title.textContent = action === 'logout' ? session?.name ?? '' : register ? 'Регистрация' : 'Вход';
-        submit.textContent = action === 'logout' ? 'Изход' : register ? 'Създай профил' : 'Влез';
-        switchMode.hidden = action === 'logout';
+        const change = action === 'change';
+        const minimum = passwordMinimum(session?.name ?? '', register);
+        title.textContent = change ? 'Нова парола' : action === 'logout' ? session?.name ?? '' : register ? 'Регистрация' : 'Вход';
+        submit.textContent = change ? 'Запази паролата' : action === 'logout' ? 'Изход' : register ? 'Създай профил' : 'Влез';
+        switchMode.hidden = action === 'logout' || change;
         switchMode.textContent = register ? 'Имаш профил? Влез' : 'Нямаш профил? Регистрирай се';
         fields.replaceChildren();
-        if (action !== 'logout') {
-            if (localProfiles && !register && !existing) {
+        if (action === 'logout') {
+            if (localProfiles) fields.append(button('Смени паролата', 'account-choice', () => show('change')));
+        } else {
+            if (change) info.textContent = 'Промяната важи за „' + session?.name + '“ само в този браузър.';
+            if (localProfiles && action === 'login' && !existing) {
                 const profiles = h('div', { hidden: true });
                 fields.append(profiles);
                 void offerNames(profiles);
             }
-            password.autocomplete = register ? 'new-password' : 'current-password';
+            password.autocomplete = register || change ? 'new-password' : 'current-password';
             const toggle = button('Покажи', 'account-toggle', () => {
                 const visible = password.type === 'text';
                 password.type = visible ? 'password' : 'text';
                 toggle.textContent = visible ? 'Покажи' : 'Скрий';
             });
             password.id = 'account-password';
-            const hint = h('small', {}, 'Поне ' + MIN_PASSWORD + ' знака');
+            const hint = h('small', {}, 'Поне ' + minimum + ' знака');
             password.oninput = () => {
                 hint.textContent = password.value !== password.value.trim()
                     ? 'Има интервал в началото или в края. Той ще е част от паролата.'
-                    : 'Поне ' + MIN_PASSWORD + ' знака';
+                    : 'Поне ' + minimum + ' знака';
             };
+            if (!change) fields.append(h('label', {}, 'Потребителско име', username, register ? h('small', {}, '3–24 букви, цифри, _ или -') : null));
             fields.append(
-                h('label', {}, 'Потребителско име', username, register ? h('small', {}, '3–24 букви, цифри, _ или -') : null),
-                h('div', {}, h('label', { for: password.id }, 'Парола'), h('div', { class: 'account-pass' }, password, toggle),
-                    register ? hint : null),
+                h('div', {}, h('label', { for: password.id }, change ? 'Нова парола' : 'Парола'), h('div', { class: 'account-pass' }, password, toggle),
+                    register || change ? hint : null),
             );
-            if (register) fields.append(h('label', {}, 'Повтори паролата', confirm));
+            if (register || change) fields.append(h('label', {}, 'Повтори паролата', confirm));
         }
         if (!dialog.open) dialog.showModal();
         if (existing) {
             info.textContent = 'Този профил вече съществува. Натисни „Влез“ с паролата от първата регистрация.';
             submit.focus();
-        } else if (action !== 'logout') username.focus();
+        } else if (change) password.focus();
+        else if (action !== 'logout') username.focus();
     }
 
     form.onsubmit = async (event) => {
         event.preventDefault();
         if (busy) return;
-        const user = credentials(username.value, password.value);
+        const name = mode === 'change' ? session?.name ?? '' : username.value;
+        const minimum = passwordMinimum(name, mode === 'register');
+        const user = credentials(name, password.value, minimum);
         if (mode !== 'logout' && !user) {
-            error.textContent = !password.value.trim() || [...password.value].length < MIN_PASSWORD
-                ? 'Въведи паролата си от поне ' + MIN_PASSWORD + ' знака.'
+            error.textContent = !password.value.trim() || [...password.value].length < minimum
+                ? 'Въведи паролата си от поне ' + minimum + ' знака.'
                 : 'Името трябва да съдържа от 3 до 24 букви, цифри, долни черти или тирета.';
             return;
         }
-        if (mode === 'register' && password.value !== confirm.value) {
+        if ((mode === 'register' || mode === 'change') && password.value !== confirm.value) {
             error.textContent = 'Паролите не съвпадат.';
             confirm.focus();
             return;
@@ -172,11 +180,18 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         form.inert = true;
         close.disabled = true;
         const label = submit.textContent;
+        const submittedMode = mode;
         submit.textContent = 'Моля, изчакай…';
         let existing = false;
         try {
-            display(await account(mode, user?.name, user?.password));
+            display(mode === 'change' ? await changePassword(session, password.value)
+                : await account(mode, user?.name, user?.password));
             channel?.postMessage('changed');
+            if (mode === 'change') {
+                show('logout');
+                info.textContent = 'Паролата е сменена. Оставаш в профила си.';
+                return;
+            }
             const target = session && pending;
             pending = null;
             dialog.close();
@@ -189,7 +204,7 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
                 : 'Няма връзка със сървъра. Опитай пак.';
         } finally {
             form.inert = false;
-            submit.textContent = label;
+            if (mode === submittedMode) submit.textContent = label;
             close.disabled = busy = false;
         }
         if (existing) show('login', true);

@@ -1,9 +1,14 @@
 import { ACTIVE, STORE, activeSession, openStore, read } from '../../../shared/playerSession';
-import { credentials, type AccountAction, type Session } from './account';
+import { credentials, MIN_PASSWORD, type AccountAction, type Session } from './account';
 
 export const localProfiles = document.documentElement.dataset.auth === 'local';
 export class AccountError extends Error {}
 export class ExistingLocalProfile extends AccountError {}
+
+// The local exception applies to this existing profile only. New registrations keep the default.
+export function passwordMinimum(username: string, register: boolean): number {
+    return localProfiles && !register && username.trim().toLowerCase() === 'martin' ? 9 : MIN_PASSWORD;
+}
 
 const errors: Record<number, string> = {
     400: 'Провери името и паролата.',
@@ -52,17 +57,57 @@ export async function savedNames(): Promise<string[]> {
     }
 }
 
-/** Commit registration and sign-in together. add() also handles simultaneous registrations in two tabs. */
-function save(db: IDBDatabase, session: Session, key?: string, profile?: Profile): Promise<void> {
+/** Issue a sign-in only if another tab has not replaced the password during verification. */
+function save(db: IDBDatabase, session: Session, key?: string, profile?: Profile, verified?: Profile): Promise<void> {
     return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, 'readwrite');
         tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error?.name === 'ConstraintError' ? new ExistingLocalProfile(errors[409]) : tx.error);
+        tx.onabort = () => reject(tx.error?.name === 'ConstraintError' ? new ExistingLocalProfile(errors[409])
+            : tx.error ?? new AccountError('Паролата е променена. Влез отново.'));
         const store = tx.objectStore(STORE);
+        if (verified && key) {
+            const current = store.get(key);
+            current.onsuccess = () => {
+                if (current.result?.verifier !== verified.verifier) tx.abort();
+            };
+        }
         if (profile) store.add(profile, key);
         if (session) store.put(session, ACTIVE);
         else store.delete(ACTIVE);
     });
+}
+
+/** Replace the verifier only while the same local sign-in is still active. */
+export async function changePassword(session: Session, password: string): Promise<Session> {
+    if (!localProfiles || !session) throw new AccountError('Влез отново в профила си.');
+    const user = credentials(session.name, password, passwordMinimum(session.name, false));
+    if (!user) throw new AccountError(errors[400]);
+    const salt = crypto.randomUUID();
+    const verifier = await derive(password, salt);
+    const next = { name: session.name, stamp: crypto.randomUUID() };
+    const db = await openStore();
+    try {
+        await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction(STORE, 'readwrite');
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error ?? new AccountError('Сесията е променена. Влез отново.'));
+            const store = tx.objectStore(STORE);
+            const active = store.get(ACTIVE);
+            const profile = store.get(user.key);
+            profile.onsuccess = () => {
+                if (!session.stamp || active.result?.stamp !== session.stamp || active.result.name !== session.name ||
+                    profile.result?.name !== session.name) {
+                    tx.abort();
+                    return;
+                }
+                store.put({ ...profile.result, salt, verifier }, user.key);
+                store.put(next, ACTIVE);
+            };
+        });
+        return next;
+    } finally {
+        db.close();
+    }
 }
 
 async function derive(password: string, salt: string): Promise<string> {
@@ -81,7 +126,7 @@ async function localAccount(action: AccountAction, username: string, password: s
             await save(db, null);
             return null;
         }
-        const user = credentials(username, password);
+        const user = credentials(username, password, passwordMinimum(username, action === 'register'));
         if (!user) throw new AccountError(errors[400]);
         const profile = await read<Profile>(db, user.key);
         if (action === 'register') {
@@ -100,7 +145,7 @@ async function localAccount(action: AccountAction, username: string, password: s
             throw new AccountError('Паролата не съвпада. Натисни „Покажи“ и провери езика на клавиатурата и главните букви.');
         }
         const session = { name: profile.name, stamp: crypto.randomUUID() };
-        await save(db, session);
+        await save(db, session, user.key, undefined, profile);
         return session;
     } finally {
         db.close();

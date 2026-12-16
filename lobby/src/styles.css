@@ -2037,11 +2037,11 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .account-dialog .account-primary { margin: 20px 0 4px; width: 100%; min-height: 48px; font-size: 18px; }
 .account-dialog .account-switch { width: 100%; padding: 0; color: #f3cf83; }
 .account-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; max-height: 96px; overflow-y: auto; }
-.account-choices .account-choice {
+.account-dialog .account-choice {
     color: #ffdf95;
     max-width: 100%;
     overflow-wrap: anywhere;
     border: 1px solid var(--border);
     background: var(--bg);
 }
-.account-choices .account-choice:focus-visible { outline-offset: -3px; }
+.account-dialog .account-choice:focus-visible { outline-offset: -3px; }
