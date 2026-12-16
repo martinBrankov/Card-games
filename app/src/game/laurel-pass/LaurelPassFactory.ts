@@ -1,3 +1,4 @@
+import { currents } from './water';
 import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate, TowerMenu } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { TowerDefenseLogic } from '../tower-defense';
@@ -114,7 +115,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             standing: true,
             camp: this.config.rules.crew?.camp ?? null,
             marks: false,
-            water: { area: LAUREL_WATER, speed: 30, strength: 5 },
+            water: { area: LAUREL_WATER, speed: 30, strength: 5, currents },
             texts: { entry: t.entry, base: t.baseMark },
             assets: {
                 board: this.asset('defenseBoard'),

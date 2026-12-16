@@ -1,6 +1,7 @@
 import { Container, DisplacementFilter, Graphics, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
 import { BuildPad, DurabilityMeter, Label, type BuildPadStatus, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+import { DefenseWater, type WaterScene } from './DefenseWater';
 import type { DefenseActors } from './DefenseActors';
 
 export interface FieldAttack {
@@ -106,7 +107,13 @@ export interface DefenseFieldConfig {
      * move) is laid on the map and rippled by `assets.flow` (a tileable displacement map) scrolling down at `speed`
      * map units a second; `strength` = how far it moves, px. Off without an area or the two pictures.
      */
-    water: { area: { x: number; y: number; width: number; height: number } | null; speed: number; strength: number };
+    water: {
+        area: { x: number; y: number; width: number; height: number } | null;
+        speed: number;
+        strength: number;
+        /** Optional flow paths and splash zones for each board, independent of the displacement map. */
+        currents?: { portrait: WaterScene; wide: WaterScene };
+    };
     texts: { entry: string; base: string };
     assets: {
         /** The map picture (asset alias); null = a plain drawn ground. */
@@ -301,6 +308,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private readonly ground = new Graphics();
     private readonly boardSprite = new Sprite();
     /** The running water: its picture over the board, moved by the flow map. */
+    private readonly currents = new DefenseWater();
     private readonly waterSprite = new Sprite();
     private readonly flowSprite = new Sprite();
     private waterFilter: DisplacementFilter | null = null;
@@ -343,6 +351,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.boardSprite,
             this.waterSprite,
             this.flowSprite,
+            this.currents,
             this.marks,
             this.baseSprite,
             this.range,
@@ -988,6 +997,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         }
         this.clock += ticker.deltaMS * this.speed;
         if (this.enemies.size || this.units.size) this.animate();
+        this.currents.advance(ticker.deltaMS * 0.001);
         if (this.waterSprite.visible && this.config.water.area) {
             this.flowOffset = (this.flowOffset + (this.config.water.speed * ticker.deltaMS) / 1000) % FLOW_TILE.height;
             this.flowSprite.y = this.waterSprite.y + this.flowOffset;
@@ -1053,6 +1063,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.ground.roundRect(0, 0, map.width, map.height, 24).fill(0xd9a877).stroke({ width: 6, color: 0x3a2b1f });
         }
         this.renderWater(this.viewport?.wide ? null : texture);
+        const currents = this.config.water.currents;
+        this.currents.fit(texture, this.viewport?.wide ? currents?.wide : currents?.portrait, map.width, map.height);
         if (this.config.water.area && this.waterSprite.visible) {
             const sx = map.width / this.config.map.width,
                 sy = map.height / this.config.map.height;

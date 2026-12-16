@@ -1,0 +1,185 @@
+import { Container, Graphics, MeshSimple, type Texture } from 'pixi.js';
+
+/** Cross sections in picture pixels, ordered downstream. Split the strip at bridges and rocks. */
+interface Current {
+    vertical?: boolean;
+    fall?: boolean;
+    speed: number;
+    banks: [distance: number, near: number, far: number][];
+}
+
+export interface WaterScene {
+    width: number;
+    height: number;
+    channels: Current[];
+    pools: [x: number, y: number, radius: number][];
+}
+
+const columns = 8;
+const { sin, cos, PI } = Math;
+
+function section({ banks }: Current, at: number) {
+    let i = 1;
+    while (i < banks.length - 1 && at > banks[i][0]) i++;
+    const [a, l, r] = banks[i - 1];
+    const [b, u, v] = banks[i];
+    const t = (at - a) / (b - a);
+    return [l + (u - l) * t, r + (v - r) * t];
+}
+
+/** Reuse the board texture. Only vertices inside a water channel can move. */
+function surface(scene: WaterScene, texture: Texture) {
+    const xy: number[] = [],
+        uv: number[] = [],
+        indices: number[] = [];
+    const waves: { index: number; phase: number; rate: number; amplitude: number; vertical: boolean }[] = [];
+    for (const channel of scene.channels) {
+        const { banks, vertical = false, fall, speed } = channel;
+        const start = banks[0][0],
+            end = banks[banks.length - 1][0];
+        let first = true;
+        for (let i = 1; i < banks.length; i++) {
+            const from = banks[i - 1][0],
+                length = banks[i][0] - from;
+            const steps = Math.ceil(length / (fall ? 5 : 9));
+            for (let k = i === 1 ? 0 : 1; k <= steps; k++) {
+                const along = from + (length * k) / steps;
+                const [lo, hi] = section(channel, along);
+                for (let j = 0; j <= columns; j++) {
+                    const fraction = j / columns;
+                    const across = lo + (hi - lo) * fraction;
+                    const x = vertical ? across : along,
+                        y = vertical ? along : across;
+                    const n = xy.length / 2;
+                    xy.push(x, y);
+                    uv.push(x / scene.width, y / scene.height);
+                    if (!first && j > 0) indices.push(n - columns - 2, n - 1, n, n - columns - 2, n, n - columns - 1);
+                    if (j === 0 || j === columns || along === start || along === end) continue;
+                    const fade = Math.min(1, (along - start) / 15, (end - along) / 15, (hi - lo) / 36);
+                    const frequency = fall ? 0.105 : 0.083;
+                    waves.push({
+                        index: n * 2,
+                        phase: along * frequency + sin(across * 0.16) * 1.3,
+                        rate: speed * frequency,
+                        amplitude: fade * sin(PI * fraction) * (fall ? 4.6 : 3.2),
+                        vertical,
+                    });
+                }
+                first = false;
+            }
+        }
+    }
+    const mesh = new MeshSimple({ texture, vertices: new Float32Array(xy), uvs: new Float32Array(uv), indices: new Uint32Array(indices) });
+    mesh.autoUpdate = false;
+    const vertices = mesh.vertices;
+    function ripple(time: number) {
+        for (const { index, phase, rate, amplitude, vertical } of waves) {
+            const angle = phase - time * rate;
+            const drift = amplitude * sin(angle);
+            const sway = amplitude * 0.42 * cos(angle * 1.63 + phase);
+            vertices[index] = xy[index] + (vertical ? sway : drift);
+            vertices[index + 1] = xy[index + 1] + (vertical ? drift : sway);
+        }
+        mesh.geometry.getBuffer('aPosition').update();
+    }
+    return { mesh, ripple };
+}
+
+/** Tapered moving highlights. The current accelerates as it goes over a ledge. */
+function glints(g: Graphics, channel: Current, time: number) {
+    const { banks, vertical, fall, speed } = channel;
+    const start = banks[0][0],
+        span = banks[banks.length - 1][0] - start;
+    const count = Math.ceil(span / (fall ? 4 : 14));
+    for (let i = 0; i < count; i++) {
+        const phase = (i * 0.618 + (time * speed * (0.9 + 0.15 * sin(i * 7))) / span) % 1;
+        const distance = start + span * (fall ? phase * (0.5 + 0.5 * phase) : phase);
+        const length = Math.min(distance - start, (fall ? 24 : 16) * (0.78 + 0.22 * sin(i * 9)));
+        const side = 0.5 + 0.36 * sin(i * 13.97) + 0.04 * sin(time * 3 + i);
+        const [lo, hi] = section(channel, distance);
+        const [a, b] = section(channel, distance - length);
+        const head = lo + (hi - lo) * side,
+            tail = a + (b - a) * side;
+        const mid = distance - length * 0.48,
+            center = (head + tail) / 2;
+        const r = (fall ? 2.6 : 2.1) * sin(phase * PI);
+        if (vertical)
+            g.moveTo(head, distance)
+                .lineTo(center - r, mid)
+                .lineTo(tail, distance - length)
+                .lineTo(center + r, mid)
+                .closePath();
+        else
+            g.moveTo(distance, head)
+                .lineTo(mid, center - r)
+                .lineTo(distance - length, tail)
+                .lineTo(mid, center + r)
+                .closePath();
+    }
+    g.fill({ color: 0xf1ffff, alpha: fall ? 0.9 : 0.65 });
+}
+
+function spray(g: Graphics, [x, y, radius]: WaterScene['pools'][number], time: number) {
+    // Foam spreads across the surface while individual drops arc back into the pool.
+    for (let i = 0; i < 3; i++) {
+        const t = (time * 0.92 + i / 3) % 1;
+        g.ellipse(x, y + t * 5, radius * (0.32 + t * 0.68), radius * (0.12 + t * 0.26)).stroke({ width: 2.8, color: 0xe6ffff, alpha: 0.84 * (1 - t) });
+    }
+    for (let i = 0; i < 25; i++) {
+        const t = (time * (1.4 + 0.34 * sin(i)) + i * 0.618) % 1;
+        const height = radius * (0.11 + 0.29 * ((i * 0.371) % 1));
+        g.circle(
+            x + radius * (0.35 + 0.55 * t) * sin(i * 4.9),
+            y + cos(i) * 5 - height * 4 * t * (1 - t),
+            (1.3 + 2.7 * (1 - t)) * Math.min(1, radius / 30),
+        );
+    }
+    g.fill({ color: 0xf4ffff, alpha: 0.88 });
+}
+
+export class DefenseWater extends Container {
+    private readonly foam = new Graphics();
+    private water?: ReturnType<typeof surface>;
+    private scene?: WaterScene;
+    private time = 0;
+    private nextFoam = 0;
+    constructor() {
+        super();
+        this.eventMode = 'none';
+        this.addChild(this.foam);
+    }
+    private clearSurface() {
+        if (!this.water) return;
+        const geometry = this.water.mesh.geometry;
+        this.water.mesh.destroy();
+        geometry.destroy();
+        this.water = undefined;
+        this.foam.clear();
+    }
+    fit(texture: Texture | null, scene: WaterScene | undefined, width: number, height: number) {
+        this.visible = !!(texture && scene);
+        if (!texture || !scene) return;
+        this.scale.set(width / scene.width, height / scene.height);
+        if (this.scene === scene && this.water?.mesh.texture === texture) return;
+        this.clearSurface();
+        this.scene = scene;
+        this.water = surface(scene, texture);
+        this.addChildAt(this.water.mesh, 0);
+        this.advance(0);
+    }
+    advance(seconds: number) {
+        if (!this.visible || !this.water || !this.scene) return;
+        this.time += seconds;
+        this.water.ripple(this.time);
+        // Keep the surface smooth at the display rate, but limit retessellation of the foam on mobile.
+        if (seconds && this.time < this.nextFoam) return;
+        this.nextFoam = this.time + 1 / 30 - 0.001;
+        this.foam.clear();
+        for (const channel of this.scene.channels) glints(this.foam, channel, this.time);
+        for (const pool of this.scene.pools) spray(this.foam, pool, this.time);
+    }
+    override destroy() {
+        this.clearSurface();
+        super.destroy({ children: true });
+    }
+}

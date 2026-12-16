@@ -1,4 +1,5 @@
 /** „Лавровият проход“ (tower defense) logic: building, funds, the route, targeting, slowing, rewards, the base, garrisons and capture, breakers, builders (repair, upgrade), reinforcements, pulling down, pause, win, loss, restart. Run with `node tools/check/logic.mjs laurel-pass`. */
+import { currents } from '../../../src/game/laurel-pass/water';
 import { battlefield } from '../../../src/game/laurel-pass/viewport';
 import { LAUREL_RULES, LAUREL_STAGES, stageRules, waveOf } from '../../../src/game/laurel-pass/config';
 import { TowerDefenseLogic, build, chooseTarget, crewRoute, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
@@ -55,6 +56,15 @@ function inReach(pad: number, radius: number): [number, number] {
         if (!near && from >= 0) return [from, d - 1];
     }
     return [from, length];
+}
+
+// Flow strips interpolate along one axis and must stay inside the corresponding board.
+for (const [view, { width, height, channels, pools }] of Object.entries(currents)) {
+    check(view + ' has falls, splash zones and a current on the right', channels.some(c => c.fall) && pools.length > 0 &&
+        channels.some(c => !c.vertical && c.banks.some(([x]) => x > width * 0.8)));
+    check(view + ' water sections are ordered and within the picture', channels.every(({ vertical, banks, speed }) =>
+        speed > 0 && banks.length >= 2 && banks.every(([d, l, r], i) => d >= 0 && d <= (vertical ? height : width) &&
+            (!i || d > banks[i - 1][0]) && l >= 0 && l < r && r <= (vertical ? width : height))));
 }
 
 // ---- the data
