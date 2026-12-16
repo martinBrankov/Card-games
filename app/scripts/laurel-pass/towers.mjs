@@ -1,12 +1,13 @@
-// Repack the two reviewed Meshy GLBs for mobile. Needs ImageMagick on the importer's machine only.
-// node scripts/laurel-pass/towers.mjs <extracted pass-laurel-towers directory>
+// Repack the Meshy towers or the gate for mobile. Requires ImageMagick.
+// node scripts/laurel-pass/towers.mjs <tower folder>  or  node scripts/laurel-pass/towers.mjs <hero folder> gate
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const source = process.argv[2];
-if (!source) throw Error('Provide the extracted pass-laurel-towers directory.');
+const gate = process.argv[3] === 'gate';
+if (!source) throw Error('Provide the extracted model directory.');
 const pack = new URL('../../public/asset-packs/laurel-pass/', import.meta.url);
 
 function chunk(type, bytes) {
@@ -55,12 +56,14 @@ function compact(data) {
 }
 
 const files = {};
-for (const [kind, name] of Object.entries({ bolt: 'archer', pulse: 'ballista' })) {
-    files[kind] = compact(await readFile(join(source, 'tower-' + name + '.glb')));
+const names = gate ? { gate: 'gate' } : { bolt: 'tower-archer', pulse: 'tower-ballista' };
+for (const [kind, name] of Object.entries(names)) {
+    files[kind] = compact(await readFile(join(source, name + '.glb')));
 }
-const versions = {};
+const registry = new URL('../../src/components/laurel-towers.json', import.meta.url);
+const versions = JSON.parse(await readFile(registry, 'utf8'));
 for (const [kind, bytes] of Object.entries(files)) {
-    await writeFile(new URL('tower-' + kind + '.glb', pack), bytes);
+    await writeFile(new URL((gate ? 'gate' : 'tower-' + kind) + '.glb', pack), bytes);
     versions[kind] = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
 }
-await writeFile(new URL('../../src/components/laurel-towers.json', import.meta.url), JSON.stringify(versions, null, 4) + '\n');
+await writeFile(registry, JSON.stringify(versions, null, 4) + '\n');

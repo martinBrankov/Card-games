@@ -85,6 +85,17 @@ node tools/check/logic.mjs           # симулации: стотици раз
 
 ### Лавровият проход
 
+Режимът `laurel-heroes` в Meshy е за портата, римския съветник и друида. Ръчно потвърдената поръчка струва общо 55 кредита с двата скелета и включените движения. Първо провери предишните изпълнения в Actions. При частичен резултат запази готовите файлове и провери задачите в Meshy, за да избегнеш повторно плащане.
+
+Прегледай разархивирания `pass-laurel-heroes`. Задай пътя до папката с GLB файловете в `MODELS`. При инсталиран ImageMagick изпълни двете команди от корена на хранилището.
+
+```sh
+node tools/meshy/import.mjs "$MODELS" laurel-heroes
+node app/scripts/laurel-pass/towers.mjs "$MODELS" gate
+```
+
+Първата команда събира двойките `legatus-walk.glb` и `legatus-run.glb`, `druid-walk.glb` и `druid-run.glb` и проверява ставите преди запис. Втората намалява текстурата на `gate.glb`. Включи трите модела и двата обновени файла `laurel-assets.json` и `laurel-towers.json` в един комит. Провери ходене и тичане, удар, падане на портата, завъртане и рестарт. Без модел на портата остава оригиналната илюстрация. Съветниците могат да ползват движенията на легионера и вожда.
+
 Режимът `laurel-towers` в [Meshy](https://github.com/martinBrankov/Card-games/actions/workflows/meshy.yml) използва само двете илюстрации `tower-archer.webp` и `tower-ballista.webp` от пакета на играта. Поръчката струва общо 30 кредита с текстури 2K и изисква ръчно потвърждение от собственика. Готовите GLB файлове са в архива `pass-laurel-towers` за 14 дни. При частичен резултат провери историята, преди да пускаш нова поръчка.
 
 [Моделите от API](https://help.meshy.ai/en/articles/16497761-why-can-t-i-view-my-api-generated-assets-in-workspace) се виждат в API Playground. За да ги запазиш в [My Assets](https://docs.meshy.ai/en/webapp/guides/platform/asset-management), качи разархивираните GLB файлове с Upload. Това не изисква повторно генериране.

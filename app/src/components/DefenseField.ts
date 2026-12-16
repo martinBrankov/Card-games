@@ -214,6 +214,7 @@ const DEFAULTS: DefenseFieldConfig = {
 const BEAM_MS = 160;
 const SPEAR_MS = 240;
 const FLASH_MS = 360;
+const GATE_FALL_MS = 700;
 const SHAKE_MS = 320;
 const PUFF_MS = 520;
 const FALL_MS = 900;
@@ -334,6 +335,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     /** Cut frames of each walk-cycle picture. */
     private readonly frames = new Map<string, Texture[]>();
     private flash = 0;
+    // Keep the collapse independent of transient effects, which are cleared on rotation.
+    private gateFall: number | null = null;
     /** Animation time, ms: runs `speed` times as fast as real time. */
     private clock = 0;
     private speed = 1;
@@ -467,6 +470,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.onCommand('resetActors', () => {
             this.actors?.reset();
             this.flash = 0;
+            this.gateFall = null;
             this.baseSprite.tint = 0xffffff;
             this.baseSprite.rotation = 0;
             this.baseSprite.alpha = 1;
@@ -489,11 +493,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.onCommand('dropGate', () => {
             const p = this.project(this.config.base);
             this.dust(p.x, p.y - 22, 72, 820, 12);
-            this.addFx(new Graphics(), 700, (t) => {
-                this.baseSprite.rotation = t * t * 0.46;
-                this.baseSprite.alpha = 1 - t * t;
-                if (t >= 1) this.baseSprite.visible = false;
-            });
+            this.gateFall ??= 0;
         });
         this.onCommand('setCursor', (cursor) => this.pads.forEach((pad, i) => this.tell(pad, 'setFocused', i === cursor)));
         this.onCommand('setSpeed', (speed) => {
@@ -562,6 +562,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private readonly restoreSprites = () => {
         this.releaseActors();
         this.stage3d.visible = false;
+        this.baseSprite.renderable = true;
         this.showFigures(true);
         this.sortWalkers();
         this.animate();
@@ -1076,12 +1077,28 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     private tick(ticker: Ticker): void {
         if (this.frozen) return;
+        if (this.flash > 0) {
+            this.flash = Math.max(0, this.flash - ticker.deltaMS);
+            this.baseSprite.tint = this.flash > 0 && Math.floor(this.flash / 90) % 2 === 0 ? 0xff6a55 : 0xffffff;
+            this.drawing = true;
+        }
+        if (this.gateFall !== null && this.gateFall < 1) {
+            this.gateFall = Math.min(1, this.gateFall + ticker.deltaMS / GATE_FALL_MS);
+            const drop = this.gateFall ** 2;
+            this.baseSprite.rotation = drop * 0.46;
+            this.baseSprite.alpha = 1 - drop;
+            if (this.gateFall === 1) this.baseSprite.visible = false;
+            this.drawing = true;
+        }
         if (this.actors && (this.dirty || this.drawing)) {
             try {
                 if (this.dirty) {
                     this.actors.sync(this.projectedFoes, this.projectedCrew);
                     this.showFigures(false);
                     this.dirty = false;
+                }
+                if (this.config.assets.base) {
+                    this.baseSprite.renderable = !this.actors.placeGate(this.project(this.config.base), this.gateFall ?? 0, this.baseSprite.tint);
                 }
                 this.drawing = this.actors.draw(Math.min(0.15, ticker.deltaMS * 0.001 * this.speed));
                 this.stage3d.visible = true;
@@ -1115,10 +1132,6 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
                 fx.g.destroy();
                 this.fx.splice(i, 1);
             }
-        }
-        if (this.flash > 0) {
-            this.flash = Math.max(0, this.flash - ticker.deltaMS);
-            this.baseSprite.tint = Math.floor(this.flash / 90) % 2 === 0 ? 0xff6a55 : 0xffffff;
         }
     }
 
@@ -1181,7 +1194,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.baseSprite.texture = baseTexture;
             this.baseSprite.setSize(baseSize, baseSize * baseTexture.height / baseTexture.width);
         }
-        this.baseSprite.visible = Boolean(baseTexture);
+        this.baseSprite.visible = Boolean(baseTexture) && this.gateFall !== 1;
         // Different signs: the entrance is a row of arrows pointing into the field, the base stands in a ring.
         const g = this.marks.clear();
         if (!this.config.marks) return;

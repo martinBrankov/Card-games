@@ -356,6 +356,10 @@ export class DefenseActors {
         this.towers.place(pad, kind, at.x, at.y / depth, size, taken);
     }
 
+    placeGate(at: DefensePoint, fall: number, tint: number) {
+        return this.towers.placeGate(at.x, at.y / depth, this.config.baseSize, this.camera.right, fall, tint);
+    }
+
     attack(event: FieldAttack) {
         const a = this.walkers.get(event.source);
         const b = this.walkers.get(event.target);

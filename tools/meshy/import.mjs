@@ -8,12 +8,13 @@ import { catalog } from './catalog.mjs'
 // Import reviewed GLBs only. The game never directly follows a provider URL.
 const source = process.argv[2]
 if (!source) throw new Error('Pass the folder of reviewed GLB files.')
-const motion = process.argv[3] === 'laurel-motion'
+const advisors = process.argv[3] === 'laurel-heroes'
+const motion = advisors || process.argv[3] === 'laurel-motion'
 const pack = motion ? 'laurel-pass' : process.argv[3] ?? 'adventures'
 if (pack !== 'adventures' && pack !== 'forest-sprint' && pack !== 'laurel-pass') throw new Error('Unknown asset pack')
 const sprint = pack === 'forest-sprint'
 const laurel = pack === 'laurel-pass'
-const names = laurel ? ['squad', 'builder', 'scout', 'heavy', 'breaker', 'chief'] : sprint ? ['fox', 'acorn', 'rock', 'log', 'sign', 'fir', 'maple'] : Object.keys(catalog)
+const names = advisors ? ['legatus', 'druid'] : laurel ? ['squad', 'builder', 'scout', 'heavy', 'breaker', 'chief'] : sprint ? ['fox', 'acorn', 'rock', 'log', 'sign', 'fir', 'maple'] : Object.keys(catalog)
 const destination = fileURLToPath(new URL('../../app/public/asset-packs/' + pack + '/', import.meta.url))
 const registry = new URL('../../app/src/components/' + (laurel ? 'laurel-assets.json' : sprint ? 'forest-assets.json' : 'expeditions/assets.json'), import.meta.url)
 const versions = JSON.parse(await readFile(registry, 'utf8'))
@@ -28,7 +29,7 @@ for (const name of names) {
       data = mergeMotion(walk, run)
     } else data = await readFile(join(source, file))
   } catch (e) {
-    if (e.code === 'ENOENT') continue
+    if (!advisors && e.code === 'ENOENT') continue
     throw e
   }
   const fail = () => {
@@ -63,6 +64,11 @@ for (const name of names) {
     !g.meshes.every((mesh) => mesh.primitives.every((p) => Number.isInteger(p.attributes.POSITION)))
   )
     fail()
+  if (advisors) {
+    const joints = new Set(g.skins[0].joints.map(index => g.nodes[index].name))
+    const required = ['Spine02', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand']
+    if (required.some(bone => !joints.has(bone))) throw new Error('Unsupported advisor skeleton: ' + file)
+  }
   versions[name] = createHash('sha256').update(data).digest('hex').slice(0, 12)
   files.push({ file, data })
 }

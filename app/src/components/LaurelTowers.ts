@@ -8,15 +8,17 @@ type Keep = { mesh: Building; x: number; z: number; radius: number };
 /** Opaque buildings and animated soldiers use the same camera and depth buffer. */
 export class LaurelTowers {
     private readonly models = new Map<string, Building>();
+    private gate?: Building;
     private readonly standing = new Map<number, Keep>();
 
     constructor(private scene: T.Scene) {}
 
     async load() {
         const loader = new GLTFLoader();
-        const results = await Promise.allSettled(
+        await Promise.allSettled(
             Object.entries(versions).map(async ([kind, hash]) => {
-                const { scene } = await loader.loadAsync('./asset-packs/laurel-pass/tower-' + kind + '.glb?v=' + hash);
+                const file = kind === 'gate' ? kind : 'tower-' + kind;
+                const { scene } = await loader.loadAsync('./asset-packs/laurel-pass/' + file + '.glb?v=' + hash);
                 scene.updateMatrixWorld(true);
                 const mesh = scene.children[0];
                 if (!(mesh instanceof T.Mesh) || !(mesh.material instanceof T.MeshStandardMaterial)) throw Error('Invalid tower model');
@@ -27,18 +29,39 @@ export class LaurelTowers {
                 geometry.computeBoundingBox();
                 const bounds = geometry.boundingBox!;
                 const center = bounds.getCenter(new T.Vector3());
-                const scale = 120 / (bounds.max.y - bounds.min.y);
+                const scale = kind === 'gate' ? 1 / (bounds.max.x - bounds.min.x) : 120 / (bounds.max.y - bounds.min.y);
                 geometry.translate(-center.x, -bounds.min.y, -center.z);
                 geometry.scale(scale, scale, scale);
-                geometry.rotateY(kind === 'bolt' ? 0.39 : 0.44);
+                if (kind !== 'gate') geometry.rotateY(kind === 'bolt' ? 0.39 : 0.44);
                 mesh.position.set(0, 0, 0);
                 mesh.quaternion.identity();
                 mesh.scale.setScalar(1);
                 mesh.material.emissiveMap = mesh.material.map;
                 this.models.set(kind, mesh);
+                if (kind === 'gate') {
+                    this.gate = mesh;
+                    mesh.material.emissive.setScalar(0.22);
+                    mesh.visible = false;
+                    this.scene.add(mesh);
+                }
             }),
         );
-        if (results.some((result) => result.status === 'rejected')) throw Error('Tower models unavailable');
+        // A missing gate keeps its illustration without disabling the rest of the 3D stage.
+        if (!this.models.has('bolt') || !this.models.has('pulse')) throw Error('Tower models unavailable');
+    }
+
+    placeGate(x: number, z: number, width: number, mapWidth: number, fall: number, tint: number) {
+        const gate = this.gate;
+        if (!gate) return false;
+        gate.visible = fall < 1;
+        const drop = fall * fall;
+        gate.position.set(x, -width * 0.26 * drop, z);
+        gate.rotation.set(-1.35 * drop, x > mapWidth / 2 ? -0.32 : 0.32, 0, 'YXZ');
+        gate.scale.setScalar(width);
+        gate.material.color.setHex(tint);
+        gate.material.transparent = fall > 0;
+        gate.material.opacity = 1 - drop;
+        return true;
     }
 
     place(pad: number, kind: string, x: number, z: number, size: number, taken: boolean) {
@@ -93,10 +116,16 @@ export class LaurelTowers {
     }
 
     shadows(put: (x: number, z: number, size: number) => void) {
+        if (this.gate?.visible) {
+            const { position, scale, material } = this.gate;
+            put(position.x, position.z, scale.x * 0.84 * material.opacity);
+        }
         for (const keep of this.standing.values()) put(keep.x + 7, keep.z + 3, keep.radius * 2.35);
     }
 
     destroy() {
+        this.gate?.removeFromParent();
+        this.gate = undefined;
         for (const pad of this.standing.keys()) this.remove(pad);
         for (const mesh of this.models.values()) {
             mesh.material.map?.dispose();
