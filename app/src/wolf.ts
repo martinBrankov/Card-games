@@ -1,9 +1,12 @@
+import { requirePlayer } from './playerAccess';
 import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
 
 import { linkSound, playControls } from './playControls';
 import { Sound } from './core/Sound';
+await requirePlayer();
+
 const sound = new Sound();
 sound.autoUnlock();
 const topInset = playControls();

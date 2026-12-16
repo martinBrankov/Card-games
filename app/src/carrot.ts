@@ -1,7 +1,10 @@
+import { requirePlayer } from './playerAccess';
 import { Application, Container, Graphics, RenderContainer, Sprite, Texture } from 'pixi.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { SharedThreePass } from './components/SharedThreePass';
+
+await requirePlayer();
 
 const el = (id: string) => document.getElementById(id)!;
 const asset = (file: string) => './asset-packs/carrot/' + file;

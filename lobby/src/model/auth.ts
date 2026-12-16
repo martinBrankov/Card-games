@@ -1,3 +1,4 @@
+import { ACTIVE, STORE, activeSession, openStore, read } from '../../../shared/playerSession';
 import { credentials, SESSION_MS, type AccountAction, type Session } from './account';
 
 export const localProfiles = document.documentElement.dataset.auth === 'local';
@@ -13,11 +14,12 @@ const errors: Record<number, string> = {
 
 /** The build picks exactly one store. A service outage must never create a local account. */
 export async function account(action: AccountAction, username = '', password = ''): Promise<Session> {
+    if (action === 'session') return activeSession(localProfiles, new URL('./', location.href));
     if (localProfiles) return localAccount(action, username, password);
     const response = await fetch('./auth/' + action, {
-        method: action === 'session' ? 'GET' : 'POST',
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: action === 'session' ? undefined : JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password }),
         redirect: 'error',
         cache: 'no-store',
         signal: AbortSignal.timeout(12000),
@@ -27,26 +29,7 @@ export async function account(action: AccountAction, username = '', password = '
 }
 
 // GitHub Pages has no API. Local profiles are a browser convenience with no server privileges.
-const STORE = 'profiles';
-const ACTIVE = '$active';
 interface Profile { name: string; salt: string; verifier: string }
-
-function openStore(): Promise<IDBDatabase> {
-    return new Promise((resolve, reject) => {
-        const request = indexedDB.open('card-games.lobby.profiles', 1);
-        request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
-    });
-}
-
-function read<T>(db: IDBDatabase, key: string): Promise<T | undefined> {
-    return new Promise((resolve, reject) => {
-        const request = db.transaction(STORE).objectStore(STORE).get(key);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-}
 
 /** Only this browser's profile names are shown. Never query the server for a user list. */
 export async function savedNames(): Promise<string[]> {
@@ -94,10 +77,6 @@ async function derive(password: string, salt: string): Promise<string> {
 async function localAccount(action: AccountAction, username: string, password: string): Promise<Session> {
     const db = await openStore();
     try {
-        if (action === 'session') {
-            const active = await read<Session>(db, ACTIVE);
-            return active && active.expires > Date.now() ? active : null;
-        }
         if (action === 'logout') {
             await save(db, null);
             return null;

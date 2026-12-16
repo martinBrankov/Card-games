@@ -1,5 +1,8 @@
+import { requirePlayer } from './playerAccess';
 import './styles.css';
 import { App } from './core/App';
+
+await requirePlayer();
 
 function byId(id: string): HTMLElement {
     const el = document.getElementById(id);

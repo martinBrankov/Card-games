@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Game launch now requires a lobby session on the published site, replacing guest play. Catalog browsing stays public. Banner taps and direct player links resume after sign-in. app/src/playerAccess.ts covers play, sprint, carrot, wolf and playable showcase. shared/playerSession.ts checks the store selected by lobby/version.json. Expiry and logout in another tab return to the lobby. GitHub Pages checks are client-side only. Development tools and the standalone operator build are separate. Run python3 lobby/test_access.py after building app/dist and its lobby.
+
 - 2026-12-16 · Local lobby login offers the exact saved names from this browser. Check the original password first, then retry without accidental outer whitespace. Duplicate local registration switches to login without changing the existing verifier. No server account enumeration. Verified the previous build’s IndexedDB profile survives the update, including a duplicate registration with a different password.
 
 - 2026-12-16 · Both Laurel Pass towers now use the reviewed Meshy GLBs from Actions run 49782539721. Reuse the game files, do not reorder. The importer in app/scripts/laurel-pass/towers.mjs now requires the original extracted pair and ImageMagick. The originals have 2K textures and the mobile versions use 768 px. LaurelTowers aligns each pivot with the pad and shares geometry and maps.

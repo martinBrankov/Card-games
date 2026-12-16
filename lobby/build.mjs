@@ -81,7 +81,7 @@ export async function build(out = OUT) {
     });
     copyFileSync(join(LOBBY, 'src/styles.css'), join(out, 'lobby.css'));
     writeFileSync(join(out, 'index.html'), readFileSync(join(LOBBY, 'index.html'), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth));
-    writeFileSync(join(out, 'version.json'), JSON.stringify({ version }));
+    writeFileSync(join(out, 'version.json'), JSON.stringify({ version, auth }));
     const { buildBackoffice } = await import('../backoffice/build.mjs');
     await buildBackoffice(esbuild, out, banners, version);
     return { out, version, banners };

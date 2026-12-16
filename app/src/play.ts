@@ -1,3 +1,4 @@
+import { requirePlayer } from './playerAccess';
 import './play.css';
 import { App } from './core/App';
 import { gameInfo } from './core/game/catalog';
@@ -7,6 +8,8 @@ import { byId, linkMenu, linkSound, playControls } from './playControls';
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
 const standalone = typeof __SINGLE_GAME__ === 'string' ? __SINGLE_GAME__ : undefined;
+if (!standalone) await requirePlayer();
+
 const gameId = standalone || params.get('game');
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');

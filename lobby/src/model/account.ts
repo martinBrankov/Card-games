@@ -5,7 +5,7 @@ export const MIN_PASSWORD = 12;
 export const MAX_PASSWORD = 128;
 
 export type AccountAction = 'register' | 'login' | 'logout' | 'session';
-export type Session = { name: string; expires: number } | null;
+export type { Session } from '../../../shared/playerSession';
 
 /** Keep the display spelling, but reserve a single case-insensitive key per name. */
 export function credentials(username: unknown, password: unknown) {

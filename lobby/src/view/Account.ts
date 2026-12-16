@@ -1,3 +1,4 @@
+import { PLAYER_PAGES, SESSION_CHANNEL } from '../../../shared/playerSession';
 import { credentials, MAX_NAME, MAX_PASSWORD, MIN_PASSWORD, type Session } from '../model/account';
 import { account, AccountError, ExistingLocalProfile, localProfiles, savedNames } from '../model/auth';
 import { h } from './dom';
@@ -10,8 +11,26 @@ function button(label: string, style: string, click: () => void) {
     return element;
 }
 
-/** Optional lobby profiles. The native dialog keeps the pager inert and supports Escape. */
-export function mountAccount(header: HTMLElement): void {
+/** Consume only a same-site player address left by a direct visit to a game. */
+function resumeGame(): string | null {
+    const url = new URL(location.href);
+    if (url.searchParams.get('login') !== '1') return null;
+    url.searchParams.delete('login');
+    history.replaceState(null, '', url);
+    try {
+        const saved = sessionStorage.getItem('lobby.resume');
+        sessionStorage.removeItem('lobby.resume');
+        if (!saved) return null;
+        const target = new URL(saved);
+        if (target.origin !== url.origin || target.username || target.password) return null;
+        return PLAYER_PAGES.some(page => new URL('../' + page, url).pathname === target.pathname) ? target.href : null;
+    } catch {
+        return null;
+    }
+}
+
+/** The native dialog keeps the pager inert and supports Escape. */
+export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
     const bar = h('div', { class: 'account-bar' });
     const dialog = h('dialog', { class: 'account-dialog', 'aria-labelledby': 'account-title' });
     const title = h('h2', { id: 'account-title' });
@@ -40,6 +59,8 @@ export function mountAccount(header: HTMLElement): void {
     let revision = 0;
     let timer = 0;
     let busy = false;
+    let pending = resumeGame();
+    const channel = 'BroadcastChannel' in window ? new BroadcastChannel(SESSION_CHANNEL) : null;
 
     function display(next: Session) {
         session = next;
@@ -83,7 +104,7 @@ export function mountAccount(header: HTMLElement): void {
 
     function show(action: Mode, existing = false) {
         mode = action;
-        info.textContent = description;
+        info.textContent = pending && action === 'login' ? 'Влез в профила си или се регистрирай, за да играеш.' : description;
         error.textContent = '';
         confirm.value = '';
         if (!existing) password.value = '';
@@ -152,7 +173,11 @@ export function mountAccount(header: HTMLElement): void {
         let existing = false;
         try {
             display(await account(mode, user?.name, user?.password));
+            channel?.postMessage('changed');
+            const target = session && pending;
+            pending = null;
             dialog.close();
+            if (target) location.assign(target);
             bar.querySelector('button')?.focus({ preventScroll: true });
         } catch (reason) {
             if (reason instanceof ExistingLocalProfile) existing = true;
@@ -167,9 +192,23 @@ export function mountAccount(header: HTMLElement): void {
         if (existing) show('login', true);
     };
     dialog.oncancel = (event) => { if (busy) event.preventDefault(); };
-    dialog.onclose = () => { username.value = password.value = confirm.value = ''; };
+    dialog.onclose = () => {
+        pending = null;
+        username.value = password.value = confirm.value = '';
+    };
+    // The spotlight consumes swipe clicks first. Prevent the parent's launch effect for guests.
+    pager.addEventListener('click', event => {
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-leave]');
+        if (!link || event.defaultPrevented || (session && session.expires > Date.now())) return;
+        event.preventDefault();
+        pending = link.href;
+        show('login');
+    });
+    if (channel) channel.onmessage = refresh;
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
     window.addEventListener('pageshow', (event) => { if (event.persisted) void refresh(); });
     display(null);
-    void refresh();
+    void refresh().then(() => {
+        if (pending && !session && !dialog.open) show('login');
+    });
 }

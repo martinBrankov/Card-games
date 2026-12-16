@@ -1,3 +1,4 @@
+import { requirePlayer } from './playerAccess';
 // Standalone player for embedded browsers. The simulation and both renderers
 // are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
 import { linkSound, playControls } from './playControls';
@@ -5,6 +6,8 @@ import { Sound } from './core/Sound';
 import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
 import { act, fresh, tick, score, type Action } from './game/forest-sprint/moves';
+await requirePlayer();
+
 const sound = new Sound();
 sound.autoUnlock();
 playControls();

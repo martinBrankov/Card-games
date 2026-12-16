@@ -43,7 +43,7 @@ const page = new LobbyPage(root, categories, config, version, {
     look,
 });
 page.scenes.mount(document.body);
-if (!draft) mountAccount(page.header.element);
+if (!draft) mountAccount(page.header.element, root.querySelector('main')!);
 if (!categories.length) {
     const message = document.createElement('p');
     message.style.textAlign = 'center';
