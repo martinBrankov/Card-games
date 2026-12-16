@@ -1,6 +1,7 @@
 import { Container, DisplacementFilter, Graphics, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
 import { BuildPad, DurabilityMeter, Label, type BuildPadStatus, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+import { DefenseRoad, type RoadSection } from './DefenseRoad';
 import { DefenseWater, type WaterScene } from './DefenseWater';
 import type { DefenseActors } from './DefenseActors';
 
@@ -114,11 +115,13 @@ export interface DefenseFieldConfig {
         /** Optional flow paths and splash zones for each board, independent of the displacement map. */
         currents?: { portrait: WaterScene; wide: WaterScene };
     };
+    verges?: { portrait: RoadSection[]; wide: RoadSection[] };
     texts: { entry: string; base: string };
     assets: {
         /** The map picture (asset alias); null = a plain drawn ground. */
         board: string | null;
         wideBoard?: string | null;
+        roadside?: string | null;
         base: string | null;
         /** Tower kind → picture alias. */
         towers: Record<string, string>;
@@ -267,6 +270,7 @@ interface TowerPart {
     pad: number;
     kind: string;
     level: number;
+    taken: boolean;
     /** At the pad's point; takes taps. */
     box: Container;
     /** The picture and its sign; shakes when hit. */
@@ -306,6 +310,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private activeRange: DefenseFieldCommands['showRange'] = null;
     private readonly world = new Container({ label: 'map' });
     private readonly ground = new Graphics();
+    private readonly road = new DefenseRoad();
     private readonly boardSprite = new Sprite();
     /** The running water: its picture over the board, moved by the flow map. */
     private readonly currents = new DefenseWater();
@@ -316,9 +321,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private readonly marks = new Graphics();
     private readonly baseSprite = new Sprite();
     private readonly range = new Graphics();
-    private readonly towerLayer = new Container({ label: 'towers' });
-    /** Enemies and the player's people, sorted by depth together. */
-    private readonly enemyLayer = new Container({ label: 'walkers' });
+    /** Tappable tower overlays and meters. In 2D the sprites share this depth order too. */
+    private readonly figures = new Container({ label: 'figures' });
     private readonly beamLayer = new Container({ label: 'shots' });
     private readonly padLayer = new Container({ label: 'pads' });
     private readonly pads: BuildPad[] = [];
@@ -349,6 +353,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.world.addChild(
             this.ground,
             this.boardSprite,
+            this.road,
             this.waterSprite,
             this.flowSprite,
             this.currents,
@@ -356,21 +361,31 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.baseSprite,
             this.range,
             this.padLayer,
-            this.towerLayer,
-            this.enemyLayer,
+            this.figures,
             this.beamLayer,
         );
         this.addChild(this.world);
         if (this.config.camp) {
-            this.world.addChildAt(this.stage3d, this.world.getChildIndex(this.enemyLayer));
+            this.world.addChildAt(this.stage3d, this.world.getChildIndex(this.figures));
             this.stage3d.eventMode = 'none';
             this.stage3d.visible = false;
             void import('./DefenseActors')
-                .then(({ DefenseActors }) => {
+                .then(async ({ DefenseActors }) => {
                     if (this.destroyed) return;
-                    this.actors = new DefenseActors(this.config, () => {
+                    const stage = new DefenseActors(this.config, () => {
                         this.dirty = true;
                     });
+                    try {
+                        await stage.towers.load();
+                    } catch (error) {
+                        stage.destroy();
+                        throw error;
+                    }
+                    if (this.destroyed) {
+                        stage.destroy();
+                        return;
+                    }
+                    this.actors = stage;
                     // Pixi caches a sprite's local bounds unless the texture is dynamic.
                     // Recompute them whenever the Three canvas changes aspect on rotation.
                     const texture = Texture.from(this.actors.canvas, true);
@@ -388,7 +403,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         }
         // Pictures that take no taps must be out of the hit test: under an interactive parent Pixi lets the topmost
         // picture under the finger swallow a tap (the water hid the map, a walking Celt or a shot hid a pad).
-        for (const part of [this.waterSprite, this.flowSprite, this.marks, this.baseSprite, this.range, this.enemyLayer, this.beamLayer]) part.eventMode = 'none';
+        for (const part of [this.waterSprite, this.flowSprite, this.marks, this.baseSprite, this.range, this.beamLayer]) part.eventMode = 'none';
         this.buildPads();
         this.buildCaptions();
 
@@ -398,7 +413,11 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             for (const [i, pad] of this.pads.entries()) {
                 const p = this.project(this.config.pads[i]);
                 pad.position.set(p.x, p.y);
-                this.towers.get(i)?.box.position.set(p.x, p.y);
+                const tower = this.towers.get(i);
+                if (tower) {
+                    tower.box.position.set(p.x, p.y);
+                    this.fitTower(tower);
+                }
             }
             this.setEnemies(this.foes);
             this.setUnits(this.crew);
@@ -470,6 +489,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             pads.map((p) => this.project(p)),
             camp ? this.project(camp) : null,
         );
+        for (const part of this.towers.values()) this.placeTower(part);
         const canvas = this.actors.canvas;
         this.stage3d.texture.source.resize(canvas.width, canvas.height);
         this.stage3d.setSize(width, height);
@@ -515,10 +535,14 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.releaseActors();
         this.stage3d.visible = false;
         this.showFigures(true);
+        this.sortWalkers();
         this.animate();
     };
 
     private showFigures(visible: boolean) {
+        for (const tower of this.towers.values()) {
+            tower.sprite.renderable = tower.shape.renderable = visible;
+        }
         for (const part of this.enemies.values()) {
             part.sprite.renderable = part.shape.renderable = visible;
         }
@@ -609,12 +633,15 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             if (standingOn.has(pad) && views.find((v) => v.pad === pad)?.kind === part.kind) continue;
             part.box.destroy({ children: true });
             this.towers.delete(pad);
+            this.actors?.towers.remove(pad);
+            this.dirty = true;
         }
         for (const view of views) {
             if (!this.config.pads[view.pad]) continue;
             const part = this.towers.get(view.pad) ?? this.makeTower(view);
             this.updateTower(part, view);
         }
+        this.sortWalkers();
     }
 
     private makeTower(view: DefenseTowerView): TowerPart {
@@ -640,9 +667,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         box.on('pointertap', () => this.notify('tapPad', view.pad));
         box.on('pointerover', () => this.notify('pointPad', view.pad));
         box.on('pointerout', () => this.notify('pointPad', null));
-        this.towerLayer.addChild(box);
-        this.towerLayer.children.sort((a, b) => a.y - b.y);
-        const part: TowerPart = { pad: view.pad, kind: view.kind, level: 0, box, body, sprite, shape, banner, meter, work, badge, badgeText, guard, guardText, shake: 0, shown: '' };
+        this.figures.addChild(box);
+        const part: TowerPart = { pad: view.pad, kind: view.kind, level: 0, taken: false, box, body, sprite, shape, banner, meter, work, badge, badgeText, guard, guardText, shake: 0, shown: '' };
         this.towers.set(view.pad, part);
         return part;
     }
@@ -653,7 +679,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         if (part.shown === shown) return;
         part.shown = shown;
         const level = view.level ?? 1;
-        const size = this.config.towerSize * (1 + LEVEL_GROWTH * (level - 1));
+        const size = this.towerSize(level);
         const texture = this.textureOf(this.config.assets.towers[view.kind]);
         if (texture) this.fit(part.sprite, texture, size);
         const height = texture ? Math.abs(part.sprite.height) : size * 0.8;
@@ -720,7 +746,28 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.tell(part.badgeText, 'setSize', level >= 3 ? 12 : 15);
             part.badgeText.position.set(x, y + 1);
         }
-        part.level = level;
+        if (part.level !== level || part.taken !== taken) {
+            part.level = level;
+            part.taken = taken;
+            this.fitTower(part);
+            this.placeTower(part);
+        }
+    }
+
+    private towerSize(level: number) {
+        return this.config.towerSize * (1 + LEVEL_GROWTH * (level - 1));
+    }
+
+    private fitTower(part: TowerPart) {
+        // Leave space for the roof and upgrade bar at the upper edge in landscape.
+        const height = this.towerSize(part.level) * FOOT + 26;
+        part.box.scale.set(this.viewport?.wide ? Math.max(0.7, Math.min(1, (part.box.y - 2) / height)) : 1);
+    }
+
+    private placeTower(part: TowerPart) {
+        const size = this.towerSize(part.level) * part.box.scale.y;
+        this.actors?.placeTower(part.pad, part.kind, size, part.taken);
+        this.dirty = true;
     }
 
     // ---------------------------------------------------------------- walkers
@@ -746,7 +793,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
                 meter.position.set(-width / 2, this.config.standing ? -size * FOOT - 9 : -size / 2 - 8);
                 const box = new Container();
                 box.addChild(sprite, shape, meter);
-                this.enemyLayer.addChild(box);
+                box.eventMode = 'none';
+                this.figures.addChild(box);
                 part = { id: view.id, kind: view.kind, box, sprite, shape, meter, x: view.x, y: view.y, dx: 0, dy: 1, slowed: false, acting: false };
                 this.enemies.set(view.id, part);
             }
@@ -815,14 +863,36 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         const meter = this.make(DurabilityMeter, { width: 32, height: 6, hideWhenFull: true });
         meter.position.set(-16, this.config.standing ? -size * FOOT - 10 : -size / 2 - 8);
         box.addChild(meter);
-        this.enemyLayer.addChild(box);
+        box.eventMode = 'none';
+        this.figures.addChild(box);
         const part: UnitPart = { id: view.id, kind: view.kind, box, figures, shapes, meter, x: view.x, dx: 0, working: view.working };
         this.units.set(view.id, part);
         return part;
     }
 
     private sortWalkers(): void {
-        this.enemyLayer.children.sort((a, b) => a.y - b.y);
+        // The fallback pictures need the same ground order. Use Pixi's sort to
+        // invalidate its cached drawing instructions when two figures cross.
+        if (!this.actors) {
+            for (const box of this.figures.children) box.zIndex = box.y;
+            this.figures.sortChildren();
+        }
+        // Labels are in Pixi, outside the 3D depth buffer. Never draw a hidden
+        // unit's meter through stone, or a garrison plate over a passing soldier.
+        const walkers = [...this.enemies.values(), ...this.units.values()];
+        for (const walker of walkers) walker.meter.renderable = true;
+        for (const tower of this.towers.values()) {
+            const size = this.towerSize(tower.level) * tower.box.scale.y;
+            let clear = true;
+            for (const { box, meter } of walkers) {
+                const dx = Math.abs(box.x - tower.box.x);
+                const dy = box.y - tower.box.y;
+                if (dy < 0) {
+                    if (dx < size * 0.3 - meter.x && dy + meter.y + 6 > -size * FOOT) meter.renderable = false;
+                } else if (dx < 35 && dy + meter.y < 26) clear = false;
+            }
+            tower.guard.renderable = tower.guardText.renderable = clear;
+        }
     }
 
     private sizeOf(kind: string): number {
@@ -997,6 +1067,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         }
         this.clock += ticker.deltaMS * this.speed;
         if (this.enemies.size || this.units.size) this.animate();
+        this.road.breeze(ticker.deltaMS * 0.001);
         this.currents.advance(ticker.deltaMS * 0.001);
         if (this.waterSprite.visible && this.config.water.area) {
             this.flowOffset = (this.flowOffset + (this.config.water.speed * ticker.deltaMS) / 1000) % FLOW_TILE.height;
@@ -1006,6 +1077,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             if (part.shake <= 0) continue;
             part.shake = Math.max(0, part.shake - ticker.deltaMS);
             part.body.x = Math.sin(this.clock * 0.09) * 5 * (part.shake / SHAKE_MS);
+            this.actors?.towers.shake(part.pad, part.body.x);
+            this.drawing = true;
         }
         for (let i = this.fx.length - 1; i >= 0; i--) {
             const fx = this.fx[i];
@@ -1062,6 +1135,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         } else {
             this.ground.roundRect(0, 0, map.width, map.height, 24).fill(0xd9a877).stroke({ width: 6, color: 0x3a2b1f });
         }
+        const verges = this.config.verges;
+        this.road.fit(texture, this.textureOf(assets.roadside), this.viewport?.wide ? verges?.wide : verges?.portrait, map.width, map.height);
         this.renderWater(this.viewport?.wide ? null : texture);
         const currents = this.config.water.currents;
         this.currents.fit(texture, this.viewport?.wide ? currents?.wide : currents?.portrait, map.width, map.height);

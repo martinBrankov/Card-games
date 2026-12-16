@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { LaurelTowers } from './LaurelTowers';
 import { LaurelModels } from './LaurelModels';
 import type { DefenseEnemyView, DefenseFieldConfig, DefensePoint, DefenseUnitView, FieldAttack } from './DefenseField';
 
@@ -224,6 +225,7 @@ const direction = (a: DefensePoint, b: DefensePoint) => atan2(b.x - a.x, (b.y - 
 export class DefenseActors {
     private readonly renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     private readonly scene = new T.Scene();
+    readonly towers = new LaurelTowers(this.scene);
     private readonly camera: T.OrthographicCamera;
     private readonly costumes = new Map<string, Miniature>();
     private readonly walkers = new Map<string, Walker>();
@@ -335,6 +337,11 @@ export class DefenseActors {
         for (const [key, a] of this.walkers) if (!live.has(key) && a.fellAt === undefined) this.walkers.delete(key);
     }
 
+    placeTower(pad: number, kind: string, size: number, taken: boolean) {
+        const at = this.pads[pad];
+        this.towers.place(pad, kind, at.x, at.y / depth, size, taken);
+    }
+
     attack(event: FieldAttack) {
         const a = this.walkers.get(event.source);
         const b = this.walkers.get(event.target);
@@ -398,6 +405,7 @@ export class DefenseActors {
             const s = size * (1 - smoothstep(fall, 0.65, 1));
             const root = rig.root;
             root.position.set(x, 0, z);
+            this.towers.clearFootings(root.position, size);
             root.rotation.set(-fall * 1.48, a.yaw, 0, 'YXZ');
             root.scale.setScalar(s);
             const phase = a.work ? (this.time * 2.3) % 1 : min(1, (action?.age ?? 0) / 0.46);
@@ -414,7 +422,7 @@ export class DefenseActors {
                 this.put(part.shape, part.node.matrixWorld, this.tint);
             }
             if (this.shade.count < this.shade.instanceMatrix.count) {
-                this.temp.position.set(x + s * 0.055, 0, z + s * 0.025);
+                this.temp.position.set(root.position.x + s * 0.055, 0, root.position.z + s * 0.025);
                 this.temp.rotation.set(-PI / 2, 0, 0);
                 this.temp.scale.set(s * 0.82, s * 0.59, 1);
                 this.temp.updateMatrix();
@@ -469,6 +477,13 @@ export class DefenseActors {
         this.time += seconds;
         this.models.begin();
         this.shade.count = 0;
+        this.towers.shadows((x, z, diameter) => {
+            this.temp.position.set(x, 0, z);
+            this.temp.rotation.set(-PI / 2, 0, 0);
+            this.temp.scale.set(diameter, diameter * 0.94, 1);
+            this.temp.updateMatrix();
+            this.shade.setMatrixAt(this.shade.count++, this.temp.matrix);
+        });
         for (const m of this.batches.values()) m.count = 0;
         for (const f of this.shots) f.age += seconds;
         if (this.camp && !Array.from(this.walkers.values()).some((a) => a.kind === 'squad')) this.actor(this.camp, seconds);
@@ -506,6 +521,7 @@ export class DefenseActors {
             m.geometry.dispose();
             m.dispose();
         }
+        this.towers.destroy();
         this.models.destroy();
         this.material.dispose();
         this.shade.material.dispose();

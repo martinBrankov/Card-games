@@ -1,0 +1,90 @@
+import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import versions from './laurel-towers.json';
+
+type Building = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+type Keep = { mesh: Building; x: number; z: number; radius: number };
+
+/** Opaque buildings and animated soldiers use the same camera and depth buffer. */
+export class LaurelTowers {
+    private readonly models = new Map<string, Building>();
+    private readonly standing = new Map<number, Keep>();
+
+    constructor(private scene: T.Scene) {}
+
+    async load() {
+        const loader = new GLTFLoader();
+        const results = await Promise.allSettled(
+            Object.entries(versions).map(async ([kind, hash]) => {
+                const { scene } = await loader.loadAsync('./asset-packs/laurel-pass/tower-' + kind + '.glb?v=' + hash);
+                const mesh = scene.children[0];
+                if (!(mesh instanceof T.Mesh) || !(mesh.material instanceof T.MeshStandardMaterial)) throw Error('Invalid tower model');
+                this.models.set(kind, mesh);
+            }),
+        );
+        if (results.some((result) => result.status === 'rejected')) throw Error('Tower models unavailable');
+    }
+
+    place(pad: number, kind: string, x: number, z: number, size: number, taken: boolean) {
+        const model = this.models.get(kind);
+        if (!model) throw Error('Unknown tower');
+        let keep = this.standing.get(pad);
+        if (keep && keep.mesh.geometry !== model.geometry) {
+            this.remove(pad);
+            keep = undefined;
+        }
+        if (!keep) {
+            const mesh = model.clone();
+            mesh.material = model.material.clone();
+            this.scene.add(mesh);
+            keep = { mesh, x, z, radius: 0 };
+            this.standing.set(pad, keep);
+        }
+        keep.x = x;
+        keep.z = z;
+        const scale = size / 123;
+        keep.mesh.position.set(x, 0, z);
+        keep.mesh.scale.setScalar(scale);
+        keep.mesh.material.color.setHex(taken ? 0x918999 : 0xffffff);
+        keep.radius = 35 * scale;
+    }
+
+    remove(pad: number) {
+        const keep = this.standing.get(pad);
+        if (!keep) return;
+        keep.mesh.removeFromParent();
+        keep.mesh.material.dispose();
+        this.standing.delete(pad);
+    }
+
+    shake(pad: number, offset: number) {
+        const keep = this.standing.get(pad);
+        if (keep) keep.mesh.position.x = keep.x + offset;
+    }
+
+    /** Keep rear ranks and builders outside the stone footing. Never move the simulation. */
+    clearFootings(position: T.Vector3, size: number) {
+        for (const keep of this.standing.values()) {
+            const dx = position.x - keep.x,
+                dz = position.z - keep.z;
+            const distance = Math.hypot(dx, dz),
+                limit = keep.radius + size * 0.23;
+            if (distance >= limit) continue;
+            position.x = keep.x + (distance ? dx / distance : 0) * limit;
+            position.z = keep.z + (distance ? dz / distance : 1) * limit;
+        }
+    }
+
+    shadows(put: (x: number, z: number, size: number) => void) {
+        for (const keep of this.standing.values()) put(keep.x + 7, keep.z + 3, keep.radius * 2.35);
+    }
+
+    destroy() {
+        for (const pad of this.standing.keys()) this.remove(pad);
+        for (const mesh of this.models.values()) {
+            mesh.material.dispose();
+            mesh.geometry.dispose();
+        }
+        this.models.clear();
+    }
+}

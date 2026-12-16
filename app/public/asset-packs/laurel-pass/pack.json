@@ -32,6 +32,7 @@
   "assets": {
     "defenseBoard": "board.webp",
     "defenseWide": "wide.webp",
+    "roadside": "roadside.webp",
     "towerBolt": "tower-archer.webp",
     "towerPulse": "tower-ballista.webp",
     "enemyScoutFront": "celt-run.webp",

@@ -1,4 +1,5 @@
 /** „Лавровият проход“ (tower defense) logic: building, funds, the route, targeting, slowing, rewards, the base, garrisons and capture, breakers, builders (repair, upgrade), reinforcements, pulling down, pause, win, loss, restart. Run with `node tools/check/logic.mjs laurel-pass`. */
+import { verges } from '../../../src/game/laurel-pass/road';
 import { currents } from '../../../src/game/laurel-pass/water';
 import { battlefield } from '../../../src/game/laurel-pass/viewport';
 import { LAUREL_RULES, LAUREL_STAGES, stageRules, waveOf } from '../../../src/game/laurel-pass/config';
@@ -56,6 +57,14 @@ function inReach(pad: number, radius: number): [number, number] {
         if (!near && from >= 0) return [from, d - 1];
     }
     return [from, length];
+}
+
+for (const view of ['portrait', 'wide'] as const) {
+    const { width, height } = currents[view];
+    const road = verges[view];
+    check(view + ' road edges stay distinct and inside the painting', road.length > 1 &&
+        road.every(([x, y, u, v]) => Math.hypot(x - u, y - v) > 10 &&
+            x >= 0 && x <= width && u >= 0 && u <= width && y >= 0 && y <= height && v >= 0 && v <= height));
 }
 
 // Flow strips interpolate along one axis and must stay inside the corresponding board.

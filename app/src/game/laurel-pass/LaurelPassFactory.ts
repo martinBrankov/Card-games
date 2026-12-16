@@ -1,3 +1,4 @@
+import { verges } from './road';
 import { currents } from './water';
 import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate, TowerMenu } from '../../components';
 import { GameFactory } from '../base/GameFactory';
@@ -46,7 +47,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
     ];
     /** The themed background around the map (cover-fit; without it a dark brown fill). */
-    protected readonly optionalAssetRoles = ['background', 'defenseWide'];
+    protected readonly optionalAssetRoles = ['background', 'defenseWide', 'roadside'];
 
     get hasPanorama():boolean {
         return this.hasRole('defenseWide');
@@ -115,10 +116,12 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             standing: true,
             camp: this.config.rules.crew?.camp ?? null,
             marks: false,
+            verges,
             water: { area: LAUREL_WATER, speed: 30, strength: 5, currents },
             texts: { entry: t.entry, base: t.baseMark },
             assets: {
                 board: this.asset('defenseBoard'),
+                roadside: this.optionalAsset('roadside'),
                 wideBoard: this.optionalAsset('defenseWide'),
                 base: null,
                 towers: { bolt: this.asset('towerBolt'), pulse: this.asset('towerPulse') },
