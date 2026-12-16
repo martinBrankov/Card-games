@@ -87,6 +87,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-16 · Laurel Pass Canvas fallback. Skip the river mesh, displacement filter and 3D stage without WebGL. Canvas has no mesh render pipe, so adding a MeshSimple there broke the entire frame. Keep the animated graphics for foam, spray and reflections.
+
 - 2026-12-16 · Laurel Pass. Gate damage tint now clears, and collapse survives portrait / landscape changes. The optional gate shares the Three.js stage with the towers. The laurel-heroes importer validates both rigs and keeps the existing units. See app/docs/development.md. No paid order dispatched by this change. Check Actions before ordering and reuse any finished GLBs.
 
 - 2026-12-16 · Dice now projects six textured faces per die in Pixi for tabla, ludo, ladders, estates, craps and sic-bo. The game supplies the result, the throw adds two rebounds and a moving shadow. The current roll alone emits landed, asynchronously even with reduced motion. Casino balances persist immediately, the result is revealed on landing. Run node app/tools/check/logic.mjs dice for geometry checks.

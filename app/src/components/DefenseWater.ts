@@ -1,4 +1,4 @@
-import { Container, FillGradient, Graphics, MeshSimple, type Texture } from 'pixi.js';
+import { Container, FillGradient, Graphics, isWebGLSupported, MeshSimple, type Texture } from 'pixi.js';
 
 /** Cross sections in picture pixels, ordered downstream. Split the strip at bridges and rocks. */
 interface Current {
@@ -212,6 +212,7 @@ export class DefenseWater extends Container {
     private readonly foam = new Graphics();
     private water?: ReturnType<typeof surface>;
     private scene?: WaterScene;
+    private board?: Texture;
     private time = 0;
     private nextFoam = 0;
     constructor() {
@@ -231,17 +232,21 @@ export class DefenseWater extends Container {
         this.visible = !!(texture && scene);
         if (!texture || !scene) return;
         this.scale.set(width / scene.width, height / scene.height);
-        if (this.scene === scene && this.water?.mesh.texture === texture) return;
+        if (this.scene === scene && this.board === texture) return;
         this.clearSurface();
         this.scene = scene;
-        this.water = surface(scene, texture);
-        this.addChildAt(this.water.mesh, 0);
+        this.board = texture;
+        // Canvas has no mesh pipe. Animate the highlights and foam over the painted river there.
+        if (isWebGLSupported()) {
+            this.water = surface(scene, texture);
+            this.addChildAt(this.water.mesh, 0);
+        }
         this.advance(0);
     }
     advance(seconds: number) {
-        if (!this.visible || !this.water || !this.scene) return;
+        if (!this.visible || !this.scene) return;
         this.time += seconds;
-        this.water.ripple(this.time);
+        this.water?.ripple(this.time);
         // Keep the surface smooth at the display rate, but limit retessellation of the foam on mobile.
         if (seconds && this.time < this.nextFoam) return;
         this.nextFoam = this.time + 1 / 30 - 0.001;

@@ -1,4 +1,4 @@
-import { Container, DisplacementFilter, Graphics, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
+import { Container, DisplacementFilter, Graphics, isWebGLSupported, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
 import { BuildPad, DurabilityMeter, Label, type BuildPadStatus, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 import { DefenseRoad, type RoadSection } from './DefenseRoad';
@@ -369,7 +369,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.beamLayer,
         );
         this.addChild(this.world);
-        if (this.config.camp) {
+        if (this.config.camp && isWebGLSupported()) {
             this.world.addChildAt(this.stage3d, this.world.getChildIndex(this.figures));
             this.stage3d.eventMode = 'none';
             this.stage3d.visible = false;
@@ -1143,7 +1143,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         const picture = this.textureOf(assets.water);
         const flow = this.textureOf(assets.flow);
         const area = water.area;
-        const on = Boolean(board && area && picture && flow);
+        const on = Boolean(board && area && picture && flow && isWebGLSupported());
         this.waterSprite.visible = on;
         if (!on || !area || !picture || !flow) return;
         // the water's own picture (its edges fade out, so a ripple shows the still board under it, never a bank)
