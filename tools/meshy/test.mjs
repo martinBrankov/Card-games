@@ -282,3 +282,33 @@ test('motion import remaps joints by name and only appends animation buffers', (
   assert.equal(result.readFloatLE(end + 8 + model.bufferViews[model.accessors[output].bufferView].byteOffset), 2)
   assert.throws(() => mergeMotion(walk, fixture(['Other'], 0, 3)), /skeletons/)
 })
+
+test('laurel-heroes caps the order at three models and two biped rigs', async () => {
+  const env = { ...order, MODE: 'laurel-heroes' }
+  await assert.rejects(run({ ...env, ORDER_ALLOWED: 'false' }, assert.fail, undefined, assert.fail), /owner-confirmed/)
+  await assert.rejects(run(env, (_, req) => {
+    assert.equal(req.method, 'GET')
+    return Response.json({ balance: 54 })
+  }, undefined, assert.fail), /Insufficient/)
+  const saved = [], rigs = []
+  let images = 0
+  const glb = 'https://assets.meshy.ai/result.glb'
+  await run(env, async (url, opts) => {
+    if (String(url).endsWith('/balance')) return Response.json({ balance: 55 })
+    if (opts.method === 'POST') {
+      const input = JSON.parse(opts.body)
+      if (url.endsWith('/image-to-3d')) {
+        assert.match(input.image_url, /^data:image[/]webp;base64,UklGR/)
+        return Response.json({ result: 'image-' + ++images })
+      }
+      assert.ok(url.endsWith('/rigging'))
+      rigs.push(input.input_task_id)
+      return Response.json({ result: 'rig-' + rigs.length })
+    }
+    if (String(url) === glb) return new Response(Buffer.from('676c54460200000018000000040000004a534f4e7b7d2020', 'hex'))
+    return Response.json({ status: 'SUCCEEDED', model_urls: { glb }, result: { basic_animations: { walking_glb_url: glb, running_glb_url: glb } } })
+  }, async () => {}, async (id) => saved.push(id))
+  assert.equal(images, 3)
+  assert.deepEqual(rigs.sort(), ['image-1', 'image-2'])
+  assert.deepEqual(saved.sort(), ['druid', 'druid-run', 'druid-walk', 'gate', 'legatus', 'legatus-run', 'legatus-walk'])
+})

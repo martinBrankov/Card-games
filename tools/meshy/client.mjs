@@ -7,9 +7,10 @@ import { readFile } from 'node:fs/promises'
 const sprint = { fox: 14500, acorn: 700, log: 1800, rock: 950, sign: 1200, fir: 850, maple: 1500 }
 const laurel = { squad: 5200, builder: 4200, scout: 4400, heavy: 5200, breaker: 5200, chief: 6500 }
 const towers = { 'tower-archer': 6000, 'tower-ballista': 6500 }
-const sizes = { 'laurel-towers': 2, 'sprint-fox': 1, 'sprint-track': 5, sprint: 7, laurel: 6 }
+const defenders = { legatus: 6500, druid: 6500, gate: 7000 }
+const sizes = { 'laurel-heroes': 3, 'laurel-towers': 2, 'sprint-fox': 1, 'sprint-track': 5, sprint: 7, laurel: 6 }
 async function imageSpec(id, models) {
-  const folder = models === towers ? '../../app/public/asset-packs/laurel-pass/' : models === laurel ? './laurel/' : './sprint/'
+  const folder = models === towers || models === defenders ? '../../app/public/asset-packs/laurel-pass/' : models === laurel ? './laurel/' : './sprint/'
   const image = await readFile(new URL(folder + id + '.webp', import.meta.url))
   if (image.toString('ascii', 8, 12) !== 'WEBP' || image.length > 2000000) throw new SafeError('Invalid reference.')
   return {
@@ -89,12 +90,13 @@ export async function run(env, request = fetch, wait = delay, save) {
   const cost = rig ? 5 : price
   if (env.MODE === 'wolf') return generate(wolf)
   const expected = rig ? 6 : fromImage ? sizes[env.MODE] : env.MODE === 'heroes' ? 12 : 36
-  const models = env.MODE === 'laurel-towers' ? towers : env.MODE === 'laurel' ? laurel : sprint
+  const withHeroes = env.MODE === 'laurel-heroes'
+  const models = withHeroes ? defenders : env.MODE === 'laurel-towers' ? towers : env.MODE === 'laurel' ? laurel : sprint
   const ids = rig ? Object.keys(laurel) : fromImage ? Object.keys(models).slice(0, expected) : Object.keys(env.MODE === 'heroes' ? heroes : catalog)
   if (ids.length !== expected || price !== 15 || typeof save !== 'function') {
     throw new SafeError('Unexpected batch settings.')
   }
-  if ((await balance()) < ids.length * cost)
+  if ((await balance()) < ids.length * cost + (withHeroes ? 10 : 0))
     throw new SafeError('Insufficient credits for this batch. No order submitted.')
   // Validate all files before the first billable request.
   // Pin the six public, unrigged source models. Do not feed imported animation files back to Meshy.
@@ -108,13 +110,15 @@ export async function run(env, request = fetch, wait = delay, save) {
     const pair = ids.slice(i, i + 2)
     const settled = await Promise.allSettled(
       pair.map(async (id) => {
-        const result = await generate(inputs.get(id))
-        if (rig) {
-          const clips = result.result?.basic_animations
+        const result = await generate(inputs.get(id), rig)
+        if (!rig) await save(id, fromImage ? result.bytes : result)
+        if (rig || (withHeroes && id !== 'gate')) {
+          const motion = rig ? result : await generate({ input_task_id: result.taskId, animation_type: 'biped', height_meters: 1.8 }, true)
+          const clips = motion.result?.basic_animations
           if (!clips?.walking_glb_url || !clips.running_glb_url) throw new SafeError('Missing basic animations. Inspect Meshy before reordering.')
           await save(id + '-walk', await download(clips.walking_glb_url))
           await save(id + '-run', await download(clips.running_glb_url))
-        } else await save(id, result)
+        }
       }),
     )
     const failure = settled.find((item) => item.status === 'rejected')
@@ -122,7 +126,7 @@ export async function run(env, request = fetch, wait = delay, save) {
   }
   return ids.length
 
-  async function generate(settings) {
+  async function generate(settings, rig = false) {
     // Never retry the billable POST, even if a response gets lost.
     const image = !!settings.image_url
     const endpoint = rig ? 'v1/rigging' : image ? 'v1/image-to-3d' : 'v2/text-to-3d'
@@ -137,11 +141,12 @@ export async function run(env, request = fetch, wait = delay, save) {
       task = await api((image || rig ? endpoint + '/' : 'v2/tasks/') + id)
     }
     if (task.data.status !== 'SUCCEEDED') throw new SafeError('Task did not succeed. Check Meshy.')
-    if (task.data.consumed_credits != null && task.data.consumed_credits > cost) {
+    if (task.data.consumed_credits != null && task.data.consumed_credits > (rig ? 5 : price)) {
       throw new SafeError('Unexpected credit charge. Stopping before further orders.')
     }
     if (rig) return task.data
-    return download((image ? task.data : task.data.output).model_urls.glb)
+    const bytes = await download((image ? task.data : task.data.output).model_urls.glb)
+    return image ? { bytes, taskId: id } : bytes
   }
 
   async function download(link) {
