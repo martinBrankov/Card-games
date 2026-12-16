@@ -1,6 +1,7 @@
 import { assign, enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { breakOver, build, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, tick, type Step } from './rules';
+import { tick } from './battle';
+import { breakOver, build, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, type Step } from './rules';
 import type { Job, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseEvent, TowerDefenseInput, TowerDefensePhase } from './types';
 
 interface Enqueue {

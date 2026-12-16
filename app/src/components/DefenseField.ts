@@ -1,192 +1,11 @@
-import { Container, DisplacementFilter, Graphics, isWebGLSupported, Rectangle, Sprite, Texture, Ticker } from 'pixi.js';
-import { BuildPad, DurabilityMeter, Label, type BuildPadStatus, type Settings } from '../elements';
+import { Container, DisplacementFilter, Graphics, isWebGLSupported, Rectangle, RenderContainer, Sprite, Texture, Ticker, type Renderer } from 'pixi.js';
+import { BuildPad, DurabilityMeter, Label, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
-import { DefenseRoad, type RoadSection } from './DefenseRoad';
-import { DefenseWater, type WaterScene } from './DefenseWater';
+import { DefenseRoad } from './DefenseRoad';
+import { DefenseWater } from './DefenseWater';
 import type { DefenseActors } from './DefenseActors';
-
-export interface FieldAttack {
-    source: string;
-    target: string;
-    from: DefensePoint;
-    to: DefensePoint;
-    style: 'spell' | 'throw' | 'volley' | 'smash' | 'melee' | 'bolt' | 'pulse' | 'hostile';
-}
-
-export interface DefensePoint {
-    x: number;
-    y: number;
-}
-
-export interface DefenseTowerView {
-    /** Pad index the tower stands on. */
-    pad: number;
-    kind: string;
-    /** 1 = as built (no badge); 2, 3… get a Roman numeral and a slightly bigger picture. */
-    level?: number;
-    /** Held by the enemy: the picture is dimmed and carries the enemy's sign; no garrison shown. */
-    taken?: boolean;
-    /** The part of the building left (0…1), shown as a meter when below 1; null / missing = it can not be broken. */
-    building?: number | null;
-    /** Soldiers in it now and at most (a plate at its foot); null / missing = no garrison. */
-    soldiers?: { now: number; max: number } | null;
-    /** A builder upgrades it: how far (0…1); null / missing = nobody works on it. */
-    work?: number | null;
-}
-
-export interface DefenseEnemyView {
-    id: number;
-    kind: string;
-    /** Map position. */
-    x: number;
-    y: number;
-    /** 0…1 of its durability left. */
-    ratio: number;
-    slowed: boolean;
-    /** It stands and hits (a breaker at a tower): the picture swings instead of walking. */
-    acting?: boolean;
-}
-
-/** One of the player's people (a builder, a squad) walking on the map or working at a tower. */
-export interface DefenseUnitView {
-    pad?: number;
-    id: number;
-    kind: string;
-    x: number;
-    y: number;
-    /** 0…1 of its hit points left. */
-    ratio: number;
-    /** At work (a builder at its tower): it bobs in place. */
-    working: boolean;
-}
-
-/** A walk cycle in one picture: `frames` equal frames in one row, played at `fps`. */
-export interface DefenseSheet {
-    texture: string;
-    frames: number;
-    fps: number;
-}
-
-/** How an enemy kind walks: `front` = towards the viewer (used while it goes down the map), `side` = to the right (mirrored while it goes left). */
-export interface DefenseMotion {
-    front?: DefenseSheet;
-    side?: DefenseSheet;
-}
-
-export interface DefenseFieldConfig {
-    /** Width on screen, px; the height follows the map's shape. */
-    width: number;
-    /** Size of the map picture in map units. */
-    map: { width: number; height: number };
-    /** Centres of the pads, in map units. */
-    pads: DefensePoint[];
-    /** Where the enemies come in and where the base stands, in map units. */
-    entry: DefensePoint;
-    base: DefensePoint;
-    /** Sizes in map units (pictures keep their shape inside a square of that side; a pad picture is `padSize` wide). */
-    padSize: number;
-    hitSize: number;
-    towerSize: number;
-    enemySize: number;
-    /** Enemy kind → its size as a part of `enemySize` (a heavy one bigger); 1 when missing. */
-    enemyScale: Record<string, number>;
-    /** Enemy kind → a tint of its picture (a chief in gold); none when missing. */
-    enemyTint: Record<string, number>;
-    /** Size of one figure of the player's people, map units. */
-    unitSize: number;
-    /** Unit kind → how many figures stand for it (a squad shows three); 1 when missing. */
-    unitCrowd: Record<string, number>;
-    baseSize: number;
-    /** Pictures stand on their point (a tower's foot on its pad, an enemy's feet on the route) instead of being centred on it. */
-    standing: boolean;
-    /** 3D troops with a reserve squad near this camp, or the legacy sprites when absent. */
-    camp: DefensePoint | null;
-    /** Draw the entrance arrows, the base ring and their captions (off when the map picture shows them). */
-    marks: boolean;
-    /**
-     * Running water: `assets.water` (a picture of the water over `area`, map units, transparent where nothing may
-     * move) is laid on the map and rippled by `assets.flow` (a tileable displacement map) scrolling down at `speed`
-     * map units a second; `strength` = how far it moves, px. Off without an area or the two pictures.
-     */
-    water: {
-        area: { x: number; y: number; width: number; height: number } | null;
-        speed: number;
-        strength: number;
-        /** Optional flow paths and splash zones for each board, independent of the displacement map. */
-        currents?: { portrait: WaterScene; wide: WaterScene };
-    };
-    verges?: { portrait: RoadSection[]; wide: RoadSection[] };
-    texts: { entry: string; base: string };
-    assets: {
-        /** The map picture (asset alias); null = a plain drawn ground. */
-        board: string | null;
-        wideBoard?: string | null;
-        roadside?: string | null;
-        base: string | null;
-        /** Tower kind → picture alias. */
-        towers: Record<string, string>;
-        /** Enemy kind → picture alias (a still picture; with `motion` it is not needed). */
-        enemies: Record<string, string>;
-        /** Enemy kind → walk cycles; kinds without one walk as a still picture that sways. */
-        motion: Record<string, DefenseMotion>;
-        /** Unit kind → picture alias of the player's people (a still picture that sways while it walks). */
-        units: Record<string, string>;
-        /** The enemy's sign on a tower it took (null = the tower is only dimmed). */
-        taken: string | null;
-        /** Picture of a build pad (null = drawn squares). */
-        pad: string | null;
-        /** The running water over `water.area`, and the map that moves it (see `water`). */
-        water: string | null;
-        flow: string | null;
-    };
-}
-
-interface FieldViewport {
-    width: number;
-    height: number;
-    scale: number;
-    wide: boolean;
-    project: (point: DefensePoint) => DefensePoint;
-}
-
-export interface DefenseFieldCommands {
-    setViewport: FieldViewport;
-    /** The status of every pad, in pad order. */
-    setPads: BuildPadStatus[];
-    setTowers: DefenseTowerView[];
-    setEnemies: DefenseEnemyView[];
-    setUnits: DefenseUnitView[];
-    /** A reach circle around a pad (map units); null hides it. */
-    showRange: { pad: number; radius: number; depth?: number } | null;
-    /** A flash from a tower to its target; `hostile` = a tower the enemy took shoots at one of the player's people (red). */
-    shoot: { from: DefensePoint; to: DefensePoint; kind: string; hostile?: boolean };
-    /** An enemy's throw (a spear) at one of the player's people or at a tower's garrison. */
-    strike: { from: DefensePoint; to: DefensePoint; target: 'unit' | 'tower' };
-    /** A blow on the tower on this pad: it shakes, dust flies. */
-    smash: number;
-    /** The tower on this pad fell: a cloud of dust and stones. */
-    fall: number;
-    /** The base was hit: it flashes. */
-    hitBase: void;
-    dropGate: void;
-    /** The keyboard cursor stands on this pad (null = nowhere). */
-    setCursor: number | null;
-    /** How fast the game runs (1, 2, 4…): walk cycles, sways and blows follow it. */
-    setSpeed: number;
-    freeze: boolean;
-    attack: FieldAttack;
-    casualty: string;
-    resetActors: void;
-}
-
-export interface DefenseFieldOutput {
-    /** A pad or the tower on it was tapped (its index). */
-    tapPad: number;
-    /** The pointer is over a pad or its tower (its index), or left (null). */
-    pointPad: number | null;
-    /** The map was tapped away from the pads and towers. */
-    tapGround: void;
-}
+import type { DefensePoint, DefenseTowerView, DefenseEnemyView, DefenseUnitView, DefenseSheet, DefenseFieldConfig, FieldViewport, DefenseFieldCommands, DefenseFieldOutput } from './DefenseFieldTypes';
+export type { FieldAttack, DefensePoint, DefenseTowerView, DefenseEnemyView, DefenseUnitView, DefenseSheet, DefenseMotion, DefenseFieldConfig, DefenseFieldCommands, DefenseFieldOutput } from './DefenseFieldTypes';
 
 const DEFAULTS: DefenseFieldConfig = {
     width: 400,
@@ -342,7 +161,12 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private speed = 1;
     private frozen = false;
     private actors?: DefenseActors;
-    private readonly stage3d = new Sprite();
+    /** The 3D troops, drawn by Three straight into Pixi's framebuffer at this place in the scene (see `render3d`). */
+    private readonly stage3d = new RenderContainer((renderer) => this.render3d(renderer));
+    /** Size of the 3D stage in map units; `stage3d` sits at its bottom-left corner. */
+    private stageSize = { width: 0, height: 0 };
+    /** The shared 3D pass failed during a render: go back to the sprites on the next tick. */
+    private lost3d = false;
     private projectedFoes: DefenseEnemyView[] = [];
     private projectedCrew: DefenseUnitView[] = [];
     private foes: DefenseEnemyView[] = [];
@@ -390,13 +214,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
                         return;
                     }
                     this.actors = stage;
-                    // Pixi caches a sprite's local bounds unless the texture is dynamic.
-                    // Recompute them whenever the Three canvas changes aspect on rotation.
-                    const texture = Texture.from(this.actors.canvas, true);
-                    texture.dynamic = true;
-                    this.stage3d.texture = texture;
                     this.frameActors();
-                    this.actors.canvas.addEventListener('webglcontextlost', this.restoreSprites);
                     this.dirty = true;
                 })
                 .catch(() => this.restoreSprites());
@@ -518,9 +336,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             camp ? this.project(camp) : null,
         );
         for (const part of this.towers.values()) this.placeTower(part);
-        const canvas = this.actors.canvas;
-        this.stage3d.texture.source.resize(canvas.width, canvas.height);
-        this.stage3d.setSize(width, height);
+        this.stageSize = { width, height };
+        this.stage3d.position.set(0, height);
         this.stage3d.visible = false;
         this.dirty = true;
     }
@@ -551,12 +368,18 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     private releaseActors() {
         if (!this.actors) return;
-        this.actors.canvas.removeEventListener('webglcontextlost', this.restoreSprites);
-        const texture = this.stage3d.texture;
-        this.stage3d.texture = Texture.EMPTY;
-        if (texture !== Texture.EMPTY) texture.destroy(true);
         this.actors.destroy();
         this.actors = undefined;
+    }
+
+    /**
+     * Pixi reached the 3D stage while rendering: Three draws the troops into the same framebuffer, over the board
+     * and under the overlays. Without a shared WebGL2 pass (Canvas, WebGL 1, a lost context) the sprites take over.
+     */
+    private render3d(renderer: Renderer) {
+        if (!this.actors || this.lost3d) return;
+        const { width, height } = this.stageSize;
+        if (!this.actors.render(renderer, this.stage3d.worldTransform, width, height)) this.lost3d = true;
     }
 
     private readonly restoreSprites = () => {
@@ -1090,6 +913,10 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             if (this.gateFall === 1) this.baseSprite.visible = false;
             this.drawing = true;
         }
+        if (this.lost3d) {
+            this.lost3d = false;
+            this.restoreSprites();
+        }
         if (this.actors && (this.dirty || this.drawing)) {
             try {
                 if (this.dirty) {
@@ -1102,7 +929,6 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
                 }
                 this.drawing = this.actors.draw(Math.min(0.15, ticker.deltaMS * 0.001 * this.speed));
                 this.stage3d.visible = true;
-                this.stage3d.texture.source.update();
             } catch {
                 this.restoreSprites();
             }

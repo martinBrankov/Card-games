@@ -1,12 +1,14 @@
 import { Subscription, interval, timer } from 'rxjs';
-import type { BuildPadStatus, DefenseTowerView, Modal, Settings, TowerMenuAction, TowerMenuView } from '../../components';
+import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import type { Placeable } from '../base/FrameLayout';
 import { battlefield } from './viewport';
-import { freeBuilders, canStartWave, enemyPoint, levelOf, maxLevel, orderCost, orderProblem, refundOf, soldiersIn, towerAt, towerStats, type DeniedReason, type Job, type Tower, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
+import { loadProgress, saveProgress, starText, starsFor, type StageProgress } from './progress';
+import { menuView, padStatus, towerView, type Action, type Kind } from './views';
+import { freeBuilders, canStartWave, enemyPoint, towerAt, towerStats, type DeniedReason, type Job, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
 import { LaurelPassFactory, MENU_WIDTH, START, type LaurelPassComponents } from './LaurelPassFactory';
-import { DEFAULT_LAUREL_CONFIG, TOWER_ACTIONS, TOWER_KINDS, stageRules, type LaurelPassConfig } from './config';
+import { DEFAULT_LAUREL_CONFIG, TOWER_KINDS, stageRules, type LaurelPassConfig } from './config';
 import type { TowerDefenseLogic } from '../tower-defense';
 
 export interface LaurelPassCommands {
@@ -32,8 +34,6 @@ export interface LaurelPassOutput {
 }
 
 type Emitted<T extends TowerDefenseEmitted['type']> = Extract<TowerDefenseEmitted, { type: T }>;
-type Kind = (typeof TOWER_KINDS)[number];
-type Action = (typeof TOWER_ACTIONS)[number];
 
 const PHASES: TowerDefensePhase[] = ['ready', 'wave', 'paused', 'won', 'lost'];
 const FRAME = { width: 400, height: 800 };
@@ -44,42 +44,6 @@ const KEY_KINDS: Record<string, Kind> = { '1': 'bolt', '2': 'pulse' };
 const SPEEDS = [1, 2, 4];
 /** Keys for the tower orders (by key position, any layout): R – soldiers, F – repair, U – the next level, Delete / Backspace – pull down. */
 const KEY_ACTIONS: Record<string, Action> = { KeyR: 'reinforce', KeyF: 'repair', KeyU: 'upgrade', Delete: 'sell', Backspace: 'sell' };
-/** Where the levels opened and their best stars are kept (this browser only). */
-const PROGRESS_KEY = 'laurel-pass.progress';
-/** Stars for a won level by the base left: 9–10 → 3, 5–8 → 2, else 1. */
-const STARS = [{ base: 90, stars: 3 }, { base: 50, stars: 2 }];
-
-/** The levels the player opened (1 = only the first), the best stars of each and the last one played. */
-interface StageProgress {
-    opened: number;
-    stars: number[];
-    last: number;
-}
-
-/** localStorage that never throws (private mode, tests in Node). */
-function loadProgress(): StageProgress {
-    try {
-        const saved = JSON.parse(globalThis.localStorage?.getItem(PROGRESS_KEY) ?? 'null') as Partial<StageProgress> | null;
-        return { opened: Math.max(1, saved?.opened ?? 1), stars: Array.isArray(saved?.stars) ? saved.stars : [], last: Math.max(0, saved?.last ?? 0) };
-    } catch {
-        return { opened: 1, stars: [], last: 0 };
-    }
-}
-
-function saveProgress(progress: StageProgress): void {
-    try {
-        globalThis.localStorage?.setItem(PROGRESS_KEY, JSON.stringify(progress));
-    } catch {
-        // nowhere to keep it: the levels stay open for this visit only
-    }
-}
-
-function starsFor(base: number): number {
-    return STARS.find((s) => base >= s.base)?.stars ?? 1;
-}
-
-const starText = (stars: number) => '★'.repeat(stars) + '☆'.repeat(3 - stars);
-
 /** Which refusals the commander explains (the others are said by the cards themselves). */
 const ORDER_NOTES: Partial<Record<DeniedReason, keyof LaurelPassConfig['texts']['notes']>> = { noBuilder: 'noBuilder', noSquad: 'noSquad', busy: 'busy', enemyTower: 'enemyTower', maxLevel: 'maxLevel' };
 
@@ -516,65 +480,6 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         if (this.menuPad === pad) this.openMenu(null);
     }
 
-    /** How a tower looks on the map: its level, who holds it, its building, its soldiers and an upgrade under way. */
-    private towerView(ctx: TowerDefenseContext, tower: Tower): DefenseTowerView {
-        const rules = ctx.rules;
-        const stats = towerStats(rules, tower);
-        const builder = ctx.units.find((u) => u.kind === 'builder' && u.pad === tower.pad && u.working && u.job === 'upgrade');
-        return {
-            pad: tower.pad,
-            kind: tower.kind,
-            level: tower.level,
-            taken: tower.owner === 'enemy',
-            building: stats.hp ? Math.round((tower.hp / stats.hp) * 50) / 50 : null,
-            soldiers: stats.troops && rules.crew ? { now: soldiersIn(rules, tower), max: stats.troops } : null,
-            work: builder && rules.crew ? Math.round((builder.workedMs / rules.crew.upgradeMs) * 40) / 40 : null,
-        };
-    }
-
-    /** The menu of the tower on `pad`: its name and level, soldiers and building, and the four cards. */
-    private menuView(ctx: TowerDefenseContext, tower: Tower): TowerMenuView {
-        const t = this.config.texts;
-        const rules = ctx.rules;
-        const stats = towerStats(rules, tower);
-        const taken = tower.owner === 'enemy';
-        const card = (id: Action, label: string): TowerMenuAction => {
-            if (id === 'sell') return { id, label, price: refundOf(rules, tower), gain: true, enabled: !taken, affordable: true, note: taken ? t.cardNotes.held : null };
-            const problem = orderProblem(ctx, tower.pad, id);
-            const working = ctx.units.some((u) => u.kind === 'builder' && u.pad === tower.pad && u.working);
-            const note =
-                problem === 'noBuilder' || problem === 'noSquad' ? t.empty :
-                problem === 'busy'
-                    ? id !== 'reinforce' && working
-                        ? t.cardNotes.working
-                        : t.cardNotes.busy
-                    : problem === 'maxLevel'
-                      ? t.cardNotes.top
-                      : problem === 'enemyTower'
-                        ? t.cardNotes.held
-                        : problem === 'full'
-                          ? id === 'repair'
-                              ? t.cardNotes.whole
-                              : t.cardNotes.full
-                          : null;
-            return { id, label, price: orderCost(ctx, tower.pad, id), enabled: problem === null || problem === 'funds', affordable: problem !== 'funds', note };
-        };
-        const next = tower.level < maxLevel(rules, tower.kind) && levelOf(rules, tower.kind, tower.level + 1) ? t.levels[tower.level] : null;
-        return {
-            title: `${t.towers[tower.kind as Kind] ?? tower.kind} · ${t.levels[tower.level - 1] ?? tower.level}`,
-            soldiers: stats.troops && rules.crew ? { now: soldiersIn(rules, tower), max: stats.troops } : null,
-            building: stats.hp ? { now: Math.ceil(tower.hp), max: stats.hp } : null,
-            status: taken ? t.takenStatus : null,
-            actions: TOWER_ACTIONS.map((id) => card(id, id === 'upgrade' && next ? `${t.actions.upgrade} ${next}` : t.actions[id])),
-        };
-    }
-
-    private statusOf(ctx: TowerDefenseContext, pad: number, active: boolean): BuildPadStatus {
-        if (ctx.towers.some((t) => t.pad === pad)) return 'taken';
-        if (!active || ctx.selected === null) return 'free';
-        return ctx.supplies >= ctx.rules.towers[ctx.selected].cost ? 'open' : 'blocked';
-    }
-
     /** Everything on screen from the logic's state. */
     private refresh(): void {
         const ctx = this.context;
@@ -608,12 +513,12 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
 
         this.push(
             'pads',
-            rules.pads.map((_, i) => this.statusOf(ctx, i, active)),
+            rules.pads.map((_, i) => padStatus(ctx, i, active)),
             (v) => p.field.commands.emit('setPads', v),
         );
         this.push(
             'towers',
-            ctx.towers.map((tw) => this.towerView(ctx, tw)),
+            ctx.towers.map((tw) => towerView(ctx, tw)),
             (v) => p.field.commands.emit('setTowers', v),
         );
         p.field.commands.emit(
@@ -639,7 +544,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         // the menu follows its tower live (soldiers, building, prices); a pause, the end or a fallen tower closes it
         const menuTower = this.menuPad !== null && active ? towerAt(ctx, this.menuPad) : undefined;
         if (!menuTower) this.menuPad = null;
-        this.push('menu', menuTower ? this.menuView(ctx, menuTower) : null, (view) => (view ? p.menu.commands.emit('show', view) : p.menu.commands.emit('hide')));
+        this.push('menu', menuTower ? menuView(ctx, menuTower, this.config.texts) : null, (view) => (view ? p.menu.commands.emit('show', view) : p.menu.commands.emit('hide')));
         this.push('cursor', this.cursor, (v) => p.field.commands.emit('setCursor', v));
         this.showRange();
         this.push('hint', this.bubbleText(ctx, phase), (v) => p.hint.commands.emit('setText', v));

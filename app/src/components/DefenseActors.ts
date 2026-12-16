@@ -1,11 +1,16 @@
 import * as T from 'three';
+import type { Matrix, Renderer } from 'pixi.js';
+import { SharedThreePass } from './SharedThreePass';
 import { LaurelTowers } from './LaurelTowers';
 import { LaurelModels } from './LaurelModels';
-import type { DefenseEnemyView, DefenseFieldConfig, DefensePoint, DefenseUnitView, FieldAttack } from './DefenseField';
+import type { DefenseEnemyView, DefenseFieldConfig, DefensePoint, DefenseUnitView, FieldAttack } from './DefenseFieldTypes';
 
 const { sin, cos, PI, atan2, hypot, max, min } = Math;
 const { smoothstep, lerp } = T.MathUtils;
 const tilt = 0.53; // camera elevation, radians
+/** Reused every frame for each projectile (no allocation in the render loop). */
+const UP = new T.Vector3(0, 1, 0);
+const FLIGHT = new T.Vector3();
 const depth = sin(tilt);
 const slowBlue = new T.Color(0x54cfff);
 const gold = 0xffc442,
@@ -235,12 +240,16 @@ function groundShadow() {
     return new T.CanvasTexture(canvas);
 }
 
-/** Transparent orthographic stage. The ground projection agrees with the illustrated board in map units. */
+/**
+ * Transparent orthographic stage. The ground projection agrees with the illustrated board in map units.
+ * It draws into Pixi's own WebGL2 framebuffer (`SharedThreePass`): no second context, no copy of a canvas
+ * into a texture on every frame.
+ */
 export class DefenseActors {
-    private readonly renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     private readonly scene = new T.Scene();
     readonly towers = new LaurelTowers(this.scene);
     private readonly camera: T.OrthographicCamera;
+    private readonly pass: SharedThreePass;
     private readonly costumes = new Map<string, Miniature>();
     private readonly walkers = new Map<string, Walker>();
     private readonly shots: Flight[] = [];
@@ -284,7 +293,7 @@ export class DefenseActors {
         this.camera = new T.OrthographicCamera(0, width, 0, -height, 1, 6000);
         this.camera.position.set(0, 3000 * depth, 3000 * cos(tilt));
         this.camera.lookAt(0, 0, 0);
-        this.renderer.setSize(Math.round(width * 1.4), Math.round(height * 1.4), false);
+        this.pass = new SharedThreePass(this.scene, this.camera);
         const sun = new T.DirectionalLight(0xffefd2, 2.45);
         sun.position.set(-4, 7, 3);
         const rim = new T.DirectionalLight(0xffdc92, 1.7);
@@ -308,12 +317,15 @@ export class DefenseActors {
         this.camera.right = width;
         this.camera.bottom = -height;
         this.camera.updateProjectionMatrix();
-        const scale = Math.min(1.6, 1600 / Math.max(width, height));
-        this.renderer.setSize(Math.round(width * scale), Math.round(height * scale), false);
     }
 
-    get canvas() {
-        return this.renderer.domElement;
+    /**
+     * Draw the stage between Pixi's batches. `transform` is the world transform of the stage's bottom-left
+     * corner, `width` × `height` its size in map units. False: no shared WebGL2 pass (Canvas, WebGL 1, a lost
+     * context or a render texture) – the caller shows its sprites instead.
+     */
+    render(pixi: Renderer, transform: Matrix, width: number, height: number): boolean {
+        return this.pass.render(pixi, transform, width, height, 0);
     }
 
     sync(enemies: DefenseEnemyView[], units: DefenseUnitView[]) {
@@ -468,8 +480,8 @@ export class DefenseActors {
             const arc = 0.22 * hypot(dx, dz);
             const y = lerp(f.start, f.end, p) + arc * 4 * p * (1 - p);
             o.position.set(from.x + dx * p, y, from.y / depth + dz * p);
-            const velocity = new T.Vector3(dx, f.end - f.start + arc * 4 * (1 - 2 * p), dz).normalize();
-            o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), velocity);
+            const velocity = FLIGHT.set(dx, f.end - f.start + arc * 4 * (1 - 2 * p), dz).normalize();
+            o.quaternion.setFromUnitVectors(UP, velocity);
             if (style === 'spell') {
                 o.scale.setScalar(17);
                 o.updateMatrix();
@@ -502,6 +514,7 @@ export class DefenseActors {
         }
     }
 
+    /** Advance the animations by `seconds`; true while anything still moves. Drawing happens in `render`. */
     draw(seconds: number) {
         this.time += seconds;
         this.models.begin();
@@ -535,7 +548,6 @@ export class DefenseActors {
                 m.instanceColor.needsUpdate = true;
             }
         }
-        this.renderer.render(this.scene, this.camera);
         return this.walkers.size + this.shots.length > 0;
     }
 
@@ -555,7 +567,7 @@ export class DefenseActors {
         this.material.dispose();
         this.shade.material.map?.dispose();
         this.shade.material.dispose();
-        this.renderer.dispose();
-        this.renderer.forceContextLoss();
+        // Last: the renderer frees the GL buffers of everything disposed above in Pixi's context.
+        this.pass.destroy();
     }
 }
