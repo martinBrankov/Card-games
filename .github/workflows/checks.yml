@@ -16,7 +16,9 @@ permissions:
 
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  # main gets a push every few minutes and the checks take ~18: a running check always finishes (only a queued
+  # one is replaced by a newer push), otherwise no run on main would ever end.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
