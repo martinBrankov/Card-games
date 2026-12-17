@@ -90,6 +90,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-17 — Game-specific loading medallions use existing lobby art before game startup. Verified icon decoding across 138 catalog entries and both fallback players.
+
 - 2026-12-17 — Reduced hint shadow opacity across Pixi, Canvas and HTML, keeping the feathered edges.
 
 - 2026-12-17 — Broadened the feathered edges of hint shadows across Pixi, Canvas and HTML players.

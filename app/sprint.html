@@ -24,7 +24,10 @@ small{animation:sprint-hint 5.2s both;position:relative;isolation:isolate;text-s
 </style><link rel="stylesheet" href="/src/loading.css">
 </head>
 <body class="game-loading">
-    <div id="game-loader" role="status"><i aria-hidden="true">♠</i>Зареждане…</div>
+    <div id="game-loader" role="status" data-game="forest-sprint">
+        <i aria-hidden="true"><span data-loading-icon></span></i>
+        Зареждане…
+    </div>
 
 <main id="track"></main>
 <header><span id="lives" hidden></span><span id="metres" hidden></span><span id="nuts" hidden></span><button id="pause" hidden aria-label="Пауза">Ⅱ</button></header>

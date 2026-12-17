@@ -1,3 +1,4 @@
+import { loaderIcons } from './scripts/loader-icons.mjs';
 import { resolve } from 'node:path';
 import ts from 'typescript';
 import { defineConfig, type Plugin } from 'vite';
@@ -110,7 +111,7 @@ export default defineConfig({
         __APP_VERSION__: JSON.stringify(version),
         __APP_BUILT_AT__: JSON.stringify(builtAt),
     },
-    plugins: [gameRegistry(), versionFile(), adsTxt(), docsModel(), docsGuide()],
+    plugins: [gameRegistry(), loaderIcons(), versionFile(), adsTxt(), docsModel(), docsGuide()],
     build: {
         target: 'es2022',
         chunkSizeWarningLimit: 1500,

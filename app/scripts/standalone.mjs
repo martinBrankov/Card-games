@@ -1,4 +1,5 @@
 /** Single-game web distribution, without rewriting the platform registry. */
+import { loaderIcons } from './loader-icons.mjs';
 import { build } from 'vite';
 import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
@@ -18,7 +19,7 @@ await build({
         __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
         __SINGLE_GAME__: JSON.stringify(game.id),
     },
-    plugins: [{
+    plugins: [loaderIcons(game), {
         name: 'standalone-game',
         enforce: 'pre',
         load(id) {
