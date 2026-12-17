@@ -113,7 +113,7 @@ body > #panel {
     inset: -35% -24%;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(ellipse closest-side, #000d, #000c 30%, #0009 52%, #0004 70%, #0001 86%, transparent);
+    background: radial-gradient(ellipse closest-side, #0000008f, #00000082 30%, #00000063 52%, #00000029 70%, #00000008 86%, transparent);
 }
 
 #play-tip.show {

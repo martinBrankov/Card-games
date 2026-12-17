@@ -1,10 +1,10 @@
 /** Shared by Canvas and Pixi. Keep contrast under the letters and taper the outer shadow gradually. */
 export const hintStops = [
-    { offset: 0, color: 'rgba(0,0,0,0.86)' },
-    { offset: 0.30, color: 'rgba(0,0,0,0.78)' },
-    { offset: 0.52, color: 'rgba(0,0,0,0.58)' },
-    { offset: 0.70, color: 'rgba(0,0,0,0.25)' },
-    { offset: 0.86, color: 'rgba(0,0,0,0.05)' },
+    { offset: 0, color: 'rgba(0,0,0,0.56)' },
+    { offset: 0.30, color: 'rgba(0,0,0,0.51)' },
+    { offset: 0.52, color: 'rgba(0,0,0,0.39)' },
+    { offset: 0.70, color: 'rgba(0,0,0,0.16)' },
+    { offset: 0.86, color: 'rgba(0,0,0,0.03)' },
     { offset: 1, color: 'rgba(0,0,0,0)' },
 ];
 

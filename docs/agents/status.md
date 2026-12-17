@@ -90,6 +90,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-17 — Reduced hint shadow opacity across Pixi, Canvas and HTML, keeping the feathered edges.
+
 - 2026-12-17 — Broadened the feathered edges of hint shadows across Pixi, Canvas and HTML players.
 
 - 2026-12-17 — Added a shared loading screen, deferred header reveal until scene readiness and softened timed hints across Pixi and canvas players. Checked startup in Chrome for all 138 catalog entries and both fallback players.
