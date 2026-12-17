@@ -526,7 +526,7 @@
     "backgroundCurling": "games/curling/background@2x.webp",
     "backgroundArchery": "games/archery/background@2x.webp",
     "backgroundFishing": "games/fishing/background@2x.webp",
-    "backgroundFlappy": "games/flappy/background@2x.webp",
+    "backgroundFlappy": "games/flappy/sunset@2x.webp",
     "backgroundSpaceShooter": "games/space-shooter/background@2x.webp",
     "runnerValley": "games/runner/valley@2x.webp",
     "runnerTrail": "games/runner/trail@2x.webp",
