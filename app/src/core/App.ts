@@ -81,7 +81,7 @@ export class App {
         await preroll;
         await launched.game.start();
         const view = launched.host.view;
-        const bars = view.children.filter((part): part is ActionBar => part instanceof ActionBar);
+        const bars = launched.host.content.children.filter((part): part is ActionBar => part instanceof ActionBar);
         const menu = bars.find((bar) => bar.singleActionId === 'MENU');
         if (linkMenu && menu) {
             linkMenu(() => {
@@ -91,7 +91,7 @@ export class App {
             // Tabla has a second shortcut to the same menu.
             for (const bar of bars) if (bar.singleActionId === 'SETTINGS') bar.visible = false;
         }
-        if (controls) mountSceneControls(controls, view, this.stage);
+        if (controls) mountSceneControls(controls, view, launched.host.content, this.stage);
         return launched.game;
     }
 

@@ -1,15 +1,15 @@
 import { Container, Graphics, GraphicsPath, Rectangle } from 'pixi.js';
-import { Modal } from '../components';
+import { Lobby, Modal, popupBlur } from '../components';
 import type { Stage } from './Stage';
 
 /** Render the page's SVG controls inside the game, beneath its dialogs.
  * Native links/buttons remain the source of browser actions and keyboard access. */
-export function mountSceneControls(nav: HTMLElement, view: Container, stage: Stage) {
+export function mountSceneControls(nav: HTMLElement, view: Container, content: Container, stage: Stage) {
     const layer = new Container({ label: 'play-controls' });
-    const firstModal = view.children.findIndex(part => part instanceof Modal);
-    view.addChildAt(layer, firstModal < 0 ? view.children.length : firstModal);
+    content.addChild(layer);
+    const icons = layer.addChild(new Container());
     const buttons = Array.from(nav.querySelectorAll<HTMLElement>('.play-control'), element => {
-        const graphic = layer.addChild(new Graphics({ label: element.id }));
+        const graphic = icons.addChild(new Graphics({ label: element.id }));
         graphic.eventMode = 'static';
         graphic.cursor = 'pointer';
         graphic.on('pointertap', () => {
@@ -26,12 +26,16 @@ export function mountSceneControls(nav: HTMLElement, view: Container, stage: Sta
     shade.eventMode = 'none';
     let modal = false;
     const update = () => {
-        const fill = inline.find(child => child.visible && child.controlsShade)?.controlsShade;
+        const active = inline.find(child => child.visible && child.controlsShade);
+        const fill = active?.controlsShade;
         shade.visible = !!fill && fill.alpha > 0;
         if (fill) {
             shade.tint = fill.color;
             shade.alpha = fill.alpha;
         }
+        const blurScene = modal || active instanceof Lobby;
+        popupBlur(content, blurScene);
+        popupBlur(icons, shade.visible && !blurScene);
         const blocked = modal || shade.visible;
         if (nav.inert === blocked && layer.interactiveChildren === !blocked) return;
         nav.inert = blocked;
@@ -69,12 +73,12 @@ export function mountSceneControls(nav: HTMLElement, view: Container, stage: Sta
         }
     };
     const sync = () => {
-        inline = view.children.filter((child): child is InlineView => 'controlsShade' in child);
+        inline = [...view.children, ...content.children].filter((child): child is InlineView => 'controlsShade' in child);
         layer.onRender = inline.length ? update : null;
         modal = [view, stage.overlay].some(root => root.children.some(child => child instanceof Modal));
         update();
     };
-    for (const root of [view, stage.overlay]) {
+    for (const root of [view, content, stage.overlay]) {
         root.on('childAdded', sync);
         root.on('childRemoved', sync);
     }
@@ -88,7 +92,7 @@ export function mountSceneControls(nav: HTMLElement, view: Container, stage: Sta
     layer.once('destroyed', () => {
         observer.disconnect();
         offResize();
-        for (const root of [view, stage.overlay]) {
+        for (const root of [view, content, stage.overlay]) {
             root.off('childAdded', sync);
             root.off('childRemoved', sync);
         }

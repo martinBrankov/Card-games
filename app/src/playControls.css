@@ -124,6 +124,8 @@ body > #panel {
 
 body > #panel.modal {
     z-index: 3;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     background: #06132588;
 }
 
@@ -132,6 +134,8 @@ body > #panel.modal {
     position: absolute;
     inset: 0;
     z-index: 3;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     background: #09131f76;
 }
 

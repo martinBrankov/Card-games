@@ -1,4 +1,5 @@
 import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
+import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import { Interface, type Action } from './expeditions/interface';
@@ -83,6 +84,7 @@ export class ExpeditionView extends Component<object, Commands, Output> {
             this.scene.texture.source.update();
         }
         this.hud.draw(this.state, this.world, this.failed);
+        popupBlur(this.scene, !!this.hud.modal);
         if (this.layer.texture !== Texture.EMPTY) this.layer.texture.source.update();
     }
     override destroy() {

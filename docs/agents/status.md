@@ -90,6 +90,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-17 — Blur gameplay and controls behind dialogs in the shared player, inline popups and standalone players. Chrome audit loaded 138 games, checked 112 menu filters, custom pauses, room form, help and resize.
+
 - 2026-12-17 — Extended header dimming and input blocking to inline dialogs in Wild, Expeditions, Forest Sprint, Samurai, Associations and both standalone players. Checked header mounting in 138 catalog entries and the common menu in 112.
 - 2026-12-17 — Shared play controls render in the Pixi scene below Modal. Dimming and hit testing include topInset. Browser controls are inert through close. Verified five games, sound, fullscreen, lobby and modal resize in Chrome.
 - 2026-12-17 — Enlarged the three Laurel village models with a height cap for short screens and expanded the tap area of occupied sites.

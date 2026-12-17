@@ -2,6 +2,7 @@
  * Components package – several elements working together.
  * Knows the elements package only (never game or core).
  */
+export { popupBlur } from './base/popupBlur';
 export { Component, defaultComponentContext, type ComponentContext, type Buildable } from './base/Component';
 export { DECK_RANKS, deckCards, shuffle, type DeckKind } from './base/decks';
 

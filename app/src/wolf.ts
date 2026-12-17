@@ -71,7 +71,10 @@ function frame(now: number) {
         world?.draw(state);
         hud.draw(state, world, !world);
         const blocked = !!hud.modal;
-        if (nav.inert !== blocked) nav.inert = blocked;
+        if (nav.inert !== blocked) {
+            nav.inert = blocked;
+            if (world) world.canvas.style.filter = blocked ? 'blur(4px)' : '';
+        }
         dirty = false;
     }
     requestAnimationFrame(frame);

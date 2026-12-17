@@ -1,3 +1,4 @@
+import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
 export type Action = 'pause' | 'restart';
 const ink = '#0b1727',
@@ -285,6 +286,7 @@ export class Interface {
             text(help, r, h - 14, 12);
         }
         if (this.modal) {
+            blurHud(c);
             box(0, 0, w, h, 0, '#06132588');
             box(r - 155, h / 2 - 119, 310, 238, 24, '#0b1727f5', color);
             text(title.toUpperCase(), r, h / 2 - 91, 12, color);

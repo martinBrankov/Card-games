@@ -1,5 +1,6 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { Button, Dropdown, Label, Panel, ScrollView, Spinner, TextInput, ease, keepsFocus, tween, type ButtonAssets, type DeepPartial, type Settings, type SkinAsset, type StateLook, type TextInputLook } from '../elements';
+import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 
 /** A room as the lobby shows it. */
@@ -104,6 +105,7 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
     private readonly codeInput: TextInput;
     private readonly joinButton: Button;
     private readonly lines = new Graphics();
+    private readonly roomPanel = this.addChild(new Container());
     private form: Container | null = null;
     get controlsShade() {
         // The form stays on stage until its closing tween finishes.
@@ -125,7 +127,7 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
         this.codeInput = this.make(TextInput, { id: `${this.id}-code`, charset: 'digits', maxLength: CODE_LENGTH, texts: { placeholder: t.codePlaceholder }, assets: a.field ?? {} });
         this.joinButton = this.make(Button, { texts: { label: t.join }, height: 48, minWidth: 90, variant: 'secondary', assets: a.buttonDark ?? {} });
         keepsFocus(this.joinButton);
-        this.addChild(this.bg, this.lines, this.title, this.refreshButton, this.createButton, this.list, this.spinner, this.emptyLabel, this.codeInput, this.joinButton);
+        this.roomPanel.addChild(this.bg, this.lines, this.title, this.refreshButton, this.createButton, this.list, this.spinner, this.emptyLabel, this.codeInput, this.joinButton);
 
         this.wireControls();
         this.registerCommands();
@@ -273,6 +275,7 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
         box.addChild(panel, title, name, game, cancel, confirm);
         box.position.set((width - w) / 2, 24);
         form.addChild(dim, box);
+        popupBlur(this.roomPanel, true);
         this.addChild(form);
         this.form = form;
 
@@ -287,6 +290,9 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
         const form = this.form;
         this.form = null;
         if (!form) return;
-        tween<Container>(form, { alpha: 0 }, 140).done.then(() => !form.destroyed && form.destroy({ children: true }));
+        tween<Container>(form, { alpha: 0 }, 140).done.then(() => {
+            if (!form.destroyed) form.destroy({ children: true });
+            if (!this.form) popupBlur(this.roomPanel, false);
+        });
     }
 }

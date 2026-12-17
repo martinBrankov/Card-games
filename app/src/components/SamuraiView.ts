@@ -1,5 +1,6 @@
 import type { WarlordActor } from './WarlordActor';
 import { RenderContainer, Graphics, Sprite, Texture, Text, Rectangle, Container, type FederatedPointerEvent } from 'pixi.js';
+import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import type { SamuraiModel } from './SamuraiModel';
@@ -92,14 +93,15 @@ export class SamuraiView extends Component<
     { resize: { width: number; height: number; topInset?: number }; frame: { state: Frame; t: number } },
     { action: string }
 > {
-    private bg = this.addChild(new Sprite());
-    private actor = this.addChild(new Container());
+    private readonly board = this.addChild(new Container());
+    private bg = this.board.addChild(new Sprite());
+    private actor = this.board.addChild(new Container());
     private shadow = this.actor.addChild(new Graphics());
     private portrait = this.actor.addChild(new Sprite());
-    private field = this.addChild(new Layer());
-    private reels = this.addChild(new Layer());
-    private clip = this.addChild(new Graphics());
-    private ui = this.addChild(new Layer());
+    private field = this.board.addChild(new Layer());
+    private reels = this.board.addChild(new Layer());
+    private clip = this.board.addChild(new Graphics());
+    private ui = this.board.addChild(new Layer());
     controlsShade: { color: number; alpha: number } | null = null;
     private popup = this.addChild(new Layer());
     private art: Texture[] = [];
@@ -296,13 +298,13 @@ export class SamuraiView extends Component<
             this.shadow.scale.set(aw * scale);
             this.portrait.width = aw * aspect * scale;
             this.portrait.height = aw * scale;
-            const slot = celebrate ? this.children.length - 1 : 1;
-            if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
+            const slot = celebrate ? this.board.children.length - 1 : 1;
+            if (this.board.getChildIndex(this.actor) !== slot) this.board.setChildIndex(this.actor, slot);
         } else {
             this.portrait.anchor.set(this.model ? 1220 / 1870 : 615 / 1254, 1);
             this.actor.position.set((ax - gesture * (portrait ? 8 : 28)) * scale, ay * scale);
-            const slot = gesture > 0.04 ? this.getChildIndex(this.ui) - 1 : 1;
-            if (this.getChildIndex(this.actor) !== slot) this.setChildIndex(this.actor, slot);
+            const slot = gesture > 0.04 ? this.board.getChildIndex(this.ui) - 1 : 1;
+            if (this.board.getChildIndex(this.actor) !== slot) this.board.setChildIndex(this.actor, slot);
             this.portrait.width = (aw * scale * (this.model ? 1870 : 1254)) / 1220;
             this.portrait.height = aw * scale;
         }
@@ -379,6 +381,7 @@ export class SamuraiView extends Component<
         }
         this.controls(s, portrait, cx, top, base, lx);
         this.button(u, 'restart', 'НОВА ИГРА', cx, h - 32, 180, 44, false, p === 'idle');
+        popupBlur(this.board, !!s.page || splash);
         this.controlsShade = null;
         if (s.page || splash) {
             this.buttons = [];

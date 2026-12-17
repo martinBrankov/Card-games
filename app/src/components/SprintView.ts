@@ -1,4 +1,5 @@
 import { Graphics, Rectangle, Sprite, Texture, Text, type FederatedPointerEvent } from 'pixi.js';
+import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import { SprintCanvas } from './SprintCanvas';
@@ -222,6 +223,7 @@ export class SprintView extends Component<Config, Commands, Output> {
                 .fill({ color, alpha: 0.94 })
                 .stroke({ color: edge, width: 2 * ui });
         };
+        popupBlur(this.terrain, s.phase === 'paused' || s.phase === 'over');
         this.controlsShade = null;
         if (s.phase === 'running') {
             if (s.safe > 1.3) g.rect(0, 0, w, h).fill({ color: 0xff3120, alpha: (s.safe - 1.3) * 0.95 });

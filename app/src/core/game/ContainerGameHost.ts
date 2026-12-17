@@ -1,6 +1,6 @@
 import { Assets, Container } from 'pixi.js';
 import { BehaviorSubject } from 'rxjs';
-import { Backdrop, type Buildable } from '../../components';
+import { Backdrop, Lobby, Modal, type Buildable } from '../../components';
 import type { Theme } from '../../elements';
 // game/base directly, not the `game` barrel: the barrel re-exports every game and would put them all in this chunk.
 import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type LoadedPack, type SceneSize } from '../../game/base/GameHost';
@@ -22,6 +22,7 @@ const SVG_RESOLUTION = 2;
  */
 export class ContainerGameHost implements GameHost {
     readonly view = new Container({ label: 'game' });
+    readonly content = this.view.addChild(new Container({ label: 'game-content' }));
     readonly scene: GameScene;
     private readonly size = new BehaviorSubject<SceneSize>({ width: 0, height: 0 });
     private readonly packs = new Map<string, LoadedPack>();
@@ -74,7 +75,7 @@ export class ContainerGameHost implements GameHost {
         if (current.width === width && current.height === playable && (current.topInset ?? 0) === top) return;
         if ((current.topInset ?? 0) !== top) {
             this.view.y = top;
-            for (const part of this.view.children) {
+            for (const part of this.content.children) {
                 if (part instanceof Backdrop) part.commands.emit('setTopInset', top);
             }
         }
@@ -92,11 +93,14 @@ export class ContainerGameHost implements GameHost {
     private add(components: AnyComponent[]): void {
         for (const part of components) {
             if (part instanceof Backdrop) part.commands.emit('setTopInset', this.size.value.topInset ?? 0);
+            // Dialogs stay sharp above the filtered gameplay and controls.
+            (part instanceof Modal || part instanceof Lobby ? this.view : this.content).addChild(part);
         }
-        this.view.addChild(...components);
     }
 
     private remove(components: AnyComponent[]): void {
-        for (const component of components) if (component.parent === this.view) this.view.removeChild(component);
+        for (const component of components) {
+            if (component.parent === this.view || component.parent === this.content) component.removeFromParent();
+        }
     }
 }

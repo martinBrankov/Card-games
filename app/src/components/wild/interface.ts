@@ -1,3 +1,4 @@
+import { blurHud } from '../base/blurHud';
 import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
 import type { ValleyRenderer } from './World';
 
@@ -386,6 +387,7 @@ export class Interface {
             c.fillRect(0, 0, w, h);
         }
         if (!this.modal) return;
+        blurHud(c);
         c.fillStyle = '#09131f76';
         c.fillRect(0, 0, w, h);
         const x = w / 2,
