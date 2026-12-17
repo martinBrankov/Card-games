@@ -31,7 +31,7 @@ const CARD_WIDTH = 62;
 const ROW_WIDTH = 350;
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('black-peter');
 
 /** Creates and configures the Black Peter components and logic, and names the asset roles they use. */
 export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterComponents, BlackPeterLogic> {

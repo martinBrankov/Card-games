@@ -30,7 +30,7 @@ const OPPONENT_CARD_WIDTH = 40;
 const AVATARS: Record<Seat, GoldAvatar> = { you: 'player', georgi: 'left', maria: 'right' };
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('svara');
 
 /**
  * Creates and configures the „Свара“ components and logic, and names the asset roles they use.

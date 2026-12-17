@@ -29,7 +29,7 @@ const TALON_CARD_WIDTH = 54;
 const TRICKS_CARD_WIDTH = 40;
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('santase');
 
 /**
  * Creates and configures the Santase components and logic, and names the asset roles they use.

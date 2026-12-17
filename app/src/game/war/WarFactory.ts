@@ -34,7 +34,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
 export const TABLE_SLOTS = { georgi: { x: -58, y: 0, rotation: -0.03 }, you: { x: 58, y: 0, rotation: 0.03 } };
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('war');
 
 /**
  * Creates and configures the War components and the logic, and names the asset roles they use.

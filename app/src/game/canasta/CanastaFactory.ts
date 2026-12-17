@@ -22,7 +22,7 @@ export interface CanastaComponents {
 }
 
 const DECK = deckCards('full');
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('canasta');
 
 /** Creates the „Канаста“ components in the gold skin (the table, Георги and his melds, the stock and the pile, your melds and hand) and the logic. */
 export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents, CanastaLogic> {

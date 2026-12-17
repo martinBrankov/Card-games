@@ -24,7 +24,7 @@ export interface RummyComponents {
 }
 
 const DECK = deckCards('full');
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('rummy');
 
 /** Creates the „Руми“ components in the gold skin (the table, Георги, the stock and the discard pile, your hand) and the logic. */
 export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, RummyLogic> {

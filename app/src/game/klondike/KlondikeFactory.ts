@@ -23,7 +23,7 @@ const DECK = deckCards('full');
 /** The picture of an empty place (shared by the patience games), the title, the themed background. */
 const SLOT = 'solitaireSlot';
 const TITLE = 'klondikeTitle';
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('klondike');
 
 /** Creates the „Клондайк“ screen in the gold skin: the table, points / moves / time, the hint line and ↶ ВЪРНИ · ПОДСКАЗКА · ДОВЪРШИ. */
 export class KlondikeFactory extends GameFactory<KlondikeConfig, KlondikeComponents, KlondikeLogic> {

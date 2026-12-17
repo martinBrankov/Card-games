@@ -38,7 +38,7 @@ const HAND_WIDTH = 176;
 const CHIP_SIZE = 28;
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('baccarat');
 
 /**
  * Creates and configures the baccarat components and logic, and names the asset roles they use.

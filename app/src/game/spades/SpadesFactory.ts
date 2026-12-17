@@ -27,7 +27,7 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
     north: { avatar: 'partner', size: 52, bubbleSide: 'bottom' },
     east: { avatar: 'right', size: 52, bubbleSide: 'left' },
 };
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('spades');
 
 /** Creates the „Пика“ components in the gold skin (table, portraits, the trick in the middle, your hand, − / Обяви / +) and the logic. */
 export class SpadesFactory extends GameFactory<SpadesConfig, SpadesComponents, SpadesLogic> {

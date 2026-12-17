@@ -40,7 +40,7 @@ const TRICK_SLOTS = {
 };
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('358');
 
 /** Creates the 3-5-8 components in the gold skin (the GPT design) and its logic. */
 export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, ThreeFiveEightComponents, ThreeFiveEightLogic> {

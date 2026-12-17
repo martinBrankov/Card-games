@@ -45,7 +45,7 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
 };
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('bridge');
 
 /** Creates and configures the Bridge components (the GPT design, gold skin) and its logic. */
 export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, BridgeLogic> {

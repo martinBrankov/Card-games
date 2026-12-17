@@ -26,7 +26,7 @@ export interface MacaoComponents {
 
 const DECK = deckCards('full');
 const AVATARS: Record<Seat, GoldAvatar> = { south: 'player', west: 'left', north: 'partner', east: 'right' };
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('macao');
 
 /** Creates the „Макао“ components in the gold skin (the table, three opponents, the stock and the pile, your hand, the choosers) and the logic. */
 export class MacaoFactory extends GameFactory<MacaoConfig, MacaoComponents, MacaoLogic> {

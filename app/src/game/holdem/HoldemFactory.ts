@@ -30,7 +30,7 @@ const BOT_CARD_WIDTH = 40;
 const BOARD_CARD_WIDTH = 56;
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('holdem');
 
 /**
  * Creates and configures the poker components and logic, and names the asset roles they use.

@@ -32,7 +32,7 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
 };
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('belot');
 
 /** Creates and configures the Belot components (the GPT design, gold skin) and its logic. */
 export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, BelotLogic> {

@@ -23,7 +23,7 @@ const DECK = deckCards('full');
 /** The picture of an empty place (shared by the patience games), the title, the themed background. */
 const SLOT = 'solitaireSlot';
 const TITLE = 'spiderTitle';
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('spider');
 
 /** Creates the „Паяк“ screen in the gold skin: the table, points / moves / time, the hint line and ↶ ВЪРНИ · ПОДСКАЗКА · РАЗДАЙ. */
 export class SpiderFactory extends GameFactory<SpiderConfig, SpiderComponents, SpiderLogic> {

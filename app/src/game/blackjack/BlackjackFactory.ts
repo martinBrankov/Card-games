@@ -31,7 +31,7 @@ const HAND_WIDTH = 300;
 const CHIP_SIZE = 30;
 
 /** Shared full-screen scene, with the original table as a fallback. */
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('blackjack');
 
 /**
  * Creates and configures the blackjack components and logic, and names the asset roles they use.

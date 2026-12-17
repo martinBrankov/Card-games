@@ -22,7 +22,7 @@ export interface HiLoComponents extends PuzzleScreen {
 
 const DECK = deckCards('full');
 const TITLE = 'hiLoTitle';
-const BACKGROUND = GoldSkin.cardBackground;
+const BACKGROUND = GameFactory.backgroundRole('hi-lo');
 
 /** Creates the „По-висока / по-ниска“ screen in the gold skin: the card up, the run's cards, the result, the bet and the guess buttons. */
 export class HiLoFactory extends GameFactory<HiLoConfig, HiLoComponents, HiLoLogic> {
