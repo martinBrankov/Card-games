@@ -40,9 +40,16 @@ export function fitFrame({ width, height }: SceneSize, frame: { width: number; h
 
 type SizedPart = Placeable & { layoutWidth: number; layoutHeight: number };
 
+const topRowTitles = new WeakSet<Placeable>();
+
+export function isTopRowTitle(part: Placeable): boolean {
+    return topRowTitles.has(part);
+}
+
 /** In play.html the scene starts just below the controls row (scaled with playControls.css on narrow screens). */
 export function placeInTopRow(size: SceneSize, title: SizedPart, centered = false): boolean {
     if (!size.topInset) return false;
+    topRowTitles.add(title);
     const button = Math.min(40, size.width * 0.105);
     const side = button * 2 + Math.min(15, size.width * 0.0394) + 6;
     const room = Math.max(1, size.width - 2 * side);

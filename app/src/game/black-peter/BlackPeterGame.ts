@@ -254,6 +254,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     protected layout(size: SceneSize): void {
         const p = this.parts;
         p.backdrop.commands.emit('setSize', size);
+        p.backdrop.commands.emit('setTexts', { title: size.topInset ? '' : this.config.texts.title, subtitle: this.config.texts.subtitle });
         if (isWide(size)) return this.layoutWide(size);
         const { place, center } = fitFrame(size, FRAME);
         p.seats.forEach((seat, i) => place(seat, 70 + i * 130 - seat.layoutWidth / 2, 62));

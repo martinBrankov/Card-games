@@ -295,6 +295,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         this.size = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', size);
+        p.backdrop.commands.emit('setTexts', { title: size.topInset ? '' : this.config.texts.title, subtitle: this.config.texts.subtitle });
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
         const { place, center } = fitFrame(size, FRAME);

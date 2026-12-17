@@ -4,7 +4,7 @@ import { Component, type ComponentContext } from './base/Component';
 import { ArrowCubeScene, EMPTY_TEXTS, type CubeAction, type CubeFrame } from './ArrowCubeScene';
 
 interface Config { texts: typeof EMPTY_TEXTS }
-interface Commands { resize: { width: number; height: number }; frame: CubeFrame }
+interface Commands { resize: { width: number; height: number; topInset?: number }; frame: CubeFrame }
 
 /** Pixi adapter. Upload the canvas only on an interaction or during an animation. */
 export class ArrowCubeView extends Component<Config, Commands, { action: CubeAction }> {
@@ -12,7 +12,7 @@ export class ArrowCubeView extends Component<Config, Commands, { action: CubeAct
     private readonly brush = this.surface.getContext('2d')!;
     private readonly picture = new Sprite();
     private readonly board = new ArrowCubeScene(action => this.notify('action', action));
-    private viewport = { width: 0, height: 0 };
+    private viewport = { width: 0, height: 0, topInset: 0 };
     private pointer?: number;
     private redraw = 0;
 
@@ -20,11 +20,11 @@ export class ArrowCubeView extends Component<Config, Commands, { action: CubeAct
         super('ArrowCubeView', { texts: EMPTY_TEXTS }, settings, context);
         this.addChild(this.picture);
         this.eventMode = 'static';
-        this.onCommand('resize', ({ width, height }) => {
+        this.onCommand('resize', ({ width, height, topInset = 0 }) => {
             if (!width || !height) return;
             this.pointer = undefined;
             this.board.resetMotion();
-            this.viewport = { width, height };
+            this.viewport = { width, height, topInset };
             const scale = Math.min(2, window.devicePixelRatio || 1, 2560 / Math.max(width, height));
             this.surface.width = Math.ceil(width * scale);
             this.surface.height = Math.ceil(height * scale);
@@ -79,7 +79,7 @@ export class ArrowCubeView extends Component<Config, Commands, { action: CubeAct
     protected render() {
         const { width, height } = this.viewport;
         if (!width || this.destroyed) return;
-        const motion = this.board.draw(this.brush, width, height, this.config.texts, performance.now());
+        const motion = this.board.draw(this.brush, width, height, this.config.texts, performance.now(), !!this.viewport.topInset);
         this.picture.texture.source.update();
         if (motion) this.schedule();
     }

@@ -102,7 +102,7 @@ export class App {
             // Tabla has a second shortcut to the same menu.
             for (const bar of bars) if (bar.singleActionId === 'SETTINGS') bar.visible = false;
         }
-        if (controls) mountSceneControls(controls, view, launched.host.content, this.stage);
+        if (controls) await mountSceneControls(controls, view, launched.host.content, this.stage, info.name);
         return launched.game;
     }
 

@@ -1,3 +1,4 @@
+import { titleLogo } from './core/titleLogo';
 import { gameInfo } from './core/game/catalog';
 import { dialogCrest } from './core/dialogCrest';
 import { requirePlayer } from './playerAccess';
@@ -90,4 +91,5 @@ function frame(now: number) {
     requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+document.getElementById('play-controls')!.append(await titleLogo(gameInfo('wild')!.name));
 revealGame();

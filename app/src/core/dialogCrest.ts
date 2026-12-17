@@ -1,3 +1,8 @@
+export function loadingIconUrl() {
+    const icon = document.querySelector<HTMLElement>('[data-loading-icon]');
+    return icon?.style.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/)?.[1];
+}
+
 /** A shared, high-DPI frame ornament. Reuse the game's loading illustration
  * without holding up startup. The engraved star also works offline. */
 export function dialogCrest(onReady?: () => void) {
@@ -59,8 +64,7 @@ export function dialogCrest(onReady?: () => void) {
     c.fillStyle = gold;
     c.fill(new Path2D('M0 -16 L4 -4 L15 0 L4 4 L0 16 L-4 4 L-15 0 L-4 -4 Z'));
 
-    const icon = document.querySelector<HTMLElement>('[data-loading-icon]');
-    const url = icon?.style.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/)?.[1];
+    const url = loadingIconUrl();
     if (url) {
         const image = new Image();
         image.onload = () => {

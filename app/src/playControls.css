@@ -35,6 +35,15 @@ body > #panel {
     z-index: 2;
 }
 
+#play-controls > .title-logo {
+    position: absolute;
+    inset: calc(var(--edge) + min(20px, 5.25cqw)) auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: min(48cqw, 192px);
+    height: auto;
+    pointer-events: none;
+}
+
 .play-navigation {
     left: min(8px, 2.1cqw);
 }

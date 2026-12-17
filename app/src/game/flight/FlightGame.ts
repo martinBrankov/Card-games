@@ -1,6 +1,6 @@
 import { animationFrames, type Subscription } from 'rxjs';
 import type { FlightPlane, Modal, Settings } from '../../components';
-import type { Placeable } from '../base/FrameLayout';
+import { isTopRowTitle, type Placeable } from '../base/FrameLayout';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import type { GameNetwork, NetState } from '../base/GameNetwork';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -211,7 +211,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         }
         this.logic.send({ type: 'ROUND', round: view.round, phase: view.phase });
         if (phaseChanged && view.phase === 'crashed') sky.commands.emit('crash');
-        this.p.title.visible = Boolean(view.waitingForBet);
+        this.p.title.visible = isTopRowTitle(this.p.title) || Boolean(view.waitingForBet);
         this.p.replay.visible = view.phase === 'crashed';
         const choosing = view.phase === 'betting';
         if (this.p.bets.visible !== choosing) {

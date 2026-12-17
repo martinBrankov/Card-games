@@ -1,3 +1,4 @@
+import { titleLogo } from './core/titleLogo';
 import { gameInfo } from './core/game/catalog';
 import { dialogCrest } from './core/dialogCrest';
 import { requirePlayer } from './playerAccess';
@@ -160,6 +161,7 @@ document.onvisibilitychange = () => {
 };
 attach(world);
 display();
+document.getElementById('play-controls')!.append(await titleLogo(gameInfo('forest-sprint')!.name));
 revealGame();
 new ResizeObserver(() => {
     resize();

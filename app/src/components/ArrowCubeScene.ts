@@ -118,7 +118,7 @@ export class ArrowCubeScene {
     }
 
     /** Return true only while a new frame is needed. */
-    draw(g: Brush, w: number, h: number, t: typeof EMPTY_TEXTS, now: number): boolean {
+    draw(g: Brush, w: number, h: number, t: typeof EMPTY_TEXTS, now: number, headerLogo = false): boolean {
         const s = this.state;
         if (!s) return false;
         const age = now - this.effectAt;
@@ -134,9 +134,10 @@ export class ArrowCubeScene {
         const wide = w > h * 1.18;
         const scale = wide ? Math.min(1.45, w / 790, h / 372) : Math.min(1.4, w / 374, h / 685);
         const panel = wide ? 356 * scale : 0;
-        const cx = (w - panel) / 2, cy = wide ? h / 2 : (h - 94 * scale) / 2;
-        const cw = Math.min((w - panel) * 0.935, (wide ? h : h - 318 * scale) * 0.95);
-        const ch = wide ? h * 0.91 : h - 316 * scale;
+        const reclaimed = headerLogo && !wide ? 54 : 0;
+        const cx = (w - panel) / 2, cy = wide ? h / 2 : (h - (94 + reclaimed) * scale) / 2;
+        const cw = Math.min((w - panel) * 0.935, (wide ? h : h - (318 - reclaimed) * scale) * 0.95);
+        const ch = wide ? h * 0.91 : h - (316 - reclaimed) * scale;
         this.sensitivity = 3.5 / cw;
         this.faces = project(this.yaw, this.pitch, cw, ch, cx, cy, s.size);
         this.buttons = [];
@@ -167,21 +168,26 @@ export class ArrowCubeScene {
         const target = (x: number, y: number, width: number, height: number, press: () => void) => {
             this.buttons.push({ x: px + x * scale, y: py + y * scale, w: width * scale, h: height * scale, press });
         };
+        if (!headerLogo) {
+            g.save();
+            g.transform(1, 0, -0.105, 1, 2, 0);
+            g.font = '900 38px Arial, "Liberation Sans", sans-serif';
+            const badge = (g.measureText(t.title).width - 54 + 10) / 2;
+            text(t.title, -32, 36, 38, '#5861ad', 900);
+            text(t.title, -32, 33, 38, '#fff', 900);
+            round(g, badge, 15, 54, 35, 10, '#c87a06');
+            round(g, badge, 13, 54, 34, 10, gradient(g, 13, 34, ['#fff48d', '#ffba21']));
+            text(t.dimension, badge + 27, 32, 27, INK, 900);
+            g.restore();
+        }
         g.save();
-        g.transform(1, 0, -0.105, 1, 2, 0);
-        g.font = '900 38px Arial, "Liberation Sans", sans-serif';
-        const badge = (g.measureText(t.title).width - 54 + 10) / 2;
-        text(t.title, -32, 36, 38, '#5861ad', 900);
-        text(t.title, -32, 33, 38, '#fff', 900);
-        round(g, badge, 15, 54, 35, 10, '#c87a06');
-        round(g, badge, 13, 54, 34, 10, gradient(g, 13, 34, ['#fff48d', '#ffba21']));
-        text(t.dimension, badge + 27, 32, 27, INK, 900);
-        g.restore();
+        if (headerLogo) g.translate(0, -54);
         text(t.level + ' ' + s.level, -107, 81, 19, GOLD);
         text(t.left + '  ' + s.remaining, 90, 81, 18);
         round(g, -143, 101, 286, 7, 4, '#485381aa');
         const progress = 1 - s.remaining / s.paths.length;
         if (progress) round(g, -143, 101, 286 * progress, 7, 4, GOLD);
+        g.restore();
 
         if (won) {
             text(t.won, 0, bottom - 157, 36, GOLD, 900);
