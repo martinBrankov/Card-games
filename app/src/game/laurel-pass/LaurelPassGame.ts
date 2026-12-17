@@ -1,4 +1,4 @@
-import { Subscription, animationFrames, interval, timer } from 'rxjs';
+import { Subscription, animationFrames, from, interval, switchMap, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -85,6 +85,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private threatTimer: Subscription | null = null;
     private endTimer: Subscription | null = null;
     private advisorShown = true;
+    private advisorTimer?: Subscription;
+    private advisorLine = '';
     /** The story was told once; a restart only repeats the words before the first wave. */
     private storyTold = false;
     /** The level being played (index into `config.stages`). */
@@ -149,6 +151,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     protected teardown(): void {
         window.removeEventListener('keydown', this.onKeyDown);
         document.removeEventListener('visibilitychange', this.onHidden);
+        this.advisorTimer?.unsubscribe();
         this.bannerTimer?.unsubscribe();
         this.noteTimer?.unsubscribe();
         this.threatTimer?.unsubscribe();
@@ -552,9 +555,27 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.push('menu', menuTower ? menuView(ctx, menuTower, t) : this.menuPad !== null ? buildMenu(ctx, this.menuPad, t) : null, (view) => (view ? p.menu.commands.emit('show', view) : p.menu.commands.emit('hide')));
         this.push('cursor', this.cursor, (v) => p.field.commands.emit('setCursor', v));
         this.showRange();
-        this.push('hint', this.bubbleText(ctx, phase), (v) => p.hint.commands.emit('setText', v));
+        const line = this.bubbleText(ctx, phase);
+        this.push('hint', line, (v) => p.hint.commands.emit('setText', v));
         p.advisor.visible = p.hint.visible = !p.rival.visible && this.advisorShown && this.menuPad === null && (phase === 'ready' || !!this.note);
 
+        const shown = p.hint.visible ? line : '';
+        if (this.advisorLine !== shown) {
+            this.advisorLine = shown;
+            this.advisorTimer?.unsubscribe();
+            if (shown) {
+                p.advisor.alpha = p.hint.alpha = 0;
+                const duration = this.note ? NOTE_MS : Math.max(5200, shown.length * 72);
+                const frames = p.field.sceneReady ? from(p.field.sceneReady).pipe(switchMap(() => animationFrames())) : animationFrames();
+                this.advisorTimer = frames.subscribe(({ elapsed }) => {
+                    p.advisor.alpha = p.hint.alpha = Math.max(0, Math.min(1, elapsed / 250, (duration - elapsed) / 450));
+                    if (elapsed >= duration) {
+                        this.advisorTimer?.unsubscribe();
+                        this.onAdvisorTap();
+                    }
+                });
+            }
+        }
         if (phase === 'paused') this.openPause();
     }
 

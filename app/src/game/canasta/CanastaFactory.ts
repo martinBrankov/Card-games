@@ -48,7 +48,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
             stock: this.create(CardPile, { faceUp: false, cardWidth: 56, texts: { label: t.stock }, showCount: true, assets: this.cardAssets }),
             pile: this.create(CardPile, { faceUp: true, cardWidth: 56, texts: { label: t.pile }, showCount: true, assets: this.cardAssets }),
             myMelds: melds(380),
-            hint: plate(380, 24, 0.55, gold.glow),
+            hint: plate(380, 24, 0.55, gold.glow).asHint(),
             hand: this.create(Hand, { maxWidth: 392, cardWidth: 56, fan: 4, arc: 4, selectMode: 'multi', reorder: false, playDistance: 0, assets: this.cardAssets }),
             actions: this.create(ActionBar, {
                 maxWidth: 360,

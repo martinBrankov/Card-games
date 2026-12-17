@@ -1,4 +1,5 @@
-import { Graphics } from 'pixi.js';
+import { fadeHint, shadeHint } from './base/hint';
+import { Container, Graphics } from 'pixi.js';
 import { Label, Panel, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -65,6 +66,8 @@ export class PowerMeter extends Component<PowerMeterConfig, PowerMeterCommands, 
     private readonly bar = new Graphics();
     private readonly caption: Label;
     private readonly percent: Label;
+    private readonly help = new Container();
+    private readonly shade = this.help.addChild(new Graphics());
     private readonly hint: Label;
 
     constructor(settings?: Settings<PowerMeterConfig>, context?: ComponentContext) {
@@ -75,7 +78,9 @@ export class PowerMeter extends Component<PowerMeterConfig, PowerMeterCommands, 
         this.percent = this.make(Label, { ...label, anchorX: 1 });
         this.hint = this.make(Label, { ...label, anchorX: 0.5 });
         this.eventMode = 'none';
-        this.addChild(this.plate, this.bar, this.caption, this.percent, this.hint);
+        this.help.addChild(this.hint);
+        this.help.visible = false;
+        this.addChild(this.plate, this.bar, this.caption, this.percent, this.help);
         this.onCommand('setValue', (value) => this.configure({ value }));
         this.render();
     }
@@ -101,12 +106,15 @@ export class PowerMeter extends Component<PowerMeterConfig, PowerMeterCommands, 
         this.tell(this.plate, 'setSize', { width, height });
         this.tell(this.plate, 'setBackground', assets.background);
         const idle = value <= 0 && texts.idle !== '';
-        this.hint.visible = idle;
+        if (idle && !this.help.visible) fadeHint(this.help);
+        this.help.visible = idle;
+        this.plate.visible = !idle;
         this.caption.visible = this.percent.visible = !idle;
         this.bar.clear();
         if (idle) {
             this.hint.configure({ texts: { text: texts.idle }, size, color, maxWidth: width - 2 * height * END });
             this.hint.position.set(width / 2, height / 2);
+            shadeHint(this.shade, width / 2, height / 2, this.hint.width, this.hint.height);
             return;
         }
         const end = height * END;

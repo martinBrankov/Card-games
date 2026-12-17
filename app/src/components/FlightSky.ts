@@ -1,4 +1,5 @@
 import { Container, Graphics, Rectangle, Sprite, Ticker } from 'pixi.js';
+import { fadeHint, shadeHint } from './base/hint';
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -92,6 +93,8 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
     private big: Label | null = null;
     /** What the caption shows (to change it only when it changes). */
     private shown = { big: '', small: '', color: 0 };
+    private tip?: Container;
+    private tipShade?: Graphics;
     private small: Label | null = null;
     private views: PlaneView[] = [];
     private flight = { elapsed: 0, multiplier: 1, flying: false, crashed: false };
@@ -170,7 +173,10 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         this.small = this.make(Label, { texts: { text: '' }, size: 16, weight: '700', font: 'ui', color: 0xfafbfc, anchorX: 0.5, anchorY: 0.5 });
         this.big.position.set(width / 2, 34);
         this.small.position.set(width / 2, 76);
-        this.caption.addChild(this.big, this.small);
+        this.tip = new Container();
+        this.tipShade = new Graphics();
+        this.tip.addChild(this.tipShade, this.small);
+        this.caption.addChild(this.big, this.tip);
         this.writeCaption(previous.big, previous.small, previous.color);
         this.place();
     }
@@ -185,7 +191,16 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
             const room = this.config.width - 28;
             if (this.big.width > room) this.big.scale.set(room / this.big.width);
         }
-        if (this.shown.small !== small) this.small.commands.emit('setText', small);
+        if (this.shown.small !== small && this.tip && this.tipShade) {
+            this.small.commands.emit('setText', small);
+            this.tip.alpha = 1;
+            this.tip.onRender = null;
+            this.tipShade.clear();
+            if (small && !big) {
+                shadeHint(this.tipShade, this.small.x, this.small.y, this.small.width, this.small.height);
+                fadeHint(this.tip);
+            }
+        }
         this.shown = { big, small, color };
     }
 

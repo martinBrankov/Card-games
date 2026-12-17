@@ -67,7 +67,7 @@ export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> 
             banner: this.create(Banner, { width: 300, height: 76, ...gold?.banner() }),
             score: this.createPlate(300, 26, 0.55, null),
             stake: this.createPlate(300, 26, 0.55, null),
-            hint: this.createPlate(320, 20, 0.7, null),
+            hint: this.createPlate(320, 20, 0.7, null).asHint(),
             actions: this.createActionBar(gold),
         };
     }

@@ -94,7 +94,7 @@ export class AssociationsFactory extends GameFactory<AssociationsConfig, Associa
             }),
             roomPlate: this.plate(360, 40, 0.46),
             invitePlate: this.plate(360, 30, 0.48),
-            hint: this.plate(360, 30, 0.48),
+            hint: this.plate(360, 30, 0.48).asHint(),
             roundPlate: this.plate(272, 32, 0.5),
             timerPlate: this.plate(100, 34, 0.6),
             clueFields: this.create(TextFields, {

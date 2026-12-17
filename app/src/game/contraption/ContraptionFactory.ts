@@ -60,7 +60,7 @@ export class ContraptionFactory extends GameFactory<ContraptionConfig, Contrapti
         const field = this.create(PhysicsField, { width: SHOP.width, height: SHOP.height, surface: false, bleed: BUILD_BLEED, zoom: BUILD_ZOOM });
         const level = kit.plate('', 210);
         const parts = kit.plate('', 150);
-        const hint = kit.line(t.hint, 360, 22);
+        const hint = kit.line(t.hint, 360, 22).asHint();
         const tools = kit.bar([{ id: 'TURN', label: t.turn }, { id: 'START', label: t.start, gold: true }, { id: 'RESET', label: t.reset }, { id: 'NEXT', label: t.next, gold: true }], { maxWidth: 340, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

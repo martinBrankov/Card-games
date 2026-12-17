@@ -56,7 +56,7 @@ export class DrawPathFactory extends GameFactory<DrawPathConfig, DrawPathCompone
         const field = this.create(PhysicsField, { width: PAGE.width, height: PAGE.height, surface: false, zoom: BUILD_ZOOM });
         const level = kit.plate('', 196);
         const ink = kit.plate('', 164);
-        const hint = kit.line(t.hint, 360, 22);
+        const hint = kit.line(t.hint, 360, 22).asHint();
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },

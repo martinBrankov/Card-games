@@ -40,7 +40,7 @@ export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents
         const range = this.create(ArcheryRange, { transparent: true, assets: { standImage: this.optionalAsset('archeryStand') }, faceRadius: FACE_RADIUS, scale: lv.scale, texts: { wind: t.wind, calm: t.calm } });
         const end = kit.plate('', 170);
         const score = kit.plate('', 170);
-        const status = kit.line(t.aim, 376, 26);
+        const status = kit.line(t.aim, 376, 26).asHint(t.aim);
         const tools = kit.bar(
             [
                 { id: 'NEXT', label: t.next },

@@ -53,7 +53,7 @@ export class HeartsFactory extends GameFactory<HeartsConfig, HeartsComponents, H
                 east: this.portrait('east'),
             },
             trick: this.create(TrickArea, { cardWidth: 56, slots: { south: { x: 0, y: 62 }, west: { x: -64, y: 0, rotation: -0.05 }, north: { x: 0, y: -62, rotation: -0.03 }, east: { x: 64, y: 0, rotation: 0.05 } }, assets: this.cardAssets }),
-            hint: plate(330, 24, 0.62, gold.glow),
+            hint: plate(330, 24, 0.62, gold.glow).asHint(),
             hand: this.create(Hand, { maxWidth: 392, cardWidth: 66, fan: 6, arc: 6, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cardAssets }),
             actions: this.create(ActionBar, {
                 maxWidth: 300,

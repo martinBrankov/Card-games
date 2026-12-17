@@ -33,7 +33,6 @@ export const FIELD_WIDTH = 400;
 export const START = 'START';
 
 const PLATE = { fill: 0x1b1e24, fillAlpha: 0.92, border: 0x898b92, borderWidth: 1, radius: 10 } as const;
-const BUBBLE = { fill: 0x1b1e24, fillAlpha: 0.97, border: 0x898b92, borderWidth: 1, radius: 14 } as const;
 const CARD = { fill: 0x1b1e24, fillAlpha: 0.96, border: 0x898b92, borderWidth: 1, radius: 12 } as const;
 /** Pictures of the tower kinds (asset roles). */
 const TOWER_ROLES: Record<(typeof TOWER_KINDS)[number], string> = { bolt: 'towerBolt', pulse: 'towerPulse' };
@@ -89,8 +88,8 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 tappable: true,
                 color: 0xfafbfc,
                 texts: { text: t.hintPick },
-                assets: { background: BUBBLE, icon: null },
-            }),
+                assets: { background: null, icon: null },
+            }).asHint(false),
             menu: this.create(TowerMenu, {
                 width: MENU_WIDTH, cardHeight: 88,
                 textColor: 0xfafbfc,

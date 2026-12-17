@@ -49,7 +49,7 @@ export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents
         const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
         const you = kit.plate('', 170);
         const bot = kit.plate('', 170);
-        const status = kit.line(t.aim, 376, 26);
+        const status = kit.line(t.aim, 376, 26).asHint(t.aim);
         const tools = kit.bar(
             [
                 { id: 'TURN', label: t.turns[0] },

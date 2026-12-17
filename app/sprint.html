@@ -10,18 +10,22 @@
 body{margin:0;background:#083743;color:white;font: bold 16px system-ui;overflow:hidden;user-select:none;touch-action:none}
 main,canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 header{padding-inline:6px;position:fixed;top:calc(47px + env(safe-area-inset-top));left:3%;right:3%;display:flex;align-items:center;justify-content:space-between;gap:4px}
-header>*,#result,small{padding:6px min(12px,1.4dvh);background:#082f3bec;border:1px solid #ffdc8c;border-radius:16px;text-decoration:none;color:white;font:inherit}
+header>*,#result{padding:6px min(12px,1.4dvh);background:#082f3bec;border:1px solid #ffdc8c;border-radius:16px;text-decoration:none;color:white;font:inherit}
 #lives{color:#ff6969;letter-spacing:2px}
 button{cursor:pointer}
 #panel{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:space-between;flex-direction:column;padding: max(66px,12vh) 0 max(12px,env(safe-area-inset-bottom))}
 #panel[hidden],[hidden]{display:none}
 img{width:min(78vw,42vh);max-height:27vh;object-fit:contain}
 #go{background:#ffbf32;color:#352213;font:900 clamp(16px,3vh,24px) system-ui;border:2px solid #fff0ae;border-radius:16px;padding:10px 38px;box-shadow:0 5px #91441c;pointer-events:auto;margin:auto 0 14px}
-small{font-size:clamp(11px,min(3.55vw,2.1dvh),16px)}
+@keyframes sprint-hint{0%,100%{opacity:0}5%,90%{opacity:1}}
+small{animation:sprint-hint 5.2s both;background:radial-gradient(ellipse,#000c 30%,transparent 72%);text-shadow:0 1px 5px #000;padding:10px;font-size:clamp(11px,min(3.55vw,2.1dvh),16px)}
 #result{text-align:center}
 @media(max-height:460px){header{font-size:11px}small{text-align:center}#panel{padding-top:48px}#go{padding:6px 24px}small{padding:4px 10px}}
-</style></head>
-<body>
+</style><link rel="stylesheet" href="/src/loading.css">
+</head>
+<body class="game-loading">
+    <div id="game-loader" role="status"><i aria-hidden="true">♠</i>Зареждане…</div>
+
 <main id="track"></main>
 <header><span id="lives" hidden></span><span id="metres" hidden></span><span id="nuts" hidden></span><button id="pause" hidden aria-label="Пауза">Ⅱ</button></header>
 <section id="panel">

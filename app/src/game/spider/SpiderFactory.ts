@@ -53,7 +53,7 @@ export class SpiderFactory extends GameFactory<SpiderConfig, SpiderComponents, S
         const score = kit.plate('', 120);
         const moves = kit.plate('', 120);
         const time = kit.plate('', 120);
-        const hint = kit.line('', 370, 24);
+        const hint = kit.line('', 370, 24).asHint();
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },

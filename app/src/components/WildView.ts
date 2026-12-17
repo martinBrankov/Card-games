@@ -23,6 +23,7 @@ export class WildView extends Component<object, Commands, Output> {
     private state?: Valley;
     private size: Size = { width: 1, height: 1 };
     private failed = false;
+    readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<object>, context?: ComponentContext) {
         super('WildView', {}, settings, context);
         this.addChild(this.scene, this.layer);
@@ -36,6 +37,10 @@ export class WildView extends Component<object, Commands, Output> {
             this.render();
         });
         this.onCommand('sample', (dt) => {
+            if (this.world && this.state && !this.hud.started && this.hud.animatingHint) {
+                this.hud.draw(this.state, this.world, this.failed);
+                this.layer.texture.source.update();
+            }
             if (this.world && this.hud.started && !this.hud.modal) this.notify('controls', this.hud.read(dt));
         });
         this.on('pointerdown', (e: FederatedPointerEvent) => {
@@ -48,7 +53,7 @@ export class WildView extends Component<object, Commands, Output> {
         });
         for (const type of ['pointerup', 'pointercancel', 'pointerupoutside'] as const)
             this.on(type, (e: FederatedPointerEvent) => this.hud.up(e.pointerId));
-        void import('./wild/World')
+        this.sceneReady = import('./wild/World')
             .then(({ createWorld }) => {
                 if (this.destroyed) return;
                 this.world = createWorld(() => this.render());

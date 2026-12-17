@@ -46,7 +46,7 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
         const field = this.create(PhysicsField, { width: PIN.width, height: PIN.height, surface: false });
         const score = kit.plate('', 160);
         const balls = kit.plate('', 196);
-        const hint = kit.line(t.launch, 340, 22);
+        const hint = kit.line(t.launch, 340, 22).asHint();
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();

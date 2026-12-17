@@ -1,6 +1,14 @@
 import './playControls.css';
 import type { Sound } from './core/Sound';
 
+// Keep layout measurable while hidden, then reveal the controls with the first painted scene.
+export function revealGame() {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.body.classList.remove('game-loading');
+        window.setTimeout(() => document.getElementById('game-loader')?.remove(), 250);
+    }));
+}
+
 export function byId<T extends HTMLElement>(id: string): T {
     const el = document.getElementById(id);
     if (!el) throw new Error(`#${id} missing in play.html`);
@@ -15,6 +23,7 @@ const FULLSCREEN_ICONS = {
 /** Where a page cannot go full screen by itself (Safari on iPhone): how to get there instead. */
 const FULLSCREEN_TIP = 'На iPhone: бутон „Сподели“ → „Добави към началния екран“. Оттам играта се отваря на цял екран.';
 const TIP_MS = 6000;
+let tipTimer: number | undefined;
 
 /** The Fullscreen API with the WebKit prefix of older Safari / iPad. */
 interface PrefixedDocument extends Document {
@@ -52,7 +61,8 @@ function showTip(text: string): void {
     tip.textContent = text;
     tip.classList.add('show');
     tip.onclick = () => tip.classList.remove('show');
-    window.setTimeout(() => tip.classList.remove('show'), TIP_MS);
+    window.clearTimeout(tipTimer);
+    tipTimer = window.setTimeout(() => tip.classList.remove('show'), TIP_MS);
 }
 
 /** The ⛶ button: full screen where the browser allows it, a hint where it does not (iPhone), hidden when the page already runs from the home screen. */

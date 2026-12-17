@@ -57,7 +57,7 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
             playerHand: this.createHand(OPPONENT_CARD_WIDTH, 300, true),
             pot: this.create(ChipStack, { amount: 0, showZero: true, chipSize: 30, format: (n: number) => `${this.config.texts.pot} ${this.config.texts.chips(n)}` }),
             stage: this.createPlate(240, 34, 0.6, gold),
-            hint: this.createPlate(300, 26, 0.55, null),
+            hint: this.createPlate(300, 26, 0.55, null).asHint(),
             actions: this.createActionBar(gold),
             banner: this.create(Banner, { width: 300, height: 92, ...gold?.banner() }),
         };

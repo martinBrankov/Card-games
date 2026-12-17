@@ -62,7 +62,7 @@ export class CannonsFactory extends GameFactory<CannonsConfig, CannonsComponents
         const left = kit.plate('', 132);
         const wind = kit.plate('', 104);
         const right = kit.plate('', 132);
-        const hint = kit.line('', 360, 26);
+        const hint = kit.line('', 360, 26).asHint(t.hint);
         const tools = kit.bar([{ id: 'LEFT', label: t.back }, { id: 'FIRE', label: t.fire, gold: true }, { id: 'RIGHT', label: t.forward }, { id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 330, fontSize: 18 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

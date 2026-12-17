@@ -44,7 +44,7 @@ export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComp
         });
         const you = kit.plate('', 180);
         const them = kit.plate('', 180);
-        const status = kit.line(t.shoot, 376, 26);
+        const status = kit.line(t.shoot, 376, 26).asHint(t.shoot);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

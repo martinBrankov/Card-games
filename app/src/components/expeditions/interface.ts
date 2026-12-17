@@ -1,3 +1,4 @@
+import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
 export type Action = 'pause' | 'restart';
@@ -20,6 +21,9 @@ export class Interface {
     private align = false;
     private state?: State;
     private pressed = 0;
+    private readonly tip = new CanvasHint();
+    private readonly help = new CanvasHint();
+    get animatingHint() { return this.tip.animating || this.help.animating; }
     started = false;
     modal = false;
     constructor(private send: (a: Action) => void) {
@@ -249,10 +253,9 @@ export class Interface {
                   : s.phase === 'ready'
                     ? 'Докосни стрелката за посока'
                     : '';
-        if (hint && h > 465) {
+        if (h > 465) {
             const b = Math.min(liftable(m) ? w - 148 : 284, hint.length * 8.6 + 36);
-            box(r - b / 2, h - 222, b, 34, 17);
-            text(hint, r, h - 205, 13, color, 'center', b - 12);
+            this.tip.draw(c, hint, r, h - 205, b, () => text(hint, r, h - 205, 13, color, 'center', b - 12));
         }
         circle(79, h - 81, 54, '#0a1a2e66', '#ffffff8c');
         for (let i = 0; i < 4; i++) {
@@ -282,8 +285,7 @@ export class Interface {
         if (s.phase === 'ready') {
             const touch = navigator.maxTouchPoints > 0;
             const help = touch ? 'Движение вляво · оглед вдясно' : 'WASD · действие с интервал · F за посока';
-            box(r - 145, h - 26, 290, 24, 12);
-            text(help, r, h - 14, 12);
+            this.help.draw(c, help, r, h - 14, 290, () => text(help, r, h - 14, 12));
         }
         if (this.modal) {
             blurHud(c);

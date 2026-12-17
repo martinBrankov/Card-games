@@ -39,7 +39,7 @@ export class ColouringFactory extends GameFactory<ColouringConfig, ColouringComp
         const kit = this.kit;
         const book = this.create(ColouringBoard, { width: 360, paperHeight: 340, paintsHeight: 140, palette: PALETTE, assets: { colouringPaperImage: this.optionalAsset(PAPER) } });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hint, 340, 22);
+        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },

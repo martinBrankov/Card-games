@@ -51,7 +51,7 @@ export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComp
         });
         const you = kit.plate('', 160);
         const bot = kit.plate('', 160);
-        const hint = kit.line(t.hint, 340, 22);
+        const hint = kit.line(t.hint, 340, 22).asHint();
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();

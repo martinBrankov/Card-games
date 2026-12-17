@@ -39,7 +39,7 @@ export class IslandsFactory extends GameFactory<IslandsConfig, IslandsComponents
         const board = this.create(IslandBoard, { assets: { islandsIslandImage: this.optionalAsset('islandsIsland') }, size: (LEVELS[this.config.level] ?? LEVELS.easy).size, side: 370 });
         const done = kit.plate('', 170);
         const time = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },

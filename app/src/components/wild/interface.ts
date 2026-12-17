@@ -1,3 +1,4 @@
+import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
 import type { ValleyRenderer } from './World';
@@ -31,6 +32,9 @@ export class Interface {
     private clean = new AbortController();
     private state?: Valley;
     private map = document.createElement('canvas');
+    private readonly tip = new CanvasHint();
+    private readonly help = new CanvasHint();
+    get animatingHint() { return this.tip.animating || this.help.animating; }
     started = false;
     constructor(private action: (type: Action) => void) {
         this.map.width = this.map.height = 220;
@@ -361,8 +365,8 @@ export class Interface {
             }
             this.disc(x + (j?.dx ?? 0) / scale, y + (j?.dy ?? 0) / scale, 23, '#fff6df60', '#fff8de', 1.5);
         } else {
-            this.box(15, h - 56, 407, 39, 12, night);
-            this.text('W A S D   Движение      Shift   Бяг      Space   Лов      E   Вой', 218, h - 36, 13);
+            const keys = 'W A S D   Движение      Shift   Бяг      Space   Лов      E   Вой';
+            this.help.draw(c, keys, 218, h - 36, 400, () => this.text(keys, 218, h - 36, 13));
         }
         const tip =
             s.time < s.until
@@ -376,11 +380,11 @@ export class Interface {
                     : s.time < 8
                       ? 'Плъзни по екрана за оглед'
                       : '';
-        if (tip && h > 510) {
+        if (h > 510) {
             c.font = 'bold 12px Arial';
             const width = c.measureText(tip).width + 29;
-            this.box((w - width) / 2, h - (w > 665 ? 110 : 175), width, 29, 14, night);
-            this.text(tip, w / 2, h - (w > 665 ? 95 : 160), 12, paper);
+            const y = h - (w > 665 ? 95 : 160);
+            this.tip.draw(c, tip, w / 2, y, width, () => this.text(tip, w / 2, y, 12, paper));
         }
         if (p.hurt) {
             c.fillStyle = 'rgba(248,52,22,' + p.hurt * 0.6 + ')';

@@ -1,4 +1,5 @@
-import type { Container } from 'pixi.js';
+import { shadeHint } from './base/hint';
+import { Graphics, type Container } from 'pixi.js';
 import { Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -38,6 +39,7 @@ const HIDE_MS = 180;
 
 /** A big centered message (“Печелиш!”, “Изгоря”). Hidden until `show`. Origin = center. */
 export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput> {
+    private readonly shade = new Graphics();
     private readonly panel: Panel;
     private readonly title: Label;
     private readonly subtitle: Label;
@@ -49,7 +51,7 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         const { textColor: color, font } = this.config;
         this.title = this.make(Label, { size: 30, weight: '800', anchorX: 0.5, anchorY: 0.5, color, font });
         this.subtitle = this.make(Label, { size: 17, weight: '600', anchorX: 0.5, anchorY: 0.5, color, font });
-        this.addChild(this.panel, this.title, this.subtitle);
+        this.addChild(this.panel, this.shade, this.title, this.subtitle);
         this.eventMode = 'none';
         this.visible = false;
 
@@ -99,6 +101,9 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.subtitle.visible = hasSubtitle;
         this.fitWidth(this.title, width);
         this.fitWidth(this.subtitle, width);
+        this.shade.visible = (message?.tone ?? 'info') === 'info';
+        this.panel.visible = !this.shade.visible;
+        if (this.shade.visible) shadeHint(this.shade, 0, 0, Math.max(this.title.width, this.subtitle.width), hasSubtitle ? 62 : 34);
     }
 
     /** Long texts shrink to stay inside the banner. */

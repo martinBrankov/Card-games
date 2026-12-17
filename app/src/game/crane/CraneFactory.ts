@@ -63,7 +63,7 @@ export class CraneFactory extends GameFactory<CraneConfig, CraneComponents, Cran
         const field = this.create(PhysicsField, { width: SITE.width, height: SITE.height, surface: false, bleed: BUILD_BLEED });
         const floors = kit.plate('', 210);
         const lives = kit.plate('', 150);
-        const hint = kit.line(t.hint, 360, 22);
+        const hint = kit.line(t.hint, 360, 22).asHint();
         const tools = kit.bar([{ id: 'DROP', label: t.drop, gold: true }, { id: 'RETRY', label: t.retry }], { maxWidth: 320, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

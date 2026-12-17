@@ -58,7 +58,7 @@ export class RailsFactory extends GameFactory<RailsConfig, RailsComponents, Rail
         const field = this.create(PhysicsField, { width: RAILS_FIELD.width, height: RAILS_FIELD.height, surface: false });
         const puzzle = kit.plate('', 210);
         const moves = kit.plate('', 150);
-        const hint = kit.line(t.hint, 360, 22);
+        const hint = kit.line(t.hint, 360, 22).asHint();
         const tools = kit.bar([{ id: 'RETRY', label: t.retry }, { id: 'NEXT', label: t.next, gold: true }], { maxWidth: 320, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

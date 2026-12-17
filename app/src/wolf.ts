@@ -3,7 +3,7 @@ import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
 
-import { linkSound, playControls } from './playControls';
+import { linkSound, playControls, revealGame } from './playControls';
 import { Sound } from './core/Sound';
 await requirePlayer();
 
@@ -76,7 +76,10 @@ function frame(now: number) {
             if (world) world.canvas.style.filter = blocked ? 'blur(4px)' : '';
         }
         dirty = false;
+    } else if (!hud.started && hud.animatingHint) {
+        hud.draw(state, world, !world);
     }
     requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+revealGame();

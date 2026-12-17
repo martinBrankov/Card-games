@@ -175,6 +175,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private dirty = false;
     private drawing = false;
 
+    readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<DefenseFieldConfig>, context?: ComponentContext) {
         super('DefenseField', DEFAULTS, settings, context);
         this.baseSprite.anchor.set(0.5);
@@ -198,7 +199,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.world.addChildAt(this.stage3d, this.world.getChildIndex(this.figures));
             this.stage3d.eventMode = 'none';
             this.stage3d.visible = false;
-            void import('./DefenseActors')
+            this.sceneReady = import('./DefenseActors')
                 .then(async ({ DefenseActors }) => {
                     if (this.destroyed) return;
                     const stage = new DefenseActors(this.config, () => {

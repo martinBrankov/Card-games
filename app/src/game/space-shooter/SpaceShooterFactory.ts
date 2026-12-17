@@ -54,7 +54,7 @@ export class SpaceShooterFactory extends GameFactory<SpaceShooterConfig, SpaceSh
         });
         const score = kit.plate('', 170);
         const wave = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar([{ id: 'NEW', label: t.again, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

@@ -52,7 +52,7 @@ export class BricksFactory extends GameFactory<BricksConfig, BricksComponents, B
         const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
         const score = kit.plate('', 170);
         const state = kit.plate('', 190);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'LAUNCH', label: t.launch },

@@ -50,7 +50,7 @@ export class BasketballFactory extends GameFactory<BasketballConfig, BasketballC
         const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false, clip: false });
         const score = kit.plate('', 170);
         const time = kit.plate('', 170);
-        const status = kit.line(t.aim, 376, 26);
+        const status = kit.line(t.aim, 376, 26).asHint(t.aim);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

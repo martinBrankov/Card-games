@@ -1,4 +1,5 @@
-import { Graphics, Rectangle, Sprite, Texture, Text, type FederatedPointerEvent } from 'pixi.js';
+import { fadeHint, shadeHint } from './base/hint';
+import { Container, Graphics, Rectangle, Sprite, Texture, Text, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
@@ -42,6 +43,9 @@ export class SprintView extends Component<Config, Commands, Output> {
     private logo = new Sprite();
     private nut = new Sprite();
     private labels: Text[] = [];
+    private readonly help = new Container();
+    private readonly helpShade = this.help.addChild(new Graphics());
+    private readonly keys = this.help.addChild(new Text({ text: '← →  Лента    ↑  Скок    ↓  Плъзгане', style: { fill: 0xffffff, fontFamily: 'Arial', fontSize: 14, fontWeight: '900' } }));
     private finger?: { x: number; y: number; id: number };
     private state?: SprintState;
     private topInset = 0;
@@ -50,9 +54,13 @@ export class SprintView extends Component<Config, Commands, Output> {
     private elapsed = 0;
     private last = 0;
     private pendingStart = false;
+    readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('SprintView', { title: '', nut: '', lite: false }, settings, context);
-        this.addChild(this.terrain, this.hud, this.logo, this.nut);
+        this.addChild(this.terrain, this.hud, this.logo, this.nut, this.help);
+        this.keys.anchor.set(0.5);
+        shadeHint(this.helpShade, 0, 0, this.keys.width, this.keys.height);
+        this.help.visible = false;
         this.logo.texture = this.loadedTexture(this.config.title) ?? Texture.EMPTY;
         this.nut.texture = this.loadedTexture(this.config.nut) ?? Texture.EMPTY;
         this.logo.anchor.set(0.5);
@@ -135,6 +143,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.useCanvas();
             return;
         }
+        this.sceneReady = new Promise(resolve => { this.ready = resolve; });
         const timer = window.setTimeout(() => {
             if (!this.world && !this.destroyed) this.useCanvas();
         }, 3500);
@@ -160,12 +169,14 @@ export class SprintView extends Component<Config, Commands, Output> {
             })
             .finally(() => window.clearTimeout(timer));
     }
+    private ready?: () => void;
     private attach(world: ForestWorld | SprintCanvas) {
         world.resize(this.w, this.h + this.topInset);
         const previous = this.terrain.texture;
         this.terrain.texture = Texture.from(world.canvas, true);
         const old = this.world;
         this.world = world;
+        this.ready?.();
         if (old) {
             previous.destroy(true);
             old.destroy();
@@ -226,6 +237,7 @@ export class SprintView extends Component<Config, Commands, Output> {
         popupBlur(this.terrain, s.phase === 'paused' || s.phase === 'over');
         this.controlsShade = null;
         if (s.phase === 'running') {
+            this.help.visible = false;
             if (s.safe > 1.3) g.rect(0, 0, w, h).fill({ color: 0xff3120, alpha: (s.safe - 1.3) * 0.95 });
             const y = 34 * ui;
             card(57 * ui, y, 92, 40);
@@ -264,8 +276,10 @@ export class SprintView extends Component<Config, Commands, Output> {
         card(mid, y + 4 * ui, 238, 51, 0x934314, 0x934314);
         card(mid, y, 238, 51, 0xffbf32, 0xffeead);
         text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, 0x352213);
-        card(mid, h - 28 * ui, 350, 34, 0x092e39, 0x28616a);
-        text('← →  Лента    ↑  Скок    ↓  Плъзгане', mid, h - 28 * ui, 14);
+        if (!this.help.visible) fadeHint(this.help);
+        this.help.visible = true;
+        this.help.position.set(mid, h - 28 * ui);
+        this.help.scale.set(ui);
     }
     override destroy() {
         if (this.destroyed) return;

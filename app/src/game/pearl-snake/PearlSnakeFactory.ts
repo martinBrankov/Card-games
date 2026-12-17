@@ -69,7 +69,7 @@ export class PearlSnakeFactory extends GameFactory<PearlSnakeConfig, PearlSnakeC
         const stage = kit.plate('', 112);
         const score = kit.plate('', 150);
         const left = kit.plate('', 112);
-        const hint = kit.line('', 370, 24);
+        const hint = kit.line('', 370, 24).asHint();
         const tools = kit.bar([{ id: 'SWAP', label: t.swap }, { id: 'NEXT', label: t.next, gold: true }, { id: 'RETRY', label: t.retry, gold: true }], { maxWidth: 220, fontSize: 17, height: 44 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

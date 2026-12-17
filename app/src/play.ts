@@ -4,7 +4,7 @@ import { App } from './core/App';
 import { gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
 import { GoogleAds } from './core/ads/GoogleAds';
-import { byId, linkMenu, linkSound, playControls } from './playControls';
+import { byId, linkMenu, linkSound, playControls, revealGame } from './playControls';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
@@ -21,7 +21,10 @@ document.title = `${info?.name ?? 'Игра'} · Card Games`;
 const ads = standalone ? undefined : GoogleAds.forPage();
 
 App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads })
-    .then(({ app }) => linkSound(app.injector.get(SOUND)))
+    .then(({ app }) => {
+        linkSound(app.injector.get(SOUND));
+        revealGame();
+    })
     .catch((error: unknown) => {
         if (gameId === 'forest-sprint' && !standalone) {
             location.replace('./sprint.html' + location.search);
@@ -39,5 +42,6 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         const pre = document.createElement('pre');
         pre.className = 'play-error';
         pre.textContent = `Грешка при стартиране:\n${String((error as Error)?.stack ?? error)}`;
-        byId('stage').append(pre);
+        byId('stage').replaceChildren(pre);
+        revealGame();
     });

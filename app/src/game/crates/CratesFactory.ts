@@ -47,7 +47,7 @@ export class CratesFactory extends GameFactory<CratesConfig, CratesComponents, C
         });
         const room = kit.plate('', 140);
         const moves = kit.plate('', 160);
-        const status = kit.line(t.start, 370, 26);
+        const status = kit.line(t.start, 370, 26).asHint(t.start);
         const pad = kit.bar(
             [
                 { id: 'left', label: '◀' },

@@ -140,7 +140,7 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
             ]),
             { maxWidth: 360, height: 40, fontSize: 14, gap: 6 },
         );
-        const hint = kit.line(t.hint, 360, 22);
+        const hint = kit.line(t.hint, 360, 22).asHint();
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },

@@ -1,4 +1,5 @@
-import { Container, type PointData } from 'pixi.js';
+import { fadeHint, shadeHint } from './base/hint';
+import { Container, Graphics, type PointData } from 'pixi.js';
 import { Label, Panel, PlayingCard, gather, moveTo, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -40,6 +41,7 @@ const DEFAULTS: CardTableConfig = {
 /** The middle of the table where played cards land (a trick). Origin = center. */
 export class CardTable extends Component<CardTableConfig, CardTableCommands, CardTableOutput> {
     private readonly felt: Panel;
+    private readonly help = new Container();
     private readonly hint: Label;
     private readonly cards = new Container();
     private round = 0;
@@ -49,7 +51,12 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
         super('CardTable', DEFAULTS, settings, context);
         this.felt = this.make(Panel, {});
         this.hint = this.make(Label, { texts: { text: this.config.texts.hint }, size: 13, color: this.context.theme.muted, anchorX: 0.5, anchorY: 0.5 });
-        this.addChild(this.felt, this.hint, this.cards);
+        if (this.config.texts.hint) {
+            shadeHint(this.help.addChild(new Graphics()), 0, 0, this.hint.width, this.hint.height);
+            this.help.addChild(this.hint);
+            fadeHint(this.help);
+        }
+        this.addChild(this.felt, this.help, this.cards);
 
         this.onCommand('place', (p) => this.place(p.card, p.from, p.rotation));
         this.onCommand('collect', () => void this.collect());
@@ -72,7 +79,7 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
         }
         this.cards.addChild(view);
         this.played.push(view);
-        this.hint.visible = false;
+        this.help.visible = false;
         const i = this.played.length - 1;
         if (this.config.seamless) {
             void moveTo(view, this.cards, { x: i === 0 ? -36 : 36, y: 0 }, { rotation: i === 0 ? -0.05 : 0.05, scale: this.config.cardScale, duration: 300 });
@@ -93,7 +100,7 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
         if (this.destroyed || round !== this.round) return;
         const out = cards.map((c) => ({ card: c.card, from: c.getGlobalPosition() }));
         cards.forEach((c) => c.destroy({ children: true }));
-        this.hint.visible = true;
+        this.help.visible = true;
         this.notify('collected', out);
         this.notify('count', 0);
     }
@@ -102,7 +109,7 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
         this.round++;
         this.played.length = 0;
         for (const c of this.cards.removeChildren()) c.destroy({ children: true });
-        this.hint.visible = true;
+        this.help.visible = true;
         this.notify('count', 0);
     }
 

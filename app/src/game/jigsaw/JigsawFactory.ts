@@ -46,7 +46,7 @@ export class JigsawFactory extends GameFactory<JigsawConfig, JigsawComponents, J
         const table = this.create(JigsawTable, { width: 376, boardSize: 300, trayHeight: 200 });
         const pieces = kit.plate('', 170);
         const time = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'HINT', label: t.hint },

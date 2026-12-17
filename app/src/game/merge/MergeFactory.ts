@@ -58,7 +58,7 @@ export class MergeFactory extends GameFactory<MergeConfig, MergeComponents, Merg
         });
         const score = kit.plate('', 160);
         const best = kit.plate('', 160);
-        const hint = kit.line(t.hint, 340, 22);
+        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

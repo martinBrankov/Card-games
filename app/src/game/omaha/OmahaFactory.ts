@@ -69,7 +69,7 @@ export class OmahaFactory extends GameFactory<OmahaConfig, OmahaComponents, Omah
             info: this.createPlate(260, 24, 0.7, null, ''),
             stepper: this.createStepper(),
             actions: this.createActionBar(gold),
-            hint: this.createPlate(300, 22, 0.62, null, t.hint),
+            hint: this.createPlate(300, 22, 0.62, null, t.hint).asHint(),
             banner: this.create(Banner, { width: 184, height: 84, ...gold?.banner() }),
         };
     }

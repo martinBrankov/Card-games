@@ -53,7 +53,7 @@ export class PyramidFactory extends GameFactory<PyramidConfig, PyramidComponents
         const left = kit.plate('', 136);
         const stock = kit.plate('', 112);
         const time = kit.plate('', 116);
-        const hint = kit.line('', 370, 24);
+        const hint = kit.line('', 370, 24).asHint();
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },

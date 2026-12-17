@@ -81,6 +81,7 @@ export class App {
         await preroll;
         await launched.game.start();
         const view = launched.host.view;
+        await Promise.all(launched.host.content.children.map(part => 'sceneReady' in part ? part.sceneReady : undefined));
         const bars = launched.host.content.children.filter((part): part is ActionBar => part instanceof ActionBar);
         const menu = bars.find((bar) => bar.singleActionId === 'MENU');
         if (linkMenu && menu) {

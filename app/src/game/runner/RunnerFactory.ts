@@ -84,7 +84,7 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
         });
         const metres = kit.plate('', 170);
         const acorns = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar([{ id: 'NEW', label: t.again, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

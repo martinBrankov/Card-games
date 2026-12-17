@@ -39,7 +39,7 @@ export class BlockPuzzleFactory extends GameFactory<BlockPuzzleConfig, BlockPuzz
         const grid = this.create(BlockGrid, { assets: { fallingBlocksGemImage: this.optionalAsset('fallingBlocksGem') }, size: SIZE, cell: 34, trayHeight: 110 });
         const score = kit.plate('', 170);
         const best = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'HINT', label: t.hint },

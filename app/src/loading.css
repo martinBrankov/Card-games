@@ -1,0 +1,49 @@
+/* Loaded by the document before the game modules and authentication. */
+.game-loading > :is(#play, #play-controls, main, header, #panel) {
+    visibility: hidden;
+}
+
+#game-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 20px;
+    background: radial-gradient(ellipse at center, #193141, #0b111c 75%);
+    color: #fff1cd;
+    font: 600 16px/1.5 system-ui, sans-serif;
+    letter-spacing: .04em;
+    pointer-events: none;
+    transition: opacity .2s ease-out;
+}
+
+#game-loader i {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    aspect-ratio: 1;
+    color: #ffce75;
+    text-shadow: 0 0 20px #ffc96166;
+    font: 44px/1 Georgia, serif;
+}
+
+#game-loader i::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid #ffd48229;
+    border-top-color: #ffdb91;
+    border-right-color: #be853c;
+    animation: load-ring 1s linear infinite;
+}
+
+body:not(.game-loading) #game-loader { opacity: 0 }
+@keyframes load-ring { to { transform: rotate(1turn) } }
+@media (prefers-reduced-motion: reduce) {
+    #game-loader i::before { animation: none }
+    #game-loader { transition: none }
+}

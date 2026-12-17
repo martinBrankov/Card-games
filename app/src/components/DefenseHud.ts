@@ -1,5 +1,6 @@
 import { Subject, switchMap, timer } from 'rxjs';
-import { Sprite } from 'pixi.js';
+import { fadeHint, shadeHint } from './base/hint';
+import { Graphics, Sprite } from 'pixi.js';
 import { Button, DurabilityMeter, Label, Panel, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -54,7 +55,7 @@ const SPEED_HEIGHT = 36;
 export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, DefenseHudOutput> {
     private readonly dismiss = new Subject<void>();
     private tipIndex = -1;
-    private tip?: Panel;
+    private tip?: Graphics;
     private tipText?: Label;
     private readonly icons: Sprite[] = [];
     private readonly cells: { panel: Panel; caption: Label; value: Label }[] = [];
@@ -80,6 +81,10 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
                 panel.cursor = 'pointer';
                 panel.on('pointertap', () => {
                     this.tipIndex = this.tipIndex === index ? -1 : index;
+                    if (this.tip && this.tipText) {
+                        fadeHint(this.tip, 2800);
+                        fadeHint(this.tipText, 2800);
+                    }
                     this.dismiss.next();
                     this.render();
                 });
@@ -99,7 +104,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
             this.addChild(icon);
         }
         if (this.icons.length) {
-            this.tip = this.make(Panel, { width: 238, height: 44, background: { fill: 0x15181e, fillAlpha: 0.98, border: 0xffc365, borderWidth: 1, radius: 11 } });
+            this.tip = new Graphics();
             this.tipText = this.make(Label, { texts: { text: '' }, size: 15, weight: '700', anchorX: 0.5, anchorY: 0.5, color: 0xffedc4 });
             this.tip.eventMode = this.tipText.eventMode = 'none';
             this.addChild(this.tip, this.tipText);
@@ -170,7 +175,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
                     const name = [texts.base, texts.supplies, texts.wave, reserves?.builders, reserves?.squads][i];
                     this.tell(this.tipText, 'setText', `${name}  ·  ${values[i]}`);
                     const w = Math.ceil(this.tipText.width + 32);
-                    this.tell(this.tip, 'setSize', { width: w, height: 44 });
+                    shadeHint(this.tip, w / 2, 22, this.tipText.width, this.tipText.height);
                     const y = i * (height + 3) + height / 2;
                     this.tip.position.set(-w - 8, y - 22);
                     this.tipText.position.set(-w / 2 - 8, y);

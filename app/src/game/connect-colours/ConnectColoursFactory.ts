@@ -39,7 +39,7 @@ export class ConnectColoursFactory extends GameFactory<ConnectColoursConfig, Con
         const board = this.create(LineBoard, { assets: { bubblesOrbImage: this.optionalAsset('bubblesOrb') }, size: (LEVELS[this.config.level] ?? LEVELS.easy).size, side: 370 });
         const joined = kit.plate('', 170);
         const filled = kit.plate('', 190);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'HINT', label: t.hint },

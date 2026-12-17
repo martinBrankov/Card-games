@@ -65,7 +65,7 @@ export class CargoTruckFactory extends GameFactory<CargoTruckConfig, CargoTruckC
         const field = this.create(PhysicsField, { width: CARGO_FIELD.width, height: CARGO_FIELD.height, surface: false, bleed: BUILD_BLEED });
         const level = kit.plate('', 196);
         const crates = kit.plate('', 164);
-        const hint = kit.line(t.hint, 360, 22);
+        const hint = kit.line(t.hint, 360, 22).asHint();
         const tools = kit.bar([{ id: 'RETRY', label: t.retry }, { id: 'NEXT', label: t.next, gold: true }], { maxWidth: 300, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

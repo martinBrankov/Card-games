@@ -54,7 +54,7 @@ export class FiveLettersFactory extends GameFactory<FiveLettersConfig, FiveLette
         });
         const triesPlate = kit.plate('', 140);
         const streak = kit.plate('', 140);
-        const status = kit.line(t.start, 370, 26);
+        const status = kit.line(t.start, 370, 26).asHint(t.start);
         const keys = this.create(LetterPicker, { pickTried: true, keyWidth: 42, keyHeight: 44, gap: 4 });
         const tools = kit.bar(
             [

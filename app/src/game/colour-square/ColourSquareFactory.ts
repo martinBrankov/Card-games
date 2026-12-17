@@ -43,7 +43,7 @@ export class ColourSquareFactory extends GameFactory<ColourSquareConfig, ColourS
         const board = this.create(ColourSquareBoard, { assets: { board: this.optionalAsset('colourSquareBoard') } });
         const task = kit.plate('', 187);
         const placed = kit.plate('', 155);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'FLIP', label: t.flip },

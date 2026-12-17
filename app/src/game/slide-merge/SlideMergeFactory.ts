@@ -57,7 +57,7 @@ export class SlideMergeFactory extends GameFactory<SlideMergeConfig, SlideMergeC
         const chain = this.create(LevelChain, { levels: TOP_LEVEL, width: 340, assets: { colors: COLORS, pieces } });
         const score = kit.plate('', 160);
         const best = kit.plate('', 160);
-        const hint = kit.line(t.hint, 340, 22);
+        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

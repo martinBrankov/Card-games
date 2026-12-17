@@ -41,8 +41,8 @@ export class DartsFactory extends GameFactory<DartsConfig, DartsComponents, Dart
         const board = this.create(DartBoard, { assets: { dartsWoodImage: this.optionalAsset('dartsWood') }, radius: 150, margin: 26, sectors: SECTORS, rings: { bull: RINGS.bull, outerBull: RINGS.outerBull, trebleIn: RINGS.trebleIn, trebleOut: RINGS.trebleOut, doubleIn: RINGS.doubleIn }, wobble: lv.wobble });
         const left = kit.plate('', 170);
         const darts = kit.plate('', 170);
-        const status = kit.line(t.aim, 376, 26);
-        const hint = kit.line('', 376, 26);
+        const status = kit.line(t.aim, 376, 26).asHint(t.aim);
+        const hint = kit.line('', 376, 26).asHint();
         const tools = kit.bar(
             [
                 { id: 'NEXT', label: t.next },

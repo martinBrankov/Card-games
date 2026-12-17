@@ -43,7 +43,7 @@ export class CountingFactory extends GameFactory<CountingConfig, CountingCompone
         const kit = this.kit;
         const mat = this.create(CountingMat, { width: 360, bandHeight: 46, matHeight: 300, tilesHeight: 116 });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.howMany, 340, 22);
+        const hint = kit.line(t.howMany, 340, 22).asHint(false);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

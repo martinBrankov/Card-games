@@ -43,7 +43,7 @@ export class KidsJigsawFactory extends GameFactory<KidsJigsawConfig, KidsJigsawC
         const kit = this.kit;
         const table = this.create(JigsawTable, { width: 360, boardSize: 300, trayHeight: 190 });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hint, 340, 22);
+        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar([{ id: 'SKIP', label: t.skip, gold: true }], { maxWidth: 260, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

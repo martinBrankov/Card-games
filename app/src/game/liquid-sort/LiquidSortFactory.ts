@@ -40,7 +40,7 @@ export class LiquidSortFactory extends GameFactory<LiquidSortConfig, LiquidSortC
         const rack = this.create(TubeRack, { maxWidth: 376, maxHeight: 400, capacity: CAPACITY, assets: { shelfImage: this.optionalAsset(SHELF) } });
         const moves = kit.plate('', 170);
         const solved = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },

@@ -49,7 +49,7 @@ export class BowlingFactory extends GameFactory<BowlingConfig, BowlingComponents
         const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
         const frame = kit.plate('', 170);
         const score = kit.plate('', 170);
-        const sheet = kit.line('', 376, 26);
+        const sheet = kit.line('', 376, 26).asHint(t.aim);
         const tools = kit.bar(
             [
                 { id: 'CURVE', label: t.curves[0] },

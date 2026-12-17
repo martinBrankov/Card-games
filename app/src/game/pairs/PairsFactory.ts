@@ -46,7 +46,7 @@ export class PairsFactory extends GameFactory<PairsConfig, PairsComponents, Pair
             assets: { backImage: this.optionalAsset(ART.back), frontImage: this.optionalAsset(ART.front), faces: PAIRS_FACES.map((role) => this.optionalAsset(role)) },
         });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hint, 340, 22);
+        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

@@ -73,7 +73,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
             info: this.plate(320, 24, 0.62, this.gold.cream),
             trick: this.create(TrickArea, { cardWidth: 46, assets: this.cardAssets }),
             tricks: this.plate(284, 28, 0.55, this.gold.cream, this.gold.plate()),
-            hint: this.plate(330, 22, 0.62, this.gold.glow),
+            hint: this.plate(330, 22, 0.62, this.gold.glow).asHint(),
             result: this.plate(270, 170, 0.085, this.gold.cream, this.gold.plate(), true),
             hand: this.createHand(48, 392),
             levels: this.createLevels(),

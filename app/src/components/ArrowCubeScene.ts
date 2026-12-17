@@ -1,3 +1,4 @@
+import { CanvasHint } from './base/hintTiming';
 import { EXIT, faceOfCell } from './CubeSurface';
 import { drawTrack, exitMark, gradient, grid, HALF_PI, HOME, PALETTES, pick, project, round } from './CubeProjection';
 
@@ -37,6 +38,7 @@ export class ArrowCubeScene {
     private buttons: Button[] = [];
     private flight?: Flight;
     private tracks: number[][] = [];
+    private instructions = new CanvasHint();
     private effectAt = 0;
     private hintId = -1;
     private gesture?: { point: Point; yaw: number; pitch: number; drag: boolean; button?: Button };
@@ -52,6 +54,7 @@ export class ArrowCubeScene {
         const { effect, size: n } = state;
         this.effectAt = performance.now();
         if (effect.kind === 'new') {
+            this.instructions = new CanvasHint();
             this.flight = undefined;
             this.resetMotion();
             this.yaw = HOME.yaw;
@@ -190,8 +193,10 @@ export class ArrowCubeScene {
             const y = bottom - 187;
             if (blocked || this.flight) text(blocked ? t.blocked : t.moving, 0, y + 9, 17, blocked ? '#ff99a7' : GOLD);
             else {
-                text(t.drag, 0, y, 16);
-                text(t.tap, 0, y + 22, 15, '#c3d2fc', 500);
+                this.instructions.draw(g, t.tap, 0, y + 11, 300, () => {
+                    text(t.drag, 0, y, 16);
+                    text(t.tap, 0, y + 22, 15, '#c3d2fc', 500);
+                }, 48);
             }
             const n = s.size * s.size;
             PALETTES.forEach((colors, i) => {
@@ -231,7 +236,7 @@ export class ArrowCubeScene {
             }
         }
         g.restore();
-        return !!this.turn || !!this.flight || blocked;
+        return !!this.turn || !!this.flight || blocked || (!won && this.instructions.animating);
     }
 
     private goldButton(g: Brush, y: number, w: number) {

@@ -1,7 +1,7 @@
 import { requirePlayer } from './playerAccess';
 // Standalone player for embedded browsers. The simulation and both renderers
 // are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
-import { linkSound, playControls } from './playControls';
+import { linkSound, playControls, revealGame } from './playControls';
 import { Sound } from './core/Sound';
 import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
@@ -151,6 +151,7 @@ document.onvisibilitychange = () => {
 };
 attach(world);
 display();
+revealGame();
 new ResizeObserver(() => {
     resize();
     paint();

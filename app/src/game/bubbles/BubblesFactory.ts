@@ -39,7 +39,7 @@ export class BubblesFactory extends GameFactory<BubblesConfig, BubblesComponents
         const field = this.create(BubbleField, { assets: { bubblesOrbImage: this.optionalAsset('bubblesOrb') }, cols: COLS, rows: ROWS, unit: 32, cannon: CANNON, maxAngle: MAX_ANGLE });
         const score = kit.plate('', 170);
         const best = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'SWAP', label: t.swap },

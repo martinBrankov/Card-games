@@ -92,10 +92,10 @@ body > #panel {
     left: 12px;
     right: 12px;
     top: calc(max(6px, env(safe-area-inset-top)) + 52px);
-    background: #1f2b38;
-    border: 1px solid #f0b429;
-    color: #e6edf3;
-    padding: 10px 14px;
+    background: radial-gradient(ellipse closest-side, #000e 30%, #0009 70%, transparent);
+    text-shadow: 0 1px 5px #000, 0 0 8px #000;
+    color: #fff;
+    padding: 24px 20px;
     border-radius: 12px;
     font-size: 15px;
     line-height: 1.35;

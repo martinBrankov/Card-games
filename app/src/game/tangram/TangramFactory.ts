@@ -39,7 +39,7 @@ export class TangramFactory extends GameFactory<TangramConfig, TangramComponents
         const board = this.create(TangramBoard, { assets: { wordSearchPaperImage: this.optionalAsset('wordSearchPaper') }, cols: COLS, rows: ROWS, unit: 30 });
         const time = kit.plate('', 170);
         const solved = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26);
+        const status = kit.line(t.start, 376, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'HINT', label: t.hint },

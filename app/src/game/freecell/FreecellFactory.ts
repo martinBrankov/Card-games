@@ -53,7 +53,7 @@ export class FreecellFactory extends GameFactory<FreecellConfig, FreecellCompone
         const deal = kit.plate('', 130);
         const moves = kit.plate('', 116);
         const time = kit.plate('', 116);
-        const hint = kit.line('', 370, 24);
+        const hint = kit.line('', 370, 24).asHint();
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },

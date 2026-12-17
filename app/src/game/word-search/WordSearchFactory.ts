@@ -53,7 +53,7 @@ export class WordSearchFactory extends GameFactory<WordSearchConfig, WordSearchC
         const theme = kit.plate('', 230);
         const count = kit.plate('', 150);
         const list = this.create(TextPlate, { width: 380, height: 58, texts: { text: '' }, color: kit.gold.cream, multiline: true, wrap: true, fontScale: 0.34, assets: { background: null, icon: null } });
-        const status = kit.line(t.start, 360, 26);
+        const status = kit.line(t.start, 360, 26).asHint(t.start);
         const tools = kit.bar(
             [
                 { id: 'HINT', label: t.hint },

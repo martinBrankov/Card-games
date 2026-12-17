@@ -1,5 +1,6 @@
+import { fadeHint, shadeHint } from './base/hint';
 import { BetChips, type Wager } from './base/BetChips';
-import { Graphics, Sprite } from 'pixi.js';
+import { Graphics, Rectangle, Sprite } from 'pixi.js';
 import { Label, Panel, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -75,6 +76,32 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     private readonly heading?: Label;
     private readonly divider?: Graphics;
     private readonly caption: Label;
+    private shade?: Graphics;
+    private temporary?: boolean | string;
+    private lastHint?: string;
+
+    /** Pass a string if only that instruction is temporary and the same line also displays live data. */
+    asHint(temporary: boolean | string = true): this {
+        this.temporary = temporary;
+        this.shade ??= this.addChildAt(new Graphics(), 0);
+        this.render();
+        return this;
+    }
+
+    private renderHint(text: string) {
+        if (!this.shade) return;
+        this.plate.visible = false;
+        if (this.config.tappable) this.hitArea = new Rectangle(0, 0, this.config.width, this.config.height);
+        this.shade.visible = !!text;
+        const caption = this.caption;
+        shadeHint(this.shade, caption.x, this.config.height / 2, caption.width, caption.height);
+        if (this.lastHint === text) return;
+        this.lastHint = text;
+        this.alpha = 1;
+        this.onRender = null;
+        if (!text || (this.temporary !== true && this.temporary !== text)) return;
+        fadeHint(this);
+    }
 
     constructor(settings?: Settings<TextPlateConfig>, context?: ComponentContext) {
         super('TextPlate', DEFAULTS, settings, context);
@@ -146,5 +173,6 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         const room = width - left - pad;
         if (this.caption.width > room) this.caption.scale.set(room / this.caption.width);
         if (align === 'left') this.caption.x = left + this.caption.width / 2;
+        this.renderHint(texts.text);
     }
 }
