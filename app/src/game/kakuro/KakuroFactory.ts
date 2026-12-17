@@ -57,7 +57,7 @@ export class KakuroFactory extends GameFactory<KakuroConfig, KakuroComponents, K
             frame: { edge: 16, border: 11 },
             assets: { frameImage: this.asset('sudokuBoard'), flashImage: this.asset('sudokuBoxDone') },
         });
-        const runs = kit.line(t.pick, 360, 24);
+        const runs = kit.line(t.pick, 360, 24).asHint(t.pick);
         const mistakes = kit.plate('', 150);
         const time = kit.plate('', 150);
         const digits = kit.bar(

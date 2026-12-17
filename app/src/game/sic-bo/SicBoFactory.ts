@@ -45,7 +45,7 @@ export class SicBoFactory extends GameFactory<SicBoConfig, SicBoComponents, SicB
         const kit = this.kit;
         const table = this.create(TextPlate, { width: 340, height: 140, texts: { text: '' }, color: kit.gold.cream, fontScale: 0.2, assets: { background: kit.gold.plate(), icon: null } });
         const dice = this.create(Dice, { size: 64, gap: 16, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.optionalAsset(role) ?? ''])) } });
-        const result = kit.line('', 370, 26);
+        const result = kit.line('', 370, 26).asHint(t.idle.replace('{n}', '0'));
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
         const mains = kit.bar(

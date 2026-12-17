@@ -41,7 +41,7 @@ export class VideoPokerFactory extends GameFactory<VideoPokerConfig, VideoPokerC
         const kit = this.kit;
         const paytable = this.create(TextPlate, { width: 340, height: 196, multiline: true, wrap: true, padding: 9, fontScale: 0.073, color: kit.gold.cream, texts: { text: '' }, assets: { background: kit.gold.plate(), icon: null } });
         const hand = this.create(Hand, { maxWidth: 380, cardWidth: 74, fan: 0, arc: 0, spread: 0.98, selectMode: 'multi', reorder: false, playDistance: 0, assets: { style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) } });
-        const result = kit.line('', 370, 26);
+        const result = kit.line('', 370, 26).asHint(t.start);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
         const bets = kit.bar(

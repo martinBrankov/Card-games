@@ -165,6 +165,7 @@ export class BullsCowsGame extends PuzzleGame<BullsCowsConfig, BullsCowsCommands
         p.best.commands.emit('setText', `${t.best} ${best ?? '—'}`);
         if (phase === 'playing') {
             const digits = String(ctx.digits);
+            p.status.asHint(t.type.replace('{digits}', digits));
             p.status.commands.emit('setText', ctx.entry ? t.typing.replace('{n}', String(ctx.entry.length)).replace('{digits}', digits) : t.type.replace('{digits}', digits));
         } else p.status.commands.emit('setText', ctx.result === 'lost' ? t.secret.replace('{secret}', ctx.secret) : t.won.replace('{tries}', String(ctx.guesses.length)));
         for (const bar of [p.keysTop, p.keysBottom])

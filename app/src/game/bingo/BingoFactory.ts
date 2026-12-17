@@ -80,7 +80,7 @@ export class BingoFactory extends GameFactory<BingoConfig, BingoComponents, Bing
         const kit = this.kit;
         const boards: [NumberBoard, NumberBoard] = [this.board(), this.board()];
         const balls = this.create(BallTray, { width: 372, size: 52, small: 32, gap: 3, assets: { ball: this.art('ball'), text: 0x5a1018, back: 0x2a0810, edge: 0xc9a24b } });
-        const result = kit.plate('', 372);
+        const result = kit.plate('', 372).asHint(false);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
         const bets = kit.bar(

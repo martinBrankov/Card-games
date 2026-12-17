@@ -82,9 +82,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
 
     /** Pass a string if only that instruction is temporary and the same line also displays live data. */
     asHint(temporary: boolean | string = true): this {
+        if (this.temporary === temporary) return this;
         this.temporary = temporary;
+        this.lastHint = undefined;
         this.shade ??= this.addChildAt(new Graphics(), 0);
-        this.render();
+        this.renderHint(this.config.texts.text);
         return this;
     }
 

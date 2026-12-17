@@ -55,7 +55,7 @@ export class SlotsFactory extends GameFactory<SlotsConfig, SlotsComponents, Slot
             width: 384,
             assets: { cabinet: this.optionalAsset(SLOTS_ART.cabinet), window: WINDOW, symbols: SLOTS_SYMBOLS.map((role) => this.optionalAsset(role)) },
         });
-        const result = kit.plate('', 340);
+        const result = kit.plate('', 340).asHint(false);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
         const bets = kit.bar(

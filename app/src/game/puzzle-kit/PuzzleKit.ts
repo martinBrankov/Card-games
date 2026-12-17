@@ -66,9 +66,9 @@ export class PuzzleKit {
         return this.create(TextPlate, { width, height: 40, texts: { text }, color: this.gold.cream, fontScale: 0.42, assets: { background: this.gold.plate(), icon: null } });
     }
 
-    /** A line of text without a plate (a hint under the board). */
+    /** Message lines always have soft shading. Use asHint(text) for temporary instructions. */
     line(text = '', width = 360, height = 24): TextPlate {
-        return this.create(TextPlate, { width, height, texts: { text }, color: this.gold.cream, fontScale: 0.62, assets: { background: null, icon: null } });
+        return this.create(TextPlate, { width, height, texts: { text }, color: this.gold.cream, fontScale: 0.62, assets: { background: null, icon: null } }).asHint(false);
     }
 
     /** How strong a shot is („СИЛА [████░░] 64%“ on a plate); `idle` is shown instead while it is 0. */

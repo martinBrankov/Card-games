@@ -90,6 +90,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-17 — Shared PuzzleKit message lines and standalone status messages use soft shading without a framed panel. Only help prompts time out, preserving live values and results on the same line.
 - 2026-12-17 — Added the single-building laurel-forge Meshy order (15 credits, owner-confirmed) and forge-only import. The three-building village batch stays unchanged.
 - 2026-12-17 — Laurel Pass village now has three levels per facility, percentage-based recruitment, casualty recovery and kill income. Added a local 3D forge, required for repairs, soldier counts in the HUD and squad formations. Covered bonuses, sales and repairs in the simulation.
 - 2026-12-17 — Applied the gold medallion title to all 138 player headers. Kept original game artwork for scenes without the shared toolbar. Included the title frame and installed SVG parser in the browser check bundle.

@@ -79,7 +79,7 @@ export class WheelFactory extends GameFactory<WheelConfig, WheelComponents, Whee
             assets: { wheel: this.art('wheel'), hub: this.art('hub'), hubSize: 0.3, pointer: this.art('pointer'), glint: this.art('glint') },
         });
         const panel = this.art('panel');
-        const result = this.create(TextPlate, { width: 300, height: 46, texts: { text: t.ready }, color: kit.gold.cream, fontScale: 0.42, assets: { background: panel ? picturePlate(panel, PANEL_SLICE) : kit.gold.namePlate(), icon: null } });
+        const result = this.create(TextPlate, { width: 300, height: 46, texts: { text: t.ready }, color: kit.gold.cream, fontScale: 0.42, assets: { background: panel ? picturePlate(panel, PANEL_SLICE) : kit.gold.namePlate(), icon: null } }).asHint(t.ready);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
         const bets = kit.bar(

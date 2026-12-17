@@ -48,7 +48,7 @@ export class NonogramFactory extends GameFactory<NonogramConfig, NonogramCompone
         const board = this.create(NonogramBoard, this.measures(this.config.level));
         const time = kit.plate('', 150);
         const size = kit.plate('', 120);
-        const status = kit.line(t.status, 370, 24);
+        const status = kit.line(t.status, 370, 24).asHint(t.status);
         const modes = kit.bar(
             [
                 { id: 'FILL', label: t.fill, gold: true },

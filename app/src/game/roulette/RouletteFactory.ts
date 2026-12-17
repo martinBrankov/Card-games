@@ -74,7 +74,7 @@ export class RouletteFactory extends GameFactory<RouletteConfig, RouletteCompone
             chipSize: 26,
             assets: { felt: this.art('felt'), chip: this.art('chip'), dolly: this.art('dolly') },
         });
-        const result = kit.plate(t.place, 330);
+        const result = kit.plate(t.place, 330).asHint(t.place);
         const bank = kit.plate('', 124);
         const stake = kit.plate('', 124);
         const win = kit.plate('', 124);

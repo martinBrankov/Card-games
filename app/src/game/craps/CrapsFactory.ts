@@ -43,7 +43,7 @@ export class CrapsFactory extends GameFactory<CrapsConfig, CrapsComponents, Crap
         const kit = this.kit;
         const table = this.create(TextPlate, { width: 340, height: 170, texts: { text: '' }, color: kit.gold.cream, fontScale: 0.2, assets: { background: kit.gold.plate(), icon: null } });
         const dice = this.create(Dice, { size: 76, gap: 22, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.optionalAsset(role) ?? ''])) } });
-        const result = kit.line('', 370, 26);
+        const result = kit.line('', 370, 26).asHint(t.comeOut);
         const bank = kit.plate('', 170);
         const point = kit.plate('', 170);
         const bets = kit.bar(

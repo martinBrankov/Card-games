@@ -54,7 +54,7 @@ export class KillerSudokuFactory extends GameFactory<KillerSudokuConfig, KillerS
             frame: { edge: 16, border: 11 },
             assets: { frameImage: this.asset('sudokuBoard'), flashImage: this.asset('sudokuBoxDone'), cage: 0x6b4a26, cageText: 0x3b2a18 },
         });
-        const cage = kit.line(t.pick, 360, 24);
+        const cage = kit.line(t.pick, 360, 24).asHint(t.pick);
         const mistakes = kit.plate('', 150);
         const time = kit.plate('', 150);
         const digits = kit.bar(

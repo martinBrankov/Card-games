@@ -48,7 +48,7 @@ export class HiLoFactory extends GameFactory<HiLoConfig, HiLoComponents, HiLoLog
         const kit = this.kit;
         const card = this.create(Hand, { maxWidth: 130, cardWidth: 124, fan: 0, arc: 0, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cards });
         const history = this.create(Hand, { maxWidth: 360, cardWidth: 40, fan: 0, arc: 0, spread: 0.8, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cards });
-        const result = kit.line('', 370, 26);
+        const result = kit.line('', 370, 26).asHint(t.idle);
         const bank = kit.plate('', 170);
         const pot = kit.plate('', 170);
         const bets = kit.bar(

@@ -50,7 +50,7 @@ export class CaribbeanFactory extends GameFactory<CaribbeanConfig, CaribbeanComp
         const dealerHand = hand(62);
         const playerHand = hand(72);
         const playerLine = kit.line('', 360, 24);
-        const result = kit.line('', 370, 26);
+        const result = kit.line('', 370, 26).asHint(t.start);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
         const bets = kit.bar(

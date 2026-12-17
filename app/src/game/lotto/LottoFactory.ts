@@ -64,7 +64,7 @@ export class LottoFactory extends GameFactory<LottoConfig, LottoComponents, Lott
             assets: { tiles: { idle: this.art('idle'), picked: this.art('selected'), hit: this.art('hit') }, back: 0x060a1c },
         });
         const balls = this.create(BallTray, { width: 372, size: 50, small: 38, gap: 4, assets: { ball: this.art('ball'), back: 0x141c44, edge: 0xc9a24b } });
-        const result = kit.plate(t.pick, 340);
+        const result = kit.plate(t.pick, 340).asHint(t.pick);
         const pays = kit.line(t.pays, 380, 22);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);

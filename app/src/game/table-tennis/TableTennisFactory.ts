@@ -50,7 +50,7 @@ export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTenn
         const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
         const you = kit.plate('', 170);
         const them = kit.plate('', 170);
-        const status = kit.line('', 376, 26);
+        const status = kit.line('', 376, 26).asHint(t.yourServe);
         const tools = kit.bar(
             [
                 { id: 'SERVE', label: t.serve, gold: true },

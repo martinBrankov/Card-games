@@ -60,7 +60,7 @@ export class CasinoMinesFactory extends GameFactory<CasinoMinesConfig, CasinoMin
                 mineHitImage: this.optionalAsset('minesMineHit'),
             },
         });
-        const result = kit.line('', 370, 26);
+        const result = kit.line('', 370, 26).asHint(t.idle);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
         const field = kit.bar([

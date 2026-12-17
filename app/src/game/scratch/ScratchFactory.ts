@@ -68,7 +68,7 @@ export class ScratchFactory extends GameFactory<ScratchConfig, ScratchComponents
             brush: 16,
             assets: { ticket: this.optionalAsset(SCRATCH_ART.ticket), window: WINDOW, foil: this.optionalAsset(SCRATCH_ART.foil), coin: this.optionalAsset(SCRATCH_ART.coin) },
         });
-        const result = kit.plate(t.ready, 360);
+        const result = kit.plate(t.ready, 360).asHint(t.ready);
         const legend = kit.line(t.legend, 384, 22);
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);

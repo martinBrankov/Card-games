@@ -77,7 +77,7 @@ export class RunesFactory extends GameFactory<RunesConfig, RunesComponents, Rune
             }),
             seats: [1, 2, 3].map((i) => this.createSeat(names[i], i)),
             playerSeat: this.createSeat(names[0], 0),
-            status: this.create(TextPlate, { width: 290, height: 42, texts: { text: '' }, fontScale: 0.42, color: RUNES_LOOK.text, assets: { background: this.plate(), icon: null } }),
+            status: this.create(TextPlate, { width: 290, height: 42, texts: { text: '' }, fontScale: 0.42, color: RUNES_LOOK.text, assets: { background: this.plate(), icon: null } }).asHint(false),
             drawPile: this.create(PicturePile, { faceUp: false, cardWidth: PILE_CARD, texts: { label: t.drawPile }, badgeImage: badge, assets: cards }),
             discard: this.create(PicturePile, { faceUp: true, cardWidth: PILE_CARD, texts: { label: t.discard }, showCount: false, badgeImage: badge, assets: cards }),
             hand: this.create(PictureHand, { maxWidth: 380, cardWidth: HAND_CARD, spread: 0.8, lift: 12, outline: RUNES_LOOK.accent, disabled: true, assets: cards }),
