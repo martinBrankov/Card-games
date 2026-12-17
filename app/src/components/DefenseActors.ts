@@ -374,7 +374,9 @@ export class DefenseActors {
             return false;
         }
         const at = this.pads[pad];
-        this.towers.place(pad, kind, at.x, (at.y + 11) / depth, 88, false);
+        // Turn village entrances toward the central path, keeping the whole footprint behind the wall.
+        const yaw = at.x < this.camera.right / 2 ? 0.35 : -0.35;
+        this.towers.place(pad, kind, at.x, (at.y + 9) / depth, 103, false, yaw);
         return true;
     }
 

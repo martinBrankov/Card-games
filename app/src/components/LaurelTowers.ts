@@ -62,7 +62,7 @@ export class LaurelTowers {
         return this.models.has(kind);
     }
 
-    place(pad: number, kind: string, x: number, z: number, size: number, taken: boolean) {
+    place(pad: number, kind: string, x: number, z: number, size: number, taken: boolean, yaw = 0) {
         const model = this.models.get(kind);
         if (!model) throw Error('Unknown tower');
         let keep = this.standing.get(pad);
@@ -83,6 +83,7 @@ export class LaurelTowers {
         keep.z = z;
         const scale = size / 123;
         keep.mesh.position.set(x, 0, z);
+        keep.mesh.rotation.y = yaw;
         keep.mesh.scale.setScalar(scale);
         keep.mesh.material.color.setHex(taken ? 0x918999 : 0xffffff);
         keep.mesh.material.emissive.setScalar(taken ? 0.04 : 0.24);
