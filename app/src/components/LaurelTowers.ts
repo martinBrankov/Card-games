@@ -37,21 +37,20 @@ export class LaurelTowers {
                 mesh.quaternion.identity();
                 mesh.scale.setScalar(1);
                 mesh.material.emissiveMap = mesh.material.map;
-                // Warm the grey limestone while retaining the painted reds and gold trim.
-                if (kind !== 'gate') {
-                    mesh.material.roughness = 0.92;
-                    mesh.material.metalness = 0;
-                    mesh.material.onBeforeCompile = (shader) => {
-                        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
-                            #include <map_fragment>
-                            vec3 paint = diffuseColor.rgb;
-                            float hi = max(max(paint.r, paint.g), paint.b);
-                            float lo = min(min(paint.r, paint.g), paint.b);
-                            float stone = 1.0 - smoothstep(0.20, 0.52, (hi - lo) / max(hi, 0.001));
-                            diffuseColor.rgb = mix(paint, vec3(1.65, 1.10, 0.63) * hi, stone * 0.90);
-                        `);
-                    };
-                }
+                // Match both buildings to the map's warm limestone, preserving red tile and banners.
+                mesh.material.roughness = 0.92;
+                mesh.material.metalness = 0;
+                mesh.material.onBeforeCompile = (shader) => {
+                    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+                        #include <map_fragment>
+                        vec3 paint = diffuseColor.rgb;
+                        float stone = smoothstep(0.25, 0.48, paint.g / max(paint.r, 0.001));
+                        float lightness = dot(paint, vec3(0.35, 0.55, 0.10));
+                        vec3 limestone = vec3(1.34, 0.96, 0.68) * lightness;
+                        diffuseColor.rgb = mix(paint, limestone * ${kind === 'gate' ? '0.72' : '1.46'}, stone);
+                    `);
+                };
+                mesh.material.customProgramCacheKey = () => kind === 'gate' ? 'gateStone' : 'towerStone';
                 this.models.set(kind, mesh);
                 if (kind === 'gate') {
                     this.gate = mesh;
@@ -71,7 +70,7 @@ export class LaurelTowers {
         gate.visible = fall < 1;
         const drop = fall * fall;
         gate.position.set(x, -width * 0.26 * drop, z);
-        gate.rotation.set(-1.35 * drop, x > mapWidth / 2 ? -0.32 : 0.32, 0, 'YXZ');
+        gate.rotation.set(-1.35 * drop, x > mapWidth / 2 ? 0.32 : -0.57, 0, 'YXZ');
         gate.scale.setScalar(width);
         gate.material.color.setHex(tint);
         gate.material.transparent = fall > 0;
@@ -91,6 +90,7 @@ export class LaurelTowers {
             const mesh = model.clone();
             mesh.material = model.material.clone();
             mesh.material.onBeforeCompile = model.material.onBeforeCompile;
+            mesh.material.customProgramCacheKey = model.material.customProgramCacheKey;
             this.scene.add(mesh);
             keep = { mesh, x, z, radius: 0 };
             this.standing.set(pad, keep);

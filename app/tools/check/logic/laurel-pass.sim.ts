@@ -139,6 +139,34 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     check('the chief stays and attacks the gate', step.context.base === LAUREL_RULES.startBase - 20 && step.events.some((e) => e.type === 'gateHit') && !!step.context.enemies[0].besieging);
 }
 
+// The two green sites share the budget, but cannot take towers or overwrite a building.
+{
+    const { logic } = start();
+    const site = LAUREL_RULES.pads.length;
+    const construct = (pad: number, kind: string) => logic.send({ type: 'FACILITY', pad, kind });
+    construct(0, 'farm');
+    construct(site, 'bolt');
+    buy(logic, 'bolt', site);
+    check('separate building menus', ctx(logic).supplies === 120 && !ctx(logic).towers.length);
+    construct(site, 'farm');
+    construct(site, 'hospital');
+    construct(site + 1, 'barracks');
+    check('both green sites, no overwrite', ctx(logic).supplies === 20 && ctx(logic).facilities[site] === 'farm');
+    logic.send({ type: 'START_WAVE' });
+    check('farm and barracks pay once at wave start', ctx(logic).supplies === 40 && ctx(logic).squads === 7);
+    logic.send({ type: 'SELL', pad: site });
+    check('sale frees site and refunds half', !ctx(logic).facilities[site] && ctx(logic).supplies === 60);
+    logic.send({ type: 'RESTART' });
+    check('restart clears buildings', !Object.keys(ctx(logic).facilities).length);
+    buy(logic, 'bolt', 0);
+    construct(site, 'hospital');
+    construct(site + 1, 'farm');
+    const before = ctx(logic);
+    const result = startWave({ ...before, towers: before.towers.map(t => ({ ...t, guard: 27 })) });
+    check('hospital heals and insufficient funds prevent a second purchase', result.context.towers[0].guard === 37 && result.context.supplies === 10);
+    logic.destroy();
+}
+
 // ---- building and funds
 {
     const { logic, events } = start();

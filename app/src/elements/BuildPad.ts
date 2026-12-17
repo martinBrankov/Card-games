@@ -22,6 +22,7 @@ export interface BuildPadConfig extends ControlConfig {
 
 export interface BuildPadCommands extends ControlCommands {
     setStatus: BuildPadStatus;
+    setPicture: { picture: string; size: number };
     setFocused: boolean;
 }
 
@@ -49,6 +50,7 @@ export class BuildPad extends Control<BuildPadConfig, BuildPadCommands, BuildPad
         this.sign.anchor.set(0.5);
         this.picture.anchor.set(0.5);
         this.addChild(this.picture, this.art, this.sign);
+        this.onCommand('setPicture', ({ picture, size }) => this.configure({ size, assets: { picture } }));
         this.onCommand('setStatus', (status) => {
             if (status !== this.config.status) this.configure({ status });
         });

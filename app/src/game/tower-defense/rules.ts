@@ -117,6 +117,7 @@ export function createContext(input: TowerDefenseInput): TowerDefenseContext {
         gateCooldown: 0,
         builders: rules.crew?.builders ?? Infinity,
         squads: rules.crew?.squads ?? Infinity,
+        facilities: {},
         supplies: rules.startSupplies,
         wave: 0,
         running: null,
@@ -155,6 +156,16 @@ export function buildProblem(ctx: TowerDefenseContext, pad: number, kind: string
     return null;
 }
 
+export function buildFacility(ctx: TowerDefenseContext, pad: number, kind: string): Step {
+    const { village, pads } = ctx.rules;
+    if (!village?.sites[pad - pads.length]) return same(ctx, [{ type: 'denied', reason: 'noPad' }]);
+    if (ctx.facilities[pad]) return same(ctx, [{ type: 'denied', reason: 'occupied' }]);
+    if (!Object.hasOwn(village.buildings, kind)) return same(ctx, [{ type: 'denied', reason: 'noTower' }]);
+    const { cost } = village.buildings[kind];
+    if (ctx.supplies < cost) return same(ctx, [{ type: 'denied', reason: 'funds', need: cost }]);
+    return same({ ...ctx, selected: null, supplies: ctx.supplies - cost, facilities: { ...ctx.facilities, [pad]: kind } }, [{ type: 'built', pad, kind }]);
+}
+
 /** Build the chosen tower on a free pad if the supplies allow (full garrison, whole building); otherwise nothing changes. */
 export function build(ctx: TowerDefenseContext, pad: number): Step {
     const problem = buildProblem(ctx, pad);
@@ -171,6 +182,13 @@ export function build(ctx: TowerDefenseContext, pad: number): Step {
 
 /** Pull down the player's own tower: a part of what it cost comes back, the pad is free, its people go home. */
 export function sell(ctx: TowerDefenseContext, pad: number): Step {
+    const facility = ctx.facilities[pad];
+    if (facility && ctx.rules.village) {
+        const refund = Math.floor(ctx.rules.village.buildings[facility].cost * (ctx.rules.refund ?? 0));
+        const facilities = { ...ctx.facilities };
+        delete facilities[pad];
+        return same({ ...ctx, facilities, supplies: ctx.supplies + refund }, [{ type: 'sold', pad, kind: facility, refund }]);
+    }
     const tower = towerAt(ctx, pad);
     if (!tower) return same(ctx, [{ type: 'denied', reason: 'empty' }]);
     if (tower.owner !== 'player') return same(ctx, [{ type: 'denied', reason: 'enemyTower' }]);
@@ -266,6 +284,14 @@ export function startWave(ctx: TowerDefenseContext, auto = false): Step {
             working: false, workedMs: 0, travelled: -distance(crew.camp, ctx.rules.route[crew.road?.join ?? heroes.post]), cooldownMs: 0 });
     }
     const next: TowerDefenseContext = { ...ctx, units, wave: ctx.wave + 1, running, nextWaveInMs: null };
+    for (const kind of Object.values(ctx.facilities)) {
+        const bonus = ctx.rules.village!.buildings[kind];
+        next.supplies += bonus.supplies ?? 0;
+        next.squads += bonus.squads ?? 0;
+        const heal = bonus.heal;
+        if (heal) next.towers = next.towers.map(t => t.owner === 'player'
+            ? { ...t, guard: Math.min(maxGuard(ctx.rules, t), t.guard + heal) } : t);
+    }
     return same(next, [{ type: 'waveStarted', wave: next.wave, count: spec.enemies.length, auto }]);
 }
 

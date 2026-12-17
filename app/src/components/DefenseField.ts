@@ -247,6 +247,14 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             for (const fx of this.fx.splice(0)) fx.g.destroy();
             this.frameActors();
         });
+        this.onCommand('setFacilities', (facilities) => {
+            const village = this.config.assets.village;
+            if (!village) return;
+            for (let i = village.first; i < this.pads.length; i++) {
+                const picture = village.buildings[facilities[i]];
+                this.tell(this.pads[i], 'setPicture', { picture: picture ?? village.empty, size: picture ? 116 : 57 });
+            }
+        });
         this.onCommand('setPads', (statuses) => statuses.forEach((status, i) => this.pads[i] && this.tell(this.pads[i], 'setStatus', status)));
         this.onCommand('setTowers', (towers) => this.setTowers(towers));
         this.onCommand('setEnemies', (enemies) => {

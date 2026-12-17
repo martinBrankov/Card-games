@@ -133,6 +133,7 @@ export interface DefenseFieldConfig {
         taken: string | null;
         /** Picture of a build pad (null = drawn squares). */
         pad: string | null;
+        village?: { first: number; empty: string; buildings: Record<string, string> };
         /** The running water over `water.area`, and the map that moves it (see `water`). */
         water: string | null;
         flow: string | null;
@@ -151,6 +152,7 @@ export interface FieldViewport {
 export interface DefenseFieldCommands {
     setViewport: FieldViewport;
     /** The status of every pad, in pad order. */
+    setFacilities: Record<number, string>;
     setPads: BuildPadStatus[];
     setTowers: DefenseTowerView[];
     setEnemies: DefenseEnemyView[];

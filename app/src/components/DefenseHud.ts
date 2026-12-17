@@ -1,7 +1,9 @@
+import { Sprite } from 'pixi.js';
 import { Button, DurabilityMeter, Label, Panel, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface DefenseHudConfig {
+    icons?: string[];
     reserves?: { builders: string; squads: string };
     width: number;
     height: number;
@@ -49,6 +51,7 @@ const SPEED_HEIGHT = 36;
  * pause button (outside `layoutHeight`). Origin = top-left.
  */
 export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, DefenseHudOutput> {
+    private readonly icons: Sprite[] = [];
     private readonly cells: { panel: Panel; caption: Label; value: Label }[] = [];
     private readonly meter: DurabilityMeter;
     private readonly pauseButton: Button;
@@ -70,6 +73,13 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
             const value = this.make(Label, { texts: { text: '' }, size: reserves ? 18 : 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
             this.cells.push({ panel, caption: captionLabel, value });
             this.addChild(panel, captionLabel, value);
+        }
+        for (const alias of this.config.icons ?? []) {
+            const icon = new Sprite(this.context.assets.texture(alias)!);
+            icon.anchor.set(0.5);
+            icon.setSize(29, 29);
+            this.icons.push(icon);
+            this.addChild(icon);
         }
         this.meter = this.make(DurabilityMeter, { width: reserves ? 48 : 60, height: 7, segments: Math.min(10, this.config.baseMax), value: 1 });
         this.pauseButton = this.make(Button, { texts: { label: '' }, icon: 'pause', variant: 'secondary', width: PAUSE_SIDE, height: PAUSE_SIDE });
@@ -105,7 +115,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
     }
 
     get layoutHeight(): number {
-        return this.config.height;
+        return this.icons.length ? this.cells.length * (this.config.height + 3) + SPEED_HEIGHT : this.config.height;
     }
 
     protected render(): void {
@@ -114,6 +124,20 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
         const cellW = Math.floor((width - PAUSE_SIDE - GAP * n) / n);
         const values = [`${this.base}`, `${this.supplies}`, `${this.wave.current}/${this.wave.total}`];
         values.push(String(this.reserves.builders), String(this.reserves.squads));
+        if (this.icons.length) {
+            this.meter.visible = this.pauseButton.visible = false;
+            this.cells.forEach((cell, i) => {
+                const y = i * (height + 3);
+                this.tell(cell.panel, 'setSize', { width, height });
+                cell.panel.position.set(0, y);
+                cell.caption.visible = false;
+                this.icons[i].position.set(width / 2, y + 16);
+                this.tell(cell.value, 'setText', values[i]);
+                cell.value.position.set(width / 2, y + height - 12);
+            });
+            this.speedButton?.position.set((width - PAUSE_SIDE) / 2, n * (height + 3));
+            return;
+        }
         this.cells.forEach((cell, i) => {
             const x = i * (cellW + GAP);
             this.tell(cell.panel, 'setSize', { width: cellW, height });

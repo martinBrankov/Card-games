@@ -1,7 +1,7 @@
 import { verges } from './road';
 import { currents } from './water';
 import { GoldSkin } from '../skins/GoldSkin';
-import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, DefenseShop, Modal, Picture, TextPlate, TowerMenu } from '../../components';
+import { ActionBar, Backdrop, Banner, DefenseField, DefenseHud, Modal, Picture, TextPlate, TowerMenu } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { TowerDefenseLogic } from '../tower-defense';
 import { LAUREL_MAP, LAUREL_MARKS, LAUREL_WATER, TOWER_ACTIONS, TOWER_KINDS, type LaurelPassConfig } from './config';
@@ -16,8 +16,6 @@ export interface LaurelPassComponents {
     advisor: Picture;
     /** His speech bubble: the story, the words before a wave, what to do now (tappable like him). */
     hint: TextPlate;
-    /** The tower cards (picture, name, price). */
-    shop: DefenseShop;
     /** The menu of a tapped tower: its soldiers and building, and the orders (soldiers, repair, level, pull down). */
     menu: TowerMenu;
     pause: ActionBar;
@@ -42,13 +40,14 @@ const TOWER_ROLES: Record<(typeof TOWER_KINDS)[number], string> = { bolt: 'tower
 /** Icons of the tower menu's cards (asset roles). */
 const ACTION_ROLES: Record<(typeof TOWER_ACTIONS)[number], string> = { reinforce: 'iconReinforce', repair: 'iconRepair', upgrade: 'iconUpgrade', sell: 'iconDemolish' };
 /** Size of the tower menu in the design frame. */
-export const MENU_WIDTH = 252;
+export const MENU_WIDTH = 306;
 
 /** Creates the components and the logic of „Лавровият проход“. */
 export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassComponents, TowerDefenseLogic> {
     private readonly gold = new GoldSkin((role) => this.asset(role));
     protected readonly assetRoles = [
         'buttonDark', 'buttonGold', 'gate', 'legatus', 'druid', 'rival', 'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
+        'hospital', 'barracks', 'farm', 'greenPad', 'gateIcon', 'stockIcon', 'waveIcon', 'builderIcon', 'squadIcon',
         'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
     ];
     /** The themed background around the map (cover-fit; without it a dark brown fill). */
@@ -62,13 +61,17 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         return new TowerDefenseLogic();
     }
 
+    private villageIcons() {
+        return Object.fromEntries(Object.keys(this.config.rules.village?.buildings ?? {}).map(id => [id, this.asset(id)]));
+    }
+
     createComponents(): LaurelPassComponents {
         const t = this.config.texts;
         const rules = this.config.rules;
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x241a12, radius: 0 }, cover: this.optionalAsset('background'), board: null } }),
             field: this.createField(),
-            hud: this.create(DefenseHud, { width: 384, height: 46, reserves: { builders: t.builders, squads: t.squads }, baseMax: rules.startBase, speedButton: true, texts: { base: t.base, supplies: t.supplies, wave: t.wave, pause: t.pause, speed: t.speed } }),
+            hud: this.create(DefenseHud, { width: 48, height: 54, icons: ['gateIcon', 'stockIcon', 'waveIcon', 'builderIcon', 'squadIcon'].map(role => this.asset(role)), reserves: { builders: t.builders, squads: t.squads }, baseMax: rules.startBase, speedButton: true, texts: { base: t.base, supplies: t.supplies, wave: t.wave, pause: t.pause, speed: t.speed } }),
             pause: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', icon: 'menu', assets: this.gold.button('dark') }] }),
             rival: this.create(Picture, { image: this.asset('rival'), width: 104, anchorX: 0, anchorY: 0 }),
             threat: this.create(TextPlate, {
@@ -88,19 +91,15 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 texts: { text: t.hintPick },
                 assets: { background: BUBBLE, icon: null },
             }),
-            shop: this.create(DefenseShop, {
-                items: TOWER_KINDS.map((kind) => ({ id: kind, name: t.towers[kind], price: rules.towers[kind].cost, picture: this.asset(TOWER_ROLES[kind]) })),
-                cardWidth: 108,
-                cardHeight: 82,
-                gap: 8,
-                textColor: 0xfafbfc,
-                assets: { card: CARD },
-            }),
             menu: this.create(TowerMenu, {
-                width: MENU_WIDTH,
+                width: MENU_WIDTH, cardHeight: 88,
                 textColor: 0xfafbfc,
                 texts: { soldiers: t.soldiers, building: t.building },
-                assets: { panel: PLATE, card: { ...CARD, fill: 0x15181e, radius: 9, borderWidth: 1.5 }, icons: Object.fromEntries(TOWER_ACTIONS.map((a) => [a, this.asset(ACTION_ROLES[a])])) },
+                assets: { panel: PLATE, card: { ...CARD, fill: 0x15181e, radius: 9, borderWidth: 1.5 }, icons: {
+                    ...Object.fromEntries(TOWER_ACTIONS.map((a) => [a, this.asset(ACTION_ROLES[a])])),
+                    ...Object.fromEntries(TOWER_KINDS.map(k => [k, this.asset(TOWER_ROLES[k])])),
+                    ...this.villageIcons(),
+                } },
             }),
             start: this.create(ActionBar, { maxWidth: 152, buttonHeight: 58, font: 'serif', fontSize: 16, actions: [{ id: START, label: t.startWave, assets: this.gold.button('gold') }] }),
             banner: this.create(Banner, { width: 320, height: 92, font: 'serif', textColor: 0xfafbfc, assets: { info: PLATE, success: { ...PLATE, fill: 0x1f6f6b }, warning: PLATE, danger: { ...PLATE, fill: 0xa63a2c } } }),
@@ -113,10 +112,10 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         return this.create(DefenseField, {
             width: FIELD_WIDTH,
             map: MAP,
-            pads: [...this.config.rules.pads],
+            pads: [...this.config.rules.pads, ...(this.config.rules.village?.sites ?? [])],
             entry: LAUREL_MARKS.entry,
             base: LAUREL_MARKS.base,
-            baseSize: 136,
+            baseSize: 166,
             padSize: 84,
             hitSize: 80,
             towerSize: 123,
@@ -136,6 +135,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 roadside: this.optionalAsset('roadside'),
                 wideBoard: this.optionalAsset('defenseWide'),
                 base: this.asset('gate'),
+                village: { first: this.config.rules.pads.length, empty: this.asset('greenPad'), buildings: this.villageIcons() },
                 towers: { bolt: this.asset('towerBolt'), pulse: this.asset('towerPulse') },
                 enemies: { druid: this.asset('druid'), heavy: this.asset('enemyHeavy'), breaker: this.asset('enemyBreaker'), chief: this.asset('enemyHeavy') },
                 units: { legatus: this.asset('legatus'), squad: this.asset('unitSquad'), builder: this.asset('unitBuilder') },

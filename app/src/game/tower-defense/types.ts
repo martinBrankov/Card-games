@@ -91,6 +91,10 @@ export interface TowerDefenseRules {
     route: readonly Point[];
     /** Centres of the places where a tower may stand. */
     pads: readonly Point[];
+    village?: {
+        sites: readonly Point[];
+        buildings: Record<string, { cost: number; supplies?: number; squads?: number; heal?: number }>;
+    };
     towers: Record<string, TowerSpec>;
     enemies: Record<string, EnemySpec>;
     waves: readonly WaveSpec[];
@@ -208,6 +212,7 @@ export interface TowerDefenseContext {
     /** Time left until the next wave starts by itself, ms (between waves, after the first one); null = no countdown. */
     nextWaveInMs: number | null;
     towers: Tower[];
+    facilities: Record<number, string>;
     enemies: Enemy[];
     nextEnemyId: number;
     /** The player's people on the map. */
@@ -263,6 +268,7 @@ export type TowerDefenseEvent =
     | { type: 'SELECT'; kind: string | null }
     | { type: 'CANCEL' }
     | { type: 'BUILD'; pad: number }
+    | { type: 'FACILITY'; pad: number; kind: string }
     | { type: 'SELL'; pad: number }
     | { type: 'ORDER'; pad: number; job: Job }
     | { type: 'START_WAVE' }

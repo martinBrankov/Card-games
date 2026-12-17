@@ -1,7 +1,7 @@
 import { assign, enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
 import { tick } from './battle';
-import { breakOver, build, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, type Step } from './rules';
+import { breakOver, build, buildFacility, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, type Step } from './rules';
 import type { Job, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseEvent, TowerDefenseInput, TowerDefensePhase } from './types';
 
 interface Enqueue {
@@ -37,6 +37,7 @@ const machine = setup({
         reset: enqueueActions(({ context, enqueue }) => commit(enqueue, restart(context))),
         select: enqueueActions(({ context, enqueue }, params: { kind: string | null }) => commit(enqueue, select(context, params.kind))),
         cancel: enqueueActions(({ context, enqueue }) => commit(enqueue, select(context, null))),
+        facility: enqueueActions(({ context, enqueue }, params: { pad: number; kind: string }) => commit(enqueue, buildFacility(context, params.pad, params.kind))),
         build: enqueueActions(({ context, enqueue }, params: { pad: number }) => commit(enqueue, build(context, params.pad))),
         sell: enqueueActions(({ context, enqueue }, params: { pad: number }) => commit(enqueue, sell(context, params.pad))),
         order: enqueueActions(({ context, enqueue }, params: { pad: number; job: Job }) => commit(enqueue, order(context, params.pad, params.job))),
@@ -68,6 +69,7 @@ const machine = setup({
             on: {
                 SELECT: { actions: { type: 'select', params: ({ event }) => ({ kind: event.kind }) } },
                 CANCEL: { actions: 'cancel' },
+                FACILITY: { actions: { type: 'facility', params: ({ event }) => ({ pad: event.pad, kind: event.kind }) } },
                 BUILD: { actions: { type: 'build', params: ({ event }) => ({ pad: event.pad }) } },
                 SELL: { actions: { type: 'sell', params: ({ event }) => ({ pad: event.pad }) } },
                 ORDER: { actions: { type: 'order', params: ({ event }) => ({ pad: event.pad, job: event.job }) } },
@@ -85,6 +87,7 @@ const machine = setup({
                 TICK: { actions: 'tick' },
                 SELECT: { actions: { type: 'select', params: ({ event }) => ({ kind: event.kind }) } },
                 CANCEL: { actions: 'cancel' },
+                FACILITY: { actions: { type: 'facility', params: ({ event }) => ({ pad: event.pad, kind: event.kind }) } },
                 BUILD: { actions: { type: 'build', params: ({ event }) => ({ pad: event.pad }) } },
                 SELL: { actions: { type: 'sell', params: ({ event }) => ({ pad: event.pad }) } },
                 ORDER: { actions: { type: 'order', params: ({ event }) => ({ pad: event.pad, job: event.job }) } },

@@ -65,3 +65,24 @@ export function padStatus(ctx: TowerDefenseContext, pad: number, active: boolean
     if (!active || ctx.selected === null) return 'free';
     return ctx.supplies >= ctx.rules.towers[ctx.selected].cost ? 'open' : 'blocked';
 }
+
+const villageNames: Record<string, string> = { hospital: 'Болница', barracks: 'Казарма', farm: 'Ферма' };
+
+export function buildMenu(ctx: TowerDefenseContext, pad: number, t: LaurelPassConfig['texts']): TowerMenuView {
+    const village = pad >= ctx.rules.pads.length ? ctx.rules.village : undefined;
+    const existing = ctx.facilities[pad];
+    const common = { soldiers: null, building: null };
+    if (existing && village) {
+        const { cost, heal, squads, supplies } = village.buildings[existing];
+        const bonus = heal ? `+${heal} здраве на гарнизоните` : squads ? `+${squads} отряд` : `+${supplies} запас`;
+        return { ...common, title: villageNames[existing], status: bonus + ' на вълна',
+            actions: [{ id: 'sell', label: t.actions.sell, price: Math.floor(cost * ctx.rules.refund), gain: true, enabled: true, affordable: true }] };
+    }
+    const ids = village ? Object.keys(village.buildings) : [...TOWER_KINDS];
+    return { ...common, title: village ? 'Сгради на селото' : 'Защитни кули',
+        status: village ? 'На вълна · +10 здраве / +1 отряд / +20 запас' : 'Избери кула за тази площадка',
+        actions: ids.map(id => {
+            const price = (village?.buildings ?? ctx.rules.towers)[id].cost;
+            return { id, label: village ? villageNames[id] : t.towers[id as Kind], price, enabled: true, affordable: price <= ctx.supplies };
+        }) };
+}
