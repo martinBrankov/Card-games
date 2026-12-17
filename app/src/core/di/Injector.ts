@@ -1,7 +1,7 @@
 import type { Buildable, ComponentContext } from '../../components';
 import type { SignalBus } from '../../elements';
 import { Token } from './Token';
-import { ASSETS, APP_BUS, OVERLAY, SCREEN, THEME } from './tokens';
+import { ASSETS, APP_BUS, DIALOG_CREST, OVERLAY, SCREEN, THEME } from './tokens';
 
 export { Token };
 
@@ -109,6 +109,7 @@ export class Injector {
     private componentContext(): ComponentContext {
         return {
             theme: this.get(THEME),
+            dialogCrest: this.has(DIALOG_CREST) ? this.get(DIALOG_CREST) : undefined,
             assets: this.get(ASSETS),
             overlay: this.has(OVERLAY) ? this.get(OVERLAY) : null,
             screen: this.has(SCREEN) ? this.get(SCREEN) : null,

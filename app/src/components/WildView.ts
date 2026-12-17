@@ -16,7 +16,7 @@ export class WildView extends Component<object, Commands, Output> {
     get controlsShade() {
         return this.hud.modal ? this.backdrop : null;
     }
-    private hud = new Interface((action) => this.notify('action', action));
+    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource);
     private scene = new Sprite();
     private layer = new Sprite();
     private world?: ValleyRenderer;

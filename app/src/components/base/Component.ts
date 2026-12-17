@@ -10,6 +10,7 @@ export type Buildable<T> = new (settings: never, context: never) => T;
  * plus a factory to create its own elements.
  */
 export interface ComponentContext extends ElementContext {
+    readonly dialogCrest?: Texture;
     create<T>(type: Buildable<T>, settings?: object): T;
 }
 

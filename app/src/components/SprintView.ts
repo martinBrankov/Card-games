@@ -40,6 +40,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     private world?: ForestWorld | SprintCanvas;
     private terrain = new Sprite();
     private hud = new Graphics();
+    private crest = new Sprite();
     private logo = new Sprite();
     private nut = new Sprite();
     private labels: Text[] = [];
@@ -57,7 +58,10 @@ export class SprintView extends Component<Config, Commands, Output> {
     readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('SprintView', { title: '', nut: '', lite: false }, settings, context);
-        this.addChild(this.terrain, this.hud, this.logo, this.nut, this.help);
+        this.addChild(this.terrain, this.hud, this.logo, this.nut, this.help, this.crest);
+        this.crest.anchor.set(0.5);
+        this.crest.visible = false;
+        if (this.context.dialogCrest) this.crest.texture = this.context.dialogCrest;
         this.keys.anchor.set(0.5);
         shadeHint(this.helpShade, 0, 0, this.keys.width, this.keys.height);
         this.help.visible = false;
@@ -199,7 +203,7 @@ export class SprintView extends Component<Config, Commands, Output> {
         const ui = Math.min(1.22, w / 375, h / 550),
             g = this.hud.clear();
         for (const label of this.labels) label.visible = false;
-        this.nut.visible = this.logo.visible = false;
+        this.crest.visible = this.nut.visible = this.logo.visible = false;
         let n = 0;
         const text = (value: string, x: number, y: number, size: number, color = 0xffffff) => {
             const label = this.labels[n] ?? (this.labels[n] = this.addChild(new Text({ style: { fontFamily: 'Arial', fontWeight: '900' } })));
@@ -268,6 +272,9 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.controlsShade = { color: 0x061325, alpha: 0x88 / 255 };
             g.rect(0, 0, w, h).fill(this.controlsShade);
             card(mid, h * 0.22, 302, 103);
+            this.crest.visible = !!this.context.dialogCrest;
+            this.crest.position.set(mid, h * 0.22 - 58 * ui);
+            this.crest.setSize(182 * ui, 44.8 * ui);
             text(paused ? 'ПАУЗА' : 'КРАЙ НА БЯГАНЕТО', mid, h * 0.22 - 25 * ui, 23, 0xffdc65);
             text(Math.floor(s.distance) + ' м   •   ' + s.nuts + ' жълъда   •   ' + s.score + ' т.', mid, h * 0.22 + 4 * ui, 16);
             text('Рекорд  ' + s.best, mid, h * 0.22 + 28 * ui, 15, 0x78ffdf);

@@ -1,4 +1,4 @@
-import type { Container } from 'pixi.js';
+import type { Container, Texture } from 'pixi.js';
 import type { AssetResolver, SignalBus, Theme } from '../../elements';
 import { Token } from './Token';
 import type { Stage } from '../Stage';
@@ -10,6 +10,7 @@ import type { ModalService } from '../services/ModalService';
 
 /** Colors & fonts for every element. */
 export const THEME = new Token<Theme>('theme');
+export const DIALOG_CREST = new Token<Texture>('dialogCrest');
 /** Resolves asset aliases / URLs to textures. */
 export const ASSETS = new Token<AssetResolver>('assets');
 /** Layer above everything (keyboard, popups, dropdown lists). */

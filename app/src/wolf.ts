@@ -1,3 +1,4 @@
+import { dialogCrest } from './core/dialogCrest';
 import { requirePlayer } from './playerAccess';
 import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
@@ -19,7 +20,7 @@ let dirty = true;
 const hud = new Interface((action) => {
     state = action === 'restart' ? fresh() : pause(state);
     dirty = true;
-});
+}, dialogCrest(() => { dirty = true; }));
 let world: ValleyRenderer | undefined;
 try {
     world = createWorld(() => { dirty = true; });

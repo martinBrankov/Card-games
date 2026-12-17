@@ -1,7 +1,9 @@
+import { Texture } from 'pixi.js';
+import { dialogCrest } from './dialogCrest';
 import { ActionBar, Modal } from '../components';
 import { Button, DEFAULT_THEME, SignalBus, TextInput, pixiAssets } from '../elements';
 import { Injector } from './di/Injector';
-import { APP_BUS, ASSETS, KEYBOARD, MODALS, NETWORK, OVERLAY, SCREEN, SOUND, STAGE, THEME, TOASTS } from './di/tokens';
+import { APP_BUS, ASSETS, DIALOG_CREST, KEYBOARD, MODALS, NETWORK, OVERLAY, SCREEN, SOUND, STAGE, THEME, TOASTS } from './di/tokens';
 import { Stage } from './Stage';
 import { mountSceneControls } from './SceneControls';
 import { NetworkClient } from './net/NetworkClient';
@@ -70,6 +72,12 @@ export class App {
         const preroll = ads?.preroll();
         this.stage = await Stage.create(stageHost);
         this.registerServices(null);
+        const crest = Texture.from(dialogCrest(() => {
+            if (!crest.destroyed) crest.source.update();
+        }), true);
+        crest.source.autoGenerateMipmaps = true;
+        this.injector.value(DIALOG_CREST, crest);
+        this.stage.root.once('destroyed', () => crest.destroy(true));
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
         if (ads?.enabled) this.wireAds(ads, info.id);

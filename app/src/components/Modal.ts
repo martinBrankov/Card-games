@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { Button, Label, Panel, ScrollView, ease, sizeOf, tween, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -203,6 +203,15 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
 
         const bg = this.make(Panel, { width: W, height: y, background: this.config.assets.dialog ?? { fill: this.context.theme.panel, border: this.context.theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
         this.dialog.addChild(bg, ...parts);
+        if (this.context.dialogCrest && W > 20) {
+            const crest = this.dialog.addChild(new Sprite(this.context.dialogCrest));
+            const headroom = this.topInset + (this.config.position === 'top' ? 16 : (this.screenH - y) / 2);
+            const scale = Math.min(1, (W - 20) / 260, headroom / 40);
+            crest.eventMode = 'none';
+            crest.anchor.set(0.5);
+            crest.setSize(260 * scale, 64 * scale);
+            crest.position.set(W / 2, -9 * scale);
+        }
         this.dialogH = y;
         this.dialog.hitArea = new Rectangle(0, 0, W, y);
         this.dialog.pivot.set(W / 2, y / 2);

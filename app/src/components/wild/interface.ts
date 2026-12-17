@@ -36,7 +36,7 @@ export class Interface {
     private readonly help = new CanvasHint();
     get animatingHint() { return this.tip.animating || this.help.animating; }
     started = false;
-    constructor(private action: (type: Action) => void) {
+    constructor(private action: (type: Action) => void, private crest?: HTMLCanvasElement) {
         this.map.width = this.map.height = 220;
         const m = this.map.getContext('2d')!;
         m.translate(110, 110);
@@ -397,6 +397,7 @@ export class Interface {
         const x = w / 2,
             y = h / 2;
         this.box(x - 165, y - 149, 330, 300, 18, '#10252af7', gold);
+        if (this.crest) c.drawImage(this.crest, x - 104, y - 182, 208, 51.2);
         this.text(s.phase === 'pause' ? 'Пауза' : s.phase === 'won' ? 'Долината е твоя!' : 'Глутницата отстъпи', x, y - 115, 24, gold, 'center', true);
         this.text('Два успешни лова и три земи за победа.', x, y - 81, 13);
         this.text('Задръж ЛОВ за преследване и атака.', x, y - 54, 13);

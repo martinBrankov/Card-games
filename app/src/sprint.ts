@@ -1,3 +1,4 @@
+import { dialogCrest } from './core/dialogCrest';
 import { requirePlayer } from './playerAccess';
 // Standalone player for embedded browsers. The simulation and both renderers
 // are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
@@ -12,6 +13,7 @@ const sound = new Sound();
 sound.autoUnlock();
 playControls();
 linkSound(sound);
+document.getElementById('panel')!.append(dialogCrest());
 const el = (id: string) => document.getElementById(id)!;
 const track = el('track'),
     go = el('go') as HTMLButtonElement;

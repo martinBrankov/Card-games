@@ -26,7 +26,7 @@ export class Interface {
     get animatingHint() { return this.tip.animating || this.help.animating; }
     started = false;
     modal = false;
-    constructor(private send: (a: Action) => void) {
+    constructor(private send: (a: Action) => void, private crest?: HTMLCanvasElement) {
         window.addEventListener('keydown', this.key);
         window.addEventListener('keyup', this.release);
         window.addEventListener('blur', this.blur);
@@ -291,6 +291,7 @@ export class Interface {
             blurHud(c);
             box(0, 0, w, h, 0, '#06132588');
             box(r - 155, h / 2 - 119, 310, 238, 24, '#0b1727f5', color);
+            if (this.crest) c.drawImage(this.crest, r - 91, h / 2 - 148, 182, 44.8);
             text(title.toUpperCase(), r, h / 2 - 91, 12, color);
             text(
                 s.phase === 'pause' ? 'Пауза' : s.phase === 'won' ? 'Мисията е успешна!' : s.hp <= 0 ? 'Силите свършиха' : 'Времето изтече',

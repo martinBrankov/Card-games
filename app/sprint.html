@@ -19,7 +19,9 @@ img{width:min(78vw,42vh);max-height:27vh;object-fit:contain}
 #go{background:#ffbf32;color:#352213;font:900 clamp(16px,3vh,24px) system-ui;border:2px solid #fff0ae;border-radius:16px;padding:10px 38px;box-shadow:0 5px #91441c;pointer-events:auto;margin:auto 0 14px}
 @keyframes sprint-hint{0%,100%{opacity:0}5%,90%{opacity:1}}
 small{animation:sprint-hint 5.2s both;position:relative;isolation:isolate;text-shadow:0 1px 5px #000;padding:10px;font-size:clamp(11px,min(3.55vw,2.1dvh),16px)}
-#result{text-align:center}
+#result{text-align:center;padding:17px 18px 10px;min-width:min(240px,92%)}
+#panel>canvas{position:absolute;inset:max(66px,12vh) auto auto 50%;transform:translate(-50%,-65%);width:min(208px,65%);height:auto;display:none}
+#panel.modal>canvas{display:block}
 @media(max-height:460px){header{font-size:11px}small{text-align:center}#panel{padding-top:48px}#go{padding:6px 24px}small{padding:4px 10px}}
 </style><link rel="stylesheet" href="/src/loading.css">
 </head>

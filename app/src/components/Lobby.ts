@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { Button, Dropdown, Label, Panel, ScrollView, Spinner, TextInput, ease, keepsFocus, tween, type ButtonAssets, type DeepPartial, type Settings, type SkinAsset, type StateLook, type TextInputLook } from '../elements';
 import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
@@ -273,6 +273,13 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
         const boxH = 250;
         const panel = this.make(Panel, { width: w, height: boxH, blocksInput: true, background: a.panel ?? { fill: theme.panel, border: theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
         box.addChild(panel, title, name, game, cancel, confirm);
+        if (this.context.dialogCrest) {
+            const crest = box.addChild(new Sprite(this.context.dialogCrest));
+            crest.eventMode = 'none';
+            crest.anchor.set(0.5);
+            crest.setSize(195, 48);
+            crest.position.set(w / 2, -7);
+        }
         box.position.set((width - w) / 2, 24);
         form.addChild(dim, box);
         popupBlur(this.roomPanel, true);
