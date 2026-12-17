@@ -132,7 +132,7 @@ export class CountingGame extends PuzzleGame<CountingConfig, CountingCommands, C
         if (!s) return;
         const phase: CountingPhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
-        this.p.tools.visible = phase === 'done';
+        this.showReplay(phase === 'done', this.p.tools);
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.mat.commands.emit('setInteractive', phase === 'playing' && !s.context.solved);
     }

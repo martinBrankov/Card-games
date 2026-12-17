@@ -54,6 +54,7 @@ export class ColouringFactory extends GameFactory<ColouringConfig, ColouringComp
         return {
             backdrop, title, menu, banner, book, stars, hint, tools,
             plates: [stars],
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [book, hint, tools],
             all: [backdrop, title, menu, stars, book, hint, tools, banner],
         };

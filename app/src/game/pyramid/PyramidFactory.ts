@@ -69,6 +69,7 @@ export class PyramidFactory extends GameFactory<PyramidConfig, PyramidComponents
         return {
             backdrop, title, menu, banner, table, left, stock, time, hint, tools,
             plates: [left, stock, time],
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [table, hint, tools],
             all: [backdrop, title, menu, left, stock, time, table, hint, tools, banner],
         };

@@ -75,6 +75,7 @@ export class EstatesFactory extends GameFactory<EstatesConfig, EstatesComponents
             backdrop, title, menu, banner, board, dice, you, them, round, info, status, actions,
             plates: [you, them, round],
             maximizeBoard: true,
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [board, info, status, actions],
             overBoard: [dice],
             all: [backdrop, title, menu, you, them, round, board, dice, info, status, actions, banner],

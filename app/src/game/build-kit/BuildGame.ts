@@ -570,6 +570,7 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         const t = this.config.texts;
         const phase = this.phase;
         this.notify('phase', phase);
+        this.showReplay(phase === 'won' || phase === 'failed');
         const ctx = s.context;
         const level = this.levels[ctx.level];
         const stars = ctx.stars[ctx.level] ? ' ' + '★'.repeat(ctx.stars[ctx.level]) : '';

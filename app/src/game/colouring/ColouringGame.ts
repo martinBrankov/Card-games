@@ -117,6 +117,7 @@ export class ColouringGame extends PuzzleGame<ColouringConfig, ColouringCommands
         if (!s) return;
         const phase: ColouringPhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
+        this.showReplay(phase === 'done');
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.book.commands.emit('setInteractive', phase === 'playing');
         this.p.tools.commands.emit('setEnabled', { id: 'UNDO', enabled: phase === 'playing' && s.context.history.length > 0 });

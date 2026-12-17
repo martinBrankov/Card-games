@@ -55,6 +55,7 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
             backdrop, title, menu, banner, field, score, balls, hint,
             plates: [score, balls],
             maximizeBoard: true,
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [field, hint],
             all: [backdrop, title, menu, score, balls, field, hint, banner],
         };

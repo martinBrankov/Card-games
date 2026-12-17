@@ -117,7 +117,7 @@ export class BalloonsGame extends PuzzleGame<BalloonsConfig, BalloonsCommands, B
         if (!s) return;
         const phase: BalloonsPhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
-        this.p.tools.visible = phase === 'done';
+        this.showReplay(phase === 'done', this.p.tools);
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.sky.commands.emit('setGoal', goalOf(s.context));
     }

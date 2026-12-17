@@ -147,7 +147,7 @@ export class XiangqiGame extends PuzzleGame<XiangqiConfig, XiangqiCommands, Xian
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
-        this.p.tools.visible = phase === 'over';
+        this.showReplay(phase === 'over', this.p.tools);
         this.syncIds(ctx);
         p.board.commands.emit('setPieces', this.pieces(ctx.board));
         p.board.commands.emit('setLast', ctx.last);

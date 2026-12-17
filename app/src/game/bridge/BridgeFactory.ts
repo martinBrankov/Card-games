@@ -159,6 +159,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
                 { id: 'REDOUBLE', label: b.redouble, assets: dark },
                 { id: 'BID', label: b.bid, assets: gold },
                 { id: 'NEXT_HAND', label: b.nextHand, assets: gold },
+                { id: 'RESTART', label: this.config.texts.menu.newGame, assets: dark },
             ],
             visible: [],
         });

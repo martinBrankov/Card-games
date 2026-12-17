@@ -59,6 +59,7 @@ export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComp
         return {
             backdrop, title, menu, banner, field, you, bot, hint,
             plates: [bot, you],
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [field, hint],
             all: [backdrop, title, menu, bot, you, field, hint, banner],
         };

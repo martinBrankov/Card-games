@@ -69,6 +69,7 @@ export class KlondikeFactory extends GameFactory<KlondikeConfig, KlondikeCompone
         return {
             backdrop, title, menu, banner, table, score, moves, time, hint, tools,
             plates: [score, moves, time],
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [table, hint, tools],
             all: [backdrop, title, menu, score, moves, time, table, hint, tools, banner],
         };

@@ -215,6 +215,7 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
         const t = this.config.texts;
         const phase: AirHockeyPhase = s.hasTag('over') ? 'over' : 'playing';
         this.notify('phase', phase);
+        this.showReplay(phase === 'over');
         this.p.you.commands.emit('setText', `${t.you} ${s.context.score.player}`);
         this.p.bot.commands.emit('setText', `${this.config.botName} ${s.context.score.bot}`);
     }

@@ -224,6 +224,7 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         if (!s) return;
         const t = this.config.texts;
         this.notify('phase', this.phase);
+        this.showReplay(this.phase === 'over');
         this.p.score.commands.emit('setText', `${t.score} ${s.context.score}`);
         this.p.balls.commands.emit('setText', `${t.ball} ${Math.min(s.context.ball, BALLS)}/${BALLS} · ${t.best} ${s.context.best}`);
     }

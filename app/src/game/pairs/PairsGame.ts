@@ -118,7 +118,7 @@ export class PairsGame extends PuzzleGame<PairsConfig, PairsCommands, PairsOutpu
         if (!s) return;
         const phase: PairsPhase = s.hasTag('won') ? 'won' : 'playing';
         this.notify('phase', phase);
-        this.p.tools.visible = phase === 'won';
+        this.showReplay(phase === 'won', this.p.tools);
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.grid.commands.emit('setInteractive', phase === 'playing');
     }

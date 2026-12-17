@@ -197,6 +197,7 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
         this.showTime();
         const phase = this.phase;
         this.notify('phase', phase);
+        this.showReplay(phase === 'won');
         if (phase === 'playing') this.hideBanner();
         const deals = Math.floor(ctx.table.stock.length / DEAL);
         p.tools.commands.emit('setLabel', { id: 'DEAL', label: t.deal.replace('{n}', String(deals)) });

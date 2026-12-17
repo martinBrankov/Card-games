@@ -226,6 +226,7 @@ export class PyramidGame extends PuzzleGame<PyramidConfig, PyramidCommands, Pyra
         this.showTime();
         const phase = this.phase;
         this.notify('phase', phase);
+        this.showReplay(phase === 'won' || phase === 'stuck');
         if (phase === 'playing') this.hideBanner();
         p.tools.commands.emit('setEnabled', { id: 'UNDO', enabled: ctx.history.length > 0 });
         p.tools.commands.emit('setEnabled', { id: 'HINT', enabled: phase === 'playing' });

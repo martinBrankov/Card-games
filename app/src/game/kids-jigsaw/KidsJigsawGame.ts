@@ -124,6 +124,7 @@ export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawComma
         const t = this.config.texts;
         const phase: KidsJigsawPhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
+        this.showReplay(phase === 'done');
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.table.commands.emit('setInteractive', phase === 'playing');
         const placed = s.context.placed.filter(Boolean).length;

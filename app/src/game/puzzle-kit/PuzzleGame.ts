@@ -13,6 +13,8 @@ export interface PuzzleScreen {
     /** The name: a plate with text, or the game's title picture. */
     title: TextPlate | Picture;
     menu: ActionBar;
+    /** Dedicated end-of-game action for screens without a replay in their toolbar. */
+    replayButton?: ActionBar;
     /** Counters in a row under the title. */
     plates: TextPlate[];
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
@@ -101,6 +103,15 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
 
     protected build(): void {
         this.parts = this.screen();
+        const replay = this.parts.replayButton;
+        if (replay) {
+            replay.visible = false;
+            this.parts.body.push(replay);
+            this.parts.all.push(replay);
+            this.listen(replay.output.on('action'), () => {
+                if (replay.visible && this.isRunning && !this.dialogOpen) this.newGame(this.level);
+            });
+        }
         this.host.scene.add(...this.parts.all);
         this.listen(this.parts.menu.output.on('action'), () => this.openMenu());
         this.wire();
@@ -184,6 +195,13 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
     /** A dialog (the menu, the rules) is open: a game that runs by itself waits meanwhile. */
     protected get dialogOpen(): boolean {
         return this.dialog !== null;
+    }
+
+    /** Hidden rows are omitted from layout, so position them again on phase changes. */
+    protected showReplay(ended: boolean, button = this.parts.replayButton): void {
+        if (!button || button.visible === ended) return;
+        button.visible = ended;
+        this.relayout();
     }
 
     /** Lays the screen out again (after a part changed its size). */

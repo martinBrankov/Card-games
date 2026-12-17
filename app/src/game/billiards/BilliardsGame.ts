@@ -102,7 +102,8 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         const gap = 5 * ui;
         const scoreScale = 0.84 * ui;
         const top = you.layoutHeight * scoreScale + 2 * gap;
-        const bottom = power.layoutHeight * ui + 2 * gap;
+        const footer = this.p.replayButton?.visible ? this.p.replayButton : power;
+        const bottom = footer.layoutHeight * ui + 2 * gap;
         const scale = Math.min((width - 4) / TABLE.width, (height - top - bottom) / TABLE.height);
         const center = (height + top - bottom) / 2;
         const half = TABLE.height * scale / 2;
@@ -116,8 +117,8 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         bot.scale.set(scoreScale);
         you.position.set((width - gap) / 2 - you.layoutWidth * scoreScale, scoreY);
         bot.position.set((width + gap) / 2, scoreY);
-        power.scale.set(ui);
-        power.position.set((width - power.layoutWidth * ui) / 2, center + half + gap);
+        footer.scale.set(ui);
+        footer.position.set((width - footer.layoutWidth * ui) / 2, center + half + gap);
     }
 
     protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
@@ -381,6 +382,8 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         const t = this.config.texts;
         const phase = this.phase;
         this.notify('phase', phase);
+        this.p.power.visible = phase !== 'over';
+        this.showReplay(phase === 'over');
         const ctx = s.context;
         const mark = (who: Player) => (ctx.winner === null && ctx.turn === who ? '● ' : '');
         this.p.you.commands.emit('setText', `${mark('player')}${t.you}${this.groupText(ctx.groups.player, ctx)}`);

@@ -98,7 +98,7 @@ export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, Reve
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
-        this.p.tools.visible = phase === 'over';
+        this.showReplay(phase === 'over', this.p.tools);
         const t = this.config.texts;
         const p = this.p;
         const { black, white } = count(ctx.board);

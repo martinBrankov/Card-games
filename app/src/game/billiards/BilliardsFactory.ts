@@ -80,6 +80,7 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
             maximizeBoard: true,
             backdrop, title, menu, banner, field, you, bot, power,
             plates: [you, bot],
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [field, power],
             all: [backdrop, title, menu, you, bot, field, power, banner],
         };

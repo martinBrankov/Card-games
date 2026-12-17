@@ -198,6 +198,7 @@ export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, K
         this.showTime();
         const phase = this.phase;
         this.notify('phase', phase);
+        this.showReplay(phase === 'won');
         if (phase === 'playing') this.hideBanner();
         const done = finishable(ctx.table);
         p.tools.commands.emit('showOnly', done ? ['UNDO', 'FINISH'] : ['UNDO', 'HINT']);

@@ -68,6 +68,7 @@ export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfCompone
             backdrop, title, menu, banner, field, hole, strokes, power,
             plates: [hole, strokes],
             maximizeBoard: true,
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [field, power],
             all: [backdrop, title, menu, hole, strokes, field, power, banner],
         };

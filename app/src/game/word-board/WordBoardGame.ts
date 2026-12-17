@@ -196,6 +196,7 @@ export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showReplay(phase === 'over');
         // a new rack (after a move or an exchange): the slots in its own order
         const key = ctx.racks.player.join('');
         if (key !== this.rackKey) {

@@ -112,7 +112,7 @@ export class MazeGame extends PuzzleGame<MazeConfig, MazeCommands, MazeOutput> {
         if (!s) return;
         const phase: MazePhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
-        this.p.tools.visible = phase === 'done';
+        this.showReplay(phase === 'done', this.p.tools);
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.maze.commands.emit('setInteractive', phase === 'playing');
     }

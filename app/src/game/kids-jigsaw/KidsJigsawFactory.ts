@@ -52,6 +52,7 @@ export class KidsJigsawFactory extends GameFactory<KidsJigsawConfig, KidsJigsawC
         return {
             backdrop, title, menu, banner, table, stars, hint, tools,
             plates: [stars],
+            replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [table, hint, tools],
             all: [backdrop, title, menu, stars, table, hint, tools, banner],
         };

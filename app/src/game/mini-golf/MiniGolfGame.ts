@@ -314,6 +314,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         if (!s) return;
         const t = this.config.texts;
         this.notify('phase', this.phase);
+        this.showReplay(this.phase === 'over');
         const ctx = s.context;
         const index = Math.min(ctx.hole, HOLES.length - 1);
         const total = ctx.cards.reduce((a, c) => a + c, 0) + (s.hasTag('holeDone') || s.hasTag('over') ? 0 : ctx.strokes);

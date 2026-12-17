@@ -90,6 +90,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-18 — Show replay at the end of play and recalculate layout when its row appears or disappears. Billiards swaps the power gauge for replay. Bridge offers both a new deal and a fresh game after a hand.
 - 2026-12-18 — Use the burger menu for in-play New Game actions. Removed permanent replay rows, kept end-state replays and other tools, centred the billiards power gauge and enabled shared menu restart (except multiplayer leave and busy Samurai spins). Moving pieces stay under the menu blur.
 - 2026-12-17 — Flappy now uses a continuous sunset panorama to remove the central seam in the arch and sky. The new asset URL bypasses cached copies of the split image.
 - 2026-12-17 — Billiards uses a full walnut table with all six pockets and matched physical rails. Portrait layout fits the largest proportional table above a single power/restart row. Tested at 320×568, 390×844, 412×915 and simulated all pockets.

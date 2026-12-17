@@ -173,6 +173,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     }
 
     private onAction(id: string): void {
+        if (id === 'RESTART' && this.phase === 'handOver') return this.restart();
         if (id === 'NEXT_HAND') return this.logic.send({ type: 'NEXT_HAND' });
         if (id === 'PASS') return this.send({ type: 'pass' });
         if (id === 'DOUBLE') return this.send({ type: 'double' });
@@ -489,7 +490,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         const show = (bar: typeof p.levels, ids: string[]) => this.once(bar, ids.join(), () => bar.commands.emit('showOnly', ids));
         show(p.levels, bidding ? LEVELS.map((l) => `L${l}`) : []);
         show(p.strains, bidding ? [...STRAINS] : []);
-        show(p.calls, bidding ? ['PASS', 'DOUBLE', 'REDOUBLE', 'BID'] : phase === 'handOver' ? ['NEXT_HAND'] : []);
+        show(p.calls, bidding ? ['PASS', 'DOUBLE', 'REDOUBLE', 'BID'] : phase === 'handOver' ? ['NEXT_HAND', 'RESTART'] : []);
 
         const enable = (bar: typeof p.levels, id: string, on: boolean) => this.once(`${id}@${bar === p.levels ? "l" : bar === p.strains ? "s" : "c"}`, String(on), () => bar.commands.emit('setEnabled', { id, enabled: on }));
         for (const level of LEVELS) enable(p.levels, `L${level}`, has(level, this.strain));

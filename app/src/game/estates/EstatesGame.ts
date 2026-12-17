@@ -171,6 +171,7 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showReplay(phase === 'over');
         p.board.commands.emit('setOwners', ctx.owners.map((o) => (o === 'player' ? 1 : o === 'bot' ? 2 : 0)));
         p.board.commands.emit('setHouses', ctx.houses);
         p.board.commands.emit('setTokens', [ctx.at.player, ctx.at.bot]);
