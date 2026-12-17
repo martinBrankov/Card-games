@@ -140,10 +140,10 @@ export const LAUREL_RULES: TowerDefenseRules = {
         { x: 324, y: 476 }, { x: 200, y: 489 }, { x: 158, y: 504 }, { x: 129, y: 533 }, { x: 122, y: 560 }, { x: 124, y: 573 },
         { x: 131, y: 594 }, { x: 149, y: 613 }, { x: 196, y: 633 }, { x: 322, y: 643 }, { x: 360, y: 657 }, { x: 384, y: 674 },
         { x: 398, y: 689 }, { x: 406, y: 713 }, { x: 409, y: 746 }, { x: 404, y: 776 }, { x: 395, y: 798 }, { x: 378, y: 820 },
-        { x: 349, y: 847 }, { x: 302, y: 872 }, { x: 187, y: 896 }, { x: 131, y: 914 }, { x: 95, y: 934 },
+        { x: 349, y: 847 }, { x: 302, y: 872 },
     ],
     village: {
-        sites: [{ x: 175, y: 807 }, { x: 511, y: 300 }],
+        sites: [{ x: 192, y: 950 }, { x: 390, y: 943 }],
         buildings: { hospital: { cost: 50, heal: 10 }, barracks: { cost: 60, squads: 1 }, farm: { cost: 40, supplies: 20 } },
     },
     pads: [
@@ -302,8 +302,8 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
     rules: LAUREL_RULES,
     stages: LAUREL_STAGES,
     texts: {
-        builders: 'СТРОИТ.',
-        squads: 'ОТРЯДИ',
+        builders: 'Строители',
+        squads: 'Отряди',
         empty: 'няма',
         taunts: [
             'Чувам как треперят стражите ви!',
@@ -314,9 +314,9 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
             'Тази долина ще помни поражението ви!',
         ],
         finalTaunt: 'Идвам лично, римляни! Портата е моя!',
-        base: 'ПОРТА',
-        supplies: 'ЗАПАС',
-        wave: 'ВЪЛНА',
+        base: 'Здравина на портата',
+        supplies: 'Запас',
+        wave: 'Вълна',
         pause: 'Пауза',
         speed: '×{n}',
         entry: 'ВХОД',

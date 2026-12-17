@@ -115,7 +115,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
             pads: [...this.config.rules.pads, ...(this.config.rules.village?.sites ?? [])],
             entry: LAUREL_MARKS.entry,
             base: LAUREL_MARKS.base,
-            baseSize: 166,
+            baseSize: 148,
             padSize: 84,
             hitSize: 80,
             towerSize: 123,

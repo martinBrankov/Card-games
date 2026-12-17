@@ -368,6 +368,16 @@ export class DefenseActors {
         this.towers.place(pad, kind, at.x, at.y / depth, size, taken);
     }
 
+    placeFacility(pad: number, kind?: string) {
+        if (!kind || !this.towers.has(kind)) {
+            this.towers.remove(pad);
+            return false;
+        }
+        const at = this.pads[pad];
+        this.towers.place(pad, kind, at.x, (at.y + 11) / depth, 88, false);
+        return true;
+    }
+
     placeGate(at: DefensePoint, fall: number, tint: number) {
         return this.towers.placeGate(at.x, at.y / depth, this.config.baseSize, this.camera.right, fall, tint);
     }

@@ -1,3 +1,4 @@
+import { Subject, switchMap, timer } from 'rxjs';
 import { Sprite } from 'pixi.js';
 import { Button, DurabilityMeter, Label, Panel, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -51,6 +52,10 @@ const SPEED_HEIGHT = 36;
  * pause button (outside `layoutHeight`). Origin = top-left.
  */
 export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, DefenseHudOutput> {
+    private readonly dismiss = new Subject<void>();
+    private tipIndex = -1;
+    private tip?: Panel;
+    private tipText?: Label;
     private readonly icons: Sprite[] = [];
     private readonly cells: { panel: Panel; caption: Label; value: Label }[] = [];
     private readonly meter: DurabilityMeter;
@@ -68,18 +73,40 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
         const captions = [texts.base, texts.supplies, texts.wave];
         if (reserves) captions.push(reserves.builders, reserves.squads);
         for (const caption of captions) {
-            const panel = this.make(Panel, { width: 100, height: this.config.height });
+            const panel = this.make(Panel, { width: 100, height: this.config.height, blocksInput: !!this.config.icons,
+                background: this.config.icons ? { fill: 0x191c23, fillAlpha: 0.94, border: 0x878991, borderWidth: 1.2, radius: this.config.width / 4 } : null });
+            if (this.config.icons) {
+                const index = this.cells.length;
+                panel.cursor = 'pointer';
+                panel.on('pointertap', () => {
+                    this.tipIndex = this.tipIndex === index ? -1 : index;
+                    this.dismiss.next();
+                    this.render();
+                });
+            }
             const captionLabel = this.make(Label, { texts: { text: caption }, size: reserves ? 10 : 11, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0, color: this.context.theme.muted });
             const value = this.make(Label, { texts: { text: '' }, size: reserves ? 18 : 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
+            value.eventMode = 'none';
             this.cells.push({ panel, caption: captionLabel, value });
             this.addChild(panel, captionLabel, value);
         }
         for (const alias of this.config.icons ?? []) {
             const icon = new Sprite(this.context.assets.texture(alias)!);
+            icon.eventMode = 'none';
             icon.anchor.set(0.5);
             icon.setSize(29, 29);
             this.icons.push(icon);
             this.addChild(icon);
+        }
+        if (this.icons.length) {
+            this.tip = this.make(Panel, { width: 238, height: 44, background: { fill: 0x15181e, fillAlpha: 0.98, border: 0xffc365, borderWidth: 1, radius: 11 } });
+            this.tipText = this.make(Label, { texts: { text: '' }, size: 15, weight: '700', anchorX: 0.5, anchorY: 0.5, color: 0xffedc4 });
+            this.tip.eventMode = this.tipText.eventMode = 'none';
+            this.addChild(this.tip, this.tipText);
+            this.listen(this.dismiss.pipe(switchMap(() => timer(2800))), () => {
+                this.tipIndex = -1;
+                this.render();
+            });
         }
         this.meter = this.make(DurabilityMeter, { width: reserves ? 48 : 60, height: 7, segments: Math.min(10, this.config.baseMax), value: 1 });
         this.pauseButton = this.make(Button, { texts: { label: '' }, icon: 'pause', variant: 'secondary', width: PAUSE_SIDE, height: PAUSE_SIDE });
@@ -135,6 +162,20 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
                 this.tell(cell.value, 'setText', values[i]);
                 cell.value.position.set(width / 2, y + height - 12);
             });
+            if (this.tip && this.tipText) {
+                const i = this.tipIndex;
+                this.tip.visible = this.tipText.visible = i >= 0;
+                if (i >= 0) {
+                    const { texts, reserves } = this.config;
+                    const name = [texts.base, texts.supplies, texts.wave, reserves?.builders, reserves?.squads][i];
+                    this.tell(this.tipText, 'setText', `${name}  ·  ${values[i]}`);
+                    const w = Math.ceil(this.tipText.width + 32);
+                    this.tell(this.tip, 'setSize', { width: w, height: 44 });
+                    const y = i * (height + 3) + height / 2;
+                    this.tip.position.set(-w - 8, y - 22);
+                    this.tipText.position.set(-w / 2 - 8, y);
+                }
+            }
             this.speedButton?.position.set((width - PAUSE_SIDE) / 2, n * (height + 3));
             return;
         }

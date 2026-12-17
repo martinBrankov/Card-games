@@ -89,6 +89,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+- 2026-12-17 — Laurel Pass wall at (302,872), two sites behind the gate with local textured 3D previews, right-hand resource tooltips. Meshy laurel-village requires owner confirmation before dispatch. No credits spent.
 - 2026-12-17 — Added owner-confirmed Meshy laurel-village mode for three building illustrations (45 credits). Push only checks access.
 - 2026-12-17 — Laurel Pass open arch over the road, shared stone palette, vertical resource icons, pad-first tower menus and two green village sites with hospital, barracks and farm bonuses on wave start. See app/docs/games.md.
 - 2026-12-17 — Laurel Pass now ships a local architectural gate.glb mapped from gate.webp, warms tower stone and slides queued wave warnings down with a new rival portrait. No paid Meshy order submitted. Replace the gate via the standalone laurel-gate workflow only after owner confirmation.

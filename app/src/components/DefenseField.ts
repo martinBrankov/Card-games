@@ -147,6 +147,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private readonly beamLayer = new Container({ label: 'shots' });
     private readonly padLayer = new Container({ label: 'pads' });
     private readonly pads: BuildPad[] = [];
+    private facilities: Record<number, string> = {};
     private readonly towers = new Map<number, TowerPart>();
     private readonly enemies = new Map<number, EnemyPart>();
     private readonly units = new Map<number, UnitPart>();
@@ -250,6 +251,8 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
         this.onCommand('setFacilities', (facilities) => {
             const village = this.config.assets.village;
             if (!village) return;
+            this.facilities = facilities;
+            this.dirty = true;
             for (let i = village.first; i < this.pads.length; i++) {
                 const picture = village.buildings[facilities[i]];
                 this.tell(this.pads[i], 'setPicture', { picture: picture ?? village.empty, size: picture ? 116 : 57 });
@@ -400,6 +403,14 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     };
 
     private showFigures(visible: boolean) {
+        const village = this.config.assets.village;
+        if (village) {
+            for (let i = village.first; i < this.pads.length; i++) {
+                const modeled = !visible && this.actors?.placeFacility(i, this.facilities[i]);
+                // A taken pad retains its hit area over the 3D model.
+                this.tell(this.pads[i], 'setStatus', modeled ? 'taken' : 'free');
+            }
+        }
         for (const tower of this.towers.values()) {
             tower.sprite.renderable = tower.shape.renderable = visible;
         }

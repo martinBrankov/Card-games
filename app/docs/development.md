@@ -91,7 +91,7 @@ node tools/check/logic.mjs           # симулации: стотици раз
 
 ### Лавровият проход
 
-За болница, казарма и ферма избери `laurel-village` (45 кредита след потвърждение от собственика). Архивът `pass-laurel-village` съдържа `hospital.glb`, `barracks.glb` и `farm.glb`.
+За болница, казарма и ферма избери `laurel-village` (45 кредита след потвърждение от собственика). Архивът `pass-laurel-village` съдържа `hospital.glb`, `barracks.glb` и `farm.glb`. След проверка на експортираните модели изпълни `node app/scripts/laurel-pass/towers.mjs "$MODELS" village` от корена на проекта. Това заменя локалните 3D модели и обновява хешовете.
 
 За порта без герои избери `laurel-gate` в Meshy (15 кредита). След потвърждение от собственика вземи `gate.glb` от `pass-laurel-gate` и изпълни само командата за портата по-долу.
 

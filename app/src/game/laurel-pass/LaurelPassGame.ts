@@ -210,7 +210,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.field, p.hud, p.pause, p.threat, p.rival, p.advisor, p.hint, p.start, p.menu, p.banner];
+        return [p.backdrop, p.field, p.pause, p.threat, p.rival, p.hud, p.advisor, p.hint, p.start, p.menu, p.banner];
     }
 
     private get context(): TowerDefenseContext | null {
@@ -594,14 +594,14 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private placeThreat(progress: number) {
         this.threatProgress = progress;
         const { width, topInset = 0 } = this.size;
-        const s = Math.min(this.ui, (width - 12) / 304);
+        const s = Math.min(this.ui, (width - 64) / 304);
         const start = -topInset - 106 * s;
         const y = start + (52 * this.ui + 6 - start) * progress;
         const { rival, threat } = this.parts;
         rival.scale.set(s);
         threat.scale.set(s);
-        rival.position.set(width - 104 * s - 5, y);
-        threat.position.set(width - 304 * s - 5, y + 34 * s);
+        rival.position.set(width - 104 * s - 56, y);
+        threat.position.set(width - 304 * s - 56, y + 34 * s);
     }
 
     private waveTalk(wave: number): string[] {
@@ -767,17 +767,20 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         };
         p.hint.commands.emit('setWidth', 196);
         p.start.commands.emit('setMaxWidth', 152);
-        const hud = Math.min(s * 0.93, h / 420);
-        place(p.hud, 4, 5, hud);
-        place(p.pause, w - 48 * s, 5, s);
-        const bar = s;
-        const bottom = h - 58 * bar - 9;
+        // Match .play-options in playControls.css, including the 40px cap on tablets.
+        const button = Math.min(40, w * 0.105);
+        const edge = Math.min(8, w * 0.021);
+        const hud = button / p.hud.layoutWidth;
+        place(p.hud, w - edge - button, 5, hud);
+        place(p.pause, 5, 5, s);
+        const bar = Math.min(s, full / 820);
+        const bottom = h - 58 * bar - 6;
         place(p.start, w - 152 * bar - 10, bottom, bar);
-        const speech = wide ? Math.min(s, (w * 0.32) / 318) : Math.min(bar, full / 860, w * 0.665 / 316);
-        const y = wide ? Math.max(5, full * 0.09 - top) : bottom - 89 * speech;
+        const speech = wide ? Math.min(s, (w * 0.32) / 318) : Math.min(bar, (w - 152 * bar - 22) / 316);
+        const y = wide ? Math.max(5, full * 0.09 - top) : h - 110 * speech;
         this.placeThreat(this.threatProgress);
-        place(p.advisor, w - 118 * speech - 4, y, speech);
-        place(p.hint, w - 316 * speech - 4, y + 18 * speech, speech);
+        place(p.advisor, 200 * speech + 4, y, speech);
+        place(p.hint, 4, y + 32 * speech, speech);
         place(p.banner, w / 2, (h - top) / 2);
         this.placeMenu();
     }
@@ -798,10 +801,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const above = y - 130 * view.scale - h;
         const below = y + 34 * view.scale;
         const minY = view.wide ? 6 : 52 * this.ui;
-        const minX = Math.min(54 * this.ui, width - w - 6);
+        const margin = Math.min(54, width - w - 6);
         const top = above >= minY ? above : below;
         const side = x < width / 2 ? x + 138 * view.scale : x - w - 138 * view.scale;
         menu.scale.set(s);
-        menu.position.set(Math.max(minX, Math.min(width - w - 6, view.wide ? side : x - w / 2)), Math.max(minY, Math.min(height - h - 6, view.wide ? y - h / 2 : top)));
+        menu.position.set(Math.max(6, Math.min(width - w - margin, view.wide ? side : x - w / 2)), Math.max(minY, Math.min(height - h - 6, view.wide ? y - h / 2 : top)));
     }
 }

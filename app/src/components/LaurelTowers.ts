@@ -17,7 +17,8 @@ export class LaurelTowers {
         const loader = new GLTFLoader();
         await Promise.allSettled(
             Object.entries(versions).map(async ([kind, hash]) => {
-                const file = kind === 'gate' ? kind : 'tower-' + kind;
+                const tower = kind === 'bolt' || kind === 'pulse';
+                const file = tower ? 'tower-' + kind : kind;
                 const { scene } = await loader.loadAsync('./asset-packs/laurel-pass/' + file + '.glb?v=' + hash);
                 scene.updateMatrixWorld(true);
                 const mesh = scene.children[0];
@@ -29,10 +30,11 @@ export class LaurelTowers {
                 geometry.computeBoundingBox();
                 const bounds = geometry.boundingBox!;
                 const center = bounds.getCenter(new T.Vector3());
-                const scale = kind === 'gate' ? 1 / (bounds.max.x - bounds.min.x) : 120 / (bounds.max.y - bounds.min.y);
+                const span = bounds.getSize(new T.Vector3());
+                const scale = kind === 'gate' ? 1 / span.x : tower ? 120 / span.y : 110 / Math.max(span.x, span.y, span.z);
                 geometry.translate(-center.x, -bounds.min.y, -center.z);
                 geometry.scale(scale, scale, scale);
-                if (kind !== 'gate') geometry.rotateY(kind === 'bolt' ? 0.39 : 0.44);
+                if (tower) geometry.rotateY(kind === 'bolt' ? 0.39 : 0.44);
                 mesh.position.set(0, 0, 0);
                 mesh.quaternion.identity();
                 mesh.scale.setScalar(1);
@@ -40,7 +42,7 @@ export class LaurelTowers {
                 // Match both buildings to the map's warm limestone, preserving red tile and banners.
                 mesh.material.roughness = 0.92;
                 mesh.material.metalness = 0;
-                mesh.material.onBeforeCompile = (shader) => {
+                if (tower || kind === 'gate') mesh.material.onBeforeCompile = (shader) => {
                     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
                         #include <map_fragment>
                         vec3 paint = diffuseColor.rgb;
@@ -50,7 +52,7 @@ export class LaurelTowers {
                         diffuseColor.rgb = mix(paint, limestone * ${kind === 'gate' ? '0.72' : '1.46'}, stone);
                     `);
                 };
-                mesh.material.customProgramCacheKey = () => kind === 'gate' ? 'gateStone' : 'towerStone';
+                mesh.material.customProgramCacheKey = () => tower ? 'towerStone' : kind;
                 this.models.set(kind, mesh);
                 if (kind === 'gate') {
                     this.gate = mesh;
@@ -70,12 +72,17 @@ export class LaurelTowers {
         gate.visible = fall < 1;
         const drop = fall * fall;
         gate.position.set(x, -width * 0.26 * drop, z);
-        gate.rotation.set(-1.35 * drop, x > mapWidth / 2 ? 0.32 : -0.57, 0, 'YXZ');
-        gate.scale.setScalar(width);
+        gate.rotation.set(-1.35 * drop, 0, 0);
+        // The GLB spans 1352 units, including a 342-unit gatehouse.
+        gate.scale.set(mapWidth * 1.025, width * 1352 / 342, width * 1352 / 342);
         gate.material.color.setHex(tint);
         gate.material.transparent = fall > 0;
         gate.material.opacity = 1 - drop;
         return true;
+    }
+
+    has(kind: string) {
+        return this.models.has(kind);
     }
 
     place(pad: number, kind: string, x: number, z: number, size: number, taken: boolean) {
@@ -134,7 +141,7 @@ export class LaurelTowers {
     shadows(put: (x: number, z: number, size: number) => void) {
         if (this.gate?.visible) {
             const { position, scale, material } = this.gate;
-            put(position.x, position.z, scale.x * 0.84 * material.opacity);
+            put(position.x, position.z, scale.x * 0.22 * material.opacity);
         }
         for (const keep of this.standing.values()) put(keep.x + 7, keep.z + 3, keep.radius * 2.35);
     }
