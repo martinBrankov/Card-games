@@ -110,3 +110,18 @@ body > #panel {
     opacity: 1;
     pointer-events: auto;
 }
+
+/* The Pixi player renders the buttons. Keep their native keyboard actions,
+   accessible names and safe-area layout. Standalone canvas players keep CSS. */
+#play-controls.in-scene {
+    pointer-events: none;
+}
+
+#play-controls.in-scene .play-control {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#play-controls[inert] #play-tip {
+    display: none;
+}

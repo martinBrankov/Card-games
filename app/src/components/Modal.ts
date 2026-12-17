@@ -35,7 +35,7 @@ export interface ModalConfig {
 }
 
 export interface ModalCommands {
-    setScreen: { width: number; height: number };
+    setScreen: { width: number; height: number; topInset?: number };
     /** Close with a value. */
     close: string;
 }
@@ -69,6 +69,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private readonly backdrop = new Graphics();
     private readonly dialog = new Container({ label: 'ModalDialog' });
     private dialogH = 0;
+    private topInset = 0;
     private screenW = 0;
     private screenH = 0;
     private closing = false;
@@ -81,7 +82,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         this.dialog.eventMode = 'static'; // taps on the dialog don't reach the backdrop
         this.addChild(this.backdrop, this.dialog);
 
-        this.onCommand('setScreen', ({ width, height }) => this.setScreen(width, height));
+        this.onCommand('setScreen', ({ width, height, topInset = 0 }) => this.setScreen(width, height, topInset));
         this.onCommand('close', (value) => this.close(value));
     }
 
@@ -90,9 +91,10 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         this.place();
     }
 
-    private setScreen(width: number, height: number): void {
+    private setScreen(width: number, height: number, topInset: number): void {
         const first = this.screenW === 0;
-        if (width <= 0 || height <= 0 || (this.screenW === width && this.screenH === height)) return;
+        if (width <= 0 || height <= 0 || (this.screenW === width && this.screenH === height && this.topInset === topInset)) return;
+        this.topInset = topInset;
         this.screenW = width;
         this.screenH = height;
         this.render();
@@ -239,8 +241,8 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private place(): void {
         const width = this.screenW;
         const height = this.screenH;
-        this.backdrop.clear().rect(0, 0, width, height).fill({ color: 0x000000, alpha: this.config.assets.dim });
-        this.backdrop.hitArea = new Rectangle(0, 0, width, height);
+        this.backdrop.clear().rect(0, -this.topInset, width, height + this.topInset).fill({ color: 0x000000, alpha: this.config.assets.dim });
+        this.backdrop.hitArea = new Rectangle(0, -this.topInset, width, height + this.topInset);
         const y = this.config.position === 'top' ? Math.min(height / 2, 16 + this.dialogH / 2) : height / 2;
         this.dialog.position.set(Math.round(width / 2), Math.round(y));
     }

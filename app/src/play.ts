@@ -20,7 +20,7 @@ document.title = `${info?.name ?? 'Игра'} · Card Games`;
 // AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.
 const ads = standalone ? undefined : GoogleAds.forPage();
 
-App.play({ stageHost: byId('stage'), game: gameId, pack, topInset, linkMenu, ads })
+App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads })
     .then(({ app }) => linkSound(app.injector.get(SOUND)))
     .catch((error: unknown) => {
         if (gameId === 'forest-sprint' && !standalone) {
