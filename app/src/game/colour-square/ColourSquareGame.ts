@@ -138,7 +138,7 @@ export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquar
         p.task.commands.emit('setText', t.task + ' ' + (c.index + 1) + '/120');
         p.placed.commands.emit('setText', t.placed + ' ' + pieces.filter((p) => p.cells.length).length + '/10');
         p.status.commands.emit('setText', c.won ? t.won : t.start);
-        p.tools.commands.emit('showOnly', c.won ? ['NEW'] : ['FLIP', 'HINT', 'RESET', 'NEW']);
+        p.tools.commands.emit('showOnly', c.won ? ['NEW'] : ['FLIP', 'HINT', 'RESET']);
         this.notify('phase', c.won ? 'won' : 'playing');
         if (c.won) {
             if (c.index + 1 < book.length) save(this.nextIndex(c.index));

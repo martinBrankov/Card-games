@@ -93,6 +93,7 @@ export class FifteenGame extends PuzzleGame<FifteenConfig, FifteenCommands, Fift
         if (!s) return;
         const phase: FifteenPhase = s.hasTag('won') ? 'won' : 'playing';
         this.notify('phase', phase);
+        this.p.tools.visible = phase === 'won';
         this.p.moves.commands.emit('setText', `${this.config.texts.moves} ${s.context.moves}`);
         this.p.board.commands.emit('setInteractive', phase === 'playing');
         this.tick();

@@ -171,6 +171,6 @@ export class BubblesGame extends PuzzleGame<BubblesConfig, BubblesCommands, Bubb
         this.note = '';
         const left = (LEVELS[ctx.level] ?? LEVELS.easy).every - ctx.misses;
         p.status.commands.emit('setText', phase !== 'playing' ? '' : note || (ctx.shots === 0 ? t.start : t.untilRow.replace('{n}', String(left))));
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['SWAP', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['SWAP'] : ['NEW']);
     }
 }

@@ -15,12 +15,17 @@ const sound = new Sound();
 sound.autoUnlock();
 playControls();
 linkSound(sound);
-const menu = standaloneMenu(gameInfo('forest-sprint')!, dialogCrest());
 document.getElementById('panel')!.append(dialogCrest());
 const el = (id: string) => document.getElementById(id)!;
 const track = el('track'),
     go = el('go') as HTMLButtonElement;
 let state = fresh(Math.floor(Math.random() * 4294967296));
+const menu = standaloneMenu(gameInfo('forest-sprint')!, dialogCrest(), () => {
+    state = fresh(Math.floor(Math.random() * 4294967296));
+    sound.ambience(null);
+    display();
+    paint();
+});
 let world: SprintCanvas | ForestWorld = new SprintCanvas();
 let last = 0,
     time = 0,

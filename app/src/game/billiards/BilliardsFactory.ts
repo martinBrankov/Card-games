@@ -77,7 +77,6 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            restartButton: kit.bar([{ id: 'RESTART', label: t.menu.newGame, gold: true }], { maxWidth: 132, height: 46, fontSize: 16 }),
             maximizeBoard: true,
             backdrop, title, menu, banner, field, you, bot, power,
             plates: [you, bot],

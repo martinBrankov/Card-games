@@ -143,7 +143,7 @@ export class JigsawGame extends PuzzleGame<JigsawConfig, JigsawCommands, JigsawO
         const left = ctx.placed.length - done;
         p.pieces.commands.emit('setText', `${t.pieces} ${done}/${ctx.placed.length}`);
         p.status.commands.emit('setText', phase === 'won' ? '' : done === 0 ? t.start : left === 1 ? t.lastOne : t.left.replace('{n}', String(left)));
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'GHOST', 'SCATTER', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'GHOST', 'SCATTER'] : ['NEW']);
         this.tick();
     }
 

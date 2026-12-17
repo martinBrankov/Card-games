@@ -233,6 +233,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         const { turn, donor, loser, hands } = snapshot.context;
         const phase = phaseOf(snapshot);
         const over = phase === 'gameOver';
+        this.parts.actions.visible = over;
         for (const seat of SEATS) this.tell(this.seatPart(seat), 'setActive', { active: !over && seat === turn });
         const { status, banner, reveal } = this.parts;
         const t = this.config.texts;

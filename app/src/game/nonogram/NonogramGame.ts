@@ -141,7 +141,7 @@ export class NonogramGame extends PuzzleGame<NonogramConfig, NonogramCommands, N
         p.board.commands.emit('setDone', doneLines(ctx));
         p.board.commands.emit('setInteractive', phase === 'playing');
         p.size.commands.emit('setText', `${ctx.size} × ${ctx.size}`);
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'UNDO', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'UNDO'] : ['NEW']);
         p.tools.commands.emit('setEnabled', { id: 'UNDO', enabled: ctx.history.length > 0 });
         p.modes.commands.emit('showOnly', phase === 'playing' ? ['FILL', 'CROSS'] : []);
         this.tick();

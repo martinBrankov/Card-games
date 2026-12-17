@@ -154,6 +154,6 @@ export class WordSearchGame extends PuzzleGame<WordSearchConfig, WordSearchComma
         p.count.commands.emit('setText', `${t.found} ${ctx.found.length}/${ctx.words.length}`);
         p.list.commands.emit('setText', ctx.words.map((w, i) => (ctx.found.includes(i) ? `✓${w.word}` : w.word)).join('  ·  '));
         p.status.commands.emit('setText', this.message || t.start);
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT'] : ['NEW']);
     }
 }

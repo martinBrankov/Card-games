@@ -65,7 +65,6 @@ export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfCompone
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, field, hole, strokes, power,
             plates: [hole, strokes],
             maximizeBoard: true,

@@ -117,6 +117,6 @@ export class LightsOutGame extends PuzzleGame<LightsOutConfig, LightsOutCommands
         p.moves.commands.emit('setText', `${t.moves} ${ctx.moves}`);
         p.fewest.commands.emit('setText', `${t.fewest} ${ctx.fewest}`);
         p.status.commands.emit('setText', phase === 'won' ? '' : this.hinted !== null ? t.hintShown : t.lit.replace('{n}', String(lit(ctx.lights))));
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'RESET', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'RESET'] : ['NEW']);
     }
 }

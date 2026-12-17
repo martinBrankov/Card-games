@@ -2,7 +2,7 @@ import { timer, type Subscription } from 'rxjs';
 import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { WIDE_FRAME, fitFrame, isWide, reserveBottomAction } from '../base/FrameLayout';
+import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { BridgeLogic } from './BridgeLogic';
 import { BridgeFactory, type BridgeComponents } from './BridgeFactory';
 import { DEFAULT_BRIDGE_CONFIG, type BridgeConfig } from './config';
@@ -159,7 +159,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private sceneOrder() {
         const p = this.parts;
         const history = SEATS.map((seat) => p.history[seat]);
-        return [p.backdrop, p.header, p.menu, ...history, p.result, p.portraits.north, p.portraits.west, p.portraits.east, p.top, p.info, p.trick, p.tricks, p.hint, p.portraits.south, p.levels, p.strains, p.calls, p.hand, p.restartButton, p.banner];
+        return [p.backdrop, p.header, p.menu, ...history, p.result, p.portraits.north, p.portraits.west, p.portraits.east, p.top, p.info, p.trick, p.tricks, p.hint, p.portraits.south, p.levels, p.strains, p.calls, p.hand, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -167,9 +167,6 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private bindPlayerInput(): void {
         const p = this.parts;
         for (const bar of [p.levels, p.strains, p.calls]) this.listen(bar.output.on('action'), (id) => this.onAction(id));
-        this.listen(p.restartButton.output.on('action'), () => {
-            if (!this.menu) this.restart();
-        });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
         this.listen(p.hand.output.on('tap'), (card) => this.onCardTap('south', card));
         this.listen(p.top.output.on('tap'), (card) => this.onCardTap(this.topSeat, card));
@@ -620,7 +617,6 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         p.backdrop.commands.emit('setSize', { width, height });
         this.menu?.commands.emit('setScreen', size);
 
-        size = reserveBottomAction(size, p.restartButton);
         const L = isWide(size) ? WIDE : TALL;
         const fit = fitFrame(size, L.frame);
         type Part = Parameters<typeof fit.place>[0];

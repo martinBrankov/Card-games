@@ -115,6 +115,7 @@ export class MinesGame extends PuzzleGame<MinesConfig, MinesCommands, MinesOutpu
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.p.tools.commands.emit('showOnly', phase === 'playing' ? ['MODE'] : ['NEW']);
         const p = this.p;
         p.minesLeft.commands.emit('setText', `${this.config.texts.mines} ${flagsLeft(ctx)}`);
         p.grid.commands.emit('setCells', ctx.revealed.map((_, cell) => this.look(ctx, cell)));

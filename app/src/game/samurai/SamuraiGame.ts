@@ -24,6 +24,10 @@ export class SamuraiGame extends Game<Config, { restart: void }, { spin: void; w
     private factory: Factory;
     private view!: SamuraiView;
     private logic!: SamuraiLogic;
+    override get canRestartFromMenu(): boolean {
+        return this.logic.snapshot?.context.phase === 'idle';
+    }
+
     constructor(settings: Settings<Config>, host: GameHost) {
         super('Samurai', { assetPack: 'gold' }, settings, host);
         this.factory = new Factory(host, this.config);
@@ -36,8 +40,7 @@ export class SamuraiGame extends Game<Config, { restart: void }, { spin: void; w
         this.host.scene.add(this.view);
         this.logic = this.factory.createLogic();
         this.listen(this.view.output.on('action'), (a) => {
-            if (a === 'restart') this.commands.emit('restart');
-            else this.logic.send({ type: 'action', a: a as Action });
+            this.logic.send({ type: 'action', a: a as Action });
             this.notify('click');
         });
         this.onCommand('restart', () => this.logic.send({ type: 'restart', seed: seed() }));

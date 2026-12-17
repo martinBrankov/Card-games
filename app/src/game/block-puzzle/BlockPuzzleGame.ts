@@ -138,6 +138,6 @@ export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCo
         const note = this.note;
         this.note = '';
         p.status.commands.emit('setText', phase === 'over' ? '' : note || (ctx.moves === 0 ? t.start : t.status.replace('{lines}', String(ctx.lines))));
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT'] : ['NEW']);
     }
 }

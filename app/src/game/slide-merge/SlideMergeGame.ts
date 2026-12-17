@@ -172,6 +172,7 @@ export class SlideMergeGame extends PuzzleGame<SlideMergeConfig, SlideMergeComma
         const t = this.config.texts;
         const phase: SlideMergePhase = s.hasTag('over') ? 'over' : 'playing';
         this.notify('phase', phase);
+        this.p.tools.visible = phase === 'over';
         this.p.score.commands.emit('setText', `${t.score} ${s.context.score}`);
         this.p.best.commands.emit('setText', `${t.best} ${Math.max(s.context.best, s.context.score)}`);
         this.p.grid.commands.emit('setInteractive', phase === 'playing');

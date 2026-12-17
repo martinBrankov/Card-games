@@ -15,11 +15,14 @@ sound.autoUnlock();
 const topInset = playControls();
 const nav = document.getElementById('play-controls')!;
 linkSound(sound);
-const menu = standaloneMenu(gameInfo('wild')!, dialogCrest());
 const page = document.querySelector('main')!;
 let state = fresh();
 let last = 0;
 let dirty = true;
+const menu = standaloneMenu(gameInfo('wild')!, dialogCrest(), () => {
+    state = fresh();
+    dirty = true;
+});
 const hud = new Interface((action) => {
     if (menu.open) return;
     state = action === 'restart' ? fresh() : pause(state);

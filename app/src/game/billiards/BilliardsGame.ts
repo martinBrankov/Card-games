@@ -91,18 +91,18 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         return this.factory.createComponents();
     }
 
-    /** Keep the score above the rails and share one bottom row between power and restart. */
+    /** Keep the score above the rails and centre the power gauge below the table. */
     protected override layout(size: SceneSize): void {
         super.layout(size);
         const { width, height } = size;
-        const { field, you, bot, power, restartButton: restart, banner } = this.p;
-        if (!size.topInset || !restart || width >= height) return;
+        const { field, you, bot, power, banner } = this.p;
+        if (!size.topInset || width >= height) return;
 
         const ui = Math.min(width / 396, height / 620, 1.25);
         const gap = 5 * ui;
         const scoreScale = 0.84 * ui;
         const top = you.layoutHeight * scoreScale + 2 * gap;
-        const bottom = restart.layoutHeight * ui + 2 * gap;
+        const bottom = power.layoutHeight * ui + 2 * gap;
         const scale = Math.min((width - 4) / TABLE.width, (height - top - bottom) / TABLE.height);
         const center = (height + top - bottom) / 2;
         const half = TABLE.height * scale / 2;
@@ -116,12 +116,8 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         bot.scale.set(scoreScale);
         you.position.set((width - gap) / 2 - you.layoutWidth * scoreScale, scoreY);
         bot.position.set((width + gap) / 2, scoreY);
-        const left = (width - (power.layoutWidth + restart.layoutWidth) * ui - gap) / 2;
-        const y = center + half + gap;
         power.scale.set(ui);
-        restart.scale.set(ui);
-        power.position.set(left, y + (restart.layoutHeight - power.layoutHeight) * ui / 2);
-        restart.position.set(left + power.layoutWidth * ui + gap, y);
+        power.position.set((width - power.layoutWidth * ui) / 2, center + half + gap);
     }
 
     protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {

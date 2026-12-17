@@ -46,12 +46,12 @@ export class ContainerGameHost implements GameHost {
     }
 
     /** Use the game's own theme, inset and resize stream for the shared menu. */
-    openRulesMenu(title: string): void {
+    openRulesMenu(title: string, restart?: () => void): void {
         if (this.menuOpen || this.view.destroyed) return;
         const dialog = this.injector.create(Modal, {
             texts: { title },
             rulesText: this.rulesText,
-            buttons: [{ label: 'Правила', value: 'rules' }, { label: 'Назад', value: 'back', secondary: true }],
+            buttons: [...(restart ? [{ label: 'Нова игра', value: 'restart' }] : []), { label: 'Правила', value: 'rules' }, { label: 'Назад', value: 'back', secondary: true }],
             buttonLayout: 'column',
             dismissValue: 'back',
             width: 320,
@@ -64,6 +64,9 @@ export class ContainerGameHost implements GameHost {
         dialog.once('destroyed', () => {
             this.menuOpen = false;
             resize.unsubscribe();
+        });
+        dialog.output.on('close').subscribe(value => {
+            if (value === 'restart') restart?.();
         });
         dialog.output.on('closed').subscribe(() => dialog.destroy({ children: true }));
     }

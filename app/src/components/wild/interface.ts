@@ -137,7 +137,7 @@ export class Interface {
         this.started = true;
         if (this.modal) {
             if (Math.abs(x - w / 2) < 130 && Math.abs(y - h / 2 - 83) < 26) this.toggle();
-            else if (Math.abs(x - w / 2) < 110 && Math.abs(y - h / 2 - 128) < 18) this.toggle('restart');
+            else if (this.state?.phase === 'won' && Math.abs(x - w / 2) < 110 && Math.abs(y - h / 2 - 128) < 18) this.toggle('restart');
             return;
         }
         if (Math.hypot(w - 132 - x, 34 - y) < 24) {
@@ -409,7 +409,7 @@ export class Interface {
         });
         this.box(x - 115, y + 63, 230, 41, 20, '#a3672e', gold);
         this.text(s.phase === 'pause' ? 'Продължи' : s.phase === 'won' ? 'Свободна игра' : 'Опитай пак', x, y + 84, 16);
-        if (s.phase !== 'lost') this.text('Нова игра', x, y + 128, 13, gold);
+        if (s.phase === 'won') this.text('Нова игра', x, y + 128, 13, gold);
     }
     destroy() {
         this.clean.abort();

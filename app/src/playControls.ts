@@ -144,7 +144,7 @@ export function linkMenu(open: () => void): void {
 }
 
 /** The two lightweight players run without a Pixi stage. */
-export function standaloneMenu(game: { name: string; rules: readonly string[] }, crest: HTMLCanvasElement) {
+export function standaloneMenu(game: { name: string; rules: readonly string[] }, crest: HTMLCanvasElement, restart: () => void) {
     const dialog = document.createElement('dialog');
     dialog.className = 'player-menu';
     dialog.setAttribute('aria-labelledby', 'menu-heading');
@@ -157,15 +157,22 @@ export function standaloneMenu(game: { name: string; rules: readonly string[] },
     text.tabIndex = 0;
     const back = document.createElement('button');
     back.textContent = 'Назад';
-    dialog.append(crest, heading, rules, text, back);
+    const replay = document.createElement('button');
+    replay.textContent = 'Нова игра';
+    replay.onclick = () => {
+        dialog.close();
+        restart();
+    };
+    dialog.append(crest, heading, replay, rules, text, back);
     document.body.append(dialog);
 
     const show = (reading: boolean) => {
         heading.textContent = reading ? 'Правила' : game.name;
+        replay.hidden = reading;
         rules.hidden = reading;
         text.hidden = !reading;
         text.scrollTop = 0;
-        (reading ? back : rules).focus();
+        (reading ? back : replay).focus();
     };
     rules.onclick = () => show(true);
     back.onclick = () => text.hidden ? dialog.close() : show(false);

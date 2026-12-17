@@ -52,10 +52,6 @@ export class PuzzleKit {
         return this.create(TextPlate, { width: 236, height: 46, texts: { text }, color: this.gold.cream, fontScale: 0.5, assets: { background: this.gold.namePlate(), icon: null } });
     }
 
-    restartButton(label: string): ActionBar {
-        return this.bar([{ id: 'RESTART', label, gold: true }], { maxWidth: 204, height: 46, fontSize: 17 });
-    }
-
     /** The round menu button (top left). */
     menuButton(): ActionBar {
         return this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] });

@@ -157,7 +157,6 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, field, level, budget, materials, hint, tools,
             plates: [level, budget],
             body: [field, hint, materials, tools],

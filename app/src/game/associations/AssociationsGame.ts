@@ -87,6 +87,10 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
     private size: SceneSize | null = null;
     private lastReveal = 0;
 
+    override get canRestartFromMenu(): boolean {
+        return false;
+    }
+
     constructor(settings: Settings<AssociationsConfig> | undefined, host: GameHost) {
         super('Associations', DEFAULT_ASSOCIATIONS_CONFIG, settings, host);
         this.factory = new AssociationsFactory(host, this.config);

@@ -130,6 +130,7 @@ export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutpu
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.p.tools.visible = phase === 'over';
         if (ctx.moves !== this.shownMoves && ctx.lastPath.length > 1 && this.shownMoves >= 0) p.board.commands.emit('move', { path: ctx.lastPath });
         this.shownMoves = ctx.moves;
         p.board.commands.emit('setMarbles', ctx.board);

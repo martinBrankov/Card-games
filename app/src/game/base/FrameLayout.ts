@@ -59,15 +59,6 @@ export function placeInTopRow(size: SceneSize, title: SizedPart, centered = fals
     return true;
 }
 
-/** Keep replay reachable at the bottom centre without covering the board or the player's hand. */
-export function reserveBottomAction(size: SceneSize, button: SizedPart): SceneSize {
-    const scale = Math.min(1, size.width / (button.layoutWidth + 16), size.height / 360);
-    const top = size.height - (button.layoutHeight + 8) * scale;
-    button.scale.set(scale);
-    button.position.set((size.width - button.layoutWidth * scale) / 2, top);
-    return { ...size, height: top - 6 * scale };
-}
-
 /** Give the board the available width, then compact the control rows on short screens.
  * Rows use a 400-point column. Board coordinates use their own uniform scale.
  * Outside pieces (Morris) and the second fleet (Battleship) count towards the height.

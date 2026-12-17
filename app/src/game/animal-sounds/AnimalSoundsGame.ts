@@ -143,6 +143,7 @@ export class AnimalSoundsGame extends PuzzleGame<AnimalSoundsConfig, AnimalSound
         if (!s) return;
         const phase: AnimalSoundsPhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
+        this.p.tools.visible = phase === 'done';
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.cards.commands.emit('setInteractive', phase === 'playing' && !s.context.solved);
     }

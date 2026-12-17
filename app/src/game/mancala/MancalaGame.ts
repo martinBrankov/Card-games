@@ -97,6 +97,7 @@ export class MancalaGame extends PuzzleGame<MancalaConfig, MancalaCommands, Manc
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.p.tools.visible = phase === 'over';
         const t = this.config.texts;
         const p = this.p;
         const mine = phase === 'playerTurn';

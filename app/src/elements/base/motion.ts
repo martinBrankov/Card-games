@@ -9,7 +9,8 @@ const raised = new WeakMap<Container, RenderLayer>();
 /** Preserve local transforms and hit testing while rendering a flying piece above the table. */
 function raise(obj: Container): void {
     let root = obj;
-    while (root.parent) root = root.parent;
+    // Keep moving pieces above the controls but inside the scene blurred by a modal.
+    while (root.parent && root.label !== 'game-content') root = root.parent;
     if (root === obj || !root.parent && !obj.parent?.parent) return;
     let layer = layers.get(root);
     if (!layer || layer.destroyed) {

@@ -67,7 +67,6 @@ export class SpiderFactory extends GameFactory<SpiderConfig, SpiderComponents, S
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            restartButton: kit.restartButton(this.config.texts.menu.newGame),
             backdrop, title, menu, banner, table, score, moves, time, hint, tools,
             plates: [score, moves, time],
             body: [table, hint, tools],

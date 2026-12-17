@@ -41,6 +41,11 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
         return this.state === 'running';
     }
 
+    /** Whether the shared menu can offer a local restart. */
+    get canRestartFromMenu(): boolean {
+        return this.isRunning;
+    }
+
     get destroyed(): boolean {
         return this.state === 'destroyed';
     }

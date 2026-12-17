@@ -109,6 +109,6 @@ export class ConnectColoursGame extends PuzzleGame<ConnectColoursConfig, Connect
         p.filled.commands.emit('setText', `${t.filled} ${filled}%`);
         const left = ctx.pairs.length - done.length;
         p.status.commands.emit('setText', phase === 'won' ? '' : ctx.moves === 0 && !ctx.lines.some((l) => l.length) ? t.start : left ? t.left.replace('{n}', String(left)) : t.fill);
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'CLEAR', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'CLEAR'] : ['NEW']);
     }
 }

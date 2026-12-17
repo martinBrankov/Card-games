@@ -1,7 +1,7 @@
 import type { ActionBar, Backdrop, Banner, BannerMessage, Modal, Picture, Settings, SignalMap, TextPlate } from '../../components';
 import { Game } from '../base/Game';
 import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
-import { fitBoardColumn, fitFrame, isWide, placeInTopRow, reserveBottomAction } from '../base/FrameLayout';
+import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import type { PuzzleDialogButton } from './PuzzleKit';
 
 /** Anything placed on a puzzle screen: a component with a size. */
@@ -13,8 +13,6 @@ export interface PuzzleScreen {
     /** The name: a plate with text, or the game's title picture. */
     title: TextPlate | Picture;
     menu: ActionBar;
-    /** For games that otherwise only offer a new game in the menu. */
-    restartButton?: ActionBar;
     /** Counters in a row under the title. */
     plates: TextPlate[];
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
@@ -103,13 +101,6 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
 
     protected build(): void {
         this.parts = this.screen();
-        const restart = this.parts.restartButton;
-        if (restart) {
-            this.parts.all.push(restart);
-            this.listen(restart.output.on('action'), () => {
-                if (this.isRunning && !this.dialogOpen) this.newGame(this.level);
-            });
-        }
         this.host.scene.add(...this.parts.all);
         this.listen(this.parts.menu.output.on('action'), () => this.openMenu());
         this.wire();
@@ -208,7 +199,6 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
         this.dialog?.commands.emit('setScreen', size);
         const inlineTitle = placeInTopRow(size, p.title);
-        if (p.restartButton) size = reserveBottomAction(size, p.restartButton);
         if (isWide(size)) return this.layoutWide(size, inlineTitle);
         const platesTop = inlineTitle ? 10 : TOP.plates;
         const bodyTop = platesTop + TOP.body - TOP.plates;

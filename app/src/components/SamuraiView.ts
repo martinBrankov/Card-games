@@ -380,7 +380,6 @@ export class SamuraiView extends Component<
             u.g.circle(dx, dy, cell * gesture).stroke({ color: accent, width: 3, alpha: gesture });
         }
         this.controls(s, portrait, cx, top, base, lx);
-        this.button(u, 'restart', 'НОВА ИГРА', cx, h - 32, 180, 44, false, p === 'idle');
         popupBlur(this.board, !!s.page || splash);
         this.controlsShade = null;
         if (s.page || splash) {

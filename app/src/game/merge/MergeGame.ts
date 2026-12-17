@@ -233,6 +233,7 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         const t = this.config.texts;
         const phase: MergePhase = s.hasTag('over') ? 'over' : 'playing';
         this.notify('phase', phase);
+        this.p.tools.visible = phase === 'over';
         this.p.score.commands.emit('setText', `${t.score} ${s.context.score}`);
         this.p.best.commands.emit('setText', `${t.best} ${s.context.best}`);
         this.p.field.commands.emit('setInteractive', phase === 'playing');

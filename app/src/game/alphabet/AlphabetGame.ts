@@ -122,6 +122,7 @@ export class AlphabetGame extends PuzzleGame<AlphabetConfig, AlphabetCommands, A
         if (!s) return;
         const phase: AlphabetPhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
+        this.p.tools.visible = phase === 'done';
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.card.commands.emit('setInteractive', phase === 'playing' && !s.context.solved);
     }

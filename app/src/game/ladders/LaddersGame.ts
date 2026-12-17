@@ -121,6 +121,7 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW'] : ['ROLL']);
         const t = this.config.texts;
         const p = this.p;
         p.you.commands.emit('setText', `● ${t.you} ${ctx.squares[0]}`);

@@ -10,7 +10,6 @@ import { LEVELS, SEATS, STRAINS, type Seat } from './rules';
 export interface BridgeComponents {
     backdrop: Backdrop;
     menu: ActionBar;
-    restartButton: ActionBar;
     /** „Раздаване 1 · Раздава Север · Без зона“ */
     header: TextPlate;
     portraits: Record<Seat, Portrait>;
@@ -61,10 +60,6 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
     createComponents(): BridgeComponents {
         return {
             backdrop: this.create(Backdrop, this.gold.cardBackdrop(this.optionalAsset(BACKGROUND), true)),
-            restartButton: this.create(ActionBar, {
-                maxWidth: 204, buttonHeight: 46, font: 'serif', fontSize: 17,
-                actions: [{ id: 'RESTART', label: this.config.texts.menu.newGame, assets: this.gold.button('gold') }],
-            }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             header: this.plate(300, 24, 0.62),
             portraits: this.createPortraits(),

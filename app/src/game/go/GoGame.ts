@@ -132,6 +132,7 @@ export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
     private showState(): void {
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW'] : ['PASS']);
         this.showBoard();
         const t = this.config.texts;
         this.p.status.commands.emit('setText', phase === 'playerTurn' ? t.yourTurn : phase === 'botTurn' ? t.botTurn : '');

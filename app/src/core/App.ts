@@ -96,7 +96,10 @@ export class App {
             linkMenu(() => {
                 if (controls?.inert || view.children.some(part => part instanceof Modal)) return;
                 if (menu && !menu.destroyed) menu.commands.emit('openMenu');
-                else launched.host.openRulesMenu(info.name);
+                else {
+                    const { game, host } = launched;
+                    host.openRulesMenu(info.name, game.canRestartFromMenu ? () => game.commands.emit('restart') : undefined);
+                }
             });
             if (menu) menu.visible = false;
             // Tabla has a second shortcut to the same menu.

@@ -134,7 +134,7 @@ export class TangramGame extends PuzzleGame<TangramConfig, TangramCommands, Tang
         const inside = ctx.pieces.filter((pl, i) => quartersOf(polygonOf(KINDS[i], pl)).every((k) => figure.has(k))).length;
         p.solved.commands.emit('setText', `${t.solved} ${loadSolved()[ctx.level] ?? 0}`);
         p.status.commands.emit('setText', phase === 'won' ? '' : inside === 0 ? t.start : t.progress.replace('{n}', String(inside)));
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'RESET', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'RESET'] : ['NEW']);
         this.tick();
     }
 

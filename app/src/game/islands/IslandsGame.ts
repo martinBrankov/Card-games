@@ -130,7 +130,7 @@ export class IslandsGame extends PuzzleGame<IslandsConfig, IslandsCommands, Isla
             : left === 0 ? t.apart
             : t.left.replace('{n}', String(left));
         p.status.commands.emit('setText', status);
-        p.tools.commands.emit('showOnly', phase === 'playing' ? ['UNDO', 'RESET', 'HINT', 'NEW'] : ['NEW']);
+        p.tools.commands.emit('showOnly', phase === 'playing' ? ['UNDO', 'RESET', 'HINT'] : ['NEW']);
         p.tools.commands.emit('setEnabled', { id: 'UNDO', enabled: ctx.history.length > 0 });
         p.tools.commands.emit('setEnabled', { id: 'RESET', enabled: ctx.bridges.some((b) => b > 0) });
         this.tick();
