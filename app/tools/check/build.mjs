@@ -12,6 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync,
 import { createRequire } from 'node:module';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { loaderIcons } from '../../scripts/loader-icons.mjs';
 import { ESBUILD, ROOT, SHIMMED, SITE, SOURCES, TYPESCRIPT, requireSources, requireTool } from './paths.mjs';
 
 requireSources();
@@ -46,8 +47,10 @@ const vitePlugin = {
     },
 };
 
+const icons = loaderIcons();
 for (const page of PAGES) {
-    const html = readFileSync(join(ROOT, page), 'utf8');
+    const source = readFileSync(join(ROOT, page), 'utf8');
+    const html = icons.transformIndexHtml(source) ?? source;
     const match = /<script type="module" src="\/(src\/[^"]+\.ts)"><\/script>/.exec(html);
     if (!match) throw new Error(`${page}: no module script`);
     const entry = join(ROOT, match[1]);
@@ -70,10 +73,25 @@ for (const page of PAGES) {
 
     // the CSS the entry imports, copied and linked from the page
     const css = [...readFileSync(entry, 'utf8').matchAll(/^import '(\.[^']+\.css)';/gm)].map((m) => resolve(dirname(entry), m[1]));
+    if (page === 'play.html') css.push(join(ROOT, 'src/playControls.css'));
     for (const file of css) copyFileSync(file, join(SITE, basename(file)));
     const links = css.map((file) => `<link rel="stylesheet" href="${basename(file)}">`).join('');
     writeFileSync(join(SITE, page), html.replace(match[0], `${links}<script type="module" src="${out}"></script>`));
 }
+
+// The test page uses the same icons and loader stylesheet as the published game.
+mkdirSync(join(SITE, 'src'), { recursive: true });
+copyFileSync(join(ROOT, 'src/loading.css'), join(SITE, 'src/loading.css'));
+icons.generateBundle.call({
+    emitFile({ fileName, source }) {
+        const path = join(SITE, fileName);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, source);
+    },
+});
+
+// The player resolves the title artwork relative to the bundled module.
+copyFileSync(join(ROOT, 'src/core/title-plate.webp'), join(SITE, 'out/title-plate.webp'));
 
 const packs = join(SITE, 'asset-packs');
 // A junction on Windows: a directory symlink there needs admin rights or developer mode.

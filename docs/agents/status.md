@@ -90,6 +90,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-17 — Applied the gold medallion title to all 138 player headers. Kept original game artwork for scenes without the shared toolbar. Included the title frame and installed SVG parser in the browser check bundle.
 - 2026-12-17 — Filled missing game logos in the player toolbar with a shared gold frame, per-game medallion and catalog lettering. Kept Flight branded during rounds. Checked 138 game headers at 320px and both standalone pages.
 - 2026-12-17 — Added a rules menu for games without a MENU bar, both standalone players and the Laurel Pass pause screen. Unified Runes back navigation. Opened rules through the burger in all 138 catalog entries.
 

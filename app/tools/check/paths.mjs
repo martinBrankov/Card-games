@@ -42,7 +42,7 @@ export const SHIMMED = {
     earcut: join(SHIMS, 'earcut.js'),
     'tiny-lru': join(SHIMS, 'tiny-lru.js'),
     ismobilejs: join(SHIMS, 'ismobilejs.js'),
-    'parse-svg-path': join(SHIMS, 'empty.js'),
+    'parse-svg-path': tool('parse-svg-path/dist/index.cjs') ?? join(SHIMS, 'empty.js'),
     'gifuct-js': join(SHIMS, 'empty.js'),
     '@xmldom/xmldom': join(SHIMS, 'empty.js'),
     '@pixi/colord': join(SHIMS, 'colord.js'),

@@ -1,5 +1,5 @@
 import { Container, Graphics, GraphicsPath, Rectangle, Sprite, Texture } from 'pixi.js';
-import { Lobby, Modal, TextPlate, popupBlur } from '../components';
+import { Lobby, Modal, popupBlur } from '../components';
 import { isTopRowTitle } from '../game/base/FrameLayout';
 import { titleLogo } from './titleLogo';
 import type { Stage } from './Stage';
@@ -11,17 +11,14 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     content.addChild(layer);
     const icons = layer.addChild(new Container());
     const original = content.children.find(isTopRowTitle);
-    let logo: Sprite | undefined;
-    if (!original || original instanceof TextPlate) {
-        const texture = Texture.from(await titleLogo(name), true);
-        texture.source.autoGenerateMipmaps = true;
-        logo = icons.addChild(new Sprite(texture));
-        logo.label = 'game-logo';
-        logo.anchor.set(0.5);
-        logo.eventMode = 'none';
-        if (original) original.renderable = false;
-        layer.once('destroyed', () => texture.destroy(true));
-    }
+    const texture = Texture.from(await titleLogo(name), true);
+    texture.source.autoGenerateMipmaps = true;
+    const logo = icons.addChild(new Sprite(texture));
+    logo.label = 'game-logo';
+    logo.anchor.set(0.5);
+    logo.eventMode = 'none';
+    if (original) original.renderable = false;
+    layer.once('destroyed', () => texture.destroy(true));
     const buttons = Array.from(nav.querySelectorAll<HTMLElement>('.play-control'), element => {
         const graphic = icons.addChild(new Graphics({ label: element.id }));
         graphic.eventMode = 'static';
@@ -61,12 +58,10 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         const canvas = stage.canvas.getBoundingClientRect();
         if (!canvas.width || !canvas.height) return;
         layer.y = -view.y;
-        if (logo) {
-            const menu = nav.querySelector<HTMLElement>('#game-menu')!.getBoundingClientRect();
-            const room = Math.max(1, canvas.width - 2 * (menu.right - canvas.left + 5));
-            logo.scale.set(Math.min(room / logo.texture.width, menu.height / logo.texture.height) * stage.width / canvas.width);
-            logo.position.set(stage.width / 2, (menu.top + menu.height / 2 - canvas.top) * stage.height / canvas.height);
-        }
+        const menu = nav.querySelector<HTMLElement>('#game-menu')!.getBoundingClientRect();
+        const room = Math.max(1, canvas.width - 2 * (menu.right - canvas.left + 5));
+        logo.scale.set(Math.min(room / logo.texture.width, menu.height / logo.texture.height) * stage.width / canvas.width);
+        logo.position.set(stage.width / 2, (menu.top + menu.height / 2 - canvas.top) * stage.height / canvas.height);
         shade.clear().rect(0, 0, stage.width, view.y).fill(0xffffff);
         for (const { element, graphic } of buttons) {
             const box = element.getBoundingClientRect();
