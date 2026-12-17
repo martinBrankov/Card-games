@@ -101,7 +101,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                     ...this.villageIcons(),
                 } },
             }),
-            start: this.create(ActionBar, { maxWidth: 152, buttonHeight: 58, font: 'serif', fontSize: 16, actions: [{ id: START, label: t.startWave, assets: this.gold.button('gold') }] }),
+            start: this.create(ActionBar, { maxWidth: 128, buttonHeight: 46, font: 'serif', fontSize: 14, actions: [{ id: START, label: t.startWave, assets: this.gold.button('gold') }] }),
             banner: this.create(Banner, { width: 320, height: 92, font: 'serif', textColor: 0xfafbfc, assets: { info: PLATE, success: { ...PLATE, fill: 0x1f6f6b }, warning: PLATE, danger: { ...PLATE, fill: 0xa63a2c } } }),
         };
     }

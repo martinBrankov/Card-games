@@ -766,7 +766,6 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             part.scale.set(scale);
         };
         p.hint.commands.emit('setWidth', 196);
-        p.start.commands.emit('setMaxWidth', 152);
         // Match .play-options in playControls.css, including the 40px cap on tablets.
         const button = Math.min(40, w * 0.105);
         const edge = Math.min(8, w * 0.021);
@@ -774,8 +773,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         place(p.hud, w - edge - button, 5, hud);
         place(p.pause, 5, 5, s);
         const bar = Math.min(s, full / 820);
-        const bottom = h - 58 * bar - 6;
-        place(p.start, w - 152 * bar - 10, bottom, bar);
+        const bottom = h - p.start.layoutHeight * bar - 6;
+        place(p.start, w - p.start.layoutWidth * bar - 10, bottom, bar);
         const speech = wide ? Math.min(s, (w * 0.32) / 318) : Math.min(bar, (w - 152 * bar - 22) / 316);
         const y = wide ? Math.max(5, full * 0.09 - top) : h - 110 * speech;
         this.placeThreat(this.threatProgress);
