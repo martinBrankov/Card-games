@@ -71,13 +71,14 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
         });
         const you = kit.plate('', 176);
         const bot = kit.plate('', 176);
-        const power = kit.meter(t.power, t.hint, 300);
+        const power = kit.meter(t.power, t.hint, 244);
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            restartButton: kit.restartButton(this.config.texts.menu.newGame),
+            restartButton: kit.bar([{ id: 'RESTART', label: t.menu.newGame, gold: true }], { maxWidth: 132, height: 46, fontSize: 16 }),
+            maximizeBoard: true,
             backdrop, title, menu, banner, field, you, bot, power,
             plates: [you, bot],
             body: [field, power],

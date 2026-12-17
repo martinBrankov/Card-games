@@ -8,9 +8,9 @@ import { BALLS, type ShotResult } from './rules';
 
 /** Sizes, px (= the field): the cloth from `rail` to `width - rail`, `rail` to `height - rail`. */
 export const TABLE = {
-    width: 290,
-    height: 550,
-    rail: 18,
+    width: 320,
+    height: 576,
+    rail: 32,
     ball: 8.5,
     /** Half the mouth of a corner / side pocket along the cushion, px. */
     cornerGap: 24,
@@ -24,7 +24,8 @@ const L = TABLE.rail;
 const R = TABLE.width - TABLE.rail;
 const T = TABLE.rail;
 const B = TABLE.height - TABLE.rail;
-const MID = TABLE.height / 2;
+// On the walnut artwork the two side mouths are centred at 49% of the height.
+const MID = 282;
 /** Cushion capsules lie just outside the cloth, so their surface is its edge. */
 const CUSHION = 4;
 
@@ -38,8 +39,8 @@ export const FOOT_SPOT = { x: TABLE.width / 2, y: T + (B - T) / 4 };
 export const POCKETS = [
     { x: L - 5, y: T - 5, r: 10 },
     { x: R + 5, y: T - 5, r: 10 },
-    { x: L - 7, y: MID, r: 9 },
-    { x: R + 7, y: MID, r: 9 },
+    { x: L - 9, y: MID, r: 9 },
+    { x: R + 9, y: MID, r: 9 },
     { x: L - 5, y: B + 5, r: 10 },
     { x: R + 5, y: B + 5, r: 10 },
 ];

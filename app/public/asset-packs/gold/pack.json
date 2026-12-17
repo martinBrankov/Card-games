@@ -191,7 +191,7 @@
     "backgroundMancala": "games/mancala/background@2x.webp",
     "backgroundDots": "games/dots/background@2x.webp",
     "backgroundLadders": "games/ladders/background@2x.webp",
-    "billiardsTable": "games/billiards/table@2x.webp",
+    "billiardsTable": "games/billiards/walnut@2x.webp",
     "billiardsBallCue": "games/billiards/ball-cue@2x.webp",
     "billiardsBall1": "games/billiards/ball-1@2x.webp",
     "billiardsBall2": "games/billiards/ball-2@2x.webp",
