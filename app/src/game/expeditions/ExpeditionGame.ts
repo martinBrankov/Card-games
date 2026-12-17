@@ -57,7 +57,7 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
         this.view = this.factory.createComponents();
         this.logic = this.factory.createLogic();
         this.host.scene.add(this.view);
-        this.listen(this.view.output.on('action'), (type) => this.logic.send({ type }));
+        this.listen(this.view.output.on('action'), (type) => { if (!this.host.menuOpen) this.logic.send({ type }); });
         this.onCommand('restart', () => this.logic.send({ type: 'restart' }));
     }
     protected layout(size: SceneSize) {
@@ -88,6 +88,7 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
         this.listen(animationFrames(), ({ timestamp }) => {
             this.dt = last ? Math.min(0.08, (timestamp - last) / 1000) : 0;
             last = timestamp;
+            if (this.host.menuOpen) return;
             this.view.commands.emit('sample', this.dt);
         });
     }

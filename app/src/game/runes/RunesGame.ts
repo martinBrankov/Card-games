@@ -204,14 +204,8 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
             }),
             (value) => {
                 if (value === 'new') this.newRound();
-                else if (value === 'rules') this.later(0, () => this.openRules());
             },
         );
-    }
-
-    private openRules(): void {
-        const t = this.config.texts;
-        this.openDialog(this.factory.dialog({ title: t.rules, message: t.rulesText.join('\n'), dismiss: 'close', buttons: [{ label: t.close, value: 'close', primary: true }] }), () => undefined);
     }
 
     private openDialog(dialog: Modal, onChoice: (value: string) => void): void {

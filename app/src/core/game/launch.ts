@@ -33,7 +33,7 @@ export async function launchGame(id: GameId, injector: Injector, options: Launch
     const entry = await load();
     const asked = options.pack || info.defaultPack;
     const pack = RENAMED_PACKS[asked] ?? asked;
-    const host = new ContainerGameHost(injector);
+    const host = new ContainerGameHost(injector, info.rules.join('\n\n'));
     const sound = injector.get(SOUND);
     const game = entry.create({ id, assetPack: pack }, host);
     // Games only announce what happened; core plays the sound their entry asks for.

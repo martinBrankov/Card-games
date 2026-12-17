@@ -693,6 +693,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             { label: t.resume, value: 'resume', primary: true },
             { label: t.restart, value: 'restart' },
             { label: t.stagesButton, value: 'stages' },
+            { label: 'Правила', value: 'rules' },
         ];
         this.openDialog(this.factory.dialog({ title: t.pausedIn.replace('{n}', String(this.stage + 1)), dismiss: 'resume', buttons }), (value) => {
             if (value === 'stages') return () => this.openStages('pause');

@@ -90,6 +90,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-17 — Added a rules menu for games without a MENU bar, both standalone players and the Laurel Pass pause screen. Unified Runes back navigation. Opened rules through the burger in all 138 catalog entries.
+
 - 2026-12-17 — Restored the dedicated backgroundPairs asset in the Pairs memory game.
 
 - 2026-12-17 — Added game-specific gilded medallions and laurel ornamentation to dialog frames, including custom pauses, the room form and fallback players.

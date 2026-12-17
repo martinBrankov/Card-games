@@ -1,8 +1,9 @@
+import { gameInfo } from './core/game/catalog';
 import { dialogCrest } from './core/dialogCrest';
 import { requirePlayer } from './playerAccess';
 // Standalone player for embedded browsers. The simulation and both renderers
 // are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
-import { linkSound, playControls, revealGame } from './playControls';
+import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
 import { Sound } from './core/Sound';
 import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
@@ -13,6 +14,7 @@ const sound = new Sound();
 sound.autoUnlock();
 playControls();
 linkSound(sound);
+const menu = standaloneMenu(gameInfo('forest-sprint')!, dialogCrest());
 document.getElementById('panel')!.append(dialogCrest());
 const el = (id: string) => document.getElementById(id)!;
 const track = el('track'),
@@ -66,6 +68,7 @@ function display() {
     go.disabled = false;
 }
 function input(action: Action) {
+    if (menu.open) return;
     const before = state;
     state = act(state, action);
     if (state.vy > 0 && before.vy <= 0) sound.play('jump');
@@ -76,6 +79,10 @@ function input(action: Action) {
 function frame(now: number) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    if (menu.open) {
+        requestAnimationFrame(frame);
+        return;
+    }
     if (state.phase === 'ready' || state.phase === 'running') {
         time += dt;
         const before = state;

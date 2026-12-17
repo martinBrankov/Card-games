@@ -157,6 +157,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         return this.create(Modal, {
             texts: { title: settings.title, message: settings.message ?? '' },
             buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: this.gold.button(b.primary ? 'gold' : 'dark'), disabled: b.disabled })),
+            rulesText: this.config.texts.rules.join('\n\n') || this.host.rulesText,
             buttonLayout: 'column',
             font: 'serif',
             dismissValue: settings.dismiss ?? null,

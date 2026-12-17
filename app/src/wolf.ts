@@ -1,10 +1,11 @@
+import { gameInfo } from './core/game/catalog';
 import { dialogCrest } from './core/dialogCrest';
 import { requirePlayer } from './playerAccess';
 import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
 
-import { linkSound, playControls, revealGame } from './playControls';
+import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
 import { Sound } from './core/Sound';
 await requirePlayer();
 
@@ -13,11 +14,13 @@ sound.autoUnlock();
 const topInset = playControls();
 const nav = document.getElementById('play-controls')!;
 linkSound(sound);
+const menu = standaloneMenu(gameInfo('wild')!, dialogCrest());
 const page = document.querySelector('main')!;
 let state = fresh();
 let last = 0;
 let dirty = true;
 const hud = new Interface((action) => {
+    if (menu.open) return;
     state = action === 'restart' ? fresh() : pause(state);
     dirty = true;
 }, dialogCrest(() => { dirty = true; }));
@@ -61,6 +64,10 @@ pad.oncontextmenu = (e) => e.preventDefault();
 function frame(now: number) {
     const dt = last ? Math.min(0.08, (now - last) / 1000) : 0;
     last = now;
+    if (menu.open) {
+        requestAnimationFrame(frame);
+        return;
+    }
     if (dirty || (!hud.modal && hud.started)) {
         if (hud.started) {
             const previous = state;

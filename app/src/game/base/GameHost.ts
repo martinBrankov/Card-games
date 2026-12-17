@@ -60,6 +60,10 @@ export interface GameScene {
  * so the game never imports core (dependency inversion).
  */
 export interface GameHost {
+    /** Catalog instructions for games without their own rules screen. */
+    readonly rulesText?: string;
+    /** A local simulation can wait while the host's menu is open. */
+    readonly menuOpen?: boolean;
     /** Build a component with its dependencies injected (theme, assets, overlay…). */
     create<S, T extends AnyComponent>(type: ComponentClass<S, T>, settings?: S): T;
     /**

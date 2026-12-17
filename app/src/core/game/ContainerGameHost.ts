@@ -30,7 +30,9 @@ export class ContainerGameHost implements GameHost {
     /** The game's own scope: the pack's theme goes here, not into the app's. */
     private readonly injector: Injector;
 
-    constructor(parent: Injector) {
+    menuOpen = false;
+
+    constructor(parent: Injector, readonly rulesText = '') {
         this.injector = parent.child();
         this.scene = {
             add: (...components) => this.add(components),
@@ -41,6 +43,29 @@ export class ContainerGameHost implements GameHost {
 
     create<S, T extends AnyComponent>(type: ComponentClass<S, T>, settings?: S): T {
         return this.injector.create(type as unknown as Buildable<T>, (settings ?? {}) as object);
+    }
+
+    /** Use the game's own theme, inset and resize stream for the shared menu. */
+    openRulesMenu(title: string): void {
+        if (this.menuOpen || this.view.destroyed) return;
+        const dialog = this.injector.create(Modal, {
+            texts: { title },
+            rulesText: this.rulesText,
+            buttons: [{ label: 'Правила', value: 'rules' }, { label: 'Назад', value: 'back', secondary: true }],
+            buttonLayout: 'column',
+            dismissValue: 'back',
+            width: 320,
+            textColor: 0xfafbfc,
+            assets: { dialog: { fill: 0x191c23, fillAlpha: 0.97, border: 0x878991, borderWidth: 1.5, radius: 16 }, dim: 0.6 },
+        });
+        this.menuOpen = true;
+        this.scene.add(dialog);
+        const resize = this.size.subscribe(size => dialog.commands.emit('setScreen', size));
+        dialog.once('destroyed', () => {
+            this.menuOpen = false;
+            resize.unsubscribe();
+        });
+        dialog.output.on('closed').subscribe(() => dialog.destroy({ children: true }));
     }
 
     async loadPack({ pack, roles, optional = [] }: AssetPackRequest): Promise<LoadedPack> {

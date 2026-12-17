@@ -129,6 +129,7 @@ export class RunesFactory extends GameFactory<RunesConfig, RunesComponents, Rune
     dialog(settings: { title: string; message?: string; dismiss?: string | null; buttons: { label: string; value: string; primary?: boolean }[] }): Modal {
         return this.create(Modal, {
             texts: { title: settings.title, message: settings.message ?? '' },
+            rulesText: this.config.texts.rulesText.join('\n'),
             buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, variant: b.primary ? ('primary' as const) : ('secondary' as const), assets: this.button(b.primary ? 'buttonMain' : 'button') })),
             buttonLayout: 'column',
             dismissValue: settings.dismiss ?? null,

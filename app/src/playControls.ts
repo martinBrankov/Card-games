@@ -136,9 +136,47 @@ export function linkSound(sound: Sound): void {
     show();
 }
 
-/** The play page owns the menu shortcut only after a game has supplied its own menu. */
+/** The same shortcut opens a native game menu or the shared rules menu. */
 export function linkMenu(open: () => void): void {
     const menu = byId<HTMLButtonElement>('game-menu');
     menu.onclick = open;
     menu.hidden = false;
+}
+
+/** The two lightweight players run without a Pixi stage. */
+export function standaloneMenu(game: { name: string; rules: readonly string[] }, crest: HTMLCanvasElement) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'player-menu';
+    dialog.setAttribute('aria-labelledby', 'menu-heading');
+    const heading = document.createElement('h2');
+    heading.id = 'menu-heading';
+    const rules = document.createElement('button');
+    rules.textContent = 'Правила';
+    const text = document.createElement('div');
+    text.textContent = game.rules.join('\n\n');
+    text.tabIndex = 0;
+    const back = document.createElement('button');
+    back.textContent = 'Назад';
+    dialog.append(crest, heading, rules, text, back);
+    document.body.append(dialog);
+
+    const show = (reading: boolean) => {
+        heading.textContent = reading ? 'Правила' : game.name;
+        rules.hidden = reading;
+        text.hidden = !reading;
+        text.scrollTop = 0;
+        (reading ? back : rules).focus();
+    };
+    rules.onclick = () => show(true);
+    back.onclick = () => text.hidden ? dialog.close() : show(false);
+    dialog.oncancel = event => {
+        event.preventDefault();
+        back.click();
+    };
+    dialog.onkeydown = event => event.stopPropagation();
+    linkMenu(() => {
+        dialog.showModal();
+        show(false);
+    });
+    return dialog;
 }

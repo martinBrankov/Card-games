@@ -51,6 +51,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
         });
     }
     private input(action: Action) {
+        if (this.host.menuOpen) return;
         const c = this.logic.snapshot?.context;
         this.logic.send({ type: 'input', action });
         const next = this.logic.snapshot!.context;
@@ -67,6 +68,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
         this.listen(animationFrames(), ({ timestamp }) => {
             const dt = last ? Math.min(0.1, (timestamp - last) / 1000) : 0;
             last = timestamp;
+            if (this.host.menuOpen) return;
             const before = this.logic.snapshot!.context;
             if (before.phase === 'running') this.logic.send({ type: 'frame', dt });
             const c = this.logic.snapshot!.context;

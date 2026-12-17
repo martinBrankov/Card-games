@@ -92,11 +92,13 @@ export class App {
         await Promise.all(launched.host.content.children.map(part => 'sceneReady' in part ? part.sceneReady : undefined));
         const bars = launched.host.content.children.filter((part): part is ActionBar => part instanceof ActionBar);
         const menu = bars.find((bar) => bar.singleActionId === 'MENU');
-        if (linkMenu && menu) {
+        if (linkMenu) {
             linkMenu(() => {
-                if (!menu.destroyed && !view.children.some((part) => part instanceof Modal)) menu.commands.emit('openMenu');
+                if (controls?.inert || view.children.some(part => part instanceof Modal)) return;
+                if (menu && !menu.destroyed) menu.commands.emit('openMenu');
+                else launched.host.openRulesMenu(info.name);
             });
-            menu.visible = false;
+            if (menu) menu.visible = false;
             // Tabla has a second shortcut to the same menu.
             for (const bar of bars) if (bar.singleActionId === 'SETTINGS') bar.visible = false;
         }

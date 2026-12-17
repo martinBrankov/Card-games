@@ -18,6 +18,8 @@ export interface ModalButton {
 export interface ModalConfig {
     texts: { title: string; message: string };
     buttons: ModalButton[];
+    /** Optional local rules page, without closing or restarting the game. */
+    rulesText?: string;
     /** Any display object shown under the message (form fields…). */
     content: Container | null;
     /** Value sent when tapping outside. null = outside taps do nothing. */
@@ -102,15 +104,23 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     }
 
     private returnedToMenu = false;
+    private readingRules = false;
 
     private get rulesPage(): ModalButton | undefined {
-        return !this.returnedToMenu && this.config.texts.message && !this.config.content
+        return this.readingRules || (!this.returnedToMenu && this.config.texts.message && !this.config.content)
             ? this.config.buttons.find(b => b.value.toLowerCase() === 'rules') : undefined;
     }
 
     private close(value: string): void {
         if (this.closing) return;
+        if (value === 'rules' && this.config.rulesText && !this.readingRules) {
+            this.readingRules = true;
+            this.scroll = null;
+            this.render();
+            return;
+        }
         if (this.rulesPage) {
+            this.readingRules = false;
             this.returnedToMenu = true;
             this.scroll = null;
             this.render();
@@ -152,7 +162,8 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         let y = PAD;
         if (title) y = this.addText(parts, title, y, inner, { size: 20, weight: '700', color: textColor ?? undefined }) + 10;
         let bodyH = 0;
-        if (!this.returnedToMenu && texts.message) bodyH = this.addText(body, texts.message, 0, Math.max(1, inner - 10), { size: 16, color: textColor ?? 0xc8d3de });
+        const message = this.readingRules ? this.config.rulesText : this.returnedToMenu ? '' : texts.message;
+        if (message) bodyH = this.addText(body, message, 0, Math.max(1, inner - 10), { size: 16, color: textColor ?? 0xc8d3de });
         if (content) {
             if (bodyH) bodyH += 14;
             content.position.set(PAD, bodyH);
