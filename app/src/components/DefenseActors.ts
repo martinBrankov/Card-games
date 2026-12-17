@@ -11,6 +11,7 @@ const tilt = 0.53; // camera elevation, radians
 /** Reused every frame for each projectile (no allocation in the render loop). */
 const UP = new T.Vector3(0, 1, 0);
 const FLIGHT = new T.Vector3();
+const FORMATION = [0, -0.58, 0.58, 0, -1.05, 1.05];
 const depth = sin(tilt);
 const slowBlue = new T.Color(0x54cfff);
 const gold = 0xffc442,
@@ -358,7 +359,7 @@ export class DefenseActors {
             // Let the builder walk along the verge when following a squad on the same road.
             const offset = u.kind === 'builder' && !u.working && units.some((v) => v.kind === 'squad' && hypot(v.x - u.x, v.y - u.y) < 40);
             const view = offset ? { ...u, x: u.x + 19, y: u.y - 22 } : u;
-            add('u' + u.id, view, u.kind === 'legatus' ? 60 : this.config.unitSize, Math.ceil(u.ratio * (this.config.unitCrowd[u.kind] ?? 1)));
+            add('u' + u.id, view, u.kind === 'legatus' ? 60 : this.config.unitSize, u.soldiers ?? Math.ceil(u.ratio * (this.config.unitCrowd[u.kind] ?? 1)));
         }
         for (const [key, a] of this.walkers) if (!live.has(key) && a.fellAt === undefined) this.walkers.delete(key);
     }
@@ -390,7 +391,7 @@ export class DefenseActors {
         this.shots.push(shot);
         if (event.style === 'volley' && a) {
             for (let i = 1; i < a.count; i++) {
-                const dx = (i === 1 ? -1 : 1) * a.size * 0.58;
+                const dx = (FORMATION[i] ?? 0) * a.size;
                 this.shots.push({ ...shot, from: { x: event.from.x + dx * cos(a.yaw), y: event.from.y - dx * sin(a.yaw) * depth }, age: -0.032 * i });
             }
         }
@@ -443,8 +444,8 @@ export class DefenseActors {
         if (!rig) this.costumes.set(a.kind, (rig = new Miniature(a.kind)));
         for (let i = 0; i < a.count; i++) {
             // The leader stays at the simulated point. Rear ranks turn with the column.
-            const side = i === 0 ? 0 : i === 1 ? -0.58 : 0.58;
-            const back = i === 0 ? 0 : 0.59;
+            const side = FORMATION[i] ?? 0;
+            const back = i === 0 ? 0 : i <= 2 ? 0.59 : 1.19;
             const x = at.x + (side * cos(a.yaw) - back * sin(a.yaw)) * size;
             const z = at.y / depth - (side * sin(a.yaw) + back * cos(a.yaw)) * size;
             const s = size * (1 - smoothstep(fall, 0.65, 1));

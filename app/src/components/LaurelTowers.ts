@@ -86,7 +86,7 @@ export class LaurelTowers {
         keep.mesh.rotation.y = yaw;
         keep.mesh.scale.setScalar(scale);
         keep.mesh.material.color.setHex(taken ? 0x918999 : 0xffffff);
-        keep.mesh.material.emissive.setScalar(taken ? 0.04 : 0.24);
+        keep.mesh.material.emissive.setScalar(model.material.vertexColors ? 0 : taken ? 0.04 : 0.24);
         keep.radius = 36 * scale;
     }
 

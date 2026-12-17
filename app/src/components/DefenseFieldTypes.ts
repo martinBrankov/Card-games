@@ -47,6 +47,7 @@ export interface DefenseEnemyView {
 
 /** One of the player's people (a builder, a squad) walking on the map or working at a tower. */
 export interface DefenseUnitView {
+    soldiers?: number;
     pad?: number;
     id: number;
     kind: string;

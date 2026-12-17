@@ -3,7 +3,7 @@ import { verges } from '../../../src/game/laurel-pass/road';
 import { currents } from '../../../src/game/laurel-pass/water';
 import { battlefield } from '../../../src/game/laurel-pass/viewport';
 import { LAUREL_RULES, LAUREL_STAGES, stageRules, waveOf } from '../../../src/game/laurel-pass/config';
-import { TowerDefenseLogic, inRange, freeBuilders, orderProblem, startWave, build, chooseTarget, crewRoute, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
+import { TowerDefenseLogic, buildFacility, reserveSoldiers, inRange, freeBuilders, orderProblem, startWave, build, chooseTarget, crewRoute, createContext, enemyPoint, order, pointAt, refundOf, routeLength, sell, select, tick, type Enemy, type Step, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefenseRules } from '../../../src/game/tower-defense';
 
 let failures = 0;
 const check = (name: string, ok: boolean, info = '') => {
@@ -154,9 +154,9 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     construct(site + 1, 'barracks');
     check('both green sites, no overwrite', ctx(logic).supplies === 20 && ctx(logic).facilities[site] === 'farm');
     logic.send({ type: 'START_WAVE' });
-    check('farm and barracks pay once at wave start', ctx(logic).supplies === 40 && ctx(logic).squads === 7);
+    check('barracks increase reserves from 18 to 27 without a wave payout', ctx(logic).supplies === 20 && reserveSoldiers(ctx(logic)) === 27);
     logic.send({ type: 'SELL', pad: site });
-    check('sale frees site and refunds half', !ctx(logic).facilities[site] && ctx(logic).supplies === 60);
+    check('sale frees site and refunds half', !ctx(logic).facilities[site] && ctx(logic).supplies === 40);
     logic.send({ type: 'RESTART' });
     check('restart clears buildings', !Object.keys(ctx(logic).facilities).length);
     buy(logic, 'bolt', 0);
@@ -164,7 +164,7 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     construct(site + 1, 'farm');
     const before = ctx(logic);
     const result = startWave({ ...before, towers: before.towers.map(t => ({ ...t, guard: 27 })) });
-    check('hospital heals and insufficient funds prevent a second purchase', result.context.towers[0].guard === 37 && result.context.supplies === 10);
+    check('hospital does not heal wounds on wave start, funds prevent a second purchase', result.context.towers[0].guard === 27 && result.context.supplies === 10);
     logic.destroy();
 }
 
@@ -345,6 +345,49 @@ const foe = (id: number, kind: string, dist: number): Enemy => ({ id, kind, hp: 
 const withTower = (rules: TowerDefenseRules, kind: string, pad: number): TowerDefenseContext => build(select(createContext({ rules }), kind).context, pad).context;
 const inWave = (c: TowerDefenseContext, enemies: Enemy[]): TowerDefenseContext => ({ ...c, wave: 1, running: { queue: [], nextInMs: 1e9 }, enemies });
 const PAD = 2;
+const villagePad = LAUREL_RULES.pads.length;
+const facility = (c: TowerDefenseContext, kind: string) => buildFacility(c, villagePad, kind).context;
+const smith = (c: TowerDefenseContext) => facility({ ...c, supplies: c.supplies + 40 }, 'forge');
+{
+    const c = withTower(standing('scout'), 'bolt', PAD);
+    const damaged = { ...c, towers: [{ ...c.towers[0], hp: 20 }] };
+    check('no repairs before a forge', orderProblem(damaged, PAD, 'repair') === 'noForge');
+    let smithy = facility(damaged, 'forge');
+    for (const speed of [25, 37.5, 50]) {
+        const job = order(smithy, PAD, 'repair').context;
+        const step = tick({ ...job, units: [{ ...job.units[0], working: true }] });
+        check('forge repairs at ' + speed, step.context.towers[0].hp === 20 + speed * 0.05);
+        check('active repair keeps forge open', sell(job, villagePad).events[0].type === 'denied');
+        smithy = order(smithy, villagePad, 'upgrade').context;
+    }
+    const sale = sell(smithy, villagePad).context;
+    check('max III, sale refunds half the total and locks repairs', smithy.facilityLevels[villagePad] === 3 && sale.supplies === c.supplies - 80 && orderProblem(sale, PAD, 'repair') === 'noForge');
+    let camp = facility({ ...c, towers: [{ ...c.towers[0], owner: 'enemy' }] }, 'barracks');
+    for (const expected of [5, 4, 5, 4, 5, 4]) {
+        camp = order(camp, PAD, 'reinforce').context;
+        check('barracks carry over fractional recruits', camp.units.at(-1)?.hp === expected * 10);
+    }
+    const clinic = facility(withTower(standing('scout', { attack: { damage: 20, radius: 900, intervalMs: 200 } }), 'bolt', PAD), 'hospital');
+    const wounded = tick(inWave(clinic, [foe(1, 'scout', 1)])).context;
+    check('hospital returns one of two casualties to reserve', wounded.recovered === 1 && wounded.towers[0].guard === 20);
+    const veterans = order({ ...wounded, squads: 0 }, PAD, 'reinforce').context;
+    check('a single veteran can be deployed', veterans.recovered === 0 && veterans.units[0].hp === 10);
+    let farm = facility(withTower(standing('scout'), 'bolt', 1), 'farm');
+    const balance = farm.supplies;
+    for (let i = 0; i < 2; i++) farm = tick(inWave({ ...farm, towers: [{ ...farm.towers[0], cooldownMs: 0 }] }, [{ ...foe(1, 'scout', 100), hp: 1 }])).context;
+    check('farm carries fractions between rewards', farm.supplies === balance + 45);
+    const upgrade = (state: TowerDefenseContext) => order(state, villagePad, 'upgrade').context;
+    const recruits = facility(c, 'barracks');
+    check('upgraded barracks increase reserves', reserveSoldiers(upgrade(recruits)) === 32 && reserveSoldiers(upgrade(upgrade(recruits))) === 36);
+    check('insufficient funds preserve the building and level', upgrade({ ...recruits, supplies: 0 }).facilityLevels[villagePad] === 1);
+    const road = order({ ...upgrade(upgrade(clinic)), towers: [{ ...clinic.towers[0], guard: 10 }] }, PAD, 'reinforce').context;
+    const hit = tick(inWave(road, [foe(1, 'scout', 1)])).context;
+    check('hospital III recovers casualties from moving squads', hit.recovered === 2 && hit.units[0]?.hp === 10);
+    const harvest = upgrade(upgrade(farm));
+    const win = tick(inWave({ ...harvest, towers: [{ ...harvest.towers[0], cooldownMs: 0 }] }, [{ ...foe(1, 'scout', 100), hp: 1 }])).context;
+    check('farm III doubles a reward', win.supplies === harvest.supplies + 30);
+    check('sale removes farm bonus and level', !sell(harvest, villagePad).context.facilityLevels[villagePad]);
+}
 const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, pad)) - crewRules.reach) / (crewRules.speed * 0.05) - 1e-9);
 
 {
@@ -419,7 +462,7 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     let c = withTower(LAUREL_RULES, 'bolt', PAD);
     check('a whole building needs no repair', (order(c, PAD, 'repair').events[0] as { reason?: string }).reason === 'full');
     c = { ...c, towers: [{ ...c.towers[0], hp: 40 }] };
-    c = order(c, PAD, 'repair').context;
+    c = order(smith(c), PAD, 'repair').context;
     check('repair ordered: −20', c.supplies === 120 - 60 - 20);
     const done = runUntil(c, (e) => e.type === 'repaired');
     check('the builder puts back 25 a second: 60 in 2.4 s after he gets there', done.steps === travel(PAD) + 47 && done.c.towers[0].hp === 100 && done.c.units.length === 0, `${done.steps} steps`);
@@ -439,7 +482,7 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     }
     let c = withTower(rules, 'bolt', 6);
     c = inWave({ ...c, towers: [{ ...c.towers[0], hp: 50 }] }, [foe(1, 'scout', d)]);
-    c = order(c, 6, 'repair').context;
+    c = order(smith(c), 6, 'repair').context;
     const run = runUntil(c, (e) => e.type === 'unitLost', 200);
     check('a Celt near the path kills the builder; the repair never happens', run.steps > 0 && run.c.builders === 2 && run.c.units.length === 0 && run.c.towers[0].hp === 50 && run.all.some((e) => e.type === 'unitLost' && e.kind === 'builder' && e.job === 'repair') && !run.all.some((e) => e.type === 'repaired'), `${run.steps} steps`);
 }
@@ -449,7 +492,7 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     c = build(select(c, 'bolt').context, 5).context;
     c = { ...c, towers: c.towers.map((t) => (t.pad === 5 ? { ...t, owner: 'enemy' as const, guard: 0 } : { ...t, hp: 10 })) };
     const d = Math.hypot(LAUREL_RULES.pads[5].x - crewRules.camp.x, LAUREL_RULES.pads[5].y - crewRules.camp.y);
-    c = order(c, 1, 'repair').context;
+    c = order(smith(c), 1, 'repair').context;
     const run = runUntil(c, (e) => e.type === 'unitLost' || e.type === 'repaired', 600);
     const shots = run.all.filter((e) => e.type === 'fired');
     check('a taken tower shoots the builder walking by (20 hp: two shots of 10)', shots.length === 2 && run.all.some((e) => e.type === 'unitLost' && e.kind === 'builder') && !run.all.some((e) => e.type === 'repaired'), `${shots.length} shots; camp ${d.toFixed(0)} from the taken tower`);
@@ -489,7 +532,7 @@ const travel = (pad: number) => Math.ceil((routeLength(crewRoute(LAUREL_RULES, p
     const sold = sell(c, PAD);
     check('pulling a tower down gives back half its price, the pad is free', sold.context.supplies === 60 + 30 && sold.context.towers.length === 0 && sold.events[0].type === 'sold' && (sold.events[0] as { refund: number }).refund === 30);
     check('nothing to pull down on an empty pad', (sell(c, 0).events[0] as { reason?: string }).reason === 'empty');
-    const busy = order({ ...c, towers: [{ ...c.towers[0], hp: 10 }] }, PAD, 'repair').context;
+    const busy = order({ ...smith(c), towers: [{ ...c.towers[0], hp: 10 }] }, PAD, 'repair').context;
     const gone = sell(busy, PAD);
     check('… and the builder on his way goes home', gone.context.units.length === 0 && gone.events.some((e) => e.type === 'recalled'));
 }

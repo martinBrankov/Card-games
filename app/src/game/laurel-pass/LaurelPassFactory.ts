@@ -46,7 +46,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
     private readonly gold = new GoldSkin((role) => this.asset(role));
     protected readonly assetRoles = [
         'buttonDark', 'buttonGold', 'legatus', 'druid', 'rival', 'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
-        'hospital', 'barracks', 'farm', 'greenPad', 'gateIcon', 'stockIcon', 'waveIcon', 'builderIcon', 'squadIcon',
+        'hospital', 'barracks', 'farm', 'forge', 'greenPad', 'gateIcon', 'stockIcon', 'waveIcon', 'builderIcon', 'squadIcon',
         'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
     ];
     /** The themed background around the map (cover-fit; without it a dark brown fill). */
@@ -105,7 +105,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         };
     }
 
-    /** The map: pictures stand on their points (towers on the pads, the Celts' and the Romans' feet on the ground); a squad shows three legionaries; the gate and the road's end are in the picture, so no drawn marks; the stream on the left runs. */
+    /** The map: pictures stand on their points (towers on the pads, the Celts' and the Romans' feet on the ground); a squad shows its surviving legionaries; the gate and the road's end are in the picture, so no drawn marks; the stream on the left runs. */
     private createField(): DefenseField {
         const t = this.config.texts;
         return this.create(DefenseField, {

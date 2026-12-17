@@ -16,6 +16,7 @@ export interface TowerMenuAction {
     affordable: boolean;
     /** A word instead of the price while it is not available (e.g. „на път“, „цяла“). */
     note?: string | null;
+    benefit?: string;
 }
 
 /** What the menu shows about one tower. */
@@ -86,6 +87,7 @@ interface Card {
     box: Container;
     panel: Panel;
     icon: Sprite;
+    benefit: Label;
     label: Label;
     coin: Graphics;
     price: Label;
@@ -163,7 +165,8 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
             const label = this.make(Label, { texts: { text: action.label }, size: 10, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
             const coin = new Graphics();
             const price = this.make(Label, { texts: { text: '' }, size: 12, weight: '800', font: 'serif', anchorX: 0, anchorY: 0.5 });
-            box.addChild(panel, icon, label, coin, price);
+            const benefit = this.make(Label, { texts: { text: '' }, size: 9, weight: '700', anchorX: 0.5, anchorY: 0.5 });
+            box.addChild(panel, icon, label, benefit, coin, price);
             box.eventMode = 'static';
             box.cursor = 'pointer';
             box.on('pointerdown', () => box.scale.set(PRESSED_SCALE));
@@ -174,7 +177,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
                 if (current?.enabled) this.notify('pick', action.id);
             });
             this.cardRow.addChild(box);
-            return { id: action.id, box, panel, icon, label, coin, price };
+            return { id: action.id, box, panel, icon, label, benefit, coin, price };
         });
     }
 
@@ -236,13 +239,23 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
             card.icon.visible = Boolean(texture);
             if (texture) {
                 card.icon.texture = texture;
-                const scale = Math.min((cw - 14) / texture.width, (h - 34) / texture.height);
+                const scale = Math.min((cw - 14) / texture.width, (h - (action.benefit ? 46 : 34)) / texture.height);
                 card.icon.scale.set(scale);
                 card.icon.position.set(cw / 2, 4);
             }
             this.tell(card.label, 'setText', action.label);
             this.tell(card.label, 'setColor', text);
-            card.label.position.set(cw / 2, h - 22);
+            card.label.scale.set(1);
+            card.label.scale.set(Math.min(1, (cw - 4) / Math.max(1, card.label.width)));
+            card.label.position.set(cw / 2, h - (action.benefit ? 34 : 22));
+            card.benefit.visible = Boolean(action.benefit);
+            if (action.benefit) {
+                this.tell(card.benefit, 'setText', action.benefit);
+                this.tell(card.benefit, 'setColor', GAIN_COLOR);
+                card.benefit.position.set(cw / 2, h - 22);
+                card.benefit.scale.set(1);
+                card.benefit.scale.set(Math.min(1, (cw - 4) / Math.max(1, card.benefit.width)));
+            }
 
             // the price with a coin before it; „+“ and green for money back; a word when not available
             const g = card.coin.clear();

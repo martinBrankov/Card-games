@@ -118,6 +118,11 @@ export function createContext(input: TowerDefenseInput): TowerDefenseContext {
         builders: rules.crew?.builders ?? Infinity,
         squads: rules.crew?.squads ?? Infinity,
         facilities: {},
+        facilityLevels: {},
+        recruitmentCarry: 50,
+        recoveryCarry: 0,
+        incomeCarry: 0,
+        recovered: 0,
         supplies: rules.startSupplies,
         wave: 0,
         running: null,
@@ -156,14 +161,34 @@ export function buildProblem(ctx: TowerDefenseContext, pad: number, kind: string
     return null;
 }
 
+export function facilityBonus(ctx: TowerDefenseContext, kind: string): number | undefined {
+    const pad = Object.keys(ctx.facilities).find(p => ctx.facilities[Number(p)] === kind);
+    return pad === undefined ? undefined : ctx.rules.village?.buildings[kind]?.bonuses[ctx.facilityLevels[Number(pad)] - 1];
+}
+
+export function facilityRefund(ctx: TowerDefenseContext, pad: number): number {
+    const spec = ctx.rules.village!.buildings[ctx.facilities[pad]];
+    const paid = spec.upgrades.slice(0, ctx.facilityLevels[pad] - 1).reduce((sum, price) => sum + price, spec.cost);
+    return Math.floor(paid * (ctx.rules.refund ?? 0));
+}
+
+function upgradeFacility(ctx: TowerDefenseContext, pad: number): Step {
+    const level = ctx.facilityLevels[pad] + 1;
+    const cost = ctx.rules.village!.buildings[ctx.facilities[pad]].upgrades[level - 2];
+    if (cost === undefined) return same(ctx, [{ type: 'denied', reason: 'maxLevel' }]);
+    if (ctx.supplies < cost) return same(ctx, [{ type: 'denied', reason: 'funds', need: cost }]);
+    return same({ ...ctx, supplies: ctx.supplies - cost, facilityLevels: { ...ctx.facilityLevels, [pad]: level } },
+        [{ type: 'upgraded', pad, level }]);
+}
+
 export function buildFacility(ctx: TowerDefenseContext, pad: number, kind: string): Step {
     const { village, pads } = ctx.rules;
     if (!village?.sites[pad - pads.length]) return same(ctx, [{ type: 'denied', reason: 'noPad' }]);
-    if (ctx.facilities[pad]) return same(ctx, [{ type: 'denied', reason: 'occupied' }]);
+    if (ctx.facilities[pad] || Object.values(ctx.facilities).includes(kind)) return same(ctx, [{ type: 'denied', reason: 'occupied' }]);
     if (!Object.hasOwn(village.buildings, kind)) return same(ctx, [{ type: 'denied', reason: 'noTower' }]);
     const { cost } = village.buildings[kind];
     if (ctx.supplies < cost) return same(ctx, [{ type: 'denied', reason: 'funds', need: cost }]);
-    return same({ ...ctx, selected: null, supplies: ctx.supplies - cost, facilities: { ...ctx.facilities, [pad]: kind } }, [{ type: 'built', pad, kind }]);
+    return same({ ...ctx, selected: null, supplies: ctx.supplies - cost, facilities: { ...ctx.facilities, [pad]: kind }, facilityLevels: { ...ctx.facilityLevels, [pad]: 1 } }, [{ type: 'built', pad, kind }]);
 }
 
 /** Build the chosen tower on a free pad if the supplies allow (full garrison, whole building); otherwise nothing changes. */
@@ -184,10 +209,13 @@ export function build(ctx: TowerDefenseContext, pad: number): Step {
 export function sell(ctx: TowerDefenseContext, pad: number): Step {
     const facility = ctx.facilities[pad];
     if (facility && ctx.rules.village) {
-        const refund = Math.floor(ctx.rules.village.buildings[facility].cost * (ctx.rules.refund ?? 0));
+        const refund = facilityRefund(ctx, pad);
+        const facilityLevels = { ...ctx.facilityLevels };
+        delete facilityLevels[pad];
+        if (facility === 'forge' && ctx.units.some(u => u.job === 'repair')) return same(ctx, [{ type: 'denied', reason: 'busy' }]);
         const facilities = { ...ctx.facilities };
         delete facilities[pad];
-        return same({ ...ctx, facilities, supplies: ctx.supplies + refund }, [{ type: 'sold', pad, kind: facility, refund }]);
+        return same({ ...ctx, facilities, facilityLevels, supplies: ctx.supplies + refund }, [{ type: 'sold', pad, kind: facility, refund }]);
     }
     const tower = towerAt(ctx, pad);
     if (!tower) return same(ctx, [{ type: 'denied', reason: 'empty' }]);
@@ -206,9 +234,16 @@ export function orderCost(ctx: TowerDefenseContext, pad: number, job: Job): numb
     const crew = ctx.rules.crew;
     const tower = towerAt(ctx, pad);
     if (!crew || !tower) return null;
-    if (job === 'reinforce') return crew.squad.cost;
+    if (job === 'reinforce') return ctx.squads > 0 ? crew.squad.cost :
+        Math.ceil(crew.squad.cost * Math.min(ctx.recovered, crew.squad.soldiers) / crew.squad.soldiers);
     if (job === 'repair') return crew.repair.cost;
     return levelOf(ctx.rules, tower.kind, tower.level + 1)?.cost ?? null;
+}
+
+/** The same running remainder is used for the HUD and for the squad that sets out. */
+export function reserveSoldiers(ctx: TowerDefenseContext) {
+    const size = ctx.rules.crew!.squad.soldiers;
+    return Math.floor((ctx.squads * size * (100 + (facilityBonus(ctx, 'barracks') ?? 0)) + ctx.recruitmentCarry) / 100) + ctx.recovered;
 }
 
 export function freeBuilders(ctx: TowerDefenseContext) {
@@ -224,7 +259,7 @@ export function orderProblem(ctx: TowerDefenseContext, pad: number, job: Job): D
     if (!tower) return 'empty';
     const stats = towerStats(rules, tower);
     if (job === 'reinforce') {
-        if (ctx.squads <= 0) return 'noSquad';
+        if (ctx.squads <= 0 && !ctx.recovered) return 'noSquad';
         if (!stats.troops) return 'full';
         // to take a tower back several squads may go at once (it shoots at them); to one's own, one at a time
         if (tower.owner === 'player' && ctx.units.some((u) => u.kind === 'squad' && u.pad === pad)) return 'busy';
@@ -234,6 +269,7 @@ export function orderProblem(ctx: TowerDefenseContext, pad: number, job: Job): D
         if (!freeBuilders(ctx)) return 'noBuilder';
         if (ctx.units.some((u) => u.kind === 'builder' && u.pad === pad)) return 'busy';
         if (job === 'repair' && (!stats.hp || tower.hp >= stats.hp)) return 'full';
+        if (job === 'repair' && rules.village?.buildings.forge && facilityBonus(ctx, 'forge') === undefined) return 'noForge';
         if (job === 'upgrade' && tower.level >= maxLevel(rules, tower.kind)) return 'maxLevel';
     }
     if (ctx.supplies < (orderCost(ctx, pad, job) ?? Infinity)) return 'funds';
@@ -242,24 +278,30 @@ export function orderProblem(ctx: TowerDefenseContext, pad: number, job: Job): D
 
 /** Send people from the camp: a squad (reinforcements) or a builder (repair, upgrade); paid at once. */
 export function order(ctx: TowerDefenseContext, pad: number, job: Job): Step {
+    if (job === 'upgrade' && ctx.facilities[pad]) return upgradeFacility(ctx, pad);
     const problem = orderProblem(ctx, pad, job);
     const cost = orderCost(ctx, pad, job);
     if (problem || cost === null) return same(ctx, [{ type: 'denied', reason: problem ?? 'empty', need: cost ?? undefined }]);
     const crew = ctx.rules.crew!;
     const squad = job === 'reinforce';
+    const recruit = squad && ctx.squads > 0;
+    const count = crew.squad.soldiers * (100 + (facilityBonus(ctx, 'barracks') ?? 0)) + ctx.recruitmentCarry;
+    const veterans = squad && !recruit ? Math.min(ctx.recovered, crew.squad.soldiers) : 0;
+    const hp = squad ? ((recruit ? Math.floor(count / 100) : 0) + veterans) * crew.soldierHp : crew.builderHp;
     const unit: Unit = {
         id: ctx.nextUnitId,
         kind: squad ? 'squad' : 'builder',
         job,
         pad,
         at: { ...crew.camp },
-        hp: squad ? crew.squad.soldiers * crew.soldierHp : crew.builderHp,
+        hp, initialHp: hp,
         working: false,
         workedMs: 0,
         travelled: 0,
         cooldownMs: 0,
     };
-    const next: TowerDefenseContext = { ...ctx, squads: ctx.squads - Number(squad), supplies: ctx.supplies - cost, units: [...ctx.units, unit], nextUnitId: ctx.nextUnitId + 1 };
+    const next: TowerDefenseContext = { ...ctx, squads: ctx.squads - Number(recruit), recovered: ctx.recovered - veterans,
+        recruitmentCarry: recruit ? count % 100 : ctx.recruitmentCarry, supplies: ctx.supplies - cost, units: [...ctx.units, unit], nextUnitId: ctx.nextUnitId + 1 };
     return same(next, [{ type: 'ordered', pad, job, unit: unit.id, cost }]);
 }
 
@@ -284,14 +326,6 @@ export function startWave(ctx: TowerDefenseContext, auto = false): Step {
             working: false, workedMs: 0, travelled: -distance(crew.camp, ctx.rules.route[crew.road?.join ?? heroes.post]), cooldownMs: 0 });
     }
     const next: TowerDefenseContext = { ...ctx, units, wave: ctx.wave + 1, running, nextWaveInMs: null };
-    for (const kind of Object.values(ctx.facilities)) {
-        const bonus = ctx.rules.village!.buildings[kind];
-        next.supplies += bonus.supplies ?? 0;
-        next.squads += bonus.squads ?? 0;
-        const heal = bonus.heal;
-        if (heal) next.towers = next.towers.map(t => t.owner === 'player'
-            ? { ...t, guard: Math.min(maxGuard(ctx.rules, t), t.guard + heal) } : t);
-    }
     return same(next, [{ type: 'waveStarted', wave: next.wave, count: spec.enemies.length, auto }]);
 }
 

@@ -6,7 +6,7 @@ import type { Placeable } from '../base/FrameLayout';
 import { battlefield } from './viewport';
 import { loadProgress, saveProgress, starText, starsFor, type StageProgress } from './progress';
 import { buildMenu, menuView, padStatus, towerView, type Action, type Kind } from './views';
-import { freeBuilders, canStartWave, enemyPoint, towerAt, towerStats, type DeniedReason, type Job, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
+import { reserveSoldiers, freeBuilders, canStartWave, enemyPoint, towerAt, towerStats, type DeniedReason, type Job, type TowerDefenseContext, type TowerDefenseEmitted, type TowerDefensePhase } from '../tower-defense';
 import { LaurelPassFactory, MENU_WIDTH, START, type LaurelPassComponents } from './LaurelPassFactory';
 import { DEFAULT_LAUREL_CONFIG, stageRules, type LaurelPassConfig } from './config';
 import type { TowerDefenseLogic } from '../tower-defense';
@@ -484,6 +484,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const t = this.config.texts;
         if (reason === 'occupied') return t.occupied;
         if (reason === 'noTower') return t.noTower;
+        if (reason === 'noForge') return 'Построй ковачница за ремонт.';
         if (reason === 'full') return this.lastOrder === 'repair' ? t.notes.whole : t.notes.full;
         const note = ORDER_NOTES[reason];
         if (note) return t.notes[note];
@@ -506,7 +507,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.notify('phase', phase);
         this.push('freeze', phase === 'paused', (v) => p.field.commands.emit('freeze', v));
 
-        this.push('reserves', { builders: freeBuilders(ctx), squads: ctx.squads }, (v) => p.hud.commands.emit('setReserves', v));
+        this.push('reserves', { builders: freeBuilders(ctx), squads: reserveSoldiers(ctx) }, (v) => p.hud.commands.emit('setReserves', v));
         this.push('base', ctx.base, (v) => p.hud.commands.emit('setBase', v));
         this.push('supplies', ctx.supplies, (v) => p.hud.commands.emit('setSupplies', v));
         this.push('wave', { current: ctx.wave, total: rules.waves.length }, (v) => p.hud.commands.emit('setWave', v));
@@ -545,7 +546,8 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
                 x: u.at.x,
                 y: u.at.y,
                 pad: u.pad,
-                ratio: u.kind === 'legatus' && rules.heroes ? u.hp / rules.heroes.hp : crew ? u.hp / (u.kind === 'squad' ? crew.squad.soldiers * crew.soldierHp : crew.builderHp) : 1,
+                soldiers: u.kind === 'squad' && crew ? Math.ceil(u.hp / crew.soldierHp - 1e-9) : undefined,
+                ratio: u.kind === 'legatus' && rules.heroes ? u.hp / rules.heroes.hp : crew ? u.hp / (u.kind === 'squad' ? (u.initialHp ?? crew.squad.soldiers * crew.soldierHp) : crew.builderHp) : 1,
                 working: u.working,
             })),
         );

@@ -57,6 +57,9 @@ const CROWD = [
     { x: 0, y: 0.12 },
     { x: -0.32, y: -0.04 },
     { x: 0.32, y: -0.04 },
+    { x: 0, y: -0.32 },
+    { x: -0.62, y: -0.32 },
+    { x: 0.62, y: -0.32 },
 ];
 
 interface EnemyPart {
@@ -700,6 +703,10 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             part.x = view.x;
             part.box.position.set(view.x, view.y);
             part.working = view.working;
+            if (view.soldiers !== undefined) {
+                const first = part.figures.length - view.soldiers;
+                part.figures.forEach((sprite, i) => { sprite.visible = i >= first; });
+            }
             this.tell(part.meter, 'setValue', view.ratio);
         }
         this.sortWalkers();
@@ -708,7 +715,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
 
     private makeUnit(view: DefenseUnitView, index: number): UnitPart {
         const size = view.kind === 'legatus' ? 60 : this.config.unitSize;
-        const count = Math.max(1, Math.min(CROWD.length, this.config.unitCrowd[view.kind] ?? 1));
+        const count = Math.max(1, Math.min(CROWD.length, view.soldiers ?? this.config.unitCrowd[view.kind] ?? 1));
         const box = new Container();
         const figures: Sprite[] = [];
         const shapes = new Graphics();

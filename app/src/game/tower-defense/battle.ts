@@ -2,7 +2,7 @@
  * The battle simulation of the tower defense: one fixed step (`tick`) of enemies, the player's people, towers,
  * the gate and the hero. Pure and deterministic like the commands in `rules.ts`, which it builds on.
  */
-import { approach, chooseTarget, crewRoute, distance, enemyPoint, inRange, levelOf, maxGuard, pointAt, routeLength, same, towerStats, type Step } from './rules';
+import { approach, chooseTarget, crewRoute, facilityBonus, distance, enemyPoint, inRange, levelOf, maxGuard, pointAt, routeLength, same, towerStats, type Step } from './rules';
 import type { Enemy, EnemySpec, Point, Tower, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseRules, Unit } from './types';
 
 /** The working copy one step changes (copied from the context first, so the rules stay pure). */
@@ -14,6 +14,10 @@ interface World {
     base: number;
     gateCooldown: number;
     supplies: number;
+    income: number;
+    incomeCarry: number;
+    casualties: number;
+    repairSpeed: number;
     towers: Tower[];
     enemies: Enemy[];
     units: Unit[];
@@ -37,6 +41,10 @@ export function tick(ctx: TowerDefenseContext): Step {
         base: ctx.base,
         gateCooldown: ctx.gateCooldown,
         supplies: ctx.supplies,
+        income: facilityBonus(ctx, 'farm') ?? 0,
+        incomeCarry: ctx.incomeCarry,
+        casualties: 0,
+        repairSpeed: 1 + (facilityBonus(ctx, 'forge') ?? 0) / 100,
         towers: ctx.towers.map((t) => ({ ...t })),
         enemies: ctx.enemies.map((e) => ({ ...e, away: e.away ? { ...e.away, at: { ...e.away.at } } : null })),
         units: ctx.units.map((u) => ({ ...u, at: { ...u.at } })),
@@ -69,8 +77,12 @@ export function tick(ctx: TowerDefenseContext): Step {
             nextWaveInMs = ctx.rules.waveBreakMs;
         }
     }
+    const recovery = ctx.recoveryCarry + w.casualties * (facilityBonus(ctx, 'hospital') ?? 0);
     const next: TowerDefenseContext = {
         ...ctx,
+        recovered: ctx.recovered + Math.floor(recovery / 100),
+        recoveryCarry: recovery % 100,
+        incomeCarry: w.incomeCarry,
         base: w.base,
         gateCooldown: w.gateCooldown,
         builders: ctx.builders - w.events.filter((e) => e.type === 'unitLost' && e.kind === 'builder').length,
@@ -255,7 +267,7 @@ function work(w: World, unit: Unit, tower: Tower): boolean {
     const stats = towerStats(w.rules, tower);
     if (unit.job === 'repair') {
         const max = stats.hp ?? 0;
-        tower.hp = Math.min(max, tower.hp + (crew.repair.perSecond * w.dt) / 1000);
+        tower.hp = Math.min(max, tower.hp + (crew.repair.perSecond * w.repairSpeed * w.dt) / 1000);
         if (tower.hp < max) return false;
         w.events.push({ type: 'repaired', pad: tower.pad });
         return true;
@@ -296,7 +308,9 @@ function towersShoot(w: World): void {
 }
 
 function rewardKill(w: World, target: Enemy, at: Point) {
-    const reward = w.rules.enemies[target.kind].reward;
+    const earned = w.rules.enemies[target.kind].reward * (100 + w.income) + w.incomeCarry;
+    const reward = Math.floor(earned / 100);
+    w.incomeCarry = earned % 100;
     w.supplies += reward;
     w.events.push({ type: 'killed', id: target.id, kind: target.kind, reward, at });
 }
@@ -335,7 +349,7 @@ function takenTowersShoot(w: World): void {
         const unit = nearest(w.units.filter((u) => u.hp > 0 && inRange(w.rules, from, u.at, spec.radius)), (u) => u.at, from, Infinity);
         if (!unit) continue;
         tower.cooldownMs = spec.intervalMs;
-        unit.hp -= spec.damage * fire;
+        damageUnit(w, unit, spec.damage * fire);
         const killed = unit.hp <= 0;
         w.events.push({ type: 'fired', pad: tower.pad, kind: tower.kind, unit: unit.id, from, to: { ...unit.at }, killed });
         if (killed) w.events.push({ type: 'unitLost', unit: unit.id, kind: unit.kind, job: unit.job, pad: unit.pad, at: { ...unit.at } });
@@ -382,9 +396,21 @@ function nearest<T>(items: T[], where: (item: T) => Point, from: Point, radius: 
     return best;
 }
 
+/** Count only lethal hits on individual soldiers, never wounded HP or crew returning home. */
+function damageSoldiers(w: World, hp: number, damage: number): number {
+    const left = Math.max(0, hp - damage);
+    const health = w.rules.crew?.soldierHp;
+    if (health) w.casualties += Math.ceil(hp / health - 1e-9) - Math.ceil(left / health - 1e-9);
+    return left;
+}
+
+function damageUnit(w: World, unit: Unit, damage: number) {
+    unit.hp = unit.kind === 'squad' ? damageSoldiers(w, unit.hp, damage) : unit.hp - damage;
+}
+
 function hitCrew(w: World, enemy: Enemy, unit: Unit, attack: { intervalMs: number; damage: number }, melee: boolean) {
     enemy.cooldownMs = attack.intervalMs;
-    unit.hp -= attack.damage;
+    damageUnit(w, unit, attack.damage);
     w.events.push({ type: 'thrown', enemy: enemy.id, unit: unit.id, from: enemyPoint(w.rules, enemy), to: { ...unit.at }, target: 'unit', melee });
     if (unit.hp <= 0) w.events.push({ type: 'unitLost', unit: unit.id, kind: unit.kind, job: unit.job, pad: unit.pad, at: { ...unit.at } });
 }
@@ -398,7 +424,7 @@ function throwAt(w: World, enemy: Enemy, attack: NonNullable<EnemySpec['attack']
     const tower = nearest(w.towers.filter((t) => t.owner === 'player' && t.guard > 0), (t) => w.rules.pads[t.pad], from, attack.radius);
     if (!tower) return;
     enemy.cooldownMs = attack.intervalMs;
-    tower.guard = Math.max(0, tower.guard - attack.damage);
+    tower.guard = damageSoldiers(w, tower.guard, attack.damage);
     w.events.push({ type: 'thrown', enemy: enemy.id, from, to: { ...w.rules.pads[tower.pad] }, target: 'tower' });
     if (tower.guard > 0) return;
     tower.owner = 'enemy';
@@ -414,6 +440,7 @@ function smash(w: World, enemy: Enemy, breaker: NonNullable<EnemySpec['breaker']
     tower.hp = Math.max(0, tower.hp - breaker.damage);
     w.events.push({ type: 'smashed', pad: tower.pad, enemy: enemy.id });
     if (tower.hp > 0) return;
+    if (tower.owner === 'player') damageSoldiers(w, tower.guard, tower.guard);
     w.towers = w.towers.filter((t) => t !== tower);
     away.phase = 'back';
     w.events.push({ type: 'destroyed', pad: tower.pad, kind: tower.kind });
@@ -511,7 +538,7 @@ function heroCombat(w: World) {
     const damage = magic ? h.blast : h.damage;
     if (!unit && !tower) hitGate(w, rival, damage, h.intervalMs);
     if (!unit && tower) {
-        tower.guard = Math.max(0, tower.guard - damage);
+        tower.guard = damageSoldiers(w, tower.guard, damage);
         if (!tower.guard) {
             tower.owner = 'enemy';
             tower.cooldownMs = 0;
@@ -520,7 +547,7 @@ function heroCombat(w: World) {
     }
     for (const u of w.units) {
         if (u !== unit && !(magic && distance(u.at, to) <= h.splash)) continue;
-        u.hp -= damage;
+        damageUnit(w, u, damage);
         if (u.hp <= 0) w.events.push({ type: 'unitLost', unit: u.id, kind: u.kind, job: u.job, pad: u.pad, at: u.at });
     }
     w.units = w.units.filter((u) => u.hp > 0);

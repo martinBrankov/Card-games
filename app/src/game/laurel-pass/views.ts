@@ -1,7 +1,7 @@
 /** What the components show of the logic's state (pure: the game passes the result on to the field and the menu). */
 
 import type { BuildPadStatus, DefenseTowerView, TowerMenuAction, TowerMenuView } from '../../components';
-import { levelOf, maxLevel, orderCost, orderProblem, refundOf, soldiersIn, towerStats, type Tower, type TowerDefenseContext } from '../tower-defense';
+import { facilityRefund, levelOf, maxLevel, orderCost, orderProblem, refundOf, soldiersIn, towerStats, type Tower, type TowerDefenseContext } from '../tower-defense';
 import { TOWER_ACTIONS, TOWER_KINDS, type LaurelPassConfig } from './config';
 
 export type Kind = (typeof TOWER_KINDS)[number];
@@ -33,6 +33,7 @@ export function menuView(ctx: TowerDefenseContext, tower: Tower, t: LaurelPassCo
         const problem = orderProblem(ctx, tower.pad, id);
         const working = ctx.units.some((u) => u.kind === 'builder' && u.pad === tower.pad && u.working);
         const note =
+            problem === 'noForge' ? 'Ковачница' :
             problem === 'noBuilder' || problem === 'noSquad' ? t.empty :
             problem === 'busy'
                 ? id !== 'reinforce' && working
@@ -66,23 +67,35 @@ export function padStatus(ctx: TowerDefenseContext, pad: number, active: boolean
     return ctx.supplies >= ctx.rules.towers[ctx.selected].cost ? 'open' : 'blocked';
 }
 
-const villageNames: Record<string, string> = { hospital: 'Болница', barracks: 'Казарма', farm: 'Ферма' };
+const villageNames: Record<string, string> = { hospital: 'Болница', barracks: 'Казарма', farm: 'Ферма', forge: 'Ковачница' };
 
 export function buildMenu(ctx: TowerDefenseContext, pad: number, t: LaurelPassConfig['texts']): TowerMenuView {
     const village = pad >= ctx.rules.pads.length ? ctx.rules.village : undefined;
     const existing = ctx.facilities[pad];
     const common = { soldiers: null, building: null };
     if (existing && village) {
-        const { cost, heal, squads, supplies } = village.buildings[existing];
-        const bonus = heal ? `+${heal} здраве на гарнизоните` : squads ? `+${squads} отряд` : `+${supplies} запас`;
-        return { ...common, title: villageNames[existing], status: bonus + ' на вълна',
-            actions: [{ id: 'sell', label: t.actions.sell, price: Math.floor(cost * ctx.rules.refund), gain: true, enabled: true, affordable: true }] };
+        const { upgrades, bonuses } = village.buildings[existing];
+        const level = ctx.facilityLevels[pad];
+        const price = upgrades[level - 1];
+        const busy = existing === 'forge' && ctx.units.some(u => u.job === 'repair');
+        const effect = (n: number) => existing === 'hospital' ? `${n}% от загиналите в резерв`
+            : existing === 'barracks' ? `+${n}% войници в отряд`
+            : existing === 'farm' ? `+${n}% запас от победи`
+            : n ? `Ремонт +${n}% скорост` : 'Отключен ремонт';
+        const actions: TowerMenuAction[] = [];
+        if (price !== undefined) actions.push({ id: 'upgrade', label: `Ниво ${t.levels[level]} · ${bonuses[level]}%`,
+            price, enabled: true, affordable: price <= ctx.supplies });
+        actions.push({ id: 'sell', label: t.actions.sell, price: facilityRefund(ctx, pad), gain: true,
+            enabled: !busy, affordable: true, note: busy ? 'Ремонт' : null });
+        return { ...common, title: villageNames[existing] + ' · ' + t.levels[level - 1], status: effect(bonuses[level - 1]), actions };
     }
+    const benefits: Record<string, string> = { hospital: 'Връща 50%', barracks: '+50% бойци', farm: '+50% запас', forge: 'Ремонт' };
     const ids = village ? Object.keys(village.buildings) : [...TOWER_KINDS];
     return { ...common, title: village ? 'Сгради на селото' : 'Защитни кули',
-        status: village ? 'На вълна · +10 здраве / +1 отряд / +20 запас' : 'Избери кула за тази площадка',
+        status: village ? 'Избери сграда · до ниво III' : 'Избери кула за тази площадка',
         actions: ids.map(id => {
             const price = (village?.buildings ?? ctx.rules.towers)[id].cost;
-            return { id, label: village ? villageNames[id] : t.towers[id as Kind], price, enabled: true, affordable: price <= ctx.supplies };
+            const built = village && Object.values(ctx.facilities).includes(id);
+            return { id, benefit: benefits[id], note: built ? 'Построена' : null, label: village ? villageNames[id] : t.towers[id as Kind], price, enabled: !built, affordable: price <= ctx.supplies };
         }) };
 }

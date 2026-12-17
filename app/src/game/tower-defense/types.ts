@@ -93,7 +93,7 @@ export interface TowerDefenseRules {
     pads: readonly Point[];
     village?: {
         sites: readonly Point[];
-        buildings: Record<string, { cost: number; supplies?: number; squads?: number; heal?: number }>;
+        buildings: Record<string, { cost: number; upgrades: number[]; bonuses: number[] }>;
     };
     towers: Record<string, TowerSpec>;
     enemies: Record<string, EnemySpec>;
@@ -173,6 +173,7 @@ export interface Unit {
     /** A squad brings soldiers (`reinforce`); a builder repairs or upgrades. */
     kind: 'squad' | 'builder' | 'legatus';
     job: Job;
+    initialHp?: number;
     pad: number;
     at: Point;
     hp: number;
@@ -213,6 +214,12 @@ export interface TowerDefenseContext {
     nextWaveInMs: number | null;
     towers: Tower[];
     facilities: Record<number, string>;
+    facilityLevels: Record<number, number>;
+    /** Fractional bonuses in hundredths, carried between individual awards. */
+    recruitmentCarry: number;
+    recoveryCarry: number;
+    incomeCarry: number;
+    recovered: number;
     enemies: Enemy[];
     nextEnemyId: number;
     /** The player's people on the map. */
@@ -232,7 +239,7 @@ export interface TowerDefenseContext {
  * no tower there / the enemy holds it / nothing to do (garrison or building whole) / the last level / someone is
  * already on the way / no crew in these rules (orders).
  */
-export type DeniedReason = 'noTower' | 'occupied' | 'funds' | 'noPad' | 'empty' | 'enemyTower' | 'full' | 'maxLevel' | 'busy' | 'noCrew' | 'noBuilder' | 'noSquad';
+export type DeniedReason = 'noForge' | 'noTower' | 'occupied' | 'funds' | 'noPad' | 'empty' | 'enemyTower' | 'full' | 'maxLevel' | 'busy' | 'noCrew' | 'noBuilder' | 'noSquad';
 
 /** What the logic announces; the game turns it into pictures and sounds. */
 export type TowerDefenseEmitted =
