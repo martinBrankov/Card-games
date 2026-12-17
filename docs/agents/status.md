@@ -89,6 +89,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+- 2026-12-17 — Replaced the tower emblem on both green Laurel Pass village sites with a sickle and wheat ear, preserving the 248 × 150 pad dimensions.
 - 2026-12-17 — Painted the Laurel Pass gate into board.webp, removed its GLB, aligned the final bend and water, matched green village pads to tower pads and preserved portrait art in TowerMenu.
 - 2026-12-17 — Laurel Pass wall at (302,872), two sites behind the gate with local textured 3D previews, right-hand resource tooltips. Meshy laurel-village requires owner confirmation before dispatch. No credits spent.
 - 2026-12-17 — Added owner-confirmed Meshy laurel-village mode for three building illustrations (45 credits). Push only checks access.
