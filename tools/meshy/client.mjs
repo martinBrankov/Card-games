@@ -8,11 +8,12 @@ const sprint = { fox: 14500, acorn: 700, log: 1800, rock: 950, sign: 1200, fir: 
 const laurel = { squad: 5200, builder: 4200, scout: 4400, heavy: 5200, breaker: 5200, chief: 6500 }
 const towers = { 'tower-archer': 6000, 'tower-ballista': 6500 }
 const defenders = { legatus: 6500, druid: 6500, gate: 7000 }
+const forge = { forge: 7000 }
 const village = { hospital: 7000, barracks: 7000, farm: 7000 }
 const gateOnly = { gate: defenders.gate }
-const sizes = { 'laurel-village': 3, 'laurel-gate': 1, 'laurel-heroes': 3, 'laurel-towers': 2, 'sprint-fox': 1, 'sprint-track': 5, sprint: 7, laurel: 6 }
+const sizes = { 'laurel-forge': 1, 'laurel-village': 3, 'laurel-gate': 1, 'laurel-heroes': 3, 'laurel-towers': 2, 'sprint-fox': 1, 'sprint-track': 5, sprint: 7, laurel: 6 }
 async function imageSpec(id, models) {
-  const folder = models === village || models === gateOnly || models === towers || models === defenders ? '../../app/public/asset-packs/laurel-pass/' : models === laurel ? './laurel/' : './sprint/'
+  const folder = models === forge || models === village || models === gateOnly || models === towers || models === defenders ? '../../app/public/asset-packs/laurel-pass/' : models === laurel ? './laurel/' : './sprint/'
   const image = await readFile(new URL(folder + id + '.webp', import.meta.url))
   if (image.toString('ascii', 8, 12) !== 'WEBP' || image.length > 2000000) throw new SafeError('Invalid reference.')
   return {
@@ -93,7 +94,7 @@ export async function run(env, request = fetch, wait = delay, save) {
   if (env.MODE === 'wolf') return generate(wolf)
   const expected = rig ? 6 : fromImage ? sizes[env.MODE] : env.MODE === 'heroes' ? 12 : 36
   const withHeroes = env.MODE === 'laurel-heroes'
-  const models = env.MODE === 'laurel-village' ? village : env.MODE === 'laurel-gate' ? gateOnly : withHeroes ? defenders : env.MODE === 'laurel-towers' ? towers : env.MODE === 'laurel' ? laurel : sprint
+  const models = env.MODE === 'laurel-forge' ? forge : env.MODE === 'laurel-village' ? village : env.MODE === 'laurel-gate' ? gateOnly : withHeroes ? defenders : env.MODE === 'laurel-towers' ? towers : env.MODE === 'laurel' ? laurel : sprint
   const ids = rig ? Object.keys(laurel) : fromImage ? Object.keys(models).slice(0, expected) : Object.keys(env.MODE === 'heroes' ? heroes : catalog)
   if (ids.length !== expected || price !== 15 || typeof save !== 'function') {
     throw new SafeError('Unexpected batch settings.')

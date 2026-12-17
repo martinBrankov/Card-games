@@ -6,8 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const source = process.argv[2];
-if (process.argv[3] && process.argv[3] !== 'village') throw Error('Use village or omit the mode for towers.');
-const village = process.argv[3] === 'village';
+if (process.argv[3] && !['village', 'forge'].includes(process.argv[3])) throw Error('Use forge, village or omit the mode for towers.');
+const forge = process.argv[3] === 'forge';
+const village = forge || process.argv[3] === 'village';
 if (!source) throw Error('Provide the extracted model directory.');
 const pack = new URL('../../public/asset-packs/laurel-pass/', import.meta.url);
 
@@ -57,7 +58,7 @@ function compact(data) {
 }
 
 const files = {};
-const names = village ? { hospital: 'hospital', barracks: 'barracks', farm: 'farm' } : { bolt: 'tower-archer', pulse: 'tower-ballista' };
+const names = forge ? { forge: 'forge' } : village ? { hospital: 'hospital', barracks: 'barracks', farm: 'farm' } : { bolt: 'tower-archer', pulse: 'tower-ballista' };
 for (const [kind, name] of Object.entries(names)) {
     files[kind] = compact(await readFile(join(source, name + '.glb')));
 }
