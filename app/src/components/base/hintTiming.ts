@@ -1,3 +1,13 @@
+/** Shared by Canvas and Pixi. Keep contrast under the letters and taper the outer shadow gradually. */
+export const hintStops = [
+    { offset: 0, color: 'rgba(0,0,0,0.86)' },
+    { offset: 0.30, color: 'rgba(0,0,0,0.78)' },
+    { offset: 0.52, color: 'rgba(0,0,0,0.58)' },
+    { offset: 0.70, color: 'rgba(0,0,0,0.25)' },
+    { offset: 0.86, color: 'rgba(0,0,0,0.05)' },
+    { offset: 1, color: 'rgba(0,0,0,0)' },
+];
+
 export function hintAlpha(elapsed: number, duration = 5200) {
     return Math.max(0, Math.min(1, elapsed / 250, (duration - elapsed) / 450));
 }
@@ -21,11 +31,9 @@ export class CanvasHint {
         c.globalAlpha *= hintAlpha(elapsed);
         c.save();
         c.translate(x, y);
-        c.scale(width * 0.72 + 10, radius);
+        c.scale(width * 0.91 + 16, radius * 1.55);
         const shade = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-        shade.addColorStop(0, '#000d');
-        shade.addColorStop(0.65, '#000b');
-        shade.addColorStop(1, '#0000');
+        for (const { offset, color } of hintStops) shade.addColorStop(offset, color);
         c.fillStyle = shade;
         c.fillRect(-1, -1, 2, 2);
         c.restore();

@@ -1,4 +1,4 @@
-import { hintAlpha } from './hintTiming';
+import { hintAlpha, hintStops } from './hintTiming';
 import { type Container, FillGradient, Graphics } from 'pixi.js';
 
 let shade: FillGradient | undefined;
@@ -9,13 +9,9 @@ export function shadeHint(g: Graphics, x: number, y: number, width: number, heig
         type: 'radial', textureSpace: 'local',
         center: { x: 0.5, y: 0.5 }, outerCenter: { x: 0.5, y: 0.5 },
         innerRadius: 0, outerRadius: 0.5,
-        colorStops: [
-            { offset: 0, color: 'rgba(0,0,0,0.86)' },
-            { offset: 0.62, color: 'rgba(0,0,0,0.72)' },
-            { offset: 1, color: 'rgba(0,0,0,0)' },
-        ],
+        colorStops: hintStops,
     });
-    const rx = width * 0.72 + 16, ry = height * 1.05 + 9;
+    const rx = width * 0.91 + 22, ry = height * 1.45 + 17;
     g.clear().rect(x - rx, y - ry, rx * 2, ry * 2).fill(shade);
 }
 

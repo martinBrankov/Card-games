@@ -92,7 +92,7 @@ body > #panel {
     left: 12px;
     right: 12px;
     top: calc(max(6px, env(safe-area-inset-top)) + 52px);
-    background: radial-gradient(ellipse closest-side, #000e 30%, #0009 70%, transparent);
+    isolation: isolate;
     text-shadow: 0 1px 5px #000, 0 0 8px #000;
     color: #fff;
     padding: 24px 20px;
@@ -104,6 +104,16 @@ body > #panel {
     pointer-events: none;
     transition: opacity 0.25s;
     z-index: 10;
+}
+
+#play-tip::before,
+#panel small::before {
+    content: '';
+    position: absolute;
+    inset: -35% -24%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse closest-side, #000d, #000c 30%, #0009 52%, #0004 70%, #0001 86%, transparent);
 }
 
 #play-tip.show {
