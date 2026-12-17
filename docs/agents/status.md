@@ -89,6 +89,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+- 2026-12-17 — Enlarged the three Laurel village models with a height cap for short screens and expanded the tap area of occupied sites.
 - 2026-12-17 — Reduced the Laurel Pass wave button from 152 × 58 to 128 × 46 design units and anchored it using its measured size.
 - 2026-12-17 — Meshy laurel-village run 50013490666 succeeded. Replaced all three local previews with the generated GLBs, compacted embedded JPEGs to 768px and oriented each site toward the road. Reuse this run if needed.
 - 2026-12-17 — Replaced the tower emblem on both green Laurel Pass village sites with a sickle and wheat ear, preserving the 248 × 150 pad dimensions.

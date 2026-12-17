@@ -376,7 +376,9 @@ export class DefenseActors {
         const at = this.pads[pad];
         // Turn village entrances toward the central path, keeping the whole footprint behind the wall.
         const yaw = at.x < this.camera.right / 2 ? 0.35 : -0.35;
-        this.towers.place(pad, kind, at.x, (at.y + 9) / depth, 103, false, yaw);
+        // Leave clearance between the painted wall and the bottom controls on shorter screens.
+        const size = Math.min(136, (this.camera.top - this.camera.bottom) * 0.118);
+        this.towers.place(pad, kind, at.x, (at.y + 12) / depth, size, false, yaw);
         return true;
     }
 

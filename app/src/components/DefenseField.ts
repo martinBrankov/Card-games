@@ -255,7 +255,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.dirty = true;
             for (let i = village.first; i < this.pads.length; i++) {
                 const picture = village.buildings[facilities[i]];
-                this.tell(this.pads[i], 'setPicture', { picture: picture ?? village.empty, size: picture ? 116 : this.config.padSize });
+                this.tell(this.pads[i], 'setPicture', { picture: picture ?? village.empty, size: picture ? 116 : this.config.padSize, hitSize: picture ? 116 : this.config.hitSize });
             }
         });
         this.onCommand('setPads', (statuses) => statuses.forEach((status, i) => this.pads[i] && this.tell(this.pads[i], 'setStatus', status)));
