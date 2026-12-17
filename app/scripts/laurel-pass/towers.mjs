@@ -1,12 +1,12 @@
-// Repack the Meshy towers or the gate for mobile. Requires ImageMagick.
-// node scripts/laurel-pass/towers.mjs <tower folder>  or  node scripts/laurel-pass/towers.mjs <hero folder> gate
+// Repack the Meshy towers or the village buildings for mobile. Requires ImageMagick.
+// node scripts/laurel-pass/towers.mjs <tower folder>  or  node scripts/laurel-pass/towers.mjs <village folder> village
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const source = process.argv[2];
-const gate = process.argv[3] === 'gate';
+if (process.argv[3] && process.argv[3] !== 'village') throw Error('Use village or omit the mode for towers.');
 const village = process.argv[3] === 'village';
 if (!source) throw Error('Provide the extracted model directory.');
 const pack = new URL('../../public/asset-packs/laurel-pass/', import.meta.url);
@@ -57,14 +57,14 @@ function compact(data) {
 }
 
 const files = {};
-const names = village ? { hospital: 'hospital', barracks: 'barracks', farm: 'farm' } : gate ? { gate: 'gate' } : { bolt: 'tower-archer', pulse: 'tower-ballista' };
+const names = village ? { hospital: 'hospital', barracks: 'barracks', farm: 'farm' } : { bolt: 'tower-archer', pulse: 'tower-ballista' };
 for (const [kind, name] of Object.entries(names)) {
     files[kind] = compact(await readFile(join(source, name + '.glb')));
 }
 const registry = new URL('../../src/components/laurel-towers.json', import.meta.url);
 const versions = JSON.parse(await readFile(registry, 'utf8'));
 for (const [kind, bytes] of Object.entries(files)) {
-    await writeFile(new URL((gate || village ? kind : 'tower-' + kind) + '.glb', pack), bytes);
+    await writeFile(new URL((village ? kind : 'tower-' + kind) + '.glb', pack), bytes);
     versions[kind] = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
 }
 await writeFile(registry, JSON.stringify(versions, null, 4) + '\n');

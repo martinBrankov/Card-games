@@ -255,7 +255,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
             this.dirty = true;
             for (let i = village.first; i < this.pads.length; i++) {
                 const picture = village.buildings[facilities[i]];
-                this.tell(this.pads[i], 'setPicture', { picture: picture ?? village.empty, size: picture ? 116 : 57 });
+                this.tell(this.pads[i], 'setPicture', { picture: picture ?? village.empty, size: picture ? 116 : this.config.padSize });
             }
         });
         this.onCommand('setPads', (statuses) => statuses.forEach((status, i) => this.pads[i] && this.tell(this.pads[i], 'setStatus', status)));
@@ -942,9 +942,6 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
                     this.actors.sync(this.projectedFoes, this.projectedCrew);
                     this.showFigures(false);
                     this.dirty = false;
-                }
-                if (this.config.assets.base) {
-                    this.baseSprite.renderable = !this.actors.placeGate(this.project(this.config.base), this.gateFall ?? 0, this.baseSprite.tint);
                 }
                 this.drawing = this.actors.draw(Math.min(0.15, ticker.deltaMS * 0.001 * this.speed));
                 this.stage3d.visible = true;

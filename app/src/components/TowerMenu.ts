@@ -236,8 +236,8 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
             card.icon.visible = Boolean(texture);
             if (texture) {
                 card.icon.texture = texture;
-                const side = Math.min(cw - 14, h - 32);
-                card.icon.setSize(side, side);
+                const scale = Math.min((cw - 14) / texture.width, (h - 34) / texture.height);
+                card.icon.scale.set(scale);
                 card.icon.position.set(cw / 2, 4);
             }
             this.tell(card.label, 'setText', action.label);

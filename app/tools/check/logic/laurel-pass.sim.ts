@@ -103,7 +103,7 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
 {
     const r = LAUREL_RULES;
     const last = r.route[r.route.length - 1];
-    check('route from the gate (122,150) to the wall (302,872)', r.route.length === 32 && r.route[0].x === 122 && r.route[0].y === 150 && last.x === 302 && last.y === 872);
+    check('route from the gate (122,150) to the wall (302,800)', r.route.length === 32 && r.route[0].x === 122 && r.route[0].y === 150 && last.x === 302 && last.y === 800);
     check('both village sites behind the wall', r.village?.sites.length === 2 && r.village.sites.every(p => p.y > last.y + 60));
     check('seven pads, each off the road and on the map', r.pads.length === 7 && r.pads.every((p) => offRoute(p) > 60 && p.x > 40 && p.x < 560 && p.y > 150 && p.y < 1000), r.pads.map((p) => Math.round(offRoute(p))).join());
     check('every pad reaches the road', r.pads.every((_, i) => inReach(i, 135)[0] >= 0));
@@ -118,7 +118,7 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     check('towers: building 100 / 120, 4 soldiers; two upgrades each (70 → 100; 80 → 110), stronger every level', r.towers.bolt.hp === 100 && r.towers.pulse.hp === 120 && r.towers.bolt.troops === 4 && r.towers.bolt.upgrades?.map((u) => u.cost).join() === '70,100' && r.towers.pulse.upgrades?.map((u) => u.cost).join() === '80,110' && Object.values(r.towers).every((t) => [t, ...(t.upgrades ?? [])].every((l, i, all) => i === 0 || (l.damage > all[i - 1].damage && l.radius > all[i - 1].radius && (l.hp ?? 0) > (all[i - 1].hp ?? 0) && (l.troops ?? 0) > (all[i - 1].troops ?? 0)))));
     const crew = r.crew!;
     check('crew: camp in the village off the road, 100/s, soldier 10 hp, builder 20, squad of 3 for 30, repair 20 (25/s), upgrade 4 s, half back', offRoute(crew.camp) > 100 && crew.speed === 100 && crew.soldierHp === 10 && crew.builderHp === 20 && crew.squad.soldiers === 3 && crew.squad.cost === 30 && crew.repair.cost === 20 && crew.repair.perSecond === 25 && crew.upgradeMs === 4000 && r.refund === 0.5, `camp ${Math.round(offRoute(crew.camp))} off the road`);
-    check('route ends at the gate', Math.round(routeLength(r.route)) === 1416, `${Math.round(routeLength(r.route))}`);
+    check('route ends at the gate', Math.round(routeLength(r.route)) === 1360, `${Math.round(routeLength(r.route))}`);
 }
 
 // ---- the levels
@@ -217,7 +217,7 @@ for (const [view, { width, height, channels, pools }] of Object.entries(currents
     const r = LAUREL_RULES.route;
     const first = Math.hypot(r[1].x - r[0].x, r[1].y - r[0].y);
     const p = pointAt(r, first + 0.5 * Math.hypot(r[2].x - r[1].x, r[2].y - r[1].y));
-    check('pointAt walks the corners', pointAt(r, 0).y === 150 && Math.abs(p.x - (r[1].x + r[2].x) / 2) < 1e-9 && Math.abs(p.y - (r[1].y + r[2].y) / 2) < 1e-9 && pointAt(r, 1e9).y === 872);
+    check('pointAt walks the corners', pointAt(r, 0).y === 150 && Math.abs(p.x - (r[1].x + r[2].x) / 2) < 1e-9 && Math.abs(p.y - (r[1].y + r[2].y) / 2) < 1e-9 && pointAt(r, 1e9).y === 800);
 }
 
 // ---- damage to the base, an empty defence

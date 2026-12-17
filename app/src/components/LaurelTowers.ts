@@ -8,7 +8,6 @@ type Keep = { mesh: Building; x: number; z: number; radius: number };
 /** Opaque buildings and animated soldiers use the same camera and depth buffer. */
 export class LaurelTowers {
     private readonly models = new Map<string, Building>();
-    private gate?: Building;
     private readonly standing = new Map<number, Keep>();
 
     constructor(private scene: T.Scene) {}
@@ -31,7 +30,7 @@ export class LaurelTowers {
                 const bounds = geometry.boundingBox!;
                 const center = bounds.getCenter(new T.Vector3());
                 const span = bounds.getSize(new T.Vector3());
-                const scale = kind === 'gate' ? 1 / span.x : tower ? 120 / span.y : 110 / Math.max(span.x, span.y, span.z);
+                const scale = tower ? 120 / span.y : 110 / Math.max(span.x, span.y, span.z);
                 geometry.translate(-center.x, -bounds.min.y, -center.z);
                 geometry.scale(scale, scale, scale);
                 if (tower) geometry.rotateY(kind === 'bolt' ? 0.39 : 0.44);
@@ -42,43 +41,21 @@ export class LaurelTowers {
                 // Match both buildings to the map's warm limestone, preserving red tile and banners.
                 mesh.material.roughness = 0.92;
                 mesh.material.metalness = 0;
-                if (tower || kind === 'gate') mesh.material.onBeforeCompile = (shader) => {
+                if (tower) mesh.material.onBeforeCompile = (shader) => {
                     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
                         #include <map_fragment>
                         vec3 paint = diffuseColor.rgb;
                         float stone = smoothstep(0.25, 0.48, paint.g / max(paint.r, 0.001));
                         float lightness = dot(paint, vec3(0.35, 0.55, 0.10));
                         vec3 limestone = vec3(1.34, 0.96, 0.68) * lightness;
-                        diffuseColor.rgb = mix(paint, limestone * ${kind === 'gate' ? '0.72' : '1.46'}, stone);
+                        diffuseColor.rgb = mix(paint, limestone * 1.46, stone);
                     `);
                 };
                 mesh.material.customProgramCacheKey = () => tower ? 'towerStone' : kind;
                 this.models.set(kind, mesh);
-                if (kind === 'gate') {
-                    this.gate = mesh;
-                    mesh.material.emissive.setScalar(0.22);
-                    mesh.visible = false;
-                    this.scene.add(mesh);
-                }
             }),
         );
-        // A missing gate keeps its illustration without disabling the rest of the 3D stage.
         if (!this.models.has('bolt') || !this.models.has('pulse')) throw Error('Tower models unavailable');
-    }
-
-    placeGate(x: number, z: number, width: number, mapWidth: number, fall: number, tint: number) {
-        const gate = this.gate;
-        if (!gate) return false;
-        gate.visible = fall < 1;
-        const drop = fall * fall;
-        gate.position.set(x, -width * 0.26 * drop, z);
-        gate.rotation.set(-1.35 * drop, 0, 0);
-        // The GLB spans 1352 units, including a 342-unit gatehouse.
-        gate.scale.set(mapWidth * 1.025, width * 1352 / 342, width * 1352 / 342);
-        gate.material.color.setHex(tint);
-        gate.material.transparent = fall > 0;
-        gate.material.opacity = 1 - drop;
-        return true;
     }
 
     has(kind: string) {
@@ -139,16 +116,10 @@ export class LaurelTowers {
     }
 
     shadows(put: (x: number, z: number, size: number) => void) {
-        if (this.gate?.visible) {
-            const { position, scale, material } = this.gate;
-            put(position.x, position.z, scale.x * 0.22 * material.opacity);
-        }
         for (const keep of this.standing.values()) put(keep.x + 7, keep.z + 3, keep.radius * 2.35);
     }
 
     destroy() {
-        this.gate?.removeFromParent();
-        this.gate = undefined;
         for (const pad of this.standing.keys()) this.remove(pad);
         for (const mesh of this.models.values()) {
             mesh.material.map?.dispose();

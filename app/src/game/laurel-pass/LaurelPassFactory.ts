@@ -46,7 +46,7 @@ export const MENU_WIDTH = 306;
 export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassComponents, TowerDefenseLogic> {
     private readonly gold = new GoldSkin((role) => this.asset(role));
     protected readonly assetRoles = [
-        'buttonDark', 'buttonGold', 'gate', 'legatus', 'druid', 'rival', 'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
+        'buttonDark', 'buttonGold', 'legatus', 'druid', 'rival', 'defenseBoard', 'towerBolt', 'towerPulse', 'enemyScoutFront', 'enemyScoutSide', 'enemyHeavy', 'enemyBreaker', 'buildPad', 'advisor', 'runningWater', 'waterFlow',
         'hospital', 'barracks', 'farm', 'greenPad', 'gateIcon', 'stockIcon', 'waveIcon', 'builderIcon', 'squadIcon',
         'unitSquad', 'unitBuilder', 'takenBanner', 'iconReinforce', 'iconRepair', 'iconUpgrade', 'iconDemolish',
     ];
@@ -134,7 +134,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
                 board: this.asset('defenseBoard'),
                 roadside: this.optionalAsset('roadside'),
                 wideBoard: this.optionalAsset('defenseWide'),
-                base: this.asset('gate'),
+                base: null,
                 village: { first: this.config.rules.pads.length, empty: this.asset('greenPad'), buildings: this.villageIcons() },
                 towers: { bolt: this.asset('towerBolt'), pulse: this.asset('towerPulse') },
                 enemies: { druid: this.asset('druid'), heavy: this.asset('enemyHeavy'), breaker: this.asset('enemyBreaker'), chief: this.asset('enemyHeavy') },

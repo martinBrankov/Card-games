@@ -139,11 +139,11 @@ export const LAUREL_RULES: TowerDefenseRules = {
         { x: 413, y: 332 }, { x: 434, y: 349 }, { x: 449, y: 393 }, { x: 437, y: 428 }, { x: 420, y: 444 }, { x: 396, y: 457 },
         { x: 324, y: 476 }, { x: 200, y: 489 }, { x: 158, y: 504 }, { x: 129, y: 533 }, { x: 122, y: 560 }, { x: 124, y: 573 },
         { x: 131, y: 594 }, { x: 149, y: 613 }, { x: 196, y: 633 }, { x: 322, y: 643 }, { x: 360, y: 657 }, { x: 384, y: 674 },
-        { x: 398, y: 689 }, { x: 406, y: 713 }, { x: 409, y: 746 }, { x: 404, y: 776 }, { x: 395, y: 798 }, { x: 378, y: 820 },
-        { x: 349, y: 847 }, { x: 302, y: 872 },
+        { x: 398, y: 689 }, { x: 406, y: 713 }, { x: 409, y: 738 }, { x: 400, y: 750 }, { x: 387, y: 763 }, { x: 365, y: 775 },
+        { x: 335, y: 785 }, { x: 302, y: 800 },
     ],
     village: {
-        sites: [{ x: 192, y: 950 }, { x: 390, y: 943 }],
+        sites: [{ x: 150, y: 941 }, { x: 450, y: 941 }],
         buildings: { hospital: { cost: 50, heal: 10 }, barracks: { cost: 60, squads: 1 }, farm: { cost: 40, supplies: 20 } },
     },
     pads: [
@@ -201,7 +201,7 @@ export const LAUREL_RULES: TowerDefenseRules = {
 };
 
 /** The running part of the stream on the left (map units): the box of `water.webp`, printed by `assets.py` (below the waterfall, without the foam at the bridge). */
-export const LAUREL_WATER = { x: 1.3, y: 504.4, width: 118.0, height: 323.3 };
+export const LAUREL_WATER = { x: 1.3, y: 504.4, width: 118.0, height: 258.2 };
 
 /** Where the entrance (the gate) and the base (the Roman gate) are: the ends of the route. */
 export const LAUREL_MARKS = { entry: { x: 122, y: 150 }, base: LAUREL_RULES.route[LAUREL_RULES.route.length - 1] };
@@ -342,7 +342,7 @@ export const DEFAULT_LAUREL_CONFIG: LaurelPassConfig = {
         story: [
             'Аве, командире! Диви келтски племена нахлуха от север.',
             'Ако минат през прохода, пътят към Рим е открит. Империята разчита на теб!',
-            'Докосни златна площадка за кула или зелен плюс за сграда.',
+            'Докосни златна площадка за кула или зелена площадка за сграда.',
             'Стрелците бият бързо по един келт. Балистата е по-бавна, но забавя целта.',
             'Докосни построена кула: виждаш войниците и здравината ѝ, пращаш войска, ремонт, следващо ниво – или я събаряш.',
             'При вълна дори пълна кула приема заповед „Войска“. Отрядът пази пътя.',
