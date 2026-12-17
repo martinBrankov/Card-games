@@ -18,10 +18,32 @@ export function mountSceneControls(nav: HTMLElement, view: Container, stage: Sta
         return { element, graphic };
     });
 
+    // Some views draw dialogs into their own canvas. Continue that backdrop
+    // across the reserved header without changing the view's input coordinates.
+    type InlineView = Container & { readonly controlsShade: { color: number; alpha: number } | null };
+    let inline: InlineView[] = [];
+    const shade = layer.addChild(new Graphics());
+    shade.eventMode = 'none';
+    let modal = false;
+    const update = () => {
+        const fill = inline.find(child => child.visible && child.controlsShade)?.controlsShade;
+        shade.visible = !!fill && fill.alpha > 0;
+        if (fill) {
+            shade.tint = fill.color;
+            shade.alpha = fill.alpha;
+        }
+        const blocked = modal || shade.visible;
+        if (nav.inert === blocked && layer.interactiveChildren === !blocked) return;
+        nav.inert = blocked;
+        layer.interactiveChildren = !blocked;
+        if (blocked) nav.querySelector('#play-tip')?.classList.remove('show');
+    };
+
     const draw = () => {
         const canvas = stage.canvas.getBoundingClientRect();
         if (!canvas.width || !canvas.height) return;
         layer.y = -view.y;
+        shade.clear().rect(0, 0, stage.width, view.y).fill(0xffffff);
         for (const { element, graphic } of buttons) {
             const box = element.getBoundingClientRect();
             const svg = element.querySelector('svg');
@@ -47,10 +69,10 @@ export function mountSceneControls(nav: HTMLElement, view: Container, stage: Sta
         }
     };
     const sync = () => {
-        const blocked = [view, stage.overlay].some(root => root.children.some(child => child instanceof Modal));
-        nav.inert = blocked;
-        layer.interactiveChildren = !blocked;
-        if (blocked) nav.querySelector('#play-tip')?.classList.remove('show');
+        inline = view.children.filter((child): child is InlineView => 'controlsShade' in child);
+        layer.onRender = inline.length ? update : null;
+        modal = [view, stage.overlay].some(root => root.children.some(child => child instanceof Modal));
+        update();
     };
     for (const root of [view, stage.overlay]) {
         root.on('childAdded', sync);

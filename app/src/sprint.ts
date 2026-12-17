@@ -46,6 +46,8 @@ function display() {
     const running = state.phase === 'running',
         ready = state.phase === 'ready';
     el('panel').hidden = running;
+    el('panel').classList.toggle('modal', !ready && !running);
+    el('play-controls').inert = !ready && !running;
     el('logo').hidden = !ready;
     el('result').hidden = ready;
     for (const id of ['lives', 'metres', 'nuts', 'pause']) el(id).hidden = !running;

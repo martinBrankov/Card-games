@@ -100,6 +100,7 @@ export class SamuraiView extends Component<
     private reels = this.addChild(new Layer());
     private clip = this.addChild(new Graphics());
     private ui = this.addChild(new Layer());
+    controlsShade: { color: number; alpha: number } | null = null;
     private popup = this.addChild(new Layer());
     private art: Texture[] = [];
     private model?: SamuraiModel;
@@ -378,6 +379,7 @@ export class SamuraiView extends Component<
         }
         this.controls(s, portrait, cx, top, base, lx);
         this.button(u, 'restart', 'НОВА ИГРА', cx, h - 32, 180, 44, false, p === 'idle');
+        this.controlsShade = null;
         if (s.page || splash) {
             this.buttons = [];
             if (splash) this.splash(s, cx, h / 2, w, h);
@@ -453,7 +455,8 @@ export class SamuraiView extends Component<
     private dialog(s: Frame, x: number, y: number) {
         const m = this.popup,
             { bets, pay, ranks, offers, tiers } = this.config;
-        m.g.rect(0, 0, x * 2, y * 2).fill({ color: 0x03010a, alpha: 0.84 });
+        this.controlsShade = { color: 0x03010a, alpha: 0.84 };
+        m.g.rect(0, 0, x * 2, y * 2).fill(this.controlsShade);
         const buy = s.page === 'buy',
             help = s.page === 'help',
             height = buy ? 454 : 590;
@@ -546,7 +549,8 @@ export class SamuraiView extends Component<
         const size = Math.min(w * 0.87, h * (active && w / h < 1.04 ? 0.6 : 0.87), 636),
             r = size * 0.35,
             beat = 1 + 0.034 * Math.sin(e * 6);
-        m.g.rect(0, 0, w, h).fill({ color: 0x03010c, alpha: fade * 0.87 });
+        this.controlsShade = { color: 0x03010c, alpha: fade * 0.87 };
+        m.g.rect(0, 0, w, h).fill(this.controlsShade);
         for (let i = 0; i < 36; i++) {
             const a = (i * Math.PI) / 18 + e * 0.29;
             m.g

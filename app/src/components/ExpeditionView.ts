@@ -11,6 +11,10 @@ type Output = { action: Action; controls: Input };
 
 /** Adapter for the catalog and editor. */
 export class ExpeditionView extends Component<object, Commands, Output> {
+    private readonly backdrop = { color: 0x061325, alpha: 0x88 / 255 };
+    get controlsShade() {
+        return this.hud.modal ? this.backdrop : null;
+    }
     private hud = new Interface((action) => this.notify('action', action));
     private scene = new Sprite();
     private layer = new Sprite();

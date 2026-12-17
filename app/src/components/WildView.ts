@@ -11,6 +11,10 @@ type Output = { action: Action; controls: Controls };
 
 /** Adapter for the catalog and editor. The standalone player uses these surfaces directly. */
 export class WildView extends Component<object, Commands, Output> {
+    private readonly backdrop = { color: 0x09131f, alpha: 0x76 / 255 };
+    get controlsShade() {
+        return this.hud.modal ? this.backdrop : null;
+    }
     private hud = new Interface((action) => this.notify('action', action));
     private scene = new Sprite();
     private layer = new Sprite();

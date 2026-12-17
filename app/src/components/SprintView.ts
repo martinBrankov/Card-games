@@ -34,6 +34,7 @@ interface Commands {
     frame: SprintState;
 }
 export class SprintView extends Component<Config, Commands, Output> {
+    controlsShade: { color: number; alpha: number } | null = null;
     private world?: ForestWorld | SprintCanvas;
     private terrain = new Sprite();
     private hud = new Graphics();
@@ -221,6 +222,7 @@ export class SprintView extends Component<Config, Commands, Output> {
                 .fill({ color, alpha: 0.94 })
                 .stroke({ color: edge, width: 2 * ui });
         };
+        this.controlsShade = null;
         if (s.phase === 'running') {
             if (s.safe > 1.3) g.rect(0, 0, w, h).fill({ color: 0xff3120, alpha: (s.safe - 1.3) * 0.95 });
             const y = 34 * ui;
@@ -249,6 +251,8 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.logo.height = (width * this.logo.texture.height) / this.logo.texture.width;
             this.logo.position.set(mid, h * 0.184);
         } else {
+            this.controlsShade = { color: 0x061325, alpha: 0x88 / 255 };
+            g.rect(0, 0, w, h).fill(this.controlsShade);
             card(mid, h * 0.22, 302, 103);
             text(paused ? 'ПАУЗА' : 'КРАЙ НА БЯГАНЕТО', mid, h * 0.22 - 25 * ui, 23, 0xffdc65);
             text(Math.floor(s.distance) + ' м   •   ' + s.nuts + ' жълъда   •   ' + s.score + ' т.', mid, h * 0.22 + 4 * ui, 16);

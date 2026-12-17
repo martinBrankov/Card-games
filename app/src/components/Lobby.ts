@@ -105,6 +105,11 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
     private readonly joinButton: Button;
     private readonly lines = new Graphics();
     private form: Container | null = null;
+    get controlsShade() {
+        // The form stays on stage until its closing tween finishes.
+        const form = this.form ?? this.getChildByLabel('LobbyForm');
+        return form ? { color: 0x000000, alpha: 0.55 * form.alpha } : null;
+    }
 
     constructor(settings?: Settings<LobbyConfig>, context?: ComponentContext) {
         super('Lobby', DEFAULTS, settings, context);

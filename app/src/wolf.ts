@@ -10,6 +10,7 @@ await requirePlayer();
 const sound = new Sound();
 sound.autoUnlock();
 const topInset = playControls();
+const nav = document.getElementById('play-controls')!;
 linkSound(sound);
 const page = document.querySelector('main')!;
 let state = fresh();
@@ -37,6 +38,7 @@ function resize() {
     world?.resize(w, h);
     const inset = Math.max(0, topInset() - page.getBoundingClientRect().top);
     pad.style.top = inset + 'px';
+    nav.style.height = topInset() + 'px';
     pad.style.height = Math.max(1, h - inset) + 'px';
     hud.resize(w, Math.max(1, h - inset));
     dirty = true;
@@ -68,6 +70,8 @@ function frame(now: number) {
         }
         world?.draw(state);
         hud.draw(state, world, !world);
+        const blocked = !!hud.modal;
+        if (nav.inert !== blocked) nav.inert = blocked;
         dirty = false;
     }
     requestAnimationFrame(frame);

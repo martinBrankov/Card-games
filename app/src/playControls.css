@@ -122,6 +122,19 @@ body > #panel {
     pointer-events: none;
 }
 
+body > #panel.modal {
+    z-index: 3;
+    background: #06132588;
+}
+
+#play-controls[inert]:not(.in-scene)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #09131f76;
+}
+
 #play-controls[inert] #play-tip {
     display: none;
 }
