@@ -1,18 +1,19 @@
 /**
  * The site sections of the backoffice: the lobby (games, categories, recommended) and the feature flags.
- * They edit a draft of `lobby/data/lobby.json` and `shared/flags.json` (kept in this tab's sessionStorage, with undo)
- * and publish it to `main` through the GitHub contents API, so they work everywhere – also on GitHub Pages, without
- * the platform. GitHub Pages then deploys the change.
+ * They edit a draft of the site's settings (kept in this tab's sessionStorage, with undo) and save it into the
+ * database through our server (`PUT /v1/site`, server/platform/site-store.mjs); the lobby and the game pages read it
+ * live from api.gamuko.com, without a new build. Where the backoffice has no platform (GitHub Pages) the sections
+ * show and edit the built settings (`lobby/data/lobby.json`, `shared/flags.json`) but cannot save.
  */
 import { GAMES } from '@app/core/game/catalog';
 import initial from '../lobby/data/lobby.json';
 import { buildLobby, type LobbyCategoryConfig as Category, type LobbyGameConfig as Game, type LobbyConfig } from '../lobby/src/model/lobby';
 import { SHAPES } from '../lobby/src/model/shapes';
-import { readFile, writeFile, ConflictError } from '../design/src/model/github';
 import initialFlags from '../shared/flags.json';
 import { FEATURE_IDS, FEATURES, gameValue, parseFlags, withCategories, type FlagsConfig } from '../shared/flags';
 import { choice, flagLines, renderFlags, store, withEveryFlag, type Names } from './flags';
 import { button, el, field, form, modal } from './ui';
+import { ApiError, apiRequest, hasApi, signedIn } from './api';
 
 /** The site sections, with the name used in the menu and in the address (`#Флагове`). */
 export const SITE_TITLES = {
@@ -36,9 +37,9 @@ export const SITE_HEADINGS: Record<SiteSection, string> = {
     flags: 'Флагове',
 };
 
-const LOBBY_FILE = 'lobby/data/lobby.json';
-const FLAGS_FILE = 'shared/flags.json';
 const STORAGE = 'backoffice.draft';
+/** This page has the platform (`<meta name="platform">`): the settings come from the database and are saved there. */
+const live = !!document.querySelector<HTMLMetaElement>('meta[name=platform]')?.content;
 const byId = new Map<string, string>(GAMES.map(g => [g.id, g.name]));
 /** Every game by name, for the flag dialog. */
 const GAME_NAMES = GAMES.map(g => ({ id: g.id, name: g.name })).sort((a, b) => a.name.localeCompare(b.name, 'bg'));
@@ -55,9 +56,16 @@ function flagNotes(game: string | null, category?: string): string[] {
     });
 }
 const history: string[] = [];
-let base = JSON.stringify(initial);
-let flagsBase = JSON.stringify(initialFlags);
+let base = '';
+let flagsBase = '';
 let notice = '';
+/** The saved versions the draft is based on (the database's; 0 = the files of the build). */
+const versions = { lobby: 0, flags: 0 };
+/** Whether our server reaches the database; null until asked. */
+let connected: boolean | null = null;
+/** With the platform: false until the saved settings are loaded (the draft is not touched before). */
+let ready = !live;
+let loading: Promise<void> | null = null;
 
 /** Expose automatic catalog entries too, without changing their category on hide. */
 function editable(source: LobbyConfig) {
@@ -69,17 +77,55 @@ function editable(source: LobbyConfig) {
     return data;
 }
 
-let data = editable(initial);
-let flags: FlagsConfig = withEveryFlag(parseFlags(initialFlags));
-let clean = JSON.stringify(data);
-let cleanFlags = JSON.stringify(flags);
-try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE) || 'null');
-    // Each part of the draft (lobby, flags) is kept only while it differs, and applies only to the version it was made from.
-    if (saved?.data && saved.base === base) data = saved.data;
-    if (saved?.flags && saved.flagsBase === flagsBase) flags = withEveryFlag(parseFlags(saved.flags));
-    if ((saved?.data && saved.base !== base) || (saved?.flags && saved.flagsBase !== flagsBase)) notice = 'Има нова версия. Старата чернова не е приложена.';
-} catch { notice = 'Черновата не може да се зареди.'; }
+let data: LobbyConfig;
+let flags: FlagsConfig;
+let clean = '';
+let cleanFlags = '';
+
+/** The flags as the database keeps them (site-store.mjs: parsed, without the categories of the games). */
+function storedFlags(value: unknown) {
+    const { categoryOf: _, ...rest } = parseFlags(value);
+    return rest;
+}
+
+/** Starts from the saved settings, with this tab's draft on top where it was made from the same version. */
+function adopt(lobby: LobbyConfig, flagsValue: unknown) {
+    base = JSON.stringify(lobby);
+    flagsBase = JSON.stringify(storedFlags(flagsValue));
+    data = editable(lobby);
+    flags = withEveryFlag(parseFlags(flagsValue));
+    clean = JSON.stringify(data);
+    cleanFlags = JSON.stringify(flags);
+    history.length = 0;
+    notice = '';
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(STORAGE) || 'null');
+        // Each part of the draft (lobby, flags) is kept only while it differs, and applies only to the version it was made from.
+        if (saved?.data && saved.base === base) data = saved.data;
+        if (saved?.flags && saved.flagsBase === flagsBase) flags = withEveryFlag(parseFlags(saved.flags));
+        if ((saved?.data && saved.base !== base) || (saved?.flags && saved.flagsBase !== flagsBase)) notice = 'Има нова версия. Старата чернова не е приложена.';
+    } catch { notice = 'Черновата не може да се зареди.'; }
+}
+adopt(initial, initialFlags);
+
+/** The saved settings from the database (through our server), once per page; the draft is applied on top. */
+function loadSaved(): Promise<void> {
+    loading ??= (async () => {
+        try {
+            const saved = await apiRequest('GET', 'site');
+            versions.lobby = saved.lobby.version;
+            versions.flags = saved.flags.version;
+            connected = saved.connected;
+            adopt(saved.lobby.value, saved.flags.value);
+            ready = true;
+        } catch {
+            loading = null;
+            notice = 'Настройките не се заредиха. Отвори раздела отново.';
+        }
+        refresh();
+    })();
+    return loading;
+}
 
 /** The whole draft (lobby and flags) as one string: undo steps, the dirty check. */
 const snapshot = () => JSON.stringify({ data, flags });
@@ -111,6 +157,7 @@ function change(edit: () => void) {
 
 /** Opens a site section in `main` (the shell has chosen it in the menu). */
 export function openSite(main: HTMLElement, section: SiteSection) {
+    if (live && !ready && hasApi() && signedIn()) void loadSaved();
     const action = (label: string, id: string, run: () => void, css = '') => {
         const node = button(label, run, css);
         node.id = id;
@@ -181,6 +228,13 @@ function categories(select: HTMLSelectElement, value: string, all = false) {
 
 /** Saves the draft, then redraws the open section. */
 function refresh() {
+    if (!ready) {
+        if (view?.list.isConnected) {
+            view.status.textContent = notice || 'Зареждане на настройките…';
+            view.undo.disabled = view.reset.disabled = view.publish.disabled = true;
+        }
+        return;
+    }
     const dirty = lobbyDirty() || flagsDirty();
     try {
         if (dirty) sessionStorage.setItem(STORAGE, JSON.stringify({ ...(lobbyDirty() ? { base, data } : {}), ...(flagsDirty() ? { flagsBase, flags } : {}) }));
@@ -365,37 +419,35 @@ function preview() {
     modal.showModal();
 }
 
-/** A file the publish writes: its path, new text, the version it was edited from, and what to do once it is written. */
-interface Write { path: string; text: string; base: string; message: string; saved(): void }
-
-async function save(token: string) {
-    const lobbyText = JSON.stringify(data);
-    const flagsData = parseFlags(flags);
-    const flagsText = JSON.stringify(flags);
-    const writes: Write[] = [];
-    if (lobbyDirty()) writes.push({ path: LOBBY_FILE, text: JSON.stringify(data, null, 4) + '\n', base, message: 'Update lobby from backoffice',
-        saved: () => { base = clean = lobbyText; } });
-    if (flagsDirty()) writes.push({ path: FLAGS_FILE, text: JSON.stringify(flagsData, null, 4) + '\n', base: flagsBase, message: 'Update feature flags from backoffice',
-        saved: () => { flagsBase = JSON.stringify(flagsData); cleanFlags = flagsText; } });
-    modal.replaceChildren(el('p', 'Запис в GitHub…'));
+/** Saves the changed parts into the database through our server; each only if nobody saved a newer version meanwhile. */
+async function save() {
+    if (!connected) {
+        // After the publish dialog's own `close` event, which would clear the new password field.
+        setTimeout(databaseDialog);
+        return;
+    }
+    modal.replaceChildren(el('p', 'Запис…'));
     modal.oncancel = e => e.preventDefault();
     modal.showModal();
     try {
-        // Every file is checked before the first is written: a conflict leaves both untouched.
-        const remotes = await Promise.all(writes.map(w => readFile(token, w.path)));
-        writes.forEach((w, i) => {
-            const remote = remotes[i];
-            if (!remote || JSON.stringify(JSON.parse(remote.text)) !== w.base) throw new ConflictError();
-        });
-        for (const [i, w] of writes.entries()) {
-            await writeFile(token, w.text, remotes[i]!.sha, w.message, w.path);
-            w.saved();
+        if (lobbyDirty()) {
+            const value: LobbyConfig = JSON.parse(JSON.stringify(data));
+            versions.lobby = (await apiRequest('PUT', 'site', { name: 'lobby', value, version: versions.lobby })).version;
+            base = clean = JSON.stringify(value);
+        }
+        if (flagsDirty()) {
+            const value = storedFlags(flags);
+            versions.flags = (await apiRequest('PUT', 'site', { name: 'flags', value, version: versions.flags })).version;
+            flagsBase = JSON.stringify(value);
+            cleanFlags = JSON.stringify(flags);
         }
         history.length = 0;
-        notice = 'Записано в GitHub. Промените важат след успешното публикуване в Pages.';
+        notice = 'Записано. Лобито и игрите го виждат до минута.';
     } catch (error) {
-        notice = error instanceof ConflictError ? 'Има друга версия в GitHub. Няма презапис. Сравни с новата версия в отделен раздел.' :
-            'Неуспешен запис. ' + (error instanceof Error ? error.message : String(error));
+        const status = error instanceof ApiError ? error.status : 0;
+        if (status === 503) connected = false;
+        notice = status === 409 ? 'Някой е записал по-нова версия. Няма презапис. Отвори бекофиса в нов раздел и сравни.' :
+            status === 503 ? 'Сървърът няма връзка с базата.' : 'Неуспешен запис. Опитай пак.';
     } finally {
         modal.oncancel = null;
         modal.close();
@@ -404,23 +456,51 @@ async function save(token: string) {
     }
 }
 
+/** The database's password, once: our server keeps it and connects (POST /v1/database), then the save goes on. */
+function databaseDialog() {
+    const password = el('input');
+    password.type = 'password';
+    password.autocomplete = 'off';
+    password.required = true;
+    form('Връзка с базата', [
+        el('p', 'Настройките се пазят в базата на Supabase (проект gamuko). Сървърът ни още няма паролата ѝ.'),
+        el('p', 'В Supabase: Project Settings → Database → Reset database password → Generate a password → копирай я тук. Паролата остава само на нашия сървър.'),
+        field('Парола на базата', password),
+    ], () => {
+        const value = password.value;
+        password.value = '';
+        queueMicrotask(async () => {
+            try {
+                await apiRequest('POST', 'database', { password: value });
+                connected = true;
+                const draft = snapshot();
+                loading = null;
+                ready = false;
+                await loadSaved();
+                if (!lobbyDirty() && !flagsDirty()) restore(draft);
+                notice = 'Базата е свързана. Натисни „Публикувай“.';
+                refresh();
+            } catch (error) {
+                notice = error instanceof ApiError && error.status === 403 ? 'Грешна парола на базата.' : 'Сървърът не стигна до базата. Опитай пак.';
+                refresh();
+            }
+        });
+    }, 'Свържи');
+    modal.addEventListener('close', () => { password.value = ''; }, { once: true });
+}
+
 function publishDialog() {
-    const token = el('input');
-    token.type = 'password';
-    token.autocomplete = 'off';
-    token.required = true;
+    if (!live) {
+        form('Публикуване', [el('p', 'Настройките се записват от бекофиса на admin.gamuko.com: там е връзката с нашия сървър и базата.')],
+            () => undefined, 'Добре');
+        return;
+    }
     const count = buildLobby(GAMES, data).flatMap(c => c.games).length;
     const summary = [];
     if (lobbyDirty()) summary.push(el('p', count ? 'В лобито ще се виждат ' + count + ' игри.' : 'Внимание! Лобито ще остане без игри.'));
     if (flagsDirty()) summary.push(...flagLines(flags, names()).map(line => el('p', line)));
     form('Публикуване', [
         ...summary,
-        el('p', 'Запис в Card-games, клон main. Използвай GitHub токен за това хранилище с Contents → Read and write. Токенът не се запазва.'),
-        field('GitHub токен', token),
-    ], () => {
-        const value = token.value.trim();
-        token.value = '';
-        queueMicrotask(() => save(value));
-    }, 'Публикувай');
-    modal.addEventListener('close', () => { token.value = ''; }, { once: true });
+        el('p', 'Записът е в базата през нашия сървър. Лобито и игрите го виждат до минута, без нов билд.'),
+    ], () => queueMicrotask(save), 'Публикувай');
 }

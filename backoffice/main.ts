@@ -1,15 +1,16 @@
 /**
  * The backoffice of the platform: one shell (menu, header, main) with two kinds of sections.
  *
- * - Site (site.ts): the lobby (games, categories, recommended) and the feature flags. A draft published to `main`
- *   through GitHub, so they work everywhere, also on GitHub Pages (`/lobby/backoffice/`) from a phone.
+ * - Site (site.ts): the lobby (games, categories, recommended) and the feature flags. A draft saved through our
+ *   server into the database; without the platform (GitHub Pages) they show the built settings only.
  * - Operators (platform.ts): operators, games and groups, bots, players, wallet, transactions, integrations,
- *   restrictions, test session. They need the platform's policy service: where it serves this page
- *   (`server/platform/policy.mjs`), it fills `<meta name="platform">` with its API ('/v1/'), the page asks for the
- *   admin key and the sections work. Elsewhere they say where to open them.
+ *   restrictions, test session. They need the platform: `<meta name="platform">` names its API ('/v1/': on
+ *   admin.gamuko.com the Vercel build sets it and Vercel proxies it to our server; the platform's own server fills it
+ *   when it serves this page). Elsewhere they say where to open them.
  *
  * The whole page is for admins only (shared/adminGate.ts): on every host but this computer a Supabase account that the
- * project's owner made an admin signs in first; the platform's admin key comes after that, as before.
+ * project's owner made an admin signs in first; the platform takes the same account (its token), and the local demo
+ * asks for the platform's admin key.
  */
 import { adminSignOut, requireAdmin } from '../shared/adminGate';
 import { navButtons, release, startPlatform, TITLES, icon, type PlatformView } from './platform';
@@ -60,10 +61,10 @@ function showUnavailable(view: PlatformView) {
     const head = el('div', '', 'between');
     head.append(el('h1', TITLES[view]), el('span', 'Само в платформата', 'tag warn'));
     const card = el('div', '', 'card stack unavailable');
-    card.innerHTML = `<p>Разделите на операторите (оператори, игри и групи, ботове, играчи, уолет, транзакции, интеграции, ограничения и тестова сесия) работят със сървъра на платформата. Тук, в GitHub Pages, той не работи.</p>
-<p>На компютъра: стартирай <code>npm.cmd run demo --prefix server/platform</code>, отвори бекофиса на платформата и влез с административния ключ от <code>server/platform/.local/keys.json</code>. Той е същият бекофис, с всички раздели.</p>
-<p>След преместването на платформата на собствения сървър всички раздели ще работят и от телефона, на неговия адрес.</p>
-<div class="row"><a href="http://127.0.0.1:9120/" target="_blank" rel="noopener noreferrer">Бекофис на платформата ↗</a><button type="button" data-site="lobby">Към лобито</button></div>`;
+    card.innerHTML = `<p>Разделите на операторите (оператори, игри и групи, ботове, играчи, уолет, транзакции, интеграции, ограничения и тестова сесия) и записът на настройките работят през нашия сървър. Тук няма връзка с него.</p>
+<p>Отвори бекофиса на <b>admin.gamuko.com</b>: там всички раздели работят, и от телефона.</p>
+<p>На компютъра, без сървъра: <code>npm.cmd run demo --prefix server/platform</code> и административният ключ от <code>server/platform/.local/keys.json</code>.</p>
+<div class="row"><a href="https://admin.gamuko.com/" target="_blank" rel="noopener noreferrer">admin.gamuko.com ↗</a><button type="button" data-site="lobby">Към лобито</button></div>`;
     main.replaceChildren(head, card);
 }
 

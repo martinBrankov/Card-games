@@ -104,6 +104,11 @@ python server/platform/test.py --web --casino
 - Операторите са само в регистъра (`operators.sqlite`). Създават се от бекофиса или с `POST /v1/operators`.
 - Към API на бекофиса влиза и Supabase профил с `app_metadata.admin = true`. Платформата проверява подписа на токена срещу публичните ключове на проекта от `shared/supabase.json`. Кодът е в `supabase-admin.mjs`, тестът в `node --test server/platform/test/supabase-admin.test.mjs`.
 - Сборката `node build.mjs --no-site` пропуска лобито на прегледа. Бекофисът е на сайта (`admin.gamuko.com`), а Vercel препраща `/v1/` към сървъра.
+- **Настройките на сайта** (лобито и флаговете) са в базата на Supabase, в схема `platform` (`site-store.mjs`). Сървърът се свързва директно с `db.<ref>.supabase.co` по IPv6 и проверява TLS срещу сертификата на Supabase (`supabase-ca.crt`). Паролата на базата я въвежда администратор веднъж в бекофиса (`POST /v1/database`). Пази се в `$PLATFORM_STATE/database.json`.
+  - `GET /v1/site` дава стойностите с версиите им. `PUT /v1/site` записва `{name, value, version}`, а при по-нова версия в базата отговаря 409.
+  - `GET /site/lobby.json` и `/site/flags.json` са публични, с CORS `*`. Флаговете идват с категориите на игрите от живото лоби.
+  - Докато няма база, важат файловете от кода (версия 0, без запис).
+  - За локална база: `SITE_PG={"host","port","user","database"}`. Тестът е в `node --test server/platform/test/site-store.test.mjs`.
 
 ## Граници на демото
 

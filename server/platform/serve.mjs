@@ -9,7 +9,9 @@
 //   BASE_PORT       first port (default 9120: policy 9120, tickets 9121, games and bots as in games.mjs / start.mjs)
 //   GAMES           game servers to run (default all of games.mjs)
 // Admins sign in to the operator API with a Supabase admin account (supabase-admin.mjs) or the admin key in
-// $PLATFORM_STATE/keys.json, which is made on the first start and never leaves the server.
+// $PLATFORM_STATE/keys.json, which is made on the first start and never leaves the server. The site's settings
+// (site-store.mjs) live in the project's database once an admin gave its password in the backoffice
+// ($PLATFORM_STATE/database.json).
 import { engineRegistry } from './games.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -58,6 +60,7 @@ run('policy.mjs', {
     ...common,
     ...preview,
     SUPABASE_ADMINS: '1',
+    SITE_DATABASE: join(state, 'database.json'),
     GAMES: games.join(','),
     OPERATOR_DB: join(state, 'operators.sqlite'),
     POLICY_DB: join(state, 'networks.sqlite'),

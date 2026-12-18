@@ -1,10 +1,15 @@
-"""The backoffice as GitHub Pages serves it (no platform). Run after node lobby/check.mjs. All GitHub requests are intercepted."""
-import base64
+"""The backoffice, run after node lobby/check.mjs.
+
+1. As GitHub Pages serves it (no platform): the sections show the built settings, but saving points to admin.gamuko.com
+   and the operator sections say where they work.
+2. With the platform (`<meta name="platform" content="/v1/">`, as on admin.gamuko.com): sign-in with the admin key, the
+   site's settings loaded from and saved into the database through the API (faked here): the database password once,
+   a version conflict, then the saves.
+"""
 import functools
 import http.server
 import json
 import os
-import re
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -41,23 +46,84 @@ with sync_playwright() as pw:
     errors = []
     writes = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    source = (lobby / 'data/lobby.json').read_bytes()
-    flags_source = (root / 'shared/flags.json').read_bytes()
-    remote = {'lobby/data/lobby.json': b'{}', 'shared/flags.json': flags_source}
-    paths = []
+    url = f'http://127.0.0.1:{server.server_port}/backoffice/'
 
-    def github(route):
-        path = re.search(r'/contents/([^?]+)', route.request.url).group(1)
-        if route.request.method == 'GET':
-            route.fulfill(json={'sha': 'abc', 'content': base64.b64encode(remote[path]).decode()})
-        else:
-            paths.append(path)
-            writes.append(json.loads(base64.b64decode(route.request.post_data_json['content'])))
-            route.fulfill(json={'content': {'sha': 'def'}})
-
-    page.route('https://api.github.com/**', github)
-    page.goto(f'http://127.0.0.1:{server.server_port}/backoffice/')
+    # 1. GitHub Pages: no platform, nothing to save to.
+    page.goto(url)
     page.wait_for_selector('#list .item')
+    page.click('#list .switch')
+    page.click('#publish')
+    page.get_by_text('Настройките се записват от бекофиса на admin.gamuko.com').wait_for()
+    page.locator('dialog .primary').click()
+    menu(page, 'nav [data-go=wallet]')
+    page.get_by_text('Само в платформата').wait_for()
+    page.screenshot(path=lobby / '.cache/operators.png')
+    page.get_by_text('Към лобито', exact=True).click()
+    page.locator('#list .item').first.wait_for()
+    page.click('#reset') if page.locator('#reset').is_enabled() else None
+    page.evaluate('sessionStorage.clear()')
+
+    # 2. The platform: the same page with the API's address, the API faked.
+    remote = {
+        'lobby': {'value': json.loads((lobby / 'data/lobby.json').read_text(encoding='utf-8')), 'version': 1},
+        'flags': {'value': json.loads((root / 'shared/flags.json').read_text(encoding='utf-8')), 'version': 1},
+    }
+    database = {'connected': False, 'tries': []}
+    calls = []
+    networks = {'operatorNames': {'gamuko': 'Gamuko'}, 'version': 1, 'rows': [], 'blocks': [], 'operators': ['gamuko'],
+                'games': [{'id': 'belot', 'name': 'Белот', 'category': 'cards', 'label': 'Карти', 'hidden': False, 'online': True}],
+                'bots': False, 'sessions': True, 'finance': False, 'preview': False}
+
+    def with_platform(route):
+        html = route.fetch().text().replace('<meta name="platform" content="">', '<meta name="platform" content="/v1/">')
+        route.fulfill(body=html, content_type='text/html; charset=utf-8')
+
+    def api(route):
+        request = route.request
+        name = request.url.split('/v1/', 1)[1]
+        calls.append((request.method, name, request.headers.get('authorization')))
+        body = request.post_data_json if request.post_data else None
+        if name == 'networks':
+            return route.fulfill(json=networks)
+        if name == 'site' and request.method == 'GET':
+            return route.fulfill(json={'connected': database['connected'], **{k: dict(v, updatedAt=None, updatedBy='seed') for k, v in remote.items()}})
+        if name == 'database':
+            database['tries'].append(body['password'])
+            if body['password'] != 'right password':
+                return route.fulfill(status=403, json={'error': 403})
+            database['connected'] = True
+            return route.fulfill(json={'connected': True})
+        if name == 'site' and request.method == 'PUT':
+            stored = remote[body['name']]
+            if not database['connected']:
+                return route.fulfill(status=503, json={'error': 503})
+            if body['version'] != stored['version']:
+                return route.fulfill(status=409, json={'error': 409})
+            stored.update(value=body['value'], version=stored['version'] + 1)
+            writes.append((body['name'], body['value']))
+            return route.fulfill(json={'version': stored['version']})
+        route.fulfill(status=404, json={'error': 404})
+
+    page.route(url, with_platform)
+    page.route('**/v1/**', api)
+
+    def publish(expect):
+        """„Публикувай“ and its dialog; `expect` = the text the page shows after it."""
+        page.click('#publish')
+        page.locator('dialog .primary').click()
+        page.get_by_text(expect).wait_for()
+
+    def sign_in(section):
+        """The admin key (the local demo's sign-in; admin.gamuko.com signs in with the Supabase admin), then a site section."""
+        page.locator('#key').fill('k' * 64)
+        page.locator('#login button').click()
+        page.locator('#shell').wait_for()
+        menu(page, f'nav [data-site={section}]')
+
+    page.goto(url)
+    sign_in('lobby')
+    page.wait_for_selector('#list .item')
+    assert ('GET', 'site', 'Bearer ' + 'k' * 64) in calls, calls
     page.screenshot(path=lobby / '.cache/office.png')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     game = page.locator('#list .item').first
@@ -66,7 +132,9 @@ with sync_playwright() as pw:
     page.locator('dialog .primary').click()
     game.locator('.switch').click()
     page.reload()
-    assert 'Тест' in game.inner_text()
+    sign_in('lobby')
+    page.wait_for_selector('#list .item')
+    assert 'Тест' in game.inner_text(), 'the draft survives a reload'
     menu(page, 'nav [data-site=categories]')
     page.locator('#list .switch').first.wait_for()
     page.screenshot(path=lobby / '.cache/categories.png')
@@ -77,23 +145,26 @@ with sync_playwright() as pw:
     frame.get_by_text('В момента няма налични игри.').wait_for()
     page.click('dialog button')
     page.click('#undo')
-    for conflict in [True, False]:
-        page.click('#publish')
-        page.locator('dialog input').fill('test')
-        page.locator('dialog .primary').click()
-        page.get_by_text('Има друга версия' if conflict else 'Записано в GitHub').wait_for()
-        if conflict:
-            assert not writes
-            remote['lobby/data/lobby.json'] = source
-    assert len(writes) == 1
-    assert any(g.get('badge') == 'Тест' for c in writes[0]['categories'] for g in c['games'])
-
-    # Operator sections need the platform: here they say where to open them.
-    menu(page, 'nav [data-go=wallet]')
-    page.get_by_text('Само в платформата').wait_for()
-    page.screenshot(path=lobby / '.cache/operators.png')
-    page.get_by_text('Към лобито', exact=True).click()
-    page.locator('#list .item').first.wait_for()
+    # The first save asks for the database's password (a wrong one is refused), then saves.
+    page.click('#publish')
+    page.locator('dialog .primary').click()
+    page.locator('dialog input[type=password]').fill('wrong password')
+    page.locator('dialog .primary').click()
+    page.get_by_text('Грешна парола на базата.').wait_for()
+    page.click('#publish')
+    page.locator('dialog .primary').click()
+    page.locator('dialog input[type=password]').fill('right password')
+    page.screenshot(path=lobby / '.cache/database.png')
+    page.locator('dialog .primary').click()
+    page.get_by_text('Базата е свързана').wait_for()
+    assert database['tries'] == ['wrong password', 'right password'], database
+    remote['lobby']['version'] = 7  # somebody saved meanwhile
+    publish('Някой е записал по-нова версия')
+    assert not writes
+    remote['lobby']['version'] = 1
+    publish('Записано. Лобито и игрите го виждат до минута.')
+    assert [name for name, _ in writes] == ['lobby'], writes
+    assert any(g.get('badge') == 'Тест' for c in writes[0][1]['categories'] for g in c['games'])
 
     # Feature flags: a group of players, the ads flag off for it, published as shared/flags.json only.
     menu(page, 'nav [data-site=flags]')
@@ -132,22 +203,18 @@ with sync_playwright() as pw:
     menu(page, 'nav [data-site=flags]')
     expected = 'Спрян за: категория Казино, категория Деца, Шах, група Без реклами · Включен за: Рулетка'
     page.reload()
-    assert expected in page.locator('[data-flag=ads]').inner_text(), 'the draft survives a reload, on the same section'
+    sign_in('flags')
+    page.locator('[data-flag=ads]').wait_for()
+    assert expected in page.locator('[data-flag=ads]').inner_text(), 'the draft survives a reload'
     assert 'Има нова версия' not in page.locator('#status').inner_text(), page.locator('#status').inner_text()
     page.screenshot(path=lobby / '.cache/flags.png')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    remote['shared/flags.json'] = b'{"flags":{},"groups":{}}'
-    for conflict in [True, False]:
-        page.click('#publish')
-        page.get_by_text('Google реклами · За всички: включен · ' + expected + '.').wait_for()
-        page.locator('dialog input').fill('test')
-        page.locator('dialog .primary').click()
-        page.get_by_text('Има друга версия' if conflict else 'Записано в GitHub').wait_for()
-        if conflict:
-            assert len(writes) == 1
-            remote['shared/flags.json'] = flags_source
-    assert paths == ['lobby/data/lobby.json', 'shared/flags.json'], paths
-    assert writes[1] == {
+    page.click('#publish')
+    page.get_by_text('Google реклами · За всички: включен · ' + expected + '.').wait_for()
+    page.locator('dialog .primary').click()
+    page.get_by_text('Записано. Лобито и игрите го виждат до минута.').wait_for()
+    assert [name for name, _ in writes] == ['lobby', 'flags'], writes
+    assert writes[1][1] == {
         'flags': {'ads': {'all': True, 'groups': {'bez-reklami': False}, 'categories': {'kids': False, 'casino': False},
                           'games': {'chess': False, 'roulette': True}}},
         'groups': {'bez-reklami': {'name': 'Без реклами', 'members': ['Martin', 'иван_2']}},

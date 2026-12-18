@@ -23,6 +23,7 @@ if ! as_games git -C "$DIR" merge-base --is-ancestor "$cur" "$sha"; then
     exit 0
 fi
 deploy_changed=$(as_games git -C "$DIR" diff --name-only "$cur" "$sha" -- server/deploy)
+packages_changed=$(as_games git -C "$DIR" diff --name-only "$cur" "$sha" -- server/platform/package-lock.json)
 as_games git -C "$DIR" reset -q --hard "$sha"
 echo "now at $sha"
 
@@ -44,7 +45,10 @@ for name in $GAMES; do
     fi
 done
 
-platform() { cat server/platform/.build/*.mjs server/platform/*.mjs server/platform/bots/*.mjs shared/supabase.json 2>/dev/null | sha256sum | cut -d' ' -f1; }
+if [ -n "$packages_changed" ] || [ ! -d server/platform/node_modules/pg ]; then
+    as_games npm ci --prefix server/platform --omit=dev --no-audit --no-fund --update-notifier=false --loglevel=error >/dev/null
+fi
+platform() { cat server/platform/.build/*.mjs server/platform/*.mjs server/platform/bots/*.mjs server/platform/package-lock.json shared/supabase.json shared/flags.ts 2>/dev/null | sha256sum | cut -d' ' -f1; }
 before=$(platform)
 as_games node server/platform/build.mjs --no-site
 if [ "$before" != "$(platform)" ]; then

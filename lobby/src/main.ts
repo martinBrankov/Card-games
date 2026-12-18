@@ -2,11 +2,13 @@
  * The lobby: every game of the app, by kind, as banners that open the game.
  *
  * The games come from the app's catalog (`@app/core/game/catalog`, made from each game's game.json),
- * the kinds, banner shapes, the header's scenes and the spotlight from `data/lobby.json`, the pictures from
+ * the kinds, banner shapes, the header's scenes and the spotlight from the live settings the backoffice saves
+ * (`shared/siteApi.ts`: our server, on the published site) or else the built copy of `data/lobby.json`, the pictures from
  * `lobby/banners/` (`__BANNERS__`, written by build.mjs; `lobby-logo.webp` is the lobby's own title, `header-<scene>-…`
  * the header's scenes). See app/docs/lobby.md.
  */
 import { GAMES } from '@app/core/game/catalog';
+import { liveSetting } from '../../shared/siteApi';
 import configJson from '../data/lobby.json';
 import { Backdrop } from './fx/Backdrop';
 import { Look } from './fx/look';
@@ -17,10 +19,11 @@ import { buildLobby, LOBBY_ART_ID, type LobbyConfig } from './model/lobby';
 import { mountAccount } from './view/Account';
 import { LobbyPage } from './view/LobbyPage';
 
-// Preview is scoped to the editor tab. Public visits always use the built configuration.
+// Preview is scoped to the editor tab. Public visits use the live settings, else the built configuration.
 const preview = new URLSearchParams(location.search).get('preview');
 const draft = preview && window.parent !== window ? sessionStorage.getItem('lobby.preview.' + preview) : null;
-const config: LobbyConfig = draft ? JSON.parse(draft) : configJson;
+const live = draft ? null : await liveSetting('lobby') as LobbyConfig | null;
+const config: LobbyConfig = draft ? JSON.parse(draft) : Array.isArray(live?.categories) ? live : configJson;
 const version = new URLSearchParams(location.search).get('v');
 const categories = buildLobby(GAMES, config, __BANNERS__);
 const root = document.getElementById('lobby');

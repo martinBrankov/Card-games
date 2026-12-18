@@ -6,6 +6,7 @@
  */
 import { notify } from './ui';
 import { supabaseAccessToken, supabaseAccount } from '../shared/supabaseAuth';
+import { ApiError, apiRequest, signInWithKey, signInWithToken, signOutOfApi, useApi } from './api';
 
 export const TITLES = {
     home: 'Обзор',
@@ -52,12 +53,8 @@ const esc = (v: unknown) => String(v).replaceAll('&', '&amp;').replaceAll('<', '
 const tag = (text: string, cls = '') => `<span class="tag ${cls}">${esc(text)}</span>`;
 const number = (n: unknown) => Number(n).toLocaleString('bg-BG');
 
-let base = '/v1/';
 let main: HTMLElement;
 let select: HTMLSelectElement;
-let key = '';
-/** On the site's own domain: the Supabase admin's access token for every request instead of the admin key. */
-let token: (() => Promise<string | null>) | null = null;
 let data: Json;
 let op = '';
 let view: PlatformView = 'home';
@@ -69,22 +66,18 @@ let serial = 0;
 let playId = 0;
 
 async function request(method: string, body?: unknown, path = 'networks'): Promise<Json> {
-    const bearer = token ? (await token()) ?? '' : key;
-    const res = await fetch(base + path, {
-        method,
-        headers: { authorization: 'Bearer ' + bearer, 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!res.ok) {
+    try {
+        return await apiRequest(method, path, body);
+    } catch (error) {
+        if (!(error instanceof ApiError)) throw Error('Услугата не отговаря. Опитай отново.');
         const messages: Record<number, string> = {
             401: 'Невалиден ключ.',
             403: 'Достъпът е отказан.',
             409: path === 'operators' ? 'Името или кодът вече се използва или е запазен.' : 'Настройките са променени. Обнови страницата и опитай отново.',
             400: 'Провери въведените данни.',
         };
-        throw Error(messages[res.status] || 'Услугата не отговаря. Опитай отново.');
+        throw Error(messages[error.status] || 'Услугата не отговаря. Опитай отново.');
     }
-    return res.json();
 }
 const api = (name: string, body: unknown) => request('POST', body, name);
 const games = (): Json[] => data.games.filter((g: Json) => g.online);
@@ -623,24 +616,23 @@ export function navButtons(): string {
  * otherwise (the local demo) the form asks for the admin key.
  */
 export function startPlatform(api: string, shell: { main: HTMLElement; onOpen(): void }) {
-    base = api;
+    useApi(api);
     main = shell.main;
     select = $<HTMLSelectElement>('#operator');
     void (async () => {
         const account = await supabaseAccount().catch(() => null);
         if (account?.admin) {
-            token = supabaseAccessToken;
+            signInWithToken(supabaseAccessToken);
             shell.onOpen();
             await navigate('home');
             if (!$('#shell').hidden) return;
-            token = null; // the platform did not take the account: the key still works
+            signOutOfApi(); // the platform did not take the account: the key still works
         }
         $('#login').hidden = false;
     })();
     $<HTMLFormElement>('#login').onsubmit = (e) => {
         e.preventDefault();
-        token = null;
-        key = $<HTMLInputElement>('#key').value;
+        signInWithKey($<HTMLInputElement>('#key').value);
         shell.onOpen();
         void navigate('home');
     };

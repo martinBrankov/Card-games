@@ -2,17 +2,19 @@ import bundled from '../../shared/flags.json';
 import lobby from '../../lobby/data/lobby.json';
 import { featuresFor, parseFlags, pickFeatures, withCategories, type Features, type FlagsConfig } from '../../shared/flags';
 import type { Player } from './playerAccess';
+import { liveSetting } from '../../shared/siteApi';
 
 /** Longest wait for the flags; after it the copy built into the page decides. */
 const TIMEOUT_MS = 4000;
 
 /**
- * The flags of this deploy: `flags.json` beside the page, read fresh (the backoffice publishes it with the site;
- * an own server may serve a newer one without a rebuild). The copy built into the page when it cannot be read,
- * and always on the development server.
+ * The flags: on the published site the live ones the backoffice saves through our server (`shared/siteApi.ts`),
+ * else `flags.json` beside the page, read fresh, else the copy built into the page (always on the development server).
  */
 export async function fetchFlags(): Promise<FlagsConfig> {
     if (import.meta.env.DEV) return parseFlags(bundled);
+    const live = await liveSetting('flags');
+    if (live) return parseFlags(live);
     const url = new URL('flags.json', location.href);
     url.searchParams.set('t', String(Date.now()));
     try {

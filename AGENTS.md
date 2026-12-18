@@ -138,6 +138,7 @@ The script checks static and dynamic (`import('…')`) imports. A page that buil
 ## The lobby (`lobby/`)
 
 - A consumer of the app like the design tool, but Pixi-free: it imports only `@app/core/game/catalog`. A new game appears by itself (in the kind marked `rest`); to place it, add `{ "id", "shape", "mark" }` to a kind in `lobby/data/lobby.json`.
+- **The live lobby and flags are in the database** (Martin, 19.12.2026: „Всичко трябва да минава през базата и през сървъра ни“): the backoffice saves them through our server (`server/platform/site-store.mjs`), the published lobby and `play.html` read `https://api.gamuko.com/site/<lobby|flags>.json`. Once the database is connected, `lobby/data/lobby.json` and `shared/flags.json` are only the first value and the fallback: a change there does not reach the live site. Placements and flags change in the backoffice on admin.gamuko.com (tell Martin what to set); never write to GitHub from the backoffice again.
 - Banner shapes (`hero`, `landscape`, `wide`, `tower`, `tall`, `slim`, `square`, `small` or `"WxH"` cells) are packed without holes by the pure `lobby/src/model/packer.ts` (tested in `lobby/tests`); pictures `lobby/banners/<id>-wide|tall|square.webp` are found by name at build time. Human guide: `app/docs/lobby.md`.
 
 ## Conventions

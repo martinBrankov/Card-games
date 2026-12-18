@@ -7,11 +7,20 @@ import { readGames } from '../../app/scripts/games.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { post, address, listen, matches, requireThat, secret } from './http.mjs';
 import { supabaseAdmins } from './supabase-admin.mjs';
+import { SITE_NAMES, siteStore } from './site-store.mjs';
+import { withCategories } from '../../shared/flags.ts';
 
 const admin = secret('ADMIN_KEY'),
     service = secret('SERVICE_KEY');
 // The backoffice on the site's own domain signs in with a Supabase admin account instead of the key (SUPABASE_ADMINS=1).
 const supabaseAdmin = process.env.SUPABASE_ADMINS === '1' ? supabaseAdmins() : async () => null;
+// The site's settings (lobby, flags) in the database; SITE_DATABASE keeps its password (serve.mjs). Until it is set,
+// the files of the deployed code, read-only.
+// SITE_PG (tests, a local database): {host, port, user, database} instead of the Supabase project's.
+const sitePg = process.env.SITE_PG ? JSON.parse(process.env.SITE_PG) : null;
+const site = siteStore({ file: process.env.SITE_DATABASE, ...(sitePg ? { connection: (password) => ({ ...sitePg, password }) } : {}) });
+await site.start();
+setInterval(() => void site.refresh(), 60000).unref();
 const initial = JSON.parse(process.env.OPERATORS);
 const registry = new DatabaseSync(process.env.OPERATOR_DB || process.env.POLICY_DB + '.operators');
 registry.exec(`PRAGMA busy_timeout=3000;
@@ -26,7 +35,7 @@ const insert = registry.prepare('INSERT OR IGNORE INTO operators VALUES(?,?,?,?)
 const list = () => [...initial, ...directory.all().map((r) => r.id)];
 const enabled = new Set(process.env.GAMES.split(','));
 function loadCatalog() {
-    const catalog = JSON.parse(readFileSync(new URL('../../lobby/data/lobby.json', import.meta.url)));
+    const catalog = site.read('lobby').value;
     const names = new Map(readGames().map((g) => [g.id, g.name]));
     return catalog.categories.flatMap((c) =>
         c.games.map((g) => ({
@@ -57,9 +66,9 @@ const TYPES = {
     '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
     '.avif': 'image/avif', '.svg': 'image/svg+xml',
 };
-// Scripts and styles only from the page's own files; GitHub for publishing the lobby and the flags.
+// Scripts and styles only from the page's own files; Supabase for the admin's sign-in (the settings go through /v1/).
 const BACKOFFICE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-    "connect-src 'self' https://api.github.com; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+    "connect-src 'self' https://*.supabase.co; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 /** A file of the built lobby under /lobby/. The backoffice gets the platform's API in its <meta name="platform">. */
 function serveSite(url, res) {
@@ -107,6 +116,17 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res) => {
         return res.end();
     }
     if (route.startsWith('GET /lobby/')) return serveSite(route.slice(4), res);
+    // The live settings for the lobby and the game pages of every site (no sign-in: they are public).
+    const setting = /^GET \/site\/(\w+)\.json$/.exec(route)?.[1];
+    if (setting) {
+        requireThat(SITE_NAMES.includes(setting), 404);
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', 'public, max-age=15');
+        const value = site.read(setting).value;
+        if (setting !== 'flags') return value;
+        const lobby = site.read('lobby').value;
+        return withCategories(value, lobby, readGames().map((g) => g.id));
+    }
     const { version, config } = current.get();
     const saved = JSON.parse(config);
     const operators = list();
@@ -127,7 +147,22 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res) => {
         requireThat(!blocks.some((b) => b.operator === body.operator && (b.category === '*' || b.category === game.category)), 403);
         return { version, pool: row.pool ? 'shared:' + row.pool : 'private:' + body.operator };
     }
-    requireThat(matches(auth, 'Bearer ' + admin) || (await supabaseAdmin(auth)), 401);
+    const by = matches(auth, 'Bearer ' + admin) ? 'admin-key' : await supabaseAdmin(auth);
+    requireThat(by, 401);
+    if (route === 'GET /v1/site') {
+        await site.refresh();
+        return { connected: site.connected(), ...Object.fromEntries(SITE_NAMES.map((name) => [name, site.read(name)])) };
+    }
+    if (route === 'PUT /v1/site') {
+        const version = await site.save(body.name, body.value, body.version, by);
+        if (body.name === 'lobby') games = loadCatalog();
+        return { version };
+    }
+    if (route === 'POST /v1/database') {
+        await site.connect(body.password);
+        games = loadCatalog();
+        return { connected: true };
+    }
     if (route === 'POST /v1/operators') {
         const name = typeof body.name === 'string' ? body.name.trim().normalize('NFC') : '';
         requireThat(name.length >= 1 && name.length <= 64 && !/[\x00-\x1f<>]/.test(name));

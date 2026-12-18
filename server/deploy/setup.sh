@@ -78,6 +78,8 @@ fi
 # The platform needs the game rules and the catalog too (an older clone had only the two servers).
 as_games git -C "$DIR" sparse-checkout set $SPARSE
 npm install --prefix "$TOOLS" --no-audit --no-fund --update-notifier=false --loglevel=error "esbuild@$ESBUILD" >/dev/null
+# The platform's own packages (pg: the database), from its package-lock.json.
+as_games npm ci --prefix "$DIR/server/platform" --omit=dev --no-audit --no-fund --update-notifier=false --loglevel=error >/dev/null
 
 echo "== services"
 install -d -m 0755 /etc/card-games

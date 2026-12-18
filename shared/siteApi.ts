@@ -1,0 +1,34 @@
+/**
+ * The site's live settings, saved by the backoffice into the database through our server (server/platform/site-store.mjs)
+ * and read here from `https://api.gamuko.com/site/<name>.json`: the lobby (`lobby`, the shape of lobby/data/lobby.json)
+ * and the feature flags (`flags`, the shape of shared/flags.json). Only the published sites read them (gamuko.com, its
+ * subdomains, GitHub Pages); a local build, the checks and a failed request use the copy built into the page.
+ */
+
+/** Our server. */
+export const SITE_API = 'https://api.gamuko.com/';
+/** The hosts of the published site. */
+const LIVE_HOST = /(^|\.)gamuko\.com$|^martinbrankov\.github\.io$/;
+
+/** The setting names. */
+export type SiteSetting = 'lobby' | 'flags';
+
+/** True where the page reads the live settings. */
+export function readsLiveSettings(host = globalThis.location?.hostname ?? ''): boolean {
+    return LIVE_HOST.test(host);
+}
+
+/** The live value of `name`, or null (not on the published site, no answer within `timeoutMs`, or not an object). */
+export async function liveSetting(name: SiteSetting, timeoutMs = 2500): Promise<unknown> {
+    if (!readsLiveSettings()) return null;
+    try {
+        const response = await fetch(SITE_API + 'site/' + name + '.json', {
+            cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (!response.ok) return null;
+        const value = await response.json();
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+    } catch {
+        return null;
+    }
+}
