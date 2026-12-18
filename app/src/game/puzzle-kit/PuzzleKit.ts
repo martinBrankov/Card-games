@@ -10,6 +10,18 @@ const TITLE_PICTURE = { width: 236, maxHeight: 60 };
 
 type Create = <T>(type: new (...args: never[]) => T, settings: object) => T;
 
+/** For `fitBoard`: the height a board `width` wide needs to fill a room of `aspect` (height ÷ width), from its own
+ * height up to `most`. */
+export function fillHeight(aspect: number, width: number, own: number, most: number): number {
+    return Math.max(own, Math.min(most, Math.floor(width * aspect)));
+}
+
+/** For `fitBoard` of a row of cards: the width a board `height` tall needs to fill a room of `aspect` – narrower
+ * shows the cards bigger – between `widest` and `narrowest`. */
+export function fillWidth(aspect: number, height: number, widest: number, narrowest: number): number {
+    return aspect > 0 ? Math.min(widest, Math.max(narrowest, Math.ceil(height / aspect))) : widest;
+}
+
 /** A choice in a puzzle's dialog. */
 export interface PuzzleDialogButton {
     label: string;

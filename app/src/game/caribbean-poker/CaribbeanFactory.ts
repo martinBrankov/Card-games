@@ -2,7 +2,7 @@ import { ActionBar, Hand, Modal, TextPlate, deckCards, type PlayingCardAssets } 
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillWidth, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { CaribbeanLogic } from './CaribbeanLogic';
 import type { CaribbeanConfig } from './config';
@@ -22,6 +22,8 @@ export interface CaribbeanComponents extends PuzzleScreen {
 const DECK = deckCards('full');
 const TITLE = 'caribbeanPokerTitle';
 const BACKGROUND = GameFactory.backgroundRole('caribbean-poker');
+/** A hand: its own width; the player's gets down to `narrowest` on a tall phone (narrower = shown bigger, cards closer). */
+const HAND = { widest: 380, narrowest: 230 };
 
 /** Creates the „Карибски покер“ screen in the gold skin: the dealer's and your five cards, the result, the ante and the raise / fold buttons. */
 export class CaribbeanFactory extends GameFactory<CaribbeanConfig, CaribbeanComponents, CaribbeanLogic> {
@@ -45,9 +47,9 @@ export class CaribbeanFactory extends GameFactory<CaribbeanConfig, CaribbeanComp
     createComponents(): CaribbeanComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const hand = (cardWidth: number) => this.create(Hand, { maxWidth: 380, cardWidth, fan: 0, arc: 0, spread: 0.9, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cards });
+        const hand = (cardWidth: number) => this.create(Hand, { maxWidth: HAND.widest, cardWidth, fan: 0, arc: 0, spread: 0.9, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cards });
         const dealerLine = kit.line('', 360, 24);
-        const dealerHand = hand(62);
+        const dealerHand = hand(72);
         const playerHand = hand(72);
         const playerLine = kit.line('', 360, 24);
         const result = kit.line('', 370, 26).asHint(t.start);
@@ -78,6 +80,9 @@ export class CaribbeanFactory extends GameFactory<CaribbeanConfig, CaribbeanComp
             backdrop, title, menu, banner, dealerLine, dealerHand, playerHand, playerLine, result, bank, win, bets, actions,
             plates: [bank, win],
             body: [dealerLine, dealerHand, playerHand, playerLine, result, bets, actions],
+            // the player's cards are the board: they grow into the height the rows leave (a narrower hand is scaled up more)
+            board: playerHand,
+            fitBoard: (aspect) => playerHand.commands.emit('setMaxWidth', aspect === null ? HAND.widest : fillWidth(aspect, playerHand.layoutHeight, HAND.widest, HAND.narrowest)),
             all: [backdrop, title, menu, bank, win, dealerLine, dealerHand, playerHand, playerLine, result, bets, actions, banner],
         };
     }

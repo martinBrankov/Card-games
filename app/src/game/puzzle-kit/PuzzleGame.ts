@@ -1,7 +1,7 @@
 import { LayoutMotion, TextPlate, type ActionBar, type Backdrop, type Banner, type BannerMessage, type Modal, type Picture, type Settings, type SignalMap } from '../../components';
 import { Game } from '../base/Game';
 import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
-import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
+import { boardRoomAspect, fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import type { PuzzleDialogButton } from './PuzzleKit';
 
 /** Anything placed on a puzzle screen: a component with a size. */
@@ -24,6 +24,12 @@ export interface PuzzleScreen {
     /** The first item is the playing surface: it gets all the room the other rows leave (default).
      * `false` keeps every row at one scale – for screens whose first item is not the main surface. */
     maximizeBoard?: boolean;
+    /** The playing surface when it is not the first item: the items before it stay above it (default: `body[0]`). */
+    board?: PuzzleItem;
+    /** A board that can change its shape fills the room left once it is as wide as the screen: called before the phone
+     * column is laid out with that room's height ÷ width on screen (the board takes the shape, within its own limits),
+     * and with `null` for its own shape (wide screens). */
+    fitBoard?: (aspect: number | null) => void;
     /** Local viewport bounds for scenery continuing beneath the controls. */
     surround?: (bounds: { left: number; top: number; right: number; bottom: number }) => void;
     banner: Banner;
@@ -270,11 +276,16 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const bodyTop = platesTop + TOP.body - TOP.plates;
 
         const body = p.body.filter((item) => item.visible);
-        if ((p.maximizeBoard ?? !p.expandBoard) && body.length && body[0] === p.body[0]) {
-            const [board, ...controls] = body;
+        const board = p.board ?? p.body[0];
+        if ((p.maximizeBoard ?? !p.expandBoard) && board && body.includes(board)) {
+            const lead = body.indexOf(board);
+            const rowsAbove = body.slice(0, lead);
+            const controls = body.slice(lead + 1);
             const gap = 8;
-            const above = Math.max(0, ...p.plates.map((plate) => plate.layoutHeight)) + 2 * gap;
+            const platesHeight = Math.max(0, ...p.plates.map((plate) => plate.layoutHeight)) + 2 * gap;
+            const above = rowsAbove.reduce((sum, item) => sum + item.layoutHeight + gap, platesHeight);
             const below = controls.reduce((sum, item) => sum + item.layoutHeight + gap, gap);
+            p.fitBoard?.(boardRoomAspect(size, above, below));
             const { place, center, bottom, middle, inset } = fitBoardColumn(size, board, above, below);
             if (p.surround) {
                 const { x, y, scale } = board;
@@ -287,7 +298,12 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
                 place(plate, x, inset + gap);
                 x += plate.layoutWidth + gap;
             }
-            let y = bottom + gap;
+            let y = inset + platesHeight;
+            for (const item of rowsAbove) {
+                center(item, y);
+                y += item.layoutHeight + gap;
+            }
+            y = bottom + gap;
             for (const item of controls) {
                 center(item, y);
                 y += item.layoutHeight + gap;
@@ -295,6 +311,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, middle);
             return;
         }
+        p.fitBoard?.(null);
         const height = body.reduce((y, item) => y + item.layoutHeight + GAP, bodyTop) + 6;
         const boardScale = p.expandBoard && body[0] ? Math.max(1, Math.min(
             (FRAME_WIDTH - 4) / body[0].layoutWidth,
@@ -319,15 +336,18 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             } else center(item, FRAME_WIDTH / 2, y);
             y += item.layoutHeight + GAP;
         }
-        const board = body[0];
+        const first = body[0];
         // the banner's origin is its centre (and so are the parts over the board)
-        if (board) for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, bodyTop + (board.layoutHeight + extra) / 2);
+        if (first) for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, bodyTop + (first.layoutHeight + extra) / 2);
     }
 
     /** Desktop: the board on the left; title, counters and the other parts in a column on the right. */
     private layoutWide(size: SceneSize, inlineTitle: boolean): void {
         const p = this.parts;
-        const [board, ...rest] = p.body.filter((item) => item.visible);
+        p.fitBoard?.(null);
+        const shown = p.body.filter((item) => item.visible);
+        const board = p.board && shown.includes(p.board) ? p.board : shown[0];
+        const rest = shown.filter((item) => item !== board);
         const bw = board?.layoutWidth ?? 0;
         const bh = board?.layoutHeight ?? 0;
         const column = 400;

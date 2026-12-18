@@ -1,7 +1,7 @@
 import { ActionBar, Dice, Modal, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { CrapsLogic } from './CrapsLogic';
 import type { CrapsConfig } from './config';
@@ -22,6 +22,8 @@ export interface CrapsComponents extends PuzzleScreen {
 const DICE = [1, 2, 3, 4, 5, 6].map((n) => `die${n}`);
 const TITLE = 'crapsTitle';
 const BACKGROUND = GameFactory.backgroundRole('craps');
+/** The felt: its own size and how tall it may grow on a tall phone; the dice: their size and how much they grow with it. */
+const TABLE = { width: 340, height: 170, most: 340, die: 76, dieGrow: 1.4 };
 
 /** Creates the „Зарове“ screen in the gold skin: the felt with the dice, the result, the three bets, the stake and „Хвърли“. */
 export class CrapsFactory extends GameFactory<CrapsConfig, CrapsComponents, CrapsLogic> {
@@ -41,8 +43,8 @@ export class CrapsFactory extends GameFactory<CrapsConfig, CrapsComponents, Crap
     createComponents(): CrapsComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const table = this.create(TextPlate, { width: 340, height: 170, texts: { text: '' }, color: kit.gold.cream, fontScale: 0.2, assets: { background: kit.gold.plate(), icon: null } });
-        const dice = this.create(Dice, { size: 76, gap: 22, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.optionalAsset(role) ?? ''])) } });
+        const table = this.create(TextPlate, { width: TABLE.width, height: TABLE.height, texts: { text: '' }, color: kit.gold.cream, fontScale: 0.2, assets: { background: kit.gold.plate(), icon: null } });
+        const dice = this.create(Dice, { size: TABLE.die, gap: 22, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.optionalAsset(role) ?? ''])) } });
         const result = kit.line('', 370, 26).asHint(t.comeOut);
         const bank = kit.plate('', 170);
         const point = kit.plate('', 170);
@@ -78,6 +80,12 @@ export class CrapsFactory extends GameFactory<CrapsConfig, CrapsComponents, Crap
             plates: [bank, point],
             body: [table, result, bets, sizes, actions],
             overBoard: [dice],
+            // the felt takes the height the rows leave, up to a square, and the dice grow with it
+            fitBoard: (aspect) => {
+                const height = aspect === null ? TABLE.height : fillHeight(aspect, TABLE.width, TABLE.height, TABLE.most);
+                table.commands.emit('setHeight', height);
+                dice.commands.emit('setSize', Math.round(TABLE.die * Math.min(TABLE.dieGrow, height / TABLE.height)));
+            },
             all: [backdrop, title, menu, bank, point, table, dice, result, bets, sizes, actions, banner],
         };
     }

@@ -38,6 +38,8 @@ export interface TextPlateCommands {
     wager: Wager;
     setColor: number | null;
     setWidth: number;
+    /** A new height (a plate that fills the room a screen leaves it). */
+    setHeight: number;
 }
 
 export interface TextPlateOutput {
@@ -154,6 +156,9 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.onCommand('setText', (text) => this.configure({ texts: { text } }));
         this.onCommand('setColor', (color) => this.configure({ color }));
         this.onCommand('setWidth', (width) => this.configure({ width }));
+        this.onCommand('setHeight', (height) => {
+            if (height !== this.config.height) this.configure({ height });
+        });
         this.render();
     }
 

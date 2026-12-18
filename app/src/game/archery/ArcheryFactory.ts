@@ -1,7 +1,7 @@
 import { ActionBar, ArcheryRange, Modal, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { ArcheryLogic } from './ArcheryLogic';
 import type { ArcheryConfig } from './config';
@@ -17,6 +17,8 @@ export interface ArcheryComponents extends PuzzleScreen {
 
 const TITLE = 'archeryTitle';
 const BACKGROUND = GameFactory.backgroundRole('archery');
+/** The range: its own size, and how tall it may grow on a tall phone (more room under the face to hold and aim). */
+const RANGE = { width: 360, height: 440, most: 620 };
 
 /** Creates the „Стрелба с лък“ screen in the gold skin: the range, the end and score, the line and the tools. */
 export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents, ArcheryLogic> {
@@ -37,7 +39,7 @@ export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents
         const t = this.config.texts;
         const kit = this.kit;
         const lv = LEVELS[this.config.level] ?? LEVELS.easy;
-        const range = this.create(ArcheryRange, { transparent: true, assets: { standImage: this.optionalAsset('archeryStand') }, faceRadius: FACE_RADIUS, scale: lv.scale, texts: { wind: t.wind, calm: t.calm } });
+        const range = this.create(ArcheryRange, { transparent: true, width: RANGE.width, height: RANGE.height, assets: { standImage: this.optionalAsset('archeryStand') }, faceRadius: FACE_RADIUS, scale: lv.scale, texts: { wind: t.wind, calm: t.calm } });
         const end = kit.plate('', 170);
         const score = kit.plate('', 170);
         const status = kit.line(t.aim, 376, 26).asHint(t.aim);
@@ -57,6 +59,7 @@ export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents
             plates: [end, score],
             maximizeBoard: true,
             body: [range, status, tools],
+            fitBoard: (aspect) => range.commands.emit('setHeight', aspect === null ? RANGE.height : fillHeight(aspect, RANGE.width, RANGE.height, RANGE.most)),
             all: [backdrop, title, menu, end, score, range, status, tools, banner],
         };
     }

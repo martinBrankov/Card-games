@@ -2,7 +2,7 @@ import { ActionBar, Hand, Modal, TextPlate, deckCards, type PlayingCardAssets } 
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillWidth, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { HiLoLogic } from './HiLoLogic';
 import type { HiLoConfig } from './config';
@@ -23,6 +23,8 @@ export interface HiLoComponents extends PuzzleScreen {
 const DECK = deckCards('full');
 const TITLE = 'hiLoTitle';
 const BACKGROUND = GameFactory.backgroundRole('hi-lo');
+/** The hand of the one big card: its own width, and the widest / narrowest it gets on a phone (narrower = shown bigger). */
+const CARD = { width: 130, widest: 380, narrowest: 250 };
 
 /** Creates the „По-висока / по-ниска“ screen in the gold skin: the card up, the run's cards, the result, the bet and the guess buttons. */
 export class HiLoFactory extends GameFactory<HiLoConfig, HiLoComponents, HiLoLogic> {
@@ -46,7 +48,7 @@ export class HiLoFactory extends GameFactory<HiLoConfig, HiLoComponents, HiLoLog
     createComponents(): HiLoComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const card = this.create(Hand, { maxWidth: 130, cardWidth: 124, fan: 0, arc: 0, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cards });
+        const card = this.create(Hand, { maxWidth: CARD.width, cardWidth: 124, fan: 0, arc: 0, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cards });
         const history = this.create(Hand, { maxWidth: 360, cardWidth: 40, fan: 0, arc: 0, spread: 0.8, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cards });
         const result = kit.line('', 370, 26).asHint(t.idle);
         const bank = kit.plate('', 170);
@@ -81,9 +83,9 @@ export class HiLoFactory extends GameFactory<HiLoConfig, HiLoComponents, HiLoLog
         return {
             backdrop, title, menu, banner, card, history, result, bank, pot, bets, guesses, actions,
             plates: [bank, pot],
-            // a column of rows around one card: every row keeps one scale
-            maximizeBoard: false,
             body: [card, history, result, guesses, bets, actions],
+            // the card grows into the height the rows leave (a narrower hand is scaled up more)
+            fitBoard: (aspect) => card.commands.emit('setMaxWidth', aspect === null ? CARD.width : fillWidth(aspect, card.layoutHeight, CARD.widest, CARD.narrowest)),
             all: [backdrop, title, menu, bank, pot, card, history, result, guesses, bets, actions, banner],
         };
     }

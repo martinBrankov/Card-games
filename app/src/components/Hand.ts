@@ -160,7 +160,10 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.onCommand('setPlayable', (codes) => this.setPlayable(codes));
         this.onCommand('clearSelection', () => this.clearSelection());
         this.onCommand('setDisabled', (v) => this.setDisabled(v));
-        this.onCommand('setMaxWidth', (w) => this.configure({ maxWidth: w }));
+        // the same width again (a screen laid out anew) must not restart the cards' moves
+        this.onCommand('setMaxWidth', (w) => {
+            if (w !== this.config.maxWidth) this.configure({ maxWidth: w });
+        });
         this.onCommand('setSelectMode', (mode) => {
             this.clearSelection();
             this.configure({ selectMode: mode });

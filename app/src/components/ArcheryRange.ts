@@ -45,6 +45,8 @@ export interface ArcheryRangeCommands {
     /** The sight's sway, cm. */
     setSway: number;
     setInteractive: boolean;
+    /** A new height: more room below the face to hold and aim (the face stays where it is). */
+    setHeight: number;
 }
 
 export interface ArcheryRangeOutput {
@@ -135,6 +137,9 @@ export class ArcheryRange extends Component<ArcheryRangeConfig, ArcheryRangeComm
                 this.finger = null;
                 this.overlay.clear();
             }
+        });
+        this.onCommand('setHeight', (height) => {
+            if (height !== this.config.height) this.configure({ height });
         });
         Ticker.shared.add(this.tick);
         this.on('destroyed', () => Ticker.shared.remove(this.tick));

@@ -1,7 +1,7 @@
 import { ActionBar, DominoHand, DominoLine, Modal, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { DominoesLogic } from './DominoesLogic';
 import type { DominoesConfig } from './config';
@@ -19,6 +19,8 @@ export interface DominoesComponents extends PuzzleScreen {
 const FACE = 'dominoesTile';
 const TITLE = 'dominoesTitle';
 const BACKGROUND = GameFactory.backgroundRole('dominoes');
+/** The line's felt: as wide as the column; on a tall phone it grows up to this height (bigger tiles, more rows). */
+const LINE = { width: 376, most: 460 };
 
 /** Creates the „Домино“ screen in the gold skin: the line on felt, the player's tiles, the score and the buttons. */
 export class DominoesFactory extends GameFactory<DominoesConfig, DominoesComponents, DominoesLogic> {
@@ -39,7 +41,8 @@ export class DominoesFactory extends GameFactory<DominoesConfig, DominoesCompone
         const t = this.config.texts;
         const kit = this.kit;
         const face = this.optionalAsset(FACE);
-        const line = this.create(DominoLine, { width: 376, rows: 4, tile: 42, assets: { faceImage: face } });
+        const line = this.create(DominoLine, { width: LINE.width, rows: 4, tile: 42, assets: { faceImage: face } });
+        const ownHeight = line.layoutHeight;
         const hand = this.create(DominoHand, { maxWidth: 376, rows: 2, tile: 74, assets: { faceImage: face } });
         const score = kit.plate('', 230);
         const pile = kit.plate('', 120);
@@ -62,6 +65,7 @@ export class DominoesFactory extends GameFactory<DominoesConfig, DominoesCompone
             plates: [score, pile],
             maximizeBoard: true,
             body: [line, status, hand, actions],
+            fitBoard: (aspect) => line.commands.emit('setHeight', aspect === null ? null : fillHeight(aspect, LINE.width, ownHeight, LINE.most)),
             all: [backdrop, title, menu, score, pile, line, status, hand, actions, banner],
         };
     }

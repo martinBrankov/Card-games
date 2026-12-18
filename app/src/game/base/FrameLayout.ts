@@ -59,6 +59,16 @@ export function placeInTopRow(size: SceneSize, title: SizedPart, centered = fals
     return true;
 }
 
+/** The shape of the room `fitBoardColumn` leaves the board while the rows above and below stay at full size:
+ * its height ÷ width on screen. A board of this shape fills the column with no empty space. */
+export function boardRoomAspect(size: SceneSize, above: number, below: number): number {
+    const width = Math.max(1, size.width);
+    const height = Math.max(1, size.height);
+    const chrome = (size.topInset ? 0 : 62) + above + below;
+    const ui = Math.min(width / 400, height / (chrome + 120));
+    return Math.max(0, height - chrome * ui) / (width * 0.99);
+}
+
 /** Give the board the available width, then compact the control rows on short screens.
  * Rows use a 400-point column. Board coordinates use their own uniform scale.
  * Outside pieces (Morris) and the second fleet (Battleship) count towards the height.

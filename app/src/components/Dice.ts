@@ -19,6 +19,8 @@ export interface DiceCommands {
     /** Dim the dice already played (true = used), in order. */
     setUsed: boolean[];
     hide: void;
+    /** A new die size (e.g. on a felt that grew); a roll in flight goes on at the new size. */
+    setSize: number;
 }
 
 export interface DiceOutput {
@@ -54,6 +56,9 @@ export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
         this.onCommand('show', ({ values, roll }) => this.showValues(values, !!roll));
         this.onCommand('setUsed', (used) => this.dice.forEach((d, i) => (d.root.alpha = used[i] ? 0.35 : 1)));
         this.onCommand('hide', () => this.showValues([], false));
+        this.onCommand('setSize', (size) => {
+            if (size !== this.config.size) this.configure({ size });
+        });
         this.addSubscription(() => this.stopRoll());
         this.render();
     }

@@ -18,6 +18,9 @@ export interface DominoLineConfig {
     rows: number;
     /** The long side of a tile, px. */
     tile: number;
+    /** The felt's height; null = `rows` rows of `tile`. A taller felt has bigger tiles (up to `MAX_GROW` × `tile`)
+     * and room for more rows. */
+    height: number | null;
     gap: number;
     assets: {
         table: number;
@@ -40,6 +43,8 @@ export interface DominoLineCommands {
     setEnds: DominoEnd[];
     /** The tile played last (a soft ring), or none. */
     setLast: string | null;
+    /** A new felt height (null = its own), e.g. to fill the room a screen leaves it. */
+    setHeight: number | null;
 }
 
 export interface DominoLineOutput {
@@ -51,11 +56,14 @@ const DEFAULTS: DominoLineConfig = {
     width: 360,
     rows: 4,
     tile: 40,
+    height: null,
     gap: 2,
     assets: { table: 0x0c2a1c, tableEdge: 0xc9a24b, face: 0xf6efdc, edge: 0x9c8a66, pip: 0x1b1b1b, divider: 0x9c8a66, glow: 0xf0c96e, faceImage: null },
 };
 
 const MARGIN = 8;
+/** A taller felt lets the tiles grow up to this many times `tile`. */
+const MAX_GROW = 1.5;
 const MOVE_MS = 260;
 
 interface Spot {
@@ -97,6 +105,9 @@ export class DominoLine extends Component<DominoLineConfig, DominoLineCommands, 
             this.last = last;
             this.drawGlow();
         });
+        this.onCommand('setHeight', (height) => {
+            if (height !== this.config.height) this.configure({ height });
+        });
         this.render();
     }
 
@@ -105,7 +116,14 @@ export class DominoLine extends Component<DominoLineConfig, DominoLineCommands, 
     }
 
     get layoutHeight(): number {
-        return this.config.rows * (this.config.tile + this.config.gap * 3) + MARGIN * 2;
+        return this.config.height ?? this.config.rows * (this.config.tile + this.config.gap * 3) + MARGIN * 2;
+    }
+
+    /** The tile size to start from: `tile`, or bigger when the felt is taller than `rows` rows of it. */
+    private get startTile(): number {
+        const { rows, tile, gap, height } = this.config;
+        if (height === null) return tile;
+        return Math.max(tile, Math.min(tile * MAX_GROW, (height - MARGIN * 2) / rows - gap * 3));
     }
 
     private get look(): DominoLook {
@@ -129,8 +147,9 @@ export class DominoLine extends Component<DominoLineConfig, DominoLineCommands, 
      * rows. A row turns under its last tile, so the line runs on without a jump.
      */
     private snake(line: DominoPlaced[], long: number): Spot[] | null {
-        const { width, rows, gap } = this.config;
+        const { width, gap } = this.config;
         const rowH = long + gap * 3;
+        const rows = Math.max(1, Math.floor((this.layoutHeight - MARGIN * 2) / rowH));
         const placed: { left: number; size: number; row: number; dir: 1 | -1 }[] = [];
         let dir: 1 | -1 = 1;
         let row = 0;
@@ -174,7 +193,7 @@ export class DominoLine extends Component<DominoLineConfig, DominoLineCommands, 
 
     private show(line: DominoPlaced[], animate: boolean): void {
         this.line = line.map((p) => ({ ...p }));
-        let long = this.config.tile;
+        let long = this.startTile;
         let spots = this.snake(this.line, long);
         while (!spots && long > 16) {
             long *= 0.9;

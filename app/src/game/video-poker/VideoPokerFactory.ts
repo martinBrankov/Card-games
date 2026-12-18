@@ -2,7 +2,7 @@ import { ActionBar, Hand, Modal, TextPlate, deckCards } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { VideoPokerLogic } from './VideoPokerLogic';
 import type { VideoPokerConfig } from './config';
@@ -20,6 +20,8 @@ export interface VideoPokerComponents extends PuzzleScreen {
 const DECK = deckCards('full');
 const TITLE = 'videoPokerTitle';
 const BACKGROUND = GameFactory.backgroundRole('video-poker');
+/** The pay table: its own size, and how tall it may grow on a tall phone (its lines grow with it). */
+const PAYTABLE = { width: 340, height: 196, most: 290 };
 
 /** Creates the „Видео покер“ screen in the gold skin: the pay table, five cards, the result, the bet and the deal / draw button. */
 export class VideoPokerFactory extends GameFactory<VideoPokerConfig, VideoPokerComponents, VideoPokerLogic> {
@@ -39,7 +41,7 @@ export class VideoPokerFactory extends GameFactory<VideoPokerConfig, VideoPokerC
     createComponents(): VideoPokerComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const paytable = this.create(TextPlate, { width: 340, height: 196, multiline: true, wrap: true, padding: 9, fontScale: 0.073, color: kit.gold.cream, texts: { text: '' }, assets: { background: kit.gold.plate(), icon: null } });
+        const paytable = this.create(TextPlate, { width: PAYTABLE.width, height: PAYTABLE.height, multiline: true, wrap: true, padding: 9, fontScale: 0.073, color: kit.gold.cream, texts: { text: '' }, assets: { background: kit.gold.plate(), icon: null } });
         const hand = this.create(Hand, { maxWidth: 380, cardWidth: 74, fan: 0, arc: 0, spread: 0.98, selectMode: 'multi', reorder: false, playDistance: 0, assets: { style: 'classic', back: this.asset('cardBack'), faces: this.cardFaces(DECK) } });
         const result = kit.line('', 370, 26).asHint(t.start);
         const bank = kit.plate('', 170);
@@ -67,6 +69,7 @@ export class VideoPokerFactory extends GameFactory<VideoPokerConfig, VideoPokerC
             backdrop, title, menu, banner, paytable, hand, result, bank, win, bets, deals,
             plates: [bank, win],
             body: [paytable, hand, result, bets, deals],
+            fitBoard: (aspect) => paytable.commands.emit('setHeight', aspect === null ? PAYTABLE.height : fillHeight(aspect, PAYTABLE.width, PAYTABLE.height, PAYTABLE.most)),
             all: [backdrop, title, menu, bank, win, paytable, hand, result, bets, deals, banner],
         };
     }
