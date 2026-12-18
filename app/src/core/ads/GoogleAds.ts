@@ -88,11 +88,13 @@ export class GoogleAds {
     /**
      * The ads of play.html: `ads.json`, changed by the page address –
      * `?ads=test` shows Google's test ads (also before there is an account), `?ads=off` none.
+     * A browser driven by a program (`navigator.webdriver`: the checks, screenshots, the MCP tools) gets none
+     * unless it asks for `?ads=test`: Google counts such views as invalid traffic, and the checks fail on its console errors.
      */
-    static forPage(search: string = location.search): GoogleAds {
+    static forPage(search: string = location.search, automated: boolean = navigator.webdriver === true): GoogleAds {
         const mode = new URLSearchParams(search).get('ads');
-        if (mode === 'off') return new GoogleAds({ ...settings, client: '' });
         if (mode === 'test') return new GoogleAds({ ...settings, client: settings.client || TEST_CLIENT, test: true });
+        if (mode === 'off' || automated) return new GoogleAds({ ...settings, client: '' });
         return new GoogleAds(settings);
     }
 

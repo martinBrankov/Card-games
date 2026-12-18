@@ -90,6 +90,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-18 · Google ads are on: `ads.json` `client` = Martin's AdSense id `ca-pub-4740403183880194`, so the build writes `ads.txt` (`/Card-games/ads.txt`, which only counts once the site is at a domain root). An automated browser (`navigator.webdriver`: check.sh smoke, shot.py, MCP screenshots) gets no ads unless the address has `?ads=test`, because Google counts automated views as invalid traffic and the smoke test fails on console errors. Never drive the real id from automation (no faking `webdriver`). Checked: automation → 0 Google requests, game at 2.2 s; `?ads=test` with the real id → preroll viewed, game after close, „Нова игра“ frequencyCapped within 120 s. Real ads need AdSense to approve a site on his own domain; until then Google fills nothing and the game starts after its preroll timeout.
 - 2026-12-18 — Show replay at the end of play and recalculate layout when its row appears or disappears. Billiards swaps the power gauge for replay. Bridge offers both a new deal and a fresh game after a hand.
 - 2026-12-18 — Use the burger menu for in-play New Game actions. Removed permanent replay rows, kept end-state replays and other tools, centred the billiards power gauge and enabled shared menu restart (except multiplayer leave and busy Samurai spins). Moving pieces stay under the menu blur.
 - 2026-12-17 — Flappy now uses a continuous sunset panorama to remove the central seam in the arch and sky. The new asset URL bypasses cached copies of the split image.
