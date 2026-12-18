@@ -3,7 +3,9 @@
  * Run by `node lobby/check.mjs`, like lobby.test.ts.
  */
 import published from '../../shared/flags.json';
-import { FEATURE_IDS, FEATURES, featuresFor, groupsOf, isOn, parseFlags, pickFeatures, type FlagsConfig } from '../../shared/flags';
+import lobby from '../data/lobby.json';
+import { GAMES } from '@app/core/game/catalog';
+import { FEATURE_IDS, FEATURES, featuresFor, groupsOf, isOn, parseFlags, pickFeatures, withCategories, type FlagsConfig } from '../../shared/flags';
 
 function assert(ok: unknown, message: string): asserts ok {
     if (!ok) throw new Error(message);
@@ -57,10 +59,36 @@ export const TESTS: [string, () => void][] = [
             },
         });
         equal(parsed.groups, { vip: { name: 'VIP', members: ['ok_1', 'spaced'] }, constructor: { name: 'proto', members: [] } }, 'groups');
-        equal(parsed.flags, { ads: { all: true, groups: { constructor: true } } }, 'flags: default for a bad value, only known groups');
+        equal(parsed.flags, { ads: { all: true, groups: { constructor: true }, categories: {}, games: {} } }, 'flags: default for a bad value, only known groups');
+        const values = parseFlags({ flags: { ads: { all: true, categories: { kids: false, 'Bad': false, x: 'no' }, games: { '358': false, 'a b': true } } },
+            categoryOf: { balloons: 'kids', bad: 'Not An Id', 'x y': 'kids' } });
+        equal(values.flags.ads, { all: true, groups: {}, categories: { kids: false }, games: { '358': false } }, 'categories and games: valid ids, true / false');
+        equal(values.categoryOf, { balloons: 'kids' }, 'categoryOf: valid pairs');
         const proto = parseFlags(JSON.parse('{"groups":{"__proto__":{"name":"x","members":["abc"]}},"flags":{"__proto__":{"all":false}}}'));
         equal(proto, { flags: {}, groups: {} }, '__proto__ from JSON is dropped');
         equal(groupsOf(parseFlags({ groups: {} }), 'constructor'), [], 'no inherited groups');
+    }],
+    ['flags: all games at once, a lobby category, a single game; the game replaces its category; off wins over groups', () => {
+        const config = withCategories(parseFlags({
+            flags: { ads: { all: true, groups: { testers: true }, categories: { kids: false, casino: false }, games: { roulette: true, chess: false } } },
+            groups: { testers: { name: 'Тестери', members: ['tester1'] } },
+        }), lobby, GAMES.map((g) => g.id));
+        assert(isOn(config, 'ads', 'someone', 'belot'), 'a game without its own value: all');
+        assert(isOn(config, 'ads', 'someone', null), 'outside a game: all');
+        assert(!isOn(config, 'ads', 'someone', 'balloons'), 'kids category off');
+        assert(!isOn(config, 'ads', 'tester1', 'balloons'), 'kids off even for a group that has it on');
+        assert(!isOn(config, 'ads', 'someone', 'chess'), 'a single game off');
+        assert(!isOn(config, 'ads', 'someone', 'blackjack') && isOn(config, 'ads', 'someone', 'roulette'), 'casino off, roulette on: the game replaces its category');
+        const offForAll = parseFlags({ flags: { ads: { all: false, groups: {}, categories: {}, games: { belot: true } } } });
+        assert(isOn(offForAll, 'ads', null, 'belot') && !isOn(offForAll, 'ads', null, 'santase'), 'off for all, on in one game');
+    }],
+    ['flags: the categories of the games come from the lobby; games it does not list go to its rest category', () => {
+        const map = withCategories(parseFlags({}), lobby, ['not-listed']).categoryOf!;
+        equal(map.balloons, 'kids', 'a listed game');
+        equal(map['not-listed'], lobby.categories.find((c) => 'rest' in c && c.rest)!.id, 'an unlisted game');
+        for (const game of GAMES) assert(map[game.id], `${game.id} has a category`);
+        const kids = lobby.categories.find((c) => c.id === 'kids')!.games.map((g) => g.id);
+        for (const id of kids) assert(!featuresFor(withCategories(parseFlags(published), lobby), 'anyone', id).ads, `no ads in ${id} (published flags)`);
     }],
     ['flags: a server answer keeps only known flags with true / false', () => {
         equal(pickFeatures({ ads: false, other: true }), { ads: false }, 'known flag');

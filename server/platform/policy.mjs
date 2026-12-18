@@ -1,5 +1,7 @@
 import { engineRegistry, launchUrl } from './games.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { randomBytes, createHash } from 'node:crypto';
 import { readGames } from '../../app/scripts/games.mjs';
 import { DatabaseSync } from 'node:sqlite';
@@ -44,6 +46,39 @@ const current = db.prepare('SELECT version, config FROM revisions ORDER BY versi
 const save = db.prepare('INSERT INTO revisions(config) VALUES (?)');
 if (!current.get()) save.run('[]');
 
+// The backoffice and the lobby of its preview (server/platform/build.mjs), pictures straight from lobby/banners/.
+const SITE = fileURLToPath(new URL('.build/lobby/', import.meta.url));
+const BANNERS = fileURLToPath(new URL('../../lobby/banners/', import.meta.url));
+const TYPES = {
+    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+    '.avif': 'image/avif', '.svg': 'image/svg+xml',
+};
+// Scripts and styles only from the page's own files; GitHub for publishing the lobby and the flags.
+const BACKOFFICE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
+    "connect-src 'self' https://api.github.com; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+
+/** A file of the built lobby under /lobby/. The backoffice gets the platform's API in its <meta name="platform">. */
+function serveSite(url, res) {
+    let path;
+    try {
+        path = decodeURIComponent(new URL(url, 'http://local').pathname).slice('/lobby/'.length);
+    } catch {
+        requireThat(false, 404);
+    }
+    if (path === '' || path.endsWith('/')) path += 'index.html';
+    const [root, rest] = path.startsWith('banners/') ? [BANNERS, path.slice('banners/'.length)] : [SITE, path];
+    const file = resolve(root, rest);
+    requireThat(file.startsWith(resolve(root) + sep) && statSync(file, { throwIfNoEntry: false })?.isFile(), 404);
+    res.setHeader('Content-Type', TYPES[extname(file).toLowerCase()] || 'application/octet-stream');
+    if (path === 'backoffice/index.html') {
+        res.setHeader('Content-Security-Policy', BACKOFFICE_CSP);
+        return res.end(readFileSync(file, 'utf8').replace('<meta name="platform" content="">', '<meta name="platform" content="/v1/">'));
+    }
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    return res.end(readFileSync(file));
+}
+
 function validId(id) {
     return typeof id === 'string' && /^[a-z0-9_-]{1,48}$/i.test(id);
 }
@@ -63,14 +98,12 @@ export function validate(rows) {
 }
 
 listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
-    if (route === 'GET /') {
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader(
-            'Content-Security-Policy',
-            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
-        );
-        return res.end(readFileSync(new URL('../../backoffice/networks.html', import.meta.url)));
+    // One backoffice for the site and the operators (backoffice/, built into .build/lobby/backoffice/).
+    if (route === 'GET /' || route === 'GET /lobby' || route === 'GET /lobby/backoffice') {
+        res.writeHead(302, { Location: '/lobby/backoffice/' });
+        return res.end();
     }
+    if (route.startsWith('GET /lobby/')) return serveSite(route.slice(4), res);
     const { version, config } = current.get();
     const saved = JSON.parse(config);
     const operators = list();

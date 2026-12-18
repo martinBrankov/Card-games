@@ -1,5 +1,6 @@
 /**
- * Feature flags: switch features of the platform on or off for everyone or for groups of players.
+ * Feature flags: switch features of the platform on or off for all games and everyone, with explicit values for
+ * groups of players, lobby categories and single games (e.g. no ads in the children's games).
  *
  * The data is `shared/flags.json`, edited in the backoffice (`/lobby/backoffice/`, tab „Флагове“) and published
  * with the site as `flags.json`. The same rules run in the browser (`app/src/featureFlags.ts`) and in the Node
@@ -35,11 +36,18 @@ export type FeatureId = keyof typeof FEATURES;
 export type Features = Record<FeatureId, boolean>;
 export const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[];
 
-/** A flag's state: `all` for everyone; `groups` overrides it for the members of those groups. */
+/**
+ * A flag's state: `all` for every game and everyone; explicit values for groups of players, lobby categories and games.
+ * A game's own value replaces its category's.
+ */
 export interface FlagRule {
     all: boolean;
     /** Group id → value for its members. A group not listed follows `all`. */
     groups: Record<string, boolean>;
+    /** Lobby category id (`kids`, `casino` … in lobby/data/lobby.json) → value for its games. */
+    categories: Record<string, boolean>;
+    /** Game id → value in that game; replaces the value of the game's category. */
+    games: Record<string, boolean>;
 }
 
 /** A named list of players: lobby usernames, letter case does not matter. */
@@ -54,6 +62,16 @@ export interface FlagsConfig {
     flags: Record<string, FlagRule>;
     /** Group id → group. */
     groups: Record<string, UserGroup>;
+    /**
+     * Game id → its lobby category, for the category rules. Not edited: added from lobby/data/lobby.json by whoever
+     * serves the flags (`withCategories`: the published flags.json, the pages, the servers).
+     */
+    categoryOf?: Record<string, string>;
+}
+
+/** What `withCategories` needs of lobby/data/lobby.json. */
+export interface LobbyCategories {
+    categories: { id: string; rest?: boolean; games: { id: string }[] }[];
 }
 
 /** Ids of flags and groups: lower-case Latin letters, digits and dashes. */
@@ -65,6 +83,14 @@ export const MAX_MEMBERS = 500;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** `{ id: true | false }` of untrusted JSON: valid ids (and `keep(id)`) only. */
+function switches(input: unknown, keep: (id: string) => boolean = () => true): Record<string, boolean> {
+    const out: Record<string, boolean> = {};
+    if (!isObject(input)) return out;
+    for (const [id, on] of Object.entries(input)) if (ID_PATTERN.test(id) && keep(id) && typeof on === 'boolean') out[id] = on;
+    return out;
+}
 
 /** A username as the lobby keeps it: trimmed, NFC. */
 export function memberName(name: string): string {
@@ -110,14 +136,33 @@ export function parseFlags(input: unknown): FlagsConfig {
     const flags = isObject(source.flags) ? source.flags : {};
     for (const [id, rule] of Object.entries(flags)) {
         if (!ID_PATTERN.test(id) || !isObject(rule)) continue;
-        const overrides: Record<string, boolean> = {};
-        const given = isObject(rule.groups) ? rule.groups : {};
-        for (const [group, on] of Object.entries(given)) {
-            if (Object.hasOwn(config.groups, group) && typeof on === 'boolean') overrides[group] = on;
+        config.flags[id] = {
+            all: typeof rule.all === 'boolean' ? rule.all : defaultOf(id),
+            groups: switches(rule.groups, (group) => Object.hasOwn(config.groups, group)),
+            categories: switches(rule.categories),
+            games: switches(rule.games),
+        };
+    }
+    if (isObject(source.categoryOf)) {
+        const map: Record<string, string> = {};
+        for (const [game, category] of Object.entries(source.categoryOf)) {
+            if (ID_PATTERN.test(game) && typeof category === 'string' && ID_PATTERN.test(category)) map[game] = category;
         }
-        config.flags[id] = { all: typeof rule.all === 'boolean' ? rule.all : defaultOf(id), groups: overrides };
+        config.categoryOf = map;
     }
     return config;
+}
+
+/**
+ * The config with `categoryOf` from the lobby: every listed game → its category, and `rest` (the category of
+ * games the lobby does not list) for the games of `others`.
+ */
+export function withCategories(config: FlagsConfig, lobby: LobbyCategories, others: readonly string[] = []): FlagsConfig {
+    const map: Record<string, string> = {};
+    for (const category of lobby.categories) for (const game of category.games) map[game.id] ??= category.id;
+    const rest = lobby.categories.find((c) => c.rest) ?? lobby.categories.at(-1);
+    if (rest) for (const id of others) map[id] ??= rest.id;
+    return { ...config, categoryOf: map };
 }
 
 function defaultOf(id: string): boolean {
@@ -132,27 +177,41 @@ export function groupsOf(config: FlagsConfig, user?: string | null): string[] {
     return Object.keys(config.groups).filter((id) => config.groups[id].members.some((m) => memberKey(m) === key));
 }
 
-/** The value of one flag for a player in `groups`: an override of one of them, else `all`; when they disagree, off wins. */
-function decide(config: FlagsConfig, id: string, groups: string[]): boolean {
+/** The explicit value of a flag in one game: the game's own, else its category's; undefined = none. */
+export function gameValue(config: FlagsConfig, rule: FlagRule, game?: string | null): boolean | undefined {
+    if (!game) return undefined;
+    if (Object.hasOwn(rule.games, game)) return rule.games[game];
+    const category = config.categoryOf && Object.hasOwn(config.categoryOf, game) ? config.categoryOf[game] : undefined;
+    return category !== undefined && Object.hasOwn(rule.categories, category) ? rule.categories[category] : undefined;
+}
+
+/**
+ * The value of one flag for a player in `groups`, in `game`: the explicit values that apply (the player's groups,
+ * the game or its category) decide, and when they disagree off wins; with none, `all`.
+ */
+function decide(config: FlagsConfig, id: string, groups: string[], game?: string | null): boolean {
     const rule = Object.hasOwn(config.flags, id) ? config.flags[id] : undefined;
     if (!rule) return defaultOf(id);
     const values = groups.filter((g) => Object.hasOwn(rule.groups, g)).map((g) => rule.groups[g]);
+    const inGame = gameValue(config, rule, game);
+    if (inGame !== undefined) values.push(inGame);
     if (values.length) return !values.includes(false);
     return rule.all;
 }
 
 /**
- * Whether feature `id` is on for `user` (a lobby username; null = a guest). A group the player is in
- * overrides the value for everyone; when the player's groups disagree, off wins – a flag exists to switch things off.
+ * Whether feature `id` is on for `user` (a lobby username; null = a guest) in `game` (null = outside a game).
+ * Explicit values – a group the player is in, the game, its lobby category – override the value for all; when they
+ * disagree, off wins (a flag exists to switch things off: ads off in children's games stay off for every group).
  */
-export function isOn(config: FlagsConfig, id: FeatureId, user?: string | null): boolean {
-    return decide(config, id, groupsOf(config, user));
+export function isOn(config: FlagsConfig, id: FeatureId, user?: string | null, game?: string | null): boolean {
+    return decide(config, id, groupsOf(config, user), game);
 }
 
-/** Every flag of FEATURES for one player. */
-export function featuresFor(config: FlagsConfig, user?: string | null): Features {
+/** Every flag of FEATURES for one player in one game. */
+export function featuresFor(config: FlagsConfig, user?: string | null, game?: string | null): Features {
     const groups = groupsOf(config, user);
-    return Object.fromEntries(FEATURE_IDS.map((id) => [id, decide(config, id, groups)])) as Features;
+    return Object.fromEntries(FEATURE_IDS.map((id) => [id, decide(config, id, groups, game)])) as Features;
 }
 
 /** The known flags of an untrusted answer (`{ ads: false }` from a server); anything else is dropped. */

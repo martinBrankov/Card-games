@@ -42,6 +42,14 @@ def call(url, key, data=None, expected=200, method=None):
         return None
 
 
+def go(ui, view):
+    """Opens an operator section of the backoffice; on a phone the menu first."""
+    ui.locator('#shell').wait_for(timeout=5000)
+    if ui.locator('#menu').is_visible() and ui.locator('#menu').get_attribute('aria-expanded') != 'true':
+        ui.locator('#menu').click()
+    ui.locator(f'nav [data-go="{view}"]').click()
+
+
 def launch(op, game='associations', expected=200, player='same-id'):
     return call(auth + '/v1/launch', keys[op], {'game': game, 'player': player, 'operator': 'X'}, expected)
 
@@ -138,7 +146,7 @@ def casino_check(ui, xf):
     xf.wait_for_function("framesReceived.filter(f=>f.type==='wallet:balance').at(-1).payload.balance<=925",timeout=5000)
     assert call(callback,beta,dict(other,operation='CREDIT',sum='0.00',ref='b2'))['state']=='CLOSED'
     assert call(callback,alpha,dict(debit,type='WIN',value=100,transactionId='t2'))['status']=='closed'
-    ui.locator('nav [data-go="wallet"]').click()
+    go(ui, 'wallet')
     ui.locator('#enabled').uncheck()
     ui.locator('#save').click()
     ui.get_by_text('Запазено за оператор X.').wait_for(timeout=4000)
@@ -147,7 +155,7 @@ def casino_check(ui, xf):
     ui.locator('#enabled').check()
     ui.locator('#save').click()
     ui.get_by_text('Запазено за оператор X.').wait_for(timeout=4000)
-    ui.locator('nav [data-go="players"]').click()
+    go(ui, 'players')
     ui.locator('[data-player]').first.wait_for(timeout=5000)
     assert call(host+'/v1/sessions',admin,{'operator':'X'})['sessions']
     call(host+'/v1/sessions',keys['X'],{'operator':'X'},401)
@@ -208,7 +216,7 @@ def bot_check(ui,browser,nch):
     def config(game,version=1,enabled=True):
         return dict(operator='N',game=game,enabled=enabled,delay=1,version=version)
     call(endpoint,admin,config('flight'),400)
-    ui.locator('nav [data-go="bots"]').click()
+    go(ui, 'bots')
     ui.locator('#operator').select_option('N')
     chess=ui.locator('[data-bot="chess"]')
     chess.locator('input').fill('1')
@@ -259,7 +267,7 @@ def operator_check(ui):
     catalog=call(host+'/v1/networks',admin)['games']
     assert len(catalog)>100 and all(g['name'] for g in catalog)
     assert ui.locator('[data-entry]').count()==len(catalog)
-    ui.locator('nav [data-go="operators"]').click()
+    go(ui, 'operators')
     ui.locator('#newOp [name=name]').fill('Тестов партньор')
     ui.locator('#newOp [name=code]').fill('test-77')
     ui.locator('#newOp button').click()
@@ -273,7 +281,7 @@ def operator_check(ui):
     assert not any(rule['enabled'] for rule in call(host+'/v1/bots',admin,{'operator':'test-77'})['settings'])
     if '--casino' in sys.argv:
         assert not call(host+'/v1/report',admin,{'operator':'test-77'})['routes'][0]['enabled']
-    ui.locator('nav [data-go="games"]').click()
+    go(ui, 'games')
     ui.get_by_label('Търси игра').fill('шах')
     assert ui.locator('[data-entry="chess"]').is_visible()
     assert not ui.locator('#save').is_enabled()
@@ -284,6 +292,23 @@ def operator_check(ui):
     print('OK complete catalog, search, operator creation, credential, isolated permissions')
 
 
+def site_check(ui):
+    """The site sections of the same backoffice: the lobby and the flags, beside the operators."""
+    if ui.locator('#menu').is_visible():
+        ui.locator('#menu').click()
+    ui.locator('nav [data-site="flags"]').click()
+    ui.locator('[data-flag="ads"]').wait_for(timeout=4000)
+    assert ui.locator('#operator-box').is_hidden()
+    if ui.locator('#menu').is_visible():
+        ui.locator('#menu').click()
+    ui.locator('nav [data-site="lobby"]').click()
+    ui.locator('#list img').first.wait_for(timeout=4000)
+    assert ui.evaluate("[...document.images].filter(i => i.complete).every(i => i.naturalWidth > 0)"), 'banner pictures from lobby/banners'
+    go(ui, 'games')
+    ui.locator('#operator-box').wait_for(timeout=4000)
+    print('OK one backoffice: lobby and flags beside the operator sections')
+
+
 def check(browser):
     endpoint = host + '/v1/networks'
     call(endpoint, keys['X'], expected=401)
@@ -292,7 +317,7 @@ def check(browser):
     ui.goto(host)
     ui.get_by_label('Административен ключ').fill(admin)
     ui.get_by_text('Вход', exact=True).click()
-    ui.locator('nav [data-go="games"]').click()
+    go(ui, 'games')
     for op in 'XZN':
         ui.locator('#operator').select_option(op)
         ui.locator('[data-game="associations"] input[type=checkbox]').check(timeout=4000)
@@ -304,13 +329,14 @@ def check(browser):
     ui.get_by_text('С оператори Z').wait_for(timeout=4000)
     assert ui.evaluate("document.documentElement.scrollWidth <= innerWidth")
     ui.screenshot(path=str(root / '.build/networks.png'))
-    ui.locator('nav [data-go="blocks"]').click()
+    site_check(ui)
+    go(ui, 'blocks')
     ui.locator('[data-block="*"]').check()
     ui.once('dialog', lambda d: d.dismiss())
     ui.locator('#operator').select_option('N')
     assert ui.locator('#operator').input_value() == 'X'
     ui.once('dialog', lambda d: d.accept())
-    ui.locator('nav [data-go="home"]').click()
+    go(ui, 'home')
     ui.locator('.stats').wait_for(timeout=4000)
     cfg = call(endpoint, admin)
     assert not cfg['blocks']

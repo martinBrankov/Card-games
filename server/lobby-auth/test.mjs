@@ -19,7 +19,7 @@ async function setup(t, options = {}) {
     await once(app, 'listening');
     t.after(() => app.close());
     const api = async (action, data = user, cookie = '', site = origin) => {
-        const read = action === 'session' || action === 'flags';
+        const read = action === 'session' || action.startsWith('flags');
         const response = await fetch('http://127.0.0.1:' + app.address().port + '/' + action, {
             method: read ? 'GET' : 'POST',
             headers: { origin: site, cookie, 'content-type': 'application/json' },
@@ -87,6 +87,12 @@ test('Feature flags: the backend answers for the account of the cookie and follo
     assert.deepEqual((await api('flags')).data, { ads: true });
     const player = await api('register');
     assert.deepEqual((await api('flags', null, player.cookie)).data, { ads: false });
+    write({ flags: { ads: { all: true, groups: {}, categories: { kids: false }, games: { belot: false, balloons: true } } }, groups: {} });
+    assert.deepEqual((await api('flags?game=pairs')).data, { ads: false }, 'kids category (from lobby/data/lobby.json)');
+    assert.deepEqual((await api('flags?game=balloons')).data, { ads: true }, 'the game replaces its category');
+    assert.deepEqual((await api('flags?game=belot')).data, { ads: false }, 'a single game');
+    assert.deepEqual((await api('flags?game=chess')).data, { ads: true }, 'the value for all');
+    assert.deepEqual((await api('flags?game=../x')).data, { ads: true }, 'a bad game id: outside a game');
     write({ flags: { ads: { all: false, groups: {} } }, groups: {} });
     assert.deepEqual((await api('flags')).data, { ads: false });
     writeFileSync(file, '{ "flags": ');

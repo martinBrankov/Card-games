@@ -1,5 +1,6 @@
 import bundled from '../../shared/flags.json';
-import { featuresFor, parseFlags, pickFeatures, type Features, type FlagsConfig } from '../../shared/flags';
+import lobby from '../../lobby/data/lobby.json';
+import { featuresFor, parseFlags, pickFeatures, withCategories, type Features, type FlagsConfig } from '../../shared/flags';
 import type { Player } from './playerAccess';
 
 /** Longest wait for the flags; after it the copy built into the page decides. */
@@ -24,16 +25,21 @@ export async function fetchFlags(): Promise<FlagsConfig> {
 }
 
 /**
- * The features of the player of this page (`shared/flags.ts`): with the account server (LOBBY_AUTH=server) the backend
- * decides from the signed-in account (`lobby/auth/flags`); with the browser's own profiles (GitHub Pages) the page decides
- * from flags.json and the profile's name. A guest (null) gets the values for everyone.
+ * The features of the player of this page in `game` (`shared/flags.ts`): with the account server (LOBBY_AUTH=server)
+ * the backend decides from the signed-in account (`lobby/auth/flags?game=`); with the browser's own profiles (GitHub Pages)
+ * the page decides from flags.json, the profile's name and the game's lobby category. A guest (null) gets the values for everyone.
  * Start `file` early (`fetchFlags()`) so it loads while the sign-in is checked.
  */
-export async function loadFeatures(player: Player | null, file: Promise<FlagsConfig> = fetchFlags()): Promise<Features> {
-    const local = featuresFor(await file, player?.name);
+export async function loadFeatures(player: Player | null, file: Promise<FlagsConfig> = fetchFlags(), game: string | null = null): Promise<Features> {
+    const config = await file;
+    // The published flags.json carries the categories of the deployed lobby; the copy in the page uses the lobby it was built with.
+    const categorised = config.categoryOf ? config : withCategories(config, lobby, game ? [game] : []);
+    const local = featuresFor(categorised, player?.name, game);
     if (!player || player.local) return local;
     try {
-        const response = await fetch(new URL('auth/flags', player.lobby), {
+        const url = new URL('auth/flags', player.lobby);
+        if (game) url.searchParams.set('game', game);
+        const response = await fetch(url, {
             cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         if (response.ok) return { ...local, ...pickFeatures(await response.json()) };

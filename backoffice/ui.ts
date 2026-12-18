@@ -1,4 +1,4 @@
-/** DOM helpers of the backoffice: elements, buttons, form fields and the one dialog. */
+/** DOM helpers of the backoffice: elements, buttons, form fields, the one dialog and the status toast. */
 
 export const modal = document.getElementById('modal') as HTMLDialogElement;
 
@@ -36,4 +36,13 @@ export function form(title: string, fields: HTMLElement[], apply: () => void, ac
     };
     modal.replaceChildren(editor);
     modal.showModal();
+}
+
+let toastTimer = 0;
+/** A short message at the bottom of the screen for 6 s. */
+export function notify(message: string) {
+    const output = document.querySelector('output')!;
+    clearTimeout(toastTimer);
+    output.textContent = message;
+    toastTimer = window.setTimeout(() => { output.textContent = ''; }, 6000);
 }

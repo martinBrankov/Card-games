@@ -2,7 +2,11 @@
     "flags": {
         "ads": {
             "all": true,
-            "groups": {}
+            "groups": {},
+            "categories": {
+                "kids": false
+            },
+            "games": {}
         }
     },
     "groups": {}

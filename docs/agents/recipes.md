@@ -89,8 +89,8 @@ Follow `docs/games.md` → „Нова игра“. In short:
 
 ## Add a feature flag
 
-1. Add the id to `FEATURES` in `shared/flags.ts` (`name` and `description` in Bulgarian for the backoffice, `default` = the value while flags.json has no entry) and an entry `{ "all": <default>, "groups": {} }` to `shared/flags.json` (the test „published file has every flag“ asks for it).
-2. Read it where the feature starts: a page → `loadFeatures(player, fetchFlags())` (`app/src/featureFlags.ts`, see `play.ts`) and `features.<id>`; a Node server → `readFlags().isOn('<id>', player)` (`server/flags.mjs`). Off must mean the feature does nothing at all (no requests, no UI), not just hidden.
+1. Add the id to `FEATURES` in `shared/flags.ts` (`name` and `description` in Bulgarian for the backoffice, `default` = the value while flags.json has no entry) and an entry `{ "all": <default>, "groups": {}, "categories": {}, "games": {} }` to `shared/flags.json` (the test „published file has every flag“ asks for it).
+2. Read it where the feature starts, with the game when there is one (per category / game values): a page → `loadFeatures(player, fetchFlags(), gameId)` (`app/src/featureFlags.ts`, see `play.ts`) and `features.<id>`; a Node server → `readFlags().isOn('<id>', player, game)` (`server/flags.mjs`). Off must mean the feature does nothing at all (no requests, no UI), not just hidden.
 3. A test that the feature is really off (unit test in `lobby/tests/flags.test.ts` for new rules; a browser check like `lobby/test_flags.py` for a page). The backoffice lists the flag by itself; document it in the guide chapter of the feature and in `app/docs/lobby.md` → Флагове.
 
 ## Change the docs site

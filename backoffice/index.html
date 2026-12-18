@@ -4,27 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Управление на лобито</title>
+<meta name="platform" content="">
+<title>Бекофис · Игрова платформа</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css?v=__VERSION__">
 </head>
 <body>
-<header><div class="wrap bar">
-    <strong><b>♠</b> Лоби <small> / Бекофис</small></strong>
-    <div class="actions"><button id="preview">Преглед</button><button class="primary" id="publish">Публикувай</button></div>
-</div></header>
-<main class="wrap">
-    <div class="bar"><h1>Управление на лобито</h1>
-    <div class="actions"><button id="undo">↶ Назад</button><button id="reset">Изчисти черновата</button></div></div>
-    <p id="status" role="status"></p>
-    <nav id="tabs"></nav>
-    <div id="filters">
-        <input id="query" type="search" placeholder="Търси име или ID…" aria-label="Търси игра">
-        <select id="category" aria-label="Категория"></select>
-        <select id="state" aria-label="Видимост"><option value="">Всички статуси</option><option value="on">Видими</option><option value="off">Скрити</option><option value="star">Препоръчани</option></select>
+<form id="login" class="card" hidden>
+    <div class="brand"><span class="mark">◆</span> Игрова платформа</div>
+    <h1>Вход в бекофиса</h1>
+    <p>Управлявай лобито, флаговете, игрите, играчите и тестовите плащания за всеки оператор.</p>
+    <label for="key">Административен ключ</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button class="primary">Вход</button>
+    <small>Локална среда · Само виртуални чипове</small>
+</form>
+<div id="shell" hidden>
+    <aside>
+        <div class="brand"><span class="mark">◆</span> Бекофис</div>
+        <label id="operator-box"><small>Избран оператор</small><select id="operator" aria-label="Оператор"></select></label>
+        <button id="menu" type="button" aria-expanded="false" aria-controls="drawer">☰ Меню</button>
+        <div id="drawer">
+            <small>Сайт</small>
+            <nav id="site-nav" aria-label="Сайт"></nav>
+            <small>Оператори</small>
+            <nav id="operator-nav" aria-label="Оператори"></nav>
+            <button id="exit" type="button">Изход</button>
+        </div>
+    </aside>
+    <div>
+        <header>
+            <div class="row"><b id="crumb"></b><span class="tag warn" id="mode">Демо</span></div>
+            <button id="refresh" type="button">Обнови</button>
+        </header>
+        <main></main>
     </div>
-    <section id="list"></section>
-</main>
+</div>
 <dialog id="modal"></dialog>
+<output role="status"></output>
 <script type="module" src="main.js?v=__VERSION__"></script>
-</body></html>
+</body>
+</html>

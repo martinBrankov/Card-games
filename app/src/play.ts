@@ -10,12 +10,12 @@ import { fetchFlags, loadFeatures } from './featureFlags';
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
 const standalone = typeof __SINGLE_GAME__ === 'string' ? __SINGLE_GAME__ : undefined;
-// The feature flags load while the sign-in is checked.
+const gameId = standalone || params.get('game');
+// The feature flags load while the sign-in is checked; they may differ per game (no ads in the children's games).
 const flags = standalone ? null : fetchFlags();
 const player = standalone ? null : await requirePlayer();
-const features = flags ? await loadFeatures(player, flags) : null;
+const features = flags ? await loadFeatures(player, flags, gameInfo(gameId ?? '')?.id ?? null) : null;
 
-const gameId = standalone || params.get('game');
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
 const topInset = playControls(Boolean(standalone));

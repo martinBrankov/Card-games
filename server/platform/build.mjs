@@ -43,3 +43,7 @@ for (const id of selected) {
         outfile: '.build/' + id + '.mjs',
     });
 }
+
+// The backoffice (one page for the site and the operators), with the lobby for its preview: served by policy.mjs at /lobby/.
+const { build: buildSite } = await import('../../lobby/build.mjs');
+await buildSite(root + '.build/lobby', { copyBanners: false });

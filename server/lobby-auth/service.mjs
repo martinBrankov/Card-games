@@ -67,10 +67,12 @@ export function createAuth({ file, origin, now = Date.now, flags = readFlags() }
             }
             return send(200, sessionInfo(session.name, previous));
         }
-        // The backend decides the features from the account of the cookie; a guest gets the values for everyone.
-        if (req.method === 'GET' && req.url === '/flags') {
+        // The backend decides the features from the account of the cookie (a guest: the values for everyone) and the game.
+        const query = new URL(req.url, 'http://local');
+        if (req.method === 'GET' && query.pathname === '/flags') {
             const session = active.get(previous, now());
-            return send(200, flags.for(session?.name ?? null));
+            const game = query.searchParams.get('game');
+            return send(200, flags.for(session?.name ?? null, game && /^[a-z0-9-]{1,32}$/.test(game) ? game : null));
         }
         if (req.method !== 'POST' || !['/logout', '/login', '/register'].includes(req.url)) return send(404);
         if (req.headers.origin !== origin) return send(403);

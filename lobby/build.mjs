@@ -30,22 +30,23 @@ async function loadEsbuild() {
 /**
  * Game id → { kind → url, small: { kind → url } } for the pictures in lobby/banners/, which are copied to
  * <out>/banners/; their half-size copies in lobby/banners/small/ (`lobby/scripts/small.py`) go to
- * <out>/banners/small/ and are listed only when the full picture is there.
+ * <out>/banners/small/ and are listed only when the full picture is there. `copy: false` only lists them
+ * (a server that serves lobby/banners/ itself at <out>/banners/, like the platform's backoffice).
  */
-export function collectBanners(from, to, version) {
+export function collectBanners(from, to, version, copy = true) {
     const manifest = {};
     if (!existsSync(from)) return manifest;
     for (const [folder, small] of [['', false], ['small', true]]) {
         const source = join(from, folder);
         if (!existsSync(source)) continue;
-        mkdirSync(join(to, folder), { recursive: true });
+        if (copy) mkdirSync(join(to, folder), { recursive: true });
         for (const name of readdirSync(source).sort()) {
             const match = BANNER_FILE.exec(name);
             if (!match || !statSync(join(source, name)).isFile()) continue;
             const [, game, rawKind] = match;
             const kind = rawKind.toLowerCase();
             if (small && !manifest[game]?.[kind]) continue;
-            copyFileSync(join(source, name), join(to, folder, name));
+            if (copy) copyFileSync(join(source, name), join(to, folder, name));
             const url = `banners/${folder ? `${folder}/` : ''}${encodeURIComponent(name)}?v=${version}`;
             if (small) (manifest[game].small ??= {})[kind] = url;
             else (manifest[game] ??= {})[kind] = url;
@@ -54,7 +55,8 @@ export function collectBanners(from, to, version) {
     return manifest;
 }
 
-export async function build(out = OUT) {
+/** Builds the lobby and its backoffice into `out`; `copyBanners: false` leaves the pictures in lobby/banners/. */
+export async function build(out = OUT, { copyBanners = true } = {}) {
     const auth = process.env.LOBBY_AUTH ?? 'local';
     if (!['local', 'server'].includes(auth)) throw new Error('LOBBY_AUTH must be local or server');
     const esbuild = await loadEsbuild();
@@ -65,7 +67,7 @@ export async function build(out = OUT) {
     rmSync(join(out, 'out'), { recursive: true, force: true });
     rmSync(join(out, 'banners'), { recursive: true, force: true });
     mkdirSync(join(out, 'out'), { recursive: true });
-    const banners = collectBanners(join(LOBBY, 'banners'), join(out, 'banners'), version);
+    const banners = collectBanners(join(LOBBY, 'banners'), join(out, 'banners'), version, copyBanners);
 
     await esbuild.build({
         entryPoints: [join(LOBBY, 'src/main.ts')],

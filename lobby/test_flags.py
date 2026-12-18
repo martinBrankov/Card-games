@@ -50,15 +50,17 @@ class Server(http.server.ThreadingHTTPServer):
         pass  # a navigation drops the downloads of the page before it
 
 
-def flags(all_on, group=None):
-    """Ads `all_on` for everyone; `group` = the value for a group that holds PLAYER (other letter case)."""
-    rule = {'all': all_on, 'groups': {} if group is None else {'mine': group}}
+def flags(all_on, group=None, categories=None, games=None):
+    """Ads `all_on` for everyone; `group` = the value for a group that holds PLAYER (other letter case); per category / game."""
+    rule = {'all': all_on, 'groups': {} if group is None else {'mine': group}, 'categories': categories or {}, 'games': games or {}}
     groups = {} if group is None else {'mine': {'name': 'Моята', 'members': ['someone', PLAYER.upper()]}}
     return {'flags': {'ads': rule}, 'groups': groups}
 
 
 async def check(base):
     play = base + 'play.html?game=belot&ads=test&v=test'
+    kids = base + 'play.html?game=balloons&ads=test&v=test'
+    roulette = base + 'play.html?game=roulette&ads=test&v=test'
     async with async_playwright() as pw:
         browser, page, errors = await open_phone(pw, scale=1)
         try:
@@ -84,24 +86,29 @@ async def check(base):
             assert google, 'ads on for everyone: Google is asked'
             assert files, 'the page read flags.json'
 
+            no_kids = flags(True, True, {'kids': False, 'casino': False}, {'roulette': True})
             cases = [
-                ('off for a group of the player', flags(True, False), False),
-                ('off for everyone', flags(False), False),
-                ('off for everyone, on for a group of the player', flags(False, True), True),
-                ('flags.json cannot be read: the copy in the page (on)', None, True),
+                ('off for a group of the player', flags(True, False), play, False),
+                ('off for everyone', flags(False), play, False),
+                ('off for everyone, on for a group of the player', flags(False, True), play, True),
+                ('kids category off, also for a group that has it on', no_kids, kids, False),
+                ('casino off, roulette on by itself', no_kids, roulette, True),
+                ('a game outside the switched-off categories', no_kids, play, True),
+                ('flags.json cannot be read: the copy in the page (on in belot)', None, play, True),
+                ('flags.json cannot be read: the copy in the page (off in kids games)', None, kids, False),
             ]
-            for name, body, expected in cases:
+            for name, body, url, expected in cases:
                 served['flags'] = body
                 google.clear()
                 files.clear()
-                await page.goto(play)
+                await page.goto(url)
                 await page.wait_for_function('!!window.game')
                 assert files, name + ': flags.json was not requested'
                 assert bool(google) == expected, f'{name}: Google asked = {bool(google)}, expected {expected}'
                 print(f'  ✓ {name}: ads {"on" if expected else "off"}')
             errors = [e for e in errors if 'flags.json' not in e and 'status of 500' not in e]
             assert not errors, errors
-            print('✓ feature flag ads on play.html: everyone, a group of the player (any letter case), fallback to the built-in copy')
+            print('✓ feature flag ads on play.html: everyone, groups (any letter case), categories, single games, fallback to the built-in copy')
         finally:
             await browser.close()
 
