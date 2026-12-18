@@ -1,5 +1,5 @@
 import { timer, type Subscription } from 'rxjs';
-import type { Modal, Settings } from '../../components';
+import { fadeShown, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
@@ -201,17 +201,17 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const placedCount = mine.length;
         p.status.commands.emit('setText', placing ? `${t.place} · ${placedCount}/${FLEET.length}` : phase === 'botTurn' ? t.enemyThinks : phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : t.enemyWaits);
         p.turn.commands.emit('setText', phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : phase === 'botTurn' ? t.enemyThinks : t.yourTurn);
-        p.turn.visible = !placing;
-        p.playerPortrait.visible = !placing;
+        fadeShown(p.turn, !placing);
+        fadeShown(p.playerPortrait, !placing);
         p.playerPortrait.commands.emit('setActive', phase === 'playerTurn');
         p.botPortrait.commands.emit('setActive', phase === 'botTurn');
 
         // buttons
-        p.fire.visible = phase === 'playerTurn' || phase === 'botTurn';
+        fadeShown(p.fire, phase === 'playerTurn' || phase === 'botTurn');
         p.fire.commands.emit('setEnabled', { id: 'FIRE', enabled: phase === 'playerTurn' && ctx.target !== null });
-        p.ships.visible = placing;
+        fadeShown(p.ships, placing);
         FLEET.forEach((size, slot) => p.ships.commands.emit('setLabel', { id: shipButtonId(slot), label: slot === ctx.selected ? `‹${size}›` : ctx.placements[slot] ? `${size}✓` : String(size) }));
-        p.tools.visible = placing || phase === 'over';
+        fadeShown(p.tools, placing || phase === 'over');
         p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['ROTATE', 'RANDOM', 'START']);
         const turned = ctx.placements[ctx.selected]?.horizontal ?? ctx.horizontal;
         p.tools.commands.emit('setLabel', { id: 'ROTATE', label: `${t.rotate} ${turned ? '↔' : '↕'}` });

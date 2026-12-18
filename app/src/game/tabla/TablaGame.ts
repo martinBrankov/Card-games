@@ -1,5 +1,5 @@
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
-import type { BannerMessage, BoardSpot, Modal, Settings } from '../../components';
+import { fadeShown, type BannerMessage, type BoardSpot, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
@@ -224,13 +224,14 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
     private showButtons(phase: TablaPhase | null): void {
         const p = this.parts;
         const ctx = this.logic.snapshot?.context;
-        p.rollBar.visible = phase === 'playerRoll';
+        fadeShown(p.rollBar, phase === 'playerRoll');
         if (ctx) p.rollBar.commands.emit('setEnabled', { id: 'DOUBLE', enabled: canDouble(ctx) });
-        p.answerBar.visible = phase === 'playerAnswer';
-        p.undoBar.visible = p.commitBar.visible = phase === 'playerMove';
-        p.endBar.visible = phase === 'gameOver' || phase === 'matchOver';
+        fadeShown(p.answerBar, phase === 'playerAnswer');
+        fadeShown(p.undoBar, phase === 'playerMove');
+        fadeShown(p.commitBar, phase === 'playerMove');
+        fadeShown(p.endBar, phase === 'gameOver' || phase === 'matchOver');
         p.endBar.commands.emit('showOnly', phase === 'matchOver' ? ['NEW_MATCH'] : ['NEXT_GAME']);
-        p.yourTurn.visible = phase === 'playerRoll' || phase === 'playerMove';
+        fadeShown(p.yourTurn, phase === 'playerRoll' || phase === 'playerMove');
         if (phase !== 'playerMove') this.select(null);
         this.layout(this.size);
     }

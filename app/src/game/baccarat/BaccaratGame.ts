@@ -1,5 +1,5 @@
 import { distinctUntilChanged, map, timer } from 'rxjs';
-import type { CardData, Settings } from '../../components';
+import { fadeShown, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -259,7 +259,7 @@ export class BaccaratGame extends Game<BaccaratConfig, BaccaratCommands, Baccara
         if (!phase) return; // between phases (shuffling, clearing): keep the buttons, disabled
         const betting = phase === 'betting';
         this.parts.actions.commands.emit('showOnly', PHASE_ACTIONS[phase]);
-        this.parts.betStepper.visible = betting;
+        fadeShown(this.parts.betStepper, betting);
         this.parts.choice.commands.emit('setDisabled', !betting);
         this.refreshActions();
         this.notify('phase', phase);

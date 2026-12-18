@@ -85,7 +85,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         if (view.phase === 'crashed') {
             void this.net?.request('flight:next', { round: view.round }).catch(() => {
                 // Older servers advance automatically after the results pause.
-                if (this.view === view) this.p.replay.visible = false;
+                if (this.view === view) this.setShown(this.p.replay, false);
             });
         } else if (view.waitingForBet) {
             this.logic.send({ type: 'RESET_SETTINGS' });
@@ -136,7 +136,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             place(bar, (width - controlsWidth) / 2 + slot * (buttonWidth + gap), row);
         });
         const skyTop = 66;
-        const skyBottom = wide ? row : stepY;
+        const skyBottom = wide || !p.bets.visible ? row : stepY;
         const skyHeight = skyBottom - skyTop - 3;
         place(p.sky, 0, skyTop);
         p.sky.commands.emit('setSize', { width, height: skyHeight });
@@ -212,12 +212,11 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.logic.send({ type: 'ROUND', round: view.round, phase: view.phase });
         if (phaseChanged && view.phase === 'crashed') sky.commands.emit('crash');
         this.p.title.visible = isTopRowTitle(this.p.title) || Boolean(view.waitingForBet);
-        this.p.replay.visible = view.phase === 'crashed';
+        this.setShown(this.p.replay, view.phase === 'crashed');
+        // the stakes show only while bets are taken; in flight the sky takes their room
         const choosing = view.phase === 'betting';
-        if (this.p.bets.visible !== choosing) {
-            this.p.bets.visible = this.p.autos.visible = choosing;
-            this.relayout();
-        }
+        this.setShown(this.p.bets, choosing);
+        this.setShown(this.p.autos, choosing);
     }
 
     private mine(seat: FlightSeat): boolean {

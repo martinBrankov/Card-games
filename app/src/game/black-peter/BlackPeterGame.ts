@@ -1,5 +1,5 @@
 import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
-import { cardCode, type Settings } from '../../components';
+import { fadeShown, isShown, cardCode, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -163,7 +163,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         if (to === HUMAN) {
             // the face shows only now that it is in your hand
             const source = from === HUMAN ? undefined : this.seatPart(from);
-            const origin = row.visible && row.cardCount > 0 ? row : source;
+            const origin = isShown(row) && row.cardCount > 0 ? row : source;
             this.tell(hand, 'add', { card, from: origin?.toGlobal({ x: origin.width / 2, y: 30 }), flip: true });
         } else if (from === HUMAN) {
             this.recipient = to;
@@ -222,7 +222,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         const context = this.logic.snapshot?.context;
         if (!context) return;
         const mine = this.logic.snapshot !== null && phaseOf(this.logic.snapshot) === 'humanTurn' && context.donor !== null;
-        this.parts.row.visible = mine;
+        fadeShown(this.parts.row, mine);
         this.tell(this.parts.row, 'setCount', mine && context.donor !== null ? context.hands[context.donor].length : 0);
         this.tell(this.parts.row, 'setActive', mine);
     }
@@ -233,7 +233,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         const { turn, donor, loser, hands } = snapshot.context;
         const phase = phaseOf(snapshot);
         const over = phase === 'gameOver';
-        this.parts.actions.visible = over;
+        fadeShown(this.parts.actions, over);
         for (const seat of SEATS) this.tell(this.seatPart(seat), 'setActive', { active: !over && seat === turn });
         const { status, banner, reveal } = this.parts;
         const t = this.config.texts;
@@ -242,7 +242,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
             this.tell(status, 'setText', text);
             this.tell(banner, 'show', { title: text, tone: loser === HUMAN ? 'danger' : 'success' });
             this.tell(reveal, 'sync', { cards: [PETER], from: this.parts.hand.cardPoint() });
-            reveal.visible = true;
+            fadeShown(reveal, true);
         } else if (phase === 'humanTurn' && donor !== null) {
             this.tell(status, 'setText', fill(t.drawFrom, { name: this.name(donor) }));
         } else if (phase === 'botTurn' && donor !== null && hands[donor]) {

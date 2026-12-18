@@ -1,4 +1,4 @@
-import type { ActionBar, Backdrop, Banner, BannerMessage, Modal, Picture, Settings, SignalMap, TextPlate } from '../../components';
+import { LayoutMotion, TextPlate, type ActionBar, type Backdrop, type Banner, type BannerMessage, type Modal, type Picture, type Settings, type SignalMap } from '../../components';
 import { Game } from '../base/Game';
 import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
@@ -19,8 +19,10 @@ export interface PuzzleScreen {
     plates: TextPlate[];
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
     body: PuzzleItem[];
+    /** With `maximizeBoard: false`: the board may still grow up to the column's width. */
     expandBoard?: boolean;
-    /** Table games use the first item as the main playing surface. */
+    /** The first item is the playing surface: it gets all the room the other rows leave (default).
+     * `false` keeps every row at one scale – for screens whose first item is not the main surface. */
     maximizeBoard?: boolean;
     /** Local viewport bounds for scenery continuing beneath the controls. */
     surround?: (bounds: { left: number; top: number; right: number; bottom: number }) => void;
@@ -52,6 +54,8 @@ export interface PuzzleConfig {
 const FRAME_WIDTH = 400;
 const TOP = { menu: 8, title: 10, plates: 66, body: 122 };
 const GAP = 14;
+/** After the start, rows that appear or go are animated. */
+const START_SETTLE_MS = 60;
 
 /** „1:05“ from milliseconds. */
 export function clock(ms: number): string {
@@ -75,6 +79,11 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
     private dialog: Modal | null = null;
     private next: (() => void) | null = null;
     private timer: ReturnType<typeof setInterval> | null = null;
+    /** Rows that appear / go glide into place; the board grows into the room they leave. */
+    private readonly motion = new LayoutMotion();
+    /** Off while the first state is set up: what is hidden at the start is simply not there. */
+    private animate = false;
+    private settleTimer: ReturnType<typeof setTimeout> | null = null;
 
     protected constructor(kind: string, defaults: C, settings: Settings<C> | undefined, host: GameHost) {
         super(kind, defaults, settings, host);
@@ -109,8 +118,14 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             this.parts.body.push(replay);
             this.parts.all.push(replay);
             this.listen(replay.output.on('action'), () => {
-                if (replay.visible && this.isRunning && !this.dialogOpen) this.newGame(this.level);
+                if (this.isShown(replay) && this.isRunning && !this.dialogOpen) this.newGame(this.level);
             });
+        }
+        // a line of temporary help takes room only while it shows: once it has faded, the board gets it
+        for (const item of this.parts.body) {
+            if (!(item instanceof TextPlate) || !item.helpOnly) continue;
+            item.visible = item.hinting;
+            this.listen(item.output.on('hint'), (on) => this.setShown(item, on, true));
         }
         this.host.scene.add(...this.parts.all);
         this.listen(this.parts.menu.output.on('action'), () => this.openMenu());
@@ -120,10 +135,13 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
 
     protected run(): void {
         this.startLogic(this.level);
+        this.settleTimer = setTimeout(() => (this.animate = true), START_SETTLE_MS);
     }
 
     protected teardown(): void {
         if (this.timer) clearInterval(this.timer);
+        if (this.settleTimer) clearTimeout(this.settleTimer);
+        this.motion.dispose();
         this.closeDialog();
         this.stopLogic();
         if (!this.parts) return;
@@ -197,21 +215,51 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         return this.dialog !== null;
     }
 
-    /** Hidden rows are omitted from layout, so position them again on phase changes. */
+    /** The replay row shows only once a game has ended; during play its room goes to the board. */
     protected showReplay(ended: boolean, button = this.parts.replayButton): void {
-        if (!button || button.visible === ended) return;
-        button.visible = ended;
-        this.relayout();
+        if (button) this.setShown(button, ended);
     }
 
-    /** Lays the screen out again (after a part changed its size). */
+    /**
+     * Shows or hides a part of the screen when it is (not) needed. Hidden rows take no room, so the
+     * rest is laid out again – animated: the new row rises and fades in, a leaving one fades out, and
+     * everything else (the board growing or shrinking) glides to its new place. `fadesItself`: the part
+     * shows and hides its content on its own (a hint line) – only its place is animated.
+     */
+    protected setShown(part: AnyComponent, shown: boolean, fadesItself = false): void {
+        if (shown === this.motion.isShown(part)) return;
+        if (!this.parts || !this.animate) {
+            part.visible = shown;
+            if (this.parts) this.relayout();
+            return;
+        }
+        const change = shown ? { shown: [part] } : { hidden: [part] };
+        this.motion.morph(this.movingParts(), () => this.layout(this.size), { ...change, ownAlpha: fadesItself });
+    }
+
+    /** What glides when the layout changes (the banner animates itself). */
+    private movingParts(): AnyComponent[] {
+        const banner = this.parts.banner;
+        return this.parts.all.filter((item) => item !== banner);
+    }
+
+    /** Whether a part counts as shown (visible and not on its way out). */
+    protected isShown(part: AnyComponent): boolean {
+        return this.motion.isShown(part);
+    }
+
+    /** Lays the screen out again (after a part changed its size); while rows still glide, they glide on to the new places. */
     protected relayout(): void {
-        if (this.parts) this.layout(this.size);
+        if (!this.parts) return;
+        if (this.motion.moving) this.motion.morph(this.movingParts(), () => this.layout(this.size));
+        else this.layout(this.size);
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
+        // a plain layout (a resize, a part that changed its size) ends any animation first
+        if (!this.motion.morphing) this.motion.settle();
         this.size = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
@@ -222,7 +270,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const bodyTop = platesTop + TOP.body - TOP.plates;
 
         const body = p.body.filter((item) => item.visible);
-        if (p.maximizeBoard && body.length && body[0] === p.body[0]) {
+        if ((p.maximizeBoard ?? !p.expandBoard) && body.length && body[0] === p.body[0]) {
             const [board, ...controls] = body;
             const gap = 8;
             const above = Math.max(0, ...p.plates.map((plate) => plate.layoutHeight)) + 2 * gap;

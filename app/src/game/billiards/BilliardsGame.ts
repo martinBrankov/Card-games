@@ -91,7 +91,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         return this.factory.createComponents();
     }
 
-    /** Keep the score above the rails and centre the power gauge below the table. */
+    /** Keep the score above the rails and centre the power gauge (or replay) below the table. */
     protected override layout(size: SceneSize): void {
         super.layout(size);
         const { width, height } = size;
@@ -102,8 +102,10 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         const gap = 5 * ui;
         const scoreScale = 0.84 * ui;
         const top = you.layoutHeight * scoreScale + 2 * gap;
-        const footer = this.p.replayButton?.visible ? this.p.replayButton : power;
-        const bottom = footer.layoutHeight * ui + 2 * gap;
+        // the power gauge while playing, the replay row after the game: one row, the table takes the rest
+        const replay = this.p.replayButton;
+        const footer = replay?.visible ? replay : power.visible ? power : null;
+        const bottom = footer ? footer.layoutHeight * ui + 2 * gap : gap;
         const scale = Math.min((width - 4) / TABLE.width, (height - top - bottom) / TABLE.height);
         const center = (height + top - bottom) / 2;
         const half = TABLE.height * scale / 2;
@@ -117,6 +119,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         bot.scale.set(scoreScale);
         you.position.set((width - gap) / 2 - you.layoutWidth * scoreScale, scoreY);
         bot.position.set((width + gap) / 2, scoreY);
+        if (!footer) return;
         footer.scale.set(ui);
         footer.position.set((width - footer.layoutWidth * ui) / 2, center + half + gap);
     }
@@ -382,7 +385,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         const t = this.config.texts;
         const phase = this.phase;
         this.notify('phase', phase);
-        this.p.power.visible = phase !== 'over';
+        this.setShown(this.p.power, phase !== 'over');
         this.showReplay(phase === 'over');
         const ctx = s.context;
         const mark = (who: Player) => (ctx.winner === null && ctx.turn === who ? '● ' : '');

@@ -1,5 +1,5 @@
 import { timer, type Subscription } from 'rxjs';
-import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { fadeShown, isShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -281,7 +281,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private onCardPlayed({ seat, card }: Emitted<'cardPlayed'>): void {
         this.armed = null;
         if (seat === 'south') this.parts.hand.commands.emit('play', cardCode(card));
-        else if (seat === this.topSeat && this.parts.top.visible) this.parts.top.commands.emit('play', cardCode(card));
+        else if (seat === this.topSeat && isShown(this.parts.top)) this.parts.top.commands.emit('play', cardCode(card));
         else this.parts.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat), flip: true });
         if (seat !== 'south') this.parts.portraits[seat].commands.emit('setBacks', Math.max(0, --this.counts[seat]));
         this.notify('cardPlayed', seat);
@@ -412,8 +412,8 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.once(plate, text, () => plate.commands.emit('setText', text));
     }
 
-    private visible(part: { visible: boolean }, on: boolean): void {
-        part.visible = on;
+    private visible(part: Parameters<typeof fadeShown>[0], on: boolean): void {
+        fadeShown(part, on);
     }
 
     private refresh(snapshot: Snapshot | null): void {

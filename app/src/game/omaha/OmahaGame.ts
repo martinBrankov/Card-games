@@ -1,5 +1,5 @@
 import { distinctUntilChanged, map, timer } from 'rxjs';
-import type { CardData, Settings } from '../../components';
+import { fadeShown, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -310,7 +310,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         const call = m.toCall >= c.stacks[0] && c.stacks[0] > 0 && m.toCall > 0;
         actions.commands.emit('setLabel', { id: 'CALL', label: m.toCall === 0 ? texts.check : call ? texts.allIn : `${texts.call} ${m.toCall}` });
         const showStepper = snapshot.hasTag('betting') && m.canRaise;
-        stepper.visible = showStepper;
+        fadeShown(stepper, showStepper);
         if (showStepper) {
             stepper.commands.emit('setLimits', { min: m.minRaiseTo, max: m.maxRaiseTo });
             const keep = Math.min(Math.max(this.raiseTo, m.minRaiseTo), m.maxRaiseTo);
@@ -359,7 +359,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
             text = `${t.waiting}: ${this.config.names[snapshot.context.toAct]}`;
         }
         this.parts.info.commands.emit('setText', text);
-        this.parts.info.visible = text !== '';
+        fadeShown(this.parts.info, text !== '');
     }
 
     private showTurn(seat: number | null): void {

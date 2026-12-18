@@ -15,13 +15,16 @@ export function shadeHint(g: Graphics, x: number, y: number, width: number, heig
     g.clear().rect(x - rx, y - ry, rx * 2, ry * 2).fill(shade);
 }
 
-export function fadeHint(target: Container, duration = 5200) {
+/** Fades the hint in, holds it and fades it out; `done` runs once it is gone (not when another hint replaces it). */
+export function fadeHint(target: Container, duration = 5200, done?: () => void) {
     let start: number | undefined;
     target.alpha = 1;
     target.onRender = () => {
         const now = performance.now();
         start ??= now;
         target.alpha = hintAlpha(now - start, duration);
-        if (now - start >= duration) target.onRender = null;
+        if (now - start < duration) return;
+        target.onRender = null;
+        done?.();
     };
 }

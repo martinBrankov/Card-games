@@ -1,5 +1,5 @@
 import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
-import type { Modal, Settings } from '../../components';
+import { fadeShown, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
@@ -201,7 +201,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         if (phase) this.notify('phase', phase);
         const turn = s.context.turn;
         p.portraits.forEach((portrait, seat) => portrait.commands.emit('setActive', phase !== 'over' && seat === turn));
-        p.turn.visible = phase !== 'over';
+        fadeShown(p.turn, phase !== 'over');
         p.turn.commands.emit('setText', phase === 'playerRoll' ? t.yourRoll : phase === 'playerMove' ? t.yourMove : `${this.config.names[turn]} ${t.thinks}`);
         p.turn.alpha = phase === 'botTurn' ? 0.7 : 1;
         p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : phase === 'playerRoll' ? ['ROLL'] : []);

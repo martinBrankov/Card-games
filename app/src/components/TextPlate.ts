@@ -43,6 +43,9 @@ export interface TextPlateCommands {
 export interface TextPlateOutput {
     /** The plate was tapped (only with `tappable`). */
     tap: void;
+    /** A line used only for temporary help (`asHint()`): true when a hint starts, false once it has faded out
+     * (or the text went empty) – the screen can give the line's room away meanwhile. */
+    hint: boolean;
 }
 
 const PAD = 0.32;
@@ -79,6 +82,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     private shade?: Graphics;
     private temporary?: boolean | string;
     private lastHint?: string;
+    private helping = false;
 
     /** Pass a string if only that instruction is temporary and the same line also displays live data. */
     asHint(temporary: boolean | string = true): this {
@@ -88,6 +92,22 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.shade ??= this.addChildAt(new Graphics(), 0);
         this.renderHint(this.config.texts.text);
         return this;
+    }
+
+    /** The line shows nothing but temporary help (`asHint()` with no live data). */
+    get helpOnly(): boolean {
+        return this.temporary === true;
+    }
+
+    /** A help-only line is showing a hint now (not faded out, not empty). */
+    get hinting(): boolean {
+        return this.helping;
+    }
+
+    private setHelping(on: boolean): void {
+        if (this.helping === on) return;
+        this.helping = on;
+        this.notify('hint', on);
     }
 
     private renderHint(text: string) {
@@ -101,8 +121,13 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.lastHint = text;
         this.alpha = 1;
         this.onRender = null;
-        if (!text || (this.temporary !== true && this.temporary !== text)) return;
-        fadeHint(this);
+        const helpOnly = this.temporary === true;
+        if (!text || (!helpOnly && this.temporary !== text)) {
+            this.setHelping(false);
+            return;
+        }
+        if (helpOnly) this.setHelping(true);
+        fadeHint(this, undefined, helpOnly ? () => this.setHelping(false) : undefined);
     }
 
     constructor(settings?: Settings<TextPlateConfig>, context?: ComponentContext) {

@@ -1,5 +1,5 @@
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
-import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { fadeShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, isWide, placeInTopRow } from '../base/FrameLayout';
@@ -533,8 +533,8 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private showBars(suits: string[], calls: string[]): void {
         this.parts.suits.commands.emit('showOnly', suits);
         this.parts.calls.commands.emit('showOnly', calls);
-        this.parts.suits.visible = suits.length > 0;
-        this.parts.calls.visible = calls.length > 0;
+        fadeShown(this.parts.suits, suits.length > 0);
+        fadeShown(this.parts.calls, calls.length > 0);
     }
 
     /** Calls the player may make right now (others are faded). */

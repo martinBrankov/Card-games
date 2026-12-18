@@ -190,10 +190,7 @@ export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutpu
             board.commands.emit('setWaiting', out.length ? waiting[b] : []);
             board.commands.emit('setWinning', winning[b]);
         });
-        if (this.p.boards[1].visible !== showSecond) {
-            this.p.boards[1].visible = showSecond;
-            this.relayout();
-        }
+        this.setShown(this.p.boards[1], showSecond);
     }
 
     private showReady(): void {

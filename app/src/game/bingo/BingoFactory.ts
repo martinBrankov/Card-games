@@ -107,6 +107,8 @@ export class BingoFactory extends GameFactory<BingoConfig, BingoComponents, Bing
         return {
             backdrop, title, menu, banner, boards, balls, bank, win, result, bets, actions,
             plates: [bank, win],
+            // two cards side by side: every row keeps one scale
+            maximizeBoard: false,
             body: [...boards, balls, result, bets, actions],
             all: [backdrop, title, menu, bank, win, ...boards, balls, result, bets, actions, banner],
         };

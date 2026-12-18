@@ -1,5 +1,5 @@
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
-import { Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { fadeShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -431,8 +431,8 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         watch((s) => SEATS.map((seat) => `${s.context.tricks[seat]}/${s.context.quotas[seat]}`).join(), () => this.showNames());
         watch((s) => `${s.context.dealer}:${String(s.context.trump)}`, () => this.showDealer());
         watch((s) => s.hasTag('handOver') || s.hasTag('matchOver'), (over) => {
-            this.parts.scores.visible = over;
-            this.parts.trick.visible = !over;
+            fadeShown(this.parts.scores, over);
+            fadeShown(this.parts.trick, !over);
         });
     }
 
@@ -442,8 +442,8 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const actions = bars.filter((id) => !trumps.includes(id));
         p.trumps.commands.emit('showOnly', trumps);
         p.actions.commands.emit('showOnly', actions);
-        p.trumps.visible = trumps.length > 0;
-        p.actions.visible = actions.length > 0;
+        fadeShown(p.trumps, trumps.length > 0);
+        fadeShown(p.actions, actions.length > 0);
         this.layout(this.size);
     }
 

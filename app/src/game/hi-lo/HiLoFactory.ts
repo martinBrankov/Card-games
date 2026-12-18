@@ -81,6 +81,8 @@ export class HiLoFactory extends GameFactory<HiLoConfig, HiLoComponents, HiLoLog
         return {
             backdrop, title, menu, banner, card, history, result, bank, pot, bets, guesses, actions,
             plates: [bank, pot],
+            // a column of rows around one card: every row keeps one scale
+            maximizeBoard: false,
             body: [card, history, result, guesses, bets, actions],
             all: [backdrop, title, menu, bank, pot, card, history, result, guesses, bets, actions, banner],
         };

@@ -1,5 +1,5 @@
 import { distinctUntilChanged, map, timer } from 'rxjs';
-import type { CardData, Settings } from '../../components';
+import { fadeShown, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -251,7 +251,7 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
     private showPhase(phase: BlackjackPhase | null): void {
         if (!phase) return; // between phases (shuffling, clearing): keep the buttons, disabled
         this.parts.actions.commands.emit('showOnly', PHASE_ACTIONS[phase]);
-        this.parts.betStepper.visible = phase === 'betting';
+        fadeShown(this.parts.betStepper, phase === 'betting');
         this.refreshActions();
         this.notify('phase', phase);
     }

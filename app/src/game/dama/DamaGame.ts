@@ -1,5 +1,5 @@
 import { distinctUntilChanged, interval, map, timer, type Subscription } from 'rxjs';
-import type { BoardMove, Modal, Settings } from '../../components';
+import { fadeShown, type BoardMove, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
@@ -210,8 +210,10 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         const t = this.config.texts;
         const p = this.parts;
         p.turn.commands.emit('setText', phase === 'botTurn' ? t.botTurn : phase === 'playerTurn' && this.mustCapture() ? t.mustCapture : t.yourTurn);
-        p.turn.visible = phase === 'playerTurn' || phase === 'botTurn';
-        p.turn.alpha = phase === 'playerTurn' ? 1 : 0.6;
+        const turn = phase === 'playerTurn' || phase === 'botTurn';
+        // dimmer on the bot's turn; a line that comes fades in to that alpha
+        if (turn) p.turn.alpha = phase === 'playerTurn' ? 1 : 0.6;
+        fadeShown(p.turn, turn);
         p.playerPortrait.commands.emit('setActive', phase === 'playerTurn');
         p.botPortrait.commands.emit('setActive', phase === 'botTurn');
         p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['RESIGN', 'DRAW']);

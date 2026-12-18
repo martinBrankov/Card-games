@@ -1,5 +1,5 @@
 import { Subscription, timer } from 'rxjs';
-import type { Modal, Settings } from '../../components';
+import { fadeShown, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
@@ -238,7 +238,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         const kind = stage(ctx.position, ctx.rules.playerColor);
         const text = phase === 'playerRemove' ? t.take : phase === 'botTurn' ? t.botTurn : kind === 'place' ? `${t.place} · ${ctx.position.hand[ctx.rules.playerColor]} ${t.inHand}` : kind === 'fly' ? t.fly : t.move;
         p.turn.commands.emit('setText', text);
-        p.turn.visible = phase !== 'over';
+        fadeShown(p.turn, phase !== 'over');
         p.turn.alpha = phase === 'botTurn' ? 0.6 : 1;
         p.playerPortrait.commands.emit('setActive', phase === 'playerTurn' || phase === 'playerRemove');
         p.botPortrait.commands.emit('setActive', phase === 'botTurn');

@@ -3,6 +3,7 @@
  * Knows the elements package only (never game or core).
  */
 export { popupBlur } from './base/popupBlur';
+export { LayoutMotion, LAYOUT_MOTION_MS, fadeShown, isShown } from './base/layoutMotion';
 export { Component, defaultComponentContext, type ComponentContext, type Buildable } from './base/Component';
 export { DECK_RANKS, deckCards, shuffle, type DeckKind } from './base/decks';
 
