@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix app --no-audit --no-fund",
+  "buildCommand": "sh vercel-build.sh",
+  "outputDirectory": "app/dist",
+  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]",
+  "redirects": [
+    { "source": "/design", "destination": "/design/", "permanent": true },
+    { "source": "/lobby", "destination": "/lobby/", "permanent": true },
+    { "source": "/lobby/backoffice", "destination": "/lobby/backoffice/", "permanent": true },
+    { "source": "/team", "destination": "/team/", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}
