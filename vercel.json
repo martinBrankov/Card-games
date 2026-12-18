@@ -7,15 +7,15 @@
   "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]",
   "redirects": [
     {
-      "source": "/lobby/backoffice/:path*",
+      "source": "/lobby/backoffice/(.*)",
       "has": [{ "type": "host", "value": "docs.gamuko.com" }],
-      "destination": "https://admin.gamuko.com/lobby/backoffice/:path*",
+      "destination": "https://admin.gamuko.com/lobby/backoffice/$1",
       "permanent": false
     },
     {
-      "source": "/lobby/:path*",
+      "source": "/lobby/(.*)",
       "has": [{ "type": "host", "value": "docs.gamuko.com" }],
-      "destination": "https://gamuko.com/lobby/:path*",
+      "destination": "https://gamuko.com/lobby/$1",
       "permanent": false
     },
     {
@@ -43,21 +43,21 @@
       "permanent": false
     },
     {
-      "source": "/design/:path*",
+      "source": "/design/(.*)",
       "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
-      "destination": "https://docs.gamuko.com/design/:path*",
+      "destination": "https://docs.gamuko.com/design/$1",
       "permanent": false
     },
     {
-      "source": "/team/:path*",
+      "source": "/team/(.*)",
       "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
-      "destination": "https://docs.gamuko.com/team/:path*",
+      "destination": "https://docs.gamuko.com/team/$1",
       "permanent": false
     },
     {
-      "source": "/lobby/backoffice/:path*",
+      "source": "/lobby/backoffice/(.*)",
       "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
-      "destination": "https://admin.gamuko.com/lobby/backoffice/:path*",
+      "destination": "https://admin.gamuko.com/lobby/backoffice/$1",
       "permanent": false
     },
     { "source": "/design", "destination": "/design/", "permanent": true },
