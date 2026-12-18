@@ -15,10 +15,23 @@ function signIn(lobby: URL): Promise<never> {
     return new Promise<never>(() => {});
 }
 
-/** The deployed lobby chooses its account store. No fallback to a local profile on service failure. */
-export async function requirePlayer(): Promise<void> {
+/** The signed-in player of a game page. */
+export interface Player {
+    /** Lobby username (display spelling). */
+    name: string;
+    /** True for the browser's own profiles (GitHub Pages); false with the account server (LOBBY_AUTH=server). */
+    local: boolean;
+    /** Address of the lobby; its account service is at `auth/` below it. */
+    lobby: URL;
+}
+
+/**
+ * The deployed lobby chooses its account store. No fallback to a local profile on service failure.
+ * Resolves with the player (null on the development server, which has no lobby); never resolves while it signs in.
+ */
+export async function requirePlayer(): Promise<Player | null> {
     // The isolated Vite development server and component smoke runner do not ship the lobby.
-    if (import.meta.env.DEV) return;
+    if (import.meta.env.DEV) return null;
     const lobby = new URL('./lobby/', location.href);
     const version = new URLSearchParams(location.search).get('v');
     if (version) lobby.searchParams.set('v', version);
@@ -59,4 +72,5 @@ export async function requirePlayer(): Promise<void> {
     window.addEventListener('pageshow', event => { if (event.persisted) void check(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void check(); });
     window.setInterval(() => { if (!document.hidden) void check(); }, 15000);
+    return { name: player.name, local, lobby };
 }

@@ -87,6 +87,12 @@ Follow `docs/games.md` → „Нова игра“. In short:
 3. `python3 -I lobby/scripts/small.py` – half-size copies in `lobby/banners/small/` (the tiles use them on phones; without one the full picture is used, slower). Commit them with the pictures.
 4. `node lobby/check.mjs` (the build lists the pictures), `python3 lobby/shot.py` and `--wide`, look at the crops of every shape (hero 2:1, slim 1:2, square). If a crop cuts the subject, set the game's `focus` (CSS `object-position`, e.g. `"10% 50%"`) or its `shape` in `lobby/data/lobby.json`, or ask for a new picture.
 
+## Add a feature flag
+
+1. Add the id to `FEATURES` in `shared/flags.ts` (`name` and `description` in Bulgarian for the backoffice, `default` = the value while flags.json has no entry) and an entry `{ "all": <default>, "groups": {} }` to `shared/flags.json` (the test „published file has every flag“ asks for it).
+2. Read it where the feature starts: a page → `loadFeatures(player, fetchFlags())` (`app/src/featureFlags.ts`, see `play.ts`) and `features.<id>`; a Node server → `readFlags().isOn('<id>', player)` (`server/flags.mjs`). Off must mean the feature does nothing at all (no requests, no UI), not just hidden.
+3. A test that the feature is really off (unit test in `lobby/tests/flags.test.ts` for new rules; a browser check like `lobby/test_flags.py` for a page). The backoffice lists the flag by itself; document it in the guide chapter of the feature and in `app/docs/lobby.md` → Флагове.
+
 ## Change the docs site
 
 - Views in `src/docs/views/`, routes in `src/docs/router.ts`, tabs in `index.html`. Only Pixi-free imports (`core/game/catalog.ts`, `core/game/assetPacks.ts`, the two virtual modules).

@@ -64,3 +64,10 @@ img{width:60px;height:48px}
 .info small{font-size:12px}
 .star{width:32px}
 }
+textarea{background:#19262c;border:1px solid #33454b;border-radius:10px;color:inherit;font:inherit;padding:10px 14px;resize:vertical;width:100%}
+.row.head{background:#101a1e;justify-content:space-between}
+.row.head:hover{background:#101a1e}
+.row.head h2{font-size:17px}
+.info em{display:block;margin-top:2px}
+button.danger{margin-right:auto;border-color:#7a3b3b;color:#ff9c9c}
+button.danger:hover:not(:disabled){border-color:#ff9c9c;color:#ffc4c4}

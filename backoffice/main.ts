@@ -3,12 +3,18 @@ import initial from '../lobby/data/lobby.json';
 import { buildLobby, type LobbyCategoryConfig as Category, type LobbyGameConfig as Game, type LobbyConfig } from '../lobby/src/model/lobby';
 import { SHAPES } from '../lobby/src/model/shapes';
 import { readFile, writeFile, ConflictError } from '../design/src/model/github';
+import initialFlags from '../shared/flags.json';
+import { parseFlags, type FlagsConfig } from '../shared/flags';
+import { flagLines, renderFlags, withEveryFlag } from './flags';
+import { button, el, field, form, modal } from './ui';
 
 const file = 'lobby/data/lobby.json';
+const flagsFile = 'shared/flags.json';
 const storage = 'backoffice.draft';
+const TABS = ['Игри', 'Категории', 'Препоръчани', 'Флагове'];
+const FLAGS_TAB = 3;
 const byId = new Map<string, string>(GAMES.map(g => [g.id, g.name]));
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const modal = get<HTMLDialogElement>('modal');
 const query = get<HTMLInputElement>('query');
 const category = get<HTMLSelectElement>('category');
 const state = get<HTMLSelectElement>('state');
@@ -17,8 +23,13 @@ const undo = get<HTMLButtonElement>('undo');
 const publish = get<HTMLButtonElement>('publish');
 const reset = get<HTMLButtonElement>('reset');
 const history: string[] = [];
-let tab = 0;
+/** The tab named in the address (`#Флагове`), else the first. */
+function tabOfAddress() {
+    try { return Math.max(0, TABS.indexOf(decodeURIComponent(location.hash.slice(1)))); } catch { return 0; }
+}
+let tab = tabOfAddress();
 let base = JSON.stringify(initial);
+let flagsBase = JSON.stringify(initialFlags);
 let notice = '';
 
 /** Expose automatic catalog entries too, without changing their category on hide. */
@@ -32,31 +43,27 @@ function editable(source: LobbyConfig) {
 }
 
 let data = editable(initial);
+let flags: FlagsConfig = withEveryFlag(parseFlags(initialFlags));
 let clean = JSON.stringify(data);
+let cleanFlags = JSON.stringify(flags);
 try {
     const saved = JSON.parse(sessionStorage.getItem(storage) || 'null');
-    if (saved?.base === base) data = saved.data;
-    else if (saved) notice = 'Има нова версия. Старата чернова не е приложена.';
+    // Each part of the draft (lobby, flags) is kept only while it differs, and applies only to the version it was made from.
+    if (saved?.data && saved.base === base) data = saved.data;
+    if (saved?.flags && saved.flagsBase === flagsBase) flags = withEveryFlag(parseFlags(saved.flags));
+    if ((saved?.data && saved.base !== base) || (saved?.flags && saved.flagsBase !== flagsBase)) notice = 'Има нова версия. Старата чернова не е приложена.';
 } catch { notice = 'Черновата не може да се зареди.'; }
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-}
-
-function button(label: string, action: () => void, css = '') {
-    const node = el('button', label, css);
-    node.type = 'button';
-    node.onclick = action;
-    return node;
-}
+/** The whole draft (lobby and flags) as one string: undo steps, the dirty check. */
+const snapshot = () => JSON.stringify({ data, flags });
+const restore = (text: string) => ({ data, flags } = JSON.parse(text));
+const lobbyDirty = () => clean !== JSON.stringify(data);
+const flagsDirty = () => cleanFlags !== JSON.stringify(flags);
 
 function change(edit: () => void) {
-    const before = JSON.stringify(data);
+    const before = snapshot();
     edit();
-    if (JSON.stringify(data) !== before) history.push(before);
+    if (snapshot() !== before) history.push(before);
     if (history.length > 50) history.shift();
     notice = '';
     render();
@@ -80,9 +87,9 @@ function categories(select: HTMLSelectElement, value: string, all = false) {
 }
 
 function render() {
-    const dirty = clean !== JSON.stringify(data);
+    const dirty = lobbyDirty() || flagsDirty();
     try {
-        if (dirty) sessionStorage.setItem(storage, JSON.stringify({ base, data }));
+        if (dirty) sessionStorage.setItem(storage, JSON.stringify({ ...(lobbyDirty() ? { base, data } : {}), ...(flagsDirty() ? { flagsBase, flags } : {}) }));
         else sessionStorage.removeItem(storage);
     } catch { notice = 'Промените ще се изгубят при презареждане.'; }
     undo.disabled = !history.length;
@@ -90,8 +97,8 @@ function render() {
     const visible = buildLobby(GAMES, data).flatMap(c => c.games).length;
     get('status').textContent = visible + ' от ' + GAMES.length + ' игри са видими · ' +
         (notice || (dirty ? 'Чернова в този раздел' : 'Без промени'));
-    get('tabs').replaceChildren(...['Игри', 'Категории', 'Препоръчани'].map((name, i) =>
-        button(name, () => { tab = i; render(); }, tab === i ? 'active' : '')));
+    get('tabs').replaceChildren(...TABS.map((name, i) =>
+        button(name, () => { tab = i; window.history.replaceState(null, '', '#' + name); render(); }, tab === i ? 'active' : '')));
     categories(category, category.value, true);
     get('filters').hidden = tab !== 0;
     rows();
@@ -110,6 +117,7 @@ function arrows<T>(items: T[], i: number, title: string) {
 
 function rows() {
     list.replaceChildren();
+    if (tab === FLAGS_TAB) return renderFlags(list, { flags, change });
     const featured = data.spotlight!.games;
     if (tab === 2) {
         const top = el('div', '', 'row');
@@ -165,27 +173,6 @@ function rows() {
     }
     if (list.childElementCount === (tab === 2 ? 1 : 0))
         list.append(el('p', tab === 2 ? 'Добави игра със звездата в „Игри“.' : 'Няма намерени игри.', 'row'));
-}
-
-function field(title: string, input: HTMLElement) {
-    const label = el('label', title);
-    label.append(input);
-    return label;
-}
-
-function form(title: string, fields: HTMLElement[], apply: () => void, action = 'Запази') {
-    const editor = el('form');
-    const actions = el('div', '', 'actions');
-    const submit = el('button', action, 'primary');
-    actions.append(button('Отказ', () => modal.close()), submit);
-    editor.append(el('h2', title), ...fields, actions);
-    editor.onsubmit = event => {
-        event.preventDefault();
-        apply();
-        modal.close();
-    };
-    modal.replaceChildren(editor);
-    modal.showModal();
 }
 
 function rename(c: Category) {
@@ -272,19 +259,35 @@ get('preview').onclick = () => {
     modal.showModal();
 };
 
+/** A file the publish writes: its path, new text, the version it was edited from, and what to do once it is written. */
+interface Write { path: string; text: string; base: string; message: string; saved(): void }
+
 async function save(token: string) {
-    const snapshot = JSON.stringify(data);
+    const lobbyText = JSON.stringify(data);
+    const flagsData = parseFlags(flags);
+    const flagsText = JSON.stringify(flags);
+    const writes: Write[] = [];
+    if (lobbyDirty()) writes.push({ path: file, text: JSON.stringify(data, null, 4) + '\n', base, message: 'Update lobby from backoffice',
+        saved: () => { base = clean = lobbyText; } });
+    if (flagsDirty()) writes.push({ path: flagsFile, text: JSON.stringify(flagsData, null, 4) + '\n', base: flagsBase, message: 'Update feature flags from backoffice',
+        saved: () => { flagsBase = JSON.stringify(flagsData); cleanFlags = flagsText; } });
     const busy = el('p', 'Запис в GitHub…');
     modal.replaceChildren(busy);
     modal.oncancel = e => e.preventDefault();
     modal.showModal();
     try {
-        const remote = await readFile(token, file);
-        if (!remote || JSON.stringify(JSON.parse(remote.text)) !== base) throw new ConflictError();
-        await writeFile(token, JSON.stringify(data, null, 4) + '\n', remote.sha, 'Update lobby from backoffice', file);
-        base = clean = snapshot;
+        // Every file is checked before the first is written: a conflict leaves both untouched.
+        const remotes = await Promise.all(writes.map(w => readFile(token, w.path)));
+        writes.forEach((w, i) => {
+            const remote = remotes[i];
+            if (!remote || JSON.stringify(JSON.parse(remote.text)) !== w.base) throw new ConflictError();
+        });
+        for (const [i, w] of writes.entries()) {
+            await writeFile(token, w.text, remotes[i]!.sha, w.message, w.path);
+            w.saved();
+        }
         history.length = 0;
-        notice = 'Записано в GitHub. Лобито ще се обнови след успешното публикуване в Pages.';
+        notice = 'Записано в GitHub. Промените важат след успешното публикуване в Pages.';
     } catch (error) {
         notice = error instanceof ConflictError ? 'Има друга версия в GitHub. Няма презапис. Сравни с новата версия в отделен раздел.' :
             'Неуспешен запис. ' + (error instanceof Error ? error.message : String(error));
@@ -302,8 +305,11 @@ publish.onclick = () => {
     token.autocomplete = 'off';
     token.required = true;
     const count = buildLobby(GAMES, data).flatMap(c => c.games).length;
+    const summary = [];
+    if (lobbyDirty()) summary.push(el('p', count ? 'В лобито ще се виждат ' + count + ' игри.' : 'Внимание! Лобито ще остане без игри.'));
+    if (flagsDirty()) summary.push(...flagLines(flags).map(line => el('p', line)));
     form('Публикуване', [
-        el('p', count ? 'В лобито ще се виждат ' + count + ' игри.' : 'Внимание! Лобито ще остане без игри.'),
+        ...summary,
         el('p', 'Запис в Card-games, клон main. Използвай GitHub токен за това хранилище с Contents → Read and write. Токенът не се запазва.'),
         field('GitHub токен', token),
     ], () => {
@@ -314,9 +320,9 @@ publish.onclick = () => {
     modal.addEventListener('close', () => { token.value = ''; }, { once: true });
 };
 
-undo.onclick = () => { data = JSON.parse(history.pop()!); notice = ''; render(); };
+undo.onclick = () => { restore(history.pop()!); notice = ''; render(); };
 reset.onclick = () => {
-    if (confirm('Да се отменят ли всички непубликувани промени?')) change(() => { data = JSON.parse(clean); });
+    if (confirm('Да се отменят ли всички непубликувани промени?')) change(() => { data = JSON.parse(clean); flags = JSON.parse(cleanFlags); });
 };
 query.oninput = category.onchange = state.onchange = rows;
 render();

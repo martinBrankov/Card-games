@@ -1,24 +1,29 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createAuth } from './service.mjs';
+import { readFlags } from '../flags.mjs';
 
 const DAY = 86_400_000;
 
 const origin = 'https://games.example';
 const user = { username: ' Играч_1 ', password: 'a long test password' };
 
-async function setup(t) {
+async function setup(t, options = {}) {
     let now = Date.now();
-    const app = createAuth({ file: ':memory:', origin, now: () => now });
+    const app = createAuth({ file: ':memory:', origin, now: () => now, ...options });
     app.listen(0, '127.0.0.1');
     await once(app, 'listening');
     t.after(() => app.close());
     const api = async (action, data = user, cookie = '', site = origin) => {
+        const read = action === 'session' || action === 'flags';
         const response = await fetch('http://127.0.0.1:' + app.address().port + '/' + action, {
-            method: action === 'session' ? 'GET' : 'POST',
+            method: read ? 'GET' : 'POST',
             headers: { origin: site, cookie, 'content-type': 'application/json' },
-            body: action === 'session' ? undefined : JSON.stringify(data),
+            body: read ? undefined : JSON.stringify(data),
         });
         const header = response.headers.get('set-cookie') || '';
         return { status: response.status, data: await response.json(), cookie: header.split(';')[0], header };
@@ -70,4 +75,23 @@ test('Reject cross-origin requests, bad input, oversized requests and excessive 
     assert.equal((await api('login', {})).status, 429);
     advance(60_000);
     assert.equal((await api('login', {})).status, 400);
+});
+
+test('Feature flags: the backend answers for the account of the cookie and follows changes of the file', async t => {
+    const folder = mkdtempSync(join(tmpdir(), 'flags-'));
+    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    const file = join(folder, 'flags.json');
+    const write = data => writeFileSync(file, JSON.stringify(data));
+    write({ flags: { ads: { all: true, groups: { vip: false } } }, groups: { vip: { name: 'VIP', members: ['ИГРАЧ_1'] } } });
+    const { api } = await setup(t, { flags: readFlags(file) });
+    assert.deepEqual((await api('flags')).data, { ads: true });
+    const player = await api('register');
+    assert.deepEqual((await api('flags', null, player.cookie)).data, { ads: false });
+    write({ flags: { ads: { all: false, groups: {} } }, groups: {} });
+    assert.deepEqual((await api('flags')).data, { ads: false });
+    writeFileSync(file, '{ "flags": ');
+    assert.deepEqual((await api('flags')).data, { ads: false }, 'a half-written file keeps the last good version');
+    rmSync(file);
+    assert.deepEqual((await api('flags', null, player.cookie)).data, { ads: false });
+    assert.deepEqual(readFlags(join(folder, 'missing.json')).for('anyone'), { ads: true }, 'no file: the defaults');
 });

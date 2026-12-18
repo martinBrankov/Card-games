@@ -2,7 +2,7 @@ name: Checks
 
 # Every check of the repo – exactly ./check.sh (app: boundaries, typecheck, logic simulations, bundle, browser smoke test;
 # design tool; lobby with its account tests; backoffice; MCP; AI Team; game and lobby servers) – plus the sign-in gate
-# of the built site. Separate from deploy.yml so a slow check never delays the published site: a red run here means
+# and the feature flags of the built site. Separate from deploy.yml so a slow check never delays the published site: a red run here means
 # main is broken and the agent who pushed it fixes it first.
 
 on:
@@ -64,11 +64,12 @@ jobs:
             echo "::error title=check.sh::${line//%/%25}"
           done
 
-      - name: Sign-in gate of the built site
+      - name: Sign-in gate and feature flags of the built site
         run: |
           npm run build --prefix app
           node lobby/build.mjs app/dist/lobby
           python3 lobby/test_access.py
+          python3 lobby/test_flags.py
 
       - name: Screenshots of a failed run
         if: failure()

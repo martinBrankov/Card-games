@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { buildDocsGuide, buildDocsModel } from './scripts/docs-model.mjs';
 import { gamesJson, writeGameRegistry } from './scripts/games.mjs';
 import ads from './src/core/ads/ads.json';
+import flags from '../shared/flags.json';
 
 // Build id: the git commit on GitHub Actions, a timestamp elsewhere, "dev" for the dev server.
 const isBuild = process.argv.includes('build');
@@ -38,6 +39,20 @@ function adsTxt(): Plugin {
             const publisher = ads.client.replace(/^ca-/, '');
             if (!publisher) return;
             this.emitFile({ type: 'asset', fileName: 'ads.txt', source: `google.com, ${publisher}, DIRECT, f08c47fec0942fa0\n` });
+        },
+    };
+}
+
+/**
+ * Writes dist/flags.json – the feature flags of the backoffice (shared/flags.json). Pages read it fresh on every start
+ * (app/src/featureFlags.ts), so a change published by the backoffice applies with its deploy.
+ */
+function flagsFile(): Plugin {
+    return {
+        name: 'flags-file',
+        apply: 'build',
+        generateBundle() {
+            this.emitFile({ type: 'asset', fileName: 'flags.json', source: `${JSON.stringify(flags, null, 4)}\n` });
         },
     };
 }
@@ -111,7 +126,7 @@ export default defineConfig({
         __APP_VERSION__: JSON.stringify(version),
         __APP_BUILT_AT__: JSON.stringify(builtAt),
     },
-    plugins: [gameRegistry(), loaderIcons(), versionFile(), adsTxt(), docsModel(), docsGuide()],
+    plugins: [gameRegistry(), loaderIcons(), versionFile(), adsTxt(), flagsFile(), docsModel(), docsGuide()],
     build: {
         target: 'es2022',
         chunkSizeWarningLimit: 1500,

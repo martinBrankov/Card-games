@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
 import { credentials } from '../../lobby/src/model/account.ts';
+import { readFlags } from '../flags.mjs';
 
 const derive = promisify(scrypt);
 const digest = token => createHash('sha256').update(token).digest('hex');
@@ -13,8 +14,11 @@ const SESSION_MS = 365 * DAY;
 // A stable, non-secret marker for game tabs. Neither cookie nor DB lookup key leaves the service in JSON.
 const sessionInfo = (name, hash) => ({ name, stamp: digest('lobby-session:' + hash) });
 
-/** Single-process service behind the lobby's same-origin reverse proxy. */
-export function createAuth({ file, origin, now = Date.now }) {
+/**
+ * Single-process service behind the lobby's same-origin reverse proxy.
+ * `flags`: the feature flags (`server/flags.mjs`); GET /flags answers them for the signed-in player.
+ */
+export function createAuth({ file, origin, now = Date.now, flags = readFlags() }) {
     const site = new URL(origin);
     const secure = site.protocol === 'https:';
     if (site.origin !== origin || (!secure && !['http://127.0.0.1', 'http://localhost'].includes(site.protocol + '//' + site.hostname))) {
@@ -62,6 +66,11 @@ export function createAuth({ file, origin, now = Date.now }) {
                 setCookie(token);
             }
             return send(200, sessionInfo(session.name, previous));
+        }
+        // The backend decides the features from the account of the cookie; a guest gets the values for everyone.
+        if (req.method === 'GET' && req.url === '/flags') {
+            const session = active.get(previous, now());
+            return send(200, flags.for(session?.name ?? null));
         }
         if (req.method !== 'POST' || !['/logout', '/login', '/register'].includes(req.url)) return send(404);
         if (req.headers.origin !== origin) return send(403);

@@ -27,6 +27,16 @@ export const DEFAULTS: GoogleAdsConfig = {
     placements: { preroll: true, next: true },
 };
 
+/** What decides the ads of a page (`GoogleAds.forPage`). */
+export interface ForPageOptions {
+    /** The feature flag `ads` for this player (shared/flags.ts); false = no ads, whatever the address says. */
+    allowed?: boolean;
+    /** The page address' query (`?ads=test` / `?ads=off`). */
+    search?: string;
+    /** A browser driven by a program. */
+    automated?: boolean;
+}
+
 /** Google's tag for ads in HTML5 games (AdSense H5 Games Ads, the Ad Placement API). */
 const SCRIPT_URL = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 /** Publisher id of `?ads=test` while ads.json has none (the one of Google's examples): test ads need no account. */
@@ -64,7 +74,7 @@ type AdQueue = Array<AdBreak | AdConfig>;
  * The game only names the break; Google decides whether an ad is ready and how often one shows.
  *
  * ```ts
- * const ads = GoogleAds.forPage();   // ads.json + ?ads=test / ?ads=off
+ * const ads = GoogleAds.forPage({ allowed: features.ads });   // flag + ads.json + ?ads=test / ?ads=off
  * await ads.preroll();               // then start the game
  * ads.next('belot-new');             // „Нова игра“ was chosen
  * ```
@@ -90,9 +100,11 @@ export class GoogleAds {
      * `?ads=test` shows Google's test ads (also before there is an account), `?ads=off` none.
      * A browser driven by a program (`navigator.webdriver`: the checks, screenshots, the MCP tools) gets none
      * unless it asks for `?ads=test`: Google counts such views as invalid traffic, and the checks fail on its console errors.
+     * `allowed: false` (the feature flag `ads` is off for this player) means none at all, test ads included.
      */
-    static forPage(search: string = location.search, automated: boolean = navigator.webdriver === true): GoogleAds {
+    static forPage({ allowed = true, search = location.search, automated = navigator.webdriver === true }: ForPageOptions = {}): GoogleAds {
         const mode = new URLSearchParams(search).get('ads');
+        if (!allowed) return new GoogleAds({ ...settings, client: '' });
         if (mode === 'test') return new GoogleAds({ ...settings, client: settings.client || TEST_CLIENT, test: true });
         if (mode === 'off' || automated) return new GoogleAds({ ...settings, client: '' });
         return new GoogleAds(settings);
