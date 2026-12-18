@@ -24,6 +24,7 @@ node lobby/check.mjs
 "$PY" lobby/test_remember.py
 "$PY" backoffice/test.py
 node --test server/lobby-auth/test.mjs
+node --test server/platform/test/supabase-admin.test.mjs
 node mcp/check.mjs
 node ai-team/check.mjs
 node server/associations/test.mjs

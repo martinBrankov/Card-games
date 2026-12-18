@@ -1,8 +1,9 @@
 #!/bin/sh
 # Sets up a fresh Ubuntu server (24.04 or newer) for the real-time game servers:
 # updates, swap, firewall, SSH with keys only, Node 24, Caddy (HTTPS), the code,
-# the services „Съзвучия“ (associations) and „Полет“ (flight), and the timer that
-# deploys every new green commit of main. Run as root; running it again is safe.
+# the services „Съзвучия“ (associations) and „Полет“ (flight), the operator platform
+# (card-platform: the backoffice's operator API, tickets, game servers, bots) and the
+# timer that deploys every new green commit of main. Run as root; running it again is safe.
 #
 #   sh setup.sh [domain]        default domain: api.gamuko.com
 set -eu
@@ -16,6 +17,8 @@ TOOLS=/opt/npm-tools
 ESBUILD=0.28.2   # the version pinned in app/package-lock.json
 ORIGINS="https://gamuko.com,https://www.gamuko.com,https://martinbrankov.github.io"
 GAMES="associations:8787 flight:8788"
+SITE="https://gamuko.com/"          # play.html of the platform's games
+SPARSE="server app/src app/scripts lobby/data shared"
 
 export DEBIAN_FRONTEND=noninteractive
 APT="apt-get -y -qq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
@@ -69,9 +72,11 @@ id games >/dev/null 2>&1 || useradd --system --home-dir "$DIR" --shell /usr/sbin
 if [ ! -d "$DIR/.git" ]; then
     install -d -o games -g games "$DIR"
     as_games git clone -q --filter=blob:none --no-checkout --single-branch --branch main "$REPO" "$DIR"
-    as_games git -C "$DIR" sparse-checkout set server/associations server/flight server/deploy app/src/game
+    as_games git -C "$DIR" sparse-checkout set $SPARSE
     as_games git -C "$DIR" checkout -q main
 fi
+# The platform needs the game rules and the catalog too (an older clone had only the two servers).
+as_games git -C "$DIR" sparse-checkout set $SPARSE
 npm install --prefix "$TOOLS" --no-audit --no-fund --update-notifier=false --loglevel=error "esbuild@$ESBUILD" >/dev/null
 
 echo "== services"
@@ -80,7 +85,8 @@ for entry in $GAMES; do
     name=${entry%%:*}
     printf 'PORT=%s\nHOST=127.0.0.1\nALLOWED_ORIGINS=%s\n' "${entry##*:}" "$ORIGINS" > "/etc/card-games/$name.env"
 done
-install -m 0644 "$SRC/card-game@.service" "$SRC/card-games-update.service" "$SRC/card-games-update.timer" /etc/systemd/system/
+printf 'PLATFORM_STATE=/var/lib/card-platform\nPUBLIC_URL=https://%s/\nCLIENT_URL=%s\nBASE_PORT=9120\n' "$DOMAIN" "$SITE" > /etc/card-games/platform.env
+install -m 0644 "$SRC/card-game@.service" "$SRC/card-platform.service" "$SRC/card-games-update.service" "$SRC/card-games-update.timer" /etc/systemd/system/
 install -m 0755 "$SRC/update.sh" /usr/local/bin/card-games-update
 sed "s/api\.gamuko\.com/$DOMAIN/" "$SRC/Caddyfile" > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1
@@ -89,8 +95,10 @@ for entry in $GAMES; do
     systemctl enable --quiet "card-game@${entry%%:*}"
     systemctl restart "card-game@${entry%%:*}"
 done
+systemctl enable --quiet card-platform
+systemctl restart card-platform
 systemctl enable --quiet --now card-games-update.timer
 systemctl enable --quiet caddy
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
 
-echo "== done: https://$DOMAIN/associations and /flight (once DNS points here)"
+echo "== done: https://$DOMAIN/associations, /flight and /platform/v1/ (once DNS points here)"

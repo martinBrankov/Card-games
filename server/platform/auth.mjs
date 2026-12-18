@@ -3,8 +3,8 @@ import { address, listen, matches, post, requireThat, secret } from './http.mjs'
 
 const service = secret('SERVICE_KEY');
 const keys = Object.entries(JSON.parse(process.env.OPERATOR_KEYS));
+// Operators come from OPERATOR_KEYS (the demo's .local/keys.json) and from the backoffice's registry (POST /identify).
 if (
-    !keys.length ||
     keys.some(([op, key]) => !/^[\w-]{1,48}$/.test(op) || typeof key !== 'string' || key.length < 32) ||
     new Set(keys.map(([, k]) => k)).size !== keys.length
 )

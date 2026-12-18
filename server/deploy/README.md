@@ -1,6 +1,6 @@
 # Сървърът на игрите в реално време (Hetzner)
 
-Тук е цялата настройка на сървъра, на който работят „Съзвучия“ (`server/associations`) и „Полет“ (`server/flight`). На машината не се пази нищо ръчно настроено. Нов сървър се вдига с една команда.
+Тук е цялата настройка на сървъра, на който работят „Съзвучия“ (`server/associations`), „Полет“ (`server/flight`) и операторската платформа (`server/platform`). На машината не се пази нищо ръчно настроено. Нов сървър се вдига с една команда.
 
 | | |
 |---|---|
@@ -14,14 +14,25 @@
 1. Обновява системата и включва автоматичните обновления, също за Node и Caddy. При обновление на ядрото рестартира в 04:30.
 2. Добавя 2 GB swap, защитна стена (`ufw`: SSH, 80, 443) и изключва входа с парола.
 3. Инсталира Node 24 (NodeSource) и Caddy (официалното му хранилище).
-4. Клонира проекта в `/opt/card-games` само с нужните папки (`server/associations`, `server/flight`, `server/deploy`, `app/src/game`) и слага `esbuild` (версията от `app/package-lock.json`) в `/opt/npm-tools`. `start.mjs` го намира там.
+4. Клонира проекта в `/opt/card-games` само с нужните папки (`server`, `app/src`, `app/scripts`, `lobby/data`, `shared`) и слага `esbuild` (версията от `app/package-lock.json`) в `/opt/npm-tools`. `start.mjs` го намира там.
 5. Пуска услугите `card-game@associations` (порт 8787) и `card-game@flight` (8788) от потребител `games`. Слушат само на `127.0.0.1`. Настройките им са в `/etc/card-games/<игра>.env`, а позволените страници са `https://gamuko.com`, `https://www.gamuko.com` и `https://martinbrankov.github.io`.
-6. Caddy дава HTTPS: `wss://api.gamuko.com/associations` и `wss://api.gamuko.com/flight`, плюс `https://api.gamuko.com/health` → `ok`. Сертификатът се взима сам, щом DNS сочи към сървъра.
-7. Пуска `card-games-update.timer`.
+6. Пуска операторската платформа `card-platform` (`server/platform/serve.mjs`) от потребител `games`. Тя включва:
+   - политиките и API на бекофиса (`127.0.0.1:9120`);
+   - билетите (9121);
+   - сървърите на Съзвучия (9122), Полет (9123), Шах (9129) и Белот (9130);
+   - ботовете (9132).
+
+   Настройките са в `/etc/card-games/platform.env`. Ключовете и базите SQLite (оператори, игри и групи, ботове) са в `/var/lib/card-platform`. Те остават при всяко публикуване. Административният ключ се създава там при първото пускане и не напуска сървъра. Бекофисът на `admin.gamuko.com` влиза със Supabase профил с `app_metadata.admin = true`. Платформата проверява подписа на токена (ES256, публичните ключове на проекта).
+7. Caddy дава HTTPS за `api.gamuko.com`. Сертификатът се взима сам, щом DNS сочи към сървъра.
+   - `wss://…/associations` и `wss://…/flight`: самостоятелните сървъри.
+   - `…/platform/v1/…`: API на платформата. Vercel препраща `admin.gamuko.com/v1/…` дотук. `…/platform/v1/launch` дава билетите на операторите.
+   - `…/games/<игра>/enter` и `wss://…/games/<игра>`: игрите на платформата. Линкът от билета отваря `https://gamuko.com/play.html`.
+   - `…/health` → `ok`.
+8. Пуска `card-games-update.timer`.
 
 ## Автоматично публикуване
 
-На всеки 10 минути `card-games-update` (`update.sh`) пита GitHub за най-новия commit в `main` със зелени „Checks“. Ако е по-нов от текущия, сървърът минава на него. Сървър на игра се рестартира само ако компилираният му файл се е променил, защото рестартът прекъсва стаите в паметта. При промяна в `server/deploy/` се пуска отново `setup.sh`.
+На всеки 10 минути `card-games-update` (`update.sh`) пита GitHub за най-новия commit в `main` със зелени „Checks“. Ако е по-нов от текущия, сървърът минава на него. Сървър на игра се рестартира само ако компилираният му файл се е променил, защото рестартът прекъсва стаите в паметта. Платформата се рестартира само при промяна в нейните файлове или компилации. При промяна в `server/deploy/` се пуска отново `setup.sh`.
 
 ## Нов сървър от нулата
 
@@ -35,8 +46,9 @@ ssh root@<IP> 'SRC=/root/deploy sh /root/deploy/setup.sh'
 ## Проверка и логове
 
 ```sh
-systemctl status card-game@associations card-game@flight caddy
+systemctl status card-game@associations card-game@flight card-platform caddy
 journalctl -u card-game@associations -f        # логът на „Съзвучия“
+journalctl -u card-platform -f                  # логът на платформата
 journalctl -u card-games-update --since today   # кога какво е публикувано
 curl https://api.gamuko.com/health
 ```

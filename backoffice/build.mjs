@@ -13,7 +13,11 @@ export async function buildBackoffice(esbuild, lobby, banners, version) {
         define: { __BANNERS__: JSON.stringify(banners) },
         bundle: true, format: 'esm', target: 'es2022', minify: !!process.env.GITHUB_SHA,
     });
+    // PLATFORM_API: where this site reaches the operator platform (Vercel: '/v1/', proxied to api.gamuko.com); empty =
+    // no platform (GitHub Pages). The platform's own server fills the same tag when it serves the page.
+    const platform = (process.env.PLATFORM_API ?? '').replace(/[^\w/:.-]/g, '');
     for (const file of ['index.html', 'style.css']) {
-        writeFileSync(join(out, file), readFileSync(join(src, file), 'utf8').replaceAll('__VERSION__', version));
+        const text = readFileSync(join(src, file), 'utf8').replaceAll('__VERSION__', version);
+        writeFileSync(join(out, file), platform ? text.replace('<meta name="platform" content="">', `<meta name="platform" content="${platform}">`) : text);
     }
 }

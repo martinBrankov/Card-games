@@ -5,6 +5,7 @@
  * later on the own server). Rendered into the shared `main` of the shell; the shell owns the site sections.
  */
 import { notify } from './ui';
+import { supabaseAccessToken, supabaseAccount } from '../shared/supabaseAuth';
 
 export const TITLES = {
     home: 'Обзор',
@@ -55,6 +56,8 @@ let base = '/v1/';
 let main: HTMLElement;
 let select: HTMLSelectElement;
 let key = '';
+/** On the site's own domain: the Supabase admin's access token for every request instead of the admin key. */
+let token: (() => Promise<string | null>) | null = null;
 let data: Json;
 let op = '';
 let view: PlatformView = 'home';
@@ -66,9 +69,10 @@ let serial = 0;
 let playId = 0;
 
 async function request(method: string, body?: unknown, path = 'networks'): Promise<Json> {
+    const bearer = token ? (await token()) ?? '' : key;
     const res = await fetch(base + path, {
         method,
-        headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+        headers: { authorization: 'Bearer ' + bearer, 'content-type': 'application/json' },
         body: JSON.stringify(body),
     });
     if (!res.ok) {
@@ -613,14 +617,29 @@ export function navButtons(): string {
     return Object.entries(TITLES).map(([k, v]) => `<button type="button" data-go="${k}">${viewIcon(k as PlatformView)}${v}</button>`).join('');
 }
 
-/** Wires the operator sections: login with the admin key, the operator choice, refresh, links inside them. `api` = '/v1/'. */
+/**
+ * Wires the operator sections: login, the operator choice, refresh, links inside them. `api` = '/v1/'. A signed-in
+ * Supabase admin (the site's own domain: admin.gamuko.com) goes straight in, the platform checks the account's token;
+ * otherwise (the local demo) the form asks for the admin key.
+ */
 export function startPlatform(api: string, shell: { main: HTMLElement; onOpen(): void }) {
     base = api;
     main = shell.main;
     select = $<HTMLSelectElement>('#operator');
-    $('#login').hidden = false;
+    void (async () => {
+        const account = await supabaseAccount().catch(() => null);
+        if (account?.admin) {
+            token = supabaseAccessToken;
+            shell.onOpen();
+            await navigate('home');
+            if (!$('#shell').hidden) return;
+            token = null; // the platform did not take the account: the key still works
+        }
+        $('#login').hidden = false;
+    })();
     $<HTMLFormElement>('#login').onsubmit = (e) => {
         e.preventDefault();
+        token = null;
         key = $<HTMLInputElement>('#key').value;
         shell.onOpen();
         void navigate('home');

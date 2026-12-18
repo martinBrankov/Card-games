@@ -1,6 +1,24 @@
-# HTTPS in front of the real-time game servers. Caddy gets and renews the certificate
-# by itself once DNS points the domain at this server. Pages connect to
-# wss://api.gamuko.com/<game>; the prefix is stripped before the request reaches the server.
+# HTTPS in front of the real-time game servers and the operator platform. Caddy gets and renews
+# the certificate by itself once DNS points the domain at this server.
+#   /associations, /flight          the stand-alone servers (wss://api.gamuko.com/<game>, prefix stripped)
+#   /platform/v1/…                  the platform's operator API (the backoffice on admin.gamuko.com reaches it
+#                                   through Vercel's /v1/ proxy); /platform/v1/launch = tickets for operators
+#   /games/<game>, …/enter          the platform's game servers (ticket page, WebSocket with the session cookie)
+# The platform's services answer only to Host 127.0.0.1:<port>, so the proxy sets it.
+(platform-game) {
+	handle /games/{args[0]}/enter {
+		rewrite * /enter
+		reverse_proxy 127.0.0.1:{args[1]} {
+			header_up Host 127.0.0.1:{args[1]}
+		}
+	}
+	handle /games/{args[0]} {
+		reverse_proxy 127.0.0.1:{args[1]} {
+			header_up Host 127.0.0.1:{args[1]}
+		}
+	}
+}
+
 api.gamuko.com {
 	handle_path /associations* {
 		reverse_proxy 127.0.0.1:8787
@@ -8,6 +26,22 @@ api.gamuko.com {
 	handle_path /flight* {
 		reverse_proxy 127.0.0.1:8788
 	}
+	handle /platform/v1/launch {
+		uri strip_prefix /platform
+		reverse_proxy 127.0.0.1:9121 {
+			header_up Host 127.0.0.1:9121
+		}
+	}
+	handle /platform/v1/* {
+		uri strip_prefix /platform
+		reverse_proxy 127.0.0.1:9120 {
+			header_up Host 127.0.0.1:9120
+		}
+	}
+	import platform-game associations 9122
+	import platform-game flight 9123
+	import platform-game chess 9129
+	import platform-game belot 9130
 	handle /health {
 		respond "ok"
 	}

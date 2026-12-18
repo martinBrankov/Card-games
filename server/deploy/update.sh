@@ -1,7 +1,8 @@
 #!/bin/sh
 # Deploys the newest commit of main whose „Checks“ run is green. A game server restarts
-# only when its built bundle changed (a restart ends the rooms it holds); a change under
-# server/deploy runs setup.sh again. Installed as /usr/local/bin/card-games-update and
+# only when its built bundle changed (a restart ends the rooms it holds), the platform
+# only when its bundles or its own scripts changed; a change under server/deploy runs
+# setup.sh again. Installed as /usr/local/bin/card-games-update and
 # run by card-games-update.timer every 10 minutes, as root.
 set -eu
 
@@ -42,3 +43,11 @@ for name in $GAMES; do
         systemctl restart "card-game@$name"
     fi
 done
+
+platform() { cat server/platform/.build/*.mjs server/platform/*.mjs server/platform/bots/*.mjs shared/supabase.json 2>/dev/null | sha256sum | cut -d' ' -f1; }
+before=$(platform)
+as_games node server/platform/build.mjs --no-site
+if [ "$before" != "$(platform)" ]; then
+    echo "restart platform"
+    systemctl restart card-platform
+fi

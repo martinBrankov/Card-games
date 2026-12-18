@@ -4,6 +4,7 @@ import { createHmac, randomInt } from 'node:crypto';
 import { acceptUpgrade } from '../associations/ws.ts';
 import { Engine } from 'selected-engine';
 import { address, listen, matches, post, requireThat, secret } from './http.mjs';
+import { socketUrl } from './games.mjs';
 
 const game = GAME_ID; // compile-time constant, one engine per artifact
 const path = '/games/' + game;
@@ -12,7 +13,7 @@ const service = secret('SERVICE_KEY');
 const auth = (action, token) => post(address(process.env.AUTH_PORT) + '/' + action, service, { game, token });
 const client = new URL('play.html', process.env.CLIENT_URL);
 client.searchParams.set('game', game);
-client.searchParams.set('server', 'ws://127.0.0.1:' + port + path);
+client.searchParams.set('server', socketUrl(port, game));
 const pools = new Map();
 matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator }));
 

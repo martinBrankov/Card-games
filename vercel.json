@@ -71,6 +71,13 @@
     { "source": "/lobby/backoffice", "destination": "/lobby/backoffice/", "permanent": true },
     { "source": "/team", "destination": "/team/", "permanent": true }
   ],
+  "rewrites": [
+    {
+      "source": "/v1/(.*)",
+      "has": [{ "type": "host", "value": "admin.gamuko.com" }],
+      "destination": "https://api.gamuko.com/platform/v1/$1"
+    }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",

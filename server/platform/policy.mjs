@@ -6,9 +6,12 @@ import { randomBytes, createHash } from 'node:crypto';
 import { readGames } from '../../app/scripts/games.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { post, address, listen, matches, requireThat, secret } from './http.mjs';
+import { supabaseAdmins } from './supabase-admin.mjs';
 
 const admin = secret('ADMIN_KEY'),
     service = secret('SERVICE_KEY');
+// The backoffice on the site's own domain signs in with a Supabase admin account instead of the key (SUPABASE_ADMINS=1).
+const supabaseAdmin = process.env.SUPABASE_ADMINS === '1' ? supabaseAdmins() : async () => null;
 const initial = JSON.parse(process.env.OPERATORS);
 const registry = new DatabaseSync(process.env.OPERATOR_DB || process.env.POLICY_DB + '.operators');
 registry.exec(`PRAGMA busy_timeout=3000;
@@ -97,7 +100,7 @@ export function validate(rows) {
     return rows.map(({ operator, game, pool }) => ({ operator, game, pool }));
 }
 
-listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
+listen(Number(process.env.POLICY_PORT), async (route, auth, body, res) => {
     // One backoffice for the site and the operators (backoffice/, built into .build/lobby/backoffice/).
     if (route === 'GET /' || route === 'GET /lobby' || route === 'GET /lobby/backoffice') {
         res.writeHead(302, { Location: '/lobby/backoffice/' });
@@ -124,7 +127,7 @@ listen(Number(process.env.POLICY_PORT), (route, auth, body, res) => {
         requireThat(!blocks.some((b) => b.operator === body.operator && (b.category === '*' || b.category === game.category)), 403);
         return { version, pool: row.pool ? 'shared:' + row.pool : 'private:' + body.operator };
     }
-    requireThat(matches(auth, 'Bearer ' + admin), 401);
+    requireThat(matches(auth, 'Bearer ' + admin) || (await supabaseAdmin(auth)), 401);
     if (route === 'POST /v1/operators') {
         const name = typeof body.name === 'string' ? body.name.trim().normalize('NFC') : '';
         requireThat(name.length >= 1 && name.length <= 64 && !/[\x00-\x1f<>]/.test(name));

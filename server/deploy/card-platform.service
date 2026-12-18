@@ -1,0 +1,32 @@
+# The operator platform (server/platform/serve.mjs): policy + operator API of the backoffice (127.0.0.1:9120),
+# tickets (9121), the game servers of games.mjs and the bots. Settings in /etc/card-games/platform.env,
+# keys and SQLite files in /var/lib/card-platform (StateDirectory, kept across deploys).
+[Unit]
+Description=Card Games operator platform
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=games
+Group=games
+WorkingDirectory=/opt/card-games
+EnvironmentFile=/etc/card-games/platform.env
+ExecStart=/usr/bin/node server/platform/serve.mjs
+StateDirectory=card-platform
+StateDirectoryMode=0700
+Restart=always
+RestartSec=3
+MemoryMax=900M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/card-games/server/platform /var/lib/card-platform
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

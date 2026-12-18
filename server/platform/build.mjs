@@ -1,8 +1,16 @@
 import { engineRegistry as engines } from './games.mjs';
-import { build } from '../../app/node_modules/esbuild/lib/main.js';
-import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('.', import.meta.url));
-const selected = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(engines);
+// esbuild from the app's npm install, else the server's tool folder (server/deploy/setup.sh).
+const esbuild = [fileURLToPath(new URL('../../app/node_modules/esbuild/lib/main.js', import.meta.url)), '/opt/npm-tools/node_modules/esbuild/lib/main.js']
+    .find((path) => existsSync(path));
+if (!esbuild) throw Error('esbuild is missing: run `npm ci --prefix app` once');
+const { build } = await import(pathToFileURL(esbuild).href);
+// --no-site: only the game servers and the bots (a server whose backoffice lives on the site's own domain).
+const site = !process.argv.includes('--no-site');
+const args = process.argv.slice(2).filter((arg) => arg !== '--no-site');
+const selected = args.length ? args : Object.keys(engines);
 if (selected.some((game) => ['belot', 'chess', 'associations'].includes(game))) selected.push('bots');
 for (const id of selected) {
     if (id !== 'bots' && !Object.hasOwn(engines, id)) throw Error('Unsupported game ' + id);
@@ -45,5 +53,7 @@ for (const id of selected) {
 }
 
 // The backoffice (one page for the site and the operators), with the lobby for its preview: served by policy.mjs at /lobby/.
-const { build: buildSite } = await import('../../lobby/build.mjs');
-await buildSite(root + '.build/lobby', { copyBanners: false });
+if (site) {
+    const { build: buildSite } = await import('../../lobby/build.mjs');
+    await buildSite(root + '.build/lobby', { copyBanners: false });
+}
