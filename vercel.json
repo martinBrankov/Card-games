@@ -6,7 +6,60 @@
   "outputDirectory": "app/dist",
   "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]",
   "redirects": [
-    { "source": "/", "destination": "/lobby/", "permanent": false },
+    {
+      "source": "/lobby/backoffice/:path*",
+      "has": [{ "type": "host", "value": "docs.gamuko.com" }],
+      "destination": "https://admin.gamuko.com/lobby/backoffice/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/lobby/:path*",
+      "has": [{ "type": "host", "value": "docs.gamuko.com" }],
+      "destination": "https://gamuko.com/lobby/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "admin.gamuko.com" }],
+      "destination": "/lobby/backoffice/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "destination": "/lobby/",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "destination": "https://docs.gamuko.com/",
+      "permanent": false
+    },
+    {
+      "source": "/showcase.html",
+      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "destination": "https://docs.gamuko.com/showcase.html",
+      "permanent": false
+    },
+    {
+      "source": "/design/:path*",
+      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "destination": "https://docs.gamuko.com/design/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/team/:path*",
+      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "destination": "https://docs.gamuko.com/team/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/lobby/backoffice/:path*",
+      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "destination": "https://admin.gamuko.com/lobby/backoffice/:path*",
+      "permanent": false
+    },
     { "source": "/design", "destination": "/design/", "permanent": true },
     { "source": "/lobby", "destination": "/lobby/", "permanent": true },
     { "source": "/lobby/backoffice", "destination": "/lobby/backoffice/", "permanent": true },

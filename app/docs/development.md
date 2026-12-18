@@ -19,7 +19,15 @@ npm run preview    # пуска dist/
 
 Всеки push в `main` минава през GitHub Actions (`.github/workflows/deploy.yml`): `npm ci` → `npm run build` → GitHub Pages. Отнема около минута. Паралелно `.github/workflows/checks.yml` пуска всички проверки (`./check.sh`); червен резултат там значи, че `main` е счупен.
 
-Същият сайт се публикува и на **gamuko.com** във **Vercel**. Vercel следи `main` като производствен клон и при всеки push сам компилира `vercel-build.sh` със същите стъпки като GitHub Pages. Настройките са във `vercel.json`. Други клонове не се компилират. Адресът `gamuko.com` води играчите направо в лобито (`/` → `/lobby/`). Документацията е на `gamuko.com/index.html`. Онлайн игрите („Съзвучия“, „Полет“) се свързват със сървъра на Hetzner на адрес `wss://api.gamuko.com/<игра>`. Настройката му е в `server/deploy/README.md`.
+Същият сайт се публикува и на **gamuko.com** във **Vercel**. Vercel следи `main` като производствен клон и при всеки push сам компилира `vercel-build.sh` със същите стъпки като GitHub Pages. Настройките са във `vercel.json`. Други клонове не се компилират. Всяка част има свой поддомейн:
+
+| адрес | какво има |
+|---|---|
+| `gamuko.com` | лобито (`/` → `/lobby/`) и игрите |
+| `docs.gamuko.com` | документацията, редакторът (`/design/`), showcase и AI Team (`/team/`) |
+| `admin.gamuko.com` | бекофисът (`/` → `/lobby/backoffice/`) |
+
+Пренасочванията са във `vercel.json` и зависят от адреса (`has` / `missing` по host). На `gamuko.com` документацията, инструментите и бекофисът не се отварят, а водят към своя поддомейн. В GitHub Pages всичко остава на едно място. Онлайн игрите („Съзвучия“, „Полет“) се свързват със сървъра на Hetzner на адрес `wss://api.gamuko.com/<игра>`. Настройката му е в `server/deploy/README.md`.
 
 Оригиналите на GPT не стоят в `main`: след импорта `ai-team/scripts/archive-gpt-originals.sh` ги мести в клона `gpt-originals` (`--restore <папка>` ги връща за нов импорт).
 
