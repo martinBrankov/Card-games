@@ -3,8 +3,8 @@
  * sign-in, renewal, sign-out, the shared cookie on gamuko.com and localStorage elsewhere. Run by `node lobby/check.mjs`.
  */
 import {
-    emailFor, SupabaseError, supabaseChangePassword, supabaseLogin, supabaseLogout, supabaseRegister, supabaseSession,
-    useSupabaseProject,
+    emailFor, SupabaseError, supabaseAccessToken, supabaseAccount, supabaseChangePassword, supabaseLogin, supabaseLogout, supabaseProjectRef,
+    supabaseRegister, supabaseSession, useSupabaseProject,
 } from '../../shared/supabaseAuth';
 
 function assert(ok: unknown, message: string): asserts ok {
@@ -50,15 +50,17 @@ function browser(host: string, answers: Answer[]) {
     return { jar, local, calls, cookies };
 }
 
-function token(sid: string): string {
-    const part = (value: unknown) => btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-    return `${part({ alg: 'ES256' })}.${part({ sub: 'u1', session_id: sid })}.sig`;
+/** An access token as Supabase makes it (base64url JSON; the signature is not checked by the pages). */
+function token(sid: string, extra: Record<string, unknown> = {}): string {
+    const part = (value: unknown) => btoa(unescape(encodeURIComponent(JSON.stringify(value))))
+        .replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    return `${part({ alg: 'ES256' })}.${part({ sub: 'u1', session_id: sid, ...extra })}.sig`;
 }
 
-async function signedIn(name: string, sid: string, expiresIn = 3600) {
+async function signedIn(name: string, sid: string, expiresIn = 3600, extra: Record<string, unknown> = {}) {
     return {
         body: {
-            access_token: token(sid), refresh_token: 'r-' + sid, expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+            access_token: token(sid, extra), refresh_token: 'r-' + sid, expires_at: Math.floor(Date.now() / 1000) + expiresIn,
             user: { email: await emailFor(name), user_metadata: { name } },
         },
     };
@@ -147,6 +149,36 @@ export const TESTS: [string, () => Promise<void>][] = [
         assert(session?.stamp === 's7', 'same sign-in');
         const call = env.calls[1];
         assert(call.method === 'PUT' && call.url.endsWith('/auth/v1/user') && call.body.password === 'a-new-password!', 'request');
+    }],
+    ['supabase: the admin mark is app_metadata.admin of the token; a forced renewal picks up a new one', async () => {
+        const id = '0f8e2c1a-6b7d-4e5f-9a0b-1c2d3e4f5a6b';
+        const env = browser('admin.gamuko.com', [
+            await signedIn('martin', 's8', 3600, { sub: id, app_metadata: { provider: 'email' } }),
+            await signedIn('martin', 's8', 3600, { sub: id, app_metadata: { provider: 'email', admin: true } }),
+        ]);
+        const requests = () => env.calls.length;
+        assert((await supabaseAccount()) === null, 'signed out: no account');
+        await supabaseLogin('martin', 'password-123');
+        const before = await supabaseAccount();
+        assert(before?.id === id && before.name === 'martin' && before.admin === false && requests() === 1, 'not yet');
+        assert((await supabaseAccessToken()) === token('s8', { sub: id, app_metadata: { provider: 'email' } }), 'token for APIs');
+        const after = await supabaseAccount(true);
+        assert(env.calls[1].url.endsWith('/token?grant_type=refresh_token') && after?.admin === true, 'renewed: admin');
+        assert((await supabaseAccount())?.admin === true && requests() === 2, 'kept without a request');
+    }],
+    ['supabase: only admin === true counts; a refused renewal signs out', async () => {
+        const env = browser('gamuko.com', [await signedIn('martin', 's9', 3600, { app_metadata: { admin: 'true' } }),
+            { status: 400, body: { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' } }]);
+        await supabaseLogin('martin', 'password-123');
+        assert((await supabaseAccount())?.admin === false, 'a string is no admin');
+        assert((await supabaseAccount(true)) === null && env.jar.size === 0, 'refused → signed out');
+    }],
+    ['supabase: the project ref names the project in the dashboard', async () => {
+        useSupabaseProject({ url: 'https://vlzbstpkrsyrulkvymwi.supabase.co/', key: 'k' });
+        assert(supabaseProjectRef() === 'vlzbstpkrsyrulkvymwi', 'ref');
+        useSupabaseProject({ url: 'https://auth.example.com', key: 'k' });
+        assert(supabaseProjectRef() === null, 'a custom domain has none');
         useSupabaseProject(null);
+        assert(supabaseProjectRef() === null, 'no project');
     }],
 ];

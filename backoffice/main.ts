@@ -7,7 +7,11 @@
  *   restrictions, test session. They need the platform's policy service: where it serves this page
  *   (`server/platform/policy.mjs`), it fills `<meta name="platform">` with its API ('/v1/'), the page asks for the
  *   admin key and the sections work. Elsewhere they say where to open them.
+ *
+ * The whole page is for admins only (shared/adminGate.ts): on every host but this computer a Supabase account that the
+ * project's owner made an admin signs in first; the platform's admin key comes after that, as before.
  */
+import { adminSignOut, requireAdmin } from '../shared/adminGate';
 import { navButtons, release, startPlatform, TITLES, icon, type PlatformView } from './platform';
 import { closeSite, openSite, SITE_HEADINGS, SITE_ICONS, SITE_TITLES, type SiteSection } from './site';
 import { el } from './ui';
@@ -19,6 +23,7 @@ const main = shell.querySelector('main')!;
 const aside = shell.querySelector('aside')!;
 const menu = get<HTMLButtonElement>('menu');
 const SECTIONS = Object.keys(SITE_TITLES) as SiteSection[];
+const admin = await requireAdmin('Бекофисът');
 
 get('site-nav').innerHTML = SECTIONS.map(s => `<button type="button" data-site="${s}">${icon(SITE_ICONS[s])}${SITE_HEADINGS[s]}</button>`).join('');
 get('operator-nav').innerHTML = navButtons();
@@ -87,7 +92,12 @@ if (api) {
     });
 } else {
     get('mode').hidden = true;
-    get('exit').hidden = true;
+    const exit = get<HTMLButtonElement>('exit');
+    exit.hidden = !admin;
+    if (admin) {
+        exit.textContent = `Изход (${admin.name})`;
+        exit.onclick = () => void adminSignOut();
+    }
     get('operator-box').hidden = true;
     for (const btn of get('operator-nav').querySelectorAll('button')) btn.classList.add('locked');
     shell.hidden = false;

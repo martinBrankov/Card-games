@@ -1,4 +1,5 @@
 import './docs.css';
+import { adminSignOut, requireAdmin } from '../../../shared/adminGate';
 import { UpdateChecker } from '../core/UpdateChecker';
 import { h } from './dom';
 import type { DocsModel } from './model';
@@ -12,6 +13,7 @@ import { DocsIndex, crumbs, fileView, itemView, packageView, packagesView, symbo
 /**
  * The docs site (index.html): architecture overview, a package → item → class → code
  * explorer generated from src/, the games, the asset packs and the written guide (docs/*.md).
+ * Only for admins (shared/adminGate.ts): nothing is shown before one has signed in.
  */
 
 const content = document.getElementById('content')!;
@@ -71,6 +73,15 @@ function notFound(name: string): HTMLElement {
     return h('div', { class: 'view' }, crumbs([['Пакети', '#/packages'], [name, null]]), h('p', {}, `Няма „${name}“.`));
 }
 
+/** The admin's name and a sign-out in the header. */
+function signedIn(name: string): void {
+    const exit = h('button', { type: 'button', class: 'admin-exit', title: 'Изход от админ профила' }, `${name} · Изход`);
+    exit.addEventListener('click', () => void adminSignOut());
+    document.querySelector('.top-row')?.append(exit);
+}
+
+const admin = await requireAdmin('Документацията');
+if (admin) signedIn(admin.name);
 window.addEventListener('hashchange', () => void render());
 void render();
 

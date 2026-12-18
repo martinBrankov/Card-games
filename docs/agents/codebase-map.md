@@ -18,7 +18,7 @@ app/                                    THE GAME (its own project; paths in the 
 design/                                 THE DESIGN TOOL (own project, see the last section)
 lobby/                                  THE LOBBY (own project: every game as banners by kind; see its section)
 backoffice/                             THE ONE BACKOFFICE (built into /lobby/backoffice/ by lobby/build.mjs; also served by server/platform/policy.mjs): site sections + operator sections (section „Backoffice“)
-shared/                                 code + data used by app, lobby, backoffice and servers: playerSession.ts (`AuthMode` local / server / supabase, `activeSession`), supabaseAuth.ts + supabase.json (player accounts on Supabase Auth, see app/docs/lobby.md), flags.ts + flags.json
+shared/                                 code + data used by app, lobby, backoffice and servers: playerSession.ts (`AuthMode` local / server / supabase, `activeSession`), supabaseAuth.ts + supabase.json (player accounts on Supabase Auth, see app/docs/lobby.md; `supabaseAccount` = id / name / `app_metadata.admin`), adminGate.ts (admin lock of the docs + backoffice), flags.ts + flags.json
 server/                                 Node servers (lobby-auth, platform, associations, flight) + flags.mjs (feature flags for servers)
 mcp/                                    MCP server for agents (server.mjs, check.mjs = smoke test + CLI), registered in .mcp.json
 docs/agents/                            agent docs (this folder)
@@ -250,6 +250,7 @@ Martin (2026-12-18): „обедини двата бекофиса“ – the lo
 - `flags.ts`, `ui.ts` (`el`, `button`, `field`, `form`, `modal`, `notify`), `style.css`, `build.mjs` (esbuild; `__BANNERS__`).
 - Platform: `server/platform/build.mjs` builds the lobby + backoffice into `server/platform/.build/lobby` with `copyBanners: false`; `policy.mjs` redirects `/` → `/lobby/backoffice/`, serves `/lobby/*` from that folder and `/lobby/banners/*` from `lobby/banners/`, CSP `script-src 'self'`, `connect-src 'self' https://api.github.com`.
 - Tests: `backoffice/test.py` (static: lobby tabs, unavailable operator section, flags, publish), `server/platform/test.py` (`go(ui, view)` opens the phone menu; `site_check` – lobby and flags in the platform's backoffice).
+- Admin lock (Martin 2026-12-18: „Заключи бекофиса и документацията с админ профил“): `shared/adminGate.ts` `requireAdmin(page)` is awaited at the top of `backoffice/main.ts` and `app/src/docs/main.ts`. On every host but localhost / 127.0.0.1 (or with `?admin-gate`) a full-screen gate (CSSOM styles, so a `style-src 'self'` CSP allows them) asks for a Supabase account whose access token has `app_metadata.admin === true` (`supabaseAccount(fresh)` in `shared/supabaseAuth.ts`; only SQL / the service key can set it). The gate offers sign-in and a new profile (`?admin=new`). A signed-in non-admin sees `grantSql` (one `update auth.users … where id = '<sub>'`) and `sqlEditorLink` (`supabase.com/dashboard/project/<ref>/sql/new?content=…`), and it renews the token every 8 s until the mark is there. Sign-out: `adminSignOut` (docs header `.admin-exit`, backoffice `#exit` off the platform). Tests: `lobby/tests/admin.test.ts`, `lobby/tests/supabase.test.ts`, `lobby/test_admin.py` (built site, Supabase faked by Playwright routes; CI after the Vite build).
 
 ## mcp (`mcp/`) – MCP server
 

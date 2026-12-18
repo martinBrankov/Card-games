@@ -24,6 +24,9 @@ export class SupabaseError extends Error {
     }
 }
 
+/** The signed-in account as the admin pages see it: its id, name and whether the project's owner made it an admin. */
+export interface SupabaseAccount { id: string; name: string; admin: boolean }
+
 /** What the browser keeps of a sign-in. `sid` is Supabase's session id: the lobby's and the games' `stamp`. */
 interface Stored { access: string; refresh: string; expires: number; name: string; sid: string }
 
@@ -56,6 +59,12 @@ function configured(value: Partial<SupabaseProject>): SupabaseProject | null {
 /** True when `shared/supabase.json` names a project. */
 export function supabaseConfigured(): boolean {
     return current !== null;
+}
+
+/** The project's reference (`<ref>.supabase.co`), which names it in the Supabase dashboard; null without a project. */
+export function supabaseProjectRef(): string | null {
+    const host = current ? new URL(current.url).hostname : '';
+    return host.endsWith('.supabase.co') ? host.split('.')[0] : null;
 }
 
 /** Replaces the project (tests). */
@@ -144,7 +153,10 @@ async function call(path: string, body: unknown, token?: string, method = 'POST'
     return data;
 }
 
-function claims(token: string): { session_id?: string } {
+/** The claims of an access token, unchecked: Supabase signs them, the pages only read them. */
+interface Claims { session_id?: string; sub?: string; app_metadata?: { admin?: unknown } }
+
+function claims(token: string): Claims {
     try {
         const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
         return JSON.parse(atob(part + '='.repeat((4 - part.length % 4) % 4)));
@@ -178,11 +190,14 @@ async function remember(data: TokenAnswer, typed: string): Promise<Stored> {
     return value;
 }
 
-/** A new access token, or null if Supabase no longer knows the sign-in. Offline the old one stays. */
-function renew(): Promise<Stored | null> {
+/**
+ * A new access token, or null if Supabase no longer knows the sign-in. Offline the old one stays. `force`: renew
+ * even a token that is still good (its claims are those of the moment it was made, so a new admin needs a new one).
+ */
+function renew(force = false): Promise<Stored | null> {
     return exclusive(async () => {
         const saved = load();
-        if (!saved || !expiring(saved)) return saved; // another tab renewed it meanwhile
+        if (!saved || (!force && !expiring(saved))) return saved; // another tab renewed it meanwhile
         try {
             return await remember(await call('token?grant_type=refresh_token', { refresh_token: saved.refresh }), saved.name);
         } catch (reason) {
@@ -207,6 +222,25 @@ export async function supabaseSession(validate = false): Promise<Session> {
     if (!validate || !expiring(saved)) return sessionOf(saved);
     const fresh = await renew();
     return fresh ? sessionOf(fresh) : null;
+}
+
+/**
+ * The signed-in account with its admin mark (`app_metadata.admin`, which only the project's owner can set). The token
+ * is renewed near its end, and always with `fresh` (after the owner made the account an admin). Null: not signed in.
+ */
+export async function supabaseAccount(fresh = false): Promise<SupabaseAccount | null> {
+    let saved = load();
+    if (saved && (fresh || expiring(saved))) saved = await renew(fresh);
+    if (!saved) return null;
+    const value = claims(saved.access);
+    return { id: typeof value.sub === 'string' ? value.sub : '', name: saved.name, admin: value.app_metadata?.admin === true };
+}
+
+/** A valid access token of the signed-in account (renewed near its end), or null: for APIs that check the Supabase JWT. */
+export async function supabaseAccessToken(): Promise<string | null> {
+    let saved = load();
+    if (saved && expiring(saved)) saved = await renew();
+    return saved?.access ?? null;
 }
 
 /** Creates the account `name` and signs in. */

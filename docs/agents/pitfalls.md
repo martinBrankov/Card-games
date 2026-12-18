@@ -174,5 +174,9 @@ On Martin's PC SwiftShader draws ≈ 3 frames a second, and the games cap a fram
 ## A part that fades out is still `visible`
 `LayoutMotion` / `fadeShown` keep a leaving part `visible` (alpha going to 0, `eventMode: 'none'`) until its fade ends, so it is drawn. Code that asks „is this row there?“ must use `isShown(part)` (`PuzzleGame.isShown`, or `isShown` from components), not `part.visible` – the replay button handler, Black Peter's draw row and Bridge's dummy hand do. A game's own alpha on such a part (chess / dama's dim turn line on the bot's turn) is set **before** `fadeShown`, which fades in to it. And a layout that reads `.visible` of rows is run by `morph` with the leaving rows hidden, so it already gives their room away.
 
+## The docs and the backoffice show a sign-in instead of the page
+
+Both are locked for admins on every public host (`shared/adminGate.ts`). On localhost and 127.0.0.1 they stay open, so `shot.py`, `design/shot.py` and the smoke tests are not affected. To test the lock locally, add `?admin-gate` and fake Supabase (`lobby/test_admin.py`). A screenshot of the live docs needs an admin sign-in. The live Supabase project has only Martin's admin profile: do not make test accounts admins.
+
 ## A maximized board leaves no slack
 Since the `puzzle-kit` phone layout gives the board all the room the rows leave, a row whose real height is larger than its `layoutHeight` (or one that grows without a `relayout()`) now runs off the bottom of the screen – before, the 640-point frame hid it in spare space. Keep `layoutHeight` true and call `relayout()` after a part changes size.

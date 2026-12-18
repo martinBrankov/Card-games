@@ -106,8 +106,21 @@ p {
 }
 
 .build {
+    margin-left: auto;
     color: var(--muted);
     font: 12px var(--mono);
+}
+
+.admin-exit {
+    margin-left: 12px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--link);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 #tabs {
