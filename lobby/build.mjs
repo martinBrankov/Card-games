@@ -55,10 +55,16 @@ export function collectBanners(from, to, version, copy = true) {
     return manifest;
 }
 
+/** The account store when LOBBY_AUTH is not set: Supabase once shared/supabase.json names a project, else this browser. */
+function defaultAuth() {
+    const project = JSON.parse(readFileSync(join(LOBBY, '../shared/supabase.json'), 'utf8'));
+    return project.url && project.key ? 'supabase' : 'local';
+}
+
 /** Builds the lobby and its backoffice into `out`; `copyBanners: false` leaves the pictures in lobby/banners/. */
 export async function build(out = OUT, { copyBanners = true } = {}) {
-    const auth = process.env.LOBBY_AUTH ?? 'local';
-    if (!['local', 'server'].includes(auth)) throw new Error('LOBBY_AUTH must be local or server');
+    const auth = process.env.LOBBY_AUTH || defaultAuth();
+    if (!['local', 'server', 'supabase'].includes(auth)) throw new Error('LOBBY_AUTH must be local, server or supabase');
     const esbuild = await loadEsbuild();
     const { writeGameRegistry } = await import(pathToFileURL(join(APP, 'scripts/games.mjs')).href);
     writeGameRegistry();

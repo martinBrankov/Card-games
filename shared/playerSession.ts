@@ -1,5 +1,14 @@
+import { supabaseSession } from './supabaseAuth';
+
 /** The lobby and games use the stamp to distinguish sign-ins. It cannot authenticate a request. */
 export type Session = { name: string; stamp: string } | null;
+
+/**
+ * Where the accounts of a deploy live, fixed when the lobby is built (`LOBBY_AUTH`, in `lobby/version.json`):
+ * `local` = profiles in this browser only, `server` = the Node service `server/lobby-auth`, `supabase` = Supabase Auth.
+ */
+export type AuthMode = 'local' | 'server' | 'supabase';
+export const AUTH_MODES: readonly string[] = ['local', 'server', 'supabase'];
 export const SESSION_CHANNEL = 'card-games.lobby.session';
 export const PLAYER_PAGES = ['play.html', 'sprint.html', 'wolf.html', 'carrot.html', 'showcase.html'];
 
@@ -53,8 +62,10 @@ function remembered(db: IDBDatabase): Promise<Session> {
     });
 }
 
-export async function activeSession(local: boolean, lobby: URL): Promise<Session> {
-    if (local) {
+/** The signed-in player of this browser, or null. `validate`: Supabase renews a token near its end first (the lobby). */
+export async function activeSession(mode: AuthMode, lobby: URL, validate = false): Promise<Session> {
+    if (mode === 'supabase') return supabaseSession(validate);
+    if (mode === 'local') {
         const db = await openStore();
         try {
             return await remembered(db);

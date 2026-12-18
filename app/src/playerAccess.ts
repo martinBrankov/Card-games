@@ -1,4 +1,4 @@
-import { activeSession, SESSION_CHANNEL, type Session } from '../../shared/playerSession';
+import { activeSession, AUTH_MODES, SESSION_CHANNEL, type AuthMode, type Session } from '../../shared/playerSession';
 
 /** Do not continue evaluating a game entry while the browser is navigating away. */
 function signIn(lobby: URL): Promise<never> {
@@ -19,8 +19,8 @@ function signIn(lobby: URL): Promise<never> {
 export interface Player {
     /** Lobby username (display spelling). */
     name: string;
-    /** True for the browser's own profiles (GitHub Pages); false with the account server (LOBBY_AUTH=server). */
-    local: boolean;
+    /** Where the account lives (`LOBBY_AUTH` of the lobby): `local` = this browser, `server` = server/lobby-auth, `supabase`. */
+    auth: AuthMode;
     /** Address of the lobby; its account service is at `auth/` below it. */
     lobby: URL;
 }
@@ -35,7 +35,7 @@ export async function requirePlayer(): Promise<Player | null> {
     const lobby = new URL('./lobby/', location.href);
     const version = new URLSearchParams(location.search).get('v');
     if (version) lobby.searchParams.set('v', version);
-    let local: boolean;
+    let mode: AuthMode;
     let initial: Session;
     try {
         const response = await fetch(new URL('version.json', lobby), {
@@ -43,9 +43,9 @@ export async function requirePlayer(): Promise<Player | null> {
         });
         if (!response.ok) return signIn(lobby);
         const { auth } = await response.json();
-        if (auth !== 'local' && auth !== 'server') return signIn(lobby);
-        local = auth === 'local';
-        initial = await activeSession(local, lobby);
+        if (!AUTH_MODES.includes(auth)) return signIn(lobby);
+        mode = auth;
+        initial = await activeSession(mode, lobby);
     } catch {
         return signIn(lobby);
     }
@@ -61,7 +61,7 @@ export async function requirePlayer(): Promise<Player | null> {
 
     async function check() {
         if (leaving) return;
-        const current = await activeSession(local, lobby).catch(() => null);
+        const current = await activeSession(mode, lobby).catch(() => null);
         if (!current || current.name !== player.name || current.stamp !== player.stamp) leave();
     }
 
@@ -72,5 +72,5 @@ export async function requirePlayer(): Promise<Player | null> {
     window.addEventListener('pageshow', event => { if (event.persisted) void check(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void check(); });
     window.setInterval(() => { if (!document.hidden) void check(); }, 15000);
-    return { name: player.name, local, lobby };
+    return { name: player.name, auth: mode, lobby };
 }

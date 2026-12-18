@@ -13,9 +13,15 @@
       "permanent": false
     },
     {
-      "source": "/lobby/(.*)",
+      "source": "/lobby/((?!version\\.json$).*)",
       "has": [{ "type": "host", "value": "docs.gamuko.com" }],
       "destination": "https://gamuko.com/lobby/$1",
+      "permanent": false
+    },
+    {
+      "source": "/(play|sprint|wolf|carrot)\\.html",
+      "has": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "destination": "https://gamuko.com/$1.html",
       "permanent": false
     },
     {

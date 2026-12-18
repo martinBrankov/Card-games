@@ -1,6 +1,6 @@
 import { PLAYER_PAGES, SESSION_CHANNEL } from '../../../shared/playerSession';
 import { credentials, MAX_NAME, MAX_PASSWORD, type Session } from '../model/account';
-import { account, AccountError, changePassword, ExistingLocalProfile, localProfiles, passwordMinimum, savedNames } from '../model/auth';
+import { account, AccountError, changePassword, ExistingProfile, localProfiles, passwordChange, passwordMinimum, savedNames } from '../model/auth';
 import { h } from './dom';
 
 type Mode = 'login' | 'register' | 'logout' | 'change';
@@ -114,16 +114,17 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         password.type = 'password';
         const register = action === 'register';
         const change = action === 'change';
-        const minimum = passwordMinimum(session?.name ?? '', register);
+        const minimum = passwordMinimum(session?.name ?? '', register ? 'register' : change ? 'change' : 'login');
         title.textContent = change ? 'Нова парола' : action === 'logout' ? session?.name ?? '' : register ? 'Регистрация' : 'Вход';
         submit.textContent = change ? 'Запази паролата' : action === 'logout' ? 'Изход' : register ? 'Създай профил' : 'Влез';
         switchMode.hidden = action === 'logout' || change;
         switchMode.textContent = register ? 'Имаш профил? Влез' : 'Нямаш профил? Регистрирай се';
         fields.replaceChildren();
         if (action === 'logout') {
-            if (localProfiles) fields.append(button('Смени паролата', 'account-choice', () => show('change')));
+            if (passwordChange) fields.append(button('Смени паролата', 'account-choice', () => show('change')));
         } else {
-            if (change) info.textContent = 'Промяната важи за „' + session?.name + '“ само в този браузър.';
+            if (change) info.textContent = localProfiles ? 'Промяната важи за „' + session?.name + '“ само в този браузър.'
+                : 'Новата парола важи навсякъде. На другите устройства ще трябва да влезеш отново.';
             if (localProfiles && action === 'login' && !existing) {
                 const profiles = h('div', { hidden: true });
                 fields.append(profiles);
@@ -161,7 +162,7 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         event.preventDefault();
         if (busy) return;
         const name = mode === 'change' ? session?.name ?? '' : username.value;
-        const minimum = passwordMinimum(name, mode === 'register');
+        const minimum = passwordMinimum(name, mode === 'register' ? 'register' : mode === 'change' ? 'change' : 'login');
         const user = credentials(name, password.value, minimum);
         if (mode !== 'logout' && !user) {
             error.textContent = !password.value.trim() || [...password.value].length < minimum
@@ -198,7 +199,7 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
             if (target) location.assign(target);
             bar.querySelector('button')?.focus({ preventScroll: true });
         } catch (reason) {
-            if (reason instanceof ExistingLocalProfile) existing = true;
+            if (reason instanceof ExistingProfile) existing = true;
             else error.textContent = reason instanceof AccountError ? reason.message : localProfiles
                 ? 'Провери дали браузърът позволява запазване на данни за сайта.'
                 : 'Няма връзка със сървъра. Опитай пак.';

@@ -1,13 +1,28 @@
-import { ACTIVE, STORE, activeSession, openStore, read } from '../../../shared/playerSession';
+import { ACTIVE, STORE, activeSession, openStore, read, type AuthMode } from '../../../shared/playerSession';
+import {
+    SUPABASE_MIN_PASSWORD, SupabaseError, supabaseChangePassword, supabaseLogin, supabaseLogout, supabaseRegister,
+} from '../../../shared/supabaseAuth';
 import { credentials, MIN_PASSWORD, type AccountAction, type Session } from './account';
 
-export const localProfiles = document.documentElement.dataset.auth === 'local';
+/** The account store of this build (`LOBBY_AUTH`, written into index.html). */
+export const authMode = document.documentElement.dataset.auth as AuthMode;
+export const localProfiles = authMode === 'local';
+/** The player can change the password here (the browser's own profiles and Supabase). */
+export const passwordChange = authMode !== 'server';
 export class AccountError extends Error {}
-export class ExistingLocalProfile extends AccountError {}
+/** Registration of a name that exists: the form switches to sign-in and keeps the password. */
+export class ExistingProfile extends AccountError {}
 
-// The local exception applies to this existing profile only. New registrations keep the default.
-export function passwordMinimum(username: string, register: boolean): number {
-    return localProfiles && !register && username.trim().toLowerCase() === 'martin' ? 9 : MIN_PASSWORD;
+export type PasswordUse = 'login' | 'register' | 'change';
+
+/**
+ * The shortest password the form accepts. New passwords: 12. Sign-in on Supabase: Supabase's own floor, so a profile
+ * moved from this browser keeps its password. The local exception applies to this existing profile only.
+ */
+export function passwordMinimum(username: string, use: PasswordUse): number {
+    if (use === 'register') return MIN_PASSWORD;
+    if (authMode === 'supabase') return use === 'login' ? SUPABASE_MIN_PASSWORD : MIN_PASSWORD;
+    return localProfiles && username.trim().toLowerCase() === 'martin' ? 9 : MIN_PASSWORD;
 }
 
 const errors: Record<number, string> = {
@@ -19,8 +34,9 @@ const errors: Record<number, string> = {
 
 /** The build picks exactly one store. A service outage must never create a local account. */
 export async function account(action: AccountAction, username = '', password = ''): Promise<Session> {
-    if (action === 'session') return activeSession(localProfiles, new URL('./', location.href));
+    if (action === 'session') return activeSession(authMode, new URL('./', location.href), true);
     if (localProfiles) return localAccount(action, username, password);
+    if (authMode === 'supabase') return cloudAccount(action, username, password);
     const response = await fetch('./auth/' + action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -62,7 +78,7 @@ function save(db: IDBDatabase, session: Session, key?: string, profile?: Profile
     return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, 'readwrite');
         tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error?.name === 'ConstraintError' ? new ExistingLocalProfile(errors[409])
+        tx.onabort = () => reject(tx.error?.name === 'ConstraintError' ? new ExistingProfile(errors[409])
             : tx.error ?? new AccountError('Паролата е променена. Влез отново.'));
         const store = tx.objectStore(STORE);
         if (verified && key) {
@@ -79,8 +95,9 @@ function save(db: IDBDatabase, session: Session, key?: string, profile?: Profile
 
 /** Replace the verifier only while the same local sign-in is still active. */
 export async function changePassword(session: Session, password: string): Promise<Session> {
-    if (!localProfiles || !session) throw new AccountError('Влез отново в профила си.');
-    const user = credentials(session.name, password, passwordMinimum(session.name, false));
+    if (!passwordChange || !session) throw new AccountError('Влез отново в профила си.');
+    if (authMode === 'supabase') return supabaseChangePassword(password).catch(reason => { throw cloudError(reason); });
+    const user = credentials(session.name, password, passwordMinimum(session.name, 'change'));
     if (!user) throw new AccountError(errors[400]);
     const salt = crypto.randomUUID();
     const verifier = await derive(password, salt);
@@ -126,11 +143,11 @@ async function localAccount(action: AccountAction, username: string, password: s
             await save(db, null);
             return null;
         }
-        const user = credentials(username, password, passwordMinimum(username, action === 'register'));
+        const user = credentials(username, password, passwordMinimum(username, action === 'register' ? 'register' : 'login'));
         if (!user) throw new AccountError(errors[400]);
         const profile = await read<Profile>(db, user.key);
         if (action === 'register') {
-            if (profile) throw new ExistingLocalProfile(errors[409]);
+            if (profile) throw new ExistingProfile(errors[409]);
             const salt = crypto.randomUUID();
             const verifier = await derive(password, salt);
             const session = { name: user.name, stamp: crypto.randomUUID() };
@@ -149,5 +166,56 @@ async function localAccount(action: AccountAction, username: string, password: s
         return session;
     } finally {
         db.close();
+    }
+}
+
+/** Supabase's refusals as the lobby's messages. A lost connection stays a network error (the form says so). */
+function cloudError(reason: unknown): unknown {
+    if (!(reason instanceof SupabaseError)) return reason;
+    const known: Record<string, string> = {
+        invalid_credentials: errors[401],
+        invalid_grant: errors[401],
+        user_already_exists: errors[409],
+        weak_password: 'Паролата е твърде слаба. Избери по-дълга.',
+        same_password: 'Новата парола е същата като старата.',
+        signup_disabled: 'Регистрацията е временно спряна.',
+        over_request_rate_limit: errors[429],
+        no_session: 'Влез отново в профила си.',
+    };
+    if (reason.code === 'user_already_exists') return new ExistingProfile(errors[409]);
+    if (reason.status === 429) return new AccountError(errors[429]);
+    if (!known[reason.code]) console.warn('Supabase', reason.status, reason.code, reason.message);
+    return new AccountError(known[reason.code] ?? 'Услугата е недостъпна. Опитай пак.');
+}
+
+/** True if this browser holds a local profile `username` (from before Supabase) with this password. */
+async function localPasswordMatches(username: string, password: string): Promise<boolean> {
+    const user = credentials(username, password, 1);
+    if (!user || !('indexedDB' in window)) return false;
+    const db = await openStore();
+    try {
+        const profile = await read<Profile>(db, user.key);
+        return !!profile && await derive(password, profile.salt) === profile.verifier;
+    } finally {
+        db.close();
+    }
+}
+
+async function cloudAccount(action: AccountAction, username: string, password: string): Promise<Session> {
+    try {
+        if (action === 'logout') return await supabaseLogout();
+        if (action === 'register') return await supabaseRegister(username, password);
+        try {
+            return await supabaseLogin(username, password);
+        } catch (reason) {
+            if (!(reason instanceof SupabaseError) || !['invalid_credentials', 'invalid_grant'].includes(reason.code)) throw reason;
+            // A profile made in this browser before the accounts moved to Supabase moves on its first sign-in.
+            if (!await localPasswordMatches(username, password).catch(() => false)) throw reason;
+            return await supabaseRegister(username, password).catch((taken: unknown) => {
+                throw taken instanceof SupabaseError && taken.code === 'user_already_exists' ? reason : taken;
+            });
+        }
+    } catch (reason) {
+        throw cloudError(reason);
     }
 }

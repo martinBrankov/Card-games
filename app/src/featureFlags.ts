@@ -26,8 +26,8 @@ export async function fetchFlags(): Promise<FlagsConfig> {
 
 /**
  * The features of the player of this page in `game` (`shared/flags.ts`): with the account server (LOBBY_AUTH=server)
- * the backend decides from the signed-in account (`lobby/auth/flags?game=`); with the browser's own profiles (GitHub Pages)
- * the page decides from flags.json, the profile's name and the game's lobby category. A guest (null) gets the values for everyone.
+ * the backend decides from the signed-in account (`lobby/auth/flags?game=`); with the browser's own profiles and with
+ * Supabase the page decides from flags.json, the profile's name and the game's lobby category. A guest (null) gets the values for everyone.
  * Start `file` early (`fetchFlags()`) so it loads while the sign-in is checked.
  */
 export async function loadFeatures(player: Player | null, file: Promise<FlagsConfig> = fetchFlags(), game: string | null = null): Promise<Features> {
@@ -35,7 +35,7 @@ export async function loadFeatures(player: Player | null, file: Promise<FlagsCon
     // The published flags.json carries the categories of the deployed lobby; the copy in the page uses the lobby it was built with.
     const categorised = config.categoryOf ? config : withCategories(config, lobby, game ? [game] : []);
     const local = featuresFor(categorised, player?.name, game);
-    if (!player || player.local) return local;
+    if (!player || player.auth !== 'server') return local;
     try {
         const url = new URL('auth/flags', player.lobby);
         if (game) url.searchParams.set('game', game);

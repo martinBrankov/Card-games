@@ -44,7 +44,7 @@ for (const file of readdirSync(join(LOBBY, 'tests')).filter((f) => f.endsWith('.
     const { TESTS } = await import(`${pathToFileURL(out).href}?t=${Date.now()}`);
     for (const [name, run] of TESTS) {
         try {
-            run();
+            await run();
             console.log(`  ✓ ${name}`);
         } catch (e) {
             failed++;
@@ -78,7 +78,8 @@ if (errors.length || typecheck.status !== 0) {
 }
 console.log('✓ lobby typecheck');
 
-// 3. build
+// 3. build (with the browser's own profiles unless LOBBY_AUTH says otherwise: the browser tests of lobby/test_*.py use them)
+process.env.LOBBY_AUTH ||= 'local';
 const { build } = await import(pathToFileURL(join(LOBBY, 'build.mjs')).href);
 const { out, banners } = await build(join(LOBBY, '.site'));
 console.log(`✓ lobby built → ${out} (pictures of ${Object.keys(banners).length} games / kinds / the lobby)`);
