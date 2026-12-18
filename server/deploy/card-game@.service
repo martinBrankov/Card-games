@@ -1,0 +1,29 @@
+# One real-time game server (%i = folder under server/, e.g. associations or flight).
+# Port and allowed pages come from /etc/card-games/%i.env (written by setup.sh).
+[Unit]
+Description=Card Games server: %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=games
+Group=games
+WorkingDirectory=/opt/card-games
+EnvironmentFile=/etc/card-games/%i.env
+ExecStart=/usr/bin/node server/%i/start.mjs
+Restart=always
+RestartSec=3
+MemoryMax=400M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/card-games/server/%i
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=Card Games: deploy the newest green commit of main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/card-games-update

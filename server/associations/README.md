@@ -31,6 +31,8 @@ node server/associations/test.mjs
 
 ## Публично (WSS)
 
+Истинският сървър е на Hetzner: `wss://api.gamuko.com/associations`. Настройката и обновяването са в [`server/deploy/`](../deploy/README.md).
+
 Сайтът е на HTTPS, затова браузърът позволява само `wss://`. Варианти:
 
 1. **Зад HTTPS прокси** (Caddy / nginx / Cloudflare Tunnel) – сървърът е на `ws://127.0.0.1:8787`, проксито дава `wss://твой-домейн`.

@@ -1,0 +1,17 @@
+# HTTPS in front of the real-time game servers. Caddy gets and renews the certificate
+# by itself once DNS points the domain at this server. Pages connect to
+# wss://api.gamuko.com/<game>; the prefix is stripped before the request reaches the server.
+api.gamuko.com {
+	handle_path /associations* {
+		reverse_proxy 127.0.0.1:8787
+	}
+	handle_path /flight* {
+		reverse_proxy 127.0.0.1:8788
+	}
+	handle /health {
+		respond "ok"
+	}
+	handle {
+		respond 404
+	}
+}

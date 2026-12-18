@@ -1,0 +1,44 @@
+# Сървърът на игрите в реално време (Hetzner)
+
+Тук е цялата настройка на сървъра, на който работят „Съзвучия“ (`server/associations`) и „Полет“ (`server/flight`). На машината не се пази нищо ръчно настроено. Нов сървър се вдига с една команда.
+
+| | |
+|---|---|
+| машина | Hetzner Cloud **CPX12** (1 AMD vCPU, 2 GB RAM, 40 GB), Helsinki, Ubuntu 26.04, име `gamuko` |
+| адрес | IPv4 `5.222.101.228`, IPv6 `2a01:4f9:c018:d88d::1` |
+| домейн | `api.gamuko.com` (A и AAAA записи в DNS на GoDaddy) |
+| вход | `ssh -i ~/.ssh/oracle_card_games root@5.222.101.228`, само с ключ (паролите са изключени) |
+
+## Какво прави `setup.sh`
+
+1. Обновява системата и включва автоматичните обновления, също за Node и Caddy. При обновление на ядрото рестартира в 04:30.
+2. Добавя 2 GB swap, защитна стена (`ufw`: SSH, 80, 443) и изключва входа с парола.
+3. Инсталира Node 24 (NodeSource) и Caddy (официалното му хранилище).
+4. Клонира проекта в `/opt/card-games` само с нужните папки (`server/associations`, `server/flight`, `server/deploy`, `app/src/game`) и слага `esbuild` (версията от `app/package-lock.json`) в `/opt/npm-tools`. `start.mjs` го намира там.
+5. Пуска услугите `card-game@associations` (порт 8787) и `card-game@flight` (8788) от потребител `games`. Слушат само на `127.0.0.1`. Настройките им са в `/etc/card-games/<игра>.env`, а позволените страници са `https://gamuko.com`, `https://www.gamuko.com` и `https://martinbrankov.github.io`.
+6. Caddy дава HTTPS: `wss://api.gamuko.com/associations` и `wss://api.gamuko.com/flight`, плюс `https://api.gamuko.com/health` → `ok`. Сертификатът се взима сам, щом DNS сочи към сървъра.
+7. Пуска `card-games-update.timer`.
+
+## Автоматично публикуване
+
+На всеки 10 минути `card-games-update` (`update.sh`) пита GitHub за най-новия commit в `main` със зелени „Checks“. Ако е по-нов от текущия, сървърът минава на него. Сървър на игра се рестартира само ако компилираният му файл се е променил, защото рестартът прекъсва стаите в паметта. При промяна в `server/deploy/` се пуска отново `setup.sh`.
+
+## Нов сървър от нулата
+
+```sh
+scp -r server/deploy root@<IP>:/root/
+ssh root@<IP> 'SRC=/root/deploy sh /root/deploy/setup.sh'
+```
+
+`SRC` указва откъде да се вземат unit файловете, преди кодът да е клониран. След първия път `sh /opt/card-games/server/deploy/setup.sh` стига. Ако IP-то е ново, смени A и AAAA записите на `api.gamuko.com`.
+
+## Проверка и логове
+
+```sh
+systemctl status card-game@associations card-game@flight caddy
+journalctl -u card-game@associations -f        # логът на „Съзвучия“
+journalctl -u card-games-update --since today   # кога какво е публикувано
+curl https://api.gamuko.com/health
+```
+
+Линк за игра срещу този сървър: `…/play.html?game=associations&server=wss://api.gamuko.com/associations`.
