@@ -32,25 +32,25 @@
     },
     {
       "source": "/index.html",
-      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "missing": [{ "type": "host", "value": "docs\\.gamuko\\.com" }],
       "destination": "https://docs.gamuko.com/",
       "permanent": false
     },
     {
       "source": "/showcase.html",
-      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "missing": [{ "type": "host", "value": "docs\\.gamuko\\.com" }],
       "destination": "https://docs.gamuko.com/showcase.html",
       "permanent": false
     },
     {
       "source": "/design/(.*)",
-      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "missing": [{ "type": "host", "value": "docs\\.gamuko\\.com" }],
       "destination": "https://docs.gamuko.com/design/$1",
       "permanent": false
     },
     {
       "source": "/team/(.*)",
-      "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
+      "missing": [{ "type": "host", "value": "docs\\.gamuko\\.com" }],
       "destination": "https://docs.gamuko.com/team/$1",
       "permanent": false
     },
