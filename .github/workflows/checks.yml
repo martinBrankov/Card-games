@@ -67,7 +67,7 @@ jobs:
       - name: Sign-in gate and feature flags of the built site
         run: |
           npm run build --prefix app
-          node lobby/build.mjs app/dist/lobby
+          LOBBY_AUTH=local node lobby/build.mjs app/dist/lobby
           python3 lobby/test_access.py
           python3 lobby/test_flags.py
 

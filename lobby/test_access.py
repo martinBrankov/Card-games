@@ -65,7 +65,7 @@ async def check(base):
 if __name__ == '__main__':
     root = Path(__file__).resolve().parents[1] / 'app/dist'
     if not (root / 'lobby/version.json').is_file():
-        raise SystemExit('Run npm run build --prefix app and node lobby/build.mjs app/dist/lobby first')
+        raise SystemExit('Run npm run build --prefix app and LOBBY_AUTH=local node lobby/build.mjs app/dist/lobby first')
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     asyncio.run(check(f'http://127.0.0.1:{server.server_address[1]}/'))

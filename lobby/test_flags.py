@@ -1,7 +1,7 @@
 """Feature flag `ads` on the real play page, from the published flags.json and a local lobby profile.
 
 Run after building app/dist and its lobby (local profile mode), like test_access.py:
-    npm run build --prefix app && node lobby/build.mjs app/dist/lobby && python3 lobby/test_flags.py
+    npm run build --prefix app && LOBBY_AUTH=local node lobby/build.mjs app/dist/lobby && python3 lobby/test_flags.py
 flags.json is served from this script (each case its own), Google's script by a stand-in: nothing leaves the machine.
 """
 import asyncio
@@ -115,7 +115,7 @@ async def check(base):
 
 if __name__ == '__main__':
     if not (ROOT / 'lobby/version.json').is_file() or not (ROOT / 'flags.json').is_file():
-        raise SystemExit('Run npm run build --prefix app and node lobby/build.mjs app/dist/lobby first')
+        raise SystemExit('Run npm run build --prefix app and LOBBY_AUTH=local node lobby/build.mjs app/dist/lobby first')
     server = Server(('127.0.0.1', 0), functools.partial(Site, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     asyncio.run(check(f'http://127.0.0.1:{server.server_address[1]}/'))
