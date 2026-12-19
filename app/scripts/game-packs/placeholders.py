@@ -60,6 +60,7 @@
     python3 -I scripts/game-packs/placeholders.py curling         # „Кърлинг“: an icy steel-blue felt (the sheet is drawn)
     python3 -I scripts/game-packs/placeholders.py archery         # „Стрелба с лък“: a forest-green felt (the range is drawn)
     python3 -I scripts/game-packs/placeholders.py snooker         # „Снукър“: a dark club-green felt and the seven balls (the table is drawn)
+    python3 -I scripts/game-packs/placeholders.py sky-bridges     # „Небесни мостове“: the 4 × 4 atlas of block tiles (16 px pixel art, lossless)
     python3 -I scripts/game-packs/placeholders.py fishing         # „Риболов“: a lake-teal felt (the lake is drawn)
     python3 -I scripts/game-packs/placeholders.py flappy          # „Летящо птиче“: a dusk-blue felt (the sky is drawn)
     python3 -I scripts/game-packs/placeholders.py space-shooter   # „Космически стрелец“: a deep-space felt (the field is drawn)
@@ -2486,6 +2487,127 @@ def tic_tac_toe() -> None:
     save('tic-tac-toe', 'o', tic_tac_toe_mark('o'))
 
 
+SKY_TILE = 16
+
+
+def sky_bridges_atlas() -> Image.Image:
+    rng = np.random.default_rng(31)
+    atlas = np.zeros((4 * SKY_TILE, 4 * SKY_TILE, 4), np.uint8)
+
+    def speckle(base, spread, n=SKY_TILE):
+        tile = np.empty((n, n, 3), np.float32)
+        tile[:] = base
+        tile *= (1 + (rng.random((n, n, 1)) - 0.5) * spread)
+        return tile
+
+    def put(index, rgb):
+        y, x = divmod(index, 4)
+        atlas[y * SKY_TILE:(y + 1) * SKY_TILE, x * SKY_TILE:(x + 1) * SKY_TILE, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+        atlas[y * SKY_TILE:(y + 1) * SKY_TILE, x * SKY_TILE:(x + 1) * SKY_TILE, 3] = 255
+
+    # 0 moss top: green with light tufts and a few tiny flowers
+    moss = speckle((104, 176, 72), 0.32)
+    for _ in range(14):
+        y, x = rng.integers(0, SKY_TILE, 2)
+        moss[y, x] = (150, 214, 98)
+    for _ in range(3):
+        y, x = rng.integers(1, SKY_TILE - 1, 2)
+        moss[y, x] = (255, 236, 120) if rng.random() < 0.5 else (250, 250, 240)
+    put(0, moss)
+    # 2 soil: warm brown with darker pebbles
+    soil = speckle((138, 92, 54), 0.3)
+    for _ in range(10):
+        y, x = rng.integers(0, SKY_TILE - 1, 2)
+        soil[y:y + 2, x:x + 2] = (98, 64, 38)
+    put(2, soil)
+    # 1 moss side: soil under a wavy band of moss with drips
+    side = soil.copy()
+    for x in range(SKY_TILE):
+        depth = 3 + int(1.5 + 1.5 * np.sin(x * 0.9)) + (1 if rng.random() < 0.25 else 0)
+        side[:depth, x] = moss[:depth, x]
+        side[depth, x] = (70, 128, 52)
+    put(1, side)
+    # 3 stone: blue grey with cracks
+    stone = speckle((136, 142, 154), 0.22)
+    for start in ((2, 3), (9, 10), (12, 2)):
+        y, x = start
+        for _ in range(6):
+            stone[y % SKY_TILE, x % SKY_TILE] = (92, 96, 108)
+            y += rng.integers(0, 2)
+            x += 1
+    put(3, stone)
+    # 4 bark: vertical stripes
+    bark = speckle((112, 76, 44), 0.18)
+    for x in range(0, SKY_TILE, 3):
+        bark[:, x] *= 0.72
+    put(4, bark)
+    # 5 rings: the cut log
+    yy, xx = np.mgrid[0:SKY_TILE, 0:SKY_TILE]
+    r = np.hypot(yy - 7.5, xx - 7.5)
+    rings = np.empty((SKY_TILE, SKY_TILE, 3), np.float32)
+    rings[:] = (196, 160, 104)
+    rings[(r.astype(int) % 3) == 0] = (156, 120, 72)
+    rings[r > 7] = (112, 76, 44)
+    put(5, rings)
+    # 6 leaves: dark green with lighter leaves
+    leaves = speckle((56, 132, 60), 0.4)
+    for _ in range(18):
+        y, x = rng.integers(0, SKY_TILE, 2)
+        leaves[y, x] = (96, 176, 84)
+    put(6, leaves)
+    # 7 crystal: stone with cyan facets
+    crystal = stone.copy()
+    for cy, cx, size in ((5, 5, 3), (10, 11, 2), (11, 4, 2)):
+        for y in range(-size, size + 1):
+            for x in range(-size, size + 1):
+                if abs(x) + abs(y) <= size:
+                    crystal[cy + y, cx + x] = (96, 232, 246) if x + y < 0 else (40, 170, 210)
+        crystal[cy - size + 1, cx] = (230, 255, 255)
+    put(7, crystal)
+    # 8 plank: horizontal boards with seams and nails
+    plank = speckle((200, 150, 86), 0.16)
+    for y in (0, 5, 10, 15):
+        plank[y] = (132, 92, 48)
+    for y, x in ((2, 2), (2, 13), (7, 7), (12, 3), (12, 12)):
+        plank[y, x] = (90, 80, 72)
+    put(8, plank)
+    # 9 beacon side: a gold frame round a warm lantern window
+    side = speckle((214, 170, 60), 0.12)
+    side[3:13, 3:13] = (255, 226, 130)
+    side[5:11, 5:11] = (255, 246, 200)
+    side[3:13, 7:9] = (190, 140, 40)
+    side[7:9, 3:13] = (190, 140, 40)
+    put(9, side)
+    # 10 beacon top: gold with a sun
+    top = speckle((214, 170, 60), 0.12)
+    sun = r < 4.2
+    top[sun] = (255, 236, 150)
+    for k in range(8):
+        a = k * np.pi / 4
+        y, x = int(round(7.5 + 6 * np.sin(a))), int(round(7.5 + 6 * np.cos(a)))
+        top[y, x] = (255, 236, 150)
+    put(10, top)
+    # 11 basalt: dark columns
+    basalt = speckle((58, 62, 74), 0.2)
+    for x in range(0, SKY_TILE, 4):
+        basalt[:, x] = (38, 40, 48)
+    for y in range(0, SKY_TILE, 5):
+        basalt[y, :] *= 0.85
+    put(11, basalt)
+    return Image.fromarray(atlas, 'RGBA')
+
+
+def sky_bridges() -> None:
+    """„Небесни мостове“: the atlas of block tiles, pixel art, lossless (sharp when three.js enlarges it)."""
+    path = ROOT / 'sky-bridges' / 'blocks.webp'
+    if 'sky-bridges/blocks' in KEEP:
+        print('keep', path.relative_to(ROOT))
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sky_bridges_atlas().save(path, 'WEBP', lossless=True)
+    print('wrote', path.relative_to(ROOT), (64, 64))
+
+
 GAMES = {
     'build': shared,
     'bridge-builder': bridge_builder,
@@ -2570,6 +2692,7 @@ GAMES = {
     'maze': maze,
     'animal-sounds': animal_sounds,
     'kids-jigsaw': kids_jigsaw,
+    'sky-bridges': sky_bridges,
 }
 
 if __name__ == '__main__':

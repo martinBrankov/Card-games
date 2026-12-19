@@ -152,7 +152,8 @@
                 { "id": "last-light", "shape": "square", "mark": "🧟", "badge": "3D", "focus": "50% 5%" },
                 { "id": "star-voyage", "shape": "square", "mark": "🚀", "badge": "3D", "focus": "50% 28%" },
                 { "id": "wild-west", "shape": "square", "mark": "🐎", "badge": "3D", "focus": "50% 5%" },
-                { "id": "savanna", "shape": "square", "mark": "🦁", "badge": "3D", "focus": "50% 5%" }
+                { "id": "savanna", "shape": "square", "mark": "🦁", "badge": "3D", "focus": "50% 5%" },
+                { "id": "sky-bridges", "shape": "square", "mark": "🧱", "badge": "3D" }
             ]
         },
         {

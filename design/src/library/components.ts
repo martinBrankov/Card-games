@@ -1,9 +1,9 @@
 import {
-    ActionBar, ArrowCubeView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
-import { arrowCubeSample, DEFAULT_ARROW_CUBE_CONFIG, ASSOCIATION_CARDS, associationCardRole, BATTLESHIP_FRAME, faceRole, RUNE_COLORS, NORMAL_SYMBOLS, SPECIAL_SYMBOLS, faceOf, runeFaceRole, ROULETTE_WHEEL, rouletteSpots, ROULETTE_TABLE } from '@app/game';
+import { skyBridgesSample, DEFAULT_SKY_BRIDGES_CONFIG, SKY_BRIDGES_PALETTE, arrowCubeSample, DEFAULT_ARROW_CUBE_CONFIG, ASSOCIATION_CARDS, associationCardRole, BATTLESHIP_FRAME, faceRole, RUNE_COLORS, NORMAL_SYMBOLS, SPECIAL_SYMBOLS, faceOf, runeFaceRole, ROULETTE_WHEEL, rouletteSpots, ROULETTE_TABLE } from '@app/game';
 import { column, fixed, row, type Sample } from './samples';
 import type { BuildContext, LibraryEntry } from './types';
 
@@ -67,6 +67,13 @@ export const COMPONENTS: LibraryEntry[] = [
         cube.commands.emit('resize', { width: 350, height: 680 });
         cube.commands.emit('frame', arrowCubeSample(1));
         return [{ caption: 'Стрелки 3D', part: cube }];
+    }),
+    component('VoxelView', ({ create }) => {
+        const { dig, place, again, unavailable } = DEFAULT_SKY_BRIDGES_CONFIG.texts;
+        const world = create(VoxelView, { texts: { dig, place, again, unavailable }, assets: { atlas: null }, palette: SKY_BRIDGES_PALETTE });
+        world.commands.emit('resize', { width: 350, height: 680 });
+        world.commands.emit('frame', skyBridgesSample());
+        return [{ caption: 'Небесни мостове: кубичен свят (цветове без атласа)', part: world }];
     }),
     component('Backdrop', ({ create, gold }) => [
         { caption: 'обикновен', part: create(Backdrop, { width: 300, height: 180, texts: { title: 'Блекджек плаща 3 към 2', subtitle: 'Текст на масата' } }) },

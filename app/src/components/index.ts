@@ -115,3 +115,4 @@ export { SprintView } from './SprintView';
 
 export { SamuraiView } from './SamuraiView';
 export { ArrowCubeView } from './ArrowCubeView';
+export { VoxelView, type VoxelViewConfig, type VoxelViewCommands, type VoxelViewOutput, type VoxelViewTexts, type VoxelFrame, type VoxelInput, type VoxelPalette, type VoxelBlockLook, type VoxelCell, type VoxelFigure, type VoxelHud, type VoxelResult, type VoxelSize } from './VoxelView';
