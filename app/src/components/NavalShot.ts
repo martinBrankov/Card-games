@@ -1,4 +1,4 @@
-import { Graphics } from 'pixi.js';
+import { FillGradient, Graphics } from 'pixi.js';
 import type { Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -21,12 +21,42 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 /** Project a ballistic arc in the current camera, including the trail's older samples. */
 export class NavalShot extends Component<object, { frame: Flight | null }> {
     private readonly ink = new Graphics();
+    private readonly shell = new Graphics();
     private frame: Flight | null = null;
+
+    /** A single local silhouette, nose at (0, 0), rotated along the tangent during flight. */
+    private prepareShell(): void {
+        const g = this.shell;
+        const metal = (colors: number[]) => {
+            const gradient = new FillGradient({
+                type: 'linear', textureSpace: 'local', start: { x: 0, y: 0 }, end: { x: 0, y: 1 },
+                colorStops: colors.map((color, i) => ({ color, offset: [0, 0.26, 0.47, 0.82, 1][i] })),
+            });
+            g.once('destroyed', () => gradient.destroy());
+            return gradient;
+        };
+        const steel = metal([0x455b70, 0xe9f7ff, 0x7d93a3, 0x172334, 0x66798a]);
+        const copper = metal([0xd57522, 0xfff1ab, 0xf3a340, 0x813611, 0xffcb72]);
+        const paint = metal([0x982219, 0xff9363, 0xf53f1a, 0x771510, 0xe85827]);
+        const outline = () => g.moveTo(-35, -4.5).lineTo(-33, -5.5).lineTo(-14, -5.5)
+            .bezierCurveTo(-9, -5.5, -3, -3, 0, 0).bezierCurveTo(-3, 3, -9, 5.5, -14, 5.5)
+            .lineTo(-33, 5.5).lineTo(-35, 4.5).closePath();
+        outline().stroke({ color: 0x0b121e, width: 2.4 });
+        outline().fill(steel);
+        g.moveTo(-13, -5.45).bezierCurveTo(-8, -5.3, -3, -3, 0, 0)
+            .bezierCurveTo(-3, 3, -8, 5.3, -13, 5.45).closePath().fill(paint);
+        g.poly([-4, -2.85, 0, 0, -4, 2.85]).fill(copper);
+        for (const [x, w] of [[-33, 2], [-30, 3.5], [-15.5, 2.5]]) {
+            g.rect(x, -5.5, w, 11).fill(copper).stroke({ width: 0.45, color: 0x432513 });
+        }
+        outline().stroke({ color: 0xffdf9a, width: 0.7 });
+    }
 
     constructor(settings?: Settings<object>, context?: ComponentContext) {
         super('NavalShot', {}, settings, context);
         this.eventMode = 'none';
-        this.addChild(this.ink);
+        this.prepareShell();
+        this.addChild(this.ink, this.shell);
         this.onCommand('frame', frame => {
             this.frame = frame;
             this.render();
@@ -36,6 +66,7 @@ export class NavalShot extends Component<object, { frame: Flight | null }> {
 
     protected render(): void {
         this.ink.clear();
+        this.shell.visible = false;
         if (this.frame) this.drawFlight(this.frame);
     }
 
@@ -70,27 +101,31 @@ export class NavalShot extends Component<object, { frame: Flight | null }> {
         const t = time / duration;
         if (t <= 1) {
             const p = sample(t);
-            const size = k * (1 + 0.65 * Math.sin(Math.PI * t));
+            const size = k * (0.91 + 0.61 * Math.sin(Math.PI * t));
             const angle = Math.atan2(end.y - start.y - 4 * f.arc * (1 - 2 * t), end.x - start.x);
             const dx = Math.cos(angle), dy = Math.sin(angle);
+            // The base leaves the muzzle, then the tip reaches the exact target at impact.
+            const length = 35 * size;
+            const tail = { x: p.x - dx * length * t, y: p.y - dy * length * t };
+            this.shell.visible = true;
+            this.shell.position.set(tail.x + dx * length, tail.y + dy * length);
+            this.shell.rotation = angle;
+            this.shell.scale.set(size);
             const shadowY = p.y + f.arc * 4 * t * (1 - t);
             g.ellipse(p.x, shadowY, size * 4, size * 2.5).fill({ color: 0x001526, alpha: 0.45 });
             for (let j = 14; j > 0; j--) {
                 const u = t - j * 0.012;
                 if (u < 0) continue;
-                const a = sample(u), b = sample(u + 0.012);
+                const a = sample(u);
                 const heat = 1 - j / 15;
-                g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: (2 + 5 * heat) * size, color: 0xff932d, alpha: heat * 0.65, cap: 'round' });
-                g.circle(a.x + Math.sin(j * 3) * size, a.y, (6 - heat * 4) * size).fill({ color: 0xffeed1, alpha: heat * 0.4 });
+                g.circle(tail.x + a.x - p.x + Math.sin(j * 3) * size, tail.y + a.y - p.y, (6 - heat * 4) * size)
+                    .fill({ color: 0xffeed1, alpha: heat * 0.36 });
             }
-            for (const [radius, alpha] of [[15, 0.12], [10, 0.28], [6, 0.85]]) {
-                g.circle(p.x, p.y, radius * size).fill({ color: 0xffb12c, alpha });
+            for (const [radius, alpha] of [[9, 0.15], [6, 0.36], [3, 0.9]]) {
+                g.circle(tail.x, tail.y, radius * size).fill({ color: 0xffae38, alpha });
             }
-            const shell = (width: number, color: number) => g.moveTo(p.x - dx * 6 * size, p.y - dy * 6 * size)
-                .lineTo(p.x + dx * 5 * size, p.y + dy * 5 * size).stroke({ color, width: width * size, cap: 'round' });
-            shell(7, 0x49240e);
-            shell(5, 0xf6b64e);
-            shell(2, 0xfffbdf);
+            g.moveTo(tail.x, tail.y).lineTo(tail.x - dx * 9 * size, tail.y - dy * 9 * size)
+                .stroke({ width: 2.3 * size, color: 0xffdf82, alpha: 0.85, cap: 'round' });
         } else if (time - duration < 0.64) this.burst(end, (time - duration) / 0.64, k, f.hit);
     }
 
