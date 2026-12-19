@@ -118,12 +118,13 @@ const SIDE_DEPTH = 4;
 function mouthAt(spec: CueTableSpec, end: { x: number; y: number }, dir: { x: number; y: number }): { x: number; y: number; r: number } | null {
     const { left: L, right: R, top: T, bottom: B } = clothOf(spec);
     const r = spec.ball;
-    const corner = spec.cornerGap - r / 2;
+    // A diagonal can clear the rounded corner tip, but a side shot must clear both jaws.
+    const corner = spec.cornerGap;
     const nearest = () => spec.pockets.reduce((a, b) => (Math.hypot(b.x - end.x, b.y - end.y) < Math.hypot(a.x - end.x, a.y - end.y) ? b : a));
     if (Math.abs(end.x - (L + r)) < 1 || Math.abs(end.x - (R - r)) < 1) {
         if (end.y < T + corner || end.y > B - corner) return nearest();
         const deeper = end.y + (Math.abs(dir.x) > 1e-6 ? (dir.y / Math.abs(dir.x)) * (r + SIDE_DEPTH) : Infinity);
-        if (Math.abs(end.y - spec.mid) < spec.sideGap - r * 0.9 && Math.abs(deeper - spec.mid) < spec.sideGap - r / 2) return nearest();
+        if (Math.abs(end.y - spec.mid) < spec.sideGap - r * 1.2 && Math.abs(deeper - spec.mid) < spec.sideGap - r / 2) return nearest();
     }
     if (Math.abs(end.y - (T + r)) < 1 || Math.abs(end.y - (B - r)) < 1) {
         if (end.x < L + corner || end.x > R - corner) return nearest();

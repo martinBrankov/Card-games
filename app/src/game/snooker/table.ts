@@ -1,6 +1,6 @@
 /**
  * The physical table of „Снукър“ (pure: no drawing): a full-size table's proportions on the cloth (1 : 2), its
- * markings (the baulk line, the D, the six colour spots), narrow pockets and small balls; the reds in a triangle
+ * markings (the baulk line, the D, the six colour spots), rounded pockets and small balls; the reds in a triangle
  * behind the pink. The physics is the shared `cue-kit/table.ts`, here bound to this table.
  */
 import type { Body, World } from '../physics';
@@ -12,10 +12,10 @@ export const TABLE = {
     width: 320,
     height: 576,
     rail: 32,
-    /** Bigger than to scale (3.8) so a phone shows them well. */
-    ball: 6,
-    cornerGap: 15.5,
-    sideGap: 12,
+    /** Shared radius for rendering, contacts, rack spacing and aim prediction. */
+    ball: 5,
+    cornerGap: 17,
+    sideGap: 14,
     hz: 240,
     maxSpeed: 1700,
 } as const;
@@ -46,12 +46,12 @@ export const CUE_START = { x: CX + D_RADIUS / 2, y: BAULK_Y };
 
 /** Pocket centres (a little outside the cloth) and their size. */
 export const POCKETS = [
-    { x: L - 4, y: T - 4, r: 8 },
-    { x: R + 4, y: T - 4, r: 8 },
-    { x: L - 6.5, y: MID, r: 7 },
-    { x: R + 6.5, y: MID, r: 7 },
-    { x: L - 4, y: B + 4, r: 8 },
-    { x: R + 4, y: B + 4, r: 8 },
+    { x: L - 4, y: T - 4, r: 10 },
+    { x: R + 4, y: T - 4, r: 10 },
+    { x: L - 7, y: MID, r: 10 },
+    { x: R + 7, y: MID, r: 10 },
+    { x: L - 4, y: B + 4, r: 10 },
+    { x: R + 4, y: B + 4, r: 10 },
 ];
 
 /** This table for the shared physics. */

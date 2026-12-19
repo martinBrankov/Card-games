@@ -33,7 +33,7 @@ check('the clearance: only the colour on counts', judge('green', shot([G], G)).p
 // ---- the frame's steps
 {
     const start = createContext({ level: 'medium' });
-    check('a frame of 6 reds: 6 reds and 6 colours, a red on, 75 points on the table', start.onTable.length === 12 && start.on === 'red' && remaining(start.onTable, 'red') === 75);
+    check('a full frame: 15 reds and 6 colours, a red on, 147 points on the table', start.onTable.length === 21 && start.on === 'red' && remaining(start.onTable, 'red') === 147);
     let step = settle(start, shot([2], 2));
     check('a red potted: 1 point, the player stays, a colour on', step.context.scores.player === 1 && step.context.turn === 'player' && step.context.on === 'colour' && step.context.breakPoints === 1);
     step = settle(step.context, shot([K], K));
@@ -70,7 +70,7 @@ check('the clearance: only the colour on counts', judge('green', shot([G], G)).p
     const decider = settle(tie.context, shot([K], K));
     check('… the re-spotted black decides', decider.context.winner === 'bot');
 }
-check('the levels: 6 reds on easy / medium / hard, 15 on the full frame', levelOf('easy').reds === 6 && levelOf('hard').reds === 6 && levelOf('full').reds === 15 && createContext({ level: 'full' }).onTable.length === 21);
+check('all difficulties start with 15 reds', ['easy', 'medium', 'hard', 'full'].every(level => levelOf(level).reds === 15 && createContext({ level }).onTable.length === 21));
 
 // ---- the table
 {
@@ -90,18 +90,18 @@ check('the levels: 6 reds on easy / medium / hard, 15 on the full frame', levelO
 }
 {
     let fell = 0;
-    for (const pocket of POCKETS) {
+    for (const pocket of POCKETS) for (const speed of [220, 600, 1500]) {
         const world = new World({ hz: TABLE.hz });
         buildTable(world);
         const start = { x: TABLE.width / 2 + (pocket.x < TABLE.width / 2 ? -40 : 40), y: TABLE.height / 2 + (pocket.y < TABLE.height / 2 - 10 ? -120 : pocket.y > TABLE.height / 2 + 10 ? 120 : 0) };
         const ball = addBall(world, 3, start.x, start.y);
         const a = Math.atan2(pocket.y - start.y, pocket.x - start.x);
-        ball.setVelocity(Math.cos(a) * 600, Math.sin(a) * 600);
+        ball.setVelocity(Math.cos(a) * speed, Math.sin(a) * speed);
         const tracker = new ShotTracker();
         for (let t = 0; t < 6 && !tracker.done; t += 1 / 60) tracker.read(world, world.step(1 / 60), 1 / 60);
         if (tracker.result.pocketed.includes(3)) fell++;
     }
-    check('a ball rolled at each of the 6 pockets falls in', fell === 6, `${fell}/6`);
+    check('a ball rolled at each of the 6 pockets falls in at three speeds', fell === 18, `${fell}/18`);
 }
 {
     const world = new World({ hz: TABLE.hz });

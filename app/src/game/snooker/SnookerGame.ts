@@ -8,7 +8,7 @@ import { chooseShot } from './bot';
 import { SNOOKER_BALL_COLORS, STEPS, SnookerFactory, kindOf, type ShotStep, type SnookerComponents } from './SnookerFactory';
 import type { SnookerLogic } from './SnookerLogic';
 import { DEFAULT_SNOOKER_CONFIG, type SnookerConfig } from './config';
-import { COLOUR_ID, colourOf, isOn, levelOf, remaining, type On, type Player } from './rules';
+import { COLOUR_ID, colourOf, levelOf, remaining, type On, type Player } from './rules';
 import { BAULK_Y, CLOTH, D_RADIUS, POCKETS, SPEC, SPOTS, ShotTracker, TABLE, addBall, aimLine, buildTable, colourSpot, cueSpot, numberOf, rack } from './table';
 import type { SnookerEmitted, SnookerPhase } from './types';
 
@@ -48,8 +48,6 @@ const SPEED_CURVE = 1.3;
 const FLASH_MS = 1700;
 /** Two clacks closer than this make one sound, ms. */
 const CLACK_MS = 70;
-/** The faint rings round the balls on while the player aims. */
-const ON_RING = { color: 0xfff4d6, width: 1, alpha: 0.4, gap: 2.2 };
 /** The guides: the cue ball's way (dashed), the struck ball's whole way to a cushion, a ball or a pocket (solid; green into a pocket). */
 const GUIDE = { cue: 0xfff4d6, ball: 0xf6dc95, pot: 0x8ee08e };
 /** How far the cue ball's way after the hit is drawn at most, px. */
@@ -248,7 +246,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
 
     private showBall(body: Body): void {
         const n = numberOf(body);
-        this.show(body, { picture: this.factory.ball(n), pictureScale: 1.06, color: SNOOKER_BALL_COLORS[kindOf(n)], edge: 0x1a1a1a, layer: 2 });
+        this.show(body, { picture: this.factory.ball(n), pictureScale: 1, color: SNOOKER_BALL_COLORS[kindOf(n)], edge: 0x1a1a1a, layer: 2 });
     }
 
     /** After a shot: the colours back on their spots, the cue ball in the D after an in-off, a foul called. */
@@ -356,7 +354,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         if (this.phase === 'player') this.showAim();
     }
 
-    /** The stick behind the cue ball (off its middle by the side spin), the guides and the rings round the balls on; hidden when no one aims. */
+    /** The stick behind the cue ball (off its middle by the side spin), and the trajectory guides; hidden when no one aims. */
     private showAim(visible = this.phase === 'player'): void {
         const cue = this.cue;
         const line = visible ? aimLine(this.world, this.angle) : null;
@@ -371,7 +369,6 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             { circle: { x: line.to.x, y: line.to.y, radius: TABLE.ball }, color: GUIDE.cue, width: 1.1, alpha: 0.75 },
             ...this.ways(line, spin),
         ];
-        if (this.phase === 'player') guides.push(...this.onRings());
         this.field.commands.emit('setGuides', guides);
         const dir = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
         const side = spin.x * TABLE.ball * TIP_REACH;
@@ -415,15 +412,6 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             guides.push({ points: [line.to, { x: line.to.x + after.x * length, y: line.to.y + after.y * length }], color: GUIDE.cue, width: 1.2, alpha: 0.6, dashed: true });
         }
         return guides;
-    }
-
-    /** A faint ring round every ball the player may play now. */
-    private onRings(): FieldGuide[] {
-        const on = this.logic.snapshot?.context.on;
-        if (!on) return [];
-        return this.world.bodies
-            .filter((b) => numberOf(b) > 0 && (on === 'colour' ? colourOf(numberOf(b)) !== null : isOn(numberOf(b), on, null)))
-            .map((b) => ({ circle: { x: b.x, y: b.y, radius: TABLE.ball + ON_RING.gap }, color: ON_RING.color, width: ON_RING.width, alpha: ON_RING.alpha }));
     }
 
     private shoot(angle: number, speed: number, spin: Spin = NO_SPIN): void {

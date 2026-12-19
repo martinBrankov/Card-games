@@ -20,12 +20,11 @@ export const MAX_REDS = 15;
 /** The smallest penalty for a foul. */
 export const MIN_PENALTY = 4;
 
-/** A frame's settings by menu level: how many reds and how well Георги plays. */
+/** A frame's settings by menu level: a full rack at every bot difficulty. */
 export const LEVELS: Record<string, { reds: number; bot: 'easy' | 'medium' | 'hard' }> = {
-    easy: { reds: 6, bot: 'easy' },
-    medium: { reds: 6, bot: 'medium' },
-    hard: { reds: 6, bot: 'hard' },
-    full: { reds: 15, bot: 'medium' },
+    easy: { reds: MAX_REDS, bot: 'easy' },
+    medium: { reds: MAX_REDS, bot: 'medium' },
+    hard: { reds: MAX_REDS, bot: 'hard' },
 };
 
 export const levelOf = (level: string) => LEVELS[level] ?? LEVELS.medium;
