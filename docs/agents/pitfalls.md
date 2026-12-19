@@ -180,3 +180,6 @@ Both are locked for admins on every public host (`shared/adminGate.ts`). On loca
 
 ## A maximized board leaves no slack
 Since the `puzzle-kit` phone layout gives the board all the room the rows leave, a row whose real height is larger than its `layoutHeight` (or one that grows without a `relayout()`) now runs off the bottom of the screen – before, the 640-point frame hid it in spare space. Keep `layoutHeight` true and call `relayout()` after a part changes size.
+
+## Vercel's rewrite adds the `has` value as a query
+A Vercel `rewrites` rule with `"has": [{ "type": "host", "value": "admin.gamuko.com" }]` proxies `/v1/networks` as `/platform/v1/networks?host=admin.gamuko.com`. The platform's services matched `METHOD + req.url` exactly, so every signed-in request through admin.gamuko.com got 404 (unsigned ones still got 401, because the sign-in is checked before the route, which hid the bug). `server/platform/http.mjs` now drops the query from the route. Test a proxy with a request that passes the sign-in, not only with one that is refused.

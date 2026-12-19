@@ -35,7 +35,9 @@ export function listen(port, handler) {
             }
             const data = raw ? JSON.parse(raw) : {};
             requireThat(data && typeof data === 'object' && !Array.isArray(data));
-            const result = await handler(req.method + ' ' + req.url, req.headers.authorization, data, res);
+            // The route is the path without its query: a proxy may add one (Vercel's rewrite on admin.gamuko.com adds
+            // ?host=…), and no service reads one.
+            const result = await handler(req.method + ' ' + req.url.split('?')[0], req.headers.authorization, data, res);
             if (!res.writableEnded) res.end(JSON.stringify(result));
         } catch (error) {
             const status = error.status || (error instanceof SyntaxError ? 400 : 503);
