@@ -72,7 +72,7 @@ with sync_playwright() as pw:
     calls = []
     networks = {'operatorNames': {'gamuko': 'Gamuko'}, 'version': 1, 'rows': [], 'blocks': [], 'operators': ['gamuko'],
                 'games': [{'id': 'belot', 'name': 'Белот', 'category': 'cards', 'label': 'Карти', 'hidden': False, 'online': True}],
-                'bots': False, 'sessions': True, 'finance': False, 'preview': False}
+                'bots': False, 'sessions': True, 'finance': False, 'preview': False, 'global': True, 'banned': {'gamuko': []}}
 
     def with_platform(route):
         html = route.fetch().text().replace('<meta name="platform" content="">', '<meta name="platform" content="/v1/">')
@@ -83,9 +83,13 @@ with sync_playwright() as pw:
         name = request.url.split('/v1/', 1)[1]
         calls.append((request.method, name, request.headers.get('authorization')))
         body = request.post_data_json if request.post_data else None
+        if name == 'me':
+            return route.fulfill(json={'global': True, 'operators': ['gamuko']})
+        if name == 'admins':
+            return route.fulfill(json={'admins': []})
         if name == 'networks':
             return route.fulfill(json=networks)
-        if name == 'site' and request.method == 'GET':
+        if name == 'site/gamuko' and request.method == 'GET':
             return route.fulfill(json={'connected': database['connected'], **{k: dict(v, updatedAt=None, updatedBy='seed') for k, v in remote.items()}})
         if name == 'database':
             database['tries'].append(body['password'])
@@ -93,7 +97,7 @@ with sync_playwright() as pw:
                 return route.fulfill(status=403, json={'error': 403})
             database['connected'] = True
             return route.fulfill(json={'connected': True})
-        if name == 'site' and request.method == 'PUT':
+        if name == 'site/gamuko' and request.method == 'PUT':
             stored = remote[body['name']]
             if not database['connected']:
                 return route.fulfill(status=503, json={'error': 503})
@@ -118,12 +122,12 @@ with sync_playwright() as pw:
         page.locator('#key').fill('k' * 64)
         page.locator('#login button').click()
         page.locator('#shell').wait_for()
-        menu(page, f'nav [data-site={section}]')
+        menu(page, f'#operator-nav [data-site={section}]')
 
     page.goto(url)
     sign_in('lobby')
     page.wait_for_selector('#list .item')
-    assert ('GET', 'site', 'Bearer ' + 'k' * 64) in calls, calls
+    assert ('GET', 'site/gamuko', 'Bearer ' + 'k' * 64) in calls, calls
     page.screenshot(path=lobby / '.cache/office.png')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     game = page.locator('#list .item').first
@@ -135,7 +139,7 @@ with sync_playwright() as pw:
     sign_in('lobby')
     page.wait_for_selector('#list .item')
     assert 'Тест' in game.inner_text(), 'the draft survives a reload'
-    menu(page, 'nav [data-site=categories]')
+    menu(page, '#operator-nav [data-site=categories]')
     page.locator('#list .switch').first.wait_for()
     page.screenshot(path=lobby / '.cache/categories.png')
     for switch in page.locator('.switch.on').all()[::-1]:
@@ -167,7 +171,7 @@ with sync_playwright() as pw:
     assert any(g.get('badge') == 'Тест' for c in writes[0][1]['categories'] for g in c['games'])
 
     # Feature flags: a group of players, the ads flag off for it, published as shared/flags.json only.
-    menu(page, 'nav [data-site=flags]')
+    menu(page, '#operator-nav [data-site=flags]')
     flag = page.locator('[data-flag=ads]')
     flag.wait_for()
     page.get_by_text('+ Нова група').click()
@@ -192,7 +196,7 @@ with sync_playwright() as pw:
     expected = 'Спрян за: категория Казино, категория Деца, Шах, група Без реклами'
     assert expected in flag.inner_text(), flag.inner_text()
     # A single game from its own dialog in „Игри в лобито“: on again in roulette (its category is off).
-    menu(page, 'nav [data-site=lobby]')
+    menu(page, '#operator-nav [data-site=lobby]')
     page.locator('#query').fill('рулетка')
     roulette = page.locator('#list [data-game=roulette]')
     assert 'Google реклами: спрян' in roulette.inner_text(), roulette.inner_text()
@@ -200,7 +204,7 @@ with sync_playwright() as pw:
     page.locator('dialog select[name=ads]').select_option('on')
     page.locator('dialog .primary').click()
     assert 'Google реклами: включен' in roulette.inner_text(), roulette.inner_text()
-    menu(page, 'nav [data-site=flags]')
+    menu(page, '#operator-nav [data-site=flags]')
     expected = 'Спрян за: категория Казино, категория Деца, Шах, група Без реклами · Включен за: Рулетка'
     page.reload()
     sign_in('flags')

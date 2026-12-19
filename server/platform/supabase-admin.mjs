@@ -1,7 +1,8 @@
 // The platform's admins by their Supabase account: the backoffice on its own domain sends the account's access token
 // (`Authorization: Bearer <JWT>`) instead of the admin key. A token counts if Supabase signed it (ES256, the project's
-// public keys from /auth/v1/.well-known/jwks.json), it is not expired, it was made by this project for a signed-in user,
-// and the project's owner marked the account as an admin (`app_metadata.admin = true`, which users cannot set).
+// public keys from /auth/v1/.well-known/jwks.json), it is not expired and it was made by this project for a signed-in
+// user. The account is the platform's main admin if the project's owner marked it (`app_metadata.admin = true`, which
+// users cannot set); an operator's own admin is listed in the platform's database (site-store.mjs, by e-mail).
 import { createPublicKey, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
@@ -13,7 +14,7 @@ const REFETCH_MS = 60000;
  * A checker of admin tokens for the Supabase project `url` (default: shared/supabase.json). `fetchKeys` returns the
  * JWKS (tests give their own). Without a project every token is refused.
  */
-export function supabaseAdmins({ url = process.env.SUPABASE_URL || project.url, key = project.key, fetchKeys } = {}) {
+export function supabaseAccounts({ url = process.env.SUPABASE_URL || project.url, key = project.key, fetchKeys } = {}) {
     const base = (url || '').replace(/\/+$/, '');
     const load = fetchKeys ?? (async () => {
         const res = await fetch(base + '/auth/v1/.well-known/jwks.json', { headers: { apikey: key }, signal: AbortSignal.timeout(4000) });
@@ -36,8 +37,8 @@ export function supabaseAdmins({ url = process.env.SUPABASE_URL || project.url, 
         return keys.get(kid);
     }
 
-    /** The admin's account id for a valid admin token (`Bearer <JWT>`), else null. */
-    return async function admin(authorization) {
+    /** The account of a valid token (`Bearer <JWT>`): `{ id, email, admin }`, else null. */
+    return async function account(authorization) {
         if (!base || typeof authorization !== 'string' || !authorization.startsWith('Bearer ')) return null;
         const parts = authorization.slice(7).split('.');
         if (parts.length !== 3) return null;
@@ -50,9 +51,8 @@ export function supabaseAdmins({ url = process.env.SUPABASE_URL || project.url, 
             const claims = JSON.parse(Buffer.from(parts[1], 'base64url'));
             const audience = [].concat(claims.aud);
             const ok = claims.iss === base + '/auth/v1' && audience.includes('authenticated') && claims.role === 'authenticated'
-                && Number.isFinite(claims.exp) && claims.exp > Date.now() / 1000 && claims.app_metadata?.admin === true
-                && typeof claims.sub === 'string';
-            return ok ? claims.sub : null;
+                && Number.isFinite(claims.exp) && claims.exp > Date.now() / 1000 && typeof claims.sub === 'string';
+            return ok ? { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : '', admin: claims.app_metadata?.admin === true } : null;
         } catch {
             return null;
         }

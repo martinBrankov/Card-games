@@ -22,13 +22,15 @@
 <div id="shell" hidden>
     <aside>
         <div class="brand"><span class="mark">◆</span> Бекофис</div>
-        <label id="operator-box"><small>Избран оператор</small><select id="operator" aria-label="Оператор"></select></label>
         <button id="menu" type="button" aria-expanded="false" aria-controls="drawer">☰ Меню</button>
         <div id="drawer">
-            <small>Сайт</small>
-            <nav id="site-nav" aria-label="Сайт"></nav>
-            <small>Оператори</small>
-            <nav id="operator-nav" aria-label="Оператори"></nav>
+            <div id="global-box">
+                <small>Глобални настройки</small>
+                <nav id="global-nav" aria-label="Глобални настройки"></nav>
+            </div>
+            <small id="operator-label">Оператор</small>
+            <label id="operator-box"><select id="operator" aria-label="Оператор"></select></label>
+            <nav id="operator-nav" aria-label="Оператор"></nav>
             <button id="exit" type="button">Изход</button>
         </div>
     </aside>

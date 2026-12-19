@@ -1,8 +1,9 @@
 /**
- * The operator sections of the backoffice (Обзор, Оператори, Игри и групи, Ботове, Играчи, Уолет, Транзакции,
- * Интеграции, Ограничения, Тестова сесия). They talk to the platform's policy service (`server/platform/policy.mjs`,
- * `/v1/…` with the admin key), so they work only where the platform serves the backoffice (locally on 127.0.0.1:9120,
- * later on the own server). Rendered into the shared `main` of the shell; the shell owns the site sections.
+ * The platform sections of the backoffice: global (Обзор of every operator, Оператори with their admins) and per
+ * operator (Игри и групи, Ботове, Играчи, Уолет, Транзакции, Интеграции, Тестова сесия). They talk to the platform's
+ * policy service (`server/platform/policy.mjs`, `/v1/…`), which also says what the signed-in account may see
+ * (`GET /v1/me`: the main admins everything, an operator's admin only its operator). Rendered into the shared `main`
+ * of the shell; the shell owns the settings sections (site.ts).
  */
 import { notify } from './ui';
 import { supabaseAccessToken, supabaseAccount } from '../shared/supabaseAuth';
@@ -17,7 +18,6 @@ export const TITLES = {
     wallet: 'Уолет',
     history: 'Транзакции',
     providers: 'Интеграции',
-    blocks: 'Ограничения',
     test: 'Тестова сесия',
 } as const;
 export type PlatformView = keyof typeof TITLES;
@@ -31,7 +31,6 @@ const PATHS: Record<PlatformView, string> = {
     wallet: 'M21 8H5Q1 8 4 4L18 2V8 M3 6V20H21V8 M21 12H15V16H21',
     history: 'M2 10a10 10 0 1 1 1 7 M2 4v6h6 M12 7v6l4 2',
     providers: 'M10 14l4 -4 M8 10l-4 4a4 4 0 0 0 6 6l4 -4 M10 8l4 -4a4 4 0 0 1 6 6l-4 4',
-    blocks: 'M12 2l9 4v6q-1 6 -9 10Q4 18 3 12V6z M8 12h8',
     test: 'M6 3l14 9L6 21z',
 };
 
@@ -133,9 +132,26 @@ function operatorsView() {
       <div class="row"><label>Име<input name="name" required maxlength="64" placeholder="Име на платформата"></label>
       <label>Код<input name="code" placeholder="Автоматичен" maxlength="48" pattern="[a-zA-Z0-9][a-zA-Z0-9_\\-]*"></label>
       <button class="primary">Създай оператор</button></div><small>За код използвай латиница, цифри, тире или долна черта.</small></form>
-      <div class="card stack"><h2>Оператори · ${data.operators.length}</h2>${data.operators.map((id: string) => `<div class="line"><b>${esc(display(id))}</b><small>Код · ${esc(id)}</small><button data-open="${esc(id)}">Управлявай →</button></div>`).join('')}</div>`,
+      <div class="card stack"><h2>Оператори · ${data.operators.length}</h2>${data.operators.map((id: string) => `<div class="line"><b>${esc(display(id))}</b><small>Код · ${esc(id)}</small><button data-open="${esc(id)}">Управлявай →</button></div>`).join('')}</div>
+      <div class="card stack" id="admins"><h2>Админи на оператори</h2><p>Админът на оператор влиза в бекофиса с профила си от лобито и вижда само своя оператор. Главните админи виждат всички.</p><div id="adminList"><p>Зареждане…</p></div>
+      <form id="newAdmin" class="row"><label>Оператор<select name="operator">${data.operators.map((id: string) => `<option value="${esc(id)}">${esc(display(id))}</option>`).join('')}</select></label>
+      <label>Потребителско име<input name="name" required maxlength="24" minlength="3" placeholder="от лобито"></label><button class="primary">Добави админ</button></form></div>`,
     );
-    for (const b of main.querySelectorAll<HTMLElement>('[data-open]')) b.onclick = () => navigate('home', b.dataset.open);
+    for (const b of main.querySelectorAll<HTMLElement>('[data-open]')) b.onclick = () => openOperator(b.dataset.open!);
+    void adminsList();
+    const adminForm = $<HTMLFormElement>('#newAdmin');
+    adminForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const values = new FormData(adminForm);
+        try {
+            await request('POST', { operator: values.get('operator'), name: String(values.get('name')).trim() }, 'admins');
+            adminForm.reset();
+            notify('Админът е добавен.');
+            await adminsList();
+        } catch (error) {
+            notify((error as Error).message);
+        }
+    };
     const form = $<HTMLFormElement>('#newOp');
     form.onsubmit = async (e) => {
         e.preventDefault();
@@ -143,7 +159,7 @@ function operatorsView() {
         try {
             const values = new FormData(form);
             const created = await api('operators', { name: String(values.get('name')).trim(), id: String(values.get('code')).trim() });
-            await navigate('home', created.id);
+            await navigate('operators', created.id);
             const box = element('div', '');
             box.className = 'card stack';
             box.innerHTML = '<h2>Операторът е създаден</h2><p>Запази API ключа на сигурно място. Показва се само веднъж. Използвай го само от сървъра на оператора.</p><input aria-label="API ключ" readonly><div class="row"><button id="copyKey">Копирай ключа</button><button id="dismiss">Запазих ключа</button></div>';
@@ -169,16 +185,9 @@ function operatorsView() {
 }
 
 const row = (g: Json, id = op) => data.rows.find((r: Json) => r.game === g.id && r.operator === id);
-const blocked = (category: string, id = op) => data.blocks.some((b: Json) => b.operator === id && b.category === category);
-const reason = (g: Json, id = op) =>
-    g.hidden ? 'Спряна глобално' : blocked('*', id) ? 'Спрян оператор' : blocked(g.category, id) ? 'Спряна категория' : !row(g, id) ? 'Изключена' : '';
-const poolText = (g: Json) => {
-    if (vendor[g.id]) return 'Чрез ' + vendor[g.id];
-    const pool = row(g)?.pool;
-    if (!pool) return 'Само ' + op;
-    const peers = data.operators.filter((id: string) => id !== op && !reason(g, id) && row(g, id)?.pool === pool);
-    return pool + (peers.length ? ' · заедно с ' + peers.join(', ') : ' · без други оператори');
-};
+/** Switched off for the operator in the global settings (shared/siteRules.ts, `banned` of GET /v1/networks). */
+const banned = (g: Json, id = op) => !!data.banned?.[id]?.includes(g.id);
+const reason = (g: Json, id = op) => (banned(g, id) ? 'Спряна глобално' : !row(g, id) ? 'Изключена' : '');
 const GAME_ICONS: Record<string, string> = { chess: '♞', belot: '♠', flight: '✈', associations: '◎', roulette: '◉', slots: '⁂' };
 const gameTitle = (g: Json) =>
     `<div class="row"><span class="icon">${GAME_ICONS[g.id] || '◆'}</span><div><b>${esc(names[g.id] || g.id)}</b><small>${esc(g.label)} · ${esc(g.id)}</small></div></div>`;
@@ -187,39 +196,58 @@ const walletName = (w: Json) => (w.provider === 'internal' ? 'Вътрешен' 
 const stat = (k: PlatformView, label: string, value: string, hint: string) =>
     `<div class="card stat"><div class="between"><small>${label}</small>${viewIcon(k)}</div><b>${esc(value)}</b><small>${esc(hint)}</small></div>`;
 
-function home() {
-    const list = games();
-    const enabled = list.filter((g) => !reason(g));
-    const w = route();
-    const r = reportData?.reconciliation;
-    return `<div class="stats">${stat('games', 'Достъпни игри', enabled.length + ' / ' + list.length, data.games.length + ' игри в каталога')}${stat('wallet', 'Уолет', w ? walletName(w) : '—', w ? (w.enabled ? 'Приема залози' : 'Залозите са спрени') : 'Няма данни')}${stat('history', 'Заложени чипове', r ? number(r.staked) : '—', 'Приключени залози')}${stat('history', 'Изплатени чипове', r ? number(r.paid) : '—', 'Приключени залози')}</div>
-<div class="card"><div class="between"><h2>Достъп до игри</h2><button data-go="games">Управлявай игрите →</button></div>
-<p>Кои игри виждат играчите на ${esc(op)} и с кого могат да играят.</p><br>
-${list.map((g) => `<div class="line" data-entry="${esc(g.id)}">${gameTitle(g)}<div>${tag(reason(g) || 'Разрешена', reason(g) ? '' : 'good')}</div><small>${esc(reason(g) ? '—' : poolText(g))}</small></div>`).join('')}</div>
-${r ? `<div class="card between"><div><h2>Финансова проверка</h2><p>Разлики в баланси · ${r.balance_mismatches} &nbsp; В резерви · ${r.escrow_mismatches} &nbsp; Непотвърдени · ${r.unknown} &nbsp; Просрочени · ${r.overdue}</p></div><button data-go="history">Виж транзакциите</button></div>` : ''}`;
+/** The global overview: every operator with its online games, what the global settings switch off for it, its admins. */
+async function home(id: number) {
+    let admins: Json[] = [];
+    try {
+        admins = (await request('GET', undefined, 'admins')).admins;
+    } catch {
+        // the database is not connected yet: no operators' admins
+    }
+    if (id !== serial) return;
+    const online = games();
+    const stats = `<div class="stats">${stat('operators', 'Оператори', String(data.operators.length), 'на платформата')}${stat('games', 'Онлайн игри', String(online.length), data.games.length + ' игри в каталога')}${stat('players', 'Админи на оператори', String(admins.length), 'плюс главните админи')}</div>`;
+    const rows = data.operators.map((op: string) => {
+        const open = online.filter((g) => !reason(g, op)).length;
+        const off = data.banned?.[op]?.length ?? 0;
+        const who = admins.filter((a) => a.operator === op).map((a) => a.name).join(', ');
+        return `<div class="line" data-operator="${esc(op)}"><div><b>${esc(display(op))}</b><small>Код · ${esc(op)}</small></div><div>${tag(open + ' / ' + online.length + ' онлайн игри', open ? 'good' : '')}${off ? ' ' + tag(off + ' спрени глобално', 'warn') : ''}</div><small>${esc(who ? 'Админи: ' + who : 'Без свои админи')}</small><button data-open="${esc(op)}">Отвори →</button></div>`;
+    }).join('');
+    main.insertAdjacentHTML('beforeend', stats + `<div class="card stack"><h2>Оператори</h2>${rows || '<p>Още няма оператори.</p>'}</div>`);
+    for (const b of main.querySelectorAll<HTMLElement>('[data-open]')) b.onclick = () => openOperator(b.dataset.open!);
+}
+
+/** The operators' own admins (GET /v1/admins), with „Махни“. */
+async function adminsList() {
+    const box = main.querySelector<HTMLElement>('#adminList');
+    if (!box) return;
+    try {
+        const { admins } = await request('GET', undefined, 'admins');
+        box.innerHTML = admins.length ? admins.map((a: Json) => `<div class="line" data-admin="${esc(a.name)}"><b>${esc(a.name)}</b><small>${esc(display(a.operator))}</small><button data-remove="${esc(a.operator)}" data-email="${esc(a.email)}">Махни</button></div>`).join('')
+            : '<p>Още няма админи на оператори.</p>';
+        for (const b of box.querySelectorAll<HTMLElement>('[data-remove]')) {
+            b.onclick = async () => {
+                if (!confirm('Да се махне ли админът?')) return;
+                await request('DELETE', { operator: b.dataset.remove, email: b.dataset.email }, 'admins').catch((error) => notify((error as Error).message));
+                await adminsList();
+            };
+        }
+    } catch {
+        box.innerHTML = '<p>Админите на оператори се пазят в базата. Свържи я от „Публикувай“ в някой раздел с настройки.</p>';
+    }
 }
 
 const saveBar = () => `<footer class="card save"><small id="pending">Няма промени</small><button class="primary" id="save" disabled>Запази промените</button></footer>`;
 
 function settings() {
-    const list = view === 'blocks' ? catalog() : games();
-    if (view === 'blocks') {
-        const categories = new Map<string, string>([['*', 'Всички игри'], ...list.map((g): [string, string] => [g.category, g.label])]);
-        main.insertAdjacentHTML(
-            'beforeend',
-            `<p>Забраната има предимство пред разрешенията за отделни игри. След премахването ѝ предишните настройки се запазват.</p><div class="card">${Array.from(
-                categories,
-                ([id, label]) =>
-                    `<div class="line"><b>${esc(label)}</b><small>${esc(list.filter((g) => id === '*' || g.category === id).map((g) => names[g.id]).join(', '))}</small><label><input type="checkbox" data-block="${esc(id)}" ${blocked(id) ? 'checked' : ''}>Забрани за ${esc(op)}</label></div>`,
-            ).join('')}</div>${saveBar()}`,
-        );
-    } else {
+    const list = games();
+    {
         main.insertAdjacentHTML(
             'beforeend',
             `<p>Отметни игрите за ${esc(op)}. За обща маса въведи същата група при всеки участващ оператор за същата игра. Празното поле означава отделни маси.</p>
 <div class="card">${list
                 .map(
-                    (g) => `<div class="line" data-entry="${esc(g.id)}" data-game="${esc(g.id)}">${gameTitle(g)}<div><label><input type="checkbox" ${row(g) ? 'checked' : ''}>Разреши</label><small>${esc(reason(g) === 'Изключена' ? '' : reason(g))}</small></div>
+                    (g) => `<div class="line" data-entry="${esc(g.id)}" data-game="${esc(g.id)}">${gameTitle(g)}<div><label><input type="checkbox" ${row(g) ? 'checked' : ''} ${banned(g) ? 'disabled' : ''}>Разреши</label><small>${esc(reason(g) === 'Изключена' ? '' : reason(g))}</small></div>
 ${vendor[g.id]
                         ? esc(vendor[g.id])
                         : `<div><small>Група за общи маси</small><input type="text" list="pools-${esc(g.id)}" aria-label="Група ${esc(g.id)}" value="${esc(row(g)?.pool || '')}" placeholder="Само ${esc(op)}" maxlength="48"><small></small><datalist id="pools-${esc(g.id)}">${data.rows
@@ -253,22 +281,14 @@ ${vendor[g.id]
     watch();
     $('#save').onclick = () =>
         save(async () => {
-            let rows = data.rows;
-            let blocks = data.blocks;
-            if (view === 'blocks') {
-                const controls = [...main.querySelectorAll<HTMLInputElement>('[data-block]')];
-                blocks = blocks.filter((b: Json) => b.operator !== op || !controls.some((c) => c.dataset.block === b.category));
-                for (const c of controls) if (c.checked) blocks.push({ operator: op, category: c.dataset.block });
-            } else {
-                rows = rows.filter((r: Json) => r.operator !== op || !list.some((g) => g.id === r.game));
-                for (const line of main.querySelectorAll<HTMLElement>('[data-game]')) {
-                    if (!line.querySelector<HTMLInputElement>('input')!.checked) continue;
-                    const pool = line.querySelector<HTMLInputElement>('[type=text]')?.value.trim() || '';
-                    if (!/^[a-zA-Z0-9_-]{0,48}$/.test(pool)) throw Error('За групите използвай латиница, цифри, тире или долна черта.');
-                    rows.push({ operator: op, game: line.dataset.game, pool });
-                }
+            const rows = data.rows.filter((r: Json) => r.operator !== op || !list.some((g) => g.id === r.game));
+            for (const line of main.querySelectorAll<HTMLElement>('[data-game]')) {
+                if (!line.querySelector<HTMLInputElement>('input')!.checked) continue;
+                const pool = line.querySelector<HTMLInputElement>('[type=text]')?.value.trim() || '';
+                if (!/^[a-zA-Z0-9_-]{0,48}$/.test(pool)) throw Error('За групите използвай латиница, цифри, тире или долна черта.');
+                rows.push({ operator: op, game: line.dataset.game, pool });
             }
-            await request('PUT', { version: data.version, rows, blocks });
+            await request('PUT', { version: data.version, rows });
         });
 }
 
@@ -552,8 +572,8 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
         $('#login').hidden = true;
         $<HTMLInputElement>('#key').value = '';
         $('#shell').hidden = false;
-        $('#crumb').textContent = display(op) + ' / ' + TITLES[view];
-        if (data.finance && ['home', 'wallet', 'history', 'providers'].includes(view)) {
+        $('#crumb').textContent = (GLOBAL_VIEWS.includes(view) ? 'Глобални настройки' : display(op)) + ' / ' + TITLES[view];
+        if (data.finance && ['wallet', 'history', 'providers'].includes(view)) {
             try {
                 const result = await api('report', { operator: op, limit: 11, offset: page * 10, player: filter || undefined });
                 if (id !== serial) return;
@@ -563,20 +583,17 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
                 notify((e as Error).message);
             }
         }
-        main.innerHTML = `<div class="between"><h1>${view === 'home' ? esc(display(op)) : TITLES[view]}</h1>${blocked('*') ? tag('Всички игри са спрени', 'warn') : view === 'home' ? tag('Операторът е включен', 'good') : ''}</div>`;
-        if (!reportData && ['home', 'wallet', 'history', 'providers'].includes(view)) main.insertAdjacentHTML('beforeend', '<p>Финансовите данни са недостъпни.</p>');
+        main.innerHTML = `<div class="between"><h1>${TITLES[view]}</h1>${GLOBAL_VIEWS.includes(view) ? tag('Всички оператори', 'good') : tag(display(op))}</div>`;
+        if (!reportData && ['wallet', 'history', 'providers'].includes(view)) main.insertAdjacentHTML('beforeend', '<p>Финансовите данни са недостъпни.</p>');
         window.scrollTo(0, 0);
         switch (view) {
             case 'home':
-                main.insertAdjacentHTML('beforeend', home());
-                otherGames(catalog().filter((g) => !g.online));
-                filters();
+                await home(id);
                 break;
             case 'operators':
                 operatorsView();
                 break;
             case 'games':
-            case 'blocks':
                 settings();
                 break;
             case 'players':
@@ -605,9 +622,31 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
     }
 }
 
-/** Menu buttons of the operator sections (`data-go`). */
-export function navButtons(): string {
-    return Object.entries(TITLES).map(([k, v]) => `<button type="button" data-go="${k}">${viewIcon(k as PlatformView)}${v}</button>`).join('');
+/** The platform sections of the global settings; the others belong to the selected operator. */
+export const GLOBAL_VIEWS: PlatformView[] = ['home', 'operators'];
+export const OPERATOR_VIEWS: PlatformView[] = ['games', 'bots', 'players', 'wallet', 'history', 'providers', 'test'];
+
+/** Menu buttons of platform sections (`data-go`). */
+export function navButtons(views: PlatformView[]): string {
+    return views.map((k) => `<button type="button" data-go="${k}">${viewIcon(k)}${TITLES[k]}</button>`).join('');
+}
+
+/** The operator chosen in the menu. */
+export function currentOperator(): string {
+    return op;
+}
+
+/** What the signed-in account may see (GET /v1/me). */
+export interface Access {
+    global: boolean;
+    operators: string[];
+}
+
+let opener: (operator: string) => void = (operator) => void navigate('games', operator);
+
+/** Opens an operator from the global sections: the shell shows its settings. */
+function openOperator(operator: string) {
+    opener(operator);
 }
 
 /**
@@ -615,17 +654,39 @@ export function navButtons(): string {
  * Supabase admin (the site's own domain: admin.gamuko.com) goes straight in, the platform checks the account's token;
  * otherwise (the local demo) the form asks for the admin key.
  */
-export function startPlatform(api: string, shell: { main: HTMLElement; onOpen(): void }) {
+export function startPlatform(api: string, shell: {
+    main: HTMLElement;
+    onOpen(): void;
+    /** Signed in: what the account may see (the shell hides the global sections from an operator's admin). */
+    onAccess(access: Access): void;
+    /** An operator chosen in a global section or in the menu; true if the shell shows it (a settings section is open). */
+    onOperator(operator: string, chosen: boolean): boolean;
+}) {
     useApi(api);
     main = shell.main;
     select = $<HTMLSelectElement>('#operator');
+    opener = (operator) => {
+        op = operator;
+        select.value = operator;
+        if (!shell.onOperator(operator, false)) void navigate('games', operator);
+    };
+    /** After the sign-in: the account's access, then the main admins' overview or the operator's own sections. */
+    async function enter(): Promise<boolean> {
+        try {
+            const access: Access = await apiRequest('GET', 'me');
+            shell.onAccess(access);
+            shell.onOpen();
+            await navigate(access.global ? 'home' : 'games', access.operators[0]);
+        } catch {
+            return false;
+        }
+        return !$('#shell').hidden;
+    }
     void (async () => {
         const account = await supabaseAccount().catch(() => null);
-        if (account?.admin) {
+        if (account) {
             signInWithToken(supabaseAccessToken);
-            shell.onOpen();
-            await navigate('home');
-            if (!$('#shell').hidden) return;
+            if (await enter()) return;
             signOutOfApi(); // the platform did not take the account: the key still works
         }
         $('#login').hidden = false;
@@ -633,10 +694,16 @@ export function startPlatform(api: string, shell: { main: HTMLElement; onOpen():
     $<HTMLFormElement>('#login').onsubmit = (e) => {
         e.preventDefault();
         signInWithKey($<HTMLInputElement>('#key').value);
-        shell.onOpen();
-        void navigate('home');
+        void enter();
     };
-    select.onchange = () => void navigate(view, select.value);
+    select.onchange = () => {
+        const chosen = select.value;
+        if (!release()) return;
+        op = chosen;
+        // From a global section: the operator's own settings; from one of its sections: the same section for it.
+        if (shell.onOperator(chosen, !GLOBAL_VIEWS.includes(view))) return;
+        void navigate(view, chosen);
+    };
     $('#shell').addEventListener('click', (e) => {
         const btn = (e.target as HTMLElement).closest<HTMLElement>('button');
         if (btn?.dataset.go) {

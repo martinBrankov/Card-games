@@ -20,6 +20,8 @@ form,.stack,main{display:grid;gap:18px;min-width:0}
 #shell{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}
 aside{background:#102039;color:#fff;padding:25px 16px;display:flex;flex-direction:column;gap:18px}
 #drawer{display:flex;flex-direction:column;gap:14px;flex:1}
+#global-box{display:flex;flex-direction:column;gap:14px}
+#global-box[hidden]{display:none}
 .brand{font-size:19px;font-weight:700;letter-spacing:-.3px;display:flex;align-items:center;gap:12px}
 .mark{display:grid;place-items:center;background:#26d3b3;color:#0b2940;border-radius:11px;width:37px;height:37px}
 aside small{color:#a6bad3;margin:0 8px}
@@ -106,8 +108,8 @@ aside{padding:10px 4%;display:grid;grid-template-columns:auto minmax(0,1fr) auto
 aside>.brand{font-size:16px}
 aside .mark{width:32px;height:32px}
 #menu{display:inline-flex;border:1px solid #405371;padding:8px 12px;grid-column:3;justify-self:end}
-#operator-box small{display:none}
 #drawer{grid-column:1/-1;display:none;gap:8px;padding-bottom:6px}
+#global-box{gap:8px}
 aside.open #drawer{display:flex}
 #drawer nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
 aside button{padding:9px 10px;font-size:14px;gap:8px}

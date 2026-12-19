@@ -1,9 +1,9 @@
-// The platform's Supabase admins (supabase-admin.mjs): only a token signed with the project's key, for this project,
-// not expired, of an account marked `app_metadata.admin = true`. Run: node --test server/platform/test/supabase-admin.test.mjs
+// The platform's Supabase accounts (supabase-admin.mjs): only a token signed with the project's key, for this project,
+// not expired; `admin` only for an account marked `app_metadata.admin = true`. Run: node --test server/platform/test/supabase-admin.test.mjs
 import { generateKeyPairSync, sign } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { supabaseAdmins } from '../supabase-admin.mjs';
+import { supabaseAccounts } from '../supabase-admin.mjs';
 
 const URL_ = 'https://demo.supabase.co';
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -18,26 +18,28 @@ function token(claims, { kid = 'k1', key = privateKey, alg = 'ES256' } = {}) {
 
 const now = () => Math.floor(Date.now() / 1000);
 const admin = (extra = {}) => ({
-    iss: URL_ + '/auth/v1', aud: 'authenticated', role: 'authenticated', sub: 'u-1', exp: now() + 3600,
+    iss: URL_ + '/auth/v1', aud: 'authenticated', role: 'authenticated', sub: 'u-1', email: 'p1@players.gamuko.com', exp: now() + 3600,
     app_metadata: { provider: 'email', admin: true }, ...extra,
 });
 
 function checker() {
     let fetches = 0;
-    const check = supabaseAdmins({ url: URL_, key: 'k', fetchKeys: async () => (fetches++, { keys: [jwk] }) });
+    const check = supabaseAccounts({ url: URL_, key: 'k', fetchKeys: async () => (fetches++, { keys: [jwk] }) });
     return { check, fetches: () => fetches };
 }
 
-test('an admin token of the project is accepted', async () => {
+const ADMIN = { id: 'u-1', email: 'p1@players.gamuko.com', admin: true };
+
+test('a token of the project is accepted; admin only with app_metadata.admin === true', async () => {
     const { check } = checker();
-    assert.equal(await check(token(admin())), 'u-1');
+    assert.deepEqual(await check(token(admin())), ADMIN);
+    assert.deepEqual(await check(token(admin({ app_metadata: { provider: 'email' } }))), { ...ADMIN, admin: false }, 'not an admin');
+    assert.deepEqual(await check(token(admin({ app_metadata: { admin: 'true' } }))), { ...ADMIN, admin: false }, 'admin must be true, not a string');
+    assert.deepEqual(await check(token(admin({ user_metadata: { admin: true }, app_metadata: {} }))), { ...ADMIN, admin: false }, 'user_metadata is the user\'s own');
 });
 
-test('tokens that are not an admin token of this project are refused', async () => {
+test('tokens that are not of this project, expired or forged are refused', async () => {
     const { check } = checker();
-    assert.equal(await check(token(admin({ app_metadata: { provider: 'email' } }))), null, 'not an admin');
-    assert.equal(await check(token(admin({ app_metadata: { admin: 'true' } }))), null, 'admin must be true, not a string');
-    assert.equal(await check(token(admin({ user_metadata: { admin: true }, app_metadata: {} }))), null, 'user_metadata is the user\'s own');
     assert.equal(await check(token(admin({ exp: now() - 1 }))), null, 'expired');
     assert.equal(await check(token(admin({ iss: 'https://other.supabase.co/auth/v1' }))), null, 'other project');
     assert.equal(await check(token(admin({ role: 'anon', aud: 'anon' }))), null, 'not signed in');
@@ -56,10 +58,10 @@ test('an unknown key id asks Supabase again, at most once a minute', async () =>
     assert.equal(await check(token(admin(), { kid: 'k2' })), null);
     assert.equal(await check(token(admin(), { kid: 'k3' })), null);
     assert.equal(fetches(), 1);
-    assert.equal(await check(token(admin())), 'u-1', 'the known key still works');
+    assert.deepEqual(await check(token(admin())), ADMIN, 'the known key still works');
 });
 
 test('without a project nothing is accepted', async () => {
-    const check = supabaseAdmins({ url: '', fetchKeys: async () => ({ keys: [jwk] }) });
+    const check = supabaseAccounts({ url: '', fetchKeys: async () => ({ keys: [jwk] }) });
     assert.equal(await check(token(admin())), null);
 });

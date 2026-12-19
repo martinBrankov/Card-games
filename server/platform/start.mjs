@@ -101,6 +101,8 @@ run('policy.mjs', {
     GAMES: enabled.join(','),
     OPERATOR_DB: '.local/operators.sqlite',
     POLICY_DB: practice ? '.local/practice-networks.sqlite' : '.local/networks.sqlite',
+    // The settings (global and per operator) in a local file: the demo needs no Supabase database.
+    SITE_SQLITE: practice ? '.local/practice-site.sqlite' : '.local/site.sqlite',
     ADMIN_KEY: admin,
     OPERATORS: JSON.stringify(Object.keys(operators)),
 });

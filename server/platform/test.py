@@ -293,20 +293,21 @@ def operator_check(ui):
 
 
 def site_check(ui):
-    """The site sections of the same backoffice: the lobby and the flags, beside the operators."""
+    """The settings sections of the same backoffice: the global flags, then an operator's own lobby."""
     if ui.locator('#menu').is_visible():
         ui.locator('#menu').click()
-    ui.locator('nav [data-site="flags"]').click()
+    ui.locator('#global-nav [data-site="flags"]').click()
     ui.locator('[data-flag="ads"]').wait_for(timeout=4000)
-    assert ui.locator('#operator-box').is_hidden()
+    assert 'Глобални настройки' in ui.locator('#crumb').inner_text()
     if ui.locator('#menu').is_visible():
         ui.locator('#menu').click()
-    ui.locator('nav [data-site="lobby"]').click()
+    ui.locator('#operator-nav [data-site="lobby"]').click()
     ui.locator('#list img').first.wait_for(timeout=4000)
+    assert ui.locator('#operator-box').is_visible()
     assert ui.evaluate("[...document.images].filter(i => i.complete).every(i => i.naturalWidth > 0)"), 'banner pictures from lobby/banners'
     go(ui, 'games')
     ui.locator('#operator-box').wait_for(timeout=4000)
-    print('OK one backoffice: lobby and flags beside the operator sections')
+    print('OK one backoffice: global and operator settings beside the platform sections')
 
 
 def check(browser):
@@ -330,11 +331,10 @@ def check(browser):
     assert ui.evaluate("document.documentElement.scrollWidth <= innerWidth")
     ui.screenshot(path=str(root / '.build/networks.png'))
     site_check(ui)
-    go(ui, 'blocks')
-    ui.locator('[data-block="*"]').check()
+    ui.locator('[data-game="associations"] input[type=checkbox]').uncheck()
     ui.once('dialog', lambda d: d.dismiss())
     ui.locator('#operator').select_option('N')
-    assert ui.locator('#operator').input_value() == 'X'
+    assert ui.locator('#operator').input_value() == 'X', 'unsaved changes keep the operator'
     ui.once('dialog', lambda d: d.accept())
     go(ui, 'home')
     ui.locator('.stats').wait_for(timeout=4000)
@@ -343,10 +343,17 @@ def check(browser):
     assert len(cfg['rows']) == 3
     call(endpoint, admin, dict(cfg, version=1), 409, 'PUT')
     call(endpoint, admin, dict(cfg, rows=cfg['rows'] * 2), 400, 'PUT')
-    for category in ['*',next(g['category'] for g in cfg['games'] if g['id']=='associations')]:
-        cfg.update(call(endpoint,admin,dict(cfg,blocks=[dict(operator='X',category=category)]),method='PUT'))
-        launch('X',expected=403)
-        cfg.update(call(endpoint,admin,dict(cfg,blocks=[]),method='PUT'))
+    # The global settings switch a game, then its category, off for one operator: no tickets for it, the others go on.
+    category = next(g['category'] for g in cfg['games'] if g['id'] == 'associations')
+    for rules in [{'games': {'associations': {'all': True, 'operators': {'X': False}}}, 'categories': {}},
+                  {'games': {}, 'categories': {category: {'all': False, 'operators': {'Z': True}}}}]:
+        version = call(host + '/v1/site/global', admin)['rules']['version']
+        call(host + '/v1/site/global', admin, {'name': 'rules', 'value': rules, 'version': version}, method='PUT')
+        launch('X', expected=403)
+        assert 'associations' in call(endpoint, admin)['banned']['X']
+        version = call(host + '/v1/site/global', admin)['rules']['version']
+        call(host + '/v1/site/global', admin, {'name': 'rules', 'value': {'games': {}, 'categories': {}}, 'version': version}, method='PUT')
+    launch('Z')
     launch('X', 'flight', 403)
     ticket = launch('X')['ticket']
     call(f'http://127.0.0.1:{base+3}/games/flight', ticket, {}, 403)
@@ -413,7 +420,7 @@ if __name__ == '__main__':
         httpd = ThreadingHTTPServer(('127.0.0.1', base+4), handler)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory() as temp:
-        env = dict(os.environ, POLICY_DB=str(Path(temp) / 'test.db'), ADMIN_KEY=admin,
+        env = dict(os.environ, POLICY_DB=str(Path(temp) / 'test.db'), SITE_SQLITE=str(Path(temp) / 'site.sqlite'), ADMIN_KEY=admin,
                    POLICY_PORT=str(base), AUTH_PORT=str(base+1), OPERATOR_KEYS=json.dumps(keys),
                    SERVICE_KEY=secrets.token_hex(32), CLIENT_URL=host, GAMES='associations,flight,chess,belot')
         schema='test_'+secrets.token_hex(8)

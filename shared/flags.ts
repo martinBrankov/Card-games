@@ -48,6 +48,11 @@ export interface FlagRule {
     categories: Record<string, boolean>;
     /** Game id → value in that game; replaces the value of the game's category. */
     games: Record<string, boolean>;
+    /**
+     * Only in the global flags (all operators): operator id → the value for everything of that operator, instead of
+     * `all`. The global flags are the outer limit: what they switch off for an operator its own flags cannot switch on.
+     */
+    operators?: Record<string, boolean>;
 }
 
 /** A named list of players: lobby usernames, letter case does not matter. */
@@ -67,6 +72,11 @@ export interface FlagsConfig {
      * serves the flags (`withCategories`: the published flags.json, the pages, the servers).
      */
     categoryOf?: Record<string, string>;
+    /**
+     * Limits that must also allow a flag (an operator's flags carry the global flags as they apply to that operator:
+     * `forOperator`). A flag is on only if it is on here and in every extra layer. They use this config's `categoryOf`.
+     */
+    extra?: FlagsConfig[];
 }
 
 /** What `withCategories` needs of lobby/data/lobby.json. */
@@ -76,6 +86,8 @@ export interface LobbyCategories {
 
 /** Ids of flags and groups: lower-case Latin letters, digits and dashes. */
 export const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
+/** Operator ids of the platform (server/platform/policy.mjs). */
+export const OPERATOR_PATTERN = /^[a-z0-9][a-z0-9_-]{0,47}$/i;
 /** A lobby username (as `lobby/src/model/account.ts` accepts it). */
 const MEMBER_PATTERN = /^[\p{L}\p{N}_-]{3,24}$/u;
 export const MAX_GROUP_NAME = 32;
@@ -85,10 +97,10 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** `{ id: true | false }` of untrusted JSON: valid ids (and `keep(id)`) only. */
-function switches(input: unknown, keep: (id: string) => boolean = () => true): Record<string, boolean> {
+function switches(input: unknown, keep: (id: string) => boolean = () => true, pattern = ID_PATTERN): Record<string, boolean> {
     const out: Record<string, boolean> = {};
     if (!isObject(input)) return out;
-    for (const [id, on] of Object.entries(input)) if (ID_PATTERN.test(id) && keep(id) && typeof on === 'boolean') out[id] = on;
+    for (const [id, on] of Object.entries(input)) if (pattern.test(id) && keep(id) && typeof on === 'boolean') out[id] = on;
     return out;
 }
 
@@ -116,7 +128,7 @@ export function emptyFlags(): FlagsConfig {
  * Reads untrusted JSON (the file, a server answer, a draft) into a clean config. Never throws:
  * malformed entries are dropped, members are trimmed and de-duplicated, overrides of unknown groups removed.
  */
-export function parseFlags(input: unknown): FlagsConfig {
+export function parseFlags(input: unknown, depth = 0): FlagsConfig {
     const config = emptyFlags();
     const source = isObject(input) ? input : {};
     const groups = isObject(source.groups) ? source.groups : {};
@@ -142,7 +154,10 @@ export function parseFlags(input: unknown): FlagsConfig {
             categories: switches(rule.categories),
             games: switches(rule.games),
         };
+        const operators = switches(rule.operators, () => true, OPERATOR_PATTERN);
+        if (Object.keys(operators).length) config.flags[id].operators = operators;
     }
+    if (depth === 0 && Array.isArray(source.extra)) config.extra = source.extra.slice(0, 4).map((layer) => parseFlags(layer, 1));
     if (isObject(source.categoryOf)) {
         const map: Record<string, string> = {};
         for (const [game, category] of Object.entries(source.categoryOf)) {
@@ -151,6 +166,19 @@ export function parseFlags(input: unknown): FlagsConfig {
         config.categoryOf = map;
     }
     return config;
+}
+
+/**
+ * The global flags as they apply to one operator: each flag's value for all is the operator's own value if it has one.
+ * The result is the `extra` layer of that operator's flags.
+ */
+export function forOperator(global: FlagsConfig, operator: string): FlagsConfig {
+    const flags: Record<string, FlagRule> = {};
+    for (const [id, rule] of Object.entries(global.flags)) {
+        const { operators, ...rest } = rule;
+        flags[id] = { ...rest, all: operators && Object.hasOwn(operators, operator) ? operators[operator] : rule.all };
+    }
+    return { flags, groups: global.groups };
 }
 
 /**
@@ -205,13 +233,14 @@ function decide(config: FlagsConfig, id: string, groups: string[], game?: string
  * disagree, off wins (a flag exists to switch things off: ads off in children's games stay off for every group).
  */
 export function isOn(config: FlagsConfig, id: FeatureId, user?: string | null, game?: string | null): boolean {
-    return decide(config, id, groupsOf(config, user), game);
+    // Each layer with its own groups; the extra layers (the global limits) with the categories of the config.
+    return decide(config, id, groupsOf(config, user), game) && (config.extra ?? []).every((layer) =>
+        decide({ ...layer, categoryOf: layer.categoryOf ?? config.categoryOf }, id, groupsOf(layer, user), game));
 }
 
 /** Every flag of FEATURES for one player in one game. */
 export function featuresFor(config: FlagsConfig, user?: string | null, game?: string | null): Features {
-    const groups = groupsOf(config, user);
-    return Object.fromEntries(FEATURE_IDS.map((id) => [id, decide(config, id, groups, game)])) as Features;
+    return Object.fromEntries(FEATURE_IDS.map((id) => [id, isOn(config, id, user, game)])) as Features;
 }
 
 /** The known flags of an untrusted answer (`{ ads: false }` from a server); anything else is dropped. */

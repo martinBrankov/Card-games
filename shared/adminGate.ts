@@ -84,12 +84,18 @@ export function formProblem(name: string, password: string, repeat: string | nul
  * Waits until an admin is signed in, covering the page with the gate meanwhile. Null where the pages are not locked
  * (this computer). `page` names what is locked, as the subject of a sentence: „Документацията“, „Бекофисът“.
  */
-export async function requireAdmin(page: string): Promise<SupabaseAccount | null> {
+export async function requireAdmin(page: string, admits?: Admits): Promise<SupabaseAccount | null> {
     if (!adminGateNeeded()) return null;
     const account = supabaseConfigured() ? await supabaseAccount().catch(() => null) : null;
-    if (account?.admin) return account;
-    return new Promise(resolve => new Gate(page, resolve).show(account));
+    if (account?.admin || (account && admits && await admits(account).catch(() => false))) return account;
+    return new Promise(resolve => new Gate(page, resolve, admits).show(account));
 }
+
+/**
+ * A second way in, asked by the page (the backoffice asks our server): true for an account that is no admin of the
+ * project but may use the page all the same, e.g. an operator's own admin.
+ */
+export type Admits = (account: SupabaseAccount) => Promise<boolean>;
 
 /** Signs the admin out (also of the lobby: the same sign-in) and locks the page again. */
 export async function adminSignOut(): Promise<void> {
@@ -145,7 +151,8 @@ class Gate {
     private timer = 0;
     private checking = false;
 
-    constructor(private readonly page: string, private readonly done: (account: SupabaseAccount) => void) {
+    constructor(private readonly page: string, private readonly done: (account: SupabaseAccount) => void,
+        private readonly admits?: Admits) {
         this.root.id = 'admin-gate';
         this.root.setAttribute('role', 'dialog');
         this.root.setAttribute('aria-modal', 'true');
@@ -161,6 +168,7 @@ class Gate {
         if (!supabaseConfigured()) this.unavailable();
         else if (!account) this.form(new URLSearchParams(location.search).get(CREATE) === 'new');
         else if (account.admin) this.finish(account);
+        else if (this.admits) void this.admits(account).catch(() => false).then(ok => (ok ? this.finish(account) : this.pending(account)));
         else this.pending(account);
     }
 
@@ -245,6 +253,7 @@ class Gate {
         note.setAttribute('role', 'status');
         const parts: HTMLElement[] = [node('p', STYLE.text,
             `Влязъл си като „${account.name}“. Профилът още няма права на администратор. Дава ги собственикът на проекта в Supabase с един ред SQL.`)];
+        if (this.admits) parts.push(node('p', STYLE.text, 'Админ на един оператор? Главният админ те добавя в бекофиса: Оператори → Админи.'));
         if (sql && ref) {
             const steps = node('ol', STYLE.steps);
             for (const step of ['Натисни „Отвори Supabase“: SQL Editor се отваря с готовия ред.',
@@ -285,7 +294,7 @@ class Gate {
         if (asked) note.textContent = 'Проверявам…';
         try {
             const account = await supabaseAccount(true);
-            if (!account || account.admin) this.show(account);
+            if (!account || account.admin || (this.admits && await this.admits(account).catch(() => false))) this.show(account);
             else if (asked) note.textContent = 'Още не е администратор. Пусни реда в Supabase и опитай пак.';
         } catch (reason) {
             if (asked) note.textContent = gateError(reason);

@@ -1,7 +1,9 @@
 /**
  * Section „Флагове“ of the backoffice: every feature flag of `shared/flags.ts` with its value for all games and
  * everyone, and explicit values per lobby category, per game and per group of players; the groups themselves
- * (lobby usernames). Edits the draft through `change`, like the lobby sections; „Публикувай“ writes `shared/flags.json`.
+ * (lobby usernames). In the global settings also per operator (the outer limit of every operator's flags); in an
+ * operator's settings what the global flags switch off for it is shown and cannot be switched on. Edits the draft
+ * through `change`, like the lobby sections; „Публикувай“ saves it through our server.
  */
 import {
     FEATURE_IDS, FEATURES, ID_PATTERN, MAX_GROUP_NAME, MAX_MEMBERS, memberKey, memberName, validMember,
@@ -21,12 +23,17 @@ export interface FlagsTab {
     change(edit: () => void): void;
     categories: Named[];
     games: Named[];
+    /** The global settings: the operators, for exceptions per operator. */
+    operators?: Named[];
+    /** An operator's settings: the global flags as they apply to it (shared/flags.ts `forOperator`). */
+    limit?: FlagsConfig;
 }
 
 /** Names for `describe`: categories and games by id. */
 export interface Names {
     categories: Named[];
     games: Named[];
+    operators?: Named[];
 }
 
 const LATIN: Record<string, string> = {
@@ -66,6 +73,7 @@ export function describe(flags: FlagsConfig, rule: FlagRule, names: Names): stri
             ...pick(rule.categories).map(c => 'категория ' + nameOf(names.categories, c)),
             ...pick(rule.games).map(g => nameOf(names.games, g)),
             ...pick(rule.groups).map(g => 'група ' + (flags.groups[g]?.name ?? g)),
+            ...pick(rule.operators ?? {}).map(o => 'оператор ' + nameOf(names.operators ?? [], o)),
         ];
         if (targets.length) parts.push((on ? 'Включен за: ' : 'Спрян за: ') + targets.join(', '));
     }
@@ -104,12 +112,24 @@ export function renderFlags(list: HTMLElement, tab: FlagsTab) {
         const text = button('', () => editFlag(tab, id), 'info');
         const label = el('span', info.name);
         label.append(el('small', info.description), el('em', describe(flags, rule, tab)));
+        // In an operator's settings: what the global flags decide for it comes first and cannot be undone here.
+        const limit = tab.limit?.flags[id];
+        const off = limit ? !limit.all && !Object.values({ ...limit.groups, ...limit.categories, ...limit.games }).some(Boolean) : false;
+        if (limit && !off && Object.keys({ ...limit.groups, ...limit.categories, ...limit.games }).length) {
+            label.append(el('em', 'Глобално: ' + describe(tab.limit!, limit, tab)));
+        }
         text.append(label);
+        row.dataset.flag = id;
+        if (off) {
+            label.append(el('em', 'Спрян глобално за този оператор'));
+            row.append(text, el('span', 'Спрян глобално', 'tag warn'));
+            list.append(row);
+            continue;
+        }
         const all = button(rule.all ? 'Включен' : 'Спрян', () => tab.change(() => { rule.all = !rule.all; }), rule.all ? 'switch on' : 'switch');
         all.setAttribute('role', 'switch');
         all.setAttribute('aria-checked', String(rule.all));
         all.setAttribute('aria-label', info.name + ' за всички');
-        row.dataset.flag = id;
         row.append(text, all, button('Настройки', () => editFlag(tab, id), 'edit'));
         list.append(row);
     }
@@ -179,6 +199,7 @@ function editFlag(tab: FlagsTab, id: FeatureId) {
     const games = gamePicker(tab, rule.games);
     const groups = Object.entries(flags.groups).map(([group, { name, members }]) =>
         field(name + ' (' + members.length + ')', choice(group, Object.hasOwn(rule.groups, group) ? rule.groups[group] : undefined)));
+    const operators = (tab.operators ?? []).map(o => field(o.name, choice(o.id, rule.operators && Object.hasOwn(rule.operators, o.id) ? rule.operators[o.id] : undefined)));
     form(FEATURES[id].name, [
         el('p', FEATURES[id].description),
         field('За всички игри и играчи', all),
@@ -186,6 +207,9 @@ function editFlag(tab: FlagsTab, id: FeatureId) {
         part('По игри', Object.keys(rule.games).length, [el('p', 'Стойността на играта заменя тази на категорията ѝ.'), games.rows, games.add]),
         part('По групи играчи', Object.keys(rule.groups).length,
             groups.length ? groups : [el('p', 'Още няма групи. Създай група в „Групи потребители“.')]),
+        ...(tab.operators ? [part('По оператори', Object.keys(rule.operators ?? {}).length, [
+            el('p', 'Стойността за оператора заменя „За всички“ за всичко негово. Каквото тук е спряно за оператор, той не може да включи в своите флагове.'),
+            ...operators])] : []),
         el('p', 'Изричната стойност за категория, игра или група има предимство пред „За всички“. Ако за играч в дадена игра има различни изрични стойности, флагът е спрян.'),
     ], () => tab.change(() => {
         rule.all = all.value === 'on';
@@ -194,6 +218,12 @@ function editFlag(tab: FlagsTab, id: FeatureId) {
         rule.games = games.read();
         rule.groups = {};
         for (const label of groups) store(rule.groups, label.querySelector('select')!.name, label.querySelector('select')!);
+        if (tab.operators) {
+            const values: Record<string, boolean> = {};
+            for (const label of operators) store(values, label.querySelector('select')!.name, label.querySelector('select')!);
+            if (Object.keys(values).length) rule.operators = values;
+            else delete rule.operators;
+        }
     }));
 }
 

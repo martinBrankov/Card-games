@@ -1,9 +1,11 @@
 /**
- * The site sections of the backoffice: the lobby (games, categories, recommended) and the feature flags.
- * They edit a draft of the site's settings (kept in this tab's sessionStorage, with undo) and save it into the
- * database through our server (`PUT /v1/site`, server/platform/site-store.mjs); the lobby and the game pages read it
- * live from api.gamuko.com, without a new build. Where the backoffice has no platform (GitHub Pages) the sections
- * show and edit the built settings (`lobby/data/lobby.json`, `shared/flags.json`) but cannot save.
+ * The settings sections of the backoffice, for a scope: the global settings (`global`: which games and lobby
+ * categories each operator may have – shared/siteRules.ts –, the template lobby's recommended games, the global flags
+ * with exceptions per operator) or one operator's (its own lobby: games, categories, recommended; its own flags).
+ * An operator's lists leave out what the global settings switch off for it. Each scope has its own draft (this tab's
+ * sessionStorage, with undo), saved into the database through our server (`PUT /v1/site/<scope>`,
+ * server/platform/site-store.mjs); the lobby and the game pages read an operator's settings live from api.gamuko.com.
+ * Where the backoffice has no platform (GitHub Pages) the sections show and edit the built settings but cannot save.
  */
 import { GAMES } from '@app/core/game/catalog';
 import initial from '../lobby/data/lobby.json';
@@ -11,27 +13,36 @@ import { buildLobby, type LobbyCategoryConfig as Category, type LobbyGameConfig 
 import { SHAPES } from '../lobby/src/model/shapes';
 import initialFlags from '../shared/flags.json';
 import { FEATURE_IDS, FEATURES, gameValue, parseFlags, withCategories, type FlagsConfig } from '../shared/flags';
-import { choice, flagLines, renderFlags, store, withEveryFlag, type Names } from './flags';
+import { emptyRules, parseRules, type Availability, type SiteRules } from '../shared/siteRules';
+import { choice, flagLines, renderFlags, store, withEveryFlag, type Named, type Names } from './flags';
 import { button, el, field, form, modal } from './ui';
 import { ApiError, apiRequest, hasApi, signedIn } from './api';
 
-/** The site sections, with the name used in the menu and in the address (`#Флагове`). */
+/** The settings sections, with the name used in the menu and in the address (`#Флагове`). */
 export const SITE_TITLES = {
     lobby: 'Игри',
+    games: 'Глобални игри',
     categories: 'Категории',
     spotlight: 'Препоръчани',
     flags: 'Флагове',
 } as const;
 export type SiteSection = keyof typeof SITE_TITLES;
+/** The scope of the global settings (server/platform/site-store.mjs `GLOBAL`). */
+export const GLOBAL = 'global';
+/** The sections of the global settings and of an operator's. */
+export const GLOBAL_SECTIONS: SiteSection[] = ['games', 'categories', 'spotlight', 'flags'];
+export const OPERATOR_SECTIONS: SiteSection[] = ['lobby', 'categories', 'spotlight', 'flags'];
 /** Menu icons of the site sections (24 × 24 paths). */
 export const SITE_ICONS: Record<SiteSection, string> = {
     lobby: 'M3 4h8v7H3z M13 4h8v4h-8z M13 10h8v10h-8z M3 13h8v7H3z',
+    games: 'M3 4h8v7H3z M13 4h8v4h-8z M13 10h8v10h-8z M3 13h8v7H3z',
     categories: 'M4 6h16 M4 12h16 M4 18h10',
     spotlight: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
     flags: 'M5 21V4 M5 4h11l-2 4 2 4H5',
 };
 export const SITE_HEADINGS: Record<SiteSection, string> = {
     lobby: 'Игри в лобито',
+    games: 'Игри',
     categories: 'Категории',
     spotlight: 'Препоръчани',
     flags: 'Флагове',
@@ -55,17 +66,30 @@ function flagNotes(game: string | null, category?: string): string[] {
         return value === undefined ? [] : [FEATURES[id].name + ': ' + (value ? 'включен' : 'спрян')];
     });
 }
+/** What the global settings switch off for the open operator (GET /v1/site/<operator>): hidden from its lists. */
+interface Limits {
+    games: string[];
+    categories: string[];
+    flags: FlagsConfig;
+}
+
 const history: string[] = [];
 let base = '';
 let flagsBase = '';
+let rulesBase = '';
 let notice = '';
 /** The saved versions the draft is based on (the database's; 0 = the files of the build). */
-const versions = { lobby: 0, flags: 0 };
+let versions = { lobby: 0, flags: 0, rules: 0 };
 /** Whether our server reaches the database; null until asked. */
 let connected: boolean | null = null;
 /** With the platform: false until the saved settings are loaded (the draft is not touched before). */
 let ready = !live;
 let loading: Promise<void> | null = null;
+/** The open scope: GLOBAL, an operator's id, or 'site' without the platform. */
+let scope = 'site';
+let limits: Limits | null = null;
+/** The operators, for the exceptions of the global settings (GET /v1/site/global). */
+let operators: Named[] = [];
 
 /** Expose automatic catalog entries too, without changing their category on hide. */
 function editable(source: LobbyConfig) {
@@ -79,8 +103,55 @@ function editable(source: LobbyConfig) {
 
 let data: LobbyConfig;
 let flags: FlagsConfig;
+let rules: SiteRules = emptyRules();
 let clean = '';
 let cleanFlags = '';
+let cleanRules = '';
+
+/** Everything of one scope, kept while another scope is open. */
+interface State {
+    base: string; flagsBase: string; rulesBase: string; notice: string; versions: typeof versions; ready: boolean;
+    loading: Promise<void> | null; data: LobbyConfig; flags: FlagsConfig; rules: SiteRules; clean: string; cleanFlags: string;
+    cleanRules: string; history: string[]; limits: Limits | null;
+}
+const states = new Map<string, State>();
+
+function stash(): State {
+    return { base, flagsBase, rulesBase, notice, versions, ready, loading, data, flags, rules, clean, cleanFlags, cleanRules, history: [...history], limits };
+}
+
+function unstash(state: State) {
+    ({ base, flagsBase, rulesBase, notice, versions, ready, loading, data, flags, rules, clean, cleanFlags, cleanRules, limits } = state);
+    history.splice(0, history.length, ...state.history);
+}
+
+/** Opens `next` as the scope the sections edit: its kept state, else the built settings until the saved ones come. */
+function enter(next: string) {
+    if (next === scope) return;
+    states.set(scope, stash());
+    scope = next;
+    const kept = states.get(next);
+    if (kept) return unstash(kept);
+    versions = { lobby: 0, flags: 0, rules: 0 };
+    ready = !live;
+    loading = null;
+    limits = null;
+    adopt(initial, initialFlags, emptyRules());
+}
+
+/** Runs `edit` on the state of `target` (a load that ends while another scope is open). */
+function inScope(target: string, edit: () => void) {
+    if (target === scope) return edit();
+    const back = scope;
+    enter(target);
+    try {
+        edit();
+    } finally {
+        enter(back);
+    }
+}
+
+const storage = () => STORAGE + '.' + scope;
 
 /** The flags as the database keeps them (site-store.mjs: parsed, without the categories of the games). */
 function storedFlags(value: unknown) {
@@ -89,49 +160,65 @@ function storedFlags(value: unknown) {
 }
 
 /** Starts from the saved settings, with this tab's draft on top where it was made from the same version. */
-function adopt(lobby: LobbyConfig, flagsValue: unknown) {
+function adopt(lobby: LobbyConfig, flagsValue: unknown, rulesValue: unknown) {
     base = JSON.stringify(lobby);
     flagsBase = JSON.stringify(storedFlags(flagsValue));
+    rulesBase = JSON.stringify(parseRules(rulesValue));
     data = editable(lobby);
     flags = withEveryFlag(parseFlags(flagsValue));
+    rules = parseRules(rulesValue);
     clean = JSON.stringify(data);
     cleanFlags = JSON.stringify(flags);
+    cleanRules = JSON.stringify(rules);
     history.length = 0;
     notice = '';
     try {
-        const saved = JSON.parse(sessionStorage.getItem(STORAGE) || 'null');
-        // Each part of the draft (lobby, flags) is kept only while it differs, and applies only to the version it was made from.
+        const saved = JSON.parse(sessionStorage.getItem(storage()) || 'null');
+        // Each part of the draft is kept only while it differs, and applies only to the version it was made from.
         if (saved?.data && saved.base === base) data = saved.data;
         if (saved?.flags && saved.flagsBase === flagsBase) flags = withEveryFlag(parseFlags(saved.flags));
-        if ((saved?.data && saved.base !== base) || (saved?.flags && saved.flagsBase !== flagsBase)) notice = 'Има нова версия. Старата чернова не е приложена.';
+        if (saved?.rules && saved.rulesBase === rulesBase) rules = parseRules(saved.rules);
+        if ((saved?.data && saved.base !== base) || (saved?.flags && saved.flagsBase !== flagsBase) || (saved?.rules && saved.rulesBase !== rulesBase)) {
+            notice = 'Има нова версия. Старата чернова не е приложена.';
+        }
     } catch { notice = 'Черновата не може да се зареди.'; }
 }
-adopt(initial, initialFlags);
+adopt(initial, initialFlags, emptyRules());
 
-/** The saved settings from the database (through our server), once per page; the draft is applied on top. */
+/** The saved settings of the open scope from the database (through our server), once per page; the draft goes on top. */
 function loadSaved(): Promise<void> {
+    const target = scope;
     loading ??= (async () => {
         try {
-            const saved = await apiRequest('GET', 'site');
-            versions.lobby = saved.lobby.version;
-            versions.flags = saved.flags.version;
+            const saved = await apiRequest('GET', 'site/' + target);
             connected = saved.connected;
-            adopt(saved.lobby.value, saved.flags.value);
-            ready = true;
+            if (target === GLOBAL) operators = saved.operators;
+            inScope(target, () => {
+                versions = { lobby: saved.lobby.version, flags: saved.flags.version, rules: saved.rules?.version ?? 0 };
+                adopt(saved.lobby.value, saved.flags.value, saved.rules?.value);
+                limits = saved.limits ? { games: saved.limits.games, categories: saved.limits.categories, flags: parseFlags(saved.limits.flags) } : null;
+                ready = true;
+            });
         } catch {
-            loading = null;
-            notice = 'Настройките не се заредиха. Отвори раздела отново.';
+            inScope(target, () => {
+                loading = null;
+                notice = 'Настройките не се заредиха. Отвори раздела отново.';
+            });
         }
-        refresh();
+        if (target === scope) refresh();
     })();
     return loading;
 }
 
-/** The whole draft (lobby and flags) as one string: undo steps, the dirty check. */
-const snapshot = () => JSON.stringify({ data, flags });
-const restore = (text: string) => ({ data, flags } = JSON.parse(text));
+/** The whole draft (lobby, flags, limits) as one string: undo steps, the dirty check. */
+const snapshot = () => JSON.stringify({ data, flags, rules });
+const restore = (text: string) => ({ data, flags, rules } = JSON.parse(text));
 const lobbyDirty = () => clean !== JSON.stringify(data);
 const flagsDirty = () => cleanFlags !== JSON.stringify(flags);
+const rulesDirty = () => scope === GLOBAL && cleanRules !== JSON.stringify(rules);
+/** True if `game` / `category` is switched off globally for the open operator. */
+const limitedGame = (game: string) => !!limits?.games.includes(game);
+const limitedCategory = (category: string) => !!limits?.categories.includes(category);
 
 /** The controls of the open section; null while an operator section is shown. */
 let view: {
@@ -155,8 +242,12 @@ function change(edit: () => void) {
     refresh();
 }
 
-/** Opens a site section in `main` (the shell has chosen it in the menu). */
-export function openSite(main: HTMLElement, section: SiteSection) {
+/**
+ * Opens a settings section in `main` (the shell has chosen it in the menu) for `target`: GLOBAL, an operator's id,
+ * or 'site' without the platform.
+ */
+export function openSite(main: HTMLElement, section: SiteSection, target = scope) {
+    enter(target);
     if (live && !ready && hasApi() && signedIn()) void loadSaved();
     const action = (label: string, id: string, run: () => void, css = '') => {
         const node = button(label, run, css);
@@ -168,7 +259,7 @@ export function openSite(main: HTMLElement, section: SiteSection) {
     tools.append(
         action('↶ Назад', 'undo', () => { restore(history.pop()!); notice = ''; refresh(); }),
         action('Изчисти черновата', 'reset', () => {
-            if (confirm('Да се отменят ли всички непубликувани промени?')) change(() => { data = JSON.parse(clean); flags = JSON.parse(cleanFlags); });
+            if (confirm('Да се отменят ли всички непубликувани промени?')) change(() => { data = JSON.parse(clean); flags = JSON.parse(cleanFlags); rules = JSON.parse(cleanRules); });
         }),
         action('Преглед', 'preview', preview),
         action('Публикувай', 'publish', publishDialog, 'primary'),
@@ -191,7 +282,8 @@ export function openSite(main: HTMLElement, section: SiteSection) {
     state.setAttribute('aria-label', 'Видимост');
     for (const [value, label] of [['', 'Всички статуси'], ['on', 'Видими'], ['off', 'Скрити'], ['star', 'Препоръчани']]) state.add(new Option(label, value));
     filters.append(query, category, state);
-    filters.hidden = section !== 'lobby';
+    filters.hidden = section !== 'lobby' && section !== 'games';
+    if (section === 'games') state.replaceChildren(...[['', 'Всички статуси'], ['on', 'Включени за всички'], ['off', 'Спрени за всички'], ['some', 'С изключения']].map(([v, l]) => new Option(l, v)));
     query.oninput = category.onchange = state.onchange = rows;
     const list = el('section', '', 'card list');
     list.id = 'list';
@@ -221,7 +313,7 @@ function toggle(item: Game | Category, name: string) {
 }
 
 function categories(select: HTMLSelectElement, value: string, all = false) {
-    select.replaceChildren(...data.categories.map(c => new Option(c.name, c.id)));
+    select.replaceChildren(...data.categories.filter(c => !limitedCategory(c.id)).map(c => new Option(c.name, c.id)));
     if (all) select.prepend(new Option('Всички категории', ''));
     select.value = value;
 }
@@ -235,16 +327,20 @@ function refresh() {
         }
         return;
     }
-    const dirty = lobbyDirty() || flagsDirty();
+    const dirty = lobbyDirty() || flagsDirty() || rulesDirty();
     try {
-        if (dirty) sessionStorage.setItem(STORAGE, JSON.stringify({ ...(lobbyDirty() ? { base, data } : {}), ...(flagsDirty() ? { flagsBase, flags } : {}) }));
-        else sessionStorage.removeItem(STORAGE);
+        if (dirty) {
+            sessionStorage.setItem(storage(), JSON.stringify({ ...(lobbyDirty() ? { base, data } : {}), ...(flagsDirty() ? { flagsBase, flags } : {}),
+                ...(rulesDirty() ? { rulesBase, rules } : {}) }));
+        } else sessionStorage.removeItem(storage());
     } catch { notice = 'Промените ще се изгубят при презареждане.'; }
     if (!view?.list.isConnected) return;
     view.undo.disabled = !history.length;
     view.reset.disabled = view.publish.disabled = !dirty;
-    const visible = buildLobby(GAMES, data).flatMap(c => c.games).length;
-    view.status.textContent = visible + ' от ' + GAMES.length + ' игри са видими · ' + (notice || (dirty ? 'Чернова в този раздел' : 'Без промени'));
+    const summary = scope === GLOBAL
+        ? Object.keys(rules.games).length + ' игри и ' + Object.keys(rules.categories).length + ' категории с ограничения'
+        : buildLobby(GAMES.filter(g => !limitedGame(g.id)), data).flatMap(c => c.games).length + ' от ' + (GAMES.length - (limits?.games.length ?? 0)) + ' игри са видими';
+    view.status.textContent = summary + ' · ' + (notice || (dirty ? 'Чернова в този раздел' : 'Без промени'));
     categories(view.category, view.category.value, true);
     rows();
 }
@@ -264,7 +360,10 @@ function rows() {
     if (!view) return;
     const { section, list, query, category, state } = view;
     list.replaceChildren();
-    if (section === 'flags') return renderFlags(list, { flags, change, ...names() });
+    if (section === 'flags') {
+        return renderFlags(list, { flags, change, ...names(), ...(scope === GLOBAL ? { operators } : {}), ...(limits ? { limit: limits.flags } : {}) });
+    }
+    if (scope === GLOBAL && (section === 'games' || section === 'categories')) return renderRules(section);
     const featured = data.spotlight!.games;
     if (section === 'spotlight') {
         const top = el('div', '', 'item head');
@@ -273,6 +372,7 @@ function rows() {
     }
     const games = [];
     for (const [i, c] of data.categories.entries()) {
+        if (limitedCategory(c.id)) continue; // switched off globally for this operator: not its to show
         if (section === 'categories') {
             const row = el('div', '', 'item');
             const info = button('', () => rename(c), 'info');
@@ -283,7 +383,7 @@ function rows() {
             row.append(info, ...arrows(data.categories, i, c.name), toggle(c, c.name), button('Редакция', () => rename(c), 'edit'));
             list.append(row);
         }
-        for (const g of c.games) if (byId.has(g.id)) games.push({ g, c, name: byId.get(g.id)! });
+        for (const g of c.games) if (byId.has(g.id) && !limitedGame(g.id)) games.push({ g, c, name: byId.get(g.id)! });
     }
     if (section === 'categories') return;
     if (section === 'spotlight') games.sort((a, b) => featured.indexOf(a.g.id) - featured.indexOf(b.g.id));
@@ -325,6 +425,90 @@ function rows() {
     }
     if (list.childElementCount === (section === 'spotlight' ? 1 : 0))
         list.append(el('p', section === 'spotlight' ? 'Добави игра със звездата в „Игри“.' : 'Няма намерени игри.', 'item'));
+}
+
+/** A global rule in words: „Спряна за всички · Включена за: Gamuko“; '' = on for every operator. */
+function ruleText(rule: Availability | undefined): string {
+    if (!rule) return '';
+    const name = (id: string) => operators.find(o => o.id === id)?.name ?? id;
+    const parts = rule.all ? [] : ['Спряна за всички'];
+    for (const on of [false, true]) {
+        const ids = Object.keys(rule.operators).filter(id => rule.operators[id] === on);
+        if (ids.length) parts.push((on ? 'Включена за: ' : 'Спряна за: ') + ids.map(name).join(', '));
+    }
+    return parts.join(' · ');
+}
+
+/** Sets a global rule; one that changes nothing (on for all, no exception) is removed. */
+function setRule(kind: keyof SiteRules, id: string, rule: Availability) {
+    if (rule.all && !Object.keys(rule.operators).length) delete rules[kind][id];
+    else rules[kind][id] = rule;
+}
+
+/** A select „Както за всички“ / Включена / Спряна for one operator's exception. */
+function exception(name: string, value: boolean | undefined) {
+    const select = el('select');
+    select.name = name;
+    for (const [v, label] of [['', 'Както за всички'], ['on', 'Включена'], ['off', 'Спряна']]) select.add(new Option(label, v));
+    select.value = value === undefined ? '' : value ? 'on' : 'off';
+    return select;
+}
+
+/** The dialog of one global rule: its value for all operators and an exception per operator. */
+function ruleDialog(kind: keyof SiteRules, id: string, title: string) {
+    const rule = rules[kind][id] ?? { all: true, operators: {} };
+    const all = el('select');
+    all.add(new Option('Включена', 'on'));
+    all.add(new Option('Спряна', 'off'));
+    all.value = rule.all ? 'on' : 'off';
+    const selects = operators.map(o => ({ id: o.id, select: exception(o.id, Object.hasOwn(rule.operators, o.id) ? rule.operators[o.id] : undefined), name: o.name }));
+    form(title, [
+        el('p', (kind === 'games' ? 'Играта' : 'Категорията с всичките ѝ игри') + ' за всички оператори, с изключения. Каквото е спряно за оператор, не се вижда в неговите настройки и в неговото лоби.'),
+        field('За всички оператори', all),
+        ...(selects.length ? selects.map(({ select, name }) => field(name, select)) : [el('p', 'Още няма оператори.')]),
+    ], () => change(() => {
+        const values: Record<string, boolean> = {};
+        for (const { id: op, select } of selects) if (select.value) values[op] = select.value === 'on';
+        setRule(kind, id, { all: all.value === 'on', operators: values });
+    }));
+}
+
+/** The global settings of the games or the categories: a switch for all operators and the exceptions per operator. */
+function renderRules(section: 'games' | 'categories') {
+    if (!view) return;
+    const { list, query, category, state } = view;
+    const kind: keyof SiteRules = section;
+    const items = section === 'categories'
+        ? data.categories.map(c => ({ id: c.id, name: c.name, sub: c.games.filter(g => byId.has(g.id)).length + ' игри', category: c.id }))
+        : data.categories.flatMap(c => c.games.filter(g => byId.has(g.id)).map(g => ({ id: g.id, name: byId.get(g.id)!, sub: c.name, category: c.id })));
+    for (const item of items) {
+        const rule = rules[kind][item.id];
+        if (section === 'games') {
+            const text = query.value.trim().toLowerCase();
+            const some = !!rule && Object.keys(rule.operators).length > 0;
+            if ((category.value && item.category !== category.value) || !(item.name + ' ' + item.id).toLowerCase().includes(text) ||
+                (state.value === 'on' && rule && !rule.all) || (state.value === 'off' && (!rule || rule.all)) || (state.value === 'some' && !some)) continue;
+        }
+        const row = el('div', '', 'item');
+        row.dataset[section === 'games' ? 'game' : 'category'] = item.id;
+        const info = button('', () => ruleDialog(kind, item.id, item.name), 'info');
+        const label = el('span', item.name);
+        label.append(el('small', item.sub));
+        const words = ruleText(rule);
+        if (words) label.append(el('em', words));
+        info.append(label);
+        const on = !rule || rule.all;
+        const all = button(on ? 'Включена' : 'Спряна', () => change(() => {
+            const next = rules[kind][item.id] ?? { all: true, operators: {} };
+            setRule(kind, item.id, { ...next, all: !next.all });
+        }), on ? 'switch on' : 'switch');
+        all.setAttribute('role', 'switch');
+        all.setAttribute('aria-checked', String(on));
+        all.setAttribute('aria-label', item.name + ' за всички оператори');
+        row.append(info, all, button('Оператори', () => ruleDialog(kind, item.id, item.name), 'edit'));
+        list.append(row);
+    }
+    if (!list.childElementCount) list.append(el('p', 'Няма намерени игри.', 'item'));
 }
 
 function rename(c: Category) {
@@ -430,19 +614,26 @@ async function save() {
     modal.oncancel = e => e.preventDefault();
     modal.showModal();
     try {
+        const path = 'site/' + scope;
         if (lobbyDirty()) {
             const value: LobbyConfig = JSON.parse(JSON.stringify(data));
-            versions.lobby = (await apiRequest('PUT', 'site', { name: 'lobby', value, version: versions.lobby })).version;
+            versions.lobby = (await apiRequest('PUT', path, { name: 'lobby', value, version: versions.lobby })).version;
             base = clean = JSON.stringify(value);
         }
         if (flagsDirty()) {
             const value = storedFlags(flags);
-            versions.flags = (await apiRequest('PUT', 'site', { name: 'flags', value, version: versions.flags })).version;
+            versions.flags = (await apiRequest('PUT', path, { name: 'flags', value, version: versions.flags })).version;
             flagsBase = JSON.stringify(value);
             cleanFlags = JSON.stringify(flags);
         }
+        if (rulesDirty()) {
+            const value = parseRules(rules);
+            versions.rules = (await apiRequest('PUT', path, { name: 'rules', value, version: versions.rules })).version;
+            rulesBase = JSON.stringify(value);
+            cleanRules = JSON.stringify(rules);
+        }
         history.length = 0;
-        notice = 'Записано. Лобито и игрите го виждат до минута.';
+        notice = scope === GLOBAL ? 'Записано. Важи за операторите до минута.' : 'Записано. Лобито и игрите го виждат до минута.';
     } catch (error) {
         const status = error instanceof ApiError ? error.status : 0;
         if (status === 503) connected = false;
@@ -477,7 +668,7 @@ function databaseDialog() {
                 loading = null;
                 ready = false;
                 await loadSaved();
-                if (!lobbyDirty() && !flagsDirty()) restore(draft);
+                if (!lobbyDirty() && !flagsDirty() && !rulesDirty()) restore(draft);
                 notice = 'Базата е свързана. Натисни „Публикувай“.';
                 refresh();
             } catch (error) {
@@ -498,7 +689,8 @@ function publishDialog() {
     const count = buildLobby(GAMES, data).flatMap(c => c.games).length;
     const summary = [];
     if (lobbyDirty()) summary.push(el('p', count ? 'В лобито ще се виждат ' + count + ' игри.' : 'Внимание! Лобито ще остане без игри.'));
-    if (flagsDirty()) summary.push(...flagLines(flags, names()).map(line => el('p', line)));
+    if (flagsDirty()) summary.push(...flagLines(flags, { ...names(), operators }).map(line => el('p', line)));
+    if (rulesDirty()) summary.push(el('p', 'Ограничения: ' + Object.keys(rules.games).length + ' игри, ' + Object.keys(rules.categories).length + ' категории.'));
     form('Публикуване', [
         ...summary,
         el('p', 'Записът е в базата през нашия сървър. Лобито и игрите го виждат до минута, без нов билд.'),
