@@ -58,7 +58,7 @@ def pick(ui, op):
 
 
 def launch(op, game='associations', expected=200, player='same-id'):
-    return call(auth + '/v1/launch', keys[op], {'game': game, 'player': player, 'operator': 'X'}, expected)
+    return call(auth + '/v1/launch', keys[op], {'game': game, 'player': player, 'operator': 'X', 'name': op + '_' + player}, expected)
 
 
 def connect(browser, op, game='associations', player='same-id'):
@@ -403,6 +403,7 @@ def check(browser):
         return send(page, 'chess:move', **{'from':start, 'to':end, 'revision':revision})
     assert move(zch,52,36,0)['error']=='turn'
     assert move(xch,12,44,0)['error']=='move'
+    assert zch.evaluate("framesReceived.find(f=>f.type==='chess:view').payload.opponentName") == 'X_same-id', 'the opponent\'s name from the ticket'
     assert 'error' not in move(xch,12,28,0)
     assert move(xch,12,28,0)['error']=='stale'
     assert 'error' not in move(zch,52,36,1)

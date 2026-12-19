@@ -28,7 +28,7 @@ function checker() {
     return { check, fetches: () => fetches };
 }
 
-const ADMIN = { id: 'u-1', email: 'p1@players.gamuko.com', admin: true };
+const ADMIN = { id: 'u-1', email: 'p1@players.gamuko.com', admin: true, name: '' };
 
 test('a token of the project is accepted; admin only with app_metadata.admin === true', async () => {
     const { check } = checker();

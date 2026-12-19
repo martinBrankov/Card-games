@@ -224,8 +224,10 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         requireThat(account, 401);
         requireThat(Object.hasOwn(engineRegistry, body.game) && enabled.has(body.game), 404);
         requireThat(process.env.PREVIEW_KEY, 503);
+        // The lobby name goes with the ticket (the opponent sees it), only if it is the name the account was made for.
+        const name = account.name && emailFor(account.name) === account.email ? account.name.trim().normalize('NFC') : undefined;
         const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
-            { operator: SITE_OPERATOR, player: account.id, game: body.game });
+            { operator: SITE_OPERATOR, player: account.id, game: body.game, name });
         return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
     }
     const who = await access(auth);

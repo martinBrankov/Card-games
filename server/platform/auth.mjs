@@ -33,7 +33,9 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
         const { player, game } = body;
         requireThat(typeof player === 'string' && /^[\w-]{1,80}$/.test(player));
         requireThat(active.has(game) && (!body.mode || body.mode === 'demo'), 403);
-        const identity = { operator, player, game };
+        // A display name for the other players (the site's lobby name), optional.
+        const name = typeof body.name === 'string' && /^[\p{L}\p{N}_-]{1,24}$/u.test(body.name) ? body.name : undefined;
+        const identity = { operator, player, game, ...(name ? { name } : {}) };
         const { pool } = await resolve(identity);
         const ticket = random();
         tickets.set(ticket, { ...identity, pool, expires: Date.now() + 30000 });

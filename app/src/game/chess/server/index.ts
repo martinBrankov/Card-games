@@ -25,6 +25,8 @@ export interface OnlineView {
     rematch?: Color;
     /** The opponent left the table. */
     opponentLeft?: boolean;
+    /** The opponent's name on the site (its lobby username), if the ticket carried one. */
+    opponentName?: string;
 }
 
 /**
@@ -37,6 +39,8 @@ export interface OnlineView {
 export class ChessServer implements LocalServer {
     private readonly peers = new Map<string, ServerPeer>();
     private readonly matches = new Map<string, Match>();
+    /** The players' names from their tickets (`identity.name`), by seat id. */
+    private readonly names = new Map<string, string>();
     private waiting: string | null = null;
     /** The waiting player was asked about a bot / agreed to one. */
     private botOffered = false;
@@ -66,9 +70,10 @@ export class ChessServer implements LocalServer {
         return this.matches.size / 2;
     }
 
-    connect(peer: ServerPeer, identity?: { operator: string; player: string; botName?: string }): ServerSession {
+    connect(peer: ServerPeer, identity?: { operator: string; player: string; botName?: string; name?: string }): ServerSession {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
+        if (identity.name) this.names.set(id, identity.name);
         return {
             receive: (message) => {
                 const error = this.handle(id, peer, message);
@@ -79,6 +84,7 @@ export class ChessServer implements LocalServer {
                 this.peers.delete(id);
                 if (this.waiting === id) this.wait(null);
                 this.forget(id);
+                if (!this.matches.has(id)) this.names.delete(id);
             },
         };
     }
@@ -203,6 +209,7 @@ export class ChessServer implements LocalServer {
             const context = { ...ctx, history: [], moves: [], rules: { ...ctx.rules, playerColor } };
             const payload: OnlineView = { context, revision: match.revision, offer: match.offer, now, rematch: match.rematch,
                 opponentLeft: match.left === other(playerColor) || undefined,
+                opponentName: this.names.get(match.seats[other(playerColor)]),
                 opponentBot: JSON.parse(match.seats[other(playerColor)])[2] ?? undefined };
             this.peers.get(id)?.send({ type: 'chess:view', payload, ts: now });
         }

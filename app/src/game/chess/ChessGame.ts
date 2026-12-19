@@ -150,8 +150,8 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             this.notify('moved', { by: ctx.position.turn === me ? 'bot' : 'player', capture: !!ctx.lastMove.captured, check });
         }
         this.parts.playerName.commands.emit('setText', me === 'w' ? 'Ти · бели' : 'Ти · черни');
-        // A bot that took the seat (no player came) says so; a player is named by the colour.
-        this.parts.botName.commands.emit('setText', view.opponentBot ? 'Бот ' + view.opponentBot : me === 'w' ? 'Черни' : 'Бели');
+        // A bot that took the seat (no player came) says so; a player by the name from the lobby, else by the colour.
+        this.parts.botName.commands.emit('setText', view.opponentBot ? 'Бот ' + view.opponentBot : view.opponentName ?? (me === 'w' ? 'Черни' : 'Бели'));
         this.showClocks();
         const phase = ctx.result ? 'over' : ctx.position.turn === me ? 'playerTurn' : 'botTurn';
         this.showTurn(phase);

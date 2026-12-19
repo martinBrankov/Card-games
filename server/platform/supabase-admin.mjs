@@ -37,7 +37,10 @@ export function supabaseAccounts({ url = process.env.SUPABASE_URL || project.url
         return keys.get(kid);
     }
 
-    /** The account of a valid token (`Bearer <JWT>`): `{ id, email, admin }`, else null. */
+    /**
+     * The account of a valid token (`Bearer <JWT>`): `{ id, email, admin, name }`, else null. `name` is the lobby
+     * username the account was made with (its metadata; check it against the e-mail before trusting it).
+     */
     return async function account(authorization) {
         if (!base || typeof authorization !== 'string' || !authorization.startsWith('Bearer ')) return null;
         const parts = authorization.slice(7).split('.');
@@ -52,7 +55,8 @@ export function supabaseAccounts({ url = process.env.SUPABASE_URL || project.url
             const audience = [].concat(claims.aud);
             const ok = claims.iss === base + '/auth/v1' && audience.includes('authenticated') && claims.role === 'authenticated'
                 && Number.isFinite(claims.exp) && claims.exp > Date.now() / 1000 && typeof claims.sub === 'string';
-            return ok ? { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : '', admin: claims.app_metadata?.admin === true } : null;
+            const name = typeof claims.user_metadata?.name === 'string' ? claims.user_metadata.name : '';
+            return ok ? { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : '', admin: claims.app_metadata?.admin === true, name } : null;
         } catch {
             return null;
         }
