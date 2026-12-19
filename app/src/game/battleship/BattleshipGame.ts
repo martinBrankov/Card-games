@@ -7,7 +7,7 @@ import { BattleshipFactory, shipButtonId, type BattleshipComponents } from './Ba
 import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
 import { canMove, fleetReady } from './moves';
-import { camera, duration, flight, HOME, impact, launch, returnProgress, returnStart, smooth, type Move } from './BattleCamera';
+import { camera, duration, flight, focusProgress, HOME, impact, launch, returnProgress, returnStart, smooth, type Move } from './BattleCamera';
 import { FLEET, SIZE, firingShip, shipCells, sunkShips, type Placement } from './rules';
 import type { BattleshipEmitted, BattleshipPhase } from './types';
 
@@ -182,15 +182,20 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
                 fleet = 1 - enemy;
             } else if (m.kind === 'out') {
                 const t = (m.time - launch(m)) / flight(m);
-                fleet = smooth(m.time / 0.42) * (1 - smooth((t - 0.55) / 0.36));
-                enemy = 1 - smooth(m.time / 0.53) + smooth((t - 0.1) / 0.32);
+                fleet = focusProgress(m) * (1 - smooth((t - 0.55) / 0.36));
+                enemy = 1 - focusProgress(m) + smooth((t - 0.1) / 0.32);
             } else {
-                fleet = smooth(m.time / 0.48) * (ctx?.winner ? 1 : 1 - returnProgress(m));
+                fleet = focusProgress(m) * (ctx?.winner ? 1 : 1 - returnProgress(m));
                 enemy = 1 - fleet;
             }
         }
         p.sea.visible = !!m;
-        if (m) p.sea.alpha = smooth(m.time / 0.26) * smooth((duration(m) - m.time) / 0.32);
+        if (m) {
+            // Keep the sea continuous across the handoff to return fire.
+            const fadeIn = m.kind === 'in' ? 1 : smooth(m.time / 0.55);
+            const fadeOut = m.kind === 'out' && !ctx?.winner ? 1 : smooth((duration(m) - m.time) / 0.55);
+            p.sea.alpha = fadeIn * fadeOut;
+        }
         for (const [board, offset] of [[p.enemyBoard, 0], [p.fleetBoard, HOME]] as const) {
             board.alpha = offset === HOME ? fleet : enemy;
             board.visible = board.alpha > 0;
