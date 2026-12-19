@@ -87,6 +87,9 @@ export class LobbyPage {
         this.scenes = new KindBackdrop(categories);
         const end = h('div', { class: 'page-end', 'aria-hidden': 'true' });
         this.pages[0].element.querySelector('.page-inner')?.append(end);
+        // the privacy page (ads, cookies, accounts) at the foot of every tab
+        for (const page of this.pages)
+            page.element.querySelector('.page-inner')?.append(h('footer', { class: 'lobby-foot' }, h('a', { href: 'privacy.html' }, 'Поверителност и реклами')));
         this.scenes.watch(this.pages[0].sections.map((s) => ({ kind: s.category.id, element: s.element })), end);
         this.pager = h('main', { class: 'pager' }, ...this.pages.map((p) => p.element));
         this.bar = h('nav', { class: 'tabs-bar', 'aria-label': 'Видове игри' }, this.tabRow);

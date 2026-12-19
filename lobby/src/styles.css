@@ -2045,3 +2045,8 @@ html:has(.account-dialog[open]) { overflow: hidden; }
     background: var(--bg);
 }
 .account-dialog .account-choice:focus-visible { outline-offset: -3px; }
+
+/* the link to the privacy page at the foot of every tab */
+.lobby-foot { position: relative; z-index: 1; padding: 10px 16px 28px; text-align: center; }
+.lobby-foot a { color: #d3c7a6; font: 14px/1.4 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
+.lobby-foot a:hover, .lobby-foot a:focus-visible { color: var(--accent); }

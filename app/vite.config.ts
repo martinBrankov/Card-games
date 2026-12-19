@@ -42,6 +42,10 @@ function adsTxt(): Plugin {
             if (!publisher) return;
             this.emitFile({ type: 'asset', fileName: 'ads.txt', source: `google.com, ${publisher}, DIRECT, f08c47fec0942fa0\n` });
         },
+        // AdSense finds the site's account by this tag (the way to verify the site under Sites). No Google script loads.
+        transformIndexHtml() {
+            return ads.client ? [{ tag: 'meta', attrs: { name: 'google-adsense-account', content: ads.client }, injectTo: 'head' }] : [];
+        },
     };
 }
 

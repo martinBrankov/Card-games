@@ -61,6 +61,12 @@ function defaultAuth() {
     return project.url && project.key ? 'supabase' : 'local';
 }
 
+/** The AdSense account tag (app/src/core/ads/ads.json `client`), by which AdSense verifies the site; empty without one. */
+function adsenseTag() {
+    const { client } = JSON.parse(readFileSync(join(APP, 'src/core/ads/ads.json'), 'utf8'));
+    return /^ca-pub-\d+$/.test(client ?? '') ? `<meta name="google-adsense-account" content="${client}">` : '';
+}
+
 /** Builds the lobby and its backoffice into `out`; `copyBanners: false` leaves the pictures in lobby/banners/. */
 export async function build(out = OUT, { copyBanners = true } = {}) {
     const auth = process.env.LOBBY_AUTH || defaultAuth();
@@ -88,7 +94,10 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
         logLevel: 'error',
     });
     copyFileSync(join(LOBBY, 'src/styles.css'), join(out, 'lobby.css'));
-    writeFileSync(join(out, 'index.html'), readFileSync(join(LOBBY, 'index.html'), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth));
+    const adsense = adsenseTag();
+    const page = (name) => readFileSync(join(LOBBY, name), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth).replace('<!--ADSENSE-->', adsense);
+    writeFileSync(join(out, 'index.html'), page('index.html'));
+    writeFileSync(join(out, 'privacy.html'), page('privacy.html'));
     writeFileSync(join(out, 'version.json'), JSON.stringify({ version, auth }));
     const { buildBackoffice } = await import('../backoffice/build.mjs');
     await buildBackoffice(esbuild, out, banners, version);
