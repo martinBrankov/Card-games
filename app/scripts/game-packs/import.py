@@ -52,6 +52,8 @@ CASINO = {'slots': 'slots', 'roulette': 'roulette', 'wheel-of-fortune': 'wheel-o
 # (measured on GPT's pictures: the billiard cloth x 176–849, y 108–1422; the air hockey ice x 140–882,
 # y 94–1441 → the game's cloth 18…272 × 18…532 of 290 × 550 and ice 14…276 × 14…506 of 290 × 520)
 BOXES = {
+    # Cushion noses at x=112/824, y=96/1585. Marks come from the physics coordinates.
+    'snooker/table': ((23, 3, 913, 1678), (640, 1152)),
     'billiards/table': ((128.3, 62.0, 896.7, 1468.0), (580, 1100)),
     'air-hockey/table': ((100.4, 55.7, 921.6, 1479.3), (580, 1040)),
     'plinko/board': ((0, 85.3, 1024, 1450.7), (720, 960)),
@@ -128,8 +130,7 @@ PICTURES = {
     'billiards/table': (f'{G}/billiards/table@2x.webp', 'box', 0),
     **{f'billiards/ball-{n}': (f'{G}/billiards/ball-{n}@2x.webp', 'canvas', 96) for n in [*range(1, 16), 'cue']},
     'billiards/cue': (f'{G}/billiards/cue@2x.webp', 'crop', 900),
-    # Снукър (19.12.2026): the seven balls and the title; its table needs a measured box in BOXES first (the cloth
-    # must fall exactly on the game's 32…288 × 32…544 of 320 × 576, like billiards/table) – then 'snooker/table': 'box'
+    'snooker/table': (f'{G}/snooker/table@2x.webp', 'box', 0),
     'snooker/title': (f'{G}/snooker/title@2x.webp', 'crop', 600),
     **{f'snooker/ball-{c}': (f'{G}/snooker/ball-{c}@2x.webp', 'canvas', 96) for c in ('red', 'yellow', 'green', 'brown', 'blue', 'pink', 'black')},
     'plinko/board': (f'{G}/plinko/board@2x.webp', 'box', 0),

@@ -105,8 +105,13 @@ class Figure {
             this.legs.push(hip);
         }
         box(0.5, 0.62, 0.3, 0x1f8a8a, 0, 1.03, 0);
-        box(0.52, 0.12, 0.32, 0xe0782c, 0, 1.3, 0);
-        box(0.3, 0.42, 0.14, 0x8a5a2b, 0, 1.03, 0.2);
+        // The camera follows from behind. Keep the satchel and scarf readable at phone scale.
+        box(0.34, 0.39, 0.16, 0x734127, 0, 1.02, 0.21);
+        box(0.36, 0.15, 0.19, 0xb86b32, 0, 1.14, 0.22);
+        box(0.08, 0.09, 0.03, 0xffc457, 0, 1.07, 0.33);
+        box(0.56, 0.13, 0.46, 0xff711c, 0, 1.33, 0);
+        box(0.16, 0.39, 0.08, 0xff6415, -0.21, 1.22, 0.28).rotation.z = -0.39;
+        box(0.16, 0.09, 0.085, 0xffac2a, -0.28, 1.05, 0.28).rotation.z = -0.39;
         for (const side of [-1, 1]) {
             const shoulder = joint(side * 0.33, 1.28);
             box(0.18, 0.6, 0.2, 0x1f8a8a, 0, -0.27, 0, shoulder);
@@ -115,8 +120,13 @@ class Figure {
         }
         const head = box(0.46, 0.46, 0.44, 0xe8b48a, 0, 1.6, 0);
         box(0.48, 0.14, 0.46, 0x6b3f1f, 0, 0.2, 0, head);
-        box(0.36, 0.1, 0.06, 0x2a2f38, 0, 0.04, -0.24, head);
-        for (const side of [-1, 1]) box(0.12, 0.08, 0.04, 0x7fe6ff, side * 0.09, 0.04, -0.27, head);
+        box(0.48, 0.29, 0.14, 0x532c1a, 0, 0.015, 0.17, head);
+        box(0.5, 0.07, 0.49, 0x39251d, 0, 0.04, 0, head);
+        for (const side of [-1, 1]) {
+            box(0.1, 0.12, 0.13, 0x79421d, side * 0.16, -0.11, 0.17, head);
+            box(0.17, 0.135, 0.06, 0xe9a238, side * 0.09, 0.04, -0.24, head);
+        }
+        for (const side of [-1, 1]) box(0.12, 0.08, 0.04, 0x7fe6ff, side * 0.09, 0.04, -0.28, head);
         // the pick: a handle and a head, held in the right hand
         box(0.06, 0.6, 0.06, 0x7a5230, 0, 0, 0, this.tool);
         box(0.42, 0.08, 0.08, 0x9aa7b4, 0, 0.27, 0, this.tool);

@@ -225,6 +225,8 @@
     "billiardsSkin14": "games/billiards/skin-14@2x.webp",
     "billiardsSkin15": "games/billiards/skin-15@2x.webp",
     "billiardsBallShade": "games/billiards/ball-shade@2x.webp",
+    "snookerTitle": "games/snooker/title@2x.webp",
+    "snookerTable": "games/snooker/table@2x.webp",
     "snookerBallRed": "games/snooker/ball-red@2x.webp",
     "snookerBallYellow": "games/snooker/ball-yellow@2x.webp",
     "snookerBallGreen": "games/snooker/ball-green@2x.webp",

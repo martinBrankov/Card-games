@@ -190,7 +190,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         const { cushions } = buildTable(this.world);
         const drawn = !this.factory.art('table');
         const cloth: FieldArea[] = drawn ? [{ points: [{ x: CLOTH.left, y: CLOTH.top }, { x: CLOTH.right, y: CLOTH.top }, { x: CLOTH.right, y: CLOTH.bottom }, { x: CLOTH.left, y: CLOTH.bottom }], color: CLOTH_COLOR }] : [];
-        p.field.commands.emit('setAreas', [...cloth, ...(drawn ? marks() : [])]);
+        p.field.commands.emit('setAreas', [...cloth, ...marks()]);
         if (drawn) {
             // drawn table: dark cushions and black pockets
             for (const c of cushions) this.show(c, CUSHION);

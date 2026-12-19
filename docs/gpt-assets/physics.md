@@ -31,11 +31,11 @@
 | `billiards/background` | фон | 2:3 (1024 × 1536) | цял | A dim billiard club room for a phone screen: green-shaded brass lamps glowing at the top, walnut panelling, a cue rack on the wall, warm bokeh; the middle is calm and darker (the table lies there) |
 | `billiards/title` | заглавие „БИЛЯРД“ | 3:2 широко | прозрачен | The title plate with the word „БИЛЯРД“ |
 
-## Снукър (`snooker`) · пакет `gold` (`gold/games/snooker/`) – ❌ поръчано (19.12.2026)
+## Снукър (`snooker`) · пакет `gold` (`gold/games/snooker/`) – ✅ готово (19.12.2026)
 
-Свят: зала за снукър на голям турнир нощем – яркозелено сукно под дълъг правоъгълен абажур, махагон, тъмна зала с публика, тишина. Масата е за снукър: 15 червени (или 6), шест цветни на местата си, бяла. Бялата топка и щеката са тези на Билярд (`billiards/ball-cue`, `billiards/cue` – ✅, не се рисуват отново). Докато картините ги няма, топките и фонът са временни от Claude (🟡), а масата се рисува от кода.
+Свят: зала за снукър на голям турнир нощем – яркозелено сукно под дълъг правоъгълен абажур, махагон, тъмна зала с публика, тишина. Масата е за снукър: 15 червени (или 6), шест цветни на местата си, бяла. Бялата топка и щеката са тези на Билярд (`billiards/ball-cue`, `billiards/cue` – ✅, не се рисуват отново). Масата е без вградена маркировка. Играта я нанася според физиката.
 
-Роли в пакета: `snookerTable`, `snookerBallRed` … `snookerBallBlack`, `backgroundSnooker`, `snookerTitle`. Масата се премерва при вноса (сукното на играта е 32…288 × 32…544 от 320 × 576, джобовете са тесни) и тогава се добавя в `BOXES` на `app/scripts/game-packs/import.py`; заглавието и масата се регистрират в `pack.json` тогава.
+Роли в пакета: `snookerTable`, `snookerBallRed` … `snookerBallBlack`, `backgroundSnooker`, `snookerTitle`. Областта на сукното е 32…288 × 32…544 от 320 × 576. Изрязването е в `BOXES` на `app/scripts/game-packs/import.py`.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|

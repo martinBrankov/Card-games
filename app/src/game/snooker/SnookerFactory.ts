@@ -21,9 +21,9 @@ export interface SnookerComponents extends PuzzleScreen {
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-/** GPT pictures of „Снукър“ in the gold pack (`gold/games/snooker/…`; Claude's placeholders until they come): the red and the six colours. */
+/** GPT pictures of „Снукър“ in the gold pack (`gold/games/snooker/…`): the red and the six colours. */
 export const SNOOKER_BALL_ROLES: Record<'red' | Colour, string> = Object.fromEntries((['red', ...COLOURS] as const).map((k) => [k, `snookerBall${cap(k)}`])) as Record<'red' | Colour, string>;
-/** The table (GPT; drawn until it comes); the cue ball and the cue are Билярд's. */
+/** The table (GPT, with a drawn fallback); the cue ball and the cue are Билярд's. */
 export const SNOOKER_ART = { table: 'snookerTable', cueBall: 'billiardsBallCue', cue: 'billiardsCue' } as const;
 /** The drawn balls' colours (without pictures). */
 export const SNOOKER_BALL_COLORS: Record<'red' | Colour | 'cue', number> = { cue: 0xf6f1e4, red: 0xb81d24, yellow: 0xf2c81c, green: 0x2e9a52, brown: 0x7a4a24, blue: 0x1f4fb8, pink: 0xef8fb0, black: 0x141414 };

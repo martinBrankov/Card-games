@@ -324,3 +324,15 @@ PNG асети за интеграция в проекта.
 | `lobby/colouring-panorama` | 1774 × 887 | Оцветяване / panorama |
 | `lobby/colouring-tower` | 887 × 1774 | Оцветяване / tower |
 | `lobby/colouring-logo` | 1536 × 1024 | Оцветяване / logo |
+| `lobby/snooker-square` | 1024 × 1024 | Снукър / square |
+| `lobby/snooker-wide` | 1536 × 1024 | Снукър / wide |
+| `lobby/snooker-tall` | 1024 × 1536 | Снукър / tall |
+| `lobby/snooker-panorama` | 1774 × 887 | Снукър / panorama |
+| `lobby/snooker-tower` | 887 × 1774 | Снукър / tower |
+| `lobby/snooker-logo` | 1536 × 1024 | Снукър / logo |
+| `lobby/sky-bridges-square` | 1024 × 1024 | Небесни мостове / square |
+| `lobby/sky-bridges-wide` | 1536 × 1024 | Небесни мостове / wide |
+| `lobby/sky-bridges-tall` | 1024 × 1536 | Небесни мостове / tall |
+| `lobby/sky-bridges-panorama` | 1774 × 887 | Небесни мостове / panorama |
+| `lobby/sky-bridges-tower` | 887 × 1774 | Небесни мостове / tower |
+| `lobby/sky-bridges-logo` | 1536 × 1024 | Небесни мостове / logo |

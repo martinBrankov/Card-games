@@ -90,6 +90,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[2] / 'public' / 'asset-packs' / 'gold' / 'games'
 # files that are GPT's by now (filled in as they arrive): never overwritten
 KEEP: set[str] = {
+    'sky-bridges/blocks', 'snooker/background',
+    *(f'snooker/ball-{c}' for c in ('red', 'yellow', 'green', 'brown', 'blue', 'pink', 'black')),
     # „Преливане към пейзажа“: GPT's since 10.12.2026
     *(f'build/{n}' for n in ('rock-top', 'rock-side', 'mist', 'tuft-1', 'tuft-2', 'bush-1', 'bush-2', 'stone-1', 'stone-2')),
     'bridge-builder/rock',
