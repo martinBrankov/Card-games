@@ -50,11 +50,13 @@ export function rotate(ctx: BattleshipContext): Step {
 /** The other ships of the fleet (all but `slot`). */
 const othersThan = (ctx: BattleshipContext, slot: number) => ctx.placements.flatMap((p, i) => (p && i !== slot ? [p] : []));
 
-/** Puts `ship` in `slot` if it fits the others; the slot becomes the selected one either way. */
+// Keep an invalid arrangement editable. Only START requires a valid fleet.
 function putShip(ctx: BattleshipContext, slot: number, ship: Placement): Step {
-    if (!canPlace(othersThan(ctx, slot), ship)) return { context: { ...ctx, selected: slot }, events: [{ type: 'placed', ok: false }] };
-    const placements = ctx.placements.map((p, i) => (i === slot ? ship : p));
-    return { context: { ...ctx, placements, selected: slot }, events: [{ type: 'placed', ok: true }] };
+    const row = Math.max(0, Math.min(ship.row, SIZE - (ship.horizontal ? 1 : ship.size)));
+    const col = Math.max(0, Math.min(ship.col, SIZE - (ship.horizontal ? ship.size : 1)));
+    const draft = { ...ship, row, col };
+    const placements = ctx.placements.map((p, i) => (i === slot ? draft : p));
+    return { context: { ...ctx, placements, selected: slot }, events: [{ type: 'placed', ok: canPlace(othersThan(ctx, slot), draft) }] };
 }
 
 /** May the placed ship in `slot` move so it starts on (`row`, `col`)? (Same orientation; for the green / red shadow while dragging.) */
@@ -63,36 +65,19 @@ export function canMove(ctx: BattleshipContext, slot: number, row: number, col: 
     return Boolean(ship) && canPlace(othersThan(ctx, slot), { ...ship!, row, col });
 }
 
-/** Drag and drop: the placed ship in `slot` now starts on (`row`, `col`). A wrong place changes nothing (`placed: false`). */
+/** Drag and drop: the placed ship in `slot` now starts on (`row`, `col`). Conflicts remain visible until moved. */
 export function moveShip(ctx: BattleshipContext, slot: number, row: number, col: number): Step {
     const ship = ctx.placements[slot];
-    return ship ? putShip(ctx, slot, { ...ship, row, col }) : unchanged(ctx);
+    return ship && Number.isInteger(row) && Number.isInteger(col) ? putShip(ctx, slot, { ...ship, row, col }) : unchanged(ctx);
 }
 
-/**
- * The ways a ship can turn by 90°, best first: around its first cell, its middle, then the other cells;
- * each pushed back inside the board when it would stick out.
- */
-export function turnedShips(ship: Placement): Placement[] {
-    const pivots = [0, Math.floor(ship.size / 2), ...Array.from({ length: ship.size }, (_, i) => i)];
-    const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max));
-    const out: Placement[] = [];
-    for (const k of new Set(pivots)) {
-        const turned = ship.horizontal
-            ? { ...ship, horizontal: false, row: clamp(ship.row - k, SIZE - ship.size), col: ship.col + k }
-            : { ...ship, horizontal: true, row: ship.row + k, col: clamp(ship.col - k, SIZE - ship.size) };
-        if (!out.some((o) => o.row === turned.row && o.col === turned.col)) out.push(turned);
-    }
-    return out;
-}
-
-/** A tap on a placed ship: it turns by 90° (the first of `turnedShips` that fits). No room → nothing changes (`placed: false`). */
 export function rotateShip(ctx: BattleshipContext, slot: number): Step {
     const ship = ctx.placements[slot];
     if (!ship) return unchanged(ctx);
-    const others = othersThan(ctx, slot);
-    const turned = turnedShips(ship).find((t) => canPlace(others, t));
-    return putShip(ctx, slot, turned ?? turnedShips(ship)[0]);
+    // For even lengths use the same central cell in both directions to avoid drift.
+    const pivot = Math.floor(ship.size / 2);
+    const offset = ship.horizontal ? pivot : -pivot;
+    return putShip(ctx, slot, { ...ship, horizontal: !ship.horizontal, row: ship.row - offset, col: ship.col + offset });
 }
 
 /** First slot after `from` (wrapping) that is not placed yet, or `from`. */

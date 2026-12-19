@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-19 · Battleship starts with a draggable fleet. Taps select, Rotate pivots around the middle and clamps at edges. Red conflicts stay editable and block Start.
 - 2026-12-19 · Battleship now uses five distinct shell profiles and trails for both fleets, keyed to the intact ship’s original fleet slot. Enemy origins remain hidden.
 - 2026-12-19 · Battleship camera eases into and out of flight with shallower framing, softer impact shake and unchanged reading pauses.
 - 2026-12-19 · Battleship now holds on the firing ship and both impacts, announces incoming fire and pauses on the fleet overview before returning to aim.

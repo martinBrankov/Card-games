@@ -1,4 +1,4 @@
-import { animationFrames, timer, type Subscription } from 'rxjs';
+import { animationFrames, type Subscription } from 'rxjs';
 import { type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -8,7 +8,7 @@ import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
 import { canMove, fleetReady } from './moves';
 import { camera, duration, flight, HOME, impact, launch, returnProgress, returnStart, smooth, type Move } from './BattleCamera';
-import { FLEET, firingShip, shipCells, sunkShips, type Placement } from './rules';
+import { FLEET, SIZE, firingShip, shipCells, sunkShips, type Placement } from './rules';
 import type { BattleshipEmitted, BattleshipPhase } from './types';
 
 export interface BattleshipCommands {
@@ -28,15 +28,14 @@ type Emitted<T extends BattleshipEmitted['type']> = Extract<BattleshipEmitted, {
 const PHASES: BattleshipPhase[] = ['placing', 'playerTurn', 'botTurn', 'over'];
 /** The screen is laid out on this frame, scaled to fit. */
 const FRAME = { width: 400, height: 808 };
-const FLASH_MS = 1200;
 
 /**
  * „Морска битка“ against the bot Георги.
  * Place the fleet (pick a ship, „Завърти“, tap the cell where it starts – or „Разбъркай“; a
- * placed ship is dragged to move it and tapped to turn it), press „Започни“; then tap a cell of
+ * placed ship is dragged to move it and selected for rotation), press „Започни“; then tap a cell of
  * „Противник“ to move the golden aim and press „Стреляй“. Every shot passes the turn. The factory builds
  * the components and the logic; this class connects them:
- * - board taps → PLACE / ROTATE_SHIP (a tap on a placed ship) / TARGET; drags → the green / red shadow
+ * - board taps → PLACE / SELECT_SHIP / TARGET; drags → the green / red shadow
  *   (`canMove`) and MOVE_SHIP on drop; buttons → SELECT_SHIP / ROTATE / RANDOMIZE / START / FIRE / NEW_GAME
  * - the logic's state → both charts (ships, shots, aim), the plates, the buttons
  * - announcements (shot, gameOver) → banner and output signals
@@ -45,7 +44,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     private readonly factory: BattleshipFactory;
     private parts!: BattleshipComponents;
     private logic!: BattleshipLogic;
-    private bannerTimer: Subscription | null = null;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private dialog: Modal | null = null;
     /** „Правила“ was chosen: show the rules when the menu is gone. */
@@ -74,11 +72,11 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     protected run(): void {
         this.logic.start({ rules: { ...this.config.rules, waitForImpact: true } });
+        this.logic.send({ type: 'RANDOMIZE' });
     }
 
     protected teardown(): void {
         if (this.parts) this.stopCamera();
-        this.bannerTimer?.unsubscribe();
         this.closeDialog();
         this.logic?.destroy(); // stops the machine, so a waiting bot turn is released too
         if (!this.parts) return;
@@ -92,6 +90,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.stopCamera();
         this.hideBanner();
         this.logic.send({ type: 'NEW_GAME' });
+        this.logic.send({ type: 'RANDOMIZE' });
     }
 
     private sceneOrder() {
@@ -236,12 +235,16 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.listen(p.menu.output.on('action'), () => this.openMenu());
     }
 
-    /** While placing: a tap on a placed ship turns it, a tap on the water places the selected ship there. */
     private onFleetTap(cell: number): void {
         const ctx = this.logic.snapshot?.context;
         if (!ctx) return;
-        const slot = ctx.placements.findIndex((s) => s !== null && (shipCells(s) ?? []).includes(cell));
-        this.logic.send(slot >= 0 ? { type: 'ROTATE_SHIP', slot } : { type: 'PLACE', cell });
+        const slot = ctx.placements.findIndex((s) => s && shipCells(s)?.includes(cell));
+        if (slot >= 0) {
+            const selected = ctx.placements[ctx.selected];
+            if (!selected || !shipCells(selected)?.includes(cell)) this.logic.send({ type: 'SELECT_SHIP', slot });
+        } else if (ctx.placements[ctx.selected]) {
+            this.logic.send({ type: 'MOVE_SHIP', slot: ctx.selected, row: Math.floor(cell / SIZE), col: cell % SIZE });
+        } else this.logic.send({ type: 'PLACE', cell });
     }
 
     /** The shadow of a dragged ship (ids are FLEET slots): green where it may go, red where it may not. */
@@ -257,7 +260,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     private bindAnnouncements(): void {
         const on = <T extends BattleshipEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('placed', (e) => {
-            if (!e.ok) this.flash({ title: this.config.texts.invalidPlace });
             this.notify('placed', { ok: e.ok });
         });
         on('shot', (e) => this.onShot(e));
@@ -297,7 +299,8 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
         // the charts: your fleet with Georgi's shots; Georgi's board shows shots and the ships already sunk only
         // ids = FLEET slots, so a drag names the ship the logic knows
-        const mine = ctx.placements.flatMap((x, slot) => (x ? [{ ...x, id: slot }] : []));
+        const mine = ctx.placements.flatMap((x, slot) => (x ? [{ ...x, id: slot, conflict: phase === 'placing' && !canMove(ctx, slot, x.row, x.col) }] : []));
+        if (phase === 'placing') mine.sort((a, b) => Number(a.id === ctx.selected) - Number(b.id === ctx.selected));
         p.fleetBoard.commands.emit('setShips', this.shipViews(mine, sunkShips(mine, ctx.shotsAtPlayer)));
         p.fleetBoard.commands.emit('setShots', ctx.shotsAtPlayer.flatMap((shot, cell) => (shot ? [{ cell, hit: shot === 'hit' }] : [])));
         p.fleetBoard.commands.emit('setInteractive', phase === 'placing');
@@ -311,7 +314,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
         // plates and portraits
         const placing = phase === 'placing';
-        const placedCount = mine.length;
+        const placedCount = mine.filter(ship => !ship.conflict).length;
         p.status.commands.emit('setText', placing ? `${t.place} · ${placedCount}/${FLEET.length}` : phase === 'botTurn' ? t.enemyThinks : phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : t.enemyWaits);
         p.turn.commands.emit('setText', phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : phase === 'botTurn' ? t.enemyThinks : t.yourTurn);
         p.turn.visible = p.playerPortrait.visible = !busy && !placing && phase !== 'over';
@@ -326,7 +329,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         p.fire.visible = aiming;
         p.fire.commands.emit('setEnabled', { id: 'FIRE', enabled: aiming && ctx.target !== null });
         p.ships.visible = placing;
-        FLEET.forEach((size, slot) => p.ships.commands.emit('setLabel', { id: shipButtonId(slot), label: slot === ctx.selected ? `‹${size}›` : ctx.placements[slot] ? `${size}✓` : String(size) }));
+        FLEET.forEach((size, slot) => p.ships.commands.emit('setLabel', { id: shipButtonId(slot), label: slot === ctx.selected ? `‹${size}›` : mine.some(ship => ship.id === slot && !ship.conflict) ? `${size}✓` : String(size) }));
         p.tools.visible = !busy && (placing || phase === 'over');
         p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['ROTATE', 'RANDOM', 'START']);
         const turned = ctx.placements[ctx.selected]?.horizontal ?? ctx.horizontal;
@@ -337,20 +340,11 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     // ---------------------------------------------------------------- banner and dialogs
 
-    private flash(message: { title: string; subtitle?: string; tone?: 'info' | 'success' | 'warning' | 'danger' }): void {
-        this.showBanner(message);
-        this.bannerTimer = timer(FLASH_MS).subscribe(() => this.hideBanner());
-    }
-
     private showBanner(message: { title: string; subtitle?: string; tone?: 'info' | 'success' | 'warning' | 'danger' }): void {
-        this.bannerTimer?.unsubscribe();
-        this.bannerTimer = null;
         this.parts.banner.commands.emit('show', message);
     }
 
     private hideBanner(): void {
-        this.bannerTimer?.unsubscribe();
-        this.bannerTimer = null;
         this.parts.banner.commands.emit('hide');
     }
 

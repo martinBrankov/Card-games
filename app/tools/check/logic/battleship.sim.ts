@@ -1,7 +1,7 @@
 /** „Морска битка“ logic: placing rules, random fleets, shots, turns, sinking, the bot, new game, leaving. Run with `node tools/check/logic.mjs battleship`. */
 import { BattleshipLogic } from '../../../src/game/battleship/BattleshipLogic';
 import { chooseShot } from '../../../src/game/battleship/bot';
-import { botFires, canMove, createContext, moveShip, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, turnedShips } from '../../../src/game/battleship/moves';
+import { botFires, canMove, createContext, moveShip, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget } from '../../../src/game/battleship/moves';
 import { CELLS, FLEET, allSunk, canPlace, cellOf, emptyShots, fire, firingShip, randomFleet, shipCells, validFleet, type Placement } from '../../../src/game/battleship/rules';
 import type { BattleshipEmitted } from '../../../src/game/battleship/types';
 
@@ -72,21 +72,31 @@ check('the fixed fleet is valid; a missing or doubled ship is not', validFleet(F
     const moved = moveShip(ctx, 4, 9, 5);
     check('a drop on free water moves the ship and selects it', okEvent(moved) && moved.context.placements[4]!.row === 9 && moved.context.placements[4]!.col === 5 && moved.context.selected === 4);
     const blocked = moveShip(ctx, 3, 5, 0); // the 3-ship next to the 3-ship at row 4
-    check('a drop next to another ship changes nothing', !okEvent(blocked) && blocked.context.placements[3]!.row === 6 && blocked.context.selected === 3);
+    check('an invalid drop stays editable', !okEvent(blocked) && blocked.context.placements[3]!.row === 5 && blocked.context.selected === 3);
     check('moving a ship that is not placed changes nothing', moveShip({ ...ctx, placements: [...FIXED.slice(0, 4), null] }, 4, 9, 5).events.length === 0);
     // turning: the 2-ship at (8,0) horizontal has room downwards only after it is moved away from the 3-ship
     ctx = moved.context; // 2-ship at (9,5)
     const turned = rotateShip(ctx, 4);
     const t = turned.context.placements[4]!;
-    check('a tap turns a ship (pushed inside the board)', okEvent(turned) && !t.horizontal && t.row === 8 && validFleet(turned.context.placements));
+    check('rotation turns a ship (pushed inside the board)', okEvent(turned) && !t.horizontal && t.row === 8 && validFleet(turned.context.placements));
     check('turning back gives a horizontal ship again', rotateShip(turned.context, 4).context.placements[4]!.horizontal);
     const big = { ...ctx, placements: [ship(5, 0, 0), ship(4, 9, 6), ship(3, 9, 0), ship(3, 2, 9, false), ship(2, 6, 6)] as (Placement | null)[] };
     const turnedBig = rotateShip(big, 0);
-    check('the 5-ship in the top-left corner turns around its first cell', okEvent(turnedBig) && turnedBig.context.placements[0]!.row === 0 && turnedBig.context.placements[0]!.col === 0 && !turnedBig.context.placements[0]!.horizontal);
+    check('the 5-ship in the top-left corner turns around its middle', okEvent(turnedBig) && turnedBig.context.placements[0]!.row === 0 && turnedBig.context.placements[0]!.col === 2 && !turnedBig.context.placements[0]!.horizontal);
     const crowded = { ...ctx, placements: [ship(5, 4, 2), ship(4, 2, 0), ship(3, 6, 0), ship(3, 2, 5), ship(2, 6, 5)] as (Placement | null)[] };
     const stuck = rotateShip(crowded, 0);
-    check('no room to turn → nothing changes', !okEvent(stuck) && stuck.context.placements[0]!.horizontal && stuck.context.placements[0]!.row === 4);
-    check('the ways to turn: first cell, middle, the rest; all inside the board', turnedShips(ship(5, 9, 5)).every((s) => !s.horizontal && s.row + s.size <= 10 && s.row >= 0) && turnedShips(ship(5, 9, 5))[0].col === 5);
+    check('conflict keeps the centred rotation', !okEvent(stuck) && !stuck.context.placements[0]!.horizontal && stuck.context.placements[0]!.row === 2 && stuck.context.placements[0]!.col === 4);
+    check('drag resolves conflict', validFleet(moveShip(stuck.context, 0, 3, 9).context.placements));
+    for (const size of [2, 3, 4, 5]) {
+        let inside = true;
+        for (const horizontal of [true, false]) for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
+            const original = ship(size, r, c, horizontal);
+            if (!shipCells(original)) continue;
+            const next = rotateShip({ ...ctx, placements: [original] }, 0).context.placements[0]!;
+            inside &&= !!shipCells(next) && next.horizontal !== horizontal;
+        }
+        check('rotation always inside board, length ' + size, inside);
+    }
     const viaButton = rotate({ ...ctx, selected: 4 });
     check('„Завърти“ turns the selected ship when it is placed', !viaButton.context.placements[4]!.horizontal && viaButton.context.horizontal === ctx.horizontal);
     const notPlaced = rotate({ ...ctx, placements: [...FIXED.slice(0, 4), null], selected: 4 });
@@ -210,7 +220,12 @@ async function setup(seed: number, botDelay = 0) {
         const turnedBefore = logic.snapshot!.context.placements[2]!.horizontal;
         logic.send({ type: 'ROTATE_SHIP', slot: 2 });
         const okTurn = (events.at(-1) as { ok?: boolean }).ok;
-        check('ROTATE_SHIP (a tap on a ship) turns it, or says no and keeps it', okTurn ? logic.snapshot!.context.placements[2]!.horizontal !== turnedBefore : logic.snapshot!.context.placements[2]!.horizontal === turnedBefore);
+        check('ROTATE_SHIP always turns the selected ship', logic.snapshot!.context.placements[2]!.horizontal !== turnedBefore);
+        if (!okTurn) {
+            logic.send({ type: 'START' });
+            check('conflict blocks start', tag(logic) === 'placing');
+            logic.send({ type: 'RANDOMIZE' });
+        }
         check('… the fleet stays valid and „Започни“ still works', validFleet(logic.snapshot!.context.placements) && (logic.send({ type: 'START' }), tag(logic) === 'playerTurn'));
         logic.destroy();
     }

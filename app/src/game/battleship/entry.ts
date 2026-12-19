@@ -5,7 +5,7 @@ import { BattleshipGame } from './BattleshipGame';
 export const entry = defineGame({
     create: (settings, host) => new BattleshipGame(settings, host),
     sounds(game: BattleshipGame, play) {
-        game.output.on('placed').subscribe(({ ok }) => play(ok ? 'flip' : 'error'));
+        game.output.on('placed').subscribe(({ ok }) => { if (ok) play('flip'); });
         game.output.on('shot').subscribe(({ result }) => play(result === 'miss' ? 'flip' : result === 'hit' ? 'chip' : 'notify'));
         game.output.on('gameOver').subscribe(({ win }) => play(win ? 'win' : 'lose'));
     },

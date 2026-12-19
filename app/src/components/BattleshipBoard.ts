@@ -9,6 +9,7 @@ export interface BoardShip {
     col: number;
     horizontal: boolean;
     sunk?: boolean;
+    conflict?: boolean;
     /** The game's own number for the ship (drag and selection report it); default: its index in `setShips`. */
     id?: number;
 }
@@ -220,8 +221,11 @@ export class BattleshipBoard extends Component<BattleshipBoardConfig, Battleship
         this.clearLayer(this.shipsLayer);
         const dragged = this.press?.dragging ? this.press.ship : -1;
         this.ships.forEach((ship, i) => {
-            if ((ship.id ?? i) === this.selected) this.shipsLayer.addChild(this.outline(ship, SELECTED, 0.95));
+            const selected = (ship.id ?? i) === this.selected;
+            if (ship.conflict) this.shipsLayer.addChild(this.outline(ship, PREVIEW_BAD, selected ? 0.65 : 0.35, true));
+            else if (selected) this.shipsLayer.addChild(this.outline(ship, SELECTED, 0.95));
             const view = this.shipView(ship);
+            if (ship.conflict) view.tint = selected ? 0xff5656 : 0xff8989;
             if (ship.sunk) view.tint = 0x8a6a6a;
             if (i === dragged) view.alpha = 0.35;
             this.shipsLayer.addChild(view);
@@ -260,6 +264,7 @@ export class BattleshipBoard extends Component<BattleshipBoardConfig, Battleship
         const { ship, valid } = this.preview;
         this.previewLayer.addChild(this.outline(ship, valid ? PREVIEW_OK : PREVIEW_BAD, 0.45, true));
         const view = this.shipView(ship);
+        if (!valid) view.tint = 0xff5656;
         view.alpha = 0.9;
         this.previewLayer.addChild(view);
     }
@@ -349,7 +354,12 @@ export class BattleshipBoard extends Component<BattleshipBoardConfig, Battleship
         const { cells } = this.config;
         const row = Math.floor(cell / cells);
         const col = cell % cells;
-        return this.ships.findIndex((s) => (s.horizontal ? s.row === row && col >= s.col && col < s.col + s.size : s.col === col && row >= s.row && row < s.row + s.size));
+        // The selected ship is drawn last, so it remains draggable through overlaps.
+        for (let i = this.ships.length - 1; i >= 0; i--) {
+            const s = this.ships[i];
+            if (s.horizontal ? s.row === row && col >= s.col && col < s.col + s.size : s.col === col && row >= s.row && row < s.row + s.size) return i;
+        }
+        return -1;
     }
 
     private onDown(e: FederatedPointerEvent): void {
