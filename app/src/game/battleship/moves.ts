@@ -89,7 +89,7 @@ function nextFree(placements: (Placement | null)[], from: number): number {
     return from;
 }
 
-/** Put the selected ship with its first cell on `cell`. A wrong place (outside, on or next to another ship) changes nothing. */
+/** Put the selected ship with its first cell on `cell`. A wrong place (outside or overlapping another ship) changes nothing. */
 export function placeShip(ctx: BattleshipContext, cell: number): Step {
     const size = FLEET[ctx.selected];
     const ship: Placement = { size, row: Math.floor(cell / 10), col: cell % 10, horizontal: ctx.horizontal };

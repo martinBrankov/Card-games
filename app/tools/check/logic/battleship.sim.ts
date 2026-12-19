@@ -33,10 +33,19 @@ const FIXED = [ship(5, 0, 0), ship(4, 2, 0), ship(3, 4, 0), ship(3, 6, 0), ship(
 check('too far right / down / negative → refused', !canPlace([], ship(5, 0, 6)) && !canPlace([], ship(3, 8, 0, false)) && !canPlace([], ship(2, -1, 0)) && !canPlace([], ship(2, 0, 10)));
 check('exactly at the edge → allowed', canPlace([], ship(5, 0, 5)) && canPlace([], ship(3, 7, 9, false)));
 check('overlap → refused', !canPlace([ship(4, 3, 3)], ship(3, 2, 4, false)));
-check('touching by side → refused', !canPlace([ship(3, 3, 3)], ship(2, 3, 6)) && !canPlace([ship(3, 3, 3)], ship(2, 4, 3)));
-check('touching by corner (diagonal) → refused', !canPlace([ship(3, 3, 3)], ship(2, 4, 6)) && !canPlace([ship(3, 3, 3)], ship(2, 2, 2, false)));
+check('touching by side → allowed', canPlace([ship(3, 3, 3)], ship(2, 3, 6)) && canPlace([ship(3, 3, 3)], ship(2, 4, 3)));
+check('touching by corner (diagonal) → allowed', canPlace([ship(3, 3, 3)], ship(2, 4, 6)) && canPlace([ship(3, 3, 3)], ship(2, 2, 2, false)));
 check('one empty cell between → allowed', canPlace([ship(3, 3, 3)], ship(2, 3, 7)) && canPlace([ship(3, 3, 3)], ship(2, 5, 3)));
-check('the fixed fleet is valid; a missing or doubled ship is not', validFleet(FIXED) && !validFleet([...FIXED.slice(0, 4), null]) && !validFleet([...FIXED.slice(0, 4), ship(3, 8, 0)]) && !validFleet([...FIXED.slice(0, 4), ship(2, 5, 0)]));
+check('the fixed fleet is valid; a missing or doubled ship is not', validFleet(FIXED) && !validFleet([...FIXED.slice(0, 4), null]) && !validFleet([...FIXED.slice(0, 4), ship(3, 8, 0)]) && !validFleet([...FIXED.slice(0, 4), ship(2, 4, 0)]));
+
+{
+    const adjacent = [ship(2, 0, 0), ship(2, 0, 2)];
+    const first = fire(adjacent, emptyShots(), 0)!;
+    const sunk = fire(adjacent, first.shots, 1)!;
+    check('touching ships sink independently', sunk.sunk === 0 && !allSunk(adjacent, sunk.shots) && sunk.shots[2] === null);
+    const remaining = sunk.shots.map((shot, i) => i === 2 ? null : shot ?? 'miss');
+    check('bot can fire next to a sunk ship', chooseShot(remaining, new Set([0, 1])) === 2);
+}
 
 // ---- random fleets
 {
@@ -45,7 +54,7 @@ check('the fixed fleet is valid; a missing or doubled ship is not', validFleet(F
         const fleet = randomFleet(lcg(seed * 7919));
         if (validFleet(fleet) && fleet.map((s) => s.size).join() === FLEET.join() && new Set(fleet.flatMap((s) => shipCells(s) ?? [])).size === 17) ok++;
     }
-    check('300 random fleets: five valid ships, 17 cells, no touching', ok === 300, `${ok}/300`);
+    check('300 random fleets: five valid ships, 17 distinct cells', ok === 300, `${ok}/300`);
 }
 
 // ---- placing through the pure steps
@@ -55,8 +64,8 @@ check('the fixed fleet is valid; a missing or doubled ship is not', validFleet(F
     check('a ship outside the board changes nothing', bad.context.placements.every((p) => p === null) && bad.events[0]?.type === 'placed' && !(bad.events[0] as { ok: boolean }).ok);
     ctx = placeShip(ctx, cellOf(0, 0)).context;
     check('a good tap places the selected ship and selects the next', ctx.placements[0] !== null && ctx.selected === 1);
-    const touch = placeShip(ctx, cellOf(1, 1)); // diagonal contact with the 5-ship
-    check('next to another ship keeps the earlier arrangement', touch.context.placements.filter(Boolean).length === 1 && touch.context.placements[1] === null);
+    const touch = placeShip(ctx, cellOf(1, 5)); // diagonal contact with the 5-ship
+    check('diagonal placement succeeds', touch.context.placements[1]?.col === 5);
     ctx = selectShip(ctx, 0).context;
     ctx = placeShip(ctx, cellOf(5, 0)).context;
     check('placing a placed ship again moves it', ctx.placements.filter(Boolean).length === 1 && ctx.placements[0]!.row === 5);
@@ -68,11 +77,12 @@ check('the fixed fleet is valid; a missing or doubled ship is not', validFleet(F
 {
     let ctx = { ...createContext({ random: lcg(11) }), placements: [...FIXED] as (Placement | null)[], selected: 4 };
     const okEvent = (s: { events: BattleshipEmitted[] }) => s.events[0]?.type === 'placed' && (s.events[0] as { ok: boolean }).ok;
-    check('canMove: free water yes, touching / outside no', canMove(ctx, 4, 9, 5) && !canMove(ctx, 4, 7, 0) && !canMove(ctx, 4, 9, 9) && !canMove(ctx, 0, 1, 0));
+    check('canMove: touching allowed, outside refused', canMove(ctx, 4, 9, 5) && canMove(ctx, 4, 7, 0) && !canMove(ctx, 4, 9, 9) && canMove(ctx, 0, 1, 0));
     const moved = moveShip(ctx, 4, 9, 5);
     check('a drop on free water moves the ship and selects it', okEvent(moved) && moved.context.placements[4]!.row === 9 && moved.context.placements[4]!.col === 5 && moved.context.selected === 4);
-    const blocked = moveShip(ctx, 3, 5, 0); // the 3-ship next to the 3-ship at row 4
-    check('an invalid drop stays editable', !okEvent(blocked) && blocked.context.placements[3]!.row === 5 && blocked.context.selected === 3);
+    check('drag beside another ship allows start', validFleet(moveShip(ctx, 3, 5, 0).context.placements));
+    const blocked = moveShip(ctx, 3, 4, 0);
+    check('an invalid drop stays editable', !okEvent(blocked) && blocked.context.placements[3]!.row === 4 && blocked.context.selected === 3);
     check('moving a ship that is not placed changes nothing', moveShip({ ...ctx, placements: [...FIXED.slice(0, 4), null] }, 4, 9, 5).events.length === 0);
     // turning: the 2-ship at (8,0) horizontal has room downwards only after it is moved away from the 3-ship
     ctx = moved.context; // 2-ship at (9,5)
@@ -84,7 +94,8 @@ check('the fixed fleet is valid; a missing or doubled ship is not', validFleet(F
     const turnedBig = rotateShip(big, 0);
     check('the 5-ship in the top-left corner turns around its middle', okEvent(turnedBig) && turnedBig.context.placements[0]!.row === 0 && turnedBig.context.placements[0]!.col === 2 && !turnedBig.context.placements[0]!.horizontal);
     const crowded = { ...ctx, placements: [ship(5, 4, 2), ship(4, 2, 0), ship(3, 6, 0), ship(3, 2, 5), ship(2, 6, 5)] as (Placement | null)[] };
-    const stuck = rotateShip(crowded, 0);
+    check('rotation may touch several ships', validFleet(rotateShip(crowded, 0).context.placements));
+    const stuck = rotateShip(moveShip(crowded, 3, 2, 4).context, 0);
     check('conflict keeps the centred rotation', !okEvent(stuck) && !stuck.context.placements[0]!.horizontal && stuck.context.placements[0]!.row === 2 && stuck.context.placements[0]!.col === 4);
     check('drag resolves conflict', validFleet(moveShip(stuck.context, 0, 3, 9).context.placements));
     for (const size of [2, 3, 4, 5]) {

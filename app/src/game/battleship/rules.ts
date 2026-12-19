@@ -41,26 +41,13 @@ export function shipCells(ship: Placement): number[] | null {
     return cells.length ? cells : null;
 }
 
-/** All cells next to a cell, diagonals included. */
-function neighbours(cell: number): number[] {
-    const out: number[] = [];
-    for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-            const row = rowOf(cell) + dr;
-            const col = colOf(cell) + dc;
-            if ((dr || dc) && row >= 0 && row < SIZE && col >= 0 && col < SIZE) out.push(cellOf(row, col));
-        }
-    }
-    return out;
-}
-
-/** May `ship` stand next to `others`? Inside the board, no overlap, no touching – not even diagonally. */
+/** Ships may touch along sides or corners, but cannot share a cell. */
 export function canPlace(others: readonly Placement[], ship: Placement): boolean {
     const cells = shipCells(ship);
     if (!cells) return false;
     const taken = new Set<number>();
     for (const other of others) for (const c of shipCells(other) ?? []) taken.add(c);
-    return cells.every((c) => !taken.has(c) && neighbours(c).every((n) => !taken.has(n)));
+    return cells.every((c) => !taken.has(c));
 }
 
 /** Is this a whole valid fleet: exactly the ships of FLEET, all legally placed? */
