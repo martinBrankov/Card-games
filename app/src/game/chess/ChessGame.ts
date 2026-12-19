@@ -45,6 +45,8 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     private readonly factory: ChessFactory;
     private network: GameNetwork | null = null;
     private online: OnlineView | null = null;
+    /** The open „Няма свободен играч“ question: it goes away when an opponent came after all. */
+    private botQuestion: Modal | null = null;
     private get context() {
         return this.network ? this.online?.context : this.logic.snapshot?.context;
     }
@@ -87,17 +89,18 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     /** Nobody else came: the player decides whether a bot takes the seat (our server asks only once per wait). */
     private offerBot(): void {
         if (!this.network || this.online) return;
-        this.openDialog(
-            this.factory.dialog({
-                title: 'Няма свободен играч',
-                message: 'Да играеш ли с бот, вместо да чакаш?',
-                buttons: [
-                    { label: 'Игра с бот', value: 'bot', gold: true },
-                    { label: 'Чакай играч', value: 'wait' },
-                ],
-            }),
-            (value) => void this.network?.request(value === 'bot' ? 'chess:bot' : 'chess:wait').catch(() => undefined)
-        );
+        this.botQuestion = this.factory.dialog({
+            title: 'Няма свободен играч',
+            message: 'Да играеш ли с бот, вместо да чакаш?',
+            buttons: [
+                { label: 'Игра с бот', value: 'bot', gold: true },
+                { label: 'Чакай играч', value: 'wait' },
+            ],
+        });
+        this.openDialog(this.botQuestion, (value) => {
+            this.botQuestion = null;
+            void this.network?.request(value === 'bot' ? 'chess:bot' : 'chess:wait').catch(() => undefined);
+        });
     }
 
     /** The opponent asks for a new game: accept (it starts at once) or not now. */
@@ -129,6 +132,10 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const me = ctx.rules.playerColor;
         const last = this.online?.context.lastMove;
         const asked = view.rematch !== undefined && view.rematch !== me && !view.opponentLeft && this.online?.rematch !== view.rematch;
+        if (this.botQuestion) {
+            this.closeDialog(this.botQuestion);
+            this.botQuestion = null;
+        }
         ctx.turnStartedAt += Date.now() - view.now;
         this.online = view;
         this.orient(me === 'w');
