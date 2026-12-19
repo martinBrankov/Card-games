@@ -101,10 +101,10 @@ export function shipAt(ships: readonly Placement[], cell: number): number {
 }
 
 /** Cycle through completely intact ships. A shore shot has no ship cell. */
-export function firingCell(ships: readonly (Placement | null)[], damage: Shots, volley: number): number | null {
-    const ready = ships.flatMap(ship => {
+export function firingShip(ships: readonly (Placement | null)[], damage: Shots, volley: number): { slot: number; cell: number } | null {
+    const ready = ships.flatMap((ship, slot) => {
         const cells = ship && shipCells(ship);
-        return cells && cells.every(cell => damage[cell] !== 'hit') ? [cells[Math.floor((cells.length - 1) / 2)]] : [];
+        return cells && cells.every(cell => damage[cell] !== 'hit') ? [{ slot, cell: cells[Math.floor((cells.length - 1) / 2)] }] : [];
     });
     return ready.length ? ready[volley % ready.length] : null;
 }

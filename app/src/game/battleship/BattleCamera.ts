@@ -4,6 +4,7 @@ type Point = { x: number; y: number };
 export type Move = {
     kind: 'start' | 'out' | 'in';
     from: Point | null;
+    slot: number | null;
     to: Point;
     time: number;
     landed: boolean;

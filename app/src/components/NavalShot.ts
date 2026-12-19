@@ -3,7 +3,18 @@ import type { Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 interface Point { x: number; y: number }
+// Fleet slots stay fixed even when a damaged ship drops out of rotation.
+const rounds = [
+    { length: 41, radius: 7, nose: 15, fins: 0, bands: 3, paint: 0xf33718, glow: 0xff7623, trail: 18 },
+    { length: 43, radius: 5, nose: 21, fins: 0, bands: 2, paint: 0x2384ee, glow: 0x6acaff, trail: 15 },
+    { length: 33, radius: 6, nose: 10, fins: 0, bands: 1, paint: 0xffb20c, glow: 0xffd450, trail: 12 },
+    { length: 36, radius: 4.5, nose: 14, fins: 5, bands: 1, paint: 0x16bd8a, glow: 0x55ffca, trail: 16 },
+    { length: 27, radius: 4, nose: 11, fins: 3, bands: 2, paint: 0xb368ff, glow: 0xd599ff, trail: 9 },
+];
+const shore = { length: 35, radius: 5.5, nose: 13, fins: 0, bands: 2, paint: 0xb8c9da, glow: 0xffae38, trail: 14 };
+
 interface Flight {
+    slot: number | null;
     start: Point;
     end: Point;
     /** Time since launch in seconds, and duration to impact. */
@@ -21,12 +32,16 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 /** Project a ballistic arc in the current camera, including the trail's older samples. */
 export class NavalShot extends Component<object, { frame: Flight | null }> {
     private readonly ink = new Graphics();
-    private readonly shell = new Graphics();
+    private readonly shells = new Map<typeof shore, Graphics>();
     private frame: Flight | null = null;
 
-    /** A single local silhouette, nose at (0, 0), rotated along the tangent during flight. */
-    private prepareShell(): void {
-        const g = this.shell;
+    /** Cache each profile once. The nose is the pivot at (0, 0). */
+    private shellFor(round: typeof shore): Graphics {
+        const cached = this.shells.get(round);
+        if (cached) return cached;
+        const g = new Graphics();
+        this.shells.set(round, g);
+        this.addChild(g);
         const metal = (colors: number[]) => {
             const gradient = new FillGradient({
                 type: 'linear', textureSpace: 'local', start: { x: 0, y: 0 }, end: { x: 0, y: 1 },
@@ -37,26 +52,32 @@ export class NavalShot extends Component<object, { frame: Flight | null }> {
         };
         const steel = metal([0x455b70, 0xe9f7ff, 0x7d93a3, 0x172334, 0x66798a]);
         const copper = metal([0xd57522, 0xfff1ab, 0xf3a340, 0x813611, 0xffcb72]);
-        const paint = metal([0x982219, 0xff9363, 0xf53f1a, 0x771510, 0xe85827]);
-        const outline = () => g.moveTo(-35, -4.5).lineTo(-33, -5.5).lineTo(-14, -5.5)
-            .bezierCurveTo(-9, -5.5, -3, -3, 0, 0).bezierCurveTo(-3, 3, -9, 5.5, -14, 5.5)
-            .lineTo(-33, 5.5).lineTo(-35, 4.5).closePath();
-        outline().stroke({ color: 0x0b121e, width: 2.4 });
-        outline().fill(steel);
-        g.moveTo(-13, -5.45).bezierCurveTo(-8, -5.3, -3, -3, 0, 0)
-            .bezierCurveTo(-3, 3, -8, 5.3, -13, 5.45).closePath().fill(paint);
-        g.poly([-4, -2.85, 0, 0, -4, 2.85]).fill(copper);
-        for (const [x, w] of [[-33, 2], [-30, 3.5], [-15.5, 2.5]]) {
-            g.rect(x, -5.5, w, 11).fill(copper).stroke({ width: 0.45, color: 0x432513 });
+        const { length: l, radius: r, nose: n, fins, bands, paint } = round;
+        const enamel = metal([0x22293a, 0xffffff, paint, 0x18202d, paint]);
+        const tip = () => g.moveTo(-n, -r).bezierCurveTo(-n * 0.55, -r, -2, -r * 0.48, 0, 0)
+            .bezierCurveTo(-2, r * 0.48, -n * 0.55, r, -n, r).closePath();
+        if (fins) {
+            for (const sign of [-1, 1]) {
+                g.poly([-l, 0, -l - 1, sign * (r + fins), -l + 4, sign * (r + fins), -l + 13, 0])
+                    .fill(paint).stroke({ width: 0.8, color: 0xffedc4 });
+            }
         }
-        outline().stroke({ color: 0xffdf9a, width: 0.7 });
+        g.roundRect(-l, -r, l - n + 2, r * 2, 1.5).fill(steel).stroke({ color: 0x121c28, width: 1.2 });
+        tip().fill(paint).stroke({ color: 0xffedcf, width: 0.8 });
+        tip().fill({ fill: enamel, alpha: 0.52 });
+        g.poly([-3, -r * 0.4, 0, 0, -3, r * 0.4]).fill(copper);
+        for (let i = 0; i < bands; i++) {
+            g.rect(-l + 1 + i * 4, -r, 2.4, r * 2).fill(copper).stroke({ width: 0.45, color: 0x432513 });
+        }
+        g.rect(-n - 4, -r, 4, r * 2).fill(paint);
+        g.rect(-n - 1, -r, 1.5, r * 2).fill(copper);
+        return g;
     }
 
     constructor(settings?: Settings<object>, context?: ComponentContext) {
         super('NavalShot', {}, settings, context);
         this.eventMode = 'none';
-        this.prepareShell();
-        this.addChild(this.ink, this.shell);
+        this.addChild(this.ink);
         this.onCommand('frame', frame => {
             this.frame = frame;
             this.render();
@@ -66,7 +87,7 @@ export class NavalShot extends Component<object, { frame: Flight | null }> {
 
     protected render(): void {
         this.ink.clear();
-        this.shell.visible = false;
+        for (const shell of this.shells.values()) shell.visible = false;
         if (this.frame) this.drawFlight(this.frame);
     }
 
@@ -105,27 +126,29 @@ export class NavalShot extends Component<object, { frame: Flight | null }> {
             const angle = Math.atan2(end.y - start.y - 4 * f.arc * (1 - 2 * t), end.x - start.x);
             const dx = Math.cos(angle), dy = Math.sin(angle);
             // The base leaves the muzzle, then the tip reaches the exact target at impact.
-            const length = 35 * size;
+            const round = f.slot === null ? shore : rounds[f.slot] ?? shore;
+            const shell = this.shellFor(round);
+            const length = round.length * size;
             const tail = { x: p.x - dx * length * t, y: p.y - dy * length * t };
-            this.shell.visible = true;
-            this.shell.position.set(tail.x + dx * length, tail.y + dy * length);
-            this.shell.rotation = angle;
-            this.shell.scale.set(size);
+            shell.visible = true;
+            shell.position.set(tail.x + dx * length, tail.y + dy * length);
+            shell.rotation = angle;
+            shell.scale.set(size);
             const shadowY = p.y + f.arc * 4 * t * (1 - t);
             g.ellipse(p.x, shadowY, size * 4, size * 2.5).fill({ color: 0x001526, alpha: 0.45 });
-            for (let j = 14; j > 0; j--) {
+            for (let j = round.trail; j > 0; j--) {
                 const u = t - j * 0.012;
                 if (u < 0) continue;
                 const a = sample(u);
-                const heat = 1 - j / 15;
+                const heat = 1 - j / (round.trail + 1);
                 g.circle(tail.x + a.x - p.x + Math.sin(j * 3) * size, tail.y + a.y - p.y, (6 - heat * 4) * size)
-                    .fill({ color: 0xffeed1, alpha: heat * 0.36 });
+                    .fill({ color: round.glow, alpha: heat * 0.5 });
             }
             for (const [radius, alpha] of [[9, 0.15], [6, 0.36], [3, 0.9]]) {
-                g.circle(tail.x, tail.y, radius * size).fill({ color: 0xffae38, alpha });
+                g.circle(tail.x, tail.y, radius * size).fill({ color: round.glow, alpha });
             }
             g.moveTo(tail.x, tail.y).lineTo(tail.x - dx * 9 * size, tail.y - dy * 9 * size)
-                .stroke({ width: 2.3 * size, color: 0xffdf82, alpha: 0.85, cap: 'round' });
+                .stroke({ width: 2.3 * size, color: 0xfff5dc, alpha: 0.85, cap: 'round' });
         } else if (time - duration < 0.64) this.burst(end, (time - duration) / 0.64, k, f.hit);
     }
 

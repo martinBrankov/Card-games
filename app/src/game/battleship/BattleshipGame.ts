@@ -8,7 +8,7 @@ import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
 import { canMove, fleetReady } from './moves';
 import { camera, duration, flight, HOME, impact, launch, returnProgress, returnStart, smooth, type Move } from './BattleCamera';
-import { FLEET, firingCell, shipCells, sunkShips, type Placement } from './rules';
+import { FLEET, firingShip, shipCells, sunkShips, type Placement } from './rules';
 import type { BattleshipEmitted, BattleshipPhase } from './types';
 
 export interface BattleshipCommands {
@@ -118,13 +118,13 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     private fire(): void {
         const ctx = this.logic.snapshot?.context;
         if (!ctx || this.move || this.dialog || ctx.target === null || !this.logic.can({ type: 'FIRE' })) return;
-        const source = firingCell(ctx.placements, ctx.shotsAtPlayer, ctx.shotsAtBot.filter(Boolean).length);
+        const source = firingShip(ctx.placements, ctx.shotsAtPlayer, ctx.shotsAtBot.filter(Boolean).length);
         this.begin('out', source, ctx.target);
     }
 
-    private begin(kind: Move['kind'], source: number | null, cell: number): void {
+    private begin(kind: Move['kind'], source: ReturnType<typeof firingShip>, cell: number): void {
         if (kind !== 'in') this.hideBanner();
-        this.move = { kind, from: source === null ? null : this.point(source, true), to: this.point(cell, kind === 'in'), time: 0, hit: false, landed: false };
+        this.move = { kind, slot: source?.slot ?? null, from: source && kind === 'out' ? this.point(source.cell, true) : null, to: this.point(cell, kind === 'in'), time: 0, hit: false, landed: false };
         this.showState();
         if (kind === 'in') this.showBanner({ title: this.config.texts.incoming, tone: 'warning' });
         this.frames?.unsubscribe();
@@ -154,8 +154,11 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
             this.logic.send(m.kind === 'out' ? { type: 'FIRE' } : { type: 'BOT_IMPACT' });
         }
         if (m.time < duration(m)) return this.renderCamera();
-        const incoming = this.logic.snapshot?.context.incoming;
-        if (m.kind === 'out' && incoming != null) return this.begin('in', null, incoming);
+        const ctx = this.logic.snapshot?.context;
+        if (m.kind === 'out' && ctx?.incoming != null) {
+            const source = firingShip(ctx.botShips, ctx.shotsAtBot, ctx.shotsAtPlayer.filter(Boolean).length);
+            return this.begin('in', source, ctx.incoming);
+        }
         this.stopCamera();
         if (this.phase() !== 'over') this.hideBanner();
         this.showState();
@@ -200,7 +203,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const start = m.from ? { x: x + span * m.from.x, y: y + span * m.from.y }
             : { x: this.size.width * (m.kind === 'in' ? 0.24 : 0.74), y: m.kind === 'in' ? -60 : this.size.height + 60 };
         p.salvo.commands.emit('frame', {
-            start, end, time: m.time - launch(m), duration: flight(m), hit: m.hit, muzzle: !!m.from,
+            start, end, slot: m.slot, time: m.time - launch(m), duration: flight(m), hit: m.hit, muzzle: !!m.from,
             scale: this.boardSize / 380, mountScale: span / p.fleetBoard.layoutWidth, arc: m.from ? span * 0.26 : this.boardSize * 0.16,
         });
     }

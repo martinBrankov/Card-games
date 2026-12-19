@@ -2,7 +2,7 @@
 import { BattleshipLogic } from '../../../src/game/battleship/BattleshipLogic';
 import { chooseShot } from '../../../src/game/battleship/bot';
 import { botFires, canMove, createContext, moveShip, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, turnedShips } from '../../../src/game/battleship/moves';
-import { CELLS, FLEET, allSunk, canPlace, cellOf, emptyShots, fire, firingCell, randomFleet, shipCells, validFleet, type Placement } from '../../../src/game/battleship/rules';
+import { CELLS, FLEET, allSunk, canPlace, cellOf, emptyShots, fire, firingShip, randomFleet, shipCells, validFleet, type Placement } from '../../../src/game/battleship/rules';
 import type { BattleshipEmitted } from '../../../src/game/battleship/types';
 
 let failures = 0;
@@ -21,11 +21,12 @@ const FIXED = [ship(5, 0, 0), ship(4, 2, 0), ship(3, 4, 0), ship(3, 6, 0), ship(
 
 {
     const shots = emptyShots();
-    check('all five intact ships take turns firing', new Set(FIXED.map((_, i) => firingCell(FIXED, shots, i))).size === 5);
+    check('all five intact ships take turns firing', FIXED.every((_, i) => firingShip(FIXED, shots, i)?.slot === i));
     shots[0] = 'hit';
-    check('even one hit rules out the entire ship', FIXED.every((_, i) => firingCell(FIXED, shots, i)! >= 20));
+    check('damage preserves both three-cell ship identities', firingShip(FIXED, shots, 1)?.slot === 2 && firingShip(FIXED, shots, 2)?.slot === 3);
+    check('even one hit rules out the entire ship', FIXED.every((_, i) => firingShip(FIXED, shots, i)!.cell >= 20));
     for (const ship of FIXED) shots[ship.row * 10] = 'hit';
-    check('no intact ship: no muzzle on the board', firingCell(FIXED, shots, 0) === null);
+    check('no intact ship: no muzzle on the board', firingShip(FIXED, shots, 0) === null);
 }
 
 // ---- placing
