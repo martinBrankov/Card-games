@@ -1,13 +1,14 @@
-import { timer, type Subscription } from 'rxjs';
-import { fadeShown, type Modal, type Settings } from '../../components';
+import { animationFrames, timer, type Subscription } from 'rxjs';
+import { type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
+import { placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { BattleshipFactory, shipButtonId, type BattleshipComponents } from './BattleshipFactory';
 import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
 import { canMove, fleetReady } from './moves';
-import { FLEET, shipCells, sunkShips, type Placement } from './rules';
+import { camera, duration, flight, HOME, impact, launch, smooth, type Move } from './BattleCamera';
+import { FLEET, firingCell, shipCells, sunkShips, type Placement } from './rules';
 import type { BattleshipEmitted, BattleshipPhase } from './types';
 
 export interface BattleshipCommands {
@@ -31,7 +32,7 @@ const FLASH_MS = 1200;
 
 /**
  * „Морска битка“ against the bot Георги.
- * Place the fleet (pick a ship, „Завърти“, tap the cell where it starts – or „Случайно подреждане“; a
+ * Place the fleet (pick a ship, „Завърти“, tap the cell where it starts – or „Разбъркай“; a
  * placed ship is dragged to move it and tapped to turn it), press „Започни“; then tap a cell of
  * „Противник“ to move the golden aim and press „Стреляй“. Every shot passes the turn. The factory builds
  * the components and the logic; this class connects them:
@@ -72,10 +73,11 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     }
 
     protected run(): void {
-        this.logic.start({ rules: this.config.rules });
+        this.logic.start({ rules: { ...this.config.rules, waitForImpact: true } });
     }
 
     protected teardown(): void {
+        if (this.parts) this.stopCamera();
         this.bannerTimer?.unsubscribe();
         this.closeDialog();
         this.logic?.destroy(); // stops the machine, so a waiting bot turn is released too
@@ -87,18 +89,117 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private restart(): void {
         if (!this.isRunning) return;
+        this.stopCamera();
         this.hideBanner();
         this.logic.send({ type: 'NEW_GAME' });
     }
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.title, p.menu, p.botName, p.botPortrait, p.status, p.enemyBoard, p.enemyHeading, p.fleetBoard, p.fleetHeading, p.playerPortrait, p.turn, p.fire, p.ships, p.tools, p.banner];
+        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.enemyHeading, p.fleetHeading, p.playerPortrait, p.turn, p.fire, p.ships, p.tools, p.banner];
     }
 
     private phase(): BattleshipPhase | null {
         const s = this.logic.snapshot;
         return s ? PHASES.find((p) => s.hasTag(p)) ?? null : null;
+    }
+
+    private move: Move | null = null;
+    private frames?: Subscription;
+    private boardSize = 1;
+    private boardY = 0;
+
+    private point(cell: number, home: boolean) {
+        const board = this.parts.fleetBoard;
+        const { x, y } = board.cellCenter(cell);
+        return { x: x / board.layoutWidth - 0.5, y: y / board.layoutHeight - 0.5 + (home ? HOME : 0) };
+    }
+
+    private fire(): void {
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx || this.move || this.dialog || ctx.target === null || !this.logic.can({ type: 'FIRE' })) return;
+        const source = firingCell(ctx.placements, ctx.shotsAtPlayer, ctx.shotsAtBot.filter(Boolean).length);
+        this.begin('out', source, ctx.target);
+    }
+
+    private begin(kind: Move['kind'], source: number | null, cell: number): void {
+        this.hideBanner();
+        this.move = { kind, from: source === null ? null : this.point(source, true), to: this.point(cell, kind === 'in'), time: 0, hit: false, landed: false };
+        this.showState();
+        this.frames?.unsubscribe();
+        let last = 0;
+        this.frames = animationFrames().subscribe(({ elapsed }) => {
+            const dt = Math.min(0.06, (elapsed - last) / 1000);
+            last = elapsed;
+            if (!this.dialog && !document.hidden) this.advance(dt);
+        });
+    }
+
+    private stopCamera(): void {
+        this.frames?.unsubscribe();
+        this.move = null;
+        this.parts.salvo.commands.emit('frame', null);
+    }
+
+    private advance(dt: number): void {
+        const m = this.move;
+        if (!m) return;
+        m.time += dt;
+        if (m.kind !== 'start' && !m.landed && m.time >= impact(m)) {
+            m.landed = true;
+            this.logic.send(m.kind === 'out' ? { type: 'FIRE' } : { type: 'BOT_IMPACT' });
+        }
+        if (m.time < duration(m)) return this.renderCamera();
+        const incoming = this.logic.snapshot?.context.incoming;
+        if (m.kind === 'out' && incoming != null) return this.begin('in', null, incoming);
+        this.stopCamera();
+        if (this.phase() !== 'over') this.hideBanner();
+        this.showState();
+    }
+
+    private renderCamera(): void {
+        const p = this.parts;
+        const m = this.move;
+        const ctx = this.logic.snapshot?.context;
+        const own = this.phase() === 'placing' || ctx?.winner === 'bot';
+        const pose = m ? camera(m, !!ctx?.winner) : { x: 0, y: own ? HOME : 0, zoom: 1 };
+        const span = this.boardSize * pose.zoom;
+        const x = this.size.width / 2 - span * pose.x;
+        const y = this.boardY - span * pose.y;
+        const age = m ? m.time - impact(m) : 0;
+        // Visibility follows the stage of the shot, not the target row. A close-up of
+        // a ship at the very top must not pull the other board into view.
+        let fleet = own ? 1 : 0;
+        let enemy = 1 - fleet;
+        if (m) {
+            if (m.kind === 'start') {
+                enemy = smooth(m.time / duration(m));
+                fleet = 1 - enemy;
+            } else if (m.kind === 'out') {
+                const t = (m.time - launch(m)) / flight(m);
+                fleet = smooth(m.time / 0.42) * (1 - smooth((t - 0.55) / 0.36));
+                enemy = 1 - smooth(m.time / 0.53) + smooth((t - 0.1) / 0.32);
+            } else {
+                fleet = smooth(m.time / 0.48) * (ctx?.winner ? 1 : 1 - smooth((age - 0.62) / 0.5));
+                enemy = 1 - fleet;
+            }
+        }
+        p.sea.visible = !!m;
+        if (m) p.sea.alpha = smooth(m.time / 0.26) * smooth((duration(m) - m.time) / 0.32);
+        for (const [board, offset] of [[p.enemyBoard, 0], [p.fleetBoard, HOME]] as const) {
+            board.alpha = offset === HOME ? fleet : enemy;
+            board.visible = board.alpha > 0;
+            board.scale.set(span / board.layoutWidth);
+            board.position.set(x - span / 2, y + span * (offset - 0.5));
+        }
+        if (!m || m.kind === 'start') return;
+        const end = { x: x + span * m.to.x, y: y + span * m.to.y };
+        const start = m.from ? { x: x + span * m.from.x, y: y + span * m.from.y }
+            : { x: this.size.width * (m.kind === 'in' ? 0.24 : 0.74), y: m.kind === 'in' ? -60 : this.size.height + 60 };
+        p.salvo.commands.emit('frame', {
+            start, end, time: m.time - launch(m), duration: flight(m), hit: m.hit, muzzle: !!m.from,
+            scale: this.boardSize / 380, mountScale: span / p.fleetBoard.layoutWidth, arc: m.from ? span * 0.26 : this.boardSize * 0.16,
+        });
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -112,7 +213,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
             this.logic.send({ type: 'MOVE_SHIP', slot: id, row, col });
         });
         this.listen(p.enemyBoard.output.on('tapCell'), (cell) => this.logic.send({ type: 'TARGET', cell }));
-        this.listen(p.fire.output.on('action'), () => this.logic.send({ type: 'FIRE' }));
+        this.listen(p.fire.output.on('action'), () => this.fire());
         this.listen(p.ships.output.on('action'), (id) => {
             const slot = FLEET.findIndex((_, i) => shipButtonId(i) === id);
             if (slot >= 0) this.logic.send({ type: 'SELECT_SHIP', slot });
@@ -120,7 +221,10 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'ROTATE') this.logic.send({ type: 'ROTATE' });
             if (id === 'RANDOM') this.logic.send({ type: 'RANDOMIZE' });
-            if (id === 'START') this.logic.send({ type: 'START' });
+            if (id === 'START' && !this.move && this.logic.can({ type: 'START' })) {
+                this.logic.send({ type: 'START' });
+                this.begin('start', null, 0);
+            }
             if (id === 'NEW_GAME') this.restart();
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
@@ -156,6 +260,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private onShot({ by, result }: Emitted<'shot'>): void {
         const t = this.config.texts;
+        if (this.move) this.move.hit = result !== 'miss';
         const texts = by === 'player' ? { miss: t.miss, hit: t.hit, sunk: t.sunk } : { miss: t.botMiss, hit: t.botHit, sunk: t.botSunk };
         if (this.logic.snapshot?.context.winner === null) this.flash({ title: texts[result], tone: result === 'miss' ? 'info' : by === 'player' ? 'success' : 'warning' });
         this.notify('shot', { by, result });
@@ -181,6 +286,8 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const ctx = s.context;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        const busy = this.move !== null;
+        const aiming = !busy && phase === 'playerTurn';
 
         // the charts: your fleet with Georgi's shots; Georgi's board shows shots and the ships already sunk only
         // ids = FLEET slots, so a drag names the ship the logic knows
@@ -194,24 +301,27 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         p.enemyBoard.commands.emit('setShips', sunkBot.map((i) => ({ ...ctx.botShips[i], sunk: true })));
         p.enemyBoard.commands.emit('setShots', ctx.shotsAtBot.flatMap((shot, cell) => (shot ? [{ cell, hit: shot === 'hit' }] : [])));
         p.enemyBoard.commands.emit('setTarget', phase === 'playerTurn' ? ctx.target : null);
-        p.enemyBoard.commands.emit('setInteractive', phase === 'playerTurn');
+        p.enemyBoard.commands.emit('setInteractive', aiming);
 
         // plates and portraits
         const placing = phase === 'placing';
         const placedCount = mine.length;
         p.status.commands.emit('setText', placing ? `${t.place} · ${placedCount}/${FLEET.length}` : phase === 'botTurn' ? t.enemyThinks : phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : t.enemyWaits);
         p.turn.commands.emit('setText', phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : phase === 'botTurn' ? t.enemyThinks : t.yourTurn);
-        fadeShown(p.turn, !placing);
-        fadeShown(p.playerPortrait, !placing);
+        p.turn.visible = p.playerPortrait.visible = !busy && !placing && phase !== 'over';
+        p.botPortrait.visible = p.botName.visible = !busy && !placing;
+        p.status.visible = !busy;
+        p.fleetHeading.visible = !busy && (placing || ctx.winner === 'bot');
+        p.enemyHeading.visible = !busy && !p.fleetHeading.visible;
         p.playerPortrait.commands.emit('setActive', phase === 'playerTurn');
         p.botPortrait.commands.emit('setActive', phase === 'botTurn');
 
         // buttons
-        fadeShown(p.fire, phase === 'playerTurn' || phase === 'botTurn');
-        p.fire.commands.emit('setEnabled', { id: 'FIRE', enabled: phase === 'playerTurn' && ctx.target !== null });
-        fadeShown(p.ships, placing);
+        p.fire.visible = aiming;
+        p.fire.commands.emit('setEnabled', { id: 'FIRE', enabled: aiming && ctx.target !== null });
+        p.ships.visible = placing;
         FLEET.forEach((size, slot) => p.ships.commands.emit('setLabel', { id: shipButtonId(slot), label: slot === ctx.selected ? `‹${size}›` : ctx.placements[slot] ? `${size}✓` : String(size) }));
-        fadeShown(p.tools, placing || phase === 'over');
+        p.tools.visible = !busy && (placing || phase === 'over');
         p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['ROTATE', 'RANDOM', 'START']);
         const turned = ctx.placements[ctx.selected]?.horizontal ?? ctx.horizontal;
         p.tools.commands.emit('setLabel', { id: 'ROTATE', label: `${t.rotate} ${turned ? '↔' : '↕'}` });
@@ -285,51 +395,33 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
+        p.sea.commands.emit('setSize', { width, height });
         this.dialog?.commands.emit('setScreen', size);
-        if (isWide(size)) return this.layoutWide(size);
-
-        const gap = 28;
-        const { place, center, placeBoard, inset, first, bottom, boardHeight } = fitBoardColumn(size, p.enemyBoard, 80, 102, { gap });
-        place(p.menu, 8, 6);
-        if (!placeInTopRow(size, p.title)) center(p.title, 6);
-        place(p.botPortrait, 34, inset + 26);
-        place(p.botName, 62, inset + 11);
-        place(p.status, 184, inset + 6);
-        center(p.enemyHeading, first - 26);
-        placeBoard(p.fleetBoard, first + boardHeight + gap);
-        center(p.fleetHeading, first + boardHeight + 2);
-        place(p.playerPortrait, 34, bottom + 32);
-        place(p.turn, 62, bottom + 13);
-        place(p.fire, 390 - p.fire.layoutWidth, bottom + 8);
-        place(p.ships, 10, bottom + 8);
-        place(p.tools, 10, bottom + 54);
-        place(p.banner, 200, first + boardHeight + gap / 2);
-    }
-
-    /** Desktop: the two boards side by side (enemy left, your fleet right), players above, tools below. */
-    private layoutWide(size: SceneSize): void {
-        const p = this.parts;
-        const { layoutWidth: bw, layoutHeight: bh } = p.enemyBoard;
-        const W = 2 * bw + 100;
-        const H = bh + 220;
-        const { place, center } = fitFrame(size, { width: W, height: H });
-        const lx = 30;
-        const rx = W - 30 - bw;
-        place(p.menu, 8, 6);
-        if (!placeInTopRow(size, p.title)) center(p.title, W / 2, 6);
-        place(p.botPortrait, lx + 26, 74);
-        place(p.botName, lx + 54, 58);
-        place(p.status, rx, 54);
-        place(p.enemyBoard, lx, 112);
-        center(p.enemyHeading, lx + bw / 2, 100);
-        place(p.fleetBoard, rx, 112);
-        center(p.fleetHeading, rx + bw / 2, 100);
-        const bottom = 112 + bh + 14;
-        place(p.playerPortrait, lx + 26, bottom + 27);
-        place(p.turn, lx + 54, bottom + 8);
-        place(p.ships, rx, bottom + 2);
-        place(p.tools, rx, bottom + 48);
-        place(p.fire, W - 30 - p.fire.layoutWidth, bottom + 48);
-        place(p.banner, W / 2, 112 + bh / 2);
+        const ui = Math.min(width / 400, height / 580, 1.35);
+        const left = (width - 400 * ui) / 2;
+        const place = (part: Placeable, x: number, y: number) => {
+            part.scale.set(ui);
+            part.position.set(left + x * ui, y);
+        };
+        const top = placeInTopRow(size, p.title) ? 0 : 56 * ui;
+        place(p.menu, 8, 6 * ui);
+        if (top) place(p.title, 101, 6 * ui);
+        this.boardSize = Math.min(width - 6, height - top - 196 * ui);
+        this.boardY = (height + top - 12 * ui) / 2;
+        const above = this.boardY - this.boardSize / 2;
+        const below = this.boardY + this.boardSize / 2;
+        const header = above - 82 * ui;
+        place(p.botPortrait, 34, header + 23 * ui);
+        place(p.botName, 62, header + 8 * ui);
+        place(p.status, this.phase() === 'placing' ? 100 : 190, header + 3 * ui);
+        place(p.enemyHeading, 110, above - 31 * ui);
+        place(p.fleetHeading, 110, above - 31 * ui);
+        place(p.playerPortrait, 34, below + 41 * ui);
+        place(p.turn, 62, below + 22 * ui);
+        place(p.fire, 220, below + 17 * ui);
+        place(p.ships, 10, below + 9 * ui);
+        place(p.tools, 10, below + 56 * ui);
+        place(p.banner, 200, this.phase() === 'over' && !this.move ? this.boardY : below + 46 * ui);
+        this.renderCamera();
     }
 }

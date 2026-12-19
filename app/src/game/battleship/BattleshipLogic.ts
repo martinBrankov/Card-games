@@ -1,6 +1,6 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botFires, canTarget, createContext, fleetReady, moveShip, newGame, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, type BattleshipInput, type Step } from './moves';
+import { botFires, botTarget, canTarget, createContext, fleetReady, moveShip, newGame, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, type BattleshipInput, type Step } from './moves';
 import type { BattleshipContext, BattleshipEmitted, BattleshipEvent, BattleshipPhase } from './types';
 
 interface Enqueue {
@@ -79,7 +79,16 @@ const machine = setup({
         },
         botTurn: {
             tags: 'botTurn',
+            always: { guard: ({ context }) => !!context.rules.waitForImpact, target: 'incoming' },
             after: { botThinks: { target: 'afterBotShot', actions: 'botFires' } },
+        },
+        incoming: {
+            tags: 'botTurn',
+            entry: enqueueActions(({ context, enqueue }) => {
+                const incoming = botTarget(context);
+                enqueue.assign(() => ({ incoming }));
+            }),
+            on: { BOT_IMPACT: { target: 'afterBotShot', actions: 'botFires' } },
         },
         afterBotShot: {
             always: [{ guard: 'over', target: 'over' }, { target: 'playerTurn' }],

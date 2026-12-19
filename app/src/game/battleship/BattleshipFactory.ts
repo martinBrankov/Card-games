@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, BattleshipBoard, Modal, Portrait, TextPlate } from '../../components';
+import { ActionBar, Backdrop, Banner, BattleshipBoard, NavalShot, Modal, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GoldSkin } from '../skins/GoldSkin';
 import { BattleshipLogic } from './BattleshipLogic';
@@ -8,6 +8,7 @@ import { COLUMNS, FLEET } from './rules';
 /** Everything on the „Морска битка“ screen. */
 export interface BattleshipComponents {
     backdrop: Backdrop;
+    sea: Backdrop;
     title: TextPlate;
     menu: ActionBar;
     botPortrait: Portrait;
@@ -22,6 +23,7 @@ export interface BattleshipComponents {
     fire: ActionBar;
     ships: ActionBar;
     tools: ActionBar;
+    salvo: NavalShot;
     banner: Banner;
 }
 
@@ -56,6 +58,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
         const button = (id: string, label: string, kind: 'dark' | 'gold') => ({ id, label, assets: gold.button(kind) });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
+            sea: this.create(Backdrop, { assets: { background: { fill: 0x041c33, radius: 0 }, cover: this.asset('ocean'), board: null } }),
             title: darkPlate(t.title, 198, 40, 0.5, gold.glow),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
@@ -91,6 +94,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
                 actions: [button('ROTATE', t.rotate, 'dark'), button('RANDOM', t.random, 'dark'), button('START', t.start, 'gold'), button('NEW_GAME', t.newGame, 'gold')],
                 visible: ['ROTATE', 'RANDOM', 'START'],
             }),
+            salvo: this.create(NavalShot, {}),
             banner: this.create(Banner, { width: 300, height: 90, ...gold.banner() }),
         };
     }

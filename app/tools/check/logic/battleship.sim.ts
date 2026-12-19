@@ -2,7 +2,7 @@
 import { BattleshipLogic } from '../../../src/game/battleship/BattleshipLogic';
 import { chooseShot } from '../../../src/game/battleship/bot';
 import { botFires, canMove, createContext, moveShip, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, turnedShips } from '../../../src/game/battleship/moves';
-import { CELLS, FLEET, allSunk, canPlace, cellOf, emptyShots, fire, randomFleet, shipCells, validFleet, type Placement } from '../../../src/game/battleship/rules';
+import { CELLS, FLEET, allSunk, canPlace, cellOf, emptyShots, fire, firingCell, randomFleet, shipCells, validFleet, type Placement } from '../../../src/game/battleship/rules';
 import type { BattleshipEmitted } from '../../../src/game/battleship/types';
 
 let failures = 0;
@@ -18,6 +18,15 @@ const lcg = (seed: number) => {
 const ship = (size: number, row: number, col: number, horizontal = true): Placement => ({ size, row, col, horizontal });
 /** A fixed legal fleet, in FLEET order. */
 const FIXED = [ship(5, 0, 0), ship(4, 2, 0), ship(3, 4, 0), ship(3, 6, 0), ship(2, 8, 0)];
+
+{
+    const shots = emptyShots();
+    check('all five intact ships take turns firing', new Set(FIXED.map((_, i) => firingCell(FIXED, shots, i))).size === 5);
+    shots[0] = 'hit';
+    check('even one hit rules out the entire ship', FIXED.every((_, i) => firingCell(FIXED, shots, i)! >= 20));
+    for (const ship of FIXED) shots[ship.row * 10] = 'hit';
+    check('no intact ship: no muzzle on the board', firingCell(FIXED, shots, 0) === null);
+}
 
 // ---- placing
 check('too far right / down / negative → refused', !canPlace([], ship(5, 0, 6)) && !canPlace([], ship(3, 8, 0, false)) && !canPlace([], ship(2, -1, 0)) && !canPlace([], ship(2, 0, 10)));
@@ -149,6 +158,28 @@ async function setup(seed: number, botDelay = 0) {
 }
 
 (async () => {
+    {
+        const { logic, events } = make();
+        logic.start({ rules: { waitForImpact: true, botDelay: 0 }, random: lcg(10) });
+        logic.send({ type: 'RANDOMIZE' });
+        logic.send({ type: 'START' });
+        const shoot = (cell: number) => {
+            logic.send({ type: 'TARGET', cell });
+            logic.send({ type: 'FIRE' });
+        };
+        shoot(0);
+        const cell = logic.snapshot!.context.incoming!;
+        await sleep(20);
+        check('incoming waits for impact and does not reveal the result', cell >= 0 && tag(logic) === 'botTurn' && !logic.snapshot!.context.shotsAtPlayer.some(Boolean));
+        logic.send({ type: 'BOT_IMPACT' });
+        logic.send({ type: 'BOT_IMPACT' });
+        check('the shell lands exactly once in the chosen cell', !!logic.snapshot!.context.shotsAtPlayer[cell] && events.filter(e => e.type === 'shot').length === 2 && tag(logic) === 'playerTurn');
+        shoot(1);
+        logic.send({ type: 'NEW_GAME' });
+        logic.send({ type: 'BOT_IMPACT' });
+        check('restart clears the pending shell', logic.snapshot!.context.incoming === null && !logic.snapshot!.context.shotsAtPlayer.some(Boolean) && tag(logic) === 'placing');
+        logic.destroy();
+    }
     {
         const { logic } = await setup(1);
         check('starts in placing; „Започни“ refused with an incomplete fleet', tag(logic) === 'placing');

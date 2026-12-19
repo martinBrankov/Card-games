@@ -30,6 +30,7 @@ export function createContext(input: BattleshipInput = {}): BattleshipContext {
         shotsAtBot: emptyShots(),
         shotsAtPlayer: emptyShots(),
         target: null,
+        incoming: null,
         winner: null,
     };
 }
@@ -136,14 +137,19 @@ export function playerFires(ctx: BattleshipContext): Step {
     return { context: { ...ctx, shotsAtBot: shot.shots, target: null, winner: won ? 'player' : null }, events };
 }
 
-/** Georgi's shot, chosen from his own shots and the ships he has sunk; never a cell fired at before. */
+/** Choose once, before the flight. Only the shot history and known wrecks inform the aim. */
+export function botTarget(ctx: BattleshipContext): number {
+    const ships = ctx.placements as Placement[];
+    return chooseShot(ctx.shotsAtPlayer, cellsOf(ships, sunkShips(ships, ctx.shotsAtPlayer)), ctx.random);
+}
+
 export function botFires(ctx: BattleshipContext): Step {
     const ships = ctx.placements as Placement[];
-    const cell = chooseShot(ctx.shotsAtPlayer, cellsOf(ships, sunkShips(ships, ctx.shotsAtPlayer)), ctx.random);
+    const cell = ctx.incoming ?? botTarget(ctx);
     const shot = cell < 0 ? null : fire(ships, ctx.shotsAtPlayer, cell);
     if (!shot) return unchanged(ctx);
     const won = allSunk(ships, shot.shots);
     const events: BattleshipEmitted[] = [{ type: 'shot', by: 'bot', cell, result: shot.result }];
     if (won) events.push({ type: 'gameOver', winner: 'bot' });
-    return { context: { ...ctx, shotsAtPlayer: shot.shots, winner: won ? 'bot' : null }, events };
+    return { context: { ...ctx, incoming: null, shotsAtPlayer: shot.shots, winner: won ? 'bot' : null }, events };
 }

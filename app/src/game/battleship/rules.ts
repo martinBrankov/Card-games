@@ -100,6 +100,15 @@ export function shipAt(ships: readonly Placement[], cell: number): number {
     return ships.findIndex((s) => shipCells(s)?.includes(cell));
 }
 
+/** Cycle through completely intact ships. A shore shot has no ship cell. */
+export function firingCell(ships: readonly (Placement | null)[], damage: Shots, volley: number): number | null {
+    const ready = ships.flatMap(ship => {
+        const cells = ship && shipCells(ship);
+        return cells && cells.every(cell => damage[cell] !== 'hit') ? [cells[Math.floor((cells.length - 1) / 2)]] : [];
+    });
+    return ready.length ? ready[volley % ready.length] : null;
+}
+
 /** Is the ship hit on every cell? */
 export function isSunk(ship: Placement, shots: Shots): boolean {
     return (shipCells(ship) ?? []).every((c) => shots[c] === 'hit');

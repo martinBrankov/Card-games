@@ -3,6 +3,8 @@ import type { Placement, Shots, ShotResult } from './rules';
 export interface BattleshipRules {
     /** Georgi waits at least this long before he fires (ms). */
     botDelay: number;
+    /** The animated board acknowledges the incoming shell instead of advancing on a timer. */
+    waitForImpact?: boolean;
 }
 
 export interface BattleshipContext {
@@ -22,6 +24,8 @@ export interface BattleshipContext {
     shotsAtPlayer: Shots;
     /** The cell the golden aim is on (only the FIRE event shoots). */
     target: number | null;
+    /** Destination only. Never expose a bot ship as the source of a shell. */
+    incoming: number | null;
     winner: 'player' | 'bot' | null;
 }
 
@@ -35,6 +39,7 @@ export type BattleshipEvent =
     | { type: 'START' }
     | { type: 'TARGET'; cell: number }
     | { type: 'FIRE' }
+    | { type: 'BOT_IMPACT' }
     | { type: 'NEW_GAME' };
 
 export type BattleshipEmitted =
