@@ -94,6 +94,7 @@ export { BackgammonBoard, type BackgammonBoardConfig, type BackgammonBoardComman
 export { Dice, type DiceConfig, type DiceCommands, type DiceOutput } from './Dice';
 export { BattleshipBoard, type BattleshipBoardConfig, type BattleshipBoardCommands, type BattleshipBoardOutput, type BoardShip, type BoardShot } from './BattleshipBoard';
 export { PowerMeter, type PowerMeterConfig, type PowerMeterCommands, type PowerMeterOutput } from './PowerMeter';
+export { SpinPicker, type SpinPickerConfig, type SpinPickerCommands, type SpinPickerOutput } from './SpinPicker';
 export { PhysicsField, type PhysicsFieldConfig, type PhysicsFieldCommands, type PhysicsFieldOutput, type FieldBody, type FieldPose, type FieldShape, type FieldArea, type FieldTrim, type FieldDecor, type FieldBleed, type FieldGuide, type FieldPoint } from './PhysicsField';
 export { AssociationGrid, type AssociationGridConfig, type AssociationGridCommands, type AssociationGridOutput, type GridReveal } from './AssociationGrid';
 export { TextFields, type TextFieldsConfig, type TextFieldsCommands, type TextFieldsOutput, type TextField } from './TextFields';

@@ -3,12 +3,13 @@ import type { GameHost, SceneSize } from '../base/GameHost';
 import { World, type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { NO_SPIN, SpinTracker, cast, cueAfterContact, pocketAt, type Spin } from '../cue-kit/spin';
 import { chooseShot } from './bot';
-import { SNOOKER_BALL_COLORS, SnookerFactory, kindOf, type SnookerComponents } from './SnookerFactory';
+import { SNOOKER_BALL_COLORS, STEPS, SnookerFactory, kindOf, type ShotStep, type SnookerComponents } from './SnookerFactory';
 import type { SnookerLogic } from './SnookerLogic';
 import { DEFAULT_SNOOKER_CONFIG, type SnookerConfig } from './config';
 import { COLOUR_ID, colourOf, isOn, levelOf, remaining, type On, type Player } from './rules';
-import { BAULK_Y, CLOTH, D_RADIUS, POCKETS, SPOTS, ShotTracker, TABLE, addBall, aimLine, buildTable, colourSpot, cueSpot, numberOf, rack } from './table';
+import { BAULK_Y, CLOTH, D_RADIUS, POCKETS, SPEC, SPOTS, ShotTracker, TABLE, addBall, aimLine, buildTable, colourSpot, cueSpot, numberOf, rack } from './table';
 import type { SnookerEmitted, SnookerPhase } from './types';
 
 export interface SnookerCommands {
@@ -38,8 +39,8 @@ const STICK_LENGTH = 230;
 const STICK_GAP = { min: 5, max: 60 };
 /** A pull this long is full power, px of the table. */
 export const PULL_FULL = 140;
-/** A pull shorter than this keeps the old aim (the finger has not moved yet), px. */
-const PULL_AIM = 6;
+/** A finger that moved less than this on the table was a tap (aim straight at that point), px. */
+const TAP = 6;
 /** Released under this power the shot is called off (the finger went back to where it pressed). */
 const MIN_POWER = 0.05;
 /** Power → speed: power^SPEED_CURVE of the strongest shot, so short pulls give the fine soft shots. */
@@ -49,10 +50,19 @@ const FLASH_MS = 1700;
 const CLACK_MS = 70;
 /** The faint rings round the balls on while the player aims. */
 const ON_RING = { color: 0xfff4d6, width: 1, alpha: 0.4, gap: 2.2 };
+/** The guides: the cue ball's way (dashed), the struck ball's whole way to a cushion, a ball or a pocket (solid; green into a pocket). */
+const GUIDE = { cue: 0xfff4d6, ball: 0xf6dc95, pot: 0x8ee08e };
+/** How far the cue ball's way after the hit is drawn at most, px. */
+const AFTER_MAX = 120;
+/** How far out the tip may go on the ball (the picker's reach), a part of the radius – the stick shows it from above. */
+const TIP_REACH = 0.72;
 
 /**
- * „Снукър“ against Георги on a table seen from above. You shoot like at billiards: press anywhere, pull back and
- * release – the cue ball goes the other way, as hard as the pull is long. A red (1), then a colour (2–7, it comes
+ * „Снукър“ against Георги on a table seen from above. A shot has three steps (Martin: „first where I hit, then the
+ * spin, then the power“): 1 · Посока – drag on the table to turn the cue round the cue ball, or tap where it should
+ * point; 2 · Фалц – move the point on the cue ball (`SpinPicker`); 3 · Сила – press anywhere, pull back and
+ * release, as hard as the pull is long. The guides show the cue ball's way (dashed, bent by the spin after the
+ * hit) and the struck ball's whole way to a cushion, a ball or a pocket (solid; green when it drops). A red (1), then a colour (2–7, it comes
  * back on its spot while reds are left), … then the colours in order; a foul gives the other player at least 4.
  * The balls roll by the shared cue-sports physics (`cue-kit/table.ts`), `ShotTracker` notes what fell and what
  * was hit first, and `SnookerLogic` applies the rules. Георги tries his shots on a copy of the table (`bot.ts`).
@@ -66,6 +76,13 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
     private power = 0;
     /** Where the finger pressed (the pull is measured from there); null = no pull. */
     private pullStart: { x: number; y: number } | null = null;
+    /** The finger turning the cue in the aim step: where it pressed, where it was, whether it moved (else a tap). */
+    private turning: { start: { x: number; y: number }; last: { x: number; y: number }; moved: boolean } | null = null;
+    private step: ShotStep = 'aim';
+    /** Where the tip meets the cue ball in the player's shot. */
+    private spin: Spin = NO_SPIN;
+    /** The spin of the shot that rolls now. */
+    private spinning: SpinTracker | null = null;
     private lastClack = 0;
     private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -90,21 +107,21 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         return this.factory.createComponents();
     }
 
-    /** Keep the scores above the rails and centre the power gauge (or replay) below the table. */
+    /** Keep the scores above the rails; below the table the steps, then the spin ball beside the power gauge (after the frame: the replay). */
     protected override layout(size: SceneSize): void {
         super.layout(size);
         const { width, height } = size;
-        const { field, you, bot, power, banner } = this.p;
+        const { field, you, bot, power, steps, spin, banner } = this.p;
         if (!size.topInset || width >= height) return;
 
         const ui = Math.min(width / 396, height / 620, 1.25);
         const gap = 5 * ui;
         const scoreScale = 0.84 * ui;
         const top = you.layoutHeight * scoreScale + 2 * gap;
-        // the power gauge while playing, the replay row after the game: one row, the table takes the rest
-        const replay = this.p.replayButton;
-        const footer = replay?.visible ? replay : power.visible ? power : null;
-        const bottom = footer ? footer.layoutHeight * ui + 2 * gap : gap;
+        const replay = this.p.replayButton?.visible ? this.p.replayButton : null;
+        const row = Math.max(spin.layoutHeight, power.layoutHeight);
+        const footer = replay ? replay.layoutHeight : (steps.visible ? steps.layoutHeight + 5 : 0) + (spin.visible || power.visible ? row : 0);
+        const bottom = footer ? footer * ui + 3 * gap : gap;
         const scale = Math.min((width - 4) / TABLE.width, (height - top - bottom) / TABLE.height);
         const center = (height + top - bottom) / 2;
         const half = TABLE.height * scale / 2;
@@ -118,9 +135,20 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         bot.scale.set(scoreScale);
         you.position.set((width - gap) / 2 - you.layoutWidth * scoreScale, scoreY);
         bot.position.set((width + gap) / 2, scoreY);
-        if (!footer) return;
-        footer.scale.set(ui);
-        footer.position.set((width - footer.layoutWidth * ui) / 2, center + half + gap);
+        let y = center + half + gap;
+        const put = (part: typeof power | typeof steps | typeof spin, x: number, at: number) => {
+            part.scale.set(ui);
+            part.position.set(x, at);
+        };
+        if (replay) return put(replay, (width - replay.layoutWidth * ui) / 2, y);
+        if (steps.visible) {
+            put(steps, (width - steps.layoutWidth * ui) / 2, y);
+            y += (steps.layoutHeight + 5) * ui;
+        }
+        const rowWidth = (spin.layoutWidth + 10 + power.layoutWidth) * ui;
+        const x = (width - rowWidth) / 2;
+        put(spin, x, y);
+        put(power, x + (spin.layoutWidth + 10) * ui, y + ((row - power.layoutHeight) / 2) * ui);
     }
 
     protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
@@ -168,12 +196,20 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             for (const c of cushions) this.show(c, CUSHION);
             POCKETS.forEach((pk, i) => p.field.commands.emit('addBody', { id: POCKET_VIEW + i, shape: { type: 'circle', radius: pk.r + 2 }, x: pk.x, y: pk.y, color: 0x080808, edge: 0x3a2a14, layer: 0 }));
         }
-        this.listen(p.field.output.on('press'), (pt) => {
-            if (this.phase === 'player' && this.cue) this.pullStart = pt;
+        this.listen(p.field.output.on('press'), (pt) => this.press(pt));
+        this.listen(p.field.output.on('drag'), (pt) => (this.step === 'aim' ? this.turn(pt) : this.pull(pt)));
+        this.listen(p.field.output.on('release'), (pt) => (this.step === 'aim' ? this.aimed(pt) : this.release(pt)));
+        this.listen(p.field.output.on('cancel'), () => {
+            this.turning = null;
+            this.endPull();
         });
-        this.listen(p.field.output.on('drag'), (pt) => this.pull(pt));
-        this.listen(p.field.output.on('release'), (pt) => this.release(pt));
-        this.listen(p.field.output.on('cancel'), () => this.endPull());
+        this.listen(p.steps.output.on('action'), (id) => {
+            if (this.phase === 'player' && (STEPS as readonly string[]).includes(id)) this.goTo(id as ShotStep);
+        });
+        this.listen(p.spin.output.on('spin'), (spin) => {
+            this.spin = spin;
+            this.showAim();
+        });
 
         const on = <T extends SnookerEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
@@ -248,16 +284,59 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         return Math.max(MIN_POWER, Math.min(1, Math.pow(speed / TABLE.maxSpeed, 1 / SPEED_CURVE)));
     }
 
-    /** The finger pulls back from where it pressed: the aim is the other way, the power its length. */
+    /** A finger on the table: in the aim step it starts turning the cue, in the power step it starts the pull. */
+    private press(pt: { x: number; y: number }): void {
+        if (this.phase !== 'player' || !this.cue) return;
+        if (this.step === 'aim') this.turning = { start: pt, last: pt, moved: false };
+        else if (this.step === 'power') this.pullStart = pt;
+    }
+
+    /** The aim step: the cue turns round the cue ball as far as the finger turns round it (far from the ball = finer). */
+    private turn(pt: { x: number; y: number }): void {
+        const turning = this.turning;
+        const cue = this.cue;
+        if (!turning || !cue || this.phase !== 'player') return;
+        if (Math.hypot(pt.x - turning.start.x, pt.y - turning.start.y) >= TAP) turning.moved = true;
+        if (!turning.moved) return;
+        const before = Math.atan2(turning.last.y - cue.y, turning.last.x - cue.x);
+        const now = Math.atan2(pt.y - cue.y, pt.x - cue.x);
+        let delta = now - before;
+        if (delta > Math.PI) delta -= 2 * Math.PI;
+        if (delta < -Math.PI) delta += 2 * Math.PI;
+        this.angle += delta;
+        turning.last = pt;
+        this.showAim();
+    }
+
+    /** The finger left the table in the aim step: a tap points the cue at that point. */
+    private aimed(pt: { x: number; y: number }): void {
+        const turning = this.turning;
+        const cue = this.cue;
+        this.turning = null;
+        if (!turning || !cue || this.phase !== 'player') return;
+        if (!turning.moved && Math.hypot(pt.x - cue.x, pt.y - cue.y) > TABLE.ball) this.angle = Math.atan2(pt.y - cue.y, pt.x - cue.x);
+        this.showAim();
+    }
+
+    /** The power step: the pull's length is the power (the aim stays). */
     private pull(pt: { x: number; y: number }): void {
         const start = this.pullStart;
         if (!start || this.phase !== 'player') return;
-        const dx = pt.x - start.x;
-        const dy = pt.y - start.y;
-        const length = Math.hypot(dx, dy);
-        if (length >= PULL_AIM) this.angle = Math.atan2(-dy, -dx);
-        this.power = Math.min(1, length / PULL_FULL);
+        this.power = Math.min(1, Math.hypot(pt.x - start.x, pt.y - start.y) / PULL_FULL);
         this.showPower();
+        this.showAim();
+    }
+
+    /** Goes to a step of the player's shot: the gold button, the picker live only in the spin step, the hint. */
+    private goTo(step: ShotStep): void {
+        this.step = step;
+        this.turning = null;
+        this.pullStart = null;
+        this.power = 0;
+        for (const id of STEPS) this.p.steps.commands.emit('setActive', { id, active: id === step });
+        this.p.spin.commands.emit('setInteractive', step === 'spin' && this.phase === 'player');
+        this.showPower();
+        this.showHint();
         this.showAim();
     }
 
@@ -266,7 +345,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         this.pull(pt);
         const power = this.power;
         this.endPull();
-        if (this.phase === 'player' && power >= MIN_POWER) this.shoot(this.angle, this.speedOf(power));
+        if (this.phase === 'player' && power >= MIN_POWER) this.shoot(this.angle, this.speedOf(power), this.spin);
     }
 
     /** No pull any more: the stick rests behind the ball, the meter shows the ball on. */
@@ -277,7 +356,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         if (this.phase === 'player') this.showAim();
     }
 
-    /** The stick behind the cue ball, the guides and the rings round the balls on; hidden when no one aims. */
+    /** The stick behind the cue ball (off its middle by the side spin), the guides and the rings round the balls on; hidden when no one aims. */
     private showAim(visible = this.phase === 'player'): void {
         const cue = this.cue;
         const line = visible ? aimLine(this.world, this.angle) : null;
@@ -286,20 +365,23 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             this.field.commands.emit('addBody', { id: CUE_STICK, shape: { type: 'capsule', length: STICK_LENGTH, radius: 2.8 }, x: -500, y: -500, alpha: 0 });
             return;
         }
+        const spin = this.phase === 'player' ? this.spin : NO_SPIN;
         const guides: FieldGuide[] = [
-            { points: [line.from, line.to], color: 0xfff4d6, width: 1.3, alpha: 0.8, dashed: true },
-            { circle: { x: line.to.x, y: line.to.y, radius: TABLE.ball }, color: 0xfff4d6, width: 1.1, alpha: 0.75 },
+            { points: [line.from, line.to], color: GUIDE.cue, width: 1.3, alpha: 0.8, dashed: true },
+            { circle: { x: line.to.x, y: line.to.y, radius: TABLE.ball }, color: GUIDE.cue, width: 1.1, alpha: 0.75 },
+            ...this.ways(line, spin),
         ];
-        if (line.target && line.targetDir) guides.push({ points: [{ x: line.target.x, y: line.target.y }, { x: line.target.x + line.targetDir.x * 40, y: line.target.y + line.targetDir.y * 40 }], color: 0xf6dc95, width: 1.6, alpha: 0.85 });
         if (this.phase === 'player') guides.push(...this.onRings());
         this.field.commands.emit('setGuides', guides);
+        const dir = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
+        const side = spin.x * TABLE.ball * TIP_REACH;
         const gap = STICK_GAP.min + (STICK_GAP.max - STICK_GAP.min) * this.power;
         const back = TABLE.ball + gap + STICK_LENGTH / 2;
         this.field.commands.emit('addBody', {
             id: CUE_STICK,
             shape: { type: 'capsule', length: STICK_LENGTH, radius: 2.8 },
-            x: cue.x - Math.cos(this.angle) * back,
-            y: cue.y - Math.sin(this.angle) * back,
+            x: cue.x - dir.x * back - dir.y * side,
+            y: cue.y - dir.y * back + dir.x * side,
             angle: this.angle,
             picture: this.factory.art('cue'),
             pictureScale: 1,
@@ -307,6 +389,32 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             edge: 0x5a3a18,
             layer: 3,
         });
+    }
+
+    /**
+     * The ways after the hit: the struck ball's whole way along the line of centres to a cushion, another ball or a
+     * pocket (no bounces), and the cue ball's way off it (bent by follow / draw), both as far as the first thing in the way.
+     */
+    private ways(line: NonNullable<ReturnType<typeof aimLine>>, spin: Spin): FieldGuide[] {
+        const target = line.target;
+        const n = line.targetDir;
+        const cue = this.cue;
+        if (!target || !n || !cue) return [];
+        const guides: FieldGuide[] = [];
+        const ahead = cast(this.world, SPEC, target, n, [target, cue]);
+        const end = { x: target.x + n.x * ahead.distance, y: target.y + n.y * ahead.distance };
+        const pocket = ahead.ball ? null : pocketAt(SPEC, end, n);
+        guides.push({ points: [{ x: target.x, y: target.y }, end], color: pocket ? GUIDE.pot : GUIDE.ball, width: 1.8, alpha: 0.9 });
+        if (pocket) guides.push({ circle: { x: pocket.x, y: pocket.y, radius: pocket.r + 2 }, color: GUIDE.pot, width: 1.6, alpha: 0.9 });
+        else guides.push({ circle: { x: end.x, y: end.y, radius: TABLE.ball }, color: GUIDE.ball, width: 1, alpha: 0.6 });
+        const dir = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
+        const after = cueAfterContact(dir, n, spin, Math.hypot(line.to.x - line.from.x, line.to.y - line.from.y));
+        if (after) {
+            const off = cast(this.world, SPEC, line.to, after, [cue, target]);
+            const length = Math.min(AFTER_MAX, off.distance);
+            guides.push({ points: [line.to, { x: line.to.x + after.x * length, y: line.to.y + after.y * length }], color: GUIDE.cue, width: 1.2, alpha: 0.6, dashed: true });
+        }
+        return guides;
     }
 
     /** A faint ring round every ball the player may play now. */
@@ -318,23 +426,29 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             .map((b) => ({ circle: { x: b.x, y: b.y, radius: TABLE.ball + ON_RING.gap }, color: ON_RING.color, width: ON_RING.width, alpha: ON_RING.alpha }));
     }
 
-    private shoot(angle: number, speed: number): void {
+    private shoot(angle: number, speed: number, spin: Spin = NO_SPIN): void {
         const cue = this.cue;
         if (!cue) return;
         cue.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
         this.tracker = new ShotTracker();
+        this.spinning = new SpinTracker(spin);
+        for (const id of STEPS) this.p.steps.commands.emit('setEnabled', { id, enabled: false });
+        this.p.spin.commands.emit('setInteractive', false);
         this.logic.send({ type: 'SHOOT' });
         this.showAim(false);
     }
 
     private onTurn(turn: Player, on: On): void {
         if (turn === 'player') {
-            this.pullStart = null;
-            this.power = 0;
-            this.showPower();
-            this.showAim(true);
+            this.spin = NO_SPIN;
+            this.p.spin.commands.emit('setSpin', NO_SPIN);
+            for (const id of STEPS) this.p.steps.commands.emit('setEnabled', { id, enabled: true });
+            this.goTo('aim');
             return;
         }
+        for (const id of STEPS) this.p.steps.commands.emit('setEnabled', { id, enabled: false });
+        this.p.spin.commands.emit('setInteractive', false);
+        this.p.spin.commands.emit('setSpin', NO_SPIN);
         this.showAim(false);
         this.later(this.config.botAimMs * 0.5, () => {
             const ctx = this.logic.snapshot?.context;
@@ -353,9 +467,16 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         });
     }
 
+    /** The spin needs the cue ball's speed before each step. */
+    protected override frame(dt: number): void {
+        this.spinning?.before(this.world);
+        super.frame(dt);
+    }
+
     protected afterStep(events: StepEvents, dt: number): void {
         const tracker = this.tracker;
         if (!tracker) return;
+        this.spinning?.after(this.world, events);
         const now = performance.now();
         if (now - this.lastClack > CLACK_MS && events.began.some((c) => c.a.tag === 'ball' && c.b.tag === 'ball' && c.speed > 120)) {
             this.lastClack = now;
@@ -370,6 +491,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         }
         if (tracker.done) {
             this.tracker = null;
+            this.spinning = null;
             this.logic.send({ type: 'SETTLED', result: tracker.result });
         }
     }
@@ -402,9 +524,20 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         };
         this.p.you.commands.emit('setText', plate('player', t.you));
         this.p.bot.commands.emit('setText', plate('bot', this.config.botName));
-        const idle = ctx.shots === 0 ? t.hint : t.status.replace('{on}', this.onName(ctx.on)).replace('{n}', String(remaining(ctx.onTable, ctx.on)));
-        this.p.power.commands.emit('setIdle', idle);
+        this.setShown(this.p.steps, phase !== 'over');
+        this.setShown(this.p.spin, phase !== 'over');
+        this.showHint();
         this.p.field.commands.emit('setInteractive', phase === 'player');
+    }
+
+    /** Under the table while no one pulls: what the step asks – in the aim step the ball on and the points left. */
+    private showHint(): void {
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx) return;
+        const t = this.config.texts;
+        const status = t.status.replace('{on}', this.onName(ctx.on)).replace('{n}', String(remaining(ctx.onTable, ctx.on)));
+        const idle = this.phase !== 'player' || this.step === 'aim' ? (ctx.shots === 0 && this.phase === 'player' ? t.aimHint : status) : this.step === 'spin' ? t.spinHint : t.hint;
+        this.p.power.commands.emit('setIdle', idle);
     }
 
     private flash(title: string, subtitle?: string): void {

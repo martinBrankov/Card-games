@@ -35,6 +35,8 @@ export interface ActionBarCommands {
     showOnly: string[];
     setEnabled: { id: string; enabled: boolean };
     setLabel: { id: string; label: string };
+    /** Shows a button's active or inactive look (its `assets.active` / `assets.inactive`) – e.g. the current step of a row of steps. */
+    setActive: { id: string; active: boolean };
     setMaxWidth: number;
 }
 
@@ -111,6 +113,7 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
         });
         this.onCommand('setEnabled', ({ id, enabled }) => this.withButton(id, (b) => this.tell(b, 'setDisabled', !enabled)));
         this.onCommand('setLabel', ({ id, label }) => this.withButton(id, (b) => this.tell(b, 'setLabel', label)));
+        this.onCommand('setActive', ({ id, active }) => this.withButton(id, (b) => this.tell(b, 'setActive', active)));
         this.onCommand('setMaxWidth', (maxWidth) => this.configure({ maxWidth }));
     }
 

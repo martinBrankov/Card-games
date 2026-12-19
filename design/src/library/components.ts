@@ -1,5 +1,5 @@
 import {
-    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -446,6 +446,10 @@ export const COMPONENTS: LibraryEntry[] = [
             { caption: 'никой не дърпа: подсказката', part: create(PowerMeter, { width: 300, texts: { label: 'СИЛА', idle: 'Дръпни назад и пусни' }, ...look }) },
         ];
     }),
+    component('SpinPicker', ({ create }) => [
+        { caption: 'фалц: среда (снукър)', part: create(SpinPicker, { size: 72 }) },
+        { caption: 'горен ляв фалц · само показва', part: create(SpinPicker, { size: 72, interactive: false, spin: { x: -0.5, y: 0.7 } }) },
+    ]),
     component('CapturedTray', ({ create, gold }) => {
         const tray = create(CapturedTray, { width: 200, height: 60, texts: { title: 'Твоите пленени фигури' }, assets: { pieces: { bN: 'chess/pieceBN', bP: 'chess/pieceBP' }, ...(gold ? { background: gold.skin.plate('buttonDark') } : {}) }, ...(gold ? { color: gold.skin.cream } : {}) });
         tray.commands.emit('setPieces', [{ piece: 'bN', count: 1 }, { piece: 'bP', count: 2 }]);

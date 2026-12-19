@@ -94,6 +94,14 @@ export class PuzzleKit {
         return this.create(ActionBar, { maxWidth: options.maxWidth ?? 384, buttonHeight: options.height ?? 46, gap: options.gap ?? 8, font: 'serif', fontSize: options.fontSize ?? 15, actions: items });
     }
 
+    /** A row of steps (1 · Посока, 2 · Фалц…): the current one gold, the others dark – `setActive` on the bar picks it. */
+    steps(actions: { id: string; label: string }[], options: { maxWidth?: number; height?: number; fontSize?: number; gap?: number } = {}): ActionBar {
+        const gold = this.gold.button('gold');
+        const dark = this.gold.button('dark');
+        const items: ActionBarItem[] = actions.map((a) => ({ id: a.id, label: a.label, assets: { active: gold.active, inactive: dark.inactive } }));
+        return this.create(ActionBar, { maxWidth: options.maxWidth ?? 384, buttonHeight: options.height ?? 40, gap: options.gap ?? 8, font: 'serif', fontSize: options.fontSize ?? 15, actions: items });
+    }
+
     banner(width = 320, height = 100): Banner {
         return this.create(Banner, { width, height, ...this.gold.banner() });
     }

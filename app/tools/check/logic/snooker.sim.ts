@@ -1,9 +1,10 @@
 /** „Снукър“: the rules (ball on, points, fouls, re-spots, the clearance, the re-spotted black), the table's physics and whole bot-vs-bot frames. Run with `node tools/check/logic.mjs snooker`. */
 import { World } from '../../../src/game/physics';
+import { SpinTracker, cast, cueAfterContact, pocketAt, type Spin } from '../../../src/game/cue-kit/spin';
 import { chooseShot } from '../../../src/game/snooker/bot';
 import { createContext, settle } from '../../../src/game/snooker/moves';
 import { COLOUR_ID, judge, levelOf, remaining } from '../../../src/game/snooker/rules';
-import { BAULK_Y, CLOTH, CUE_START, POCKETS, SPOTS, ShotTracker, TABLE, addBall, buildTable, colourSpot, cueSpot, inD, numberOf, rack } from '../../../src/game/snooker/table';
+import { BAULK_Y, CLOTH, CUE_START, POCKETS, SPEC, SPOTS, ShotTracker, TABLE, addBall, buildTable, colourSpot, cueSpot, inD, numberOf, rack } from '../../../src/game/snooker/table';
 import type { SnookerContext } from '../../../src/game/snooker/types';
 
 let failures = 0;
@@ -111,6 +112,74 @@ check('the levels: 6 reds on easy / medium / hard, 15 on the full frame', levelO
     addBall(world, 0, SPOTS.pink.x, SPOTS.pink.y);
     const pink = colourSpot(world, 'pink');
     check('a colour whose spot is taken goes as near it as is free', Math.hypot(pink.x - SPOTS.pink.x, pink.y - SPOTS.pink.y) > 2 * TABLE.ball && Math.hypot(pink.x - SPOTS.pink.x, pink.y - SPOTS.pink.y) < 30);
+}
+
+// ---- spin
+/** A straight shot up the table with `spin`: the cue ball's speed just after it hits a ball in its way (`ball`), or just after the top cushion. */
+function spun(spin: Spin, ball: boolean): { vx: number; vy: number } {
+    const world = new World({ hz: TABLE.hz });
+    buildTable(world);
+    // the hit ball is taken off the table at once (as if potted), so only the cue ball's own way is measured
+    const hit = ball ? addBall(world, 3, TABLE.width / 2, 300) : null;
+    const cue = addBall(world, 0, TABLE.width / 2, 420);
+    cue.setVelocity(0, -900);
+    const spinning = new SpinTracker(spin);
+    for (let t = 0; t < 4; t += 1 / 60) {
+        spinning.before(world);
+        const events = world.step(1 / 60);
+        spinning.after(world, events);
+        const touched = hit ? events.began.some((c) => c.a === hit || c.b === hit) : cue.vy > 0;
+        if (hit && touched) world.remove(hit);
+        if (touched) return { vx: cue.vx, vy: cue.vy };
+    }
+    return { vx: 0, vy: 0 };
+}
+{
+    const stun = spun({ x: 0, y: 0 }, true);
+    const follow = spun({ x: 0, y: 1 }, true);
+    const draw = spun({ x: 0, y: -1 }, true);
+    check('top spin: the cue ball follows the ball it hit up the table', follow.vy < -400, `vy ${follow.vy.toFixed(0)} px/s`);
+    check('back spin: it comes back towards the player', draw.vy > 400, `vy ${draw.vy.toFixed(0)} px/s`);
+    check('no spin on a straight hit: it almost stops (a stun)', Math.abs(stun.vy) < 60, `vy ${stun.vy.toFixed(0)} px/s`);
+    const right = spun({ x: 1, y: 0 }, false);
+    const left = spun({ x: -1, y: 0 }, false);
+    const none = spun({ x: 0, y: 0 }, false);
+    check('side spin off a cushion: right side goes right, left goes left, none straight back', right.vx > 40 && left.vx < -40 && Math.abs(none.vx) < 5, `vx after the cushion ${right.vx.toFixed(0)} / ${left.vx.toFixed(0)} / ${none.vx.toFixed(0)}`);
+    const up = { x: 0, y: -1 };
+    const fol = cueAfterContact(up, up, { x: 0, y: 1 }, 100);
+    const drw = cueAfterContact(up, up, { x: 0, y: -1 }, 100);
+    check('the drawn way after the hit: follow goes on, draw comes back, a stun has none', !!fol && fol.y < 0 && !!drw && drw.y > 0 && cueAfterContact(up, up, { x: 0, y: 0 }, 100) === null);
+}
+
+{
+    // the green line: a ball's straight way ending in a pocket's mouth drops (checked against the physics):
+    // balls rolled at every pocket from three places, a little off its middle each way
+    let agree = 0;
+    let total = 0;
+    let pots = 0;
+    for (const from of [{ x: 160, y: 300 }, { x: 100, y: 200 }, { x: 220, y: 430 }])
+        for (const pocket of POCKETS)
+            for (let off = -12; off <= 12; off += 3) {
+                const world = new World({ hz: TABLE.hz });
+                buildTable(world);
+                const ball = addBall(world, 3, from.x, from.y);
+                const to = { x: pocket.x - from.x, y: pocket.y - from.y };
+                const length = Math.hypot(to.x, to.y);
+                const aim = { x: pocket.x - (to.y / length) * off, y: pocket.y + (to.x / length) * off };
+                const d = Math.hypot(aim.x - from.x, aim.y - from.y);
+                const dir = { x: (aim.x - from.x) / d, y: (aim.y - from.y) / d };
+                const way = cast(world, SPEC, ball, dir, [ball]);
+                const end = { x: ball.x + dir.x * way.distance, y: ball.y + dir.y * way.distance };
+                const predicted = pocketAt(SPEC, end, dir) !== null;
+                ball.setVelocity(dir.x * 700, dir.y * 700);
+                const tracker = new ShotTracker();
+                for (let t = 0; t < 6 && !tracker.done && !tracker.result.pocketed.length; t += 1 / 60) tracker.read(world, world.step(1 / 60), 1 / 60);
+                const fell = tracker.result.pocketed.includes(3);
+                total++;
+                if (fell) pots++;
+                if (fell === predicted) agree++;
+            }
+    check('the struck ball\'s way: „into the pocket“ matches the physics', agree / total >= 0.88 && pots >= 20, `${agree}/${total} agree, ${pots} dropped`);
 }
 
 // ---- whole frames, Георги against Георги
