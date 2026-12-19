@@ -49,15 +49,72 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         return this.network ? this.online?.context : this.logic.snapshot?.context;
     }
 
-    private join(): void {
-        if (!this.network) return;
+    /** Online: an empty table while our server looks for an opponent. */
+    private searching(): void {
         this.online = null;
         this.select(null);
         this.showTurn(null);
         this.parts.botName.commands.emit('setText', 'Съперник');
         this.parts.board.commands.emit('setPosition', Array(64).fill(null));
         this.showBanner({ title: 'Търсене на съперник…' });
+    }
+
+    private join(): void {
+        if (!this.network) return;
+        this.searching();
         void this.network.request('chess:join').catch(() => this.showBanner({ title: 'Няма връзка' }));
+    }
+
+    /**
+     * „Нова игра“ online: a new game with the same opponent, which starts when the opponent agrees too (colours
+     * swapped); with the opponent gone, a new opponent.
+     */
+    private newOnlineGame(): void {
+        if (!this.network) return;
+        if (!this.online) return this.join();
+        void this.network
+            .request('chess:rematch', { revision: this.online.revision })
+            .catch(() => this.flash({ title: 'Действието не е прието' }));
+    }
+
+    /** „Напусни масата“: an unfinished game is lost, the opponent is told, and our server looks for a new opponent. */
+    private leaveTable(): void {
+        if (!this.network) return;
+        this.searching();
+        void this.network.request('chess:leave').catch(() => this.showBanner({ title: 'Няма връзка' }));
+    }
+
+    /** Nobody else came: the player decides whether a bot takes the seat (our server asks only once per wait). */
+    private offerBot(): void {
+        if (!this.network || this.online) return;
+        this.openDialog(
+            this.factory.dialog({
+                title: 'Няма свободен играч',
+                message: 'Да играеш ли с бот, вместо да чакаш?',
+                buttons: [
+                    { label: 'Игра с бот', value: 'bot', gold: true },
+                    { label: 'Чакай играч', value: 'wait' },
+                ],
+            }),
+            (value) => void this.network?.request(value === 'bot' ? 'chess:bot' : 'chess:wait').catch(() => undefined)
+        );
+    }
+
+    /** The opponent asks for a new game: accept (it starts at once) or not now. */
+    private offerRematch(): void {
+        this.openDialog(
+            this.factory.dialog({
+                title: 'Нова игра?',
+                message: 'Съперникът предлага нова игра от началото. Цветовете се сменят.',
+                buttons: [
+                    { label: 'Приеми', value: 'yes', gold: true },
+                    { label: 'Не сега', value: 'no' },
+                ],
+            }),
+            (value) => {
+                if (value === 'yes') this.newOnlineGame();
+            }
+        );
     }
 
     private remote(action: string, payload: Record<string, number> = {}): void {
@@ -71,6 +128,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const ctx = view.context;
         const me = ctx.rules.playerColor;
         const last = this.online?.context.lastMove;
+        const asked = view.rematch !== undefined && view.rematch !== me && !view.opponentLeft && this.online?.rematch !== view.rematch;
         ctx.turnStartedAt += Date.now() - view.now;
         this.online = view;
         this.orient(me === 'w');
@@ -93,6 +151,9 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.notify('phase', phase);
         if (ctx.result) this.onGameOver(ctx.result, me);
         else if (check) this.flash({ title: this.config.texts.check });
+        if (view.opponentLeft) this.showBanner({ title: 'Съперникът напусна масата', subtitle: '„Нова игра“ търси друг играч', tone: 'info' });
+        else if (view.rematch === me) this.showBanner({ title: 'Чакаме съперника', subtitle: 'Новата игра започва, когато и той приеме', tone: 'info' });
+        if (asked) this.offerRematch();
     }
     /** The player's own pieces at the bottom: black online turns the board (its picture with the labels for that side). */
     private orient(whiteBottom: boolean): void {
@@ -135,9 +196,10 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     protected run(): void {
         const url = new URLSearchParams(globalThis.location?.search ?? '').get('server');
         if (url && /^wss?:\/\//.test(url) && this.host.network) {
-            if (this.network) return this.join();
+            if (this.network) return this.newOnlineGame();
             const net = (this.network = this.host.network({ url }));
             this.listen(net.messages<OnlineView>('chess:view'), (view) => this.displayOnline(view));
+            this.listen(net.messages('chess:botOffer'), () => this.offerBot());
             this.listen(net.state$, (state) => {
                 if (state === 'open') this.join();
                 if (state === 'reconnecting') this.showBanner({ title: 'Възстановяване на връзката…' });
@@ -190,7 +252,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const p = this.parts;
         this.listen(p.board.output.on('tap'), (square) => this.onSquare(square));
         this.listen(p.buttons.output.on('action'), () => {
-            if (this.network) return this.join();
+            if (this.network) return this.newOnlineGame();
             this.logic.send({ type: 'NEW_GAME' });
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
@@ -342,12 +404,15 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
                 message,
                 buttons: [
                     { label: m.newGame, value: 'new', gold: true },
+                    // Online: leave this opponent and look for a new one.
+                    ...(this.network ? [{ label: 'Напусни масата', value: 'leave' }] : []),
                     { label: m.rules, value: 'rules' },
                     { label: m.back, value: 'back' },
                 ],
             }),
             (value) => {
                 if (value === 'new') this.restart();
+                if (value === 'leave') this.leaveTable();
                 if (value === 'rules') this.rulesNext = true;
             }
         );

@@ -231,6 +231,10 @@ def bot_check(ui,browser,nch):
     chess.get_by_text('Спри ботовете').wait_for(timeout=5000)
     call(endpoint,admin,config('chess'),409)
     assert not any(rule['enabled'] for rule in call(endpoint,admin,{'operator':'X'})['settings'])
+    # A bot takes the seat only after the player agreed.
+    nch.wait_for_function("framesReceived.some(f=>f.type==='chess:botOffer')",timeout=7000)
+    assert not nch.evaluate("framesReceived.some(f=>f.payload?.opponentBot)")
+    assert 'error' not in send(nch,'chess:bot')
     nch.wait_for_function("framesReceived.some(f=>f.payload?.opponentBot)",timeout=7000)
     call(endpoint,admin,config('chess',2,False))
     assert 'error' not in send(nch,'chess:move',**{'from':12,'to':28,'revision':0})
@@ -408,7 +412,17 @@ def check(browser):
     assert xch.evaluate("framesReceived.find(f=>f.type==='chess:view').payload.revision") == 2
     assert 'error' not in send(xch,'chess:resign',revision=2)
     zch.wait_for_function("framesReceived.some(f=>f.payload?.context?.result?.winner==='b')",timeout=3000)
-    print('OK Chess pool, legal moves, side, revision, reconnect and resignation')
+    # The finished game stays at the table: both ask for a new one, which starts with the colours swapped.
+    last = "framesReceived.filter(f=>f.type==='chess:view').at(-1).payload"
+    assert 'error' not in send(xch, 'chess:rematch', revision=xch.evaluate(last + '.revision'))
+    zch.wait_for_function("framesReceived.some(f=>f.payload?.rematch==='w')", timeout=3000)
+    assert 'error' not in send(zch, 'chess:rematch', revision=zch.evaluate(last + '.revision'))
+    zch.wait_for_function(f"(() => {{ const v = {last}; return !v.context.result && v.context.rules.playerColor === 'w'; }})()", timeout=3000)
+    # Leaving the table: the opponent is told, the player who left waits for a new one.
+    assert 'error' not in send(zch, 'chess:leave')
+    xch.wait_for_function("framesReceived.some(f=>f.payload?.opponentLeft)", timeout=3000)
+    assert zch.evaluate("framesReceived.filter(f=>f.type!=='chess:view' && !f.replyTo).at(-1).type") == 'chess:waiting'
+    print('OK Chess pool, legal moves, side, revision, reconnect, resignation, new game by both, leaving the table')
     if '--casino' in sys.argv:
         casino_check(ui, xf)
     belot_check(browser)

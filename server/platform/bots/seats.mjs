@@ -2,6 +2,8 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { address, post } from '../http.mjs';
 
 const call = (path, data) => post(address(process.env.BOT_PORT) + path, process.env.BOT_KEY, data);
+/** A chess bot stays at a finished table this long for a new game, then leaves. */
+const TABLE_MS = 60000;
 
 export async function allowed(game, members) {
     if (!process.env.BOT_PORT) return { enabled: false };
@@ -31,7 +33,18 @@ function seat(engine, game, botName) {
             if (type !== game + ':view') return;
             clearTimeout(timer);
             revision = v.revision;
-            if (v.context?.result || v.phase === 'matchOver') return stop();
+            if (game === 'chess') {
+                // The player left the table: so does the bot. A finished game: it agrees to a new one when asked,
+                // and leaves when none is asked for a while.
+                if (v.opponentLeft) return stop();
+                if (v.context?.result) {
+                    const color = v.context.rules.playerColor;
+                    if (v.rematch && v.rematch !== color) {
+                        timer = setTimeout(() => !closed && session.receive({ type: 'chess:rematch', payload: { revision }, ts: Date.now() }), 400);
+                    } else timer = setTimeout(stop, TABLE_MS);
+                    return;
+                }
+            } else if (v.context?.result || v.phase === 'matchOver') return stop();
             let view = v;
             if (game === 'chess') {
                 const color = v.context.rules.playerColor;
@@ -76,7 +89,14 @@ export function matchmaker(game, pools, resolve) {
         try {
             const members = [...new Set(ids.map((id) => JSON.parse(id)[0]))];
             const policy = await allowed(game, members);
-            if (!policy.enabled || Date.now() - group.since < policy.delay * 1000) return;
+            // The delay counts from the last „keep waiting“ too (chess asks the player first).
+            const since = Math.max(group.since, group.engine.waitingSince ?? 0);
+            if (!policy.enabled || Date.now() - since < policy.delay * 1000) return;
+            // Chess: only a player who agreed gets a bot (ChessServer.offerBot → chess:bot).
+            if (group.engine.offerBot && !group.engine.botWanted) {
+                group.engine.offerBot();
+                return;
+            }
             const current = await Promise.all(members.map((operator) => resolve(operator)));
             if (
                 current.some((r) => r.pool !== pool) ||
