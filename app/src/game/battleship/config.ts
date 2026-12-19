@@ -11,6 +11,7 @@ export interface BattleshipConfig {
         fleet: string;
         enemyWaits: string;
         enemyThinks: string;
+        incoming: string;
         yourTurn: string;
         place: string;
         placeHint: string;
@@ -46,6 +47,7 @@ export const DEFAULT_BATTLESHIP_CONFIG: BattleshipConfig = {
         fleet: 'Твоят флот',
         enemyWaits: 'Изчаква хода ти',
         enemyThinks: 'Георги е на ход',
+        incoming: 'Георги стреля!',
         yourTurn: 'Твой ход',
         place: 'Подреди флота',
         placeHint: 'Избери кораб и докосни мястото му; сложен кораб се мести с влачене и се завърта с докосване',

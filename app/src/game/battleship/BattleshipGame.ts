@@ -7,7 +7,7 @@ import { BattleshipFactory, shipButtonId, type BattleshipComponents } from './Ba
 import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
 import { canMove, fleetReady } from './moves';
-import { camera, duration, flight, HOME, impact, launch, smooth, type Move } from './BattleCamera';
+import { camera, duration, flight, HOME, impact, launch, returnProgress, returnStart, smooth, type Move } from './BattleCamera';
 import { FLEET, firingCell, shipCells, sunkShips, type Placement } from './rules';
 import type { BattleshipEmitted, BattleshipPhase } from './types';
 
@@ -123,9 +123,10 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     }
 
     private begin(kind: Move['kind'], source: number | null, cell: number): void {
-        this.hideBanner();
+        if (kind !== 'in') this.hideBanner();
         this.move = { kind, from: source === null ? null : this.point(source, true), to: this.point(cell, kind === 'in'), time: 0, hit: false, landed: false };
         this.showState();
+        if (kind === 'in') this.showBanner({ title: this.config.texts.incoming, tone: 'warning' });
         this.frames?.unsubscribe();
         let last = 0;
         this.frames = animationFrames().subscribe(({ elapsed }) => {
@@ -144,7 +145,10 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     private advance(dt: number): void {
         const m = this.move;
         if (!m) return;
+        const previous = m.time;
         m.time += dt;
+        if (m.kind === 'in' && previous < launch(m) && m.time >= launch(m)) this.hideBanner();
+        if (m.kind === 'in' && previous < returnStart(m) && m.time >= returnStart(m) && this.phase() !== 'over') this.hideBanner();
         if (m.kind !== 'start' && !m.landed && m.time >= impact(m)) {
             m.landed = true;
             this.logic.send(m.kind === 'out' ? { type: 'FIRE' } : { type: 'BOT_IMPACT' });
@@ -166,7 +170,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const span = this.boardSize * pose.zoom;
         const x = this.size.width / 2 - span * pose.x;
         const y = this.boardY - span * pose.y;
-        const age = m ? m.time - impact(m) : 0;
         // Visibility follows the stage of the shot, not the target row. A close-up of
         // a ship at the very top must not pull the other board into view.
         let fleet = own ? 1 : 0;
@@ -180,7 +183,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
                 fleet = smooth(m.time / 0.42) * (1 - smooth((t - 0.55) / 0.36));
                 enemy = 1 - smooth(m.time / 0.53) + smooth((t - 0.1) / 0.32);
             } else {
-                fleet = smooth(m.time / 0.48) * (ctx?.winner ? 1 : 1 - smooth((age - 0.62) / 0.5));
+                fleet = smooth(m.time / 0.48) * (ctx?.winner ? 1 : 1 - returnProgress(m));
                 enemy = 1 - fleet;
             }
         }
@@ -262,7 +265,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const t = this.config.texts;
         if (this.move) this.move.hit = result !== 'miss';
         const texts = by === 'player' ? { miss: t.miss, hit: t.hit, sunk: t.sunk } : { miss: t.botMiss, hit: t.botHit, sunk: t.botSunk };
-        if (this.logic.snapshot?.context.winner === null) this.flash({ title: texts[result], tone: result === 'miss' ? 'info' : by === 'player' ? 'success' : 'warning' });
+        if (this.logic.snapshot?.context.winner === null) this.showBanner({ title: texts[result], tone: result === 'miss' ? 'info' : by === 'player' ? 'success' : 'warning' });
         this.notify('shot', { by, result });
     }
 

@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-19 · Battleship now holds on the firing ship and both impacts, announces incoming fire and pauses on the fleet overview before returning to aim.
 - 2026-12-19 · NavalShot now rotates a pointed, shaded shell along the flight tangent, with glow and smoke behind the base and the tip landing on the chosen cell.
 - 2026-12-19 · Battleship now focuses on one full-size chart for placement and targeting. Track outgoing shells from intact ships (off-screen shore fallback), incoming shells from outside the view. Resolve shots on impact, pause in menus, cancel on restart.
 - 2026-12-19 · Online chess shows the opponent's lobby name (Martin: „Показвай името на съперника от лобито“). `supabase-admin.mjs` also returns `user_metadata.name`; `POST /v1/play` sends it with the ticket only if `emailFor(name)` is the account's e-mail (the same check as the lobby); `auth.mjs` keeps an optional `name` (letters, digits, _ -, ≤ 24) in the ticket / session identity (also for operators' `/v1/launch`); `ChessServer` remembers names by seat and sends `opponentName`; the plate shows it (a bot: „Бот <име>“; no name: the colour; `TextPlate` shrinks long names). test.py launches with names and checks `opponentName`. Live pairing was not repeated: a test player had been paired with a real player (probably Martin) in the gamuko pool; tests against the live pool should use their own operator or none.

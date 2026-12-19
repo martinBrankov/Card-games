@@ -77,13 +77,13 @@ export class NavalShot extends Component<object, { frame: Flight | null }> {
             x: start.x + (end.x - start.x) * t,
             y: start.y + (end.y - start.y) * t - f.arc * 4 * t * (1 - t),
         });
-        if (f.muzzle && time > -0.5 && time < 0.34) {
-            const turn = clamp((time + 0.5) / 0.42);
+        if (f.muzzle && time > -1.05 && time < 0.34) {
+            const turn = clamp((time + 1.05) / 0.6);
             const aim = Math.atan2(end.x - start.x, start.y - end.y);
             const angle = aim + (1 - turn) ** 2 * 1.1;
             const dx = Math.sin(angle), dy = -Math.cos(angle);
             const unit = f.mountScale;
-            const alpha = clamp((time + 0.5) * 10) * clamp((0.34 - time) * 6);
+            const alpha = clamp((time + 1.05) * 10) * clamp((0.34 - time) * 6);
             const length = (13 - 3.5 * Math.sin(Math.PI * clamp(time / 0.2))) * unit;
             // Twin barrels pivot on the deck. Recoil is in ship space, independent of the camera zoom.
             for (const side of [-1, 1]) {
