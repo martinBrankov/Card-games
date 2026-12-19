@@ -59,6 +59,7 @@
     python3 -I scripts/game-packs/placeholders.py penalties       # „Дузпи“: a night-stadium green felt (the pitch is drawn)
     python3 -I scripts/game-packs/placeholders.py curling         # „Кърлинг“: an icy steel-blue felt (the sheet is drawn)
     python3 -I scripts/game-packs/placeholders.py archery         # „Стрелба с лък“: a forest-green felt (the range is drawn)
+    python3 -I scripts/game-packs/placeholders.py snooker         # „Снукър“: a dark club-green felt and the seven balls (the table is drawn)
     python3 -I scripts/game-packs/placeholders.py fishing         # „Риболов“: a lake-teal felt (the lake is drawn)
     python3 -I scripts/game-packs/placeholders.py flappy          # „Летящо птиче“: a dusk-blue felt (the sky is drawn)
     python3 -I scripts/game-packs/placeholders.py space-shooter   # „Космически стрелец“: a deep-space felt (the field is drawn)
@@ -2338,6 +2339,16 @@ def archery() -> None:
     save('archery', 'background', felt(523, base=(18, 34, 22), light=(56, 92, 60)))
 
 
+# „Снукър“: the red and the six colours (the cue ball and the cue are Билярд's, GPT's)
+SNOOKER_BALLS = {'red': (184, 29, 36), 'yellow': (242, 200, 28), 'green': (40, 150, 78), 'brown': (122, 74, 36), 'blue': (31, 79, 184), 'pink': (239, 143, 176), 'black': (26, 26, 28)}
+
+
+def snooker() -> None:
+    save('snooker', 'background', felt(527, base=(10, 30, 20), light=(34, 78, 50)))
+    for name, color in SNOOKER_BALLS.items():
+        save('snooker', f'ball-{name}', sphere(128, color))
+
+
 def curling() -> None:
     save('curling', 'background', felt(521, base=(16, 26, 38), light=(52, 76, 104)))
 
@@ -2548,6 +2559,7 @@ GAMES = {
     'penalties': penalties,
     'curling': curling,
     'archery': archery,
+    'snooker': snooker,
     'fishing': fishing,
     'flappy': flappy,
     'space-shooter': space_shooter,

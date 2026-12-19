@@ -83,9 +83,9 @@ export class PuzzleKit {
         return this.create(TextPlate, { width, height, texts: { text }, color: this.gold.cream, fontScale: 0.62, assets: { background: null, icon: null } }).asHint(false);
     }
 
-    /** How strong a shot is („СИЛА [████░░] 64%“ on a plate); `idle` is shown instead while it is 0. */
-    meter(label: string, idle = '', width = 320): PowerMeter {
-        return this.create(PowerMeter, { width, height: 40, texts: { label, idle }, color: this.gold.cream, assets: { background: this.gold.namePlate() } });
+    /** How strong a shot is („СИЛА [████░░] 64%“ on a plate); `idle` is shown instead while it is 0 – a hint that fades, or with `fadeIdle: false` a status line that stays. */
+    meter(label: string, idle = '', width = 320, fadeIdle = true): PowerMeter {
+        return this.create(PowerMeter, { width, height: 40, texts: { label, idle }, fadeIdle, color: this.gold.cream, assets: { background: this.gold.namePlate() } });
     }
 
     /** A row of buttons; `gold` ids get the gold look, the rest the dark one. */

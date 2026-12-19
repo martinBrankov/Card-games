@@ -39,7 +39,7 @@ MAHJONG_FACES = (*(f'{s}{n}' for s in 'dbc' for n in range(1, 10)), 'wE', 'wS', 
 # games of the gold pack: their background goes to gold/games/<game>/
 GOLD_GAMES = ('358', 'baccarat', 'belot', 'black-peter', 'blackjack', 'bridge', 'holdem', 'omaha', 'poker', 'santase', 'war',
               'sudoku', 'minesweeper', 'jewels', 'fifteen', 'hangman', 'go', 'gomoku', 'reversi', 'mancala', 'dots', 'ladders',
-              'billiards', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge', 'slide-merge',
+              'billiards', 'snooker', 'plinko', 'air-hockey', 'pinball', 'mini-golf', 'slingshot', 'merge', 'slide-merge',
               'pairs', 'shapes', 'balloons')
 # the building games: one landscape for the whole screen each (GPT's `build-fullscreen/<game>`, 1182 × 1986), the
 # field clear over it (`surface: false`); cover-fit, so a phone shows its middle
@@ -128,6 +128,10 @@ PICTURES = {
     'billiards/table': (f'{G}/billiards/table@2x.webp', 'box', 0),
     **{f'billiards/ball-{n}': (f'{G}/billiards/ball-{n}@2x.webp', 'canvas', 96) for n in [*range(1, 16), 'cue']},
     'billiards/cue': (f'{G}/billiards/cue@2x.webp', 'crop', 900),
+    # Снукър (19.12.2026): the seven balls and the title; its table needs a measured box in BOXES first (the cloth
+    # must fall exactly on the game's 32…288 × 32…544 of 320 × 576, like billiards/table) – then 'snooker/table': 'box'
+    'snooker/title': (f'{G}/snooker/title@2x.webp', 'crop', 600),
+    **{f'snooker/ball-{c}': (f'{G}/snooker/ball-{c}@2x.webp', 'canvas', 96) for c in ('red', 'yellow', 'green', 'brown', 'blue', 'pink', 'black')},
     'plinko/board': (f'{G}/plinko/board@2x.webp', 'box', 0),
     'plinko/peg': (f'{G}/plinko/peg@2x.webp', 'square', 64),
     'plinko/ball': (f'{G}/plinko/ball@2x.webp', 'square', 64),

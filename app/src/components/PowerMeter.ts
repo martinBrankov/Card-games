@@ -10,6 +10,8 @@ export interface PowerMeterConfig {
     value: number;
     /** `label` before the bar („СИЛА“); `idle` instead of the bar while the value is 0 („Дръпни назад и пусни“; empty = the empty bar). */
     texts: { label: string; idle: string };
+    /** The idle text fades away after a few seconds like a hint (false: it stays – a status line, `setIdle` changes it). */
+    fadeIdle: boolean;
     font: FontKind;
     /** null = theme text colour. */
     color: number | null;
@@ -29,6 +31,8 @@ export interface PowerMeterConfig {
 export interface PowerMeterCommands {
     /** How strong now, 0…1. */
     setValue: number;
+    /** The text shown while the value is 0. */
+    setIdle: string;
 }
 
 export type PowerMeterOutput = object;
@@ -38,6 +42,7 @@ const DEFAULTS: PowerMeterConfig = {
     height: 40,
     value: 0,
     texts: { label: 'СИЛА', idle: '' },
+    fadeIdle: true,
     font: 'serif',
     color: null,
     assets: { background: null, track: 0x0b1410, edge: 0xc9a24b, low: 0x6cc35a, mid: 0xf0c96e, high: 0xd2453a },
@@ -82,6 +87,9 @@ export class PowerMeter extends Component<PowerMeterConfig, PowerMeterCommands, 
         this.help.visible = false;
         this.addChild(this.plate, this.bar, this.caption, this.percent, this.help);
         this.onCommand('setValue', (value) => this.configure({ value }));
+        this.onCommand('setIdle', (idle) => {
+            if (idle !== this.config.texts.idle) this.configure({ texts: { idle } });
+        });
         this.render();
     }
 
@@ -106,7 +114,7 @@ export class PowerMeter extends Component<PowerMeterConfig, PowerMeterCommands, 
         this.tell(this.plate, 'setSize', { width, height });
         this.tell(this.plate, 'setBackground', assets.background);
         const idle = value <= 0 && texts.idle !== '';
-        if (idle && !this.help.visible) fadeHint(this.help);
+        if (idle && !this.help.visible && this.config.fadeIdle) fadeHint(this.help);
         this.help.visible = idle;
         this.plate.visible = !idle;
         this.caption.visible = this.percent.visible = !idle;

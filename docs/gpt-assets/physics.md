@@ -31,6 +31,20 @@
 | `billiards/background` | фон | 2:3 (1024 × 1536) | цял | A dim billiard club room for a phone screen: green-shaded brass lamps glowing at the top, walnut panelling, a cue rack on the wall, warm bokeh; the middle is calm and darker (the table lies there) |
 | `billiards/title` | заглавие „БИЛЯРД“ | 3:2 широко | прозрачен | The title plate with the word „БИЛЯРД“ |
 
+## Снукър (`snooker`) · пакет `gold` (`gold/games/snooker/`) – ❌ поръчано (19.12.2026)
+
+Свят: зала за снукър на голям турнир нощем – яркозелено сукно под дълъг правоъгълен абажур, махагон, тъмна зала с публика, тишина. Масата е за снукър: 15 червени (или 6), шест цветни на местата си, бяла. Бялата топка и щеката са тези на Билярд (`billiards/ball-cue`, `billiards/cue` – ✅, не се рисуват отново). Докато картините ги няма, топките и фонът са временни от Claude (🟡), а масата се рисува от кода.
+
+Роли в пакета: `snookerTable`, `snookerBallRed` … `snookerBallBlack`, `backgroundSnooker`, `snookerTitle`. Масата се премерва при вноса (сукното на играта е 32…288 × 32…544 от 320 × 576, джобовете са тесни) и тогава се добавя в `BOXES` на `app/scripts/game-packs/import.py`; заглавието и масата се регистрират в `pack.json` тогава.
+
+| код | какво | форма | фон | описание |
+|---|---|---|---|---|
+| `snooker/table` | масата | 2:3 (1024 × 1536) | прозрачен около масата | A full-size snooker table seen straight from above, portrait (long sides left and right). Bright tournament-green cloth, polished dark mahogany rails, green rubber cushions, six pockets with narrow rounded mouths (four cut into the corners, two in the middle of the long sides) and black leather nets. The markings in thin white chalk: the baulk line across the table at 20.6 % of the cloth's length from the bottom cushion; the D – a half circle below the middle of the baulk line, its radius 16.4 % of the cloth's width; six small spots – three on the baulk line (its middle and the two ends of the D), one in the exact centre of the cloth, one halfway between the centre and the top cushion, one at 9 % of the length below the top cushion. Geometry: the green playing surface between the cushion noses is a rectangle exactly twice as tall as wide (1 : 2), centred; the whole table fills the height of the canvas; transparent around. No balls, no cue, no triangle, no text |
+| `snooker/ball-red` | червената топка | 1:1 | прозрачен | A snooker ball seen straight from above: glossy deep red, perfectly round, filling the canvas, plain (no number, no circle, no spot), a soft highlight at the upper left |
+| `snooker/ball-yellow`, `snooker/ball-green`, `snooker/ball-brown`, `snooker/ball-blue`, `snooker/ball-pink`, `snooker/ball-black` | шестте цветни топки | 1:1 | прозрачен | The same plain snooker ball in yellow, green, brown, blue, pink and black. Same light, size and highlight as the red for all seven; the green clearly lighter than the cloth, the black glossy with a visible highlight |
+| `snooker/background` | фон | 2:3 (1024 × 1536) | цял | A snooker championship hall at night for a phone screen: a dark arena, a long rectangular lamp canopy glowing at the top, mahogany panelling, blurred rows of spectators in the dark, a soft glow of a scoreboard without numbers; the middle is calm and darker (the table lies there) |
+| `snooker/title` | заглавие „СНУКЪР“ | 3:2 широко | прозрачен | The title plate with the word „СНУКЪР“ |
+
 ## Плинко (`plinko`) · пакет `gold` (`gold/games/plinko/`) – ✅ готово (7.12.2026)
 
 Свят: казино – бордо кадифе, злато, арт деко. Топчето пада през пироните в слотове с множители (кодът пише числата и слага пироните).

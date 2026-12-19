@@ -161,6 +161,7 @@
             "color": "#1d2f4f",
             "games": [
                 { "id": "billiards", "shape": "hero", "mark": "🎱" },
+                { "id": "snooker", "shape": "square", "mark": "◉", "badge": "Ново" },
                 { "id": "air-hockey", "shape": "square", "mark": "◉" },
                 { "id": "pinball", "shape": "tower", "mark": "✦" },
                 { "id": "mini-golf", "shape": "square", "mark": "⛳" },
