@@ -73,6 +73,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const last = this.online?.context.lastMove;
         ctx.turnStartedAt += Date.now() - view.now;
         this.online = view;
+        this.orient(me === 'w');
         this.parts.botName.commands.emit('setText', view.opponentBot ? 'Бот ' + view.opponentBot : 'Съперник');
         this.hideBanner();
         this.select(null);
@@ -93,6 +94,13 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         if (ctx.result) this.onGameOver(ctx.result, me);
         else if (check) this.flash({ title: this.config.texts.check });
     }
+    /** The player's own pieces at the bottom: black online turns the board (its picture with the labels for that side). */
+    private orient(whiteBottom: boolean): void {
+        const board = this.parts.board;
+        if (board.settings.whiteBottom === whiteBottom) return;
+        board.configure({ whiteBottom, assets: { board: this.factory.boardPicture(whiteBottom) } });
+    }
+
     private parts!: ChessComponents;
     private logic!: ChessLogic;
     private selected: number | null = null;
@@ -137,6 +145,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             void net.connect().catch(() => this.showBanner({ title: 'Няма връзка' }));
             return;
         }
+        this.orient(true);
         this.logic.start({ rules: this.config.rules });
     }
 

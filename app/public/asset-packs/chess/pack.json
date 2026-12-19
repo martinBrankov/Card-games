@@ -32,6 +32,7 @@
   },
   "assets": {
     "chessBoard": "board@2x.webp",
+    "chessBoardBlack": "board-black@2x.webp",
     "background": "background@2x.webp",
     "title": "title@2x.webp",
     "menuButton": "menu@2x.webp",

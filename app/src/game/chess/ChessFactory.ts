@@ -35,6 +35,8 @@ const SKIN_ROLES = ['buttonDark', 'buttonGold', 'label', 'scorePlate'];
 /** Creates the chess components (the GPT chess design) and its logic. */
 export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, ChessLogic> {
     protected readonly assetRoles = ['chessBoard', 'background', 'title', 'menuButton', 'avatarPlayer', 'avatarOpponent', ...SKIN_ROLES, ...PIECES.map(pieceRole)];
+    /** The board from black's side (online chess); without it the white side's picture is used. */
+    protected override readonly optionalAssetRoles = ['chessBoardBlack'];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): ChessLogic {
@@ -73,6 +75,14 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
             }),
             banner: this.create(Banner, { width: 320, height: 100, ...this.gold.banner() }),
         };
+    }
+
+    /**
+     * The board picture for the side at the bottom: online, the player with the black pieces sees the board from their
+     * side (the labels h … a and 1 … 8; the squares are the same).
+     */
+    boardPicture(whiteBottom: boolean): string {
+        return whiteBottom ? this.asset('chessBoard') : this.optionalAsset('chessBoardBlack') ?? this.asset('chessBoard');
     }
 
     /** Piece code → picture alias, for the board. */
