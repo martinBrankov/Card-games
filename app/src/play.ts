@@ -6,6 +6,7 @@ import { SOUND } from './core/di/tokens';
 import { GoogleAds } from './core/ads/GoogleAds';
 import { byId, linkMenu, linkSound, playControls, revealGame } from './playControls';
 import { fetchFlags, loadFeatures } from './featureFlags';
+import { chooseMode, offersOnline } from './onlinePlay';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
@@ -20,6 +21,11 @@ const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
 const topInset = playControls(Boolean(standalone));
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
+// On gamuko.com a game with an online version asks first: against a player through our server, or the computer.
+if (!standalone && info && offersOnline(info.id, player, params)) {
+    revealGame();
+    await chooseMode(info.id, info.name);
+}
 
 // AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.

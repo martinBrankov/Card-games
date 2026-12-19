@@ -114,6 +114,7 @@ if (api) {
             get('global-box').hidden = !access.global;
         },
         onOperator: (_operator, chosen) => {
+            openMenu(false);
             // An operator's settings section open: the same one for the new operator. A global section (or the
             // overview's „Отвори“): the operator's own lobby. An operator's platform section: the platform keeps it.
             if (open?.kind === 'operator') showSite(open.section, 'operator');

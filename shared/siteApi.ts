@@ -10,6 +10,16 @@ export const SITE_API = 'https://api.gamuko.com/';
 /** The hosts of the published site. */
 const LIVE_HOST = /(^|\.)gamuko\.com$|^martinbrankov\.github\.io$/;
 
+/** The platform's API on our server (Caddy: /platform/v1/…); POST play = a ticket for an online game. */
+export const PLATFORM_API = SITE_API + 'platform/v1/';
+/** The hosts whose players play online through our server: gamuko.com and its subdomains (their sign-in is shared). */
+const ONLINE_HOST = /(^|\.)gamuko\.com$/;
+
+/** True where the page may offer an online game against other players. */
+export function playsOnline(host = globalThis.location?.hostname ?? ''): boolean {
+    return ONLINE_HOST.test(host);
+}
+
 /** The setting names. */
 export type SiteSetting = 'lobby' | 'flags';
 

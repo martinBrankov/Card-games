@@ -18,6 +18,19 @@ const admin = secret('ADMIN_KEY'),
 const supabaseAccount = process.env.SUPABASE_ADMINS === '1' ? supabaseAccounts() : async () => null;
 /** The operator whose lobby and flags the site serves at /site/lobby.json and /site/flags.json (gamuko.com). */
 const SITE_OPERATOR = process.env.SITE_OPERATOR || 'gamuko';
+/** The site's pages that may ask for a game ticket for their signed-in player (POST /v1/play). */
+const PLAY_ORIGINS = (process.env.PLAY_ORIGINS || 'https://gamuko.com,https://www.gamuko.com').split(',');
+
+/** CORS for the site's pages (POST /v1/play with the player's token). */
+function allowSite(req, res) {
+    const origin = req.headers.origin;
+    res.setHeader('Vary', 'Origin');
+    if (!PLAY_ORIGINS.includes(origin)) return;
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Headers', 'authorization, content-type');
+    res.setHeader('Access-Control-Allow-Methods', 'POST');
+    res.setHeader('Access-Control-Max-Age', '600');
+}
 const initial = JSON.parse(process.env.OPERATORS);
 const registry = new DatabaseSync(process.env.OPERATOR_DB || process.env.POLICY_DB + '.operators');
 registry.exec(`PRAGMA busy_timeout=3000;
@@ -164,7 +177,7 @@ export function validate(rows) {
     return rows.map(({ operator, game, pool }) => ({ operator, game, pool }));
 }
 
-listen(Number(process.env.POLICY_PORT), async (route, auth, body, res) => {
+listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
     // One backoffice for the site and the operators (backoffice/, built into .build/lobby/backoffice/).
     if (route === 'GET /' || route === 'GET /lobby' || route === 'GET /lobby/backoffice') {
         res.writeHead(302, { Location: '/lobby/backoffice/' });
@@ -197,6 +210,23 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res) => {
         const row = rows.find((r) => r.operator === body.operator && r.game === body.game);
         requireThat(game?.online && row && operators.includes(body.operator) && allowed(body.operator, body.game), 403);
         return { version, pool: row.pool ? 'shared:' + row.pool : 'private:' + body.operator };
+    }
+    // A signed-in player of the site (any Supabase account) gets a one-time ticket for an online game of the site's
+    // operator: the page then opens /games/<game>/enter#ticket, which hands it over to the game's server.
+    if (route === 'OPTIONS /v1/play') {
+        allowSite(req, res);
+        res.writeHead(204);
+        return res.end();
+    }
+    if (route === 'POST /v1/play') {
+        allowSite(req, res);
+        const account = await supabaseAccount(auth);
+        requireThat(account, 401);
+        requireThat(Object.hasOwn(engineRegistry, body.game) && enabled.has(body.game), 404);
+        requireThat(process.env.PREVIEW_KEY, 503);
+        const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
+            { operator: SITE_OPERATOR, player: account.id, game: body.game });
+        return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
     }
     const who = await access(auth);
     requireThat(who, 401);

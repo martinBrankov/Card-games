@@ -51,3 +51,69 @@ body {
 #update-banner.show {
     transform: translate(-50%, 0);
 }
+
+/* „Игра с друг играч“ / „Игра с бот“ before a game with an online version (onlinePlay.ts) */
+.mode-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+    background: radial-gradient(ellipse at 50% 30%, rgba(40, 32, 12, 0.78), rgba(8, 10, 14, 0.92));
+    backdrop-filter: blur(6px);
+}
+
+.mode-card {
+    width: min(360px, 100%);
+    display: grid;
+    gap: 14px;
+    padding: 26px 22px 22px;
+    border-radius: 18px;
+    border: 1px solid rgba(226, 184, 90, 0.55);
+    background: linear-gradient(180deg, #1d1a12, #11100c);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 230, 160, 0.18);
+    text-align: center;
+}
+
+.mode-card h1 {
+    margin: 0;
+    font: 700 30px/1.15 Georgia, 'Times New Roman', serif;
+    color: #f3d48a;
+    letter-spacing: 0.02em;
+}
+
+.mode-card p {
+    margin: 0 0 4px;
+    color: #d9cba8;
+    font-size: 16px;
+}
+
+.mode-choice {
+    font: 700 17px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    padding: 15px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(226, 184, 90, 0.6);
+    background: rgba(255, 255, 255, 0.04);
+    color: #f3e2b4;
+    cursor: pointer;
+}
+
+.mode-choice.primary {
+    border-color: transparent;
+    background: linear-gradient(180deg, #f6d98b, #c9962f);
+    color: #241806;
+    box-shadow: 0 6px 18px rgba(201, 150, 47, 0.35);
+}
+
+.mode-choice:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.mode-card .mode-note {
+    min-height: 1.4em;
+    margin: 2px 0 0;
+    font-size: 14px;
+    color: #f0b8a8;
+}

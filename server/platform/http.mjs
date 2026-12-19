@@ -37,7 +37,7 @@ export function listen(port, handler) {
             requireThat(data && typeof data === 'object' && !Array.isArray(data));
             // The route is the path without its query: a proxy may add one (Vercel's rewrite on admin.gamuko.com adds
             // ?host=…), and no service reads one.
-            const result = await handler(req.method + ' ' + req.url.split('?')[0], req.headers.authorization, data, res);
+            const result = await handler(req.method + ' ' + req.url.split('?')[0], req.headers.authorization, data, res, req);
             if (!res.writableEnded) res.end(JSON.stringify(result));
         } catch (error) {
             const status = error.status || (error instanceof SyntaxError ? 400 : 503);

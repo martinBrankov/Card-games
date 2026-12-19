@@ -50,6 +50,13 @@ def go(ui, view):
     ui.locator(f'nav [data-go="{view}"]').click()
 
 
+def pick(ui, op):
+    """Chooses an operator in the menu, between the global and the operator sections; on a phone the menu first."""
+    if ui.locator('#menu').is_visible() and ui.locator('#menu').get_attribute('aria-expanded') != 'true':
+        ui.locator('#menu').click()
+    ui.locator('#operator').select_option(op)
+
+
 def launch(op, game='associations', expected=200, player='same-id'):
     return call(auth + '/v1/launch', keys[op], {'game': game, 'player': player, 'operator': 'X'}, expected)
 
@@ -159,9 +166,9 @@ def casino_check(ui, xf):
     ui.locator('[data-player]').first.wait_for(timeout=5000)
     assert call(host+'/v1/sessions',admin,{'operator':'X'})['sessions']
     call(host+'/v1/sessions',keys['X'],{'operator':'X'},401)
-    ui.locator('#operator').select_option('N')
+    pick(ui, 'N')
     ui.get_by_text('Няма играчи със залози.').wait_for(timeout=4000)
-    ui.locator('#operator').select_option('X')
+    pick(ui, 'X')
     ui.locator('[data-player]').first.click()
     ui.locator('#history article').first.wait_for(timeout=4000)
     ui.locator('#history button').first.click()
@@ -217,7 +224,7 @@ def bot_check(ui,browser,nch):
         return dict(operator='N',game=game,enabled=enabled,delay=1,version=version)
     call(endpoint,admin,config('flight'),400)
     go(ui, 'bots')
-    ui.locator('#operator').select_option('N')
+    pick(ui, 'N')
     chess=ui.locator('[data-bot="chess"]')
     chess.locator('input').fill('1')
     chess.locator('.toggle').click()
@@ -303,10 +310,10 @@ def site_check(ui):
         ui.locator('#menu').click()
     ui.locator('#operator-nav [data-site="lobby"]').click()
     ui.locator('#list img').first.wait_for(timeout=4000)
-    assert ui.locator('#operator-box').is_visible()
+    assert ui.locator('#operator-box').get_attribute('hidden') is None, 'the operator choice is there (in the menu on a phone)'
     assert ui.evaluate("[...document.images].filter(i => i.complete).every(i => i.naturalWidth > 0)"), 'banner pictures from lobby/banners'
     go(ui, 'games')
-    ui.locator('#operator-box').wait_for(timeout=4000)
+    ui.locator('[data-game="associations"]').wait_for(timeout=4000)
     print('OK one backoffice: global and operator settings beside the platform sections')
 
 
@@ -320,20 +327,20 @@ def check(browser):
     ui.get_by_text('Вход', exact=True).click()
     go(ui, 'games')
     for op in 'XZN':
-        ui.locator('#operator').select_option(op)
+        pick(ui, op)
         ui.locator('[data-game="associations"] input[type=checkbox]').check(timeout=4000)
         if op != 'N':
             ui.get_by_label('Група associations').fill('EU')
         ui.locator('#save').click()
         ui.get_by_text('Запазено за оператор '+op+'.').wait_for(timeout=4000)
-    ui.locator('#operator').select_option('X')
+    pick(ui, 'X')
     ui.get_by_text('С оператори Z').wait_for(timeout=4000)
     assert ui.evaluate("document.documentElement.scrollWidth <= innerWidth")
     ui.screenshot(path=str(root / '.build/networks.png'))
     site_check(ui)
     ui.locator('[data-game="associations"] input[type=checkbox]').uncheck()
     ui.once('dialog', lambda d: d.dismiss())
-    ui.locator('#operator').select_option('N')
+    pick(ui, 'N')
     assert ui.locator('#operator').input_value() == 'X', 'unsaved changes keep the operator'
     ui.once('dialog', lambda d: d.accept())
     go(ui, 'home')
