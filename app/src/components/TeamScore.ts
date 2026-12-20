@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { ink } from '../elements/base/glass';
 import { Container, Graphics } from 'pixi.js';
 import { Label, Panel, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -116,12 +118,12 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         super('TeamScore', DEFAULTS, settings, context);
         const { font, labelColor, valueColor } = this.config;
         const label = (color: number, anchorX: number, anchorY = 0.5) => this.make(Label, { size: 13, weight: '700', font, color, anchorX, anchorY });
-        this.plate = this.make(Panel, { background: this.config.assets.background, width: this.config.width, height: this.config.height });
-        this.left = label(labelColor, 0);
-        this.right = label(labelColor, 1);
-        this.value = label(valueColor, 0.5);
-        this.leftValue = label(valueColor, 0.5);
-        this.rightValue = label(valueColor, 0.5);
+        this.plate = this.make(Panel, { control: true, background: this.config.assets.background, width: this.config.width, height: this.config.height });
+        this.left = label(frosted ? ink : labelColor, 0);
+        this.right = label(frosted ? ink : labelColor, 1);
+        this.value = label(frosted ? 0x552900 : valueColor, 0.5);
+        this.leftValue = label(frosted ? 0x552900 : valueColor, 0.5);
+        this.rightValue = label(frosted ? 0x552900 : valueColor, 0.5);
         this.toggle = label(labelColor, 0.5, 0);
         this.detail = label(labelColor, 0.5, 0);
         this.listPlate = this.make(Panel, { background: this.config.assets.list ?? this.config.assets.background, width: this.config.width, height: 10 });
@@ -208,7 +210,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
             const arrow = this.rounds.length ? (this.expanded ? ' ▴' : ' ▾') : '';
             this.tell(this.toggle, 'setText', `${line}${arrow}`);
             this.tell(this.toggle, 'setSize', LINE_SIZE);
-            this.tell(this.toggle, 'setColor', labelColor);
+            this.tell(this.toggle, 'setColor', frosted && footer ? ink : labelColor);
             this.toggle.position.set(width / 2, y);
             y += LINE_SIZE + LINE_GAP + 2;
         }

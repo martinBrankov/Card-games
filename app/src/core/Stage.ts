@@ -1,3 +1,4 @@
+import { glass } from '../../../shared/gameSkin';
 import { Application, BitmapText, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, type ColorSource, type Ticker } from 'pixi.js';
 
 export interface StageOptions {
@@ -52,6 +53,7 @@ export class Stage {
             resizeTo: host,
             background: options.background ?? '#0f1720',
             antialias: true,
+            useBackBuffer: glass,
             autoDensity: true,
             resolution,
         });

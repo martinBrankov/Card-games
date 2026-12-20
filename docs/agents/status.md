@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Added optional Glass game controls alongside default Classic. Lobby saves the choice, play pages support skin=glass or classic previews independently of pack. Shared Pixi buttons, navigation, hints, keyboard, tower and custom 3D controls plus HTML fallbacks use the selected style. See app/docs/assets-and-skins.md.
 - 2026-12-20 · Single-line Banner notices and turn lines in Chess, Dama, Morris and Ludo use the soft shading of Battleship’s waiting message. Two-line results retain their original presentation.
 - 2026-12-20 · Centered Fire under the Battleship board independently of the player portrait.
 - 2026-12-20 · Removed the Battleship turn plate entirely, preserving portrait sizes and the gold Fire action.

@@ -1,4 +1,6 @@
-import { Container, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
+import { glass } from '../../../shared/gameSkin';
+import { frostSurface, glassFace, ink, type Material } from './base/glass';
+import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
 import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
 import type { Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -119,6 +121,10 @@ export function variantAssets(theme: Theme, variant: ButtonVariant): ButtonAsset
  */
 export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> {
     private readonly skin: SkinView;
+    private readonly pane = glass ? new Graphics() : null;
+    private readonly etching = glass ? new Text({ text: '' }) : null;
+    private suit = '';
+
     private readonly content = new Container({ label: 'content' });
     private readonly heading?: Text;
     private readonly labelText = new Text({ text: '' });
@@ -138,6 +144,13 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.content.addChild(this.heading);
         }
         this.addChild(this.skin, this.content);
+        if (this.pane && this.etching) {
+            this.addChildAt(this.pane, 0);
+            this.etching.anchor.set(0, 0.5);
+            this.content.addChildAt(this.etching, 0);
+            if (this.heading) this.heading.style.fill = ink;
+            if (this.config.height >= 36) frostSurface(this.pane);
+        }
 
         this.registerCommands();
         this.rebuildContent();
@@ -220,9 +233,20 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     /** Rebuild label / icon (texts, icon or sizes changed). */
     private rebuildContent(): void {
         const c = this.config;
-        this.labelText.text = c.texts.label;
-        this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
-        this.labelText.visible = c.texts.label.length > 0;
+        if (glass) {
+            const bg = c.assets.active?.normal?.background;
+            const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
+            const suits: Record<string, string> = { suitClubs: '♣', suitDiamonds: '♦', suitHearts: '♥', suitSpades: '♠', menuButton: '☰' };
+            this.suit = c.texts.label ? '' : suits[key.split('/').pop()!] ?? '';
+        }
+        this.labelText.text = this.suit || c.texts.label;
+        this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: this.suit ? c.height * 0.68 : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
+        this.labelText.visible = this.labelText.text.length > 0;
+        if (this.etching) {
+            this.etching.style = this.labelText.style;
+            this.etching.text = this.labelText.text;
+            this.etching.alpha = 0.85;
+        }
 
         this.iconView?.destroy();
         this.iconView = createIconView(c.icon, c.iconSize, this.context.assets);
@@ -241,6 +265,10 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         const total = iconW + gap + labelW;
         if (this.iconView) this.iconView.position.set(-total / 2 + iconW / 2, 0);
         this.labelText.position.set(-total / 2 + iconW + gap, this.heading ? this.config.height * 0.18 : 0);
+        if (this.etching) {
+            this.etching.scale.copyFrom(this.labelText.scale);
+            this.etching.position.set(this.labelText.x, this.labelText.y + 1);
+        }
         if (this.heading) this.heading.y = -this.config.height * 0.22;
     }
 
@@ -274,6 +302,25 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         const dy = look.offsetY ?? 0;
         const fallback: DrawnSkin = { fill: this.context.theme.panel };
 
+        if (this.pane && (this.labelText.visible || this.iconView || this.heading)) {
+            const c = this.config;
+            const bg = c.assets.active?.normal?.background;
+            const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
+            const primary = key ? /\/(buttonGold|buttonMain|button|spinButton|spin)$/i.test(key)
+                : !bg && c.variant === 'primary' && this.active;
+            const kind: Material = c.variant === 'danger' ? 'danger' : primary ? 'gold' : 'clear';
+            this.skin.visible = false;
+            this.pane.visible = true;
+            this.pane.y = dy;
+            glassFace(this.pane.clear(), 0, 0, w, h, kind, this.state, c.toggle && this.active);
+            this.content.position.set(w / 2, h / 2 + dy);
+            this.labelText.tint = /[♦♥]/.test(this.suit || c.texts.label) ? 0xb70825 : ink;
+            if (this.iconView) this.iconView.tint = ink;
+            this.alpha = this.state === 'disabled' ? 0.68 : this.active ? 1 : 0.8;
+            return;
+        }
+        this.skin.visible = true;
+        if (this.pane) this.pane.visible = false;
         this.skin.y = dy;
         this.skin.draw(look.background, w, h, this.config.radius, fallback);
         this.content.position.set(w / 2, h / 2 + dy);

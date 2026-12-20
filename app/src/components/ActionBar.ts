@@ -1,3 +1,4 @@
+import { glass } from '../../../shared/gameSkin';
 import { Button, Panel, type SkinAsset, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type IconAsset, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -65,7 +66,7 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     constructor(settings?: Settings<ActionBarConfig>, context?: ComponentContext) {
         super('ActionBar', DEFAULTS, settings, context);
         this.visibleIds = this.config.visible ?? this.config.actions.map((a) => a.id);
-        if (this.config.surface) {
+        if (this.config.surface && !glass) {
             this.surface = this.make(Panel, { background: this.config.surface });
             this.addChild(this.surface);
         }
@@ -91,9 +92,9 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
             texts: { label: item.label },
             heading: item.heading ?? '',
             icon: item.icon ?? null,
-            variant: item.variant ?? 'primary',
+            variant: item.variant ?? (glass && this.config.surface ? 'secondary' : 'primary'),
             assets: this.surface ? { active: { normal: { background: { fill: 0, fillAlpha: 0, shadow: false }, content: this.context.theme.text } } } : item.assets ?? {},
-            paddingX: this.surface ? 8 : 16,
+            paddingX: this.config.surface ? 8 : 16,
             height: this.config.buttonHeight,
             font: this.config.font,
             fontSize: this.config.fontSize,
@@ -125,7 +126,8 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     /** Lay the visible buttons out in configured order. */
     protected render(): void {
         const shown = this.config.actions.filter((a) => this.visibleIds.includes(a.id));
-        const { maxWidth, gap } = this.config;
+        const { maxWidth } = this.config;
+        const gap = glass && this.config.surface ? Math.max(this.config.gap, 3) : this.config.gap;
         if (this.surface) {
             this.surface.visible = shown.length > 0;
             this.tell(this.surface, 'setSize', { width: maxWidth, height: this.config.buttonHeight });

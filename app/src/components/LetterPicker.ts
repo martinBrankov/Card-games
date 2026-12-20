@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { glassFace, ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -139,15 +141,17 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
         const r = Math.min(keyWidth, keyHeight) * 0.2;
         const picture = this.loadedTexture(state === 'hit' ? assets.hitImage : state === 'near' ? assets.nearImage : state === 'miss' ? assets.missImage : assets.keyImage);
         key.face.clear().roundRect(0, 2, keyWidth, keyHeight, r).fill({ color: 0x000000, alpha: 0.4 });
-        key.picture.visible = Boolean(picture);
-        if (picture) {
+        const clear = frosted && state === 'idle';
+        key.picture.visible = !clear && Boolean(picture);
+        if (clear) glassFace(key.face.clear(), 0, 0, keyWidth, keyHeight);
+        else if (picture) {
             key.picture.texture = picture;
             key.picture.setSize(keyWidth, keyHeight);
         } else {
             key.face.roundRect(0, 0, keyWidth, keyHeight, r).fill(fill).stroke({ color: state === 'miss' ? 0x4a4638 : assets.keyEdge, width: 1.5 });
             if (state === 'idle') key.face.roundRect(3, 3, keyWidth - 6, keyHeight * 0.4, r * 0.7).fill({ color: 0xffffff, alpha: 0.07 });
         }
-        this.tell(key.label, 'setColor', text);
+        this.tell(key.label, 'setColor', clear ? ink : text);
         if (changed && state !== 'idle') {
             key.view.scale.set(1.25);
             void tween(key.view.scale, { x: 1, y: 1 }, 260, ease.outBack).done;

@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { ink } from '../elements/base/glass';
 import { Subject, switchMap, timer } from 'rxjs';
 import { fadeHint, shadeHint } from './base/hint';
 import { Graphics, Sprite } from 'pixi.js';
@@ -74,7 +76,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
         const captions = [texts.base, texts.supplies, texts.wave];
         if (reserves) captions.push(reserves.builders, reserves.squads);
         for (const caption of captions) {
-            const panel = this.make(Panel, { width: 100, height: this.config.height, blocksInput: !!this.config.icons,
+            const panel = this.make(Panel, { width: 100, height: this.config.height, control: !!this.config.icons, blocksInput: !!this.config.icons,
                 background: this.config.icons ? { fill: 0x191c23, fillAlpha: 0.94, border: 0x878991, borderWidth: 1.2, radius: this.config.width / 4 } : null });
             if (this.config.icons) {
                 const index = this.cells.length;
@@ -90,7 +92,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
                 });
             }
             const captionLabel = this.make(Label, { texts: { text: caption }, size: reserves ? 10 : 11, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0, color: this.context.theme.muted });
-            const value = this.make(Label, { texts: { text: '' }, size: reserves ? 18 : 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
+            const value = this.make(Label, { color: frosted && this.config.icons ? ink : null, texts: { text: '' }, size: reserves ? 18 : 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
             value.eventMode = 'none';
             this.cells.push({ panel, caption: captionLabel, value });
             this.addChild(panel, captionLabel, value);

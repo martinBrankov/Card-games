@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { glassButton, darkInk } from '../elements/base/glassCanvas';
 import { CanvasHint } from './base/hintTiming';
 import { EXIT, faceOfCell } from './CubeSurface';
 import { drawTrack, exitMark, gradient, grid, HALF_PI, HOME, PALETTES, pick, project, round } from './CubeProjection';
@@ -228,16 +230,19 @@ export class ArrowCubeScene {
             target(0, actionY, 170, 55, () => this.emit({ type: 'hint', face: this.faces[0].face }));
             for (const x of [-124, 124]) {
                 const home = x > 0;
-                round(g, x - 28, actionY - 27, 56, 54, 16, '#6d7dc0');
-                round(g, x - 27, actionY - 26, 54, 52, 15, gradient(g, actionY - 26, 52, ['#35467f', '#172048']));
+                if (frosted) glassButton(g, x - 28, actionY - 27, 56, 54);
+                else {
+                    round(g, x - 28, actionY - 27, 56, 54, 16, '#6d7dc0');
+                    round(g, x - 27, actionY - 26, 54, 52, 15, gradient(g, actionY - 26, 52, ['#35467f', '#172048']));
+                }
                 g.save();
                 g.translate(x, actionY - 6);
                 g.lineJoin = g.lineCap = 'round';
-                g.strokeStyle = '#fff';
+                g.strokeStyle = frosted ? darkInk : '#fff';
                 g.lineWidth = 2;
                 g.stroke(new Path2D(home ? 'M0 -11 L10 -6 V5 L0 11 L-10 5 V-6 Z M-10 -6 L0 -1 L10 -6 M0 -1V11' : 'M-9 -3 A9 9 0 1 1 -9 3 M-9 -10 V-3 H-2'));
                 g.restore();
-                text(home ? t.home : t.restart, x, actionY + 14, 10);
+                text(home ? t.home : t.restart, x, actionY + 14, 10, frosted ? darkInk : '#fff');
                 target(x, actionY, 58, 56, () => home ? this.orient(-1) : this.emit({ type: 'restart' }));
             }
         }
@@ -246,6 +251,7 @@ export class ArrowCubeScene {
     }
 
     private goldButton(g: Brush, y: number, w: number) {
+        if (frosted) return glassButton(g, -w / 2, y - 27, w, 51, true);
         round(g, -w / 2, y - 24, w, 52, 18, '#b96100');
         round(g, -w / 2, y - 27, w, 51, 18, gradient(g, y - 27, 51, ['#fff6bc', '#ffd958', '#ffac22']));
         round(g, -w / 2 + 2, y - 24, w - 4, 46, 16, gradient(g, y - 24, 46, ['#ffec85', '#ffb921']));

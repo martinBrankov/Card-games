@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../../shared/gameSkin';
+import { glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
@@ -209,8 +211,9 @@ export class Interface {
         }
         const mw = Math.min(490, w - 76);
         box(12, 12, mw, 47, 15);
-        box(w - 56, 12, 44, 47, 15);
-        for (const x of [w - 41, w - 31]) box(x, 27, 5, 17, 2, white);
+        if (frosted) glassButton(c, w - 56, 12, 44, 47);
+        else box(w - 56, 12, 44, 47, 15);
+        for (const x of [w - 41, w - 31]) box(x, 27, 5, 17, 2, frosted ? darkInk : white);
         text(label + '   ' + s.score + ' / ' + total, 26, 30, 14, white, 'left', mw - 120);
         text(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), mw - 2, 35, 18, left < 16 ? '#ff785f' : color, 'right');
         box(26, 44, mw - 90, 5, 3, '#ffffff33');
@@ -266,9 +269,12 @@ export class Interface {
             c.restore();
         }
         circle(79 + this.x * 34, h - 81 - this.y * 34, 23, '#ffffffac', white);
-        circle(w - 77, h - 81, 52, glass, color);
-        circle(w - 77, h - 81, 44, near || s.action ? color : '#ffffff18', color + '66');
-        text(act, w - 77, h - 81, 15, near || s.action ? ink : color, 'center', 80);
+        if (frosted) glassButton(c, w - 126, h - 130, 98, 98, !!(near || s.action));
+        else {
+            circle(w - 77, h - 81, 52, glass, color);
+            circle(w - 77, h - 81, 44, near || s.action ? color : '#ffffff18', color + '66');
+        }
+        text(act, w - 77, h - 81, 15, frosted || near || s.action ? ink : color, 'center', 80);
         const ring = s.charge || (s.cooldown > 0 ? 1 - s.cooldown / 3 : s.stamina < 100 ? s.stamina / 100 : 0);
         if (ring) {
             c.beginPath();
@@ -279,8 +285,9 @@ export class Interface {
         }
         if (liftable(m))
             for (const d of [-1, 1]) {
-                circle(w - 36, h - 192 + d * 24, 20, glass, '#ffffff66');
-                text(d < 0 ? '+' : '−', w - 36, h - 192 + d * 24, 22, color);
+                if (frosted) glassButton(c, w - 56, h - 212 + d * 24, 40, 40);
+                else circle(w - 36, h - 192 + d * 24, 20, glass, '#ffffff66');
+                text(d < 0 ? '+' : '−', w - 36, h - 192 + d * 24, 22, frosted ? darkInk : color);
             }
         if (s.phase === 'ready') {
             const touch = navigator.maxTouchPoints > 0;
@@ -300,9 +307,12 @@ export class Interface {
                 23,
             );
             text(label + '  ' + s.score + ' / ' + total + '    ·    ' + Math.ceil(s.time) + ' сек.', r, h / 2 - 21, 15);
-            box(r - 112, h / 2 + 7, 224, 45, 14, color);
+            if (frosted) {
+                glassButton(c, r - 112, h / 2 + 7, 224, 45, true);
+                if (s.phase === 'pause') glassButton(c, r - 112, h / 2 + 60, 224, 38);
+            } else box(r - 112, h / 2 + 7, 224, 45, 14, color);
             text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, ink);
-            if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14);
+            if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14, frosted ? darkInk : white);
         }
     }
     destroy() {

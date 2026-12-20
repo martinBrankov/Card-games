@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import { Label, Panel, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -105,7 +107,7 @@ export class DefenseShop extends Component<DefenseShopConfig, DefenseShopCommand
 
     private makeCard(item: DefenseShopItem): Card {
         const box = new Container({ label: `card:${item.id}` });
-        const panel = this.make(Panel, { background: this.config.assets.card, width: this.config.cardWidth, height: this.config.cardHeight });
+        const panel = this.make(Panel, { control: true, background: this.config.assets.card, width: this.config.cardWidth, height: this.config.cardHeight });
         const picture = new Sprite();
         picture.anchor.set(0.5, 1);
         const name = this.make(Label, { texts: { text: item.name }, size: NAME_SIZE, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
@@ -150,10 +152,10 @@ export class DefenseShop extends Component<DefenseShopConfig, DefenseShopCommand
                 card.picture.scale.set(k);
                 card.picture.position.set(w / 2, pictureBottom);
             }
-            this.tell(card.name, 'setColor', text);
+            this.tell(card.name, 'setColor', frosted ? ink : text);
             card.name.position.set(w / 2, h - 26);
 
-            const priceColor = canPay ? text : theme.danger;
+            const priceColor = frosted ? (canPay ? ink : 0x82091c) : canPay ? text : theme.danger;
             this.tell(card.price, 'setColor', priceColor);
             const coinR = 7;
             const total = coinR * 2 + 5 + card.price.width;

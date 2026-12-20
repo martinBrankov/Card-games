@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { glassFace, ink as darkInk } from '../elements/base/glass';
 import type { WarlordActor } from './WarlordActor';
 import { RenderContainer, Graphics, Sprite, Texture, Text, Rectangle, Container, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
@@ -75,6 +77,7 @@ class Layer extends Container {
         l.style.fontFamily = serif ? 'Georgia' : 'Arial';
         l.style.fontSize = Math.round(size);
         l.style.fill = color;
+        if (frosted) l.style.stroke = color === darkInk || color === 0x67636a ? { width: 0, alpha: 0 } : { color: 0x160805, width: 2 };
         l.anchor.set(0.5);
         l.position.set(x, y);
         l.scale.set(1);
@@ -217,10 +220,15 @@ export class SamuraiView extends Component<
         enabled = true,
         size = 16,
     ) {
-        layer.box(x, y + 3, w, h, 0x390e0d, 0x754723, 12);
-        layer.box(x, y, w, h, enabled ? (active ? 0x9b151b : 0x261923) : 0x322c34, enabled ? gold : 0x736059, 12);
-        layer.g.roundRect(x - w / 2 + 4, y - h / 2 + 4, w - 8, h * 0.36, 8).fill({ color: 0xffc98d, alpha: active ? 0.19 : 0.06 });
-        layer.text(label, x, y, size, enabled ? ivory : 0x948683, w - 10);
+        if (frosted) {
+            glassFace(layer.g, x - w / 2, y - h / 2, w, h, active ? 'gold' : 'clear');
+            layer.text(label, x, y, size, enabled ? darkInk : 0x67636a, w - 10);
+        } else {
+            layer.box(x, y + 3, w, h, 0x390e0d, 0x754723, 12);
+            layer.box(x, y, w, h, enabled ? (active ? 0x9b151b : 0x261923) : 0x322c34, enabled ? gold : 0x736059, 12);
+            layer.g.roundRect(x - w / 2 + 4, y - h / 2 + 4, w - 8, h * 0.36, 8).fill({ color: 0xffc98d, alpha: active ? 0.19 : 0.06 });
+            layer.text(label, x, y, size, enabled ? ivory : 0x948683, w - 10);
+        }
         if (enabled) this.buttons.push({ x, y, w, h, action: a });
     }
     protected render() {

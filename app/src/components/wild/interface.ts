@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../../shared/gameSkin';
+import { glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
@@ -297,8 +299,9 @@ export class Interface {
         this.icon(diamond, 30, 95, 0.76, gold);
         this.text('Земи  ' + score + '/3     Лов  ' + s.kills[0] + '/2', 45, 96, 12, paper, 'left');
         this.radar(s, p);
-        this.disc(w - 132, 34, 18, night, '#f1dea9aa');
-        for (const dx of [-5, 2]) this.box(w - 132 + dx, 28, 3.5, 12, 1, paper);
+        if (frosted) glassButton(c, w - 150, 16, 36, 36);
+        else this.disc(w - 132, 34, 18, night, '#f1dea9aa');
+        for (const dx of [-5, 2]) this.box(w - 132 + dx, 28, 3.5, 12, 1, frosted ? darkInk : paper);
         if (w > 665) {
             this.text('Д И В И Я Т   З О В', w / 2, 29, 17, paper, 'center', true);
             this.text('◆   ' + camps.reduce((a, b) => (distance(a, p) < distance(b, p) ? a : b)).name + '   ◆', w / 2, 51, 12, gold);
@@ -343,6 +346,12 @@ export class Interface {
             }
         }
         const button = (x: number, y: number, r: number, path: string, label: string, active: boolean) => {
+            if (frosted) {
+                glassButton(c, x - r, y - r, r * 2, r * 2, active);
+                this.icon(path, x, y - 5, r / 35, darkInk);
+                this.text(label, x, y + r * 0.49, r > 32 ? 12 : 10, darkInk);
+                return;
+            }
             this.disc(x, y, r, active ? '#885926dc' : night, gold, 1.5);
             this.disc(x, y, r - 4, 'transparent', '#e5c9926b');
             this.icon(path, x, y - 5, r / 35, gold);
@@ -407,9 +416,12 @@ export class Interface {
             this.text(name, x + (i - 1) * 100, y + 19, 13, colors[i]);
             this.text('◆ ' + s.owner.filter((t) => t === i).length + '   /   Лов ' + s.kills[i], x + (i - 1) * 100, y + 40, 11);
         });
-        this.box(x - 115, y + 63, 230, 41, 20, '#a3672e', gold);
-        this.text(s.phase === 'pause' ? 'Продължи' : s.phase === 'won' ? 'Свободна игра' : 'Опитай пак', x, y + 84, 16);
-        if (s.phase === 'won') this.text('Нова игра', x, y + 128, 13, gold);
+        if (frosted) {
+            glassButton(this.ctx, x - 115, y + 63, 230, 41, true);
+            if (s.phase === 'won') glassButton(this.ctx, x - 110, y + 111, 220, 34);
+        } else this.box(x - 115, y + 63, 230, 41, 20, '#a3672e', gold);
+        this.text(s.phase === 'pause' ? 'Продължи' : s.phase === 'won' ? 'Свободна игра' : 'Опитай пак', x, y + 84, 16, frosted ? darkInk : paper);
+        if (s.phase === 'won') this.text('Нова игра', x, y + 128, 13, frosted ? darkInk : gold);
     }
     destroy() {
         this.clean.abort();

@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { frostSurface, glassFace, ink } from '../elements/base/glass';
 import { shadeHint } from './base/hint';
 import { Graphics, type Container } from 'pixi.js';
 import { Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
@@ -51,6 +53,7 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         const { textColor: color, font } = this.config;
         this.title = this.make(Label, { size: 30, weight: '800', anchorX: 0.5, anchorY: 0.5, color, font });
         this.subtitle = this.make(Label, { size: 17, weight: '600', anchorX: 0.5, anchorY: 0.5, color, font });
+        if (frosted) frostSurface(this.shade);
         this.addChild(this.panel, this.shade, this.title, this.subtitle);
         this.eventMode = 'none';
         this.visible = false;
@@ -110,7 +113,14 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.fitWidth(this.subtitle, width);
         this.shade.visible = !hasSubtitle || (message?.tone ?? 'info') === 'info';
         this.panel.visible = !this.shade.visible;
-        if (this.shade.visible) shadeHint(this.shade, 0, 0, Math.max(this.title.width, this.subtitle.width), hasSubtitle ? 62 : this.title.height);
+        if (frosted) {
+            const color = this.shade.visible ? ink : this.config.textColor;
+            this.tell(this.title, 'setColor', color);
+            this.tell(this.subtitle, 'setColor', color);
+            const w = Math.min(width, Math.max(this.title.width, this.subtitle.width) + 26);
+            const h = hasSubtitle ? 78 : this.title.height + 14;
+            glassFace(this.shade.clear(), -w / 2, -h / 2, w, h);
+        } else if (this.shade.visible) shadeHint(this.shade, 0, 0, Math.max(this.title.width, this.subtitle.width), hasSubtitle ? 62 : this.title.height);
     }
 
     /** Long texts shrink to stay inside the banner. */

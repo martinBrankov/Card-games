@@ -2050,3 +2050,16 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .lobby-foot { position: relative; z-index: 1; padding: 10px 16px 28px; text-align: center; }
 .lobby-foot a { color: #d3c7a6; font: 14px/1.4 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 .lobby-foot a:hover, .lobby-foot a:focus-visible { color: var(--accent); }
+
+.game-skin {
+    position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+    gap: 5px; margin: 8px auto; color: #ffe3a2; font-size: 14px; font-weight: 700;
+}
+.game-skin span { margin-right: 6px; }
+.game-skin button {
+    background: #101c20db; color: #fff; padding: 8px 14px; border: 1px solid #fff5;
+    border-radius: 12px; font: inherit; min-height: 38px; cursor: pointer;
+}
+.game-skin button[aria-pressed=true] {
+    background: linear-gradient(#ffebae, #ffbc54); color: #231608; border-color: #ffeda6;
+}

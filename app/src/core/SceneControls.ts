@@ -1,3 +1,5 @@
+import { glass } from '../../../shared/gameSkin';
+import { glassFace, frostSurface, ink } from '../elements/base/glass';
 import { Container, Graphics, GraphicsPath, Rectangle, Sprite, Texture } from 'pixi.js';
 import { Lobby, Modal, popupBlur } from '../components';
 import { isTopRowTitle } from '../game/base/FrameLayout';
@@ -20,13 +22,15 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     if (original) original.renderable = false;
     layer.once('destroyed', () => texture.destroy(true));
     const buttons = Array.from(nav.querySelectorAll<HTMLElement>('.play-control'), element => {
+        const pane = glass ? icons.addChild(new Graphics()) : null;
+        if (pane) frostSurface(pane);
         const graphic = icons.addChild(new Graphics({ label: element.id }));
         graphic.eventMode = 'static';
         graphic.cursor = 'pointer';
         graphic.on('pointertap', () => {
             if (!nav.inert) element.click();
         });
-        return { element, graphic };
+        return { element, graphic, pane };
     });
 
     // Some views draw dialogs into their own canvas. Continue that backdrop
@@ -63,10 +67,11 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         logo.scale.set(Math.min(room / logo.texture.width, menu.height / logo.texture.height) * stage.width / canvas.width);
         logo.position.set(stage.width / 2, (menu.top + menu.height / 2 - canvas.top) * stage.height / canvas.height);
         shade.clear().rect(0, 0, stage.width, view.y).fill(0xffffff);
-        for (const { element, graphic } of buttons) {
+        for (const { element, graphic, pane } of buttons) {
             const box = element.getBoundingClientRect();
             const svg = element.querySelector('svg');
             graphic.visible = !!svg && box.width > 0;
+            if (pane) pane.visible = graphic.visible;
             if (!svg || !graphic.visible) continue;
             const size = svg.viewBox.baseVal.width;
             const side = size / 0.56;
@@ -75,13 +80,18 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             graphic.position.set((box.left - canvas.left) * stage.width / canvas.width, (box.top - canvas.top) * stage.height / canvas.height);
             graphic.scale.set(stage.width / canvas.width / unit);
             graphic.hitArea = new Rectangle(0, 0, side, side);
-            graphic.clear().roundRect(0, 0, side, side, side / 4).fill({ color: 0x191c23, alpha: 0.94 })
+            graphic.clear();
+            if (pane) {
+                pane.position.copyFrom(graphic.position);
+                pane.scale.copyFrom(graphic.scale);
+                glassFace(pane.clear(), 0, 0, side, side, 'clear', element.matches(':focus-visible') ? 'hover' : 'normal');
+            } else graphic.roundRect(0, 0, side, side, side / 4).fill({ color: 0x191c23, alpha: 0.94 })
                 .stroke({ color: element.matches(':focus-visible') ? 0xffffff : 0x878991, width: unit });
             graphic.save().translateTransform(margin, margin);
             for (const path of svg.querySelectorAll('path')) {
                 if (getComputedStyle(path).display === 'none') continue;
                 graphic.path(new GraphicsPath(path.getAttribute('d') ?? '')).stroke({
-                    color: 0xfafbfc, width: Number(path.getAttribute('stroke-width') ?? 2), cap: 'round', join: 'round',
+                    color: glass ? ink : 0xfafbfc, width: Number(path.getAttribute('stroke-width') ?? 2), cap: 'round', join: 'round',
                 });
             }
             graphic.restore();

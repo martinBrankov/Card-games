@@ -1,3 +1,4 @@
+import { glass } from '../../../shared/gameSkin';
 import { loadingIconUrl } from './dialogCrest';
 
 async function artwork(url?: string) {
@@ -10,7 +11,7 @@ async function artwork(url?: string) {
 /** Draw at 4x so the same lettering stays crisp in both canvas players and Pixi. */
 export async function titleLogo(name: string) {
     const [frame, icon] = await Promise.all([
-        artwork(new URL('./title-plate.webp', import.meta.url).href),
+        glass ? undefined : artwork(new URL('./title-plate.webp', import.meta.url).href),
         artwork(loadingIconUrl()),
     ]);
     const canvas = document.createElement('canvas');
@@ -21,7 +22,7 @@ export async function titleLogo(name: string) {
     const c = canvas.getContext('2d')!;
     c.imageSmoothingQuality = 'high';
     if (frame) c.drawImage(frame, 0, 10, 768, 140);
-    else {
+    else if (!glass) {
         c.fillStyle = '#091125';
         c.beginPath();
         c.roundRect(10, 12, 748, 136, 50);
@@ -59,6 +60,15 @@ export async function titleLogo(name: string) {
     c.shadowColor = '#000';
     c.shadowBlur = 5;
     c.shadowOffsetY = 4;
+    const lettering = (line: string, y: number) => {
+        if (glass) {
+            c.lineJoin = 'round';
+            c.lineWidth = 10;
+            c.strokeStyle = '#381808';
+            c.strokeText(line, x, y, width);
+        }
+        c.fillText(line, x, y, width);
+    };
     const measure = (line: string) => c.measureText(line).width;
     if (measure(title) > width * 1.65 && title.includes(' ')) {
         const words = title.split(' ');
@@ -66,10 +76,10 @@ export async function titleLogo(name: string) {
         const longest = (lines: string[]) => Math.max(...lines.map(measure));
         const lines = splits.sort((a, b) => longest(a) - longest(b))[0];
         c.font = 'bold 49px Georgia, serif';
-        lines.forEach((line, i) => c.fillText(line, x, 58 + i * 49, width));
+        lines.forEach((line, i) => lettering(line, 58 + i * 49));
     } else {
         c.font = 'bold ' + Math.max(60, Math.min(88, 88 * width / measure(title))) + 'px Georgia, serif';
-        c.fillText(title, x, 85, width);
+        lettering(title, 85);
     }
     return canvas;
 }

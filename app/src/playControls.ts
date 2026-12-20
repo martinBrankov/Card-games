@@ -1,4 +1,5 @@
 import './playControls.css';
+import { initGameSkin } from '../../shared/gameSkin';
 import type { Sound } from './core/Sound';
 
 // Keep layout measurable while hidden, then reveal the controls with the first painted scene.
@@ -86,6 +87,7 @@ function setupFullscreen(button: HTMLButtonElement): void {
 }
 
 export function playControls(standalone = false) {
+    initGameSkin();
     const controls = document.createElement('nav');
     controls.id = 'play-controls';
     controls.setAttribute('aria-label', 'Управление на играта');

@@ -203,3 +203,20 @@ body > #panel.modal {
 }
 .player-menu button:first-of-type { background: #ffcd70; color: #191c23 }
 .player-menu [hidden] { display: none }
+
+:root[data-skin="glass"] :is(#play-controls:not(.in-scene) .play-control, .player-menu button, .mode-choice, #panel button, #pause) {
+    border: 1px solid #ffffffe8;
+    border-radius: 12px;
+    background: linear-gradient(#ffffffdc, #ffffffa6 52%, #ffffffbf);
+    color: #14151a;
+    text-shadow: 0 1px 1px #ffffffda;
+    box-shadow: inset 0 1px 3px #ffffffaf, 0 2px 6px #0003;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+:root[data-skin="glass"] :is(.player-menu button:first-of-type, .mode-choice.primary, #panel #go) {
+    background: linear-gradient(#ffe8ad, #ffbf42f5 52%, #ffd06a);
+}
+:root[data-skin="glass"] :is(.play-control, .player-menu button, .mode-choice, #panel button, #pause):active {
+    filter: brightness(.86);
+}

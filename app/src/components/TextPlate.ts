@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { glassFace, frostSurface, ink } from '../elements/base/glass';
 import { fadeHint, shadeHint } from './base/hint';
 import { BetChips, type Wager } from './base/BetChips';
 import { Graphics, Rectangle, Sprite } from 'pixi.js';
@@ -92,7 +94,10 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.temporary = temporary;
         this.lastHint = undefined;
         this.shade ??= this.addChildAt(new Graphics(), 0);
-        this.renderHint(this.config.texts.text);
+        if (frosted) {
+            frostSurface(this.shade);
+            this.render();
+        } else this.renderHint(this.config.texts.text);
         return this;
     }
 
@@ -121,7 +126,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         const withIcon = this.icon.visible && this.config.align === 'center' && !this.config.multiline && !this.bank;
         const prefix = withIcon ? this.icon.width + this.config.height * 0.2 : 0;
         if (withIcon) this.icon.x = caption.x - caption.width / 2 - prefix + this.icon.width / 2;
-        shadeHint(this.shade, caption.x - prefix / 2, this.config.height / 2, caption.width + prefix, caption.height);
+        if (frosted) {
+            const w = Math.min(this.config.width, caption.width + prefix + 26);
+            const x = Math.max(0, Math.min(this.config.width - w, caption.x - (prefix + w) / 2));
+            glassFace(this.shade.clear(), x, 0, w, this.config.height);
+        } else shadeHint(this.shade, caption.x - prefix / 2, this.config.height / 2, caption.width + prefix, caption.height);
         if (this.lastHint === text) return;
         this.lastHint = text;
         this.alpha = 1;
@@ -137,12 +146,12 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
 
     constructor(settings?: Settings<TextPlateConfig>, context?: ComponentContext) {
         super('TextPlate', DEFAULTS, settings, context);
-        this.plate = this.make(Panel, { background: this.config.assets.background, width: this.config.width, height: this.config.height });
+        this.plate = this.make(Panel, { control: this.config.tappable, background: this.config.assets.background, width: this.config.width, height: this.config.height });
         this.caption = this.make(Label, { font: this.config.font, weight: '700', anchorX: 0.5 });
         this.icon.anchor.set(0.5);
         this.addChild(this.plate, this.icon, this.caption);
         if (this.config.heading) {
-            this.heading = this.make(Label, { texts: { text: this.config.heading }, size: 13, weight: '400', color: 0xd8dce2, anchorX: 0.5, anchorY: 0.5 });
+            this.heading = this.make(Label, { texts: { text: this.config.heading }, size: 13, weight: '400', color: frosted && this.config.tappable ? ink : 0xd8dce2, anchorX: 0.5, anchorY: 0.5 });
             this.addChild(this.heading);
         }
         if (this.config.divider) this.addChild(this.divider = new Graphics());
@@ -193,7 +202,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         const left = texture ? pad + iconSide + height * 0.2 : this.bank ? pad + 23 : pad;
         // anchor and alignment follow `multiline` here (not only in the constructor), so it can be switched later
         const wrapWidth = multiline && wrap ? Math.max(1, width - left - pad) : 0;
-        this.caption.configure({ texts: { text: texts.text }, size: fontSize, color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left', wrapWidth });
+        this.caption.configure({ texts: { text: texts.text }, size: fontSize, color: frosted && (tappable || this.shade) ? ink : color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left', wrapWidth });
         const textX = align === 'center' ? (left + width - pad) / 2 : left;
         this.caption.position.set(textX, multiline ? pad * 2 : this.heading ? height * 0.68 : height / 2);
         this.heading?.position.set(textX, height * 0.28);

@@ -1,3 +1,5 @@
+import { glass as frosted } from '../../../shared/gameSkin';
+import { glassFace, ink } from '../elements/base/glass';
 import { fadeHint, shadeHint } from './base/hint';
 import { Container, Graphics, Rectangle, Sprite, Texture, Text, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
@@ -255,8 +257,9 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.nut.width = 19 * ui;
             this.nut.height = 25 * ui;
             text(String(s.nuts), w - 82 * ui, y, 17, 0xffe477);
-            card(w - 29 * ui, y, 38, 40);
-            text('Ⅱ', w - 29 * ui, y, 21);
+            if (frosted) glassFace(g, w - 48 * ui, y - 20 * ui, 38 * ui, 40 * ui);
+            else card(w - 29 * ui, y, 38, 40);
+            text('Ⅱ', w - 29 * ui, y, 21, frosted ? ink : 0xffffff);
             return;
         }
         const ready = s.phase === 'ready',
@@ -280,8 +283,11 @@ export class SprintView extends Component<Config, Commands, Output> {
             text('Рекорд  ' + s.best, mid, h * 0.22 + 28 * ui, 15, 0x78ffdf);
         }
         const y = h - 82 * ui;
-        card(mid, y + 4 * ui, 238, 51, 0x934314, 0x934314);
-        card(mid, y, 238, 51, 0xffbf32, 0xffeead);
+        if (frosted) glassFace(g, mid - 119 * ui, y - 25.5 * ui, 238 * ui, 51 * ui, 'gold');
+        else {
+            card(mid, y + 4 * ui, 238, 51, 0x934314, 0x934314);
+            card(mid, y, 238, 51, 0xffbf32, 0xffeead);
+        }
         text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, 0x352213);
         if (!this.help.visible) fadeHint(this.help);
         this.help.visible = true;

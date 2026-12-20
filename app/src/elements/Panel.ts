@@ -1,4 +1,6 @@
-import { Rectangle } from 'pixi.js';
+import { glass as frosted } from '../../../shared/gameSkin';
+import { glassFace } from './base/glass';
+import { Graphics, Rectangle } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
 import { SkinView, type SkinAsset } from './base/skin';
@@ -10,6 +12,8 @@ export interface PanelConfig {
     background: SkinAsset | null;
     /** Catch taps so they don't fall through to what's behind. */
     blocksInput: boolean;
+    /** A panel serving as an interactive control. */
+    control?: boolean;
 }
 
 export interface PanelCommands {
@@ -24,6 +28,7 @@ const DEFAULTS: PanelConfig = { width: 200, height: 120, background: null, block
 /** A rectangle background (box, card, window). Put other elements on top of it. */
 export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
     private readonly skin: SkinView;
+    private pane?: Graphics;
 
     constructor(settings?: Settings<PanelConfig>, context?: ElementContext) {
         super('Panel', DEFAULTS, settings, context);
@@ -52,7 +57,15 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
         const { width, height, background, blocksInput } = this.config;
         const theme = this.context.theme;
         const fallback = { fill: theme.panel, border: theme.border, borderWidth: 1.5, radius: 14 };
-        this.skin.draw(background ?? fallback, width, height, 14, fallback);
+        if (frosted && this.config.control) {
+            this.skin.visible = false;
+            this.pane ??= this.addChild(new Graphics());
+            glassFace(this.pane.clear(), 0, 0, width, height);
+        } else {
+            if (this.pane) this.pane.clear();
+            this.skin.visible = true;
+            this.skin.draw(background ?? fallback, width, height, 14, fallback);
+        }
         this.eventMode = blocksInput ? 'static' : 'passive';
         this.hitArea = blocksInput ? new Rectangle(0, 0, width, height) : null;
     }
