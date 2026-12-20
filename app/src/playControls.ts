@@ -86,8 +86,8 @@ function setupFullscreen(button: HTMLButtonElement): void {
     show();
 }
 
-export function playControls(standalone = false) {
-    initGameSkin();
+export function playControls(standalone = false, gameId?: string | null) {
+    initGameSkin(gameId);
     const controls = document.createElement('nav');
     controls.id = 'play-controls';
     controls.setAttribute('aria-label', 'Управление на играта');

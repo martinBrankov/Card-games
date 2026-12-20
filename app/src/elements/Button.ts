@@ -1,4 +1,4 @@
-import { glass } from '../../../shared/gameSkin';
+import { belotGlass, glass } from '../../../shared/gameSkin';
 import { frostSurface, glassFace, ink, type Material } from './base/glass';
 import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
 import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
@@ -240,7 +240,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.suit = c.texts.label ? '' : suits[key.split('/').pop()!] ?? '';
         }
         this.labelText.text = this.suit || c.texts.label;
-        this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: this.suit ? c.height * 0.68 : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
+        this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: this.suit ? c.height * (belotGlass ? 1.04 : 0.68) : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
         this.labelText.visible = this.labelText.text.length > 0;
         if (this.etching) {
             this.etching.style = this.labelText.style;
@@ -276,8 +276,10 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         this.labelText.scale.set(1);
         const { width, paddingX } = this.config;
         if (width === null || !this.labelText.visible) return;
-        const room = width - paddingX - iconW - (iconW ? ICON_GAP : 0);
-        const scale = Math.min(1, Math.max(1, room) / Math.max(1, this.labelText.width), (this.config.height - 4) / Math.max(1, this.labelText.height));
+        // Suit glyphs have large font ascenders and descenders outside the visible symbol.
+        const suitKey = belotGlass && /^[♣♦♥♠]$/.test(this.suit);
+        const room = width - (suitKey ? 6 : paddingX) - iconW - (iconW ? ICON_GAP : 0);
+        const scale = Math.min(1, Math.max(1, room) / Math.max(1, this.labelText.width), (suitKey ? this.config.height * 1.15 : this.config.height - 4) / Math.max(1, this.labelText.height));
         this.labelText.scale.set(scale);
     }
 
@@ -314,7 +316,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.pane.y = dy;
             glassFace(this.pane.clear(), 0, 0, w, h, kind, this.state, c.toggle && this.active);
             this.content.position.set(w / 2, h / 2 + dy);
-            this.labelText.tint = /[♦♥]/.test(this.suit || c.texts.label) ? 0xb70825 : ink;
+            this.labelText.tint = /[♦♥]/.test(this.suit || c.texts.label) ? (belotGlass ? 0xd00009 : 0xb70825) : belotGlass ? 0x090b09 : ink;
             if (this.iconView) this.iconView.tint = ink;
             this.alpha = this.state === 'disabled' ? 0.68 : this.active ? 1 : 0.8;
             return;

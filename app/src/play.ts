@@ -19,7 +19,7 @@ const features = flags ? await loadFeatures(player, flags, gameInfo(gameId ?? ''
 
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
-const topInset = playControls(Boolean(standalone));
+const topInset = playControls(Boolean(standalone), gameId);
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
 // On gamuko.com a game with an online version asks first: against a player through our server, or the computer.
 if (!standalone && info && offersOnline(info.id, player, params)) {

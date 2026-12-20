@@ -1,5 +1,5 @@
-import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace } from './base/glass';
+import { belotGlass, glass as frosted } from '../../../shared/gameSkin';
+import { frostSurface, glassFace } from './base/glass';
 import { Graphics, Rectangle } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -59,7 +59,10 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
         const fallback = { fill: theme.panel, border: theme.border, borderWidth: 1.5, radius: 14 };
         if (frosted && this.config.control) {
             this.skin.visible = false;
-            this.pane ??= this.addChild(new Graphics());
+            if (!this.pane) {
+                this.pane = this.addChild(new Graphics());
+                if (belotGlass) frostSurface(this.pane);
+            }
             glassFace(this.pane.clear(), 0, 0, width, height);
         } else {
             if (this.pane) this.pane.clear();

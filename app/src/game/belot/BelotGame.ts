@@ -1,3 +1,4 @@
+import { belotGlass } from '../../../../shared/gameSkin';
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { fadeShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
@@ -67,6 +68,15 @@ const TALL: TableLayout = {
     hand: { x: 200, y: 432 },
     suits: { x: 200, y: 644 },
     calls: { x: 200, y: 698 },
+};
+
+// Leave room for the taller suit keys and the lower rail of the table.
+const GLASS_TALL: TableLayout = {
+    ...TALL,
+    portraits: { ...TALL.portraits, south: { x: 200, y: 548 } },
+    hand: { x: 200, y: 399 },
+    suits: { x: 200, y: 588 },
+    calls: { x: 200, y: 668 },
 };
 
 /**
@@ -606,7 +616,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         p.backdrop.commands.emit('setSize', { width, height });
         this.menu?.commands.emit('setScreen', size);
 
-        const L = isWide(size) ? WIDE : TALL;
+        const L = isWide(size) ? WIDE : belotGlass ? GLASS_TALL : TALL;
         const { frame } = L;
         const scale = Math.min(width / frame.width, height / frame.height);
         const left = (width - frame.width * scale) / 2;

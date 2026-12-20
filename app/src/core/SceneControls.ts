@@ -1,4 +1,4 @@
-import { glass } from '../../../shared/gameSkin';
+import { belotGlass, glass } from '../../../shared/gameSkin';
 import { glassFace, frostSurface, ink } from '../elements/base/glass';
 import { Container, Graphics, GraphicsPath, Rectangle, Sprite, Texture } from 'pixi.js';
 import { Lobby, Modal, popupBlur } from '../components';
@@ -84,7 +84,8 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             if (pane) {
                 pane.position.copyFrom(graphic.position);
                 pane.scale.copyFrom(graphic.scale);
-                glassFace(pane.clear(), 0, 0, side, side, 'clear', element.matches(':focus-visible') ? 'hover' : 'normal');
+                const inset = belotGlass ? side * 0.105 : 0;
+                glassFace(pane.clear(), inset, inset, side - 2 * inset, side - 2 * inset, 'clear', element.matches(':focus-visible') ? 'hover' : 'normal');
             } else graphic.roundRect(0, 0, side, side, side / 4).fill({ color: 0x191c23, alpha: 0.94 })
                 .stroke({ color: element.matches(':focus-visible') ? 0xffffff : 0x878991, width: unit });
             graphic.save().translateTransform(margin, margin);
