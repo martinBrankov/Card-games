@@ -3,7 +3,6 @@ import { GameFactory } from '../base/GameFactory';
 import { GoldSkin } from '../skins/GoldSkin';
 import { BattleshipLogic } from './BattleshipLogic';
 import type { BattleshipConfig } from './config';
-import { COLUMNS, FLEET } from './rules';
 
 /** Everything on the „Морска битка“ screen. */
 export interface BattleshipComponents {
@@ -21,7 +20,6 @@ export interface BattleshipComponents {
     playerPortrait: Portrait;
     turn: TextPlate;
     fire: ActionBar;
-    ships: ActionBar;
     tools: ActionBar;
     salvo: NavalShot;
     banner: Banner;
@@ -35,9 +33,6 @@ export interface BattleshipComponents {
  */
 export const BATTLESHIP_FRAME = { slice: [16, 16, 16, 16] as [number, number, number, number], scale: 0.72 };
 const FIRE_SLICE: [number, number, number, number] = [40, 30, 40, 30];
-
-/** Id of the button that picks the ship in FLEET slot `slot`. */
-export const shipButtonId = (slot: number) => `SHIP_${slot}`;
 
 /** Creates the components (the gold skin plus the sea pictures of the pack) and the logic. */
 export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipComponents, BattleshipLogic> {
@@ -54,7 +49,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
         const plate = (text: string, width: number, height = 34, fontScale = 0.5) => this.create(TextPlate, { width, height, texts: { text }, color: gold.cream, fontScale, assets: { background: gold.namePlate(), icon: null } });
         const darkPlate = (text: string, width: number, height: number, fontScale = 0.4, color = gold.cream) => this.create(TextPlate, { width, height, texts: { text }, color, fontScale, assets: { background: gold.plate('buttonDark'), icon: null } });
         const portrait = (role: string) => this.create(Portrait, { size: 46, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: gold.glow } });
-        const board = () => this.create(BattleshipBoard, { texts: { columns: [...COLUMNS] }, assets: this.boardAssets() });
+        const board = () => this.create(BattleshipBoard, { labelSize: 0, assets: this.boardAssets() });
         const button = (id: string, label: string, kind: 'dark' | 'gold') => ({ id, label, assets: gold.button(kind) });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
@@ -76,14 +71,6 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
                 font: 'serif',
                 fontSize: 20,
                 actions: [{ id: 'FIRE', label: t.fire, assets: gold.pictureButton('fireButton', FIRE_SLICE, gold.cream) }],
-            }),
-            ships: this.create(ActionBar, {
-                maxWidth: 380,
-                buttonHeight: 38,
-                gap: 8,
-                font: 'serif',
-                fontSize: 18,
-                actions: FLEET.map((size, slot) => button(shipButtonId(slot), String(size), 'dark')),
             }),
             tools: this.create(ActionBar, {
                 maxWidth: 380,

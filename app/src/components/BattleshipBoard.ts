@@ -308,6 +308,7 @@ export class BattleshipBoard extends Component<BattleshipBoardConfig, Battleship
 
     private drawCoordinates(): void {
         this.clearLayer(this.coordinates);
+        if (!this.config.labelSize) return;
         const { cells, cell, labelSize, padding, texts, assets } = this.config;
         const o = this.gridOrigin;
         const size = Math.round(Math.min(cell * 0.62, labelSize * 0.8));

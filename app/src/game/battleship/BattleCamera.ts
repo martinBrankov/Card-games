@@ -5,26 +5,22 @@ export type Move = {
     kind: 'start' | 'out' | 'in';
     from: Point | null;
     slot: number | null;
+    previousTarget?: Point;
     to: Point;
     time: number;
     landed: boolean;
     hit: boolean;
 };
-// Seconds. Keep each view still long enough to read before the next action.
-const focus = 1.4;
-const ready = 1;
-const observe = 1.2;
-const pullBack = 1.05;
-const overview = 0.4;
-const returnPan = 1.35;
-export const launch = (_m: Move) => focus + ready;
+// One continuous track. The handoff changes the message and shell, not the camera.
+const handoff = 1.15;
+const pan = 1.45;
+export const launch = (m: Move) => m.kind === 'in' ? 1.28 : 2;
 export const flight = (m: Move) => m.kind === 'in' ? 1.4 : 1.85;
 export const impact = (m: Move) => launch(m) + flight(m);
-export const returnStart = (m: Move) => impact(m) + observe + pullBack + overview;
-export const returnProgress = (m: Move) => smooth((m.time - returnStart(m)) / returnPan);
-export const duration = (m: Move) => m.kind === 'start' ? returnPan : returnStart(m) + (m.kind === 'in' ? returnPan : 0);
-// Integrate a smooth velocity ramp at each end. Acceleration also reaches zero
-// at holds, while the central third travels at a steady speed.
+export const returnStart = (m: Move) => impact(m) + handoff;
+export const duration = (m: Move, over = false) => m.kind === 'start' ? pan
+    : returnStart(m) + (m.kind === 'out' && !over ? 0 : pan);
+
 export function smooth(v: number): number {
     const t = Math.max(0, Math.min(1, v));
     const ramp = 1 / 3;
@@ -34,32 +30,54 @@ export function smooth(v: number): number {
     const progress = distance / (1 - ramp);
     return t < 0.5 ? progress : 1 - progress;
 }
-export const focusProgress = (m: Move) => smooth(m.time / focus);
+// Slow near the impact, then gradually pick up speed towards the next board.
+function crossing(age: number) {
+    const t = Math.max(0, Math.min(1, age / (handoff + pan)));
+    return smooth(t ** 1.5);
+}
+export const focusProgress = (m: Move) => m.kind === 'in' ? crossing(m.time + handoff) : smooth(m.time / (launch(m) + 0.35));
+export const returnProgress = (m: Move) => crossing(m.time - impact(m));
 const enemy = { x: 0, y: 0, zoom: 1 };
 const home = { x: 0, y: HOME, zoom: 1 };
 function mix(a: typeof home, b: typeof home, t: number) {
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, zoom: a.zoom + (b.zoom - a.zoom) * t };
 }
 
+// Carry a gentle zoom through the impact while the pan reverses direction.
+function lens(age: number) {
+    const t = Math.max(0, Math.min(1, (age + 0.6) / (handoff + pan + 0.6)));
+    return 0.04 * Math.sin(Math.PI * t) ** 2;
+}
+
+function depart(target: Point, destination: typeof home, age: number) {
+    const pose = mix({ ...target, zoom: 1.18 }, destination, crossing(age));
+    pose.zoom += lens(age);
+    return pose;
+}
+
 export function camera(m: Move, over: boolean) {
     if (m.kind === 'start') return mix(home, enemy, smooth(m.time / duration(m)));
     const incoming = m.kind === 'in';
-    const start = m.from ? { ...m.from, zoom: 1.18 } : home;
-    const finish = { ...m.to, zoom: 1.22 };
+    const age = m.time - impact(m);
+    if (age >= 0) {
+        const nextBoard = incoming ? enemy : home;
+        const finalBoard = incoming ? home : enemy;
+        return depart(m.to, over ? finalBoard : nextBoard, age);
+    }
+
+    // Overlap approach and flight so the lens keeps moving as the gun fires.
+    const approach = incoming
+        ? depart(m.previousTarget ?? enemy, home, m.time + handoff)
+        : mix(enemy, m.from ? { ...m.from, zoom: 1.16 } : home, focusProgress(m));
     const t = (m.time - launch(m)) / flight(m);
-    if (t < 0) return mix(enemy, start, focusProgress(m));
-    if (t < 1) {
-        if (incoming) return mix(home, finish, smooth(t));
-        // Ease the camera independently of the shell. Both pan and lift settle at each end.
-        const u = smooth(t);
-        const pose = mix(start, finish, u);
+    if (t <= 0) return approach;
+    const u = smooth(t);
+    const pose = mix(approach, { ...m.to, zoom: 1.18 }, u);
+    if (!incoming) {
         const lift = 4 * u * (1 - u);
         pose.zoom += (1 - pose.zoom) * lift;
         pose.y -= 0.065 * lift;
-        return pose;
     }
-    const age = m.time - impact(m);
-    const rest = incoming ? home : enemy;
-    const pose = mix(finish, rest, smooth((age - observe) / pullBack));
-    return incoming && !over ? mix(pose, enemy, returnProgress(m)) : pose;
+    pose.zoom += lens(age);
+    return pose;
 }

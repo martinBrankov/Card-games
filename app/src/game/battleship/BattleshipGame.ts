@@ -3,7 +3,7 @@ import { type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { placeInTopRow, type Placeable } from '../base/FrameLayout';
-import { BattleshipFactory, shipButtonId, type BattleshipComponents } from './BattleshipFactory';
+import { BattleshipFactory, type BattleshipComponents } from './BattleshipFactory';
 import type { BattleshipLogic } from './BattleshipLogic';
 import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
 import { canMove, fleetReady } from './moves';
@@ -36,7 +36,7 @@ const FRAME = { width: 400, height: 808 };
  * „Противник“ to move the golden aim and press „Стреляй“. Every shot passes the turn. The factory builds
  * the components and the logic; this class connects them:
  * - board taps → PLACE / SELECT_SHIP / TARGET; drags → the green / red shadow
- *   (`canMove`) and MOVE_SHIP on drop; buttons → SELECT_SHIP / ROTATE / RANDOMIZE / START / FIRE / NEW_GAME
+ *   (`canMove`) and MOVE_SHIP on drop; buttons → ROTATE / RANDOMIZE / START / FIRE / NEW_GAME
  * - the logic's state → both charts (ships, shots, aim), the plates, the buttons
  * - announcements (shot, gameOver) → banner and output signals
  */
@@ -95,7 +95,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.enemyHeading, p.fleetHeading, p.playerPortrait, p.turn, p.fire, p.ships, p.tools, p.banner];
+        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.enemyHeading, p.fleetHeading, p.playerPortrait, p.turn, p.fire, p.tools, p.banner];
     }
 
     private phase(): BattleshipPhase | null {
@@ -121,11 +121,10 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.begin('out', source, ctx.target);
     }
 
-    private begin(kind: Move['kind'], source: ReturnType<typeof firingShip>, cell: number): void {
-        if (kind !== 'in') this.hideBanner();
-        this.move = { kind, slot: source?.slot ?? null, from: source && kind === 'out' ? this.point(source.cell, true) : null, to: this.point(cell, kind === 'in'), time: 0, hit: false, landed: false };
+    private begin(kind: 'start' | 'out', source: ReturnType<typeof firingShip>, cell: number): void {
+        this.hideBanner();
+        this.move = { kind, slot: source?.slot ?? null, from: source && kind === 'out' ? this.point(source.cell, true) : null, to: this.point(cell, false), time: 0, hit: false, landed: false };
         this.showState();
-        if (kind === 'in') this.showBanner({ title: this.config.texts.incoming, tone: 'warning' });
         this.frames?.unsubscribe();
         let last = 0;
         this.frames = animationFrames().subscribe(({ elapsed }) => {
@@ -152,11 +151,15 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
             m.landed = true;
             this.logic.send(m.kind === 'out' ? { type: 'FIRE' } : { type: 'BOT_IMPACT' });
         }
-        if (m.time < duration(m)) return this.renderCamera();
+        if (m.time < duration(m, this.phase() === 'over')) return this.renderCamera();
         const ctx = this.logic.snapshot?.context;
         if (m.kind === 'out' && ctx?.incoming != null) {
             const source = firingShip(ctx.botShips, ctx.shotsAtBot, ctx.shotsAtPlayer.filter(Boolean).length);
-            return this.begin('in', source, ctx.incoming);
+            this.move = { kind: 'in', from: null, previousTarget: m.to, to: this.point(ctx.incoming, true),
+                slot: source?.slot ?? null, time: m.time - duration(m), hit: false, landed: false };
+            this.showState();
+            this.showBanner({ title: this.config.texts.incoming, tone: 'warning' });
+            return;
         }
         this.stopCamera();
         if (this.phase() !== 'over') this.hideBanner();
@@ -182,8 +185,9 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
                 fleet = 1 - enemy;
             } else if (m.kind === 'out') {
                 const t = (m.time - launch(m)) / flight(m);
-                fleet = focusProgress(m) * (1 - smooth((t - 0.55) / 0.36));
-                enemy = 1 - focusProgress(m) + smooth((t - 0.1) / 0.32);
+                const crossing = ctx?.winner ? 0 : returnProgress(m);
+                fleet = focusProgress(m) * (1 - smooth((t - 0.55) / 0.36)) + crossing;
+                enemy = Math.max(1 - focusProgress(m), smooth((t - 0.1) / 0.32)) - crossing;
             } else {
                 fleet = focusProgress(m) * (ctx?.winner ? 1 : 1 - returnProgress(m));
                 enemy = 1 - fleet;
@@ -193,7 +197,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         if (m) {
             // Keep the sea continuous across the handoff to return fire.
             const fadeIn = m.kind === 'in' ? 1 : smooth(m.time / 0.55);
-            const fadeOut = m.kind === 'out' && !ctx?.winner ? 1 : smooth((duration(m) - m.time) / 0.55);
+            const fadeOut = m.kind === 'out' && !ctx?.winner ? 1 : smooth((duration(m, !!ctx?.winner) - m.time) / 0.55);
             p.sea.alpha = fadeIn * fadeOut;
         }
         for (const [board, offset] of [[p.enemyBoard, 0], [p.fleetBoard, HOME]] as const) {
@@ -224,10 +228,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         });
         this.listen(p.enemyBoard.output.on('tapCell'), (cell) => this.logic.send({ type: 'TARGET', cell }));
         this.listen(p.fire.output.on('action'), () => this.fire());
-        this.listen(p.ships.output.on('action'), (id) => {
-            const slot = FLEET.findIndex((_, i) => shipButtonId(i) === id);
-            if (slot >= 0) this.logic.send({ type: 'SELECT_SHIP', slot });
-        });
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'ROTATE') this.logic.send({ type: 'ROTATE' });
             if (id === 'RANDOM') this.logic.send({ type: 'RANDOMIZE' });
@@ -243,10 +243,11 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     private onFleetTap(cell: number): void {
         const ctx = this.logic.snapshot?.context;
         if (!ctx) return;
-        const slot = ctx.placements.findIndex((s) => s && shipCells(s)?.includes(cell));
-        if (slot >= 0) {
-            const selected = ctx.placements[ctx.selected];
-            if (!selected || !shipCells(selected)?.includes(cell)) this.logic.send({ type: 'SELECT_SHIP', slot });
+        // Cycle through a stack so even a fully covered ship can be selected and dragged.
+        const slots = ctx.placements.flatMap((s, i) => s && shipCells(s)?.includes(cell) ? [i] : []);
+        if (slots.length) {
+            const slot = slots[(slots.indexOf(ctx.selected) + 1) % slots.length];
+            this.logic.send({ type: 'SELECT_SHIP', slot });
         } else if (ctx.placements[ctx.selected]) {
             this.logic.send({ type: 'MOVE_SHIP', slot: ctx.selected, row: Math.floor(cell / SIZE), col: cell % SIZE });
         } else this.logic.send({ type: 'PLACE', cell });
@@ -333,8 +334,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         // buttons
         p.fire.visible = aiming;
         p.fire.commands.emit('setEnabled', { id: 'FIRE', enabled: aiming && ctx.target !== null });
-        p.ships.visible = placing;
-        FLEET.forEach((size, slot) => p.ships.commands.emit('setLabel', { id: shipButtonId(slot), label: slot === ctx.selected ? `‹${size}›` : mine.some(ship => ship.id === slot && !ship.conflict) ? `${size}✓` : String(size) }));
         p.tools.visible = !busy && (placing || phase === 'over');
         p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['ROTATE', 'RANDOM', 'START']);
         const turned = ctx.placements[ctx.selected]?.horizontal ?? ctx.horizontal;
@@ -424,8 +423,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         place(p.playerPortrait, 34, below + 41 * ui);
         place(p.turn, 62, below + 22 * ui);
         place(p.fire, 220, below + 17 * ui);
-        place(p.ships, 10, below + 9 * ui);
-        place(p.tools, 10, below + 56 * ui);
+        place(p.tools, 10, below + 18 * ui);
         place(p.banner, 200, this.phase() === 'over' && !this.move ? this.boardY : below + 46 * ui);
         this.renderCamera();
     }

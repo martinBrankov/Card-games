@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Battleship uses direct ship selection, unlabelled boards and a continuous camera track through outgoing and incoming fire.
 - 2026-12-19 · Battleship camera now ramps acceleration smoothly, keeps sea and board fades continuous across turns and limits close-ups to 1.18× and 1.22×.
 - 2026-12-19 · Battleship permits side and corner contact in both fleets. Only shared cells trigger red placement conflicts.
 - 2026-12-19 · Battleship starts with a draggable fleet. Taps select, Rotate pivots around the middle and clamps at edges. Red conflicts stay editable and block Start.
