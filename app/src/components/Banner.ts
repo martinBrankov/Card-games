@@ -70,9 +70,12 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.render();
         this.visible = true;
         this.alpha = 0;
-        this.scale.set(0.6);
         tween<Container>(this, { alpha: 1 }, POP_MS * 0.6);
-        tween(this.scale, { x: 1, y: 1 }, POP_MS, ease.outBack);
+        // Keep the layout's scale for short notices. Only two-line results pop.
+        if (message.subtitle) {
+            this.scale.set(0.6);
+            tween(this.scale, { x: 1, y: 1 }, POP_MS, ease.outBack);
+        }
         this.notify('shown', message);
     }
 
@@ -94,16 +97,20 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.panel.position.set(-width / 2, -height / 2);
 
         const hasSubtitle = Boolean(message?.subtitle);
-        this.tell(this.title, 'setText', message?.title ?? '');
+        this.title.configure({
+            texts: { text: message?.title ?? '' },
+            size: hasSubtitle ? 30 : 18,
+            weight: hasSubtitle ? '800' : '700',
+        });
         this.tell(this.subtitle, 'setText', message?.subtitle ?? '');
         this.title.position.set(0, hasSubtitle ? -13 : 0);
         this.subtitle.position.set(0, 22);
         this.subtitle.visible = hasSubtitle;
         this.fitWidth(this.title, width);
         this.fitWidth(this.subtitle, width);
-        this.shade.visible = (message?.tone ?? 'info') === 'info';
+        this.shade.visible = !hasSubtitle || (message?.tone ?? 'info') === 'info';
         this.panel.visible = !this.shade.visible;
-        if (this.shade.visible) shadeHint(this.shade, 0, 0, Math.max(this.title.width, this.subtitle.width), hasSubtitle ? 62 : 34);
+        if (this.shade.visible) shadeHint(this.shade, 0, 0, Math.max(this.title.width, this.subtitle.width), hasSubtitle ? 62 : this.title.height);
     }
 
     /** Long texts shrink to stay inside the banner. */

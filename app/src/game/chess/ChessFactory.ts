@@ -61,7 +61,7 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
             playerClock: clock(),
-            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wN } }),
+            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wN } }).asHint(false),
             buttons: this.create(ActionBar, {
                 maxWidth: 260,
                 buttonHeight: 46,

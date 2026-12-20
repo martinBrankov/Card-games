@@ -62,7 +62,7 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
             playerCaptures: tray('avatarPlayer'),
-            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.place }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }),
+            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.place }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }).asHint(false),
             buttons: this.create(ActionBar, {
                 maxWidth: 380,
                 buttonHeight: 46,

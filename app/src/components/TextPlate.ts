@@ -118,7 +118,10 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         if (this.config.tappable) this.hitArea = new Rectangle(0, 0, this.config.width, this.config.height);
         this.shade.visible = !!text;
         const caption = this.caption;
-        shadeHint(this.shade, caption.x, this.config.height / 2, caption.width, caption.height);
+        const withIcon = this.icon.visible && this.config.align === 'center' && !this.config.multiline && !this.bank;
+        const prefix = withIcon ? this.icon.width + this.config.height * 0.2 : 0;
+        if (withIcon) this.icon.x = caption.x - caption.width / 2 - prefix + this.icon.width / 2;
+        shadeHint(this.shade, caption.x - prefix / 2, this.config.height / 2, caption.width + prefix, caption.height);
         if (this.lastHint === text) return;
         this.lastHint = text;
         this.alpha = 1;

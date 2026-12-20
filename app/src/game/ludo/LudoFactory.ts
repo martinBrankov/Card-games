@@ -52,7 +52,7 @@ export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLog
                 assets: { board: this.asset('ludoBoard'), pieces: Object.fromEntries(KINDS.map((k, i) => [k, this.asset(PAWN_ROLES[i])])) },
             }),
             dice: this.create(Dice, { size: 54, gap: 8, assets: { faces: Object.fromEntries(DIE_ROLES.map((role, i) => [i + 1, this.asset(role)])) } }),
-            turn: this.create(TextPlate, { width: 300, height: 42, texts: { text: t.yourRoll }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: this.asset(PAWN_ROLES[0]) } }),
+            turn: this.create(TextPlate, { width: 300, height: 42, texts: { text: t.yourRoll }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: this.asset(PAWN_ROLES[0]) } }).asHint(false),
             buttons: this.create(ActionBar, {
                 maxWidth: 260,
                 buttonHeight: 50,

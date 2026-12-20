@@ -64,7 +64,7 @@ export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLog
             playerClock: clock(),
             playerCaptures: tray('avatarPlayer'),
             botCaptures: tray('avatarOpponent'),
-            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wM } }),
+            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wM } }).asHint(false),
             buttons: this.create(ActionBar, {
                 maxWidth: 380,
                 buttonHeight: 46,
