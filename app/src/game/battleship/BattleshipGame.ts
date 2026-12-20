@@ -420,7 +420,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         place(p.status, this.phase() === 'placing' ? 100 : 200, header - 20 * ui);
         place(p.fleetHeading, 110, above - 31 * ui);
         place(p.playerPortrait, 46, below + 46 * ui);
-        place(p.fire, 390 - p.fire.layoutWidth, below + 25 * ui);
+        place(p.fire, (FRAME.width - p.fire.layoutWidth) / 2, below + 25 * ui);
         place(p.tools, 10, below + 18 * ui);
         place(p.banner, 200, this.phase() === 'over' && !this.move ? this.boardY : above - 30 * ui);
         this.renderCamera();
