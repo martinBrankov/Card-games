@@ -33,7 +33,7 @@ const FRAME = { width: 400, height: 808 };
  * „Морска битка“ against the bot Георги.
  * Place the fleet (pick a ship, „Завърти“, tap the cell where it starts – or „Разбъркай“; a
  * placed ship is dragged to move it and selected for rotation), press „Започни“; then tap a cell of
- * „Противник“ to move the golden aim and press „Стреляй“. Every shot passes the turn. The factory builds
+ * the enemy board to move the golden aim and press „Стреляй“. Every shot passes the turn. The factory builds
  * the components and the logic; this class connects them:
  * - board taps → PLACE / SELECT_SHIP / TARGET; drags → the green / red shadow
  *   (`canMove`) and MOVE_SHIP on drop; buttons → ROTATE / RANDOMIZE / START / FIRE / NEW_GAME
@@ -95,7 +95,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.enemyHeading, p.fleetHeading, p.playerPortrait, p.turn, p.fire, p.tools, p.banner];
+        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.fleetHeading, p.playerPortrait, p.turn, p.fire, p.tools, p.banner];
     }
 
     private phase(): BattleshipPhase | null {
@@ -322,14 +322,15 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const placing = phase === 'placing';
         const placedCount = mine.filter(ship => !ship.conflict).length;
         p.status.commands.emit('setText', placing ? `${t.place} · ${placedCount}/${FLEET.length}` : phase === 'botTurn' ? t.enemyThinks : phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : t.enemyWaits);
-        p.turn.commands.emit('setText', phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : phase === 'botTurn' ? t.enemyThinks : t.yourTurn);
-        p.turn.visible = p.playerPortrait.visible = !busy && !placing && phase !== 'over';
+        // The logic advances on impact. Keep the indicator with the shot still on screen.
+        const botActing = this.move ? this.move.kind === 'in' : phase === 'botTurn';
+        p.turn.commands.emit('setText', botActing ? t.enemyThinks : t.yourTurn);
+        p.turn.visible = p.playerPortrait.visible = !placing && phase !== 'over';
         p.botPortrait.visible = p.botName.visible = !busy && !placing;
         p.status.visible = !busy;
         p.fleetHeading.visible = !busy && (placing || ctx.winner === 'bot');
-        p.enemyHeading.visible = !busy && !p.fleetHeading.visible;
-        p.playerPortrait.commands.emit('setActive', phase === 'playerTurn');
-        p.botPortrait.commands.emit('setActive', phase === 'botTurn');
+        p.playerPortrait.commands.emit('setActive', !botActing && phase === 'playerTurn');
+        p.botPortrait.commands.emit('setActive', botActing);
 
         // buttons
         p.fire.visible = aiming;
@@ -414,17 +415,16 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.boardY = (height + top - 12 * ui) / 2;
         const above = this.boardY - this.boardSize / 2;
         const below = this.boardY + this.boardSize / 2;
-        const header = above - 82 * ui;
-        place(p.botPortrait, 34, header + 23 * ui);
-        place(p.botName, 62, header + 8 * ui);
-        place(p.status, this.phase() === 'placing' ? 100 : 190, header + 3 * ui);
-        place(p.enemyHeading, 110, above - 31 * ui);
+        const header = above - (p.fleetHeading.visible ? 61 : 46) * ui;
+        place(p.botPortrait, 46, header);
+        place(p.botName, 92, header - 15 * ui);
+        place(p.status, this.phase() === 'placing' ? 100 : 200, header - 20 * ui);
         place(p.fleetHeading, 110, above - 31 * ui);
-        place(p.playerPortrait, 34, below + 41 * ui);
-        place(p.turn, 62, below + 22 * ui);
-        place(p.fire, 220, below + 17 * ui);
+        place(p.playerPortrait, 46, below + 46 * ui);
+        place(p.turn, 92, below + 25 * ui);
+        place(p.fire, 390 - p.fire.layoutWidth, below + 25 * ui);
         place(p.tools, 10, below + 18 * ui);
-        place(p.banner, 200, this.phase() === 'over' && !this.move ? this.boardY : below + 46 * ui);
+        place(p.banner, 200, this.phase() === 'over' && !this.move ? this.boardY : above - 30 * ui);
         this.renderCamera();
     }
 }

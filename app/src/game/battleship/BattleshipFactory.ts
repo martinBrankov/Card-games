@@ -13,7 +13,6 @@ export interface BattleshipComponents {
     botPortrait: Portrait;
     botName: TextPlate;
     status: TextPlate;
-    enemyHeading: TextPlate;
     enemyBoard: BattleshipBoard;
     fleetHeading: TextPlate;
     fleetBoard: BattleshipBoard;
@@ -46,8 +45,11 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
         const gold = this.gold;
         const plate = (text: string, width: number, height = 34, fontScale = 0.5) => this.create(TextPlate, { width, height, texts: { text }, color: gold.cream, fontScale, assets: { background: gold.namePlate(), icon: null } });
         const darkPlate = (text: string, width: number, height: number, fontScale = 0.4, color = gold.cream) => this.create(TextPlate, { width, height, texts: { text }, color, fontScale, assets: { background: gold.plate('buttonDark'), icon: null } });
-        const portrait = (role: string) => this.create(Portrait, { size: 46, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: gold.glow } });
+        const portrait = (role: string) => this.create(Portrait, { size: 66, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: gold.glow } });
         const board = () => this.create(BattleshipBoard, { labelSize: 0, assets: this.boardAssets() });
+        const actionStyle = { buttonHeight: 42, font: 'serif', fontSize: 14 } as const;
+        const toolsWidth = 380;
+        const gap = 8;
         const button = (id: string, label: string, kind: 'dark' | 'gold') => ({ id, label, assets: gold.button(kind) });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
@@ -57,25 +59,20 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName, 110, 30),
             status: darkPlate(t.enemyWaits, 200, 40).asHint(false),
-            enemyHeading: darkPlate(t.enemy, 180, 24, 0.55, gold.glow),
             enemyBoard: board(),
             fleetHeading: darkPlate(t.fleet, 180, 24, 0.55, gold.glow),
             fleetBoard: board(),
             playerPortrait: portrait('avatarPlayer'),
-            turn: darkPlate(t.yourTurn, 150, 38, 0.44),
+            turn: darkPlate(t.yourTurn, 150, actionStyle.buttonHeight, 0.38),
             fire: this.create(ActionBar, {
-                maxWidth: 170,
-                buttonHeight: 48,
-                font: 'serif',
-                fontSize: 20,
+                ...actionStyle,
+                maxWidth: (toolsWidth - 2 * gap) / 3,
                 actions: [button('FIRE', t.fire, 'gold')],
             }),
             tools: this.create(ActionBar, {
-                maxWidth: 380,
-                buttonHeight: 42,
-                gap: 8,
-                font: 'serif',
-                fontSize: 14,
+                ...actionStyle,
+                maxWidth: toolsWidth,
+                gap,
                 actions: [button('ROTATE', t.rotate, 'dark'), button('RANDOM', t.random, 'dark'), button('START', t.start, 'gold'), button('NEW_GAME', t.newGame, 'gold')],
                 visible: ['ROTATE', 'RANDOM', 'START'],
             }),
