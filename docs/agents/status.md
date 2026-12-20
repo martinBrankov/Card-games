@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Added text colour, HEX and swatches in the Glass lab. Users can explicitly save and activate the preset for all games in their browser. The lobby gear opens the lab. Preview URLs include text colour and do not write settings.
 - 2026-12-20 · Restored Laurel Pass 3D models under Glass and across pause/resume. SharedThreePass now composites into Pixi texture targets with a reusable GPU layer. Tested both skins, both towers, all four village buildings, a wave and Samurai.
 - 2026-12-20 · Applied the approved lab preset to Glass across the catalog. Pixi controls and game HUD masks sample the current scene with 6 px blur, 30% white and 5 px corners. Removed the fixed Belot tint and gold material. Classic remains the default.
 - 2026-12-20 · Glass lab now opens with Martin’s 5 px blur, 30% white, 5 px radius and saved position over Belot. Eight game backgrounds selectable alongside the three original tests. No gameplay changes.

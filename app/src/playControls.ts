@@ -1,3 +1,4 @@
+import { preset, shadow } from '../../shared/glassSettings';
 import './playControls.css';
 import { initGameSkin } from '../../shared/gameSkin';
 import type { Sound } from './core/Sound';
@@ -88,6 +89,12 @@ function setupFullscreen(button: HTMLButtonElement): void {
 
 export function playControls(standalone = false, gameId?: string | null) {
     initGameSkin(gameId);
+    const style = document.documentElement.style;
+    style.setProperty('--glass-text', preset.text);
+    style.setProperty('--glass-shadow', shadow ? '#fffd' : '#000d');
+    style.setProperty('--glass-radius', preset.radius + 'px');
+    style.setProperty('--glass-blur', preset.blur + 'px');
+    style.setProperty('--glass-white', preset.white + '%');
     const controls = document.createElement('nav');
     controls.id = 'play-controls';
     controls.setAttribute('aria-label', 'Управление на играта');

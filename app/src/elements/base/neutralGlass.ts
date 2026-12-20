@@ -1,15 +1,16 @@
+import { preset } from '../../../../shared/glassSettings';
 import { defaultFilterVert, Filter, GlProgram, Graphics, Texture } from 'pixi.js';
 
 // Shared by the preview and live controls. The only source of chroma is the scene already drawn behind the lens.
-export const glassRadius = 5;
+export const glassRadius = preset.radius;
 export function glassFilter() {
     return new Filter({
         blendRequired: true, antialias: 'on', resolution: 'inherit',
         resources: {
             uBackTexture: Texture.EMPTY,
             lens: {
-                uBlur: { value: 6, type: 'f32' },
-                uWhite: { value: 0.30, type: 'f32' },
+                uBlur: { value: preset.blur, type: 'f32' },
+                uWhite: { value: preset.white / 100, type: 'f32' },
                 uRadius: { value: glassRadius, type: 'f32' },
             },
         },
@@ -29,8 +30,9 @@ export function glassFilter() {
                 void main() {
                     vec2 halfSize = uOutputFrame.zw * .5;
                     vec2 p = vTextureCoord * uInputSize.xy - halfSize;
-                    vec2 q = abs(p) - halfSize + uRadius;
-                    float edge = uRadius - length(max(q,0.)) - min(max(q.x,q.y),0.);
+                    float radius = min(uRadius, min(halfSize.x, halfSize.y));
+                    vec2 q = abs(p) - halfSize + radius;
+                    float edge = radius - length(max(q,0.)) - min(max(q.x,q.y),0.);
                     vec2 uv = vTextureCoord - p / halfSize * exp(-max(edge,0.)*.29) * 3. * uInputSize.zw;
                     vec3 scene = vec3(0.);
                     for (int i = 0; i < 48; ++i) {

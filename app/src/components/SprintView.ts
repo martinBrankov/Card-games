@@ -290,7 +290,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             card(mid, y + 4 * ui, 238, 51, 0x934314, 0x934314);
             card(mid, y, 238, 51, 0xffbf32, 0xffeead);
         }
-        text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, 0x352213);
+        text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, frosted ? ink : 0x352213);
         if (!this.help.visible) fadeHint(this.help);
         this.help.visible = true;
         this.help.position.set(mid, h - 28 * ui);

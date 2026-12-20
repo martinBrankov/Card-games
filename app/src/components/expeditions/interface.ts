@@ -274,7 +274,7 @@ export class Interface {
             circle(w - 77, h - 81, 52, glass, color);
             circle(w - 77, h - 81, 44, near || s.action ? color : '#ffffff18', color + '66');
         }
-        text(act, w - 77, h - 81, 15, frosted || near || s.action ? ink : color, 'center', 80);
+        text(act, w - 77, h - 81, 15, frosted ? darkInk : near || s.action ? ink : color, 'center', 80);
         const ring = s.charge || (s.cooldown > 0 ? 1 - s.cooldown / 3 : s.stamina < 100 ? s.stamina / 100 : 0);
         if (ring) {
             c.beginPath();
@@ -311,7 +311,7 @@ export class Interface {
                 canvasGlass(c, r - 112, h / 2 + 7, 224, 45);
                 if (s.phase === 'pause') canvasGlass(c, r - 112, h / 2 + 60, 224, 38);
             } else box(r - 112, h / 2 + 7, 224, 45, 14, color);
-            text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, ink);
+            text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, frosted ? darkInk : ink);
             if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14, frosted ? darkInk : white);
         }
     }

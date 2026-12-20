@@ -248,6 +248,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.etching.style = this.labelText.style;
             this.etching.text = this.labelText.text;
             this.etching.alpha = 0.85;
+            this.etching.tint = etchedShadow.color;
         }
 
         this.iconView?.destroy();
@@ -313,7 +314,9 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.pane.y = dy;
             glassFace(this.pane.clear(), 0, 0, w, h, this.state, c.toggle && this.active);
             this.content.position.set(w / 2, h / 2 + dy);
-            this.labelText.tint = /[♦♥]/.test(this.suit || c.texts.label) ? (belotGlass ? 0xd00009 : 0xb70825) : belotGlass ? 0x090b09 : ink;
+            const symbol = this.suit || c.texts.label;
+            this.labelText.tint = /[♦♥]/.test(symbol) ? (belotGlass ? 0xd00009 : 0xb70825)
+                : /^[♣♠]$/.test(symbol) ? 0x101013 : ink;
             if (this.iconView) this.iconView.tint = ink;
             this.alpha = this.state === 'disabled' ? 0.78 : this.active ? 1 : 0.8;
             return;

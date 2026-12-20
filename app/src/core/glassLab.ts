@@ -1,9 +1,11 @@
+import { lightText, preset, saveGlass } from '../../../shared/glassSettings';
+import { saveSkin } from '../../../shared/gameSkin';
 import { Application, Sprite, Texture } from 'pixi.js';
 import { neutralGlass } from '../elements/base/neutralGlass';
 
 const host = document.querySelector<HTMLElement>('#sample')!;
 const button = document.querySelector<HTMLButtonElement>('#lens')!;
-const inputs = [...document.querySelectorAll('input')];
+const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type=range]')];
 const picker = document.querySelector<HTMLSelectElement>('#bg')!;
 const start = { x: .238, y: .150 };
 const params = new URLSearchParams(location.search);
@@ -13,7 +15,38 @@ let y = clamp(Number(params.get('y') ?? start.y) || 0);
 picker.value = params.get('bg') ?? 'belot';
 if (picker.selectedIndex < 0) picker.selectedIndex = 0;
 let image: HTMLImageElement | undefined;
-for (const input of inputs) input.value = params.get(input.id) ?? input.defaultValue;
+for (const input of inputs) input.value = params.get(input.id) ?? String(preset[input.id as 'blur' | 'radius' | 'white']);
+const text = document.querySelector<HTMLInputElement>('#text')!;
+const hex = document.querySelector<HTMLInputElement>('#hex')!;
+const swatches = document.querySelectorAll<HTMLButtonElement>('[data-color]');
+const status = document.querySelector<HTMLElement>('#status')!;
+function setColor(value: string) {
+    text.value = '#' + value.replace(/^#/, '');
+    hex.value = text.value.toUpperCase();
+    button.style.color = text.value;
+    button.style.textShadow = lightText(text.value) ? '0 1px 2px #000e, 0 -1px 1px #0006' : '';
+    swatches.forEach(item => item.setAttribute('aria-pressed', String(item.dataset.color === text.value)));
+}
+for (const item of swatches) {
+    item.style.setProperty('--swatch', item.dataset.color!);
+    item.onclick = () => setColor(item.dataset.color!);
+}
+text.oninput = () => setColor(text.value);
+hex.oninput = () => { if (hex.validity.valid) setColor(hex.value); };
+hex.onblur = () => setColor(text.value);
+const requested = params.get('text') ?? '';
+setColor(/^#?[0-9a-f]{6}$/i.test(requested) ? requested : preset.text);
+let timeout: number;
+document.querySelector<HTMLButtonElement>('#apply')!.onclick = () => {
+    const [blur, white, radius] = inputs.map(input => input.valueAsNumber);
+    try {
+        saveGlass({ blur, white, radius, text: text.value });
+        saveSkin('glass');
+        status.textContent = 'Запазено за „Стъкло“ в този браузър. Отвори игра от лобито.';
+    } catch { status.textContent = 'Браузърът не позволява запазване. Копирай линка към теста.'; }
+    clearTimeout(timeout);
+    timeout = window.setTimeout(() => status.textContent = '', 3500);
+};
 
 const app = new Application();
 await app.init({ preference: 'webgl', useBackBuffer: true, antialias: true, autoStart: false,
@@ -162,6 +195,7 @@ void changeBackground();
 inputs.forEach(input => input.oninput = settings);
 document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => {
     inputs.forEach(input => input.value = input.defaultValue);
+    setColor(text.defaultValue);
     x = start.x;
     y = start.y;
     settings();
@@ -170,6 +204,7 @@ const copy = document.querySelector<HTMLButtonElement>('#copy')!;
 copy.onclick = async () => {
     const url = new URL(location.href);
     for (const input of inputs) url.searchParams.set(input.id, input.value);
+    url.searchParams.set('text', text.value.slice(1));
     url.searchParams.set('x', x.toFixed(3));
     url.searchParams.set('y', y.toFixed(3));
     url.searchParams.set('bg', picker.value);

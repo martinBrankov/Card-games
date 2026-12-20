@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace, GlassPanes } from '../elements/base/glass';
+import { glassFace, GlassPanes, ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
@@ -365,7 +365,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         const button = new Graphics();
         if (frosted) glassFace(button, width / 2 - 100, y, 200, 50);
         else button.roundRect(width / 2 - 100, y, 200, 50, 25).fill(0xf0a63a).stroke({ color: 0xffffff, width: 2, alpha: 0.8 });
-        const again = new Text({ text: this.config.texts.again, style: { fontFamily: font, fontSize: 19, fontWeight: '800', fill: 0x1b1006 } });
+        const again = new Text({ text: this.config.texts.again, style: { fontFamily: font, fontSize: 19, fontWeight: '800', fill: frosted ? ink : 0x1b1006 } });
         again.anchor.set(0.5, 0.5);
         again.position.set(width / 2, y + 25);
         y += 72;

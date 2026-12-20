@@ -17,7 +17,7 @@ button{color:inherit;font:inherit;cursor:pointer;background:transparent;border:0
 #reset{color:#c6cddd;font-size:13px;padding:8px}
 #sample{position:relative;flex:1;min-height:230px;border-radius:18px;overflow:hidden;touch-action:none;user-select:none;isolation:isolate;cursor:crosshair}
 canvas{display:block;position:absolute;inset:0;pointer-events:none}
-#lens{width:min(146px,68%);height:52px;position:absolute;top:0;left:0;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;border-radius:12px;box-shadow:0 3px 9px #0004;color:#101013;font:bold 20px Arial,sans-serif;text-shadow:0 1px 1px #fffd,0 -1px 1px #0003;-webkit-text-stroke:.3px #070707}
+#lens{width:min(146px,68%);height:52px;position:absolute;top:0;left:0;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;border-radius:12px;box-shadow:0 3px 9px #0004;color:#101013;font:bold 20px Arial,sans-serif;text-shadow:0 1px 1px #fffd,0 -1px 1px #0003;-webkit-text-stroke:.3px currentColor}
 #lens:active{cursor:grabbing}
 #lens:focus-visible{outline:2px solid white;outline-offset:3px}
 footer{padding:12px 0 0;gap:12px}
@@ -33,13 +33,27 @@ label{min-width:0;font-size:13px;color:#dce0e8}
 output{font-variant-numeric:tabular-nums;color:#ffce77}
 input{display:block;width:100%;margin:7px 0 0;accent-color:#ffd17a;height:22px;cursor:pointer}
 @media(max-width:550px){#settings{grid-template-columns:1fr;gap:3px}label{display:flex;align-items:center;gap:16px}.row{width:128px;flex-shrink:0}input{margin:0;height:30px;min-width:0}#copy{font-size:12px;padding:9px 7px}footer{gap:2px}}
+#colors,#actions{display:flex;align-items:center;gap:8px;margin-top:10px}
+#colors{justify-content:space-between}
+#colors label{display:flex;align-items:center;gap:9px}
+#text{width:42px;height:34px;margin:0;padding:2px;border:1px solid #9198a9;border-radius:7px;background:#282c36}
+#hex{width:86px;font:14px monospace;background:#191e27;color:white;margin:0;padding:6px;border:1px solid #464d5a;border-radius:7px;height:34px}
+#hex:invalid{border-color:#ff887a}
+#colors button{width:28px;height:28px;border-radius:50%;border:1px solid #ffffff85;background:var(--swatch)}
+#colors button[aria-pressed=true]{outline:2px solid #ffce77;outline-offset:2px}
+#apply{background:#ffcf77;color:#1b1610;font-weight:700;border-radius:9px;padding:10px 12px;flex:1}
+#actions a{color:#ffcf77;text-decoration:none;padding:9px}
+#status{font-size:13px;text-align:center;color:#fff4da;background:#151921ed;position:absolute;left:8px;right:8px;bottom:8px;border-radius:8px;padding:8px;pointer-events:none}
+#status:empty{display:none}
+@media(max-height:690px){main{padding-block:6px}#sample{min-height:180px}#settings,#colors,#actions{margin-top:5px}p{margin:0 0 7px;font-size:12px}footer{padding-top:6px}}
+@media(max-width:370px){#colors{gap:4px}#colors label{gap:5px}#colors button{width:24px;height:24px}#apply{font-size:13px}}
 </style>
 </head>
 <body>
 <main>
 <header><h1>Стъкло</h1><button id="reset">Нулирай</button></header>
 <p id="guide">Плъзни бутона или докосни място върху фона.</p>
-<div id="sample"><button id="lens" aria-describedby="guide">Старт</button></div>
+<div id="sample"><button id="lens" aria-describedby="guide">Старт</button><div id="status" role="status"></div></div>
 <footer>
 <div id="patterns" role="group" aria-label="Фон">
 <button id="prev" aria-label="Предишен фон">‹</button>
@@ -67,6 +81,14 @@ input{display:block;width:100%;margin:7px 0 0;accent-color:#ffd17a;height:22px;c
 <label><span class="row">Бяло <output></output></span><input id="white" type="range" min="0" max="85" value="30"></label>
 <label><span class="row">Заобляне <output></output></span><input id="radius" type="range" min="2" max="24" value="5"></label>
 </div>
+<div id="colors">
+<label>Текст <input type="color" id="text" value="#101013"></label>
+<input id="hex" aria-label="Цвят на текста в HEX" maxlength="7" pattern="#?[0-9a-fA-F]{6}" required spellcheck="false">
+<button data-color="#101013" aria-label="Тъмен текст"></button>
+<button data-color="#ffffff" aria-label="Бял текст"></button>
+<button data-color="#ffcf77" aria-label="Златист текст"></button>
+</div>
+<div id="actions"><button id="apply">Приложи за всички игри</button><a href="./lobby/?skin=glass">Лоби ↗</a></div>
 </main>
 <script type="module" src="./src/core/glassLab.ts"></script>
 </body>

@@ -23,7 +23,8 @@ export function gameSkinPicker(root: HTMLElement) {
             link.href = url.href;
         });
     }
-    picker.append(h('span', {}, 'Скин'), ...buttons);
+    picker.append(h('span', {}, 'Скин'), ...buttons,
+        h('a', { href: '../glass-lab.html', 'aria-label': 'Настройки на скин Стъкло', title: 'Настройки на скин Стъкло' }, '⚙'));
     apply(readSkin());
     return picker;
 }

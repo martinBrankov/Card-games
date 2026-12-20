@@ -1,3 +1,4 @@
+import { preset } from '../../../../shared/glassSettings';
 import type { GlassPanes } from './glass';
 
 const layers = new WeakMap<HTMLCanvasElement, { panes: GlassPanes; width: number; height: number }>();
@@ -24,16 +25,18 @@ export function glassButton(c: CanvasRenderingContext2D, x: number, y: number, w
 export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
     c.save();
     const sheen = c.createLinearGradient(0, y, 0, y + h);
-    sheen.addColorStop(0, '#ffffff90');
-    sheen.addColorStop(.5, '#ffffff4d');
-    sheen.addColorStop(1, '#ffffff74');
+    const white = preset.white / 100;
+    const stop = (extra: number) => 'rgba(255,255,255,' + Math.min(1, white + extra) + ')';
+    sheen.addColorStop(0, stop(.26));
+    sheen.addColorStop(.5, stop(0));
+    sheen.addColorStop(1, stop(.15));
     c.beginPath();
-    c.roundRect(x, y, w, h, 5);
+    c.roundRect(x, y, w, h, preset.radius);
     c.clip();
     if ('filter' in c) {
         c.save();
         c.resetTransform();
-        c.filter = 'blur(6px)';
+        c.filter = 'blur(' + preset.blur + 'px)';
         c.drawImage(c.canvas, 0, 0);
         c.restore();
     }
@@ -44,4 +47,4 @@ export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w
     c.stroke();
     c.restore();
 }
-export const darkInk = '#101013';
+export const darkInk = preset.text;

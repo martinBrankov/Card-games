@@ -1,9 +1,10 @@
+import { preset, shadow } from '../../../../shared/glassSettings';
 import { Container, Graphics } from 'pixi.js';
 import type { ControlState } from './theme';
 import { glassFilter, glassRadius } from './neutralGlass';
 
-export const ink = 0x101013;
-export const etchedShadow = { color: 0xffffff, alpha: 0.85, blur: 1, angle: Math.PI / 2, distance: 1 };
+export const ink = parseInt(preset.text.slice(1), 16);
+export const etchedShadow = { color: shadow, alpha: 0.85, blur: 1, angle: Math.PI / 2, distance: 1 };
 let frost: ReturnType<typeof glassFilter> | undefined;
 
 // Each mask gets its own bounds. Keep text and icons outside the backdrop pass.

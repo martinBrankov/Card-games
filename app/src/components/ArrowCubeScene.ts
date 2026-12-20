@@ -1,3 +1,4 @@
+import { lightText } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassButton, darkInk } from '../elements/base/glassCanvas';
 import { CanvasHint } from './base/hintTiming';
@@ -166,7 +167,7 @@ export class ArrowCubeScene {
             g.textBaseline = 'middle';
             g.fillStyle = color;
             if (frosted && (color === darkInk || color === INK)) {
-                g.fillStyle = '#ffffffce';
+                g.fillStyle = color === darkInk && lightText(darkInk) ? '#000000ce' : '#ffffffce';
                 g.fillText(value, x, y + 1);
                 g.fillStyle = color;
             }
@@ -200,7 +201,7 @@ export class ArrowCubeScene {
             text(t.won, 0, bottom - 157, 36, GOLD, 900);
             text(t.level + ' ' + s.level + ' ' + t.done, 0, bottom - 112, 19);
             this.goldButton(g, bottom - 53, 246);
-            text(t.next + '  ›', 0, bottom - 52, 20, INK);
+            text(t.next + '  ›', 0, bottom - 52, 20, frosted ? darkInk : INK);
             target(0, bottom - 53, 246, 56, () => this.emit({ type: 'next' }));
         } else {
             const y = bottom - 187;
@@ -224,12 +225,12 @@ export class ArrowCubeScene {
             });
             const actionY = bottom - 49;
             this.goldButton(g, actionY, 170);
-            text(t.hint, 14, actionY, 18, INK, 800);
+            text(t.hint, 14, actionY, 18, frosted ? darkInk : INK, 800);
             g.save();
             g.translate(-57, actionY);
             g.lineCap = 'round';
             g.lineWidth = 2.3;
-            g.strokeStyle = INK;
+            g.strokeStyle = frosted ? darkInk : INK;
             g.stroke(new Path2D('M-3 5 C-3 0 -8 0 -8 -5 A8 8 0 0 1 8 -5 C8 0 3 0 3 5 Z M-2 9H2 M0 12h0.1'));
             g.restore();
             target(0, actionY, 170, 55, () => this.emit({ type: 'hint', face: this.faces[0].face }));

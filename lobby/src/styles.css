@@ -2063,3 +2063,6 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .game-skin button[aria-pressed=true] {
     background: linear-gradient(#ffebae, #ffbc54); color: #231608; border-color: #ffeda6;
 }
+
+.game-skin a { color: inherit; text-decoration: none; display: grid; place-items: center; width: 38px; height: 38px; font-size: 21px; }
+@media (max-width: 370px) { .game-skin button { padding-inline: 8px; } }
