@@ -1,3 +1,4 @@
+import { ink } from '../elements/base/glass';
 import { belotGlass } from '../../../shared/gameSkin';
 import { Container, Graphics } from 'pixi.js';
 import { PlayingCard, halo, Avatar, Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
@@ -86,7 +87,7 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         const { font, textColor } = this.config;
         this.avatar = this.make(Avatar, { size: this.config.size, image: this.config.image, texts: { name: this.config.texts.name } });
         this.plate = this.make(Panel, { control: belotGlass, background: this.config.assets.label, width: this.config.labelWidth, height: this.config.labelHeight });
-        this.nameLabel = this.make(Label, { size: 15, weight: '700', font, color: belotGlass ? 0x080d09 : textColor, anchorX: 0.5, anchorY: 0.5 });
+        this.nameLabel = this.make(Label, { size: 15, weight: '700', font, color: belotGlass ? ink : textColor, anchorX: 0.5, anchorY: 0.5 });
         this.bubbleBg = this.make(Panel, { background: this.config.assets.bubble, width: 80, height: 34 });
         this.bubbleText = this.make(Label, { size: 16, weight: '800', font, color: 0x2a1a0a, anchorX: 0.5, anchorY: 0.5 });
         this.markText = this.make(Label, { size: 12, weight: '800', font, color: 0x2a1a0a, anchorX: 0.5, anchorY: 0.5 });

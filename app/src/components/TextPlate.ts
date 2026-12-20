@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace, frostSurface, ink } from '../elements/base/glass';
+import { glassFace, ink } from '../elements/base/glass';
 import { fadeHint, shadeHint } from './base/hint';
 import { BetChips, type Wager } from './base/BetChips';
 import { Graphics, Rectangle, Sprite } from 'pixi.js';
@@ -95,7 +95,6 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.lastHint = undefined;
         this.shade ??= this.addChildAt(new Graphics(), 0);
         if (frosted) {
-            frostSurface(this.shade);
             this.render();
         } else this.renderHint(this.config.texts.text);
         return this;

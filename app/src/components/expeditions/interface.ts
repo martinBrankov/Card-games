@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../../shared/gameSkin';
-import { glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasGlass, glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
@@ -308,8 +308,8 @@ export class Interface {
             );
             text(label + '  ' + s.score + ' / ' + total + '    ·    ' + Math.ceil(s.time) + ' сек.', r, h / 2 - 21, 15);
             if (frosted) {
-                glassButton(c, r - 112, h / 2 + 7, 224, 45, true);
-                if (s.phase === 'pause') glassButton(c, r - 112, h / 2 + 60, 224, 38);
+                canvasGlass(c, r - 112, h / 2 + 7, 224, 45);
+                if (s.phase === 'pause') canvasGlass(c, r - 112, h / 2 + 60, 224, 38);
             } else box(r - 112, h / 2 + 7, 224, 45, 14, color);
             text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, ink);
             if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14, frosted ? darkInk : white);

@@ -121,9 +121,9 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.plate = this.make(Panel, { control: true, background: this.config.assets.background, width: this.config.width, height: this.config.height });
         this.left = label(frosted ? ink : labelColor, 0);
         this.right = label(frosted ? ink : labelColor, 1);
-        this.value = label(frosted ? 0x552900 : valueColor, 0.5);
-        this.leftValue = label(frosted ? 0x552900 : valueColor, 0.5);
-        this.rightValue = label(frosted ? 0x552900 : valueColor, 0.5);
+        this.value = label(frosted ? ink : valueColor, 0.5);
+        this.leftValue = label(frosted ? ink : valueColor, 0.5);
+        this.rightValue = label(frosted ? ink : valueColor, 0.5);
         this.toggle = label(labelColor, 0.5, 0);
         this.detail = label(labelColor, 0.5, 0);
         this.listPlate = this.make(Panel, { background: this.config.assets.list ?? this.config.assets.background, width: this.config.width, height: 10 });

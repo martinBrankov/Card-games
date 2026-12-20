@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../../shared/gameSkin';
-import { glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasGlass, glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
@@ -417,8 +417,8 @@ export class Interface {
             this.text('◆ ' + s.owner.filter((t) => t === i).length + '   /   Лов ' + s.kills[i], x + (i - 1) * 100, y + 40, 11);
         });
         if (frosted) {
-            glassButton(this.ctx, x - 115, y + 63, 230, 41, true);
-            if (s.phase === 'won') glassButton(this.ctx, x - 110, y + 111, 220, 34);
+            canvasGlass(this.ctx, x - 115, y + 63, 230, 41);
+            if (s.phase === 'won') canvasGlass(this.ctx, x - 110, y + 111, 220, 34);
         } else this.box(x - 115, y + 63, 230, 41, 20, '#a3672e', gold);
         this.text(s.phase === 'pause' ? 'Продължи' : s.phase === 'won' ? 'Свободна игра' : 'Опитай пак', x, y + 84, 16, frosted ? darkInk : paper);
         if (s.phase === 'won') this.text('Нова игра', x, y + 128, 13, frosted ? darkInk : gold);

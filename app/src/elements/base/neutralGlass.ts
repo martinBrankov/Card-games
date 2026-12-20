@@ -1,16 +1,16 @@
 import { defaultFilterVert, Filter, GlProgram, Graphics, Texture } from 'pixi.js';
 
-// Lab prototype. The only source of chroma is the scene already drawn behind the lens.
-export function neutralGlass() {
-    const pane = new Graphics();
-    const filter = new Filter({
+// Shared by the preview and live controls. The only source of chroma is the scene already drawn behind the lens.
+export const glassRadius = 5;
+export function glassFilter() {
+    return new Filter({
         blendRequired: true, antialias: 'on', resolution: 'inherit',
         resources: {
             uBackTexture: Texture.EMPTY,
             lens: {
-                uBlur: { value: 12, type: 'f32' },
-                uWhite: { value: 0.47, type: 'f32' },
-                uRadius: { value: 11, type: 'f32' },
+                uBlur: { value: 6, type: 'f32' },
+                uWhite: { value: 0.30, type: 'f32' },
+                uRadius: { value: glassRadius, type: 'f32' },
             },
         },
         glProgram: GlProgram.from({
@@ -42,11 +42,19 @@ export function neutralGlass() {
                     vec3 glass = mix(scene / 48., vec3(1.), uWhite);
                     float rim = .49 * exp(-max(edge,0.)*.33) + .38 * (1.-smoothstep(.5,1.5,edge));
                     float sheen = .25 * pow(max(-y,0.),2.) + .13 * pow(max(y,0.),3.);
-                    float mask = texture(uTexture,vTextureCoord).a;
+                    vec4 shape = texture(uTexture,vTextureCoord);
+                    float mask = shape.a;
+                    float emphasis = mask - shape.r;
+                    rim += emphasis * (.18 + .6 * (1.-smoothstep(2.,3.,edge)));
                     finalColor = vec4(mix(glass,vec3(1.),min(.96,rim+sheen))*mask,mask);
                 }`,
         }),
     });
+}
+
+export function neutralGlass() {
+    const pane = new Graphics();
+    const filter = glassFilter();
     pane.filters = [filter];
     return {
         pane,

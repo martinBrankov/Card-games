@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace, frostSurface, ink } from '../elements/base/glass';
+import { glassFace, ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Ticker } from 'pixi.js';
 import { fadeHint, shadeHint } from './base/hint';
 import { Label, ease, tween, type Settings } from '../elements';
@@ -177,7 +177,6 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
         this.small.position.set(width / 2, 76);
         this.tip = new Container();
         this.tipShade = new Graphics();
-        if (frosted) frostSurface(this.tipShade);
         this.tip.addChild(this.tipShade, this.small);
         this.caption.addChild(this.big, this.tip);
         this.writeCaption(previous.big, previous.small, previous.color);

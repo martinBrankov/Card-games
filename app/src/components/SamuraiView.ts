@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace, ink as darkInk } from '../elements/base/glass';
+import { etchedShadow, GlassPanes, ink as darkInk } from '../elements/base/glass';
 import type { WarlordActor } from './WarlordActor';
 import { RenderContainer, Graphics, Sprite, Texture, Text, Rectangle, Container, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
@@ -42,12 +42,14 @@ const amount = (n: number) => (n / 10).toFixed(1);
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 class Layer extends Container {
     g = this.addChild(new Graphics());
+    panes = this.addChild(new GlassPanes());
     private sprites: Sprite[] = [];
     private labels: Text[] = [];
     private n = 0;
     private l = 0;
     reset() {
         this.g.clear();
+        this.panes.reset();
         this.n = this.l = 0;
         this.sprites.forEach((x) => (x.visible = false));
         this.labels.forEach((x) => (x.visible = false));
@@ -77,6 +79,7 @@ class Layer extends Container {
         l.style.fontFamily = serif ? 'Georgia' : 'Arial';
         l.style.fontSize = Math.round(size);
         l.style.fill = color;
+        if (frosted) l.style.dropShadow = color === darkInk ? etchedShadow : false;
         if (frosted) l.style.stroke = color === darkInk || color === 0x67636a ? { width: 0, alpha: 0 } : { color: 0x160805, width: 2 };
         l.anchor.set(0.5);
         l.position.set(x, y);
@@ -221,7 +224,7 @@ export class SamuraiView extends Component<
         size = 16,
     ) {
         if (frosted) {
-            glassFace(layer.g, x - w / 2, y - h / 2, w, h, active ? 'gold' : 'clear');
+            layer.panes.show(x - w / 2, y - h / 2, w, h, enabled ? 'normal' : 'disabled');
             layer.text(label, x, y, size, enabled ? darkInk : 0x67636a, w - 10);
         } else {
             layer.box(x, y + 3, w, h, 0x390e0d, 0x754723, 12);

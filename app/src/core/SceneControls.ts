@@ -1,5 +1,5 @@
 import { belotGlass, glass } from '../../../shared/gameSkin';
-import { glassFace, frostSurface, ink } from '../elements/base/glass';
+import { glassFace, ink } from '../elements/base/glass';
 import { Container, Graphics, GraphicsPath, Rectangle, Sprite, Texture } from 'pixi.js';
 import { Lobby, Modal, popupBlur } from '../components';
 import { isTopRowTitle } from '../game/base/FrameLayout';
@@ -23,7 +23,6 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     layer.once('destroyed', () => texture.destroy(true));
     const buttons = Array.from(nav.querySelectorAll<HTMLElement>('.play-control'), element => {
         const pane = glass ? icons.addChild(new Graphics()) : null;
-        if (pane) frostSurface(pane);
         const graphic = icons.addChild(new Graphics({ label: element.id }));
         graphic.eventMode = 'static';
         graphic.cursor = 'pointer';
@@ -85,7 +84,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
                 pane.position.copyFrom(graphic.position);
                 pane.scale.copyFrom(graphic.scale);
                 const inset = belotGlass ? side * 0.105 : 0;
-                glassFace(pane.clear(), inset, inset, side - 2 * inset, side - 2 * inset, 'clear', element.matches(':focus-visible') ? 'hover' : 'normal');
+                glassFace(pane.clear(), inset, inset, side - 2 * inset, side - 2 * inset, element.matches(':focus-visible') ? 'hover' : 'normal');
             } else graphic.roundRect(0, 0, side, side, side / 4).fill({ color: 0x191c23, alpha: 0.94 })
                 .stroke({ color: element.matches(':focus-visible') ? 0xffffff : 0x878991, width: unit });
             graphic.save().translateTransform(margin, margin);

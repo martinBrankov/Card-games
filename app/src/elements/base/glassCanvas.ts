@@ -1,17 +1,47 @@
-/** Canvas HUDs draw into a separate transparent layer above their 3D scene. */
-export function glassButton(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gold = false) {
+import type { GlassPanes } from './glass';
+
+const layers = new WeakMap<HTMLCanvasElement, { panes: GlassPanes; width: number; height: number }>();
+
+// HUDs paint captions into transparent canvases. Their masks belong above the
+// scene texture but below that canvas. Account for both DPR and HUD transforms.
+export function beginGlassFrame(canvas: HTMLCanvasElement, panes: GlassPanes, width: number, height: number) {
+    panes.reset();
+    layers.set(canvas, { panes, width, height });
+}
+
+export function glassButton(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, active = false) {
+    const layer = layers.get(c.canvas);
+    if (layer) {
+        const { a, d, e, f } = c.getTransform();
+        const sx = layer.width / c.canvas.width, sy = layer.height / c.canvas.height;
+        layer.panes.show((a * x + e) * sx, (d * y + f) * sy, a * w * sx, d * h * sy, active ? 'pressed' : 'normal');
+        return;
+    }
+    canvasGlass(c, x, y, w, h);
+}
+
+// Standalone 2D players and opaque modal cards have no underlying Pixi layer.
+export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
     c.save();
     const sheen = c.createLinearGradient(0, y, 0, y + h);
-    sheen.addColorStop(0, gold ? '#ffe8ad' : '#ffffffe5');
-    sheen.addColorStop(0.52, gold ? '#ffbf42f5' : '#ffffffa8');
-    sheen.addColorStop(1, gold ? '#ffd06a' : '#ffffffc5');
-    c.fillStyle = sheen;
-    c.lineWidth = 1.5;
-    c.strokeStyle = '#ffffffed';
+    sheen.addColorStop(0, '#ffffff90');
+    sheen.addColorStop(.5, '#ffffff4d');
+    sheen.addColorStop(1, '#ffffff74');
     c.beginPath();
-    c.roundRect(x, y, w, h, 12);
+    c.roundRect(x, y, w, h, 5);
+    c.clip();
+    if ('filter' in c) {
+        c.save();
+        c.resetTransform();
+        c.filter = 'blur(6px)';
+        c.drawImage(c.canvas, 0, 0);
+        c.restore();
+    }
+    c.fillStyle = sheen;
     c.fill();
+    c.lineWidth = 2;
+    c.strokeStyle = '#ffffffed';
     c.stroke();
     c.restore();
 }
-export const darkInk = '#14151a';
+export const darkInk = '#101013';

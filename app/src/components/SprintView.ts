@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace, ink } from '../elements/base/glass';
+import { GlassPanes, ink } from '../elements/base/glass';
 import { fadeHint, shadeHint } from './base/hint';
 import { Container, Graphics, Rectangle, Sprite, Texture, Text, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
@@ -41,6 +41,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     controlsShade: { color: number; alpha: number } | null = null;
     private world?: ForestWorld | SprintCanvas;
     private terrain = new Sprite();
+    private readonly panes = new GlassPanes();
     private hud = new Graphics();
     private crest = new Sprite();
     private logo = new Sprite();
@@ -60,7 +61,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('SprintView', { title: '', nut: '', lite: false }, settings, context);
-        this.addChild(this.terrain, this.hud, this.logo, this.nut, this.help, this.crest);
+        this.addChild(this.terrain, this.hud, this.panes, this.logo, this.nut, this.help, this.crest);
         this.crest.anchor.set(0.5);
         this.crest.visible = false;
         if (this.context.dialogCrest) this.crest.texture = this.context.dialogCrest;
@@ -204,6 +205,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             mid = w / 2;
         const ui = Math.min(1.22, w / 375, h / 550),
             g = this.hud.clear();
+        this.panes.reset();
         for (const label of this.labels) label.visible = false;
         this.crest.visible = this.nut.visible = this.logo.visible = false;
         let n = 0;
@@ -257,7 +259,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.nut.width = 19 * ui;
             this.nut.height = 25 * ui;
             text(String(s.nuts), w - 82 * ui, y, 17, 0xffe477);
-            if (frosted) glassFace(g, w - 48 * ui, y - 20 * ui, 38 * ui, 40 * ui);
+            if (frosted) this.panes.show(w - 48 * ui, y - 20 * ui, 38 * ui, 40 * ui);
             else card(w - 29 * ui, y, 38, 40);
             text('Ⅱ', w - 29 * ui, y, 21, frosted ? ink : 0xffffff);
             return;
@@ -283,7 +285,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             text('Рекорд  ' + s.best, mid, h * 0.22 + 28 * ui, 15, 0x78ffdf);
         }
         const y = h - 82 * ui;
-        if (frosted) glassFace(g, mid - 119 * ui, y - 25.5 * ui, 238 * ui, 51 * ui, 'gold');
+        if (frosted) this.panes.show(mid - 119 * ui, y - 25.5 * ui, 238 * ui, 51 * ui);
         else {
             card(mid, y + 4 * ui, 238, 51, 0x934314, 0x934314);
             card(mid, y, 238, 51, 0xffbf32, 0xffeead);

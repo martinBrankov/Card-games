@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../shared/gameSkin';
-import { frostSurface, glassFace, ink } from '../elements/base/glass';
+import { glassFace, ink } from '../elements/base/glass';
 import { shadeHint } from './base/hint';
 import { Graphics, type Container } from 'pixi.js';
 import { Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
@@ -53,7 +53,6 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         const { textColor: color, font } = this.config;
         this.title = this.make(Label, { size: 30, weight: '800', anchorX: 0.5, anchorY: 0.5, color, font });
         this.subtitle = this.make(Label, { size: 17, weight: '600', anchorX: 0.5, anchorY: 0.5, color, font });
-        if (frosted) frostSurface(this.shade);
         this.addChild(this.panel, this.shade, this.title, this.subtitle);
         this.eventMode = 'none';
         this.visible = false;

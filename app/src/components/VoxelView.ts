@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace } from '../elements/base/glass';
+import { glassFace, GlassPanes } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
@@ -61,6 +61,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
     private readonly blocks = new Text({ text: '' });
     private readonly notice = new Container();
     private readonly stick = new Graphics();
+    private readonly panes = new GlassPanes();
     private readonly buttons = new Graphics();
     private readonly labels = { dig: new Text({ text: '' }), place: new Text({ text: '' }) };
     private readonly result = new Container();
@@ -92,7 +93,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             text.anchor.set(0.5, 0.5);
             text.text = this.config.texts[kind as 'dig' | 'place'];
         }
-        this.hud.addChild(this.bar, this.crystals, this.blocks, this.stick, this.buttons, this.labels.dig, this.labels.place, this.notice, this.result);
+        this.hud.addChild(this.bar, this.crystals, this.blocks, this.stick, this.panes, this.buttons, this.labels.dig, this.labels.place, this.notice, this.result);
         this.addChild(this.picture, this.hud);
         this.eventMode = 'static';
         this.onCommand('resize', (size) => {
@@ -267,6 +268,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         const frame = this.frame;
         const { height: h } = this.size;
         const s = this.stick.clear();
+        this.panes.reset();
         if (!frame || frame.hud.result) {
             this.buttons.clear();
             this.labels.dig.visible = this.labels.place.visible = false;
@@ -289,7 +291,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             const color = button.kind === 'dig' ? DIG_COLOR : PLACE_COLOR;
             if (frosted) {
                 const { x, y, r } = button;
-                glassFace(b, x - r, y - r, r * 2, r * 2, ready ? 'gold' : 'clear', pressed ? 'pressed' : 'normal');
+                this.panes.show(x - r, y - r, r * 2, r * 2, !ready ? 'disabled' : pressed ? 'pressed' : 'normal');
             } else b.circle(button.x, button.y, button.r).fill({ color, alpha: ready ? (pressed ? 1 : 0.86) : 0.32 }).stroke({ color: 0xffffff, width: pressed ? 4 : 2.5, alpha: ready ? 0.9 : 0.4 });
             if (button.kind === 'dig') {
                 // a pick
@@ -361,7 +363,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         lines.position.set(width / 2, y);
         y += lines.height + 20;
         const button = new Graphics();
-        if (frosted) glassFace(button, width / 2 - 100, y, 200, 50, 'gold');
+        if (frosted) glassFace(button, width / 2 - 100, y, 200, 50);
         else button.roundRect(width / 2 - 100, y, 200, 50, 25).fill(0xf0a63a).stroke({ color: 0xffffff, width: 2, alpha: 0.8 });
         const again = new Text({ text: this.config.texts.again, style: { fontFamily: font, fontSize: 19, fontWeight: '800', fill: 0x1b1006 } });
         again.anchor.set(0.5, 0.5);

@@ -1,3 +1,6 @@
+import { glass } from '../../../shared/gameSkin';
+import { GlassPanes } from '../elements/base/glass';
+import { beginGlassFrame } from '../elements/base/glassCanvas';
 import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
@@ -16,6 +19,7 @@ export class ExpeditionView extends Component<object, Commands, Output> {
     get controlsShade() {
         return this.hud.modal ? this.backdrop : null;
     }
+    private readonly panes = new GlassPanes();
     private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource);
     private scene = new Sprite();
     private layer = new Sprite();
@@ -26,7 +30,7 @@ export class ExpeditionView extends Component<object, Commands, Output> {
     readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<object>, context?: ComponentContext) {
         super('ExpeditionView', {}, settings, context);
-        this.addChild(this.scene, this.layer);
+        this.addChild(this.scene, this.panes, this.layer);
         this.eventMode = 'static';
         this.onCommand('resize', (size) => {
             this.size = size;
@@ -38,7 +42,7 @@ export class ExpeditionView extends Component<object, Commands, Output> {
         });
         this.onCommand('sample', (dt) => {
             if (this.world && this.state && !this.hud.started && this.hud.animatingHint) {
-                this.hud.draw(this.state, this.world, this.failed);
+                this.drawHud();
                 this.layer.texture.source.update();
             }
             if (this.world && this.hud.started && !this.hud.modal) this.notify('controls', this.hud.read(dt));
@@ -82,13 +86,18 @@ export class ExpeditionView extends Component<object, Commands, Output> {
         if (this.world) bind(this.scene, this.world.canvas);
         this.render();
     }
+    private drawHud() {
+        if (!this.state) return;
+        if (glass) beginGlassFrame(this.hud.canvas, this.panes, this.size.width, this.size.height);
+        this.hud.draw(this.state, this.world, this.failed);
+    }
     protected render() {
         if (!this.state) return;
         if (this.world) {
             this.world.draw(this.state);
             this.scene.texture.source.update();
         }
-        this.hud.draw(this.state, this.world, this.failed);
+        this.drawHud();
         popupBlur(this.scene, !!this.hud.modal);
         if (this.layer.texture !== Texture.EMPTY) this.layer.texture.source.update();
     }

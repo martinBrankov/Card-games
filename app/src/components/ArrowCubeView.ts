@@ -1,3 +1,6 @@
+import { glass } from '../../../shared/gameSkin';
+import { GlassPanes } from '../elements/base/glass';
+import { beginGlassFrame } from '../elements/base/glassCanvas';
 import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
 import type { Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -8,6 +11,7 @@ interface Commands { resize: { width: number; height: number; topInset?: number 
 
 /** Pixi adapter. Upload the canvas only on an interaction or during an animation. */
 export class ArrowCubeView extends Component<Config, Commands, { action: CubeAction }> {
+    private readonly panes = new GlassPanes();
     private readonly surface = document.createElement('canvas');
     private readonly brush = this.surface.getContext('2d')!;
     private readonly picture = new Sprite();
@@ -18,7 +22,7 @@ export class ArrowCubeView extends Component<Config, Commands, { action: CubeAct
 
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('ArrowCubeView', { texts: EMPTY_TEXTS }, settings, context);
-        this.addChild(this.picture);
+        this.addChild(this.panes, this.picture);
         this.eventMode = 'static';
         this.onCommand('resize', ({ width, height, topInset = 0 }) => {
             if (!width || !height) return;
@@ -79,6 +83,7 @@ export class ArrowCubeView extends Component<Config, Commands, { action: CubeAct
     protected render() {
         const { width, height } = this.viewport;
         if (!width || this.destroyed) return;
+        if (glass) beginGlassFrame(this.surface, this.panes, width, height);
         const motion = this.board.draw(this.brush, width, height, this.config.texts, performance.now(), !!this.viewport.topInset);
         this.picture.texture.source.update();
         if (motion) this.schedule();

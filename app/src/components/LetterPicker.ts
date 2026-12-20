@@ -142,6 +142,7 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
         const picture = this.loadedTexture(state === 'hit' ? assets.hitImage : state === 'near' ? assets.nearImage : state === 'miss' ? assets.missImage : assets.keyImage);
         key.face.clear().roundRect(0, 2, keyWidth, keyHeight, r).fill({ color: 0x000000, alpha: 0.4 });
         const clear = frosted && state === 'idle';
+        if (!clear && frosted) key.face.filters = null;
         key.picture.visible = !clear && Boolean(picture);
         if (clear) glassFace(key.face.clear(), 0, 0, keyWidth, keyHeight);
         else if (picture) {

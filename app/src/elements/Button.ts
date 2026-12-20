@@ -1,5 +1,5 @@
 import { belotGlass, glass } from '../../../shared/gameSkin';
-import { frostSurface, glassFace, ink, type Material } from './base/glass';
+import { etchedShadow, glassFace, ink } from './base/glass';
 import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
 import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
 import type { Settings } from './base/Element';
@@ -148,8 +148,10 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.addChildAt(this.pane, 0);
             this.etching.anchor.set(0, 0.5);
             this.content.addChildAt(this.etching, 0);
-            if (this.heading) this.heading.style.fill = ink;
-            if (this.config.height >= 36) frostSurface(this.pane);
+            if (this.heading) {
+                this.heading.style.fill = ink;
+                this.heading.style.dropShadow = etchedShadow;
+            }
         }
 
         this.registerCommands();
@@ -306,19 +308,14 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
 
         if (this.pane && (this.labelText.visible || this.iconView || this.heading)) {
             const c = this.config;
-            const bg = c.assets.active?.normal?.background;
-            const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
-            const primary = key ? /\/(buttonGold|buttonMain|button|spinButton|spin)$/i.test(key)
-                : !bg && c.variant === 'primary' && this.active;
-            const kind: Material = c.variant === 'danger' ? 'danger' : primary ? 'gold' : 'clear';
             this.skin.visible = false;
             this.pane.visible = true;
             this.pane.y = dy;
-            glassFace(this.pane.clear(), 0, 0, w, h, kind, this.state, c.toggle && this.active);
+            glassFace(this.pane.clear(), 0, 0, w, h, this.state, c.toggle && this.active);
             this.content.position.set(w / 2, h / 2 + dy);
             this.labelText.tint = /[♦♥]/.test(this.suit || c.texts.label) ? (belotGlass ? 0xd00009 : 0xb70825) : belotGlass ? 0x090b09 : ink;
             if (this.iconView) this.iconView.tint = ink;
-            this.alpha = this.state === 'disabled' ? 0.68 : this.active ? 1 : 0.8;
+            this.alpha = this.state === 'disabled' ? 0.78 : this.active ? 1 : 0.8;
             return;
         }
         this.skin.visible = true;

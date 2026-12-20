@@ -109,6 +109,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
     private readonly building: Label;
     private readonly status: Label;
     private readonly close = new Container({ label: 'close' });
+    private readonly closePane = new Graphics();
     private readonly closeMark = new Graphics();
     private readonly cardRow = new Container({ label: 'cards' });
     private cards: Card[] = [];
@@ -122,7 +123,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
         this.soldiers = this.make(Label, { texts: { text: '' }, size: 11, weight: '700', font: 'serif', anchorX: 0, anchorY: 0.5 });
         this.building = this.make(Label, { texts: { text: '' }, size: 11, weight: '700', font: 'serif', anchorX: 0, anchorY: 0.5 });
         this.status = this.make(Label, { texts: { text: '' }, size: 11, weight: '700', font: 'serif', anchorX: 0, anchorY: 0.5 });
-        this.close.addChild(this.closeMark);
+        this.close.addChild(this.closePane, this.closeMark);
         this.close.eventMode = 'static';
         this.close.cursor = 'pointer';
         this.close.hitArea = new Rectangle(0, 0, CLOSE, CLOSE);
@@ -198,7 +199,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
         // ✕ in the top-right corner
         this.close.position.set(w - CLOSE - 2, 2);
         const c = this.closeMark.clear();
-        if (frosted) glassFace(c, 2, 2, CLOSE - 4, CLOSE - 4);
+        if (frosted) glassFace(this.closePane.clear(), 2, 2, CLOSE - 4, CLOSE - 4);
         else c.circle(CLOSE / 2, CLOSE / 2, 11).fill({ color: 0x1b140e, alpha: 0.6 }).stroke({ width: 1.5, color: theme.border });
         c.moveTo(CLOSE / 2 - 5, CLOSE / 2 - 5).lineTo(CLOSE / 2 + 5, CLOSE / 2 + 5).moveTo(CLOSE / 2 + 5, CLOSE / 2 - 5).lineTo(CLOSE / 2 - 5, CLOSE / 2 + 5).stroke({ width: 2.5, color: frosted ? ink : text, cap: 'round' });
 

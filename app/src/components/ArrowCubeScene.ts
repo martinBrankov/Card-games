@@ -165,6 +165,11 @@ export class ArrowCubeScene {
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             g.fillStyle = color;
+            if (frosted && (color === darkInk || color === INK)) {
+                g.fillStyle = '#ffffffce';
+                g.fillText(value, x, y + 1);
+                g.fillStyle = color;
+            }
             g.fillText(value, x, y);
         };
         const target = (x: number, y: number, width: number, height: number, press: () => void) => {
@@ -251,7 +256,7 @@ export class ArrowCubeScene {
     }
 
     private goldButton(g: Brush, y: number, w: number) {
-        if (frosted) return glassButton(g, -w / 2, y - 27, w, 51, true);
+        if (frosted) return glassButton(g, -w / 2, y - 27, w, 51);
         round(g, -w / 2, y - 24, w, 52, 18, '#b96100');
         round(g, -w / 2, y - 27, w, 51, 18, gradient(g, y - 27, 51, ['#fff6bc', '#ffd958', '#ffac22']));
         round(g, -w / 2 + 2, y - 24, w - 4, 46, 16, gradient(g, y - 24, 46, ['#ffec85', '#ffb921']));
