@@ -1,3 +1,4 @@
+import { glassIcon } from '../elements/base/glassIcon';
 import { preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassFace, ink } from '../elements/base/glass';
@@ -199,6 +200,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         const iconSide = height * 0.62;
         if (texture) {
             this.icon.texture = texture;
+            if (frosted) glassIcon(this.icon, tappable ? preset : undefined);
             this.icon.setSize(iconSide * (texture.width / texture.height), iconSide);
             this.icon.position.set(pad + iconSide / 2, height / 2);
         }

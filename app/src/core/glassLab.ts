@@ -7,6 +7,7 @@ import { neutralGlass } from '../elements/base/neutralGlass';
 const host = document.querySelector<HTMLElement>('#sample')!;
 const button = document.querySelector<HTMLButtonElement>('#lens')!;
 const caption = button.querySelector('span')!;
+const icon = button.querySelector('svg')!;
 const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type=range]')];
 const picker = document.querySelector<HTMLSelectElement>('#bg')!;
 const start = { x: .238, y: .150 };
@@ -43,6 +44,7 @@ function updateEffects() {
     const css = cssEffects(look);
     caption.style.webkitTextStroke = css.stroke;
     caption.style.textShadow = css.shadow;
+    icon.style.filter = 'drop-shadow(' + css.shadow + ')';
 }
 function readLook(): Look {
     const look = { ...draft[mode][state], text: text.value };

@@ -1,3 +1,4 @@
+import { glassIcon } from './base/glassIcon';
 import { inkFor } from '../../../shared/glassSettings';
 import { belotGlass, glass } from '../../../shared/gameSkin';
 import { glassText, glassFace } from './base/glass';
@@ -306,10 +307,14 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             const symbol = this.suit || c.texts.label;
             this.labelText.tint = 0xffffff;
             const isSuit = !!this.suit || /^[♣♦♥♠]$/.test(symbol);
+            glassIcon(this.labelText, isSuit ? style : undefined);
             if (!isSuit) Object.assign(this.labelText.style, effects);
             this.labelText.style.fill = /[♦♥]/.test(symbol) ? (belotGlass ? 0xd00009 : 0xb70825)
                 : /^[♣♠]$/.test(symbol) ? 0x101013 : color;
-            if (this.iconView) this.iconView.tint = color;
+            if (this.iconView) {
+                this.iconView.tint = color;
+                glassIcon(this.iconView, style);
+            }
             // Keep the glass, suit symbols and icon independent of caption opacity.
             const alpha = isSuit ? 1 : style.textAlpha / 100;
             this.labelText.alpha = alpha;

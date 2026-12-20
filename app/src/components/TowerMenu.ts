@@ -1,3 +1,4 @@
+import { glassIcon } from '../elements/base/glassIcon';
 import { preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassFace, ink } from '../elements/base/glass';
@@ -200,7 +201,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
         // ✕ in the top-right corner
         this.close.position.set(w - CLOSE - 2, 2);
         const c = this.closeMark.clear();
-        if (frosted) glassFace(this.closePane.clear(), 2, 2, CLOSE - 4, CLOSE - 4);
+        if (frosted) glassIcon(c, glassFace(this.closePane.clear(), 2, 2, CLOSE - 4, CLOSE - 4));
         else c.circle(CLOSE / 2, CLOSE / 2, 11).fill({ color: 0x1b140e, alpha: 0.6 }).stroke({ width: 1.5, color: theme.border });
         c.moveTo(CLOSE / 2 - 5, CLOSE / 2 - 5).lineTo(CLOSE / 2 + 5, CLOSE / 2 + 5).moveTo(CLOSE / 2 + 5, CLOSE / 2 - 5).lineTo(CLOSE / 2 - 5, CLOSE / 2 + 5).stroke({ width: 2.5, color: frosted ? ink : text, cap: 'round' });
 

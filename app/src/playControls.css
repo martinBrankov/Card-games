@@ -208,6 +208,7 @@ body > #panel.modal {
     --glass-text: var(--normal-text);
     --glass-text-alpha: var(--normal-text-alpha);
     --glass-shadow: var(--normal-shadow);
+    --glass-icon-shadow: var(--normal-icon-shadow);
     --glass-stroke: var(--normal-stroke);
     --glass-radius: var(--normal-radius);
     --glass-blur: var(--normal-blur);
@@ -231,6 +232,7 @@ body > #panel.modal {
     --glass-text: var(--hover-text);
     --glass-text-alpha: var(--hover-text-alpha);
     --glass-shadow: var(--hover-shadow);
+    --glass-icon-shadow: var(--hover-icon-shadow);
     --glass-stroke: var(--hover-stroke);
     --glass-radius: var(--hover-radius);
     --glass-blur: var(--hover-blur);
@@ -242,6 +244,7 @@ body > #panel.modal {
     --glass-text: var(--pressed-text);
     --glass-text-alpha: var(--pressed-text-alpha);
     --glass-shadow: var(--pressed-shadow);
+    --glass-icon-shadow: var(--pressed-icon-shadow);
     --glass-stroke: var(--pressed-stroke);
     --glass-radius: var(--pressed-radius);
     --glass-blur: var(--pressed-blur);
@@ -253,10 +256,14 @@ body > #panel.modal {
     --glass-text: var(--disabled-text);
     --glass-text-alpha: var(--disabled-text-alpha);
     --glass-shadow: var(--disabled-shadow);
+    --glass-icon-shadow: var(--disabled-icon-shadow);
     --glass-stroke: var(--disabled-stroke);
     --glass-radius: var(--disabled-radius);
     --glass-blur: var(--disabled-blur);
     --glass-white: var(--disabled-white);
     --glass-opacity: var(--disabled-opacity);
     --glass-rim: var(--disabled-rim);
+}
+:root[data-skin="glass"] #play-controls:not(.in-scene) .play-control svg {
+    filter: drop-shadow(var(--glass-icon-shadow));
 }

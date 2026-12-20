@@ -1,3 +1,4 @@
+import { glassIcon } from '../elements/base/glassIcon';
 import { inkFor, type Interaction } from '../../../shared/glassSettings';
 import { belotGlass, glass } from '../../../shared/gameSkin';
 import { glassFace } from '../elements/base/glass';
@@ -104,6 +105,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
                 const look = glassFace(pane.clear(), inset, inset, side - 2 * inset, side - 2 * inset, interaction,
                     element.getAttribute('aria-pressed') === 'true' ? 'selected' : 'active');
                 color = inkFor(look);
+                glassIcon(graphic, look);
                 graphic.alpha = look.opacity / 100;
             } else graphic.roundRect(0, 0, side, side, side / 4).fill({ color: 0x191c23, alpha: 0.94 })
                 .stroke({ color: element.matches(':focus-visible') ? 0xffffff : 0x878991, width: unit });

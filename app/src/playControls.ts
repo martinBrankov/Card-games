@@ -97,6 +97,7 @@ export function playControls(standalone = false, gameId?: string | null) {
         style.setProperty(prefix + 'text-alpha', look.textAlpha + '%');
         const effects = cssEffects(look, look.textAlpha / 100);
         style.setProperty(prefix + 'shadow', effects.shadow);
+        style.setProperty(prefix + 'icon-shadow', cssEffects(look).shadow);
         style.setProperty(prefix + 'stroke', effects.stroke);
         style.setProperty(prefix + 'radius', look.radius + 'px');
         style.setProperty(prefix + 'blur', look.blur + 'px');
