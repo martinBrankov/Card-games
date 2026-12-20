@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Align Belot team score to the visible right edge of fullscreen via a measured scene inset. Verified both skins at four portrait sizes.
 - 2026-12-20 · Reduce disabled Glass button rim to 40% in Pixi, DOM and Glass Lab without changing the pane, text or icon opacity.
 - 2026-12-20 · Glass dialogs across shared Modal, DOM menus, room creation, TowerMenu and custom 3D overlays. Preserve crests, classic skin and pinned rules navigation. Checked Belot, Mines and Chess.
 - 2026-12-20 · Glass disabled preset now uses 90% opacity and 28% text alpha across modes. Migrate untouched v1/v2 states, preserve custom settings.

@@ -628,7 +628,9 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
         place(p.menu, L.menu.x, L.menu.y);
         if (!placeInTopRow(size, p.title, true)) place(p.title, L.title.x, L.title.y);
-        place(p.score, L.score.x - p.score.layoutWidth, L.menu.y - top / scale);
+        const scoreRight = size.controlRightInset === undefined ? left + L.score.x * scale : width - size.controlRightInset;
+        p.score.scale.set(scale);
+        p.score.position.set(scoreRight - p.score.layoutWidth * scale, L.menu.y * scale);
         for (const seat of SEATS) {
             const { x, y } = L.portraits[seat];
             place(p.portraits[seat], x, y);

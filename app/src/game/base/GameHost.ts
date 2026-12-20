@@ -43,6 +43,8 @@ export function cardFaceRole(card: CardData): string {
 export interface SceneSize {
     /** Extra space above the playable area available for scenery. */
     topInset?: number;
+    /** Gap between the visible rightmost top control and the scene edge. */
+    controlRightInset?: number;
     width: number;
     height: number;
 }

@@ -5,7 +5,7 @@ import { Button, DEFAULT_THEME, SignalBus, TextInput, pixiAssets } from '../elem
 import { Injector } from './di/Injector';
 import { APP_BUS, ASSETS, DIALOG_CREST, KEYBOARD, MODALS, NETWORK, OVERLAY, SCREEN, SOUND, STAGE, THEME, TOASTS } from './di/tokens';
 import { Stage } from './Stage';
-import { mountSceneControls } from './SceneControls';
+import { controlRightInset, mountSceneControls } from './SceneControls';
 import { NetworkClient } from './net/NetworkClient';
 import { installMockGame } from './net/mockGame';
 import { Sound } from './Sound';
@@ -83,7 +83,8 @@ export class App {
         if (ads?.enabled) this.wireAds(ads, info.id);
         const launched = await launchGame(info.id, this.injector.child(), { pack });
         this.stage.root.addChild(launched.host.view);
-        this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.()));
+        this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
+            controls && info.id === 'belot' ? controlRightInset(controls, this.stage) : undefined));
         this.startUpdateChecker();
         Object.assign(globalThis, { app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
         await preroll;

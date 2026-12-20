@@ -8,6 +8,17 @@ import { isTopRowTitle } from '../game/base/FrameLayout';
 import { titleLogo } from './titleLogo';
 import type { Stage } from './Stage';
 
+const controlInset = (side: number) => belotGlass ? side * 0.105 : 0;
+
+/** Visible right edge of the top controls in scene units, excluding the touch padding. */
+export function controlRightInset(nav: HTMLElement, stage: Stage) {
+    const canvas = stage.canvas.getBoundingClientRect();
+    const box = nav.querySelector('#fullscreen')?.getBoundingClientRect();
+    const last = box?.width ? box : nav.querySelector('#mute')?.getBoundingClientRect();
+    if (!canvas.width || !last?.width) return undefined;
+    return (canvas.right - last.right + controlInset(last.width)) * stage.width / canvas.width;
+}
+
 /** Render the page's SVG controls inside the game, beneath its dialogs.
  * Native links/buttons remain the source of browser actions and keyboard access. */
 export async function mountSceneControls(nav: HTMLElement, view: Container, content: Container, stage: Stage, name: string) {
@@ -99,7 +110,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             if (pane) {
                 pane.position.copyFrom(graphic.position);
                 pane.scale.copyFrom(graphic.scale);
-                const inset = belotGlass ? side * 0.105 : 0;
+                const inset = controlInset(side);
                 const interaction = element.matches(':disabled') ? 'disabled'
                     : state === 'normal' && element.matches(':focus-visible') ? 'hover' : state;
                 const look = glassFace(pane.clear(), inset, inset, side - 2 * inset, side - 2 * inset, interaction,

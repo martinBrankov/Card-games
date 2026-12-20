@@ -96,18 +96,18 @@ export class ContainerGameHost implements GameHost {
         return this.packs.get(pack) ?? null;
     }
 
-    resize(width: number, height: number, topInset = 0): void {
+    resize(width: number, height: number, topInset = 0, controlRightInset?: number): void {
         const current = this.size.value;
         const top = Math.min(topInset, Math.max(0, height - 1));
         const playable = height - top;
-        if (current.width === width && current.height === playable && (current.topInset ?? 0) === top) return;
+        if (current.width === width && current.height === playable && (current.topInset ?? 0) === top && current.controlRightInset === controlRightInset) return;
         if ((current.topInset ?? 0) !== top) {
             this.view.y = top;
             for (const part of this.content.children) {
                 if (part instanceof Backdrop) part.commands.emit('setTopInset', top);
             }
         }
-        this.size.next({ width, height: playable, topInset: top });
+        this.size.next({ width, height: playable, topInset: top, controlRightInset });
     }
 
     dispose(): void {
