@@ -188,6 +188,22 @@ body > #panel.modal {
     height: auto;
 }
 
+:root[data-skin="glass"] :is(.player-menu, .mode-card, #panel.modal #result) {
+    color: var(--normal-text);
+    background: linear-gradient(#ffffff25, transparent 54%, #ffffff15), var(--popup-tint);
+    border: 1px solid #ffffffbe;
+    border-radius: var(--normal-radius);
+    box-shadow: inset 0 0 8px #ffffff42, 0 12px 32px #0003;
+    -webkit-backdrop-filter: blur(var(--normal-blur));
+    backdrop-filter: blur(var(--normal-blur));
+    font-weight: 500;
+    text-shadow: var(--normal-shadow);
+}
+:root[data-skin="glass"] .mode-dialog { background: #0006 }
+:root[data-skin="glass"] .mode-card { box-sizing: border-box }
+:root[data-skin="glass"] .mode-card :is(h1, p, .mode-note) { color: inherit }
+:root[data-skin="glass"] .player-menu::backdrop { background: #0006 }
+:root[data-skin="glass"] .player-menu h2 { text-align: center }
 .player-menu h2 { margin: 0 0 12px; font-size: 20px }
 .player-menu div { white-space: pre-line; overflow: auto; max-height: calc(100dvh - 230px); touch-action: pan-y }
 .player-menu button {

@@ -279,7 +279,8 @@ export class SprintView extends Component<Config, Commands, Output> {
         } else {
             this.controlsShade = { color: 0x061325, alpha: 0x88 / 255 };
             g.rect(0, 0, w, h).fill(this.controlsShade);
-            card(mid, h * 0.22, 302, 103);
+            if (frosted) this.panes.showDialog(mid - 151 * ui, h * 0.22 - 51.5 * ui, 302 * ui, 103 * ui);
+            else card(mid, h * 0.22, 302, 103);
             this.crest.visible = !!this.context.dialogCrest;
             this.crest.position.set(mid, h * 0.22 - 58 * ui);
             this.crest.setSize(182 * ui, 44.8 * ui);

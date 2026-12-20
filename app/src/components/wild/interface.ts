@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../../shared/gameSkin';
-import { canvasGlass, paintCaption, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
@@ -406,7 +406,8 @@ export class Interface {
         c.fillRect(0, 0, w, h);
         const x = w / 2,
             y = h / 2;
-        this.box(x - 165, y - 149, 330, 300, 18, '#10252af7', gold);
+        if (frosted) canvasDialog(c, x - 165, y - 149, 330, 300);
+        else this.box(x - 165, y - 149, 330, 300, 18, '#10252af7', gold);
         if (this.crest) c.drawImage(this.crest, x - 104, y - 182, 208, 51.2);
         this.text(s.phase === 'pause' ? 'Пауза' : s.phase === 'won' ? 'Долината е твоя!' : 'Глутницата отстъпи', x, y - 115, 24, gold, 'center', true);
         this.text('Два успешни лова и три земи за победа.', x, y - 81, 13);

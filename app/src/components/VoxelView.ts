@@ -1,6 +1,6 @@
 import { styles, preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
-import { styleCaption, glassFace, GlassPanes, ink } from '../elements/base/glass';
+import { styleCaption, glassDialog, glassFace, GlassPanes, ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
@@ -376,7 +376,9 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         again.anchor.set(0.5, 0.5);
         again.position.set(width / 2, y + 25);
         y += 72;
-        const back = new Graphics().roundRect(0, 0, width, y, 22).fill({ color: 0x0e1a28, alpha: 0.92 }).stroke({ color: 0xffd34d, width: 2, alpha: 0.7 });
+        const back = new Graphics();
+        if (frosted) glassDialog(back, 0, 0, width, y, 'smoke');
+        else back.roundRect(0, 0, width, y, 22).fill({ color: 0x0e1a28, alpha: 0.92 }).stroke({ color: 0xffd34d, width: 2, alpha: 0.7 });
         card.addChild(back, title, stars, lines, button, again);
         card.position.set((w - width) / 2, Math.max(70, (h - y) / 2));
         this.againButton = new Rectangle(card.x + width / 2 - 100, card.y + y - 72, 200, 50);

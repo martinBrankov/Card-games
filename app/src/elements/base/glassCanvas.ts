@@ -23,6 +23,25 @@ export function glassButton(c: CanvasRenderingContext2D, x: number, y: number, w
     return look.text;
 }
 
+// The HUD canvas is transparent over the blurred 3D scene.
+export function canvasDialog(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+    c.save();
+    c.shadowColor = 'transparent';
+    const sheen = c.createLinearGradient(0, y, 0, y + h);
+    const grey = Math.round(preset.white * .55);
+    sheen.addColorStop(0, 'rgba(86,86,86,.74)');
+    sheen.addColorStop(.5, 'rgba(' + grey + ',' + grey + ',' + grey + ',.72)');
+    sheen.addColorStop(1, 'rgba(60,60,60,.74)');
+    c.fillStyle = sheen;
+    c.beginPath();
+    c.roundRect(x, y, w, h, preset.radius);
+    c.fill();
+    c.strokeStyle = '#ffffffab';
+    c.lineWidth = 1;
+    c.stroke();
+    c.restore();
+}
+
 // Standalone 2D players and opaque modal cards have no underlying Pixi layer.
 export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, look = preset) {
     c.save();

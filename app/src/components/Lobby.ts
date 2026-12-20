@@ -271,7 +271,7 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
         cancel.position.set(20, 182);
         confirm.position.set(20 + (inner - 10) / 2 + 10, 182);
         const boxH = 250;
-        const panel = this.make(Panel, { width: w, height: boxH, blocksInput: true, background: a.panel ?? { fill: theme.panel, border: theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
+        const panel = this.make(Panel, { width: w, height: boxH, dialog: 'smoke', blocksInput: true, background: a.panel ?? { fill: theme.panel, border: theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
         box.addChild(panel, title, name, game, cancel, confirm);
         if (this.context.dialogCrest) {
             const crest = box.addChild(new Sprite(this.context.dialogCrest));

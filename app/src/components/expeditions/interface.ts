@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../../shared/gameSkin';
-import { canvasGlass, paintCaption, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
@@ -303,7 +303,8 @@ export class Interface {
         if (this.modal) {
             blurHud(c);
             box(0, 0, w, h, 0, '#06132588');
-            box(r - 155, h / 2 - 119, 310, 238, 24, '#0b1727f5', color);
+            if (frosted) canvasDialog(c, r - 155, h / 2 - 119, 310, 238);
+            else box(r - 155, h / 2 - 119, 310, 238, 24, '#0b1727f5', color);
             if (this.crest) c.drawImage(this.crest, r - 91, h / 2 - 148, 182, 44.8);
             text(title.toUpperCase(), r, h / 2 - 91, 12, color);
             text(

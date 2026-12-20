@@ -1,3 +1,5 @@
+import { glass } from '../../../shared/gameSkin';
+import { ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { Button, Label, Panel, ScrollView, ease, sizeOf, tween, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -212,7 +214,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         parts.push(...actions);
         y += footerH + PAD;
 
-        const bg = this.make(Panel, { width: W, height: y, background: this.config.assets.dialog ?? { fill: this.context.theme.panel, border: this.context.theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
+        const bg = this.make(Panel, { dialog: content ? 'smoke' : 'auto', width: W, height: y, background: this.config.assets.dialog ?? { fill: this.context.theme.panel, border: this.context.theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
         this.dialog.addChild(bg, ...parts);
         if (this.context.dialogCrest && W > 20) {
             const crest = this.dialog.addChild(new Sprite(this.context.dialogCrest));
@@ -229,8 +231,14 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     }
 
     private addText(parts: Container[], text: string, y: number, width: number, style: { size: number; weight?: '700'; color?: number }): number {
-        const label = this.make(Label, { texts: { text }, size: style.size, weight: style.weight ?? '400', color: style.color ?? null, wrapWidth: width, font: this.config.font });
-        label.position.set(PAD, y);
+        const heading = glass && !!style.weight;
+        const label = this.make(Label, {
+            texts: { text }, size: style.size, weight: style.weight ?? (glass ? '500' : '400'),
+            color: glass ? (this.config.content ? 0xfafafa : ink) : style.color ?? null,
+            wrapWidth: width, font: this.config.font,
+            align: heading ? 'center' : 'left', anchorX: heading ? 0.5 : 0,
+        });
+        label.position.set(PAD + (heading ? width / 2 : 0), y);
         parts.push(label);
         return y + label.layoutHeight;
     }
@@ -261,7 +269,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private place(): void {
         const width = this.screenW;
         const height = this.screenH;
-        this.backdrop.clear().rect(0, -this.topInset, width, height + this.topInset).fill({ color: 0x000000, alpha: this.config.assets.dim });
+        this.backdrop.clear().rect(0, -this.topInset, width, height + this.topInset).fill({ color: 0x000000, alpha: this.config.assets.dim * (glass ? 0.72 : 1) });
         this.backdrop.hitArea = new Rectangle(0, -this.topInset, width, height + this.topInset);
         const y = this.config.position === 'top' ? Math.min(height / 2, 16 + this.dialogH / 2) : height / 2;
         this.dialog.position.set(Math.round(width / 2), Math.round(y));

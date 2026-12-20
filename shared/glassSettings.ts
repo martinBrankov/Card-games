@@ -99,6 +99,8 @@ export function cssEffects(look: Look, alpha = 1) {
 
 export const styles = readStyles();
 export const preset = styles.active.normal;
+// A large reading surface needs more contrast than a single control.
+export const dialogWhite = Math.min(80, 38 + preset.white * .55);
 export const inkFor = (look: Look) => parseInt(look.text.slice(1), 16);
 export const paneAlpha = (state: Interaction) => state === 'pressed' ? 0.78 : state === 'disabled' ? 0.85 : 1;
 export const maskColor = (look: Look) => Math.round(255 * (1 - look.emphasis / 100)) * 0x010101;

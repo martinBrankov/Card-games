@@ -2,7 +2,9 @@ import { maskColor, preset, type Look } from '../../../../shared/glassSettings';
 import { defaultFilterVert, Filter, GlProgram, Graphics, Texture } from 'pixi.js';
 
 // Shared by the preview and live controls. The only source of chroma is the scene already drawn behind the lens.
-export function glassFilter(look = preset) {
+export function glassFilter(look = preset, dialog?: 'light' | 'smoke') {
+    // Dialogs already have a blurred scene underneath. Keep large passes inexpensive.
+    const samples = dialog ? 12 : 48;
     return new Filter({
         blendRequired: true, antialias: 'on', resolution: 'inherit',
         resources: {
@@ -34,15 +36,17 @@ export function glassFilter(look = preset) {
                     float edge = radius - length(max(q,0.)) - min(max(q.x,q.y),0.);
                     vec2 uv = vTextureCoord - p / halfSize * exp(-max(edge,0.)*.29) * 3. * uInputSize.zw;
                     vec3 scene = vec3(0.);
-                    for (int i = 0; i < 48; ++i) {
+                    for (int i = 0; i < ${samples}; ++i) {
                         float angle = float(i) * 2.399963;
-                        vec2 offset = vec2(cos(angle),sin(angle)) * sqrt(float(i)/48.) * uBlur;
+                        vec2 offset = vec2(cos(angle),sin(angle)) * sqrt(float(i)/${samples}.) * uBlur;
                         scene += texture(uBackTexture, clamp(uv + offset * uInputSize.zw, uInputClamp.xy, uInputClamp.zw)).rgb;
                     }
                     float y = p.y / halfSize.y;
-                    vec3 glass = mix(scene / 48., vec3(1.), uWhite);
+                    vec3 glass = mix(scene / ${samples}., vec3(1.), uWhite);
+                    ${dialog === 'smoke' ? 'glass *= .32;' : ''}
                     float rim = .49 * exp(-max(edge,0.)*.33) + .38 * (1.-smoothstep(.5,1.5,edge));
                     float sheen = .25 * pow(max(-y,0.),2.) + .13 * pow(max(y,0.),3.);
+                    ${dialog ? 'sheen *= .58; rim *= .78;' : ''}
                     vec4 shape = texture(uTexture,vTextureCoord);
                     float mask = shape.a;
                     float emphasis = mask - shape.r;

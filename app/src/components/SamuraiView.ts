@@ -478,7 +478,8 @@ export class SamuraiView extends Component<
         const buy = s.page === 'buy',
             help = s.page === 'help',
             height = buy ? 454 : 590;
-        m.box(x, y, 376, height, 0x130f1c, gold, 17);
+        if (frosted) m.panes.showDialog(x - 188, y - height / 2, 376, height);
+        else m.box(x, y, 376, height, 0x130f1c, gold, 17);
         const top = y - height / 2;
         if (this.context.dialogCrest) m.image(this.context.dialogCrest, x, top - 9, 260, 64);
         m.text(buy ? 'КУПИ БОНУС' : help ? 'КАК СЕ ИГРАЕ' : 'ТАБЛИЦА НА ПЕЧАЛБИТЕ', x - 13, top + 34, 21, gold, 290, true);

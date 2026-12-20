@@ -120,7 +120,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
 
     constructor(settings?: Settings<TowerMenuConfig>, context?: ComponentContext) {
         super('TowerMenu', DEFAULTS, settings, context);
-        this.panel = this.make(Panel, { background: this.config.assets.panel, width: this.config.width, height: this.layoutHeight, blocksInput: true });
+        this.panel = this.make(Panel, { dialog: 'smoke', background: this.config.assets.panel, width: this.config.width, height: this.layoutHeight, blocksInput: true });
         this.title = this.make(Label, { texts: { text: '' }, size: 15, weight: '800', font: 'serif', anchorX: 0, anchorY: 0.5 });
         this.soldiers = this.make(Label, { texts: { text: '' }, size: 11, weight: '700', font: 'serif', anchorX: 0, anchorY: 0.5 });
         this.building = this.make(Label, { texts: { text: '' }, size: 11, weight: '700', font: 'serif', anchorX: 0, anchorY: 0.5 });

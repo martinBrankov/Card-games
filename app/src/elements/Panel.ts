@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace } from './base/glass';
+import { glassFace, glassDialog } from './base/glass';
 import { Graphics, Rectangle } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -14,6 +14,8 @@ export interface PanelConfig {
     blocksInput: boolean;
     /** A panel serving as an interactive control. */
     control?: boolean;
+    /** Smoke keeps illustrated or multicolored content legible. */
+    dialog?: 'auto' | 'smoke';
 }
 
 export interface PanelCommands {
@@ -57,12 +59,13 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
         const { width, height, background, blocksInput } = this.config;
         const theme = this.context.theme;
         const fallback = { fill: theme.panel, border: theme.border, borderWidth: 1.5, radius: 14 };
-        if (frosted && this.config.control) {
+        if (frosted && (this.config.control || this.config.dialog)) {
             this.skin.visible = false;
             if (!this.pane) {
                 this.pane = this.addChild(new Graphics());
             }
-            glassFace(this.pane.clear(), 0, 0, width, height);
+            if (this.config.dialog) glassDialog(this.pane, 0, 0, width, height, this.config.dialog === 'smoke' ? 'smoke' : undefined);
+            else glassFace(this.pane.clear(), 0, 0, width, height);
         } else {
             if (this.pane) this.pane.clear();
             this.skin.visible = true;

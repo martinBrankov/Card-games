@@ -1,4 +1,4 @@
-import { interactions, styles, cssEffects } from '../../shared/glassSettings';
+import { interactions, styles, cssEffects, lightText, dialogWhite } from '../../shared/glassSettings';
 import './playControls.css';
 import { initGameSkin } from '../../shared/gameSkin';
 import type { Sound } from './core/Sound';
@@ -90,6 +90,8 @@ function setupFullscreen(button: HTMLButtonElement): void {
 export function playControls(standalone = false, gameId?: string | null) {
     initGameSkin(gameId);
     const style = document.documentElement.style;
+    const popup = styles.active.normal;
+    style.setProperty('--popup-tint', lightText(popup.text) ? 'rgb(20 20 20 / 74%)' : 'rgb(255 255 255 / ' + dialogWhite + '%)');
     for (const state of interactions) {
         const look = styles.active[state];
         const prefix = '--' + state + '-';

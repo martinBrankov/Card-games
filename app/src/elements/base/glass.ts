@@ -1,4 +1,4 @@
-import { preset, effectColors, styles, maskColor, paneAlpha, type Look, type Mode } from '../../../../shared/glassSettings';
+import { preset, dialogWhite, lightText, effectColors, styles, maskColor, paneAlpha, type Look, type Mode } from '../../../../shared/glassSettings';
 import { Container, Graphics, type Text } from 'pixi.js';
 import type { ControlState } from './theme';
 import { glassFilter } from './neutralGlass';
@@ -29,6 +29,19 @@ export function styleCaption(label: Text, look?: Look) {
     }
 }
 
+const popupTone = lightText(preset.text) ? 'smoke' : 'light';
+const dialogs = new Map<'light' | 'smoke', ReturnType<typeof glassFilter>>();
+export function glassDialog(g: Graphics, x: number, y: number, w: number, h: number, tone: typeof popupTone = popupTone) {
+    let filter = dialogs.get(tone);
+    if (!filter) {
+        const white = tone === 'light' ? dialogWhite : preset.white * .6;
+        filter = glassFilter({ ...preset, white }, tone);
+        dialogs.set(tone, filter);
+    }
+    if (g.filters?.[0] !== filter) g.filters = [filter];
+    g.clear().roundRect(x, y, w, h, Math.min(preset.radius, w / 2, h / 2)).fill(0xffffff);
+}
+
 const filters = new Map<Look, ReturnType<typeof glassFilter>>();
 
 // Each mask gets its own bounds. Keep text and icons outside the backdrop pass.
@@ -55,9 +68,17 @@ export class GlassPanes extends Container {
         for (const pane of this.children) pane.visible = false;
         this.used = 0;
     }
-    show(x: number, y: number, w: number, h: number, state: ControlState = 'normal') {
+    showDialog(x: number, y: number, w: number, h: number) {
+        const pane = this.next();
+        pane.alpha = 1;
+        glassDialog(pane, x, y, w, h, 'smoke');
+    }
+    private next() {
         const pane = (this.children[this.used++] as Graphics | undefined) ?? this.addChild(new Graphics());
         pane.visible = true;
-        glassFace(pane.clear(), x, y, w, h, state);
+        return pane;
+    }
+    show(x: number, y: number, w: number, h: number, state: ControlState = 'normal') {
+        glassFace(this.next().clear(), x, y, w, h, state);
     }
 }
