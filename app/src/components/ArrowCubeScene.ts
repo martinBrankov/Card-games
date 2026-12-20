@@ -1,6 +1,6 @@
-import { lightText, preset } from '../../../shared/glassSettings';
+import { preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
-import { glassButton, darkInk } from '../elements/base/glassCanvas';
+import { paintCaption, glassButton, darkInk } from '../elements/base/glassCanvas';
 import { CanvasHint } from './base/hintTiming';
 import { EXIT, faceOfCell } from './CubeSurface';
 import { drawTrack, exitMark, gradient, grid, HALF_PI, HOME, PALETTES, pick, project, round } from './CubeProjection';
@@ -167,9 +167,9 @@ export class ArrowCubeScene {
             g.textBaseline = 'middle';
             g.fillStyle = color;
             const opacity = g.globalAlpha;
-            if (frosted && color === darkInk) g.globalAlpha *= preset.textAlpha / 100;
-            if (frosted && (color === darkInk || color === INK)) {
-                g.fillStyle = color === darkInk && lightText(darkInk) ? '#000000ce' : '#ffffffce';
+            if (frosted && color === darkInk) return paintCaption(g, preset, value, x, y);
+            if (frosted && color === INK) {
+                g.fillStyle = '#ffffffce';
                 g.fillText(value, x, y + 1);
                 g.fillStyle = color;
             }

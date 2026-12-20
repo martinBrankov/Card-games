@@ -1,4 +1,4 @@
-import { preset, styles } from '../../../../shared/glassSettings';
+import { preset, styles, effectColors, type Look } from '../../../../shared/glassSettings';
 import type { GlassPanes } from './glass';
 
 const layers = new WeakMap<HTMLCanvasElement, { panes: GlassPanes; width: number; height: number }>();
@@ -53,6 +53,26 @@ export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w
 export const darkInk = preset.text;
 
 export function captionInk(pressed = false) {
-    const look = pressed ? styles.active.pressed : preset;
-    return look.text + Math.round(255 * look.textAlpha / 100).toString(16).padStart(2, '0');
+    return pressed ? styles.active.pressed : preset;
+}
+
+export function paintCaption(c: CanvasRenderingContext2D, look: Look, text: string, x: number, y: number, max?: number) {
+    const colors = effectColors(look);
+    const scale = Math.abs(c.getTransform().a);
+    c.save();
+    c.globalAlpha *= look.textAlpha / 100;
+    c.shadowColor = 'transparent';
+    if (look.strokeWidth && look.strokeAlpha) {
+        c.strokeStyle = colors.stroke + Math.round(255 * look.strokeAlpha / 100).toString(16).padStart(2, '0');
+        c.lineWidth = look.strokeWidth / 10;
+        c.lineJoin = 'round';
+        c.strokeText(text, x, y, max);
+    }
+    c.fillStyle = look.text;
+    c.shadowColor = colors.shadow + Math.round(255 * look.shadowAlpha / 100).toString(16).padStart(2, '0');
+    c.shadowBlur = scale * look.shadowBlur;
+    c.shadowOffsetX = scale * look.shadowX;
+    c.shadowOffsetY = scale * look.shadowY;
+    c.fillText(text, x, y, max);
+    c.restore();
 }

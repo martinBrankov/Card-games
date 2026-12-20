@@ -1,6 +1,6 @@
-import { inkFor, lightText, styles } from '../../../shared/glassSettings';
+import { inkFor, styles } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
-import { etchedShadow, GlassPanes, ink as darkInk } from '../elements/base/glass';
+import { glassText, GlassPanes, ink as darkInk } from '../elements/base/glass';
 import type { WarlordActor } from './WarlordActor';
 import { RenderContainer, Graphics, Sprite, Texture, Text, Rectangle, Container, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
@@ -81,7 +81,7 @@ class Layer extends Container {
         l.style.fontFamily = serif ? 'Georgia' : 'Arial';
         l.style.fontSize = Math.round(size);
         l.style.fill = color;
-        if (frosted) l.style.dropShadow = color === darkInk ? etchedShadow : false;
+        if (frosted) l.style.dropShadow = color === darkInk ? glassText().dropShadow : false;
         if (frosted) l.style.stroke = color === darkInk || color === 0x67636a ? { width: 0, alpha: 0 } : { color: 0x160805, width: 2 };
         l.anchor.set(0.5);
         l.position.set(x, y);
@@ -229,8 +229,7 @@ export class SamuraiView extends Component<
             layer.panes.show(x - w / 2, y - h / 2, w, h, enabled ? 'normal' : 'disabled');
             const look = styles.active[enabled ? 'normal' : 'disabled'];
             const caption = layer.text(label, x, y, size, inkFor(look), w - 10);
-            caption.style.stroke = { width: 0, alpha: 0 };
-            caption.style.dropShadow = { ...etchedShadow, color: lightText(look.text) ? 0 : 0xffffff };
+            Object.assign(caption.style, glassText(look));
             caption.alpha = look.opacity / 100 * (look.textAlpha / 100);
         } else {
             layer.box(x, y + 3, w, h, 0x390e0d, 0x754723, 12);

@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../../shared/gameSkin';
-import { canvasGlass, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasGlass, paintCaption, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
@@ -222,12 +222,13 @@ export class Interface {
         c.fill(icons.get(path)!, 'evenodd');
         c.restore();
     }
-    private text(t: string, x: number, y: number, size = 12, color = paper, align: CanvasTextAlign = 'center', serif = false) {
+    private text(t: string, x: number, y: number, size = 12, color: string | ReturnType<typeof captionInk> = paper, align: CanvasTextAlign = 'center', serif = false) {
         const c = this.ctx;
-        c.fillStyle = color;
         c.font = 'bold ' + size + 'px ' + (serif ? 'Georgia,serif' : 'Arial,sans-serif');
         c.textBaseline = 'middle';
         c.textAlign = align;
+        if (typeof color !== 'string') return paintCaption(c, color, t, x, y);
+        c.fillStyle = color;
         c.shadowColor = '#081619';
         c.shadowBlur = 4;
         c.shadowOffsetY = 1;

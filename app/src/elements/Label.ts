@@ -1,5 +1,5 @@
 import { glass } from '../../../shared/gameSkin';
-import { etchedShadow, ink } from './base/glass';
+import { glassText, ink } from './base/glass';
 import { Text, type TextStyleAlign, type TextStyleFontWeight } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -81,7 +81,7 @@ export class Label extends Element<LabelConfig, LabelCommands, LabelOutput> {
             fontSize: c.size,
             fontWeight: c.weight,
             fill: c.color ?? theme.text,
-            dropShadow: glass && c.color === ink ? etchedShadow : false,
+            ...(glass && c.color === ink ? glassText() : {}),
             align: c.align,
             wordWrap: c.wrapWidth > 0,
             wordWrapWidth: c.wrapWidth || 100,

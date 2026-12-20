@@ -1,6 +1,6 @@
-import { inkFor, lightText } from '../../../shared/glassSettings';
+import { inkFor } from '../../../shared/glassSettings';
 import { belotGlass, glass } from '../../../shared/gameSkin';
-import { etchedShadow, glassFace, ink } from './base/glass';
+import { glassText, glassFace } from './base/glass';
 import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
 import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
 import type { Settings } from './base/Element';
@@ -123,7 +123,6 @@ export function variantAssets(theme: Theme, variant: ButtonVariant): ButtonAsset
 export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> {
     private readonly skin: SkinView;
     private readonly pane = glass ? new Graphics() : null;
-    private readonly etching = glass ? new Text({ text: '' }) : null;
     private suit = '';
 
     private readonly content = new Container({ label: 'content' });
@@ -147,15 +146,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.content.addChild(this.heading);
         }
         this.addChild(this.skin, this.content);
-        if (this.pane && this.etching) {
-            this.addChildAt(this.pane, 0);
-            this.etching.anchor.set(0, 0.5);
-            this.content.addChildAt(this.etching, 0);
-            if (this.heading) {
-                this.heading.style.fill = ink;
-                this.heading.style.dropShadow = etchedShadow;
-            }
-        }
+        if (this.pane) this.addChildAt(this.pane, 0);
 
         this.registerCommands();
         this.rebuildContent();
@@ -248,12 +239,6 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         this.labelText.text = this.suit || c.texts.label;
         this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: this.suit ? c.height * (belotGlass ? 1.04 : 0.68) : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
         this.labelText.visible = this.labelText.text.length > 0;
-        if (this.etching) {
-            this.etching.style = this.labelText.style;
-            this.etching.text = this.labelText.text;
-            this.etching.alpha = 0.85;
-            this.etching.tint = etchedShadow.color;
-        }
 
         this.iconView?.destroy();
         this.iconView = createIconView(c.icon, c.iconSize, this.context.assets);
@@ -272,10 +257,6 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         const total = iconW + gap + labelW;
         if (this.iconView) this.iconView.position.set(-total / 2 + iconW / 2, 0);
         this.labelText.position.set(-total / 2 + iconW + gap, this.heading ? this.config.height * 0.18 : 0);
-        if (this.etching) {
-            this.etching.scale.copyFrom(this.labelText.scale);
-            this.etching.position.set(this.labelText.x, this.labelText.y + 1);
-        }
         if (this.heading) this.heading.y = -this.config.height * 0.22;
     }
 
@@ -319,21 +300,19 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             const mode = !this.active ? 'inactive' : (c.toggle || this.controlledSelection) ? 'selected' : 'active';
             const style = glassFace(this.pane.clear(), 0, 0, w, h, this.state, mode);
             const color = inkFor(style);
-            const shadowColor = lightText(style.text) ? 0x000000 : 0xffffff;
-            if (this.etching) this.etching.tint = shadowColor;
-            if (this.heading) {
-                this.heading.style.fill = color;
-                this.heading.style.dropShadow = { ...etchedShadow, color: shadowColor };
-            }
+            const effects = glassText(style);
+            if (this.heading) Object.assign(this.heading.style, effects, { fill: color });
             this.content.position.set(w / 2, h / 2 + dy);
             const symbol = this.suit || c.texts.label;
-            this.labelText.tint = /[♦♥]/.test(symbol) ? (belotGlass ? 0xd00009 : 0xb70825)
+            this.labelText.tint = 0xffffff;
+            const isSuit = !!this.suit || /^[♣♦♥♠]$/.test(symbol);
+            if (!isSuit) Object.assign(this.labelText.style, effects);
+            this.labelText.style.fill = /[♦♥]/.test(symbol) ? (belotGlass ? 0xd00009 : 0xb70825)
                 : /^[♣♠]$/.test(symbol) ? 0x101013 : color;
             if (this.iconView) this.iconView.tint = color;
             // Keep the glass, suit symbols and icon independent of caption opacity.
-            const alpha = this.suit || /^[♣♦♥♠]$/.test(symbol) ? 1 : style.textAlpha / 100;
+            const alpha = isSuit ? 1 : style.textAlpha / 100;
             this.labelText.alpha = alpha;
-            if (this.etching) this.etching.alpha = 0.85 * alpha;
             if (this.heading) this.heading.alpha = alpha;
             this.content.alpha = style.opacity / 100;
             return;

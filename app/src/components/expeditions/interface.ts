@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../../shared/gameSkin';
-import { canvasGlass, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasGlass, paintCaption, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
@@ -187,11 +187,12 @@ export class Interface {
                 c.stroke();
             }
         };
-        const text = (v: string, x: number, y: number, size: number, fill = white, align: CanvasTextAlign = 'center', max = w - 14) => {
-            c.fillStyle = fill;
+        const text = (v: string, x: number, y: number, size: number, fill: string | ReturnType<typeof captionInk> = white, align: CanvasTextAlign = 'center', max = w - 14) => {
             c.font = 'bold ' + size + 'px system-ui, sans-serif';
             c.textAlign = align;
             c.textBaseline = 'middle';
+            if (typeof fill !== 'string') return paintCaption(c, fill, v, x, y, max);
+            c.fillStyle = fill;
             c.fillText(v, x, y, max);
         };
         const circle = (x: number, y: number, r: number, fill: string, line: string) => box(x - r, y - r, 2 * r, 2 * r, r, fill, line);
@@ -269,7 +270,7 @@ export class Interface {
             c.restore();
         }
         circle(79 + this.x * 34, h - 81 - this.y * 34, 23, '#ffffffac', white);
-        let actionText = near || s.action ? ink : color;
+        let actionText: string | ReturnType<typeof captionInk> = near || s.action ? ink : color;
         if (frosted) {
             const active = !!(near || s.action);
             glassButton(c, w - 126, h - 130, 98, 98, active);

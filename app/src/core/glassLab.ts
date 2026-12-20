@@ -1,4 +1,4 @@
-import { interactions, lightText, makeStyles, modes, paneAlpha, saveGlass, styles, validLook,
+import { interactions, effects, effectColors, cssEffects, makeStyles, modes, paneAlpha, saveGlass, styles, validLook,
     type Interaction, type Look, type Mode } from '../../../shared/glassSettings';
 import { saveSkin } from '../../../shared/gameSkin';
 import { Application, Sprite, Texture } from 'pixi.js';
@@ -22,10 +22,33 @@ const tabs = document.querySelectorAll<HTMLButtonElement>('[data-state]');
 const draft = structuredClone(styles);
 let mode = modes.find(m => m === params.get('mode')) ?? 'active';
 let state = interactions.find(s => s === params.get('state')) ?? 'normal';
-const fields = ['blur', 'white', 'radius', 'opacity', 'emphasis', 'textAlpha'] as const;
+const fields = ['blur', 'white', 'radius', 'opacity', 'emphasis', 'textAlpha',
+    'strokeWidth', 'strokeAlpha', 'shadowAlpha', 'shadowBlur', 'shadowX', 'shadowY'] as const;
+const tools = document.querySelectorAll<HTMLButtonElement>('[data-tool]');
+for (const tool of tools) tool.onclick = () => {
+    tools.forEach(t => t.setAttribute('aria-pressed', String(t === tool)));
+    document.querySelectorAll<HTMLElement>('[data-panel]').forEach(p => p.hidden = p.id !== tool.dataset.tool);
+};
+const effectPickers = (['stroke', 'shadow'] as const).map(key => {
+    const color = document.querySelector<HTMLInputElement>('#' + key + 'Color')!;
+    const auto = document.querySelector<HTMLInputElement>('#' + key + 'Auto')!;
+    color.oninput = () => { auto.checked = false; updateEffects(); };
+    auto.onchange = updateEffects;
+    return { key, color, auto };
+});
+function updateEffects() {
+    const look = readLook();
+    const colors = effectColors(look);
+    for (const { key, color, auto } of effectPickers) if (auto.checked) color.value = colors[key];
+    const css = cssEffects(look);
+    caption.style.webkitTextStroke = css.stroke;
+    caption.style.textShadow = css.shadow;
+}
 function readLook(): Look {
-    const [blur, white, radius, opacity, emphasis, textAlpha] = inputs.map(input => input.valueAsNumber);
-    return { blur, white, radius, opacity, emphasis, textAlpha, text: text.value };
+    const look = { ...draft[mode][state], text: text.value };
+    for (const input of inputs) look[input.id as typeof fields[number]] = input.valueAsNumber;
+    for (const { key, color, auto } of effectPickers) look[`${key}Color`] = auto.checked ? 'auto' : color.value;
+    return look;
 }
 
 // Fixed order keeps links short and preserves the previous single-preset links.
@@ -33,12 +56,18 @@ const encoded = params.get('states')?.split('~');
 if (encoded?.length === modes.length * interactions.length) {
     for (const m of modes) for (const s of interactions) {
         const [hex, ...values] = encoded.shift()!.split('.');
-        const [blur, white, radius, opacity, emphasis, textAlpha = 100] = values.map(Number);
-        const look = { blur, white, radius, opacity, emphasis, textAlpha, text: '#' + hex };
+        const look = { ...draft[m][s], ...effects, textAlpha: 100, text: '#' + hex };
+        if (![5, 6, fields.length + 2].includes(values.length)) continue;
+        fields.forEach((field, i) => { if (i < values.length) look[field] = Number(values[i]); });
+        if (values.length > fields.length) {
+            const decode = (v: string) => v === '-' ? 'auto' : '#' + v;
+            look.strokeColor = decode(values[fields.length]);
+            look.shadowColor = decode(values[fields.length + 1]);
+        }
         if (validLook(look)) draft[m][s] = look;
     }
 } else if (params.has('blur') || params.has('text') || params.has('textAlpha')) {
-    const base = { ...draft.active.normal, textAlpha: 100 };
+    const base = { ...draft.active.normal, ...effects, textAlpha: 100 };
     for (const field of fields) if (params.has(field)) base[field] = Number(params.get(field));
     const requested = params.get('text') ?? '';
     if (/^#?[0-9a-f]{6}$/i.test(requested)) base.text = '#' + requested.replace(/^#/, '');
@@ -52,7 +81,7 @@ function setColor(value: string) {
     text.value = '#' + value.replace(/^#/, '');
     hex.value = text.value.toUpperCase();
     button.style.color = text.value;
-    button.style.textShadow = lightText(text.value) ? '0 1px 2px #000e, 0 -1px 1px #0006' : '';
+    updateEffects();
     swatches.forEach(item => item.setAttribute('aria-pressed', String(item.dataset.color === text.value)));
 }
 for (const item of swatches) {
@@ -67,6 +96,11 @@ function loadState() {
     tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.state === state)));
     const look = draft[mode][state];
     inputs.forEach(input => input.value = String(look[input.id as typeof fields[number]]));
+    for (const { key, color, auto } of effectPickers) {
+        const value = look[`${key}Color`];
+        auto.checked = value === 'auto';
+        if (!auto.checked) color.value = value;
+    }
     setColor(look.text);
 }
 loadState();
@@ -187,8 +221,11 @@ function draw() {
 function settings() {
     const look = readLook();
     inputs.forEach(input => {
-        input.parentElement!.querySelector('output')!.value = input.value + (['blur', 'radius'].includes(input.id) ? ' px' : '%');
+        input.parentElement!.querySelector('output')!.value = input.id === 'strokeWidth'
+            ? (look.strokeWidth / 10).toFixed(1) + ' px'
+            : input.value + (['blur', 'radius', 'shadowX', 'shadowY', 'shadowBlur'].includes(input.id) ? ' px' : '%');
     });
+    updateEffects();
     button.style.borderRadius = look.radius + 'px';
     button.style.opacity = String(look.opacity / 100);
     caption.style.opacity = String(look.textAlpha / 100);
@@ -258,7 +295,8 @@ copy.onclick = async () => {
     url.searchParams.set('state', state);
     url.searchParams.set('states', modes.flatMap(m => interactions.map(s => {
         const look = draft[m][s];
-        return [look.text.slice(1), ...fields.map(field => look[field])].join('.');
+        return [look.text.slice(1), ...fields.map(field => look[field]),
+            ...[look.strokeColor, look.shadowColor].map(c => c === 'auto' ? '-' : c.slice(1))].join('.');
     })).join('~'));
     for (const input of inputs) url.searchParams.set(input.id, input.value);
     url.searchParams.set('text', text.value.slice(1));

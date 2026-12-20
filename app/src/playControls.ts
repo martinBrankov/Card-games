@@ -1,4 +1,4 @@
-import { interactions, styles, lightText } from '../../shared/glassSettings';
+import { interactions, styles, cssEffects } from '../../shared/glassSettings';
 import './playControls.css';
 import { initGameSkin } from '../../shared/gameSkin';
 import type { Sound } from './core/Sound';
@@ -95,7 +95,9 @@ export function playControls(standalone = false, gameId?: string | null) {
         const prefix = '--' + state + '-';
         style.setProperty(prefix + 'text', look.text);
         style.setProperty(prefix + 'text-alpha', look.textAlpha + '%');
-        style.setProperty(prefix + 'shadow', lightText(look.text) ? '#000d' : '#fffd');
+        const effects = cssEffects(look, look.textAlpha / 100);
+        style.setProperty(prefix + 'shadow', effects.shadow);
+        style.setProperty(prefix + 'stroke', effects.stroke);
         style.setProperty(prefix + 'radius', look.radius + 'px');
         style.setProperty(prefix + 'blur', look.blur + 'px');
         style.setProperty(prefix + 'white', look.white + '%');

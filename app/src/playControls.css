@@ -208,6 +208,7 @@ body > #panel.modal {
     --glass-text: var(--normal-text);
     --glass-text-alpha: var(--normal-text-alpha);
     --glass-shadow: var(--normal-shadow);
+    --glass-stroke: var(--normal-stroke);
     --glass-radius: var(--normal-radius);
     --glass-blur: var(--normal-blur);
     --glass-white: var(--normal-white);
@@ -219,8 +220,9 @@ body > #panel.modal {
     background: linear-gradient(rgb(255 255 255 / calc(var(--glass-white) + 17%)), rgb(255 255 255 / var(--glass-white)) 50%, rgb(255 255 255 / calc(var(--glass-white) + 9%)));
     color: var(--glass-text);
     -webkit-text-fill-color: color-mix(in srgb, var(--glass-text) var(--glass-text-alpha), transparent);
-    text-shadow: 0 1px 1px color-mix(in srgb, var(--glass-shadow) var(--glass-text-alpha), transparent),
-        0 -1px 1px color-mix(in srgb, #0003 var(--glass-text-alpha), transparent);
+    text-shadow: var(--glass-shadow);
+    -webkit-text-stroke: var(--glass-stroke);
+    paint-order: stroke fill;
     box-shadow: inset 0 0 6px rgb(255 255 255 / var(--glass-rim)), 0 3px 9px #0004;
     -webkit-backdrop-filter: blur(var(--glass-blur));
     backdrop-filter: blur(var(--glass-blur));
@@ -229,6 +231,7 @@ body > #panel.modal {
     --glass-text: var(--hover-text);
     --glass-text-alpha: var(--hover-text-alpha);
     --glass-shadow: var(--hover-shadow);
+    --glass-stroke: var(--hover-stroke);
     --glass-radius: var(--hover-radius);
     --glass-blur: var(--hover-blur);
     --glass-white: var(--hover-white);
@@ -239,6 +242,7 @@ body > #panel.modal {
     --glass-text: var(--pressed-text);
     --glass-text-alpha: var(--pressed-text-alpha);
     --glass-shadow: var(--pressed-shadow);
+    --glass-stroke: var(--pressed-stroke);
     --glass-radius: var(--pressed-radius);
     --glass-blur: var(--pressed-blur);
     --glass-white: var(--pressed-white);
@@ -249,6 +253,7 @@ body > #panel.modal {
     --glass-text: var(--disabled-text);
     --glass-text-alpha: var(--disabled-text-alpha);
     --glass-shadow: var(--disabled-shadow);
+    --glass-stroke: var(--disabled-stroke);
     --glass-radius: var(--disabled-radius);
     --glass-blur: var(--disabled-blur);
     --glass-white: var(--disabled-white);
