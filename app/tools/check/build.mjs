@@ -35,6 +35,17 @@ const vitePlugin = {
             contents: `export default ${JSON.stringify(args.path.endsWith('model') ? buildDocsModel(ts, ROOT) : buildDocsGuide(ROOT))};`,
             loader: 'js',
         }));
+        // Templates and inline styles used inside the Belot shadow root.
+        build.onResolve({ filter: /\?(raw|inline)$/ }, args => ({
+            path: resolve(args.resolveDir, args.path.split('?')[0]), namespace: 'inline',
+        }));
+        build.onLoad({ filter: /.*/, namespace: 'inline' }, args => ({
+            contents: readFileSync(args.path, 'utf8'), loader: 'text',
+        }));
+        build.onResolve({ filter: /\/players\.png$/ }, args => ({ path: resolve(args.resolveDir, args.path), namespace: 'image' }));
+        build.onLoad({ filter: /.*/, namespace: 'image' }, args => ({
+            contents: './' + basename(args.path), loader: 'text',
+        }));
         build.onResolve({ filter: /\.css$/ }, (args) => ({ path: args.path, namespace: 'css' }));
         build.onLoad({ filter: /.*/, namespace: 'css' }, () => ({ contents: '', loader: 'js' }));
         // Pixi checks image decoding in a worker; this one answers "no", so images load on the main thread.
@@ -73,7 +84,13 @@ for (const page of PAGES) {
 
     // the CSS the entry imports, copied and linked from the page
     const css = [...readFileSync(entry, 'utf8').matchAll(/^import '(\.[^']+\.css)';/gm)].map((m) => resolve(dirname(entry), m[1]));
-    if (page === 'play.html') css.push(join(ROOT, 'src/playControls.css'));
+    if (page === 'play.html') {
+        const emerald = join(ROOT, 'src/core/belotEmerald');
+        css.push(join(ROOT, 'src/playControls.css'), join(emerald, 'fonts.css'));
+        for (const asset of ['players.png', 'Lora_700Bold.woff', 'Manrope_400Regular.woff', 'Manrope_700Bold.woff']) {
+            copyFileSync(join(emerald, asset), join(SITE, asset));
+        }
+    }
     for (const file of css) copyFileSync(file, join(SITE, basename(file)));
     const links = css.map((file) => `<link rel="stylesheet" href="${basename(file)}">`).join('');
     writeFileSync(join(SITE, page), html.replace(match[0], `${links}<script type="module" src="${out}"></script>`));

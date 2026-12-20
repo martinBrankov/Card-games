@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Belot defaults to the owner’s Emerald design with original art and fonts, live local/server table bindings, hints, history and results. Previous layouts via table=original. Tested a full bot hand, 32 history cards, restart, fullscreen and compact portrait.
 - 2026-12-20 · Belot Glass score expands as one pane with etched rows, totals and contract. Limit history height above east cards. Tested toggle, reset and 14 rounds in both skins.
 - 2026-12-20 · Decouple top bar glass masks from SVG viewBox size so fullscreen matches the other controls on enter and exit.
 - 2026-12-20 · Align Belot team score to the visible right edge of fullscreen via a measured scene inset. Verified both skins at four portrait sizes.

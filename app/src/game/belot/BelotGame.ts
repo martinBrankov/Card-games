@@ -29,6 +29,18 @@ export interface BelotOutput {
     matchEnd: { win: boolean };
 }
 
+export type BelotTable = Omit<TableView, 'revision' | 'bots'> & {
+    counts: Record<Seat, number>;
+    score: HandScore | null;
+    names: Record<Seat, string>;
+};
+
+export interface BelotPresentation {
+    draw(table: BelotTable): void;
+    notice(message: string): void;
+    destroy(): void;
+}
+
 type Snapshot = NonNullable<BelotLogic['snapshot']>;
 type Emitted<T extends BelotEmitted['type']> = Extract<BelotEmitted, { type: T }>;
 
@@ -113,6 +125,54 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private network: GameNetwork | null = null;
     private table: TableView | null = null;
 
+    private presentation?: BelotPresentation;
+
+    // Present only the local hand and public table data. Both displays use the same game and server.
+    attachTable(view: BelotPresentation) {
+        this.presentation = view;
+        if (this.network) {
+            if (this.table) this.presentOnline(this.table);
+            else view.notice('Търсене на играчи…');
+        } else this.listen(this.logic.state$, snapshot => {
+            const c = snapshot.context;
+            const phase = phaseOf(snapshot);
+            if (!phase) return;
+            const counts = { south: 0, north: 0, east: 0, west: 0 };
+            for (const seat of SEATS) counts[seat] = c.hands[seat].length;
+            for (const step of c.dealQueue) counts[step.to]--;
+            const myTurn = snapshot.matches({ hand: 'playerMove' });
+            view.draw({
+                phase, dealer: c.dealer, names: this.config.names, counts,
+                hand: c.hands.south.slice(0, counts.south), played: [...c.won.us, ...c.won.them],
+                turn: (phase === 'playing' || phase === 'bidding') && c.trick.length < 4 ? c.turn : null,
+                playable: myTurn ? playableCards(c, 'south') : [],
+                bids: phase === 'bidding' ? legalCalls(c, 'south') : [],
+                lastCall: phase === 'bidding' ? c.calls.at(-1) : undefined,
+                contract: c.contract, trick: c.trick, points: c.matchPoints, score: c.score,
+            });
+        });
+    }
+
+    private presentOnline(table: TableView) {
+        if (!this.presentation) return;
+        const names = { ...this.config.names };
+        const counts = { south: 0, north: 0, east: 0, west: 0 };
+        const before = table.hand.length + Number(table.trick.some(p => p.seat === 'south'));
+        for (const seat of SEATS) {
+            counts[seat] = before - Number(table.trick.some(p => p.seat === seat));
+            names[seat] = table.bots[seat] ?? ({ south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' })[seat];
+        }
+        this.presentation.draw({ ...table, counts, names, score: null });
+    }
+
+    get tableRules() { return this.config.texts.rules; }
+    get online() { return !!this.network; }
+    tableAction(action: Call | 'NEW_MATCH' | 'NEXT_HAND') { this.onAction(action); }
+    playFromTable(card: CardData) {
+        if (this.network) return this.remote('play', { card });
+        this.logic.send({ type: 'PLAY', card });
+    }
+
     private onlineJoin(): void {
         this.table = null;
         this.clearTable();
@@ -131,6 +191,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private onlineView(view: TableView): void {
         const previous = this.table;
         this.table = view;
+        this.presentOnline(view);
         const p = this.parts;
         this.armedCard = null;
         this.hideBanner();
@@ -234,6 +295,8 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     protected teardown(): void {
+        this.presentation?.destroy();
+        this.presentation = undefined;
         this.bannerTimer?.unsubscribe();
         this.closeMenu();
         this.network?.destroy();
@@ -295,8 +358,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
             return;
         }
         this.armedCard = null;
-        if (this.network) return this.remote('play', { card });
-        this.logic.send({ type: 'PLAY', card });
+        this.playFromTable(card);
     }
 
     // ---------------------------------------------------------------- component → component
@@ -397,6 +459,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private say(seat: Seat, text: string): void {
+        if (!this.network) this.presentation?.notice((seat === 'south' ? 'Ти' : this.config.names[seat]) + ' · ' + text);
         this.parts.portraits[seat].commands.emit('say', { text });
     }
 
@@ -424,6 +487,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private showBanner(message: BannerMessage): void {
+        this.presentation?.notice([message.title, message.subtitle].filter(Boolean).join(' · '));
         this.bannerTimer?.unsubscribe();
         this.bannerTimer = null;
         this.parts.banner.commands.emit('show', message);
