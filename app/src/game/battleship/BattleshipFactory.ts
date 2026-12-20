@@ -17,7 +17,6 @@ export interface BattleshipComponents {
     fleetHeading: TextPlate;
     fleetBoard: BattleshipBoard;
     playerPortrait: Portrait;
-    turn: TextPlate;
     fire: ActionBar;
     tools: ActionBar;
     salvo: NavalShot;
@@ -63,7 +62,6 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
             fleetHeading: darkPlate(t.fleet, 180, 24, 0.55, gold.glow),
             fleetBoard: board(),
             playerPortrait: portrait('avatarPlayer'),
-            turn: darkPlate(t.yourTurn, 150, actionStyle.buttonHeight, 0.38),
             fire: this.create(ActionBar, {
                 ...actionStyle,
                 maxWidth: (toolsWidth - 2 * gap) / 3,

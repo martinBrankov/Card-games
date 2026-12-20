@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Removed the Battleship turn plate entirely, preserving portrait sizes and the gold Fire action.
 - 2026-12-20 · Battleship uses larger portraits, a persistent turn indicator and a Fire button sized like Start. Removed the redundant opponent heading.
 - 2026-12-20 · Battleship Fire uses the same gold button as Start and New Game.
 - 2026-12-20 · Battleship uses direct ship selection, unlabelled boards and a continuous camera track through outgoing and incoming fire.

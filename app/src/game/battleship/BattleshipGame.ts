@@ -95,7 +95,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.fleetHeading, p.playerPortrait, p.turn, p.fire, p.tools, p.banner];
+        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.fleetHeading, p.playerPortrait, p.fire, p.tools, p.banner];
     }
 
     private phase(): BattleshipPhase | null {
@@ -322,10 +322,9 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const placing = phase === 'placing';
         const placedCount = mine.filter(ship => !ship.conflict).length;
         p.status.commands.emit('setText', placing ? `${t.place} · ${placedCount}/${FLEET.length}` : phase === 'botTurn' ? t.enemyThinks : phase === 'over' ? (ctx.winner === 'player' ? t.won : t.lost) : t.enemyWaits);
-        // The logic advances on impact. Keep the indicator with the shot still on screen.
+        // The logic advances on impact. Keep the avatar glow with the shot still on screen.
         const botActing = this.move ? this.move.kind === 'in' : phase === 'botTurn';
-        p.turn.commands.emit('setText', botActing ? t.enemyThinks : t.yourTurn);
-        p.turn.visible = p.playerPortrait.visible = !placing && phase !== 'over';
+        p.playerPortrait.visible = !placing && phase !== 'over';
         p.botPortrait.visible = p.botName.visible = !busy && !placing;
         p.status.visible = !busy;
         p.fleetHeading.visible = !busy && (placing || ctx.winner === 'bot');
@@ -421,7 +420,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         place(p.status, this.phase() === 'placing' ? 100 : 200, header - 20 * ui);
         place(p.fleetHeading, 110, above - 31 * ui);
         place(p.playerPortrait, 46, below + 46 * ui);
-        place(p.turn, 92, below + 25 * ui);
         place(p.fire, 390 - p.fire.layoutWidth, below + 25 * ui);
         place(p.tools, 10, below + 18 * ui);
         place(p.banner, 200, this.phase() === 'over' && !this.move ? this.boardY : above - 30 * ui);
