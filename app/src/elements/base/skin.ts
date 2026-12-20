@@ -1,4 +1,4 @@
-import { Container, Graphics, NineSliceSprite, Texture } from 'pixi.js';
+import { Container, Graphics, type FillGradient, NineSliceSprite, Texture } from 'pixi.js';
 import type { AssetResolver } from './context';
 
 /** Background drawn with vector graphics (no image needed). */
@@ -113,12 +113,12 @@ export class SkinView extends Container {
         s.visible = true;
     }
 
-    private drawShape(skin: DrawnSkin, width: number, height: number, defaultRadius: number): void {
+    drawShape(skin: DrawnSkin, width: number, height: number, defaultRadius: number, gradient?: FillGradient): void {
         if (this.sprite) this.sprite.visible = false;
         const r = Math.min(skin.radius ?? defaultRadius, height / 2, width / 2);
         const g = this.graphics.clear();
         if (skin.shadow) g.roundRect(0, 4, width, height, r).fill({ color: 0x000000, alpha: 0.35 });
-        g.roundRect(0, 0, width, height, r).fill({ color: skin.fill, alpha: skin.fillAlpha ?? 1 });
+        g.roundRect(0, 0, width, height, r).fill(gradient ?? { color: skin.fill, alpha: skin.fillAlpha ?? 1 });
         if (skin.border !== undefined && skin.borderWidth) {
             g.roundRect(0, 0, width, height, r).stroke({ width: skin.borderWidth, color: skin.border, alignment: 1 });
         }

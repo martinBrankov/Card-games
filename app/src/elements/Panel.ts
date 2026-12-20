@@ -1,3 +1,4 @@
+import { cardTheme } from './base/cardTheme';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassFace, glassDialog } from './base/glass';
 import { Graphics, Rectangle } from 'pixi.js';
@@ -59,7 +60,11 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
         const { width, height, background, blocksInput } = this.config;
         const theme = this.context.theme;
         const fallback = { fill: theme.panel, border: theme.border, borderWidth: 1.5, radius: 14 };
-        if (frosted && (this.config.control || this.config.dialog)) {
+        if (cardTheme && (!background || this.config.dialog || this.config.control || (background && typeof background !== 'string' && 'texture' in background && background.slice))) {
+            const dialog = !!this.config.dialog;
+            this.skin.draw({ fill: cardTheme.palette.panel, fillAlpha: dialog ? 1 : .8, border: dialog ? 0xbe9858 : 0x786c54,
+                borderWidth: 1, radius: dialog ? 22 : 14, shadow: dialog }, width, height, 14, fallback);
+        } else if (frosted && (this.config.control || this.config.dialog)) {
             this.skin.visible = false;
             if (!this.pane) {
                 this.pane = this.addChild(new Graphics());

@@ -39,10 +39,12 @@ export function card(c: string){
  const r=rank(c),s=suit(c),n=Number(r),color=red(s)?'#dc233d':'#111f30'
  const corner=`<text x="14" y="26" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="${r==='10'?21:26}" letter-spacing="-1.4">${r}</text>${pip(s,14,39,18)}`
  let face=''
- if(n){
-   let rows=n>=9?[19,54,90,125]:[19,72,125]
+ if(n && n<=3){
+   for(const y of n===2?[26,118]:[26,72,118])face+=pip(s,50,y,25,y>72)
+ }else if(n){
+   let rows=n>=9?[19,54,90,125]:n>=6?[19,72,125]:[19,125]
    for(let x of [36,64])for(let y of rows)face+=pip(s,x,y,21,y>72)
-   for(let y of ({7:[45],8:[45,99],9:[72],10:[36,108]} as Record<number, number[]>)[n])face+=pip(s,50,y,21,y>72)
+   for(let y of ({4:[],5:[72],6:[],7:[45],8:[45,99],9:[72],10:[36,108]} as Record<number, number[]>)[n])face+=pip(s,50,y,21,y>72)
  }else if(r==='A')face=pip(s,50,72,53)
  else{
    let art=royal(r,s)

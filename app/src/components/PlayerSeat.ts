@@ -1,3 +1,4 @@
+import { cardTheme } from '../elements/base/cardTheme';
 import { Graphics, type Texture } from 'pixi.js';
 import { BetChips, type Wager } from './base/BetChips';
 import { halo, Avatar, Badge, Label, Panel, TurnTimer, ease, tween, type Settings, type SkinAsset } from '../elements';
@@ -147,15 +148,16 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
         this.glow.clear();
         if (this.active) halo(this.glow, glow, -avatarSize / 2, -avatarSize / 2, avatarSize, avatarSize, avatarSize / 2, 20);
         this.cards.position.set(WIDTH - 12, 14);
-        this.chips?.position.set(cx + avatarSize / 2 + 26, ay + 16);
+        const right = cardTheme && typeof this.config.image === 'string' && this.config.image.endsWith('/avatarRight');
+        this.chips?.position.set(cx + (right ? -1 : 1) * (avatarSize / 2 + 26), ay + 16);
         this.chips?.show(score ?? 0);
 
         // Fixed rows below the portrait keep wagers and scores clear of the picture.
         const nameY = avatarSize + 18;
-        this.plate.visible = plated;
+        this.plate.visible = plated && !cardTheme;
         this.plate.position.set(0, nameY - PLATE_HEIGHT / 2);
         this.nameLabel.position.set(cx, nameY);
-        this.tell(this.nameLabel, 'setColor', this.active ? glow : null);
+        this.tell(this.nameLabel, 'setColor', this.active ? glow : cardTheme ? 0xfffdf3 : null);
         this.scoreLabel.position.set(cx, avatarSize + 39);
         this.tell(this.scoreLabel, 'setText', score === null ? '' : formatScore(score));
 

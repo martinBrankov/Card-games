@@ -1,0 +1,107 @@
+import { Rectangle, Texture } from 'pixi.js';
+import { installCardTheme, type Palette } from '../../elements/base/cardTheme';
+import { card, suits } from './cards';
+import template from './table.html?raw';
+import players from './players.png';
+import './fonts.css';
+
+function canvas(width: number, height: number) {
+    const el = document.createElement('canvas');
+    el.width = width;
+    el.height = height;
+    return el.getContext('2d')!;
+}
+
+async function image(url: string) {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+}
+
+// Rasterise the same suit paths, portrait cards and watermark as Belot once per page.
+const defs = template.slice(template.indexOf('<defs>'), template.indexOf('</defs>') + 7);
+async function svg(w: number, h: number, body: string, p: Palette) {
+    const symbols = defs.replaceAll('#092f31', p.dark).replaceAll('#0c3738', p.mid).replaceAll('#0b332d', p.dark);
+    const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${symbols}${body}</svg>`;
+    return image('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml));
+}
+
+async function deck(p: Palette) {
+    const codes = suits.flatMap(s => ['2','3','4','5','6','7','8','9','10','J','Q','K','A'].map(r => r+s));
+    codes.push('back');
+    const x = (i: number) => i % 9 * 204 + 2;
+    const y = (i: number) => Math.floor(i / 9) * 292 + 2;
+    const sheet = canvas(1836, 1752);
+    const cards = codes.map((code, i) => {
+        const face = code === 'back' ? '<use href="#back" width="100" height="144"/>'
+            : '<rect width="100" height="144" rx="8" fill="#fffdf5" stroke="#dacfb7"/>' + card(code).replace('<svg ', '<svg width="100" height="144" ');
+        return `<g transform="translate(${x(i)} ${y(i)}) scale(2)">${face}</g>`;
+    });
+    sheet.drawImage(await svg(1836, 1752, cards.join(''), p), 0, 0);
+    const source = Texture.from(sheet.canvas, true).source;
+    return new Map(codes.map((code, i) => [code, new Texture({ source, frame: new Rectangle(x(i), y(i), 200, 288) })]));
+}
+
+async function felt(p: Palette) {
+    const c = canvas(800, 1440);
+    c.save();
+    c.scale(1, 1.8);
+    const grad = c.createRadialGradient(400,370,0,400,370,550);
+    grad.addColorStop(0, p.light);
+    grad.addColorStop(.44, p.mid);
+    grad.addColorStop(1, p.dark);
+    c.fillStyle = grad;
+    c.fillRect(0,0,800,800);
+    c.restore();
+    const grain = c.getImageData(0,0,800,1440);
+    for (let i=0; i<grain.data.length; i+=4) {
+        const d = Math.random()*9-4.5;
+        for (let j=0; j<3; j++) grain.data[i+j] += d;
+    }
+    c.putImageData(grain,0,0);
+    c.strokeStyle = '#e3c27255';
+    c.lineWidth = 2;
+    for (const extra of [0,11]) {
+        c.beginPath();
+        c.roundRect(76-extra, 242-extra, 648+extra*2, 946+extra*2, 312+extra);
+        c.stroke();
+        c.strokeStyle = '#f4d78126';
+    }
+    const crest = template.split('class="crest">')[1].split('</div>')[0];
+    c.globalAlpha = .18;
+    c.drawImage(await svg(400,400,crest.replaceAll('currentColor','#dbdd9b'),p),160,475,480,480);
+    return Texture.from(c.canvas, true);
+}
+
+async function portraits() {
+    const img = await image(players);
+    return new Map(['Partner','Left','Right','Player'].map((role,i) => {
+        const c = canvas(240,240);
+        c.drawImage(img, (i%2)*img.width/2, Math.floor(i/2)*img.height/2, img.width/2,img.height/2,0,0,240,240);
+        return ['avatar'+role, Texture.from(c.canvas,true)];
+    }));
+}
+
+async function title(name: string, p: Palette) {
+    const [mark] = await Promise.all([svg(100,100,'<use href="#mark"/>',p),
+        document.fonts.load('700 90px EmeraldLora'), document.fonts.load('700 18px EmeraldManrope'),
+        document.fonts.load('400 18px EmeraldManrope')]);
+    const c = canvas(768,160);
+    c.font = '700 110px EmeraldLora, serif';
+    c.fillStyle = '#fff2ce';
+    c.textBaseline = 'middle';
+    const words = name.toUpperCase();
+    const scale = Math.min(1, 750/(c.measureText(words).width+132));
+    c.translate(384,80);
+    c.scale(scale,scale);
+    c.translate(-(c.measureText(words).width+132)/2,0);
+    c.drawImage(mark,0,-55,110,110);
+    c.fillText(words,132,5);
+    return c.canvas;
+}
+
+export async function prepareTable(palette: Palette, name: string) {
+    const [surface, cards, faces, logo] = await Promise.all([felt(palette),deck(palette),portraits(),title(name,palette)]);
+    installCardTheme({ palette, felt: surface, deck: cards, portraits: faces, title: logo });
+}

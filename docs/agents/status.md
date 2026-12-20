@@ -94,6 +94,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · All 17 Cards and 8 casino card games now default to Emerald on the play page. Belot keeps its HTML layout. The other 24 load the shared Pixi theme before game creation (elements/base/cardTheme.ts, core/belotEmerald/sharedTable.ts). Reuses Belot SVG and portraits, extends pips to ranks 2–6, preserves Runes faces. table=original restores the chosen skin. Editor previews use the original components.
+
 - 2026-12-20 · Belot defaults to the owner’s Emerald design with original art and fonts, live local/server table bindings, hints, history and results. Previous layouts via table=original. Tested a full bot hand, 32 history cards, restart, fullscreen and compact portrait.
 - 2026-12-20 · Belot Glass score expands as one pane with etched rows, totals and contract. Limit history height above east cards. Tested toggle, reset and 14 rounds in both skins.
 - 2026-12-20 · Decouple top bar glass masks from SVG viewBox size so fullscreen matches the other controls on enter and exit.

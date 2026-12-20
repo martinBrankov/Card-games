@@ -1,3 +1,4 @@
+import { cardTheme } from './core/cardTable';
 import { interactions, styles, cssEffects, lightText, dialogWhite, rimStrength } from '../../shared/glassSettings';
 import './playControls.css';
 import { initGameSkin } from '../../shared/gameSkin';
@@ -88,7 +89,7 @@ function setupFullscreen(button: HTMLButtonElement): void {
 }
 
 export function playControls(standalone = false, gameId?: string | null) {
-    initGameSkin(gameId);
+    initGameSkin(gameId, !!cardTheme);
     const style = document.documentElement.style;
     const popup = styles.active.normal;
     style.setProperty('--popup-tint', lightText(popup.text) ? 'rgb(20 20 20 / 74%)' : 'rgb(255 255 255 / ' + dialogWhite + '%)');

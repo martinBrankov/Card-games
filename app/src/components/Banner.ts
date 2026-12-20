@@ -1,3 +1,4 @@
+import { cardTheme } from '../elements/base/cardTheme';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassFace, ink } from '../elements/base/glass';
 import { shadeHint } from './base/hint';
@@ -112,13 +113,16 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.fitWidth(this.subtitle, width);
         this.shade.visible = !hasSubtitle || (message?.tone ?? 'info') === 'info';
         this.panel.visible = !this.shade.visible;
-        if (frosted) {
-            const color = this.shade.visible ? ink : this.config.textColor;
+        if (frosted || cardTheme) {
+            const color = cardTheme ? 0xffda8b : this.shade.visible ? ink : this.config.textColor;
             this.tell(this.title, 'setColor', color);
             this.tell(this.subtitle, 'setColor', color);
             const w = Math.min(width, Math.max(this.title.width, this.subtitle.width) + 26);
             const h = hasSubtitle ? 78 : this.title.height + 14;
-            glassFace(this.shade.clear(), -w / 2, -h / 2, w, h);
+            if (cardTheme) {
+                this.shade.clear().roundRect(-w/2,-h/2,w,h,14).fill({ color: cardTheme.palette.panel, alpha: .86 })
+                    .stroke({ color: 0xffda8b, alpha: .3, width: 1 });
+            } else glassFace(this.shade.clear(), -w / 2, -h / 2, w, h);
         } else if (this.shade.visible) shadeHint(this.shade, 0, 0, Math.max(this.title.width, this.subtitle.width), hasSubtitle ? 62 : this.title.height);
     }
 

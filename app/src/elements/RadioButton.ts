@@ -1,3 +1,4 @@
+import { cardTheme } from './base/cardTheme';
 import { Graphics, Rectangle, Text, type FederatedPointerEvent } from 'pixi.js';
 import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
 import type { Settings } from './base/Element';
@@ -95,7 +96,7 @@ export class RadioButton extends Control<RadioButtonConfig, RadioButtonCommands,
 
     private arrange(): void {
         const theme = this.context.theme;
-        this.labelText.style = { fontFamily: theme.font, fontSize: 17, fill: theme.text };
+        this.labelText.style = { fontFamily: cardTheme ? 'EmeraldManrope' : theme.font, fontSize: cardTheme ? 14 : 17, fill: theme.text };
         this.labelText.text = this.config.texts.label;
         this.labelText.position.set(R * 2 + GAP, this.rowHeight / 2);
         this.hitArea = new Rectangle(-6, 0, this.rowWidth + 12, this.rowHeight);
@@ -103,7 +104,7 @@ export class RadioButton extends Control<RadioButtonConfig, RadioButtonCommands,
 
     protected render(): void {
         const looks = mergeConfig(themeLooks(this.context.theme), this.config.assets);
-        const look = (this.selected ? looks.selected : looks.unselected)[this.state];
+        const look = cardTheme ? { fill: cardTheme.palette.panel, ring: 0xffda8b, dot: 0xffda8b } : (this.selected ? looks.selected : looks.unselected)[this.state];
         const cy = this.rowHeight / 2;
         const g = this.circle.clear();
         if (this.state === 'hover' || this.state === 'pressed') {

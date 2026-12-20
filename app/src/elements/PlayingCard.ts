@@ -1,3 +1,4 @@
+import { cardTheme } from './base/cardTheme';
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -225,7 +226,7 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private drawFace(): void {
         for (const c of this.face.removeChildren()) c.destroy();
         this.drawnFaceFor = this.faceKey();
-        const picture = this.assets().faces[this.code];
+        const picture = cardTheme?.deck.get(this.code) ?? this.assets().faces[this.code];
         if (picture && this.addPicture(this.face, picture)) return;
         this.drawCardFace();
     }
@@ -335,7 +336,8 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private drawBack(): void {
         for (const c of this.back.removeChildren()) c.destroy();
         const a = this.assets();
-        if (a.back && this.addPicture(this.back, a.back)) return;
+        const back = cardTheme?.deck.get('back') ?? a.back;
+        if (back && this.addPicture(this.back, back)) return;
         this.back.addChild(this.drawnBack(a));
     }
 

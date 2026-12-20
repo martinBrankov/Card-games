@@ -1,3 +1,4 @@
+import { groupFor } from './core/cardTable';
 import { requirePlayer } from './playerAccess';
 import './play.css';
 import { App } from './core/App';
@@ -19,6 +20,15 @@ const features = flags ? await loadFeatures(player, flags, gameInfo(gameId ?? ''
 
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
+const palette = groupFor(gameId ?? '');
+if (palette && info && params.get('table') !== 'original') {
+    try {
+        const { prepareTable } = await import('./core/belotEmerald/sharedTable');
+        await prepareTable(palette, info.name);
+    } catch (error) {
+        console.error('Card table could not load', error);
+    }
+}
 const topInset = playControls(Boolean(standalone), gameId);
 const emerald = gameId === 'belot' && params.get('table') !== 'original'
     ? import('./core/belotEmerald').catch(error => {

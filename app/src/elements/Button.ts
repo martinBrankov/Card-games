@@ -1,8 +1,9 @@
+import { cardTheme } from './base/cardTheme';
 import { glassIcon } from './base/glassIcon';
 import { inkFor } from '../../../shared/glassSettings';
 import { belotGlass, glass } from '../../../shared/gameSkin';
 import { glassText, glassFace } from './base/glass';
-import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
+import { Container, FillGradient, Graphics, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
 import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
 import type { Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -10,6 +11,14 @@ import { mergeConfig, type DeepPartial } from './base/config';
 import { SkinView, type DrawnSkin, type StateLook, type StateLooks } from './base/skin';
 import { fontFamily, type ControlState, type FontKind, type Theme } from './base/theme';
 import { createIconView, type IconAsset } from './base/icons';
+
+let goldFace: FillGradient | undefined;
+function goldGradient() {
+    return goldFace ??= new FillGradient({
+        type: 'linear', textureSpace: 'local', start: { x: 0, y: 0 }, end: { x: .65, y: 1 },
+        colorStops: [{ offset: 0, color: 0xffe5a1 }, { offset: 1, color: 0xe5af53 }],
+    });
+}
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
@@ -231,7 +240,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     /** Rebuild label / icon (texts, icon or sizes changed). */
     private rebuildContent(): void {
         const c = this.config;
-        if (glass) {
+        if (glass || cardTheme) {
             const bg = c.assets.active?.normal?.background;
             const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
             const suits: Record<string, string> = { suitClubs: '♣', suitDiamonds: '♦', suitHearts: '♥', suitSpades: '♠', menuButton: '☰' };
@@ -293,6 +302,24 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         const dy = look.offsetY ?? 0;
         const fallback: DrawnSkin = { fill: this.context.theme.panel };
 
+        if (cardTheme && (this.labelText.visible || this.iconView || this.heading)) {
+            const bg = this.config.assets.active?.normal?.background;
+            const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
+            const primary = this.active && (key ? key.endsWith('buttonGold') : this.config.variant === 'primary');
+            const suit = /^[♣♦♥♠]$/.test(this.labelText.text);
+            const fill = suit ? 0xfffcf2 : primary ? 0xffd57f : this.config.variant === 'danger' ? 0x7d2634 : cardTheme.palette.panel;
+            const color = suit ? (/[♦♥]/.test(this.labelText.text) ? 0xdc233d : 0x142332) : primary ? 0x322101 : 0xfffdf3;
+            this.skin.y = dy;
+            this.skin.drawShape({ fill, fillAlpha: primary || suit ? 1 : .9, border: primary ? 0xffe6ae : 0x907e60,
+                borderWidth: 1, radius: 14, shadow: primary }, w, h, 14, primary && !suit ? goldGradient() : undefined);
+            this.skin.tint = this.state === 'pressed' ? 0xd7c7b1 : 0xffffff;
+            this.content.position.set(w/2, h/2+dy);
+            this.labelText.tint = color;
+            if (this.iconView) this.iconView.tint = color;
+            if (this.heading) this.heading.style.fill = color;
+            this.alpha = this.state === 'disabled' ? .62 : 1;
+            return;
+        }
         if (this.pane && (this.labelText.visible || this.iconView || this.heading)) {
             const c = this.config;
             this.skin.visible = false;

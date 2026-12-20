@@ -1,3 +1,4 @@
+import { cardTheme } from '../elements/base/cardTheme';
 import { glassIcon } from '../elements/base/glassIcon';
 import { preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
@@ -131,6 +132,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             const w = Math.min(this.config.width, caption.width + prefix + 26);
             const x = Math.max(0, Math.min(this.config.width - w, caption.x - (prefix + w) / 2));
             glassFace(this.shade.clear(), x, 0, w, this.config.height);
+        } else if (cardTheme) {
+            const w = Math.min(this.config.width, caption.width + prefix + 24);
+            const x = Math.max(0, Math.min(this.config.width - w, caption.x - (prefix + w) / 2));
+            this.shade.clear().roundRect(x, 0, w, this.config.height, 14)
+                .fill({ color: cardTheme.palette.panel, alpha: .86 }).stroke({ color: 0xffda8b, alpha: .3, width: 1 });
         } else shadeHint(this.shade, caption.x - prefix / 2, this.config.height / 2, caption.width + prefix, caption.height);
         if (this.lastHint === text) return;
         this.lastHint = text;

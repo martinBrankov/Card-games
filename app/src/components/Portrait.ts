@@ -1,3 +1,4 @@
+import { cardTheme } from '../elements/base/cardTheme';
 import { ink } from '../elements/base/glass';
 import { belotGlass } from '../../../shared/gameSkin';
 import { Container, Graphics } from 'pixi.js';
@@ -215,7 +216,7 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
     protected render(): void {
         const { size, showLabel, labelWidth, labelHeight, texts } = this.config;
         this.tell(this.avatar, 'setName', texts.name);
-        this.plate.visible = showLabel;
+        this.plate.visible = showLabel && !cardTheme;
         this.nameLabel.visible = showLabel;
         const plateY = size / 2 + (belotGlass ? -3 : 3);
         this.tell(this.plate, 'setSize', { width: labelWidth, height: labelHeight });

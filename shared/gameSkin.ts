@@ -14,8 +14,8 @@ export function saveSkin(value: GameSkin) {
 // One play page owns one game. Do not apply a player's preference to editor previews.
 export let glass = false;
 export let belotGlass = false;
-export function initGameSkin(gameId?: string | null) {
-    glass = readSkin() === 'glass';
+export function initGameSkin(gameId?: string | null, themedTable = false) {
+    glass = !themedTable && readSkin() === 'glass';
     belotGlass = glass && gameId === 'belot';
     document.documentElement.dataset.skin = glass ? 'glass' : 'classic';
 }

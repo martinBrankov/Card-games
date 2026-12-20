@@ -1,3 +1,4 @@
+import { cardTheme } from './cardTheme';
 /** Colors and fonts shared by all elements. Provide another Theme through the context to restyle everything. */
 export interface Theme {
     font: string;
@@ -78,5 +79,6 @@ export const CONTROL_STATES: readonly ControlState[] = ['normal', 'hover', 'pres
 export type FontKind = 'ui' | 'mono' | 'serif';
 
 export function fontFamily(theme: Theme, kind: FontKind): string {
+    if (cardTheme && kind !== 'mono') return 'EmeraldManrope';
     return kind === 'mono' ? theme.mono : kind === 'serif' ? theme.serif : theme.font;
 }

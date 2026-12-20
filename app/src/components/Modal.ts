@@ -1,3 +1,4 @@
+import { cardTheme } from '../elements/base/cardTheme';
 import { glass } from '../../../shared/gameSkin';
 import { ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
@@ -216,7 +217,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
 
         const bg = this.make(Panel, { dialog: content ? 'smoke' : 'auto', width: W, height: y, background: this.config.assets.dialog ?? { fill: this.context.theme.panel, border: this.context.theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
         this.dialog.addChild(bg, ...parts);
-        if (this.context.dialogCrest && W > 20) {
+        if (!cardTheme && this.context.dialogCrest && W > 20) {
             const crest = this.dialog.addChild(new Sprite(this.context.dialogCrest));
             const headroom = this.topInset + (this.config.position === 'top' ? 16 : (this.screenH - y) / 2);
             const scale = Math.min(1, (W - 20) / 260, headroom / 40);
@@ -231,10 +232,10 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     }
 
     private addText(parts: Container[], text: string, y: number, width: number, style: { size: number; weight?: '700'; color?: number }): number {
-        const heading = glass && !!style.weight;
+        const heading = (glass || !!cardTheme) && !!style.weight;
         const label = this.make(Label, {
             texts: { text }, size: style.size, weight: style.weight ?? (glass ? '500' : '400'),
-            color: glass ? (this.config.content ? 0xfafafa : ink) : style.color ?? null,
+            color: cardTheme ? (style.weight ? 0xffda8b : 0xfffdf3) : glass ? (this.config.content ? 0xfafafa : ink) : style.color ?? null,
             wrapWidth: width, font: this.config.font,
             align: heading ? 'center' : 'left', anchorX: heading ? 0.5 : 0,
         });
