@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Belot Glass score expands as one pane with etched rows, totals and contract. Limit history height above east cards. Tested toggle, reset and 14 rounds in both skins.
 - 2026-12-20 · Decouple top bar glass masks from SVG viewBox size so fullscreen matches the other controls on enter and exit.
 - 2026-12-20 · Align Belot team score to the visible right edge of fullscreen via a measured scene inset. Verified both skins at four portrait sizes.
 - 2026-12-20 · Reduce disabled Glass button rim to 40% in Pixi, DOM and Glass Lab without changing the pane, text or icon opacity.

@@ -68,6 +68,7 @@ const VALUE_GAP = 4;
 const LINE_SIZE = 11;
 const LINE_GAP = 3;
 const LIST_PAD = 6;
+const GLASS_LIST_HEIGHT = 174;
 
 const DEFAULTS: TeamScoreConfig = {
     width: 150,
@@ -106,7 +107,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
     private readonly detail: Label;
     private readonly divider = new Graphics();
     private readonly list = new Container({ label: 'rounds' });
-    private readonly listPlate: Panel;
+    private readonly listPlate?: Panel;
     private readonly rows: RoundRow[] = [];
     private score = { left: 0, right: 0 };
     private rounds: TeamRound[] = [];
@@ -125,9 +126,11 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         this.leftValue = label(frosted ? ink : valueColor, 0.5);
         this.rightValue = label(frosted ? ink : valueColor, 0.5);
         this.toggle = label(labelColor, 0.5, 0);
-        this.detail = label(labelColor, 0.5, 0);
-        this.listPlate = this.make(Panel, { background: this.config.assets.list ?? this.config.assets.background, width: this.config.width, height: 10 });
-        this.list.addChild(this.listPlate);
+        this.detail = label(frosted && this.config.expandable ? ink : labelColor, 0.5, 0);
+        if (!frosted) {
+            this.listPlate = this.make(Panel, { background: this.config.assets.list ?? this.config.assets.background, width: this.config.width, height: 10 });
+            this.list.addChild(this.listPlate);
+        }
         this.addChild(this.plate, this.divider, this.left, this.right, this.value, this.leftValue, this.rightValue, this.list, this.toggle, this.detail);
         this.on('pointertap', () => this.setExpanded(!this.expanded, true));
 
@@ -184,11 +187,20 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
     protected render(): void {
         const { width, height, texts, layout, expandable, labelColor } = this.config;
         const footer = layout === 'stacked' && expandable && !this.expanded && (this.rounds.length || this.current !== null);
-        this.tell(this.plate, 'setSize', { width, height: height + (footer ? LINE_SIZE + 9 : 0) });
+        const glassScore = frosted && expandable;
+        const listBottom = this.expanded ? this.renderList(height + LINE_GAP) : height + LINE_GAP;
+        const footerHeight = LINE_SIZE + 9;
+        let plateHeight = height + (footer ? footerHeight : 0);
+        if (glassScore) {
+            if (this.expanded) plateHeight = listBottom - LINE_GAP + footerHeight;
+            if (texts.detail) plateHeight += 18;
+        }
+        this.tell(this.plate, 'setSize', { width, height: plateHeight });
         this.divider.clear();
         if (layout === 'stacked') {
             this.divider.moveTo(width / 2, 10).lineTo(width / 2, height - 8);
-            if (footer) this.divider.moveTo(14, height).lineTo(width - 14, height);
+            if (footer || (glassScore && this.expanded)) this.divider.moveTo(14, height).lineTo(width - 14, height);
+            if (glassScore && this.expanded) this.divider.moveTo(14, listBottom - LINE_GAP).lineTo(width - 14, listBottom - LINE_GAP);
             this.divider.stroke({ width: 1, color: 0xffffff, alpha: 0.35 });
         }
         this.tell(this.left, 'setText', texts.left);
@@ -198,9 +210,8 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
 
         this.eventMode = expandable ? 'static' : 'none';
         this.cursor = expandable ? 'pointer' : 'default';
-        let y = height + LINE_GAP;
+        let y = listBottom;
         this.list.visible = this.expanded;
-        if (this.expanded) y = this.renderList(y);
         // closed: the round being played; open: the rounds so far (and ▴ to close)
         const showCurrent = !this.expanded && this.current !== null;
         const showLine = expandable && (this.rounds.length > 0 || showCurrent);
@@ -210,13 +221,14 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
             const arrow = this.rounds.length ? (this.expanded ? ' ▴' : ' ▾') : '';
             this.tell(this.toggle, 'setText', `${line}${arrow}`);
             this.tell(this.toggle, 'setSize', LINE_SIZE);
-            this.tell(this.toggle, 'setColor', frosted && footer ? ink : labelColor);
+            this.tell(this.toggle, 'setColor', glassScore ? ink : labelColor);
             this.toggle.position.set(width / 2, y);
             y += LINE_SIZE + LINE_GAP + 2;
         }
         this.tell(this.detail, 'setText', texts.detail);
         this.tell(this.detail, 'setSize', 12);
         this.detail.position.set(width / 2, y);
+        if (glassScore && texts.detail) fit(this.detail, width - 12);
     }
 
     /** The line under the plate with `{n}`, `{left}`, `{right}` filled in. */
@@ -265,28 +277,36 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
 
     /** The open column: one line per round (newest last), under the plate. Returns the y under it. */
     private renderList(top: number): number {
-        const { width, rowHeight, maxRows, font, labelColor, valueColor } = this.config;
+        const { width, maxRows, font, labelColor, valueColor } = this.config;
         const shown = this.rounds.slice(-maxRows);
+        // Keep a full history above the east player's cards, including the contract line.
+        const pad = frosted ? 4 : LIST_PAD;
+        const rowHeight = frosted ? Math.min(this.config.rowHeight, (GLASS_LIST_HEIGHT - 2 * pad) / shown.length) : this.config.rowHeight;
         const first = this.rounds.length - shown.length;
         while (this.rows.length < shown.length) {
             const label = (color: number, anchorX: number) => this.make(Label, { size: 13, weight: '700', font, color, anchorX, anchorY: 0.5 });
-            const row = { number: label(labelColor, 0), left: label(valueColor, 0.5), right: label(valueColor, 0.5) };
+            const row = {
+                number: label(frosted ? ink : labelColor, frosted ? 0.5 : 0),
+                left: label(frosted ? ink : valueColor, 0.5),
+                right: label(frosted ? ink : valueColor, 0.5),
+            };
+            if (frosted) row.number.alpha = 0.65;
             this.list.addChild(row.number, row.left, row.right);
             this.rows.push(row);
         }
-        const height = shown.length * rowHeight + LIST_PAD * 2;
+        const height = shown.length * rowHeight + pad * 2;
         this.list.position.set(0, top);
-        this.tell(this.listPlate, 'setSize', { width, height });
+        if (this.listPlate) this.tell(this.listPlate, 'setSize', { width, height });
         this.rows.forEach((row, i) => {
             const round = shown[i];
             for (const label of [row.number, row.left, row.right]) label.visible = !!round;
             if (!round) return;
-            const y = LIST_PAD + rowHeight * (i + 0.5);
-            this.tell(row.number, 'setText', `${first + i + 1}.`);
-            this.tell(row.number, 'setSize', LINE_SIZE);
+            const y = pad + rowHeight * (i + 0.5);
+            this.tell(row.number, 'setText', frosted ? '#' + (first + i + 1) : `${first + i + 1}.`);
+            this.tell(row.number, 'setSize', frosted ? 10 : LINE_SIZE);
             this.tell(row.left, 'setText', String(round.left));
             this.tell(row.right, 'setText', String(round.right));
-            row.number.position.set(LIST_PAD, y);
+            row.number.position.set(frosted ? width / 2 : LIST_PAD, y);
             row.left.position.set(width * COLUMN, y);
             row.right.position.set(width * (1 - COLUMN), y);
         });
