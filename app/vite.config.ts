@@ -149,6 +149,7 @@ export default defineConfig({
                 carrot: resolve('carrot.html'),
                 wolf: resolve('wolf.html'),
                 samuraiStage: resolve('samurai-stage.html'),
+                glassLab: resolve('glass-lab.html'),
             },
         },
     },

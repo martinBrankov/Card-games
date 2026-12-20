@@ -1,0 +1,142 @@
+import { Application, Sprite, Texture } from 'pixi.js';
+import { neutralGlass } from '../elements/base/neutralGlass';
+
+const host = document.querySelector<HTMLElement>('#sample')!;
+const button = document.querySelector<HTMLButtonElement>('#lens')!;
+const inputs = [...document.querySelectorAll('input')];
+const patterns = [...document.querySelectorAll<HTMLButtonElement>('#patterns button')];
+const params = new URLSearchParams(location.search);
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
+let x = clamp(Number(params.get('x') ?? .5) || 0);
+let y = clamp(Number(params.get('y') ?? .5) || 0);
+let pattern = Math.max(0, Math.min(2, parseInt(params.get('bg') ?? '0') || 0));
+for (const input of inputs) input.value = params.get(input.id) ?? input.defaultValue;
+
+const app = new Application();
+await app.init({ preference: 'webgl', useBackBuffer: true, antialias: true, autoStart: false,
+    autoDensity: true, resolution: Math.min(devicePixelRatio, 2) });
+app.canvas.setAttribute('aria-hidden', 'true');
+host.prepend(app.canvas);
+const surface = document.createElement('canvas');
+const ctx = surface.getContext('2d')!;
+const backdrop = new Sprite(Texture.from(surface));
+const lens = neutralGlass();
+app.stage.addChild(backdrop, lens.pane);
+
+// Draw only when the test pattern or viewport changes.
+function background() {
+    const w = host.clientWidth, h = host.clientHeight;
+    app.renderer.resize(w, h);
+    surface.width = w;
+    surface.height = h;
+    const gradient = ctx.createLinearGradient(0, 0, w * .28, h);
+    const colors = ['#510634','#fc3646','#ffab24','#04986a','#004778','#2458fa','#9322cb','#190935'];
+    colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+    if (pattern === 2) {
+        const steps = ['#060606','#444','#a4a4a4','#fff'];
+        steps.forEach((color, i) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, i * h / 4, w, h / 4 + 1);
+            ctx.fillStyle = steps[3 - i];
+            ctx.fillRect(w / 2, i * h / 4, w / 2, h / 4 + 1);
+        });
+    } else {
+        for (let i = -1; i < 9; i++) {
+            const top = h * i / 7;
+            const wave = new Path2D();
+            wave.moveTo(0, top);
+            wave.bezierCurveTo(w * .32, top + h * .22, w * .68, top - h * .22, w, top);
+            wave.lineTo(w, h * 2);
+            wave.lineTo(0, h * 2);
+            const shade = ctx.createLinearGradient(0, top - h * .07, 0, top + h * .15);
+            shade.addColorStop(0, '#ffffff58');
+            shade.addColorStop(.63, '#00000042');
+            shade.addColorStop(1, '#00000000');
+            ctx.fillStyle = shade;
+            ctx.fill(wave);
+            ctx.strokeStyle = '#ffffff52';
+            ctx.stroke(wave);
+        }
+        if (pattern === 1) {
+            ctx.font = 'bold 27px Georgia';
+            ctx.fillStyle = '#ffffffce';
+            for (let row = 0; row < h / 38 + 1; row++)
+                for (let col = -1; col <= w / 42; col++)
+                    ctx.fillText('♣♦♥♠'[(col + row + 4) % 4], col * 42 + (row % 2) * 21, row * 38 + 24);
+        }
+    }
+    backdrop.texture.source.update();
+    backdrop.texture.update();
+    backdrop.width = w;
+    backdrop.height = h;
+    patterns.forEach((item, i) => item.setAttribute('aria-pressed', String(i === pattern)));
+    draw();
+}
+
+function draw() {
+    const left = Math.round(x * (host.clientWidth - button.offsetWidth));
+    const top = Math.round(y * (host.clientHeight - button.offsetHeight));
+    button.style.transform = 'translate(' + left + 'px,' + top + 'px)';
+    lens.pane.position.set(left, top);
+    app.render();
+}
+
+function settings() {
+    const [blur, white, radius] = inputs.map(input => input.valueAsNumber);
+    inputs.forEach(input => {
+        input.parentElement!.querySelector('output')!.value = input.value + (input.id === 'white' ? '%' : ' px');
+    });
+    button.style.borderRadius = radius + 'px';
+    lens.set(button.offsetWidth, button.offsetHeight, blur, white / 100, radius);
+    draw();
+}
+
+let dx = 0, dy = 0;
+function move(event: PointerEvent) {
+    if (!host.hasPointerCapture(event.pointerId)) return;
+    const rect = host.getBoundingClientRect();
+    x = clamp((event.clientX - rect.left - dx) / (rect.width - button.offsetWidth));
+    y = clamp((event.clientY - rect.top - dy) / (rect.height - button.offsetHeight));
+    draw();
+}
+host.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const rect = button.getBoundingClientRect();
+    dx = event.target === button ? event.clientX - rect.left : rect.width / 2;
+    dy = event.target === button ? event.clientY - rect.top : rect.height / 2;
+    host.setPointerCapture(event.pointerId);
+    move(event);
+};
+host.onpointermove = move;
+button.onkeydown = event => {
+    if (!event.key.startsWith('Arrow')) return;
+    event.preventDefault();
+    x = clamp(x + .05 * (Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft')));
+    y = clamp(y + .05 * (Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp')));
+    draw();
+};
+patterns.forEach((item, i) => item.onclick = () => { pattern = i; background(); });
+inputs.forEach(input => input.oninput = settings);
+document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => {
+    inputs.forEach(input => input.value = input.defaultValue);
+    x = y = .5;
+    pattern = 0;
+    background();
+    settings();
+};
+const copy = document.querySelector<HTMLButtonElement>('#copy')!;
+copy.onclick = async () => {
+    const url = new URL(location.href);
+    for (const input of inputs) url.searchParams.set(input.id, input.value);
+    url.searchParams.set('x', x.toFixed(3));
+    url.searchParams.set('y', y.toFixed(3));
+    url.searchParams.set('bg', String(pattern));
+    try {
+        await navigator.clipboard.writeText(url.href);
+        copy.textContent = 'Копирано ✓';
+        setTimeout(() => copy.textContent = 'Копирай линк', 1800);
+    } catch { window.prompt('Копирай адреса', url.href); }
+};
+new ResizeObserver(() => { background(); settings(); }).observe(host);
