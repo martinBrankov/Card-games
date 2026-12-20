@@ -22,14 +22,17 @@ canvas{display:block;position:absolute;inset:0;pointer-events:none}
 #lens:focus-visible{outline:2px solid white;outline-offset:3px}
 footer{padding:12px 0 0;gap:12px}
 #patterns{display:flex;gap:3px;padding:3px;background:#1a1e28;border-radius:11px}
-#patterns button,#copy{font-size:13px;font-weight:600;padding:9px 12px;border-radius:8px}
-[aria-pressed=true]{background:#393f4e}
+#patterns button,#copy{font-size:13px;font-weight:600;padding:9px 10px;border-radius:8px}
+#patterns{flex:1;min-width:0}
+#patterns button{font:22px/1 system-ui;padding:6px 10px;background:#303746}
+#patterns select{min-width:0;flex:1;background:#1a1e28;color:inherit;border:0;text-align:center;font:600 14px system-ui;cursor:pointer}
+#sample[data-message]::after{content:attr(data-message);position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#12141fee;padding:7px 12px;border-radius:8px;white-space:nowrap;pointer-events:none}
 #copy{color:#ffd27e;white-space:nowrap;padding-inline:5px}
 #settings{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:12px}
 label{min-width:0;font-size:13px;color:#dce0e8}
 output{font-variant-numeric:tabular-nums;color:#ffce77}
 input{display:block;width:100%;margin:7px 0 0;accent-color:#ffd17a;height:22px;cursor:pointer}
-@media(max-width:550px){#settings{grid-template-columns:1fr;gap:3px}label{display:flex;align-items:center;gap:16px}.row{width:128px;flex-shrink:0}input{margin:0;height:30px;min-width:0}#patterns button,#copy{font-size:12px;padding:9px 7px}footer{gap:2px}}
+@media(max-width:550px){#settings{grid-template-columns:1fr;gap:3px}label{display:flex;align-items:center;gap:16px}.row{width:128px;flex-shrink:0}input{margin:0;height:30px;min-width:0}#copy{font-size:12px;padding:9px 7px}footer{gap:2px}}
 </style>
 </head>
 <body>
@@ -39,14 +42,30 @@ input{display:block;width:100%;margin:7px 0 0;accent-color:#ffd17a;height:22px;c
 <div id="sample"><button id="lens" aria-describedby="guide">Старт</button></div>
 <footer>
 <div id="patterns" role="group" aria-label="Фон">
-<button aria-pressed="true">Цветове</button><button aria-pressed="false">Шарки</button><button aria-pressed="false">Контраст</button>
+<button id="prev" aria-label="Предишен фон">‹</button>
+<select aria-label="Избери фон" id="bg">
+<optgroup label="Игри">
+<option value="belot" data-file="gold/games/belot/felt@2x.webp">Белот</option>
+<option value="chess" data-file="chess/background@2x.webp">Шах</option>
+<option value="battleship" data-file="battleship/ocean@2x.webp">Морска битка</option>
+<option value="laurel-pass" data-file="laurel-pass/board.webp">Лавров проход</option>
+<option value="mines" data-file="gold/games/mines/background@2x.webp">Мини</option>
+<option value="flight" data-file="gold/games/flight/background@2x.webp">Полет</option>
+<option value="jewels" data-file="gold/games/jewels/background@2x.webp">Скъпоценности</option>
+<option value="billiards" data-file="gold/games/billiards/background@2x.webp">Билярд</option>
+</optgroup>
+<optgroup label="Тестови фонове">
+<option value="0">Цветове</option><option value="1">Шарки</option><option value="2">Контраст</option>
+</optgroup>
+</select>
+<button id="next" aria-label="Следващ фон">›</button>
 </div>
 <button id="copy">Копирай линк</button>
 </footer>
 <div id="settings">
-<label><span class="row">Размазване <output></output></span><input id="blur" type="range" min="0" max="24" value="12"></label>
-<label><span class="row">Бяло <output></output></span><input id="white" type="range" min="0" max="85" value="47"></label>
-<label><span class="row">Заобляне <output></output></span><input id="radius" type="range" min="2" max="24" value="11"></label>
+<label><span class="row">Размазване <output></output></span><input id="blur" type="range" min="0" max="24" value="5"></label>
+<label><span class="row">Бяло <output></output></span><input id="white" type="range" min="0" max="85" value="30"></label>
+<label><span class="row">Заобляне <output></output></span><input id="radius" type="range" min="2" max="24" value="5"></label>
 </div>
 </main>
 <script type="module" src="./src/core/glassLab.ts"></script>

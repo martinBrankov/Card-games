@@ -4,12 +4,15 @@ import { neutralGlass } from '../elements/base/neutralGlass';
 const host = document.querySelector<HTMLElement>('#sample')!;
 const button = document.querySelector<HTMLButtonElement>('#lens')!;
 const inputs = [...document.querySelectorAll('input')];
-const patterns = [...document.querySelectorAll<HTMLButtonElement>('#patterns button')];
+const picker = document.querySelector<HTMLSelectElement>('#bg')!;
+const start = { x: .238, y: .150 };
 const params = new URLSearchParams(location.search);
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
-let x = clamp(Number(params.get('x') ?? .5) || 0);
-let y = clamp(Number(params.get('y') ?? .5) || 0);
-let pattern = Math.max(0, Math.min(2, parseInt(params.get('bg') ?? '0') || 0));
+let x = clamp(Number(params.get('x') ?? start.x) || 0);
+let y = clamp(Number(params.get('y') ?? start.y) || 0);
+picker.value = params.get('bg') ?? 'belot';
+if (picker.selectedIndex < 0) picker.selectedIndex = 0;
+let image: HTMLImageElement | undefined;
 for (const input of inputs) input.value = params.get(input.id) ?? input.defaultValue;
 
 const app = new Application();
@@ -29,6 +32,43 @@ function background() {
     app.renderer.resize(w, h);
     surface.width = w;
     surface.height = h;
+    if (image) {
+        const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+        const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+        ctx.drawImage(image, (w - width) / 2, (h - height) / 2, width, height);
+    } else if (!picker.selectedOptions[0].dataset.file) {
+        drawPattern(w, h, Number(picker.value));
+    }
+    backdrop.texture.source.update();
+    backdrop.texture.update();
+    backdrop.width = w;
+    backdrop.height = h;
+    draw();
+}
+
+async function changeBackground() {
+    const option = picker.selectedOptions[0];
+    const file = option.dataset.file;
+    image = undefined;
+    delete host.dataset.message;
+    if (file) {
+        host.dataset.message = 'Зареждане…';
+        const next = new Image();
+        next.src = './asset-packs/' + file;
+        try {
+            await next.decode();
+            if (!option.selected) return;
+            image = next;
+            delete host.dataset.message;
+        } catch {
+            if (!option.selected) return;
+            host.dataset.message = 'Фонът не се зареди';
+        }
+    }
+    background();
+}
+
+function drawPattern(w: number, h: number, pattern: number) {
     const gradient = ctx.createLinearGradient(0, 0, w * .28, h);
     const colors = ['#510634','#fc3646','#ffab24','#04986a','#004778','#2458fa','#9322cb','#190935'];
     colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
@@ -67,12 +107,6 @@ function background() {
                     ctx.fillText('♣♦♥♠'[(col + row + 4) % 4], col * 42 + (row % 2) * 21, row * 38 + 24);
         }
     }
-    backdrop.texture.source.update();
-    backdrop.texture.update();
-    backdrop.width = w;
-    backdrop.height = h;
-    patterns.forEach((item, i) => item.setAttribute('aria-pressed', String(i === pattern)));
-    draw();
 }
 
 function draw() {
@@ -117,13 +151,19 @@ button.onkeydown = event => {
     y = clamp(y + .05 * (Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp')));
     draw();
 };
-patterns.forEach((item, i) => item.onclick = () => { pattern = i; background(); });
+picker.onchange = changeBackground;
+for (const [id, delta] of [['prev', -1], ['next', 1]] as const) {
+    document.getElementById(id)!.onclick = () => {
+        picker.selectedIndex = (picker.selectedIndex + delta + picker.length) % picker.length;
+        void changeBackground();
+    };
+}
+void changeBackground();
 inputs.forEach(input => input.oninput = settings);
 document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => {
     inputs.forEach(input => input.value = input.defaultValue);
-    x = y = .5;
-    pattern = 0;
-    background();
+    x = start.x;
+    y = start.y;
     settings();
 };
 const copy = document.querySelector<HTMLButtonElement>('#copy')!;
@@ -132,7 +172,7 @@ copy.onclick = async () => {
     for (const input of inputs) url.searchParams.set(input.id, input.value);
     url.searchParams.set('x', x.toFixed(3));
     url.searchParams.set('y', y.toFixed(3));
-    url.searchParams.set('bg', String(pattern));
+    url.searchParams.set('bg', picker.value);
     try {
         await navigator.clipboard.writeText(url.href);
         copy.textContent = 'Копирано ✓';

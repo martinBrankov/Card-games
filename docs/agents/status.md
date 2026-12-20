@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Glass lab now opens with Martin’s 5 px blur, 30% white, 5 px radius and saved position over Belot. Eight game backgrounds selectable alongside the three original tests. No gameplay changes.
 - 2026-12-20 · Added isolated glass-lab.html to preview a draggable neutral Pixi glass button over procedural colour, pattern and grayscale backgrounds. Shareable settings. Await Martin’s approval before applying to any game.
 - 2026-12-20 · Restored the original hand and south portrait positions in Belot Glass. Only the two bidding rows use alternate coordinates. Card art and backdrop remain unchanged.
 - 2026-12-20 · Refined Belot Glass to match the approved felt-tinted glass concept. Adjusted corner radii, inner reflections, portrait labels, bid key sizes and bottom spacing. Classic and other games retain their existing layouts.
