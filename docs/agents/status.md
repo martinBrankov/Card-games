@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Restored the original hand and south portrait positions in Belot Glass. Only the two bidding rows use alternate coordinates. Card art and backdrop remain unchanged.
 - 2026-12-20 · Refined Belot Glass to match the approved felt-tinted glass concept. Adjusted corner radii, inner reflections, portrait labels, bid key sizes and bottom spacing. Classic and other games retain their existing layouts.
 - 2026-12-20 · Added optional Glass game controls alongside default Classic. Lobby saves the choice, play pages support skin=glass or classic previews independently of pack. Shared Pixi buttons, navigation, hints, keyboard, tower and custom 3D controls plus HTML fallbacks use the selected style. See app/docs/assets-and-skins.md.
 - 2026-12-20 · Single-line Banner notices and turn lines in Chess, Dama, Morris and Ludo use the soft shading of Battleship’s waiting message. Two-line results retain their original presentation.

@@ -70,13 +70,11 @@ const TALL: TableLayout = {
     calls: { x: 200, y: 698 },
 };
 
-// Leave room for the taller suit keys and the lower rail of the table.
+// Fit the taller controls below the unchanged hand and player portrait.
 const GLASS_TALL: TableLayout = {
     ...TALL,
-    portraits: { ...TALL.portraits, south: { x: 200, y: 548 } },
-    hand: { x: 200, y: 399 },
-    suits: { x: 200, y: 588 },
-    calls: { x: 200, y: 668 },
+    suits: { x: 200, y: 630 },
+    calls: { x: 200, y: 696 },
 };
 
 /**
