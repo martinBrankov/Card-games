@@ -6,6 +6,7 @@ export const legacyEffects = {
 const legacyDefaults = { ...legacyEffects, blur: 6, white: 30, radius: 5, text: '#101013', textAlpha: 100 };
 const defaults = { ...legacyDefaults, textAlpha: 70, shadowAlpha: 40 };
 const key = 'gamuko.glassSettings';
+const settingsVersion = 3;
 const color = /^#[0-9a-f]{6}$/i;
 export const modes = ['active', 'selected', 'inactive'] as const;
 export const interactions = ['normal', 'hover', 'pressed', 'disabled'] as const;
@@ -15,12 +16,17 @@ export type Look = typeof defaults & { opacity: number; emphasis: number };
 export type Styles = Record<Mode, Record<Interaction, Look>>;
 
 export function makeStyles(base?: typeof defaults): Styles {
+    return buildStyles(base, settingsVersion);
+}
+
+function buildStyles(base: typeof defaults | undefined, version: number): Styles {
     const group = (mode: Mode) => {
         const look = (state: Interaction) => ({
             ...defaults,
             shadowAlpha: state === 'pressed' || state === 'disabled' ? 30 : defaults.shadowAlpha,
+            textAlpha: state === 'disabled' && version >= 3 ? 28 : defaults.textAlpha,
             ...base,
-            opacity: state === 'disabled' ? 78 : mode === 'inactive' ? 80 : 100,
+            opacity: state === 'disabled' ? (version >= 3 ? 90 : 78) : mode === 'inactive' ? 80 : 100,
             emphasis: mode === 'selected' ? 100 : state === 'hover' ? 40 : 0,
         });
         return { normal: look('normal'), hover: look('hover'), pressed: look('pressed'), disabled: look('disabled') };
@@ -44,13 +50,14 @@ function readStyles(): Styles {
         const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
         if (saved) {
             // Upgrade untouched states from older editors, preserving custom looks.
-            const previous = makeStyles(legacyDefaults);
+            const version = saved.version ?? 1;
+            const previous = version < settingsVersion ? buildStyles(version === 1 ? legacyDefaults : undefined, version) : null;
             const current = makeStyles();
             for (const mode of modes) for (const state of interactions) {
                 const look = saved[mode]?.[state];
                 if (!look) continue;
                 const restored = { ...legacyEffects, textAlpha: legacyDefaults.textAlpha, ...look };
-                const untouched = !saved.version && Object.entries(previous[mode][state])
+                const untouched = previous && Object.entries(previous[mode][state])
                     .every(([field, value]) => restored[field] === value);
                 saved[mode][state] = untouched ? current[mode][state] : restored;
             }
@@ -66,7 +73,7 @@ function readStyles(): Styles {
 }
 
 export function saveGlass(settings: Styles) {
-    localStorage.setItem(key, JSON.stringify({ ...settings, version: 2 }));
+    localStorage.setItem(key, JSON.stringify({ ...settings, version: settingsVersion }));
 }
 
 export function lightText(hex: string) {

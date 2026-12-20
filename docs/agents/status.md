@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Glass disabled preset now uses 90% opacity and 28% text alpha across modes. Migrate untouched v1/v2 states, preserve custom settings.
 - 2026-12-20 · Glass button icons and scene controls use the per-state shadow without caption stroke. Glass Lab previews both icon and text. Checked Belot and Mines at 2×.
 - 2026-12-20 · Promoted Martin’s Glass Lab normal button preset to all three modes. Text alpha 70%, shadow 40/40/30/30%. Upgrade untouched stored states while retaining custom values and legacy links.
 - 2026-12-20 · Glass Lab adds per-state caption outlines and shadows with automatic or custom colors, saved links and Pixi/Canvas/DOM rendering. Tested all 12 states in Belot and legacy links.
