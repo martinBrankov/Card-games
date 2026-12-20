@@ -1,4 +1,4 @@
-import { preset } from '../../../../shared/glassSettings';
+import { preset, styles } from '../../../../shared/glassSettings';
 import type { GlassPanes } from './glass';
 
 const layers = new WeakMap<HTMLCanvasElement, { panes: GlassPanes; width: number; height: number }>();
@@ -16,27 +16,30 @@ export function glassButton(c: CanvasRenderingContext2D, x: number, y: number, w
         const { a, d, e, f } = c.getTransform();
         const sx = layer.width / c.canvas.width, sy = layer.height / c.canvas.height;
         layer.panes.show((a * x + e) * sx, (d * y + f) * sy, a * w * sx, d * h * sy, active ? 'pressed' : 'normal');
-        return;
+        return active ? styles.active.pressed.text : preset.text;
     }
-    canvasGlass(c, x, y, w, h);
+    const look = active ? styles.active.pressed : preset;
+    canvasGlass(c, x, y, w, h, look);
+    return look.text;
 }
 
 // Standalone 2D players and opaque modal cards have no underlying Pixi layer.
-export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, look = preset) {
     c.save();
     const sheen = c.createLinearGradient(0, y, 0, y + h);
-    const white = preset.white / 100;
+    c.globalAlpha *= look.opacity / 100;
+    const white = look.white / 100;
     const stop = (extra: number) => 'rgba(255,255,255,' + Math.min(1, white + extra) + ')';
     sheen.addColorStop(0, stop(.26));
     sheen.addColorStop(.5, stop(0));
     sheen.addColorStop(1, stop(.15));
     c.beginPath();
-    c.roundRect(x, y, w, h, preset.radius);
+    c.roundRect(x, y, w, h, look.radius);
     c.clip();
     if ('filter' in c) {
         c.save();
         c.resetTransform();
-        c.filter = 'blur(' + preset.blur + 'px)';
+        c.filter = 'blur(' + look.blur + 'px)';
         c.drawImage(c.canvas, 0, 0);
         c.restore();
     }

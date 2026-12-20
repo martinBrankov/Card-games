@@ -347,9 +347,9 @@ export class Interface {
         }
         const button = (x: number, y: number, r: number, path: string, label: string, active: boolean) => {
             if (frosted) {
-                glassButton(c, x - r, y - r, r * 2, r * 2, active);
-                this.icon(path, x, y - 5, r / 35, darkInk);
-                this.text(label, x, y + r * 0.49, r > 32 ? 12 : 10, darkInk);
+                const color = glassButton(c, x - r, y - r, r * 2, r * 2, active);
+                this.icon(path, x, y - 5, r / 35, color);
+                this.text(label, x, y + r * 0.49, r > 32 ? 12 : 10, color);
                 return;
             }
             this.disc(x, y, r, active ? '#885926dc' : night, gold, 1.5);

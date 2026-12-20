@@ -1,4 +1,5 @@
-import { lightText, preset, saveGlass } from '../../../shared/glassSettings';
+import { interactions, lightText, makeStyles, modes, paneAlpha, saveGlass, styles, validLook,
+    type Interaction, type Look, type Mode } from '../../../shared/glassSettings';
 import { saveSkin } from '../../../shared/gameSkin';
 import { Application, Sprite, Texture } from 'pixi.js';
 import { neutralGlass } from '../elements/base/neutralGlass';
@@ -15,7 +16,33 @@ let y = clamp(Number(params.get('y') ?? start.y) || 0);
 picker.value = params.get('bg') ?? 'belot';
 if (picker.selectedIndex < 0) picker.selectedIndex = 0;
 let image: HTMLImageElement | undefined;
-for (const input of inputs) input.value = params.get(input.id) ?? String(preset[input.id as 'blur' | 'radius' | 'white']);
+const modePicker = document.querySelector<HTMLSelectElement>('#mode')!;
+const tabs = document.querySelectorAll<HTMLButtonElement>('[data-state]');
+const draft = structuredClone(styles);
+let mode = modes.find(m => m === params.get('mode')) ?? 'active';
+let state = interactions.find(s => s === params.get('state')) ?? 'normal';
+const fields = ['blur', 'white', 'radius', 'opacity', 'emphasis'] as const;
+function readLook(): Look {
+    const [blur, white, radius, opacity, emphasis] = inputs.map(input => input.valueAsNumber);
+    return { blur, white, radius, opacity, emphasis, text: text.value };
+}
+
+// Fixed order keeps links short and preserves the previous single-preset links.
+const encoded = params.get('states')?.split('~');
+if (encoded?.length === modes.length * interactions.length) {
+    for (const m of modes) for (const s of interactions) {
+        const [hex, ...values] = encoded.shift()!.split('.');
+        const [blur, white, radius, opacity, emphasis] = values.map(Number);
+        const look = { blur, white, radius, opacity, emphasis, text: '#' + hex };
+        if (validLook(look)) draft[m][s] = look;
+    }
+} else if (params.has('blur') || params.has('text')) {
+    const base = { ...draft.active.normal };
+    for (const field of fields) if (params.has(field)) base[field] = Number(params.get(field));
+    const requested = params.get('text') ?? '';
+    if (/^#?[0-9a-f]{6}$/i.test(requested)) base.text = '#' + requested.replace(/^#/, '');
+    if (validLook(base)) Object.assign(draft, makeStyles(base));
+}
 const text = document.querySelector<HTMLInputElement>('#text')!;
 const hex = document.querySelector<HTMLInputElement>('#hex')!;
 const swatches = document.querySelectorAll<HTMLButtonElement>('[data-color]');
@@ -34,13 +61,19 @@ for (const item of swatches) {
 text.oninput = () => setColor(text.value);
 hex.oninput = () => { if (hex.validity.valid) setColor(hex.value); };
 hex.onblur = () => setColor(text.value);
-const requested = params.get('text') ?? '';
-setColor(/^#?[0-9a-f]{6}$/i.test(requested) ? requested : preset.text);
+function loadState() {
+    modePicker.value = mode;
+    tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.state === state)));
+    const look = draft[mode][state];
+    inputs.forEach(input => input.value = String(look[input.id as typeof fields[number]]));
+    setColor(look.text);
+}
+loadState();
 let timeout: number;
 document.querySelector<HTMLButtonElement>('#apply')!.onclick = () => {
-    const [blur, white, radius] = inputs.map(input => input.valueAsNumber);
+    draft[mode][state] = readLook();
     try {
-        saveGlass({ blur, white, radius, text: text.value });
+        saveGlass(draft);
         saveSkin('glass');
         status.textContent = 'Запазено за „Стъкло“ в този браузър. Отвори игра от лобито.';
     } catch { status.textContent = 'Браузърът не позволява запазване. Копирай линка към теста.'; }
@@ -151,12 +184,14 @@ function draw() {
 }
 
 function settings() {
-    const [blur, white, radius] = inputs.map(input => input.valueAsNumber);
+    const look = readLook();
     inputs.forEach(input => {
-        input.parentElement!.querySelector('output')!.value = input.value + (input.id === 'white' ? '%' : ' px');
+        input.parentElement!.querySelector('output')!.value = input.value + (['blur', 'radius'].includes(input.id) ? ' px' : '%');
     });
-    button.style.borderRadius = radius + 'px';
-    lens.set(button.offsetWidth, button.offsetHeight, blur, white / 100, radius);
+    button.style.borderRadius = look.radius + 'px';
+    button.style.opacity = String(look.opacity / 100);
+    lens.pane.alpha = paneAlpha(state) * look.opacity / 100;
+    lens.set(button.offsetWidth, button.offsetHeight, look);
     draw();
 }
 
@@ -192,17 +227,37 @@ for (const [id, delta] of [['prev', -1], ['next', 1]] as const) {
     };
 }
 void changeBackground();
+function switchState(nextMode: Mode, nextState: Interaction) {
+    draft[mode][state] = readLook();
+    mode = nextMode;
+    state = nextState;
+    loadState();
+    settings();
+}
+modePicker.onchange = () => switchState(modePicker.value as Mode, state);
+tabs.forEach(tab => tab.onclick = () => switchState(mode, tab.dataset.state as Interaction));
+document.getElementById('duplicate')!.onclick = () => {
+    if (!confirm('Да заменя ли настройките на всички 12 състояния с текущите?')) return;
+    for (const m of modes) for (const s of interactions) draft[m][s] = readLook();
+};
 inputs.forEach(input => input.oninput = settings);
 document.querySelector<HTMLButtonElement>('#reset')!.onclick = () => {
-    inputs.forEach(input => input.value = input.defaultValue);
-    setColor(text.defaultValue);
+    draft[mode][state] = makeStyles()[mode][state];
+    loadState();
     x = start.x;
     y = start.y;
     settings();
 };
 const copy = document.querySelector<HTMLButtonElement>('#copy')!;
 copy.onclick = async () => {
+    draft[mode][state] = readLook();
     const url = new URL(location.href);
+    url.searchParams.set('mode', mode);
+    url.searchParams.set('state', state);
+    url.searchParams.set('states', modes.flatMap(m => interactions.map(s => {
+        const look = draft[m][s];
+        return [look.text.slice(1), ...fields.map(field => look[field])].join('.');
+    })).join('~'));
     for (const input of inputs) url.searchParams.set(input.id, input.value);
     url.searchParams.set('text', text.value.slice(1));
     url.searchParams.set('x', x.toFixed(3));

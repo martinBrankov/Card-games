@@ -1,4 +1,4 @@
-import { preset, shadow } from '../../shared/glassSettings';
+import { interactions, styles, lightText } from '../../shared/glassSettings';
 import './playControls.css';
 import { initGameSkin } from '../../shared/gameSkin';
 import type { Sound } from './core/Sound';
@@ -90,11 +90,17 @@ function setupFullscreen(button: HTMLButtonElement): void {
 export function playControls(standalone = false, gameId?: string | null) {
     initGameSkin(gameId);
     const style = document.documentElement.style;
-    style.setProperty('--glass-text', preset.text);
-    style.setProperty('--glass-shadow', shadow ? '#fffd' : '#000d');
-    style.setProperty('--glass-radius', preset.radius + 'px');
-    style.setProperty('--glass-blur', preset.blur + 'px');
-    style.setProperty('--glass-white', preset.white + '%');
+    for (const state of interactions) {
+        const look = styles.active[state];
+        const prefix = '--' + state + '-';
+        style.setProperty(prefix + 'text', look.text);
+        style.setProperty(prefix + 'shadow', lightText(look.text) ? '#000d' : '#fffd');
+        style.setProperty(prefix + 'radius', look.radius + 'px');
+        style.setProperty(prefix + 'blur', look.blur + 'px');
+        style.setProperty(prefix + 'white', look.white + '%');
+        style.setProperty(prefix + 'opacity', String(look.opacity / 100));
+        style.setProperty(prefix + 'rim', String(.56 + look.emphasis * .004));
+    }
     const controls = document.createElement('nav');
     controls.id = 'play-controls';
     controls.setAttribute('aria-label', 'Управление на играта');

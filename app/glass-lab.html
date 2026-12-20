@@ -47,11 +47,21 @@ input{display:block;width:100%;margin:7px 0 0;accent-color:#ffd17a;height:22px;c
 #status:empty{display:none}
 @media(max-height:690px){main{padding-block:6px}#sample{min-height:180px}#settings,#colors,#actions{margin-top:5px}p{margin:0 0 7px;font-size:12px}footer{padding-top:6px}}
 @media(max-width:370px){#colors{gap:4px}#colors label{gap:5px}#colors button{width:24px;height:24px}#apply{font-size:13px}}
+#states,#modes{display:flex;align-items:center;gap:4px;margin-top:8px}
+#states{background:#1a1e28;padding:3px;border-radius:10px}
+#states button{font-weight:600;font-size:13px;border-radius:7px;flex:1;padding:9px 3px}
+#states button[aria-pressed=true]{background:#ffcf77;color:#1b1610}
+#modes select{flex:1;background:#242a36;color:white;border:1px solid #444d61;border-radius:8px;font-size:14px;padding:7px}
+#modes button{font-size:13px;color:#ffd27e;padding:7px}
+#settings{grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:720px){#settings{grid-template-columns:1fr;gap:0}label{display:flex;align-items:center;gap:12px}.row{width:128px;flex-shrink:0}input{margin:0;height:27px;min-width:0}#states button{font-size:12px}}
+@media(max-height:740px){#sample{min-height:145px}#states,#modes,#settings,#actions,#colors{margin-top:5px}input{height:25px}footer{padding-top:5px}#guide{display:none}header{margin-bottom:5px}}
+@media(max-width:360px){#states button{font-size:11px}#modes select,#modes button{font-size:12px}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Стъкло</h1><button id="reset">Нулирай</button></header>
+<header><h1>Стъкло</h1><button id="reset">Нулирай състоянието</button></header>
 <p id="guide">Плъзни бутона или докосни място върху фона.</p>
 <div id="sample"><button id="lens" aria-describedby="guide">Старт</button><div id="status" role="status"></div></div>
 <footer>
@@ -76,10 +86,24 @@ input{display:block;width:100%;margin:7px 0 0;accent-color:#ffd17a;height:22px;c
 </div>
 <button id="copy">Копирай линк</button>
 </footer>
+<div id="modes">
+<select aria-label="Режим на бутона" id="mode">
+<option value="active">Обикновен</option>
+<option value="selected">Избран</option>
+<option value="inactive">Неизбран</option>
+</select>
+<button id="duplicate">Копирай към всички</button>
+</div>
+<div id="states" role="group" aria-label="Състояние">
+<button data-state="normal">В покой</button><button data-state="hover">Посочен</button>
+<button data-state="pressed">Натиснат</button><button data-state="disabled">Забранен</button>
+</div>
 <div id="settings">
 <label><span class="row">Размазване <output></output></span><input id="blur" type="range" min="0" max="24" value="6"></label>
 <label><span class="row">Бяло <output></output></span><input id="white" type="range" min="0" max="85" value="30"></label>
 <label><span class="row">Заобляне <output></output></span><input id="radius" type="range" min="2" max="24" value="5"></label>
+<label><span class="row">Плътност <output></output></span><input id="opacity" type="range" min="10" max="100" value="100"></label>
+<label><span class="row">Акцент <output></output></span><input id="emphasis" type="range" min="0" max="100" value="0"></label>
 </div>
 <div id="colors">
 <label>Текст <input type="color" id="text" value="#101013"></label>

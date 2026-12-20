@@ -1,5 +1,6 @@
+import { inkFor, type Interaction } from '../../../shared/glassSettings';
 import { belotGlass, glass } from '../../../shared/gameSkin';
-import { glassFace, ink } from '../elements/base/glass';
+import { glassFace } from '../elements/base/glass';
 import { Container, Graphics, GraphicsPath, Rectangle, Sprite, Texture } from 'pixi.js';
 import { Lobby, Modal, popupBlur } from '../components';
 import { isTopRowTitle } from '../game/base/FrameLayout';
@@ -29,7 +30,20 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         graphic.on('pointertap', () => {
             if (!nav.inert) element.click();
         });
-        return { element, graphic, pane };
+        const control = { element, graphic, pane, state: 'normal' as Interaction };
+        if (pane) {
+            const change = (state: Interaction) => {
+                control.state = state;
+                draw();
+            };
+            graphic.on('pointerover', e => { if (e.pointerType === 'mouse') change('hover'); });
+            graphic.on('pointerdown', () => change('pressed'));
+            graphic.on('pointerup', e => change(e.pointerType === 'mouse' ? 'hover' : 'normal'));
+            graphic.on('pointerout', () => change('normal'));
+            graphic.on('pointerupoutside', () => change('normal'));
+            graphic.on('pointercancel', () => change('normal'));
+        }
+        return control;
     });
 
     // Some views draw dialogs into their own canvas. Continue that backdrop
@@ -66,7 +80,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         logo.scale.set(Math.min(room / logo.texture.width, menu.height / logo.texture.height) * stage.width / canvas.width);
         logo.position.set(stage.width / 2, (menu.top + menu.height / 2 - canvas.top) * stage.height / canvas.height);
         shade.clear().rect(0, 0, stage.width, view.y).fill(0xffffff);
-        for (const { element, graphic, pane } of buttons) {
+        for (const { element, graphic, pane, state } of buttons) {
             const box = element.getBoundingClientRect();
             const svg = element.querySelector('svg');
             graphic.visible = !!svg && box.width > 0;
@@ -80,18 +94,24 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             graphic.scale.set(stage.width / canvas.width / unit);
             graphic.hitArea = new Rectangle(0, 0, side, side);
             graphic.clear();
+            let color = 0xfafbfc;
             if (pane) {
                 pane.position.copyFrom(graphic.position);
                 pane.scale.copyFrom(graphic.scale);
                 const inset = belotGlass ? side * 0.105 : 0;
-                glassFace(pane.clear(), inset, inset, side - 2 * inset, side - 2 * inset, element.matches(':focus-visible') ? 'hover' : 'normal');
+                const interaction = element.matches(':disabled') ? 'disabled'
+                    : state === 'normal' && element.matches(':focus-visible') ? 'hover' : state;
+                const look = glassFace(pane.clear(), inset, inset, side - 2 * inset, side - 2 * inset, interaction,
+                    element.getAttribute('aria-pressed') === 'true' ? 'selected' : 'active');
+                color = inkFor(look);
+                graphic.alpha = look.opacity / 100;
             } else graphic.roundRect(0, 0, side, side, side / 4).fill({ color: 0x191c23, alpha: 0.94 })
                 .stroke({ color: element.matches(':focus-visible') ? 0xffffff : 0x878991, width: unit });
             graphic.save().translateTransform(margin, margin);
             for (const path of svg.querySelectorAll('path')) {
                 if (getComputedStyle(path).display === 'none') continue;
                 graphic.path(new GraphicsPath(path.getAttribute('d') ?? '')).stroke({
-                    color: glass ? ink : 0xfafbfc, width: Number(path.getAttribute('stroke-width') ?? 2), cap: 'round', join: 'round',
+                    color, width: Number(path.getAttribute('stroke-width') ?? 2), cap: 'round', join: 'round',
                 });
             }
             graphic.restore();
@@ -109,7 +129,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     }
     nav.classList.add('in-scene');
     const observer = new MutationObserver(draw);
-    observer.observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
+    observer.observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden', 'disabled'] });
     nav.addEventListener('focusin', draw);
     nav.addEventListener('focusout', draw);
     const offResize = stage.onResize(draw);

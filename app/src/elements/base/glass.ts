@@ -1,21 +1,27 @@
-import { preset, shadow } from '../../../../shared/glassSettings';
+import { preset, shadow, styles, maskColor, paneAlpha, type Look, type Mode } from '../../../../shared/glassSettings';
 import { Container, Graphics } from 'pixi.js';
 import type { ControlState } from './theme';
-import { glassFilter, glassRadius } from './neutralGlass';
+import { glassFilter } from './neutralGlass';
 
 export const ink = parseInt(preset.text.slice(1), 16);
 export const etchedShadow = { color: shadow, alpha: 0.85, blur: 1, angle: Math.PI / 2, distance: 1 };
-let frost: ReturnType<typeof glassFilter> | undefined;
+const filters = new Map<Look, ReturnType<typeof glassFilter>>();
 
 // Each mask gets its own bounds. Keep text and icons outside the backdrop pass.
 export function glassFace(g: Graphics, x: number, y: number, w: number, h: number,
-    state: ControlState = 'normal', selected = false) {
-    if (w < 2 || h < 2) return;
-    if (!g.filters?.length) g.filters = [frost ??= glassFilter()];
-    const radius = Math.min(glassRadius, w / 2, h / 2);
-    // Encode interaction in the mask only. A white mask is the unmodified lab preset.
-    g.roundRect(x, y, w, h, radius).fill(selected ? 0x000000 : state === 'hover' ? 0x999999 : 0xffffff);
-    g.alpha = state === 'pressed' ? 0.78 : state === 'disabled' ? 0.85 : 1;
+    state: ControlState = 'normal', mode: Mode = 'active') {
+    const look = styles[mode][state];
+    if (w < 2 || h < 2) return look;
+    let filter = filters.get(look);
+    if (!filter) {
+        filter = glassFilter(look);
+        filters.set(look, filter);
+    }
+    if (g.filters?.[0] !== filter) g.filters = [filter];
+    const radius = Math.min(look.radius, w / 2, h / 2);
+    g.roundRect(x, y, w, h, radius).fill(maskColor(look));
+    g.alpha = paneAlpha(state) * look.opacity / 100;
+    return look;
 }
 
 /** Reuse independent masks for HUDs that redraw several buttons in one pass. */

@@ -1,17 +1,16 @@
-import { preset } from '../../../../shared/glassSettings';
+import { maskColor, preset, type Look } from '../../../../shared/glassSettings';
 import { defaultFilterVert, Filter, GlProgram, Graphics, Texture } from 'pixi.js';
 
 // Shared by the preview and live controls. The only source of chroma is the scene already drawn behind the lens.
-export const glassRadius = preset.radius;
-export function glassFilter() {
+export function glassFilter(look = preset) {
     return new Filter({
         blendRequired: true, antialias: 'on', resolution: 'inherit',
         resources: {
             uBackTexture: Texture.EMPTY,
             lens: {
-                uBlur: { value: preset.blur, type: 'f32' },
-                uWhite: { value: preset.white / 100, type: 'f32' },
-                uRadius: { value: glassRadius, type: 'f32' },
+                uBlur: { value: look.blur, type: 'f32' },
+                uWhite: { value: look.white / 100, type: 'f32' },
+                uRadius: { value: look.radius, type: 'f32' },
             },
         },
         glProgram: GlProgram.from({
@@ -60,9 +59,10 @@ export function neutralGlass() {
     pane.filters = [filter];
     return {
         pane,
-        set(width: number, height: number, blur: number, white: number, radius: number) {
-            Object.assign(filter.resources.lens.uniforms, { uBlur: blur, uWhite: white, uRadius: radius });
-            pane.clear().roundRect(0, 0, width, height, radius).fill(0xffffff);
+        set(width: number, height: number, look: Look) {
+            const { blur, white, radius } = look;
+            Object.assign(filter.resources.lens.uniforms, { uBlur: blur, uWhite: white / 100, uRadius: radius });
+            pane.clear().roundRect(0, 0, width, height, radius).fill(maskColor(look));
         },
     };
 }

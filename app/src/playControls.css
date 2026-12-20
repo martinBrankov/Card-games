@@ -205,15 +205,47 @@ body > #panel.modal {
 .player-menu [hidden] { display: none }
 
 :root[data-skin="glass"] :is(#play-controls:not(.in-scene) .play-control, .player-menu button, .mode-choice, #panel button, #pause) {
+    --glass-text: var(--normal-text);
+    --glass-shadow: var(--normal-shadow);
+    --glass-radius: var(--normal-radius);
+    --glass-blur: var(--normal-blur);
+    --glass-white: var(--normal-white);
+    --glass-opacity: var(--normal-opacity);
+    --glass-rim: var(--normal-rim);
+    opacity: var(--glass-opacity);
     border: 1px solid #ffffffe8;
     border-radius: var(--glass-radius);
     background: linear-gradient(rgb(255 255 255 / calc(var(--glass-white) + 17%)), rgb(255 255 255 / var(--glass-white)) 50%, rgb(255 255 255 / calc(var(--glass-white) + 9%)));
     color: var(--glass-text);
     text-shadow: 0 1px 1px var(--glass-shadow), 0 -1px 1px #0003;
-    box-shadow: inset 0 0 6px #ffffff90, 0 3px 9px #0004;
+    box-shadow: inset 0 0 6px rgb(255 255 255 / var(--glass-rim)), 0 3px 9px #0004;
     -webkit-backdrop-filter: blur(var(--glass-blur));
     backdrop-filter: blur(var(--glass-blur));
 }
-:root[data-skin="glass"] :is(.play-control, .player-menu button, .mode-choice, #panel button, #pause):active {
-    filter: brightness(.86);
+:root[data-skin="glass"] :is(#play-controls:not(.in-scene) .play-control, .player-menu button, .mode-choice, #panel button, #pause):is(:hover,:focus-visible) {
+    --glass-text: var(--hover-text);
+    --glass-shadow: var(--hover-shadow);
+    --glass-radius: var(--hover-radius);
+    --glass-blur: var(--hover-blur);
+    --glass-white: var(--hover-white);
+    --glass-opacity: var(--hover-opacity);
+    --glass-rim: var(--hover-rim);
+}
+:root[data-skin="glass"] :is(#play-controls:not(.in-scene) .play-control, .player-menu button, .mode-choice, #panel button, #pause):active {
+    --glass-text: var(--pressed-text);
+    --glass-shadow: var(--pressed-shadow);
+    --glass-radius: var(--pressed-radius);
+    --glass-blur: var(--pressed-blur);
+    --glass-white: var(--pressed-white);
+    --glass-opacity: var(--pressed-opacity);
+    --glass-rim: var(--pressed-rim);
+}
+:root[data-skin="glass"] :is(#play-controls:not(.in-scene) .play-control, .player-menu button, .mode-choice, #panel button, #pause):disabled {
+    --glass-text: var(--disabled-text);
+    --glass-shadow: var(--disabled-shadow);
+    --glass-radius: var(--disabled-radius);
+    --glass-blur: var(--disabled-blur);
+    --glass-white: var(--disabled-white);
+    --glass-opacity: var(--disabled-opacity);
+    --glass-rim: var(--disabled-rim);
 }

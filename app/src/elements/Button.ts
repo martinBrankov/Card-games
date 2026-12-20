@@ -1,3 +1,4 @@
+import { inkFor, lightText } from '../../../shared/glassSettings';
 import { belotGlass, glass } from '../../../shared/gameSkin';
 import { etchedShadow, glassFace, ink } from './base/glass';
 import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
@@ -130,6 +131,8 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     private readonly labelText = new Text({ text: '' });
     private iconView: Container | null = null;
     private active: boolean;
+    // Action bars can control selection externally without toggling on press.
+    private controlledSelection = false;
     private forcedState: ControlState | null = null;
 
     constructor(settings?: Settings<ButtonConfig>, context?: ElementContext) {
@@ -224,7 +227,8 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     }
 
     private setActive(active: boolean): void {
-        if (active === this.active) return;
+        if (active === this.active && (this.controlledSelection || !glass)) return;
+        this.controlledSelection = true;
         this.active = active;
         this.config = { ...this.config, active };
         this.render();
@@ -312,13 +316,21 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.skin.visible = false;
             this.pane.visible = true;
             this.pane.y = dy;
-            glassFace(this.pane.clear(), 0, 0, w, h, this.state, c.toggle && this.active);
+            const mode = !this.active ? 'inactive' : (c.toggle || this.controlledSelection) ? 'selected' : 'active';
+            const style = glassFace(this.pane.clear(), 0, 0, w, h, this.state, mode);
+            const color = inkFor(style);
+            const shadowColor = lightText(style.text) ? 0x000000 : 0xffffff;
+            if (this.etching) this.etching.tint = shadowColor;
+            if (this.heading) {
+                this.heading.style.fill = color;
+                this.heading.style.dropShadow = { ...etchedShadow, color: shadowColor };
+            }
             this.content.position.set(w / 2, h / 2 + dy);
             const symbol = this.suit || c.texts.label;
             this.labelText.tint = /[♦♥]/.test(symbol) ? (belotGlass ? 0xd00009 : 0xb70825)
-                : /^[♣♠]$/.test(symbol) ? 0x101013 : ink;
-            if (this.iconView) this.iconView.tint = ink;
-            this.alpha = this.state === 'disabled' ? 0.78 : this.active ? 1 : 0.8;
+                : /^[♣♠]$/.test(symbol) ? 0x101013 : color;
+            if (this.iconView) this.iconView.tint = color;
+            this.content.alpha = style.opacity / 100;
             return;
         }
         this.skin.visible = true;

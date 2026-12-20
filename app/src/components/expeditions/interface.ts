@@ -269,12 +269,13 @@ export class Interface {
             c.restore();
         }
         circle(79 + this.x * 34, h - 81 - this.y * 34, 23, '#ffffffac', white);
-        if (frosted) glassButton(c, w - 126, h - 130, 98, 98, !!(near || s.action));
+        let actionText = near || s.action ? ink : color;
+        if (frosted) actionText = glassButton(c, w - 126, h - 130, 98, 98, !!(near || s.action));
         else {
             circle(w - 77, h - 81, 52, glass, color);
             circle(w - 77, h - 81, 44, near || s.action ? color : '#ffffff18', color + '66');
         }
-        text(act, w - 77, h - 81, 15, frosted ? darkInk : near || s.action ? ink : color, 'center', 80);
+        text(act, w - 77, h - 81, 15, actionText, 'center', 80);
         const ring = s.charge || (s.cooldown > 0 ? 1 - s.cooldown / 3 : s.stamina < 100 ? s.stamina / 100 : 0);
         if (ring) {
             c.beginPath();

@@ -1,3 +1,4 @@
+import { inkFor, lightText, styles } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { etchedShadow, GlassPanes, ink as darkInk } from '../elements/base/glass';
 import type { WarlordActor } from './WarlordActor';
@@ -75,6 +76,7 @@ class Layer extends Container {
             ));
         this.l++;
         l.visible = true;
+        l.alpha = 1;
         l.text = value;
         l.style.fontFamily = serif ? 'Georgia' : 'Arial';
         l.style.fontSize = Math.round(size);
@@ -225,7 +227,11 @@ export class SamuraiView extends Component<
     ) {
         if (frosted) {
             layer.panes.show(x - w / 2, y - h / 2, w, h, enabled ? 'normal' : 'disabled');
-            layer.text(label, x, y, size, enabled ? darkInk : 0x67636a, w - 10);
+            const look = styles.active[enabled ? 'normal' : 'disabled'];
+            const caption = layer.text(label, x, y, size, inkFor(look), w - 10);
+            caption.style.stroke = { width: 0, alpha: 0 };
+            caption.style.dropShadow = { ...etchedShadow, color: lightText(look.text) ? 0 : 0xffffff };
+            caption.alpha = look.opacity / 100;
         } else {
             layer.box(x, y + 3, w, h, 0x390e0d, 0x754723, 12);
             layer.box(x, y, w, h, enabled ? (active ? 0x9b151b : 0x261923) : 0x322c34, enabled ? gold : 0x736059, 12);
