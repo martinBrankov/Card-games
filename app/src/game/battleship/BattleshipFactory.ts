@@ -28,15 +28,13 @@ export interface BattleshipComponents {
 /**
  * The 9-slice edges of the GPT pictures (texture points: the files are @2x), measured on them by
  * `app/scripts/battleship/import.py`'s output: the frame's moulding is ≈ 15 points wide (corner ornaments
- * inside 16), drawn at `scale` so it stays ≈ 11 px, inside the board's padding; the fire button's
- * round ends and gold rim fit in 40 × 30.
+ * inside 16), drawn at `scale` so it stays ≈ 11 px, inside the board's padding.
  */
 export const BATTLESHIP_FRAME = { slice: [16, 16, 16, 16] as [number, number, number, number], scale: 0.72 };
-const FIRE_SLICE: [number, number, number, number] = [40, 30, 40, 30];
 
 /** Creates the components (the gold skin plus the sea pictures of the pack) and the logic. */
 export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipComponents, BattleshipLogic> {
-    protected readonly assetRoles = ['background', 'menuButton', 'avatarPlayer', 'avatarOpponent', 'buttonDark', 'buttonGold', 'label', 'ocean', 'boardFrame', 'fireButton', 'hit', 'miss', 'target', 'ship2', 'ship3', 'ship4', 'ship5'];
+    protected readonly assetRoles = ['background', 'menuButton', 'avatarPlayer', 'avatarOpponent', 'buttonDark', 'buttonGold', 'label', 'ocean', 'boardFrame', 'hit', 'miss', 'target', 'ship2', 'ship3', 'ship4', 'ship5'];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): BattleshipLogic {
@@ -70,7 +68,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
                 buttonHeight: 48,
                 font: 'serif',
                 fontSize: 20,
-                actions: [{ id: 'FIRE', label: t.fire, assets: gold.pictureButton('fireButton', FIRE_SLICE, gold.cream) }],
+                actions: [button('FIRE', t.fire, 'gold')],
             }),
             tools: this.create(ActionBar, {
                 maxWidth: 380,
