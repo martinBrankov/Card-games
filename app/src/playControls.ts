@@ -1,4 +1,4 @@
-import { interactions, styles, cssEffects, lightText, dialogWhite } from '../../shared/glassSettings';
+import { interactions, styles, cssEffects, lightText, dialogWhite, rimStrength } from '../../shared/glassSettings';
 import './playControls.css';
 import { initGameSkin } from '../../shared/gameSkin';
 import type { Sound } from './core/Sound';
@@ -105,7 +105,8 @@ export function playControls(standalone = false, gameId?: string | null) {
         style.setProperty(prefix + 'blur', look.blur + 'px');
         style.setProperty(prefix + 'white', look.white + '%');
         style.setProperty(prefix + 'opacity', String(look.opacity / 100));
-        style.setProperty(prefix + 'rim', String(.56 + look.emphasis * .004));
+        style.setProperty(prefix + 'rim', String((.56 + look.emphasis * .004) * rimStrength(state)));
+        if (state === 'disabled') style.setProperty('--disabled-edge', String(232 / 255 * rimStrength(state)));
     }
     const controls = document.createElement('nav');
     controls.id = 'play-controls';

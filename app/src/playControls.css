@@ -279,6 +279,7 @@ body > #panel.modal {
     --glass-white: var(--disabled-white);
     --glass-opacity: var(--disabled-opacity);
     --glass-rim: var(--disabled-rim);
+    border-color: rgb(255 255 255 / var(--disabled-edge));
 }
 :root[data-skin="glass"] #play-controls:not(.in-scene) .play-control svg {
     filter: drop-shadow(var(--glass-icon-shadow));

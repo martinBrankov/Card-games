@@ -51,7 +51,7 @@ export function glassFace(g: Graphics, x: number, y: number, w: number, h: numbe
     if (w < 2 || h < 2) return look;
     let filter = filters.get(look);
     if (!filter) {
-        filter = glassFilter(look);
+        filter = glassFilter(look, undefined, state);
         filters.set(look, filter);
     }
     if (g.filters?.[0] !== filter) g.filters = [filter];

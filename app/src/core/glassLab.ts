@@ -232,7 +232,7 @@ function settings() {
     button.style.opacity = String(look.opacity / 100);
     caption.style.opacity = String(look.textAlpha / 100);
     lens.pane.alpha = paneAlpha(state) * look.opacity / 100;
-    lens.set(button.offsetWidth, button.offsetHeight, look);
+    lens.set(button.offsetWidth, button.offsetHeight, look, state);
     draw();
 }
 

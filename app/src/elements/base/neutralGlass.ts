@@ -1,8 +1,8 @@
-import { maskColor, preset, type Look } from '../../../../shared/glassSettings';
+import { maskColor, preset, rimStrength, type Interaction, type Look } from '../../../../shared/glassSettings';
 import { defaultFilterVert, Filter, GlProgram, Graphics, Texture } from 'pixi.js';
 
 // Shared by the preview and live controls. The only source of chroma is the scene already drawn behind the lens.
-export function glassFilter(look = preset, dialog?: 'light' | 'smoke') {
+export function glassFilter(look = preset, dialog?: 'light' | 'smoke', state: Interaction = 'normal') {
     // Dialogs already have a blurred scene underneath. Keep large passes inexpensive.
     const samples = dialog ? 12 : 48;
     return new Filter({
@@ -12,6 +12,7 @@ export function glassFilter(look = preset, dialog?: 'light' | 'smoke') {
             lens: {
                 uBlur: { value: look.blur, type: 'f32' },
                 uWhite: { value: look.white / 100, type: 'f32' },
+                uRim: { value: rimStrength(state), type: 'f32' },
                 uRadius: { value: look.radius, type: 'f32' },
             },
         },
@@ -28,6 +29,7 @@ export function glassFilter(look = preset, dialog?: 'light' | 'smoke') {
                 uniform float uBlur;
                 uniform float uWhite;
                 uniform float uRadius;
+                uniform float uRim;
                 void main() {
                     vec2 halfSize = uOutputFrame.zw * .5;
                     vec2 p = vTextureCoord * uInputSize.xy - halfSize;
@@ -51,7 +53,7 @@ export function glassFilter(look = preset, dialog?: 'light' | 'smoke') {
                     float mask = shape.a;
                     float emphasis = mask - shape.r;
                     rim += emphasis * (.18 + .6 * (1.-smoothstep(2.,3.,edge)));
-                    finalColor = vec4(mix(glass,vec3(1.),min(.96,rim+sheen))*mask,mask);
+                    finalColor = vec4(mix(glass,vec3(1.),min(.96,rim*uRim+sheen))*mask,mask);
                 }`,
         }),
     });
@@ -63,9 +65,9 @@ export function neutralGlass() {
     pane.filters = [filter];
     return {
         pane,
-        set(width: number, height: number, look: Look) {
+        set(width: number, height: number, look: Look, state: Interaction) {
             const { blur, white, radius } = look;
-            Object.assign(filter.resources.lens.uniforms, { uBlur: blur, uWhite: white / 100, uRadius: radius });
+            Object.assign(filter.resources.lens.uniforms, { uBlur: blur, uWhite: white / 100, uRadius: radius, uRim: rimStrength(state) });
             pane.clear().roundRect(0, 0, width, height, radius).fill(maskColor(look));
         },
     };
