@@ -8,6 +8,9 @@ import { isTopRowTitle } from '../game/base/FrameLayout';
 import { titleLogo } from './titleLogo';
 import type { Stage } from './Stage';
 
+const iconRatio = 0.56;
+// Keep all glass masks in the same 24-unit design space, independent of the SVG viewBox.
+const paneSide = 24 / iconRatio;
 const controlInset = (side: number) => belotGlass ? side * 0.105 : 0;
 
 /** Visible right edge of the top controls in scene units, excluding the touch padding. */
@@ -99,7 +102,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             if (pane) pane.visible = graphic.visible;
             if (!svg || !graphic.visible) continue;
             const size = svg.viewBox.baseVal.width;
-            const side = size / 0.56;
+            const side = size / iconRatio;
             const margin = (side - size) / 2;
             const unit = side / box.width;
             graphic.position.set((box.left - canvas.left) * stage.width / canvas.width, (box.top - canvas.top) * stage.height / canvas.height);
@@ -109,11 +112,11 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             let color = 0xfafbfc;
             if (pane) {
                 pane.position.copyFrom(graphic.position);
-                pane.scale.copyFrom(graphic.scale);
-                const inset = controlInset(side);
+                pane.scale.set(box.width * stage.width / canvas.width / paneSide);
+                const inset = controlInset(paneSide);
                 const interaction = element.matches(':disabled') ? 'disabled'
                     : state === 'normal' && element.matches(':focus-visible') ? 'hover' : state;
-                const look = glassFace(pane.clear(), inset, inset, side - 2 * inset, side - 2 * inset, interaction,
+                const look = glassFace(pane.clear(), inset, inset, paneSide - 2 * inset, paneSide - 2 * inset, interaction,
                     element.getAttribute('aria-pressed') === 'true' ? 'selected' : 'active');
                 color = inkFor(look);
                 glassIcon(graphic, look);
