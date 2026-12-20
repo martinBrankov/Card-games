@@ -94,6 +94,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-20 · Promoted Martin’s Glass Lab normal button preset to all three modes. Text alpha 70%, shadow 40/40/30/30%. Upgrade untouched stored states while retaining custom values and legacy links.
 - 2026-12-20 · Glass Lab adds per-state caption outlines and shadows with automatic or custom colors, saved links and Pixi/Canvas/DOM rendering. Tested all 12 states in Belot and legacy links.
 - 2026-12-20 · Added per-state text alpha (0–100%) in Glass lab and game buttons. Existing settings and links default to fully opaque text. Verified all 12 combinations on the Belot PASS control and the shared-link roundtrip.
 - 2026-12-20 · Glass lab edits 12 button states across regular, selected and unselected buttons. Each stores blur, white, radius, text, opacity and emphasis. Legacy settings migrate automatically. Shared controls and navigation respond to interaction changes.

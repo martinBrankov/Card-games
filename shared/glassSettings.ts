@@ -1,9 +1,10 @@
 // Width is stored in tenths of a pixel so shared links use integers.
-export const effects = {
+export const legacyEffects = {
     strokeWidth: 3, strokeAlpha: 100, strokeColor: 'auto',
     shadowBlur: 1, shadowX: 0, shadowY: 1, shadowAlpha: 85, shadowColor: 'auto',
 };
-export const defaults = { ...effects, blur: 6, white: 30, radius: 5, text: '#101013', textAlpha: 100 };
+const legacyDefaults = { ...legacyEffects, blur: 6, white: 30, radius: 5, text: '#101013', textAlpha: 100 };
+const defaults = { ...legacyDefaults, textAlpha: 70, shadowAlpha: 40 };
 const key = 'gamuko.glassSettings';
 const color = /^#[0-9a-f]{6}$/i;
 export const modes = ['active', 'selected', 'inactive'] as const;
@@ -13,9 +14,11 @@ export type Interaction = typeof interactions[number];
 export type Look = typeof defaults & { opacity: number; emphasis: number };
 export type Styles = Record<Mode, Record<Interaction, Look>>;
 
-export function makeStyles(base = defaults): Styles {
+export function makeStyles(base?: typeof defaults): Styles {
     const group = (mode: Mode) => {
         const look = (state: Interaction) => ({
+            ...defaults,
+            shadowAlpha: state === 'pressed' || state === 'disabled' ? 30 : defaults.shadowAlpha,
             ...base,
             opacity: state === 'disabled' ? 78 : mode === 'inactive' ? 80 : 100,
             emphasis: mode === 'selected' ? 100 : state === 'hover' ? 40 : 0,
@@ -40,21 +43,30 @@ function readStyles(): Styles {
     try {
         const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
         if (saved) {
+            // Upgrade untouched states from older editors, preserving custom looks.
+            const previous = makeStyles(legacyDefaults);
+            const current = makeStyles();
             for (const mode of modes) for (const state of interactions) {
                 const look = saved[mode]?.[state];
-                if (look) saved[mode][state] = { ...effects, textAlpha: defaults.textAlpha, ...look };
+                if (!look) continue;
+                const restored = { ...legacyEffects, textAlpha: legacyDefaults.textAlpha, ...look };
+                const untouched = !saved.version && Object.entries(previous[mode][state])
+                    .every(([field, value]) => restored[field] === value);
+                saved[mode][state] = untouched ? current[mode][state] : restored;
             }
-            if (modes.every(mode => interactions.every(state => validLook(saved[mode]?.[state])))) return saved;
+            if (modes.every(mode => interactions.every(state => validLook(saved[mode]?.[state])))) {
+                return { active: saved.active, selected: saved.selected, inactive: saved.inactive };
+            }
         }
         // A single saved preset from the original editor applied to every state.
-        const legacy = { ...effects, textAlpha: defaults.textAlpha, ...saved };
+        const legacy = { ...legacyEffects, textAlpha: legacyDefaults.textAlpha, ...saved };
         if (saved && validLook({ ...legacy, opacity: 100, emphasis: 0 })) return makeStyles(legacy);
     } catch { /* Storage may be disabled or corrupt. */ }
     return makeStyles();
 }
 
 export function saveGlass(settings: Styles) {
-    localStorage.setItem(key, JSON.stringify(settings));
+    localStorage.setItem(key, JSON.stringify({ ...settings, version: 2 }));
 }
 
 export function lightText(hex: string) {

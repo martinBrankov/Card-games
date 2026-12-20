@@ -1,4 +1,4 @@
-import { interactions, effects, effectColors, cssEffects, makeStyles, modes, paneAlpha, saveGlass, styles, validLook,
+import { interactions, legacyEffects, effectColors, cssEffects, makeStyles, modes, paneAlpha, saveGlass, styles, validLook,
     type Interaction, type Look, type Mode } from '../../../shared/glassSettings';
 import { saveSkin } from '../../../shared/gameSkin';
 import { Application, Sprite, Texture } from 'pixi.js';
@@ -56,7 +56,7 @@ const encoded = params.get('states')?.split('~');
 if (encoded?.length === modes.length * interactions.length) {
     for (const m of modes) for (const s of interactions) {
         const [hex, ...values] = encoded.shift()!.split('.');
-        const look = { ...draft[m][s], ...effects, textAlpha: 100, text: '#' + hex };
+        const look = { ...draft[m][s], ...legacyEffects, textAlpha: 100, text: '#' + hex };
         if (![5, 6, fields.length + 2].includes(values.length)) continue;
         fields.forEach((field, i) => { if (i < values.length) look[field] = Number(values[i]); });
         if (values.length > fields.length) {
@@ -67,7 +67,7 @@ if (encoded?.length === modes.length * interactions.length) {
         if (validLook(look)) draft[m][s] = look;
     }
 } else if (params.has('blur') || params.has('text') || params.has('textAlpha')) {
-    const base = { ...draft.active.normal, ...effects, textAlpha: 100 };
+    const base = { ...draft.active.normal, ...legacyEffects, textAlpha: 100 };
     for (const field of fields) if (params.has(field)) base[field] = Number(params.get(field));
     const requested = params.get('text') ?? '';
     if (/^#?[0-9a-f]{6}$/i.test(requested)) base.text = '#' + requested.replace(/^#/, '');
