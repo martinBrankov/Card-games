@@ -330,6 +330,11 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.labelText.tint = /[♦♥]/.test(symbol) ? (belotGlass ? 0xd00009 : 0xb70825)
                 : /^[♣♠]$/.test(symbol) ? 0x101013 : color;
             if (this.iconView) this.iconView.tint = color;
+            // Keep the glass, suit symbols and icon independent of caption opacity.
+            const alpha = this.suit || /^[♣♦♥♠]$/.test(symbol) ? 1 : style.textAlpha / 100;
+            this.labelText.alpha = alpha;
+            if (this.etching) this.etching.alpha = 0.85 * alpha;
+            if (this.heading) this.heading.alpha = alpha;
             this.content.alpha = style.opacity / 100;
             return;
         }

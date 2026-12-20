@@ -1,3 +1,4 @@
+import { preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassFace, ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
@@ -152,6 +153,7 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
             key.face.roundRect(0, 0, keyWidth, keyHeight, r).fill(fill).stroke({ color: state === 'miss' ? 0x4a4638 : assets.keyEdge, width: 1.5 });
             if (state === 'idle') key.face.roundRect(3, 3, keyWidth - 6, keyHeight * 0.4, r * 0.7).fill({ color: 0xffffff, alpha: 0.07 });
         }
+        key.label.alpha = clear ? preset.textAlpha / 100 : 1;
         this.tell(key.label, 'setColor', clear ? ink : text);
         if (changed && state !== 'idle') {
             key.view.scale.set(1.25);

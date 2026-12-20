@@ -231,7 +231,7 @@ export class SamuraiView extends Component<
             const caption = layer.text(label, x, y, size, inkFor(look), w - 10);
             caption.style.stroke = { width: 0, alpha: 0 };
             caption.style.dropShadow = { ...etchedShadow, color: lightText(look.text) ? 0 : 0xffffff };
-            caption.alpha = look.opacity / 100;
+            caption.alpha = look.opacity / 100 * (look.textAlpha / 100);
         } else {
             layer.box(x, y + 3, w, h, 0x390e0d, 0x754723, 12);
             layer.box(x, y, w, h, enabled ? (active ? 0x9b151b : 0x261923) : 0x322c34, enabled ? gold : 0x736059, 12);

@@ -1,4 +1,4 @@
-import { lightText } from '../../../shared/glassSettings';
+import { lightText, preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassButton, darkInk } from '../elements/base/glassCanvas';
 import { CanvasHint } from './base/hintTiming';
@@ -166,12 +166,15 @@ export class ArrowCubeScene {
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             g.fillStyle = color;
+            const opacity = g.globalAlpha;
+            if (frosted && color === darkInk) g.globalAlpha *= preset.textAlpha / 100;
             if (frosted && (color === darkInk || color === INK)) {
                 g.fillStyle = color === darkInk && lightText(darkInk) ? '#000000ce' : '#ffffffce';
                 g.fillText(value, x, y + 1);
                 g.fillStyle = color;
             }
             g.fillText(value, x, y);
+            g.globalAlpha = opacity;
         };
         const target = (x: number, y: number, width: number, height: number, press: () => void) => {
             this.buttons.push({ x: px + x * scale, y: py + y * scale, w: width * scale, h: height * scale, press });

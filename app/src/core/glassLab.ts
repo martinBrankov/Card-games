@@ -6,6 +6,7 @@ import { neutralGlass } from '../elements/base/neutralGlass';
 
 const host = document.querySelector<HTMLElement>('#sample')!;
 const button = document.querySelector<HTMLButtonElement>('#lens')!;
+const caption = button.querySelector('span')!;
 const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type=range]')];
 const picker = document.querySelector<HTMLSelectElement>('#bg')!;
 const start = { x: .238, y: .150 };
@@ -21,10 +22,10 @@ const tabs = document.querySelectorAll<HTMLButtonElement>('[data-state]');
 const draft = structuredClone(styles);
 let mode = modes.find(m => m === params.get('mode')) ?? 'active';
 let state = interactions.find(s => s === params.get('state')) ?? 'normal';
-const fields = ['blur', 'white', 'radius', 'opacity', 'emphasis'] as const;
+const fields = ['blur', 'white', 'radius', 'opacity', 'emphasis', 'textAlpha'] as const;
 function readLook(): Look {
-    const [blur, white, radius, opacity, emphasis] = inputs.map(input => input.valueAsNumber);
-    return { blur, white, radius, opacity, emphasis, text: text.value };
+    const [blur, white, radius, opacity, emphasis, textAlpha] = inputs.map(input => input.valueAsNumber);
+    return { blur, white, radius, opacity, emphasis, textAlpha, text: text.value };
 }
 
 // Fixed order keeps links short and preserves the previous single-preset links.
@@ -32,12 +33,12 @@ const encoded = params.get('states')?.split('~');
 if (encoded?.length === modes.length * interactions.length) {
     for (const m of modes) for (const s of interactions) {
         const [hex, ...values] = encoded.shift()!.split('.');
-        const [blur, white, radius, opacity, emphasis] = values.map(Number);
-        const look = { blur, white, radius, opacity, emphasis, text: '#' + hex };
+        const [blur, white, radius, opacity, emphasis, textAlpha = 100] = values.map(Number);
+        const look = { blur, white, radius, opacity, emphasis, textAlpha, text: '#' + hex };
         if (validLook(look)) draft[m][s] = look;
     }
-} else if (params.has('blur') || params.has('text')) {
-    const base = { ...draft.active.normal };
+} else if (params.has('blur') || params.has('text') || params.has('textAlpha')) {
+    const base = { ...draft.active.normal, textAlpha: 100 };
     for (const field of fields) if (params.has(field)) base[field] = Number(params.get(field));
     const requested = params.get('text') ?? '';
     if (/^#?[0-9a-f]{6}$/i.test(requested)) base.text = '#' + requested.replace(/^#/, '');
@@ -190,6 +191,7 @@ function settings() {
     });
     button.style.borderRadius = look.radius + 'px';
     button.style.opacity = String(look.opacity / 100);
+    caption.style.opacity = String(look.textAlpha / 100);
     lens.pane.alpha = paneAlpha(state) * look.opacity / 100;
     lens.set(button.offsetWidth, button.offsetHeight, look);
     draw();

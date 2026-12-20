@@ -1,3 +1,4 @@
+import { preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassFace, ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
@@ -248,6 +249,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
                 card.icon.position.set(cw / 2, 4);
             }
             this.tell(card.label, 'setText', action.label);
+            if (frosted) card.label.alpha = card.price.alpha = preset.textAlpha / 100;
             this.tell(card.label, 'setColor', frosted ? ink : text);
             card.label.scale.set(1);
             card.label.scale.set(Math.min(1, (cw - 4) / Math.max(1, card.label.width)));

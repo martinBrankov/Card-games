@@ -1,5 +1,5 @@
 import { glass as frosted } from '../../../../shared/gameSkin';
-import { canvasGlass, glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasGlass, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
@@ -270,7 +270,11 @@ export class Interface {
         }
         circle(79 + this.x * 34, h - 81 - this.y * 34, 23, '#ffffffac', white);
         let actionText = near || s.action ? ink : color;
-        if (frosted) actionText = glassButton(c, w - 126, h - 130, 98, 98, !!(near || s.action));
+        if (frosted) {
+            const active = !!(near || s.action);
+            glassButton(c, w - 126, h - 130, 98, 98, active);
+            actionText = captionInk(active);
+        }
         else {
             circle(w - 77, h - 81, 52, glass, color);
             circle(w - 77, h - 81, 44, near || s.action ? color : '#ffffff18', color + '66');
@@ -288,7 +292,7 @@ export class Interface {
             for (const d of [-1, 1]) {
                 if (frosted) glassButton(c, w - 56, h - 212 + d * 24, 40, 40);
                 else circle(w - 36, h - 192 + d * 24, 20, glass, '#ffffff66');
-                text(d < 0 ? '+' : '−', w - 36, h - 192 + d * 24, 22, frosted ? darkInk : color);
+                text(d < 0 ? '+' : '−', w - 36, h - 192 + d * 24, 22, frosted ? captionInk() : color);
             }
         if (s.phase === 'ready') {
             const touch = navigator.maxTouchPoints > 0;
@@ -312,8 +316,8 @@ export class Interface {
                 canvasGlass(c, r - 112, h / 2 + 7, 224, 45);
                 if (s.phase === 'pause') canvasGlass(c, r - 112, h / 2 + 60, 224, 38);
             } else box(r - 112, h / 2 + 7, 224, 45, 14, color);
-            text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, frosted ? darkInk : ink);
-            if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14, frosted ? darkInk : white);
+            text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, frosted ? captionInk() : ink);
+            if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14, frosted ? captionInk() : white);
         }
     }
     destroy() {

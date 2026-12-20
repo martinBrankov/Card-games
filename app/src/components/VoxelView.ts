@@ -1,3 +1,4 @@
+import { styles, preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassFace, GlassPanes, ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
@@ -306,7 +307,8 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             }
             const label = this.labels[button.kind];
             label.visible = true;
-            label.alpha = ready ? 1 : 0.55;
+            const state = !ready ? 'disabled' : pressed ? 'pressed' : 'normal';
+            label.alpha = (ready ? 1 : 0.55) * (frosted ? styles.active[state].textAlpha / 100 : 1);
             label.position.set(button.x, button.y + button.r + 12);
         }
     }
@@ -366,6 +368,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         if (frosted) glassFace(button, width / 2 - 100, y, 200, 50);
         else button.roundRect(width / 2 - 100, y, 200, 50, 25).fill(0xf0a63a).stroke({ color: 0xffffff, width: 2, alpha: 0.8 });
         const again = new Text({ text: this.config.texts.again, style: { fontFamily: font, fontSize: 19, fontWeight: '800', fill: frosted ? ink : 0x1b1006 } });
+        if (frosted) again.alpha = preset.textAlpha / 100;
         again.anchor.set(0.5, 0.5);
         again.position.set(width / 2, y + 25);
         y += 72;

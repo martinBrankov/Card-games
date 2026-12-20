@@ -51,3 +51,8 @@ export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w
     c.restore();
 }
 export const darkInk = preset.text;
+
+export function captionInk(pressed = false) {
+    const look = pressed ? styles.active.pressed : preset;
+    return look.text + Math.round(255 * look.textAlpha / 100).toString(16).padStart(2, '0');
+}

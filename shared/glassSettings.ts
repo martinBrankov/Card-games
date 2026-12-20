@@ -1,4 +1,4 @@
-export const defaults = { blur: 6, white: 30, radius: 5, text: '#101013' };
+export const defaults = { blur: 6, white: 30, radius: 5, text: '#101013', textAlpha: 100 };
 const key = 'gamuko.glassSettings';
 const color = /^#[0-9a-f]{6}$/i;
 export const modes = ['active', 'selected', 'inactive'] as const;
@@ -24,15 +24,22 @@ export function validLook(value: Look) {
     const valid = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
     return !!value && valid(value.blur, 0, 24) && valid(value.white, 0, 85) && valid(value.radius, 2, 24)
         && typeof value.text === 'string' && color.test(value.text)
-        && valid(value.opacity, 10, 100) && valid(value.emphasis, 0, 100);
+        && valid(value.textAlpha, 0, 100) && valid(value.opacity, 10, 100) && valid(value.emphasis, 0, 100);
 }
 
 function readStyles(): Styles {
     try {
         const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
-        if (saved && modes.every(mode => interactions.every(state => validLook(saved[mode]?.[state])))) return saved;
+        if (saved) {
+            for (const mode of modes) for (const state of interactions) {
+                const look = saved[mode]?.[state];
+                if (look && look.textAlpha === undefined) look.textAlpha = defaults.textAlpha;
+            }
+            if (modes.every(mode => interactions.every(state => validLook(saved[mode]?.[state])))) return saved;
+        }
         // A single saved preset from the original editor applied to every state.
-        if (saved && validLook({ ...saved, opacity: 100, emphasis: 0 })) return makeStyles(saved);
+        const legacy = { textAlpha: defaults.textAlpha, ...saved };
+        if (saved && validLook({ ...legacy, opacity: 100, emphasis: 0 })) return makeStyles(legacy);
     } catch { /* Storage may be disabled or corrupt. */ }
     return makeStyles();
 }

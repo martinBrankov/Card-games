@@ -1,3 +1,4 @@
+import { preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { glassFace, ink } from '../elements/base/glass';
 import { fadeHint, shadeHint } from './base/hint';
@@ -184,6 +185,10 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     protected render(): void {
         const { width, height, texts, fontScale, color, align, assets, multiline, wrap, padding, tappable } = this.config;
         this.eventMode = tappable ? 'static' : 'none';
+        if (frosted) {
+            this.caption.alpha = tappable ? preset.textAlpha / 100 : 1;
+            if (this.heading) this.heading.alpha = this.caption.alpha;
+        }
         this.cursor = tappable ? 'pointer' : 'default';
         const fontSize = Math.round(height * fontScale);
         const pad = padding ?? (multiline ? fontSize * MULTILINE_PAD : height * PAD);

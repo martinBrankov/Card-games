@@ -94,6 +94,7 @@ export function playControls(standalone = false, gameId?: string | null) {
         const look = styles.active[state];
         const prefix = '--' + state + '-';
         style.setProperty(prefix + 'text', look.text);
+        style.setProperty(prefix + 'text-alpha', look.textAlpha + '%');
         style.setProperty(prefix + 'shadow', lightText(look.text) ? '#000d' : '#fffd');
         style.setProperty(prefix + 'radius', look.radius + 'px');
         style.setProperty(prefix + 'blur', look.blur + 'px');

@@ -1,3 +1,4 @@
+import { preset } from '../../../shared/glassSettings';
 import { glass as frosted } from '../../../shared/gameSkin';
 import { GlassPanes, ink } from '../elements/base/glass';
 import { fadeHint, shadeHint } from './base/hint';
@@ -209,7 +210,7 @@ export class SprintView extends Component<Config, Commands, Output> {
         for (const label of this.labels) label.visible = false;
         this.crest.visible = this.nut.visible = this.logo.visible = false;
         let n = 0;
-        const text = (value: string, x: number, y: number, size: number, color = 0xffffff) => {
+        const text = (value: string, x: number, y: number, size: number, color = 0xffffff, alpha = 1) => {
             const label = this.labels[n] ?? (this.labels[n] = this.addChild(new Text({ style: { fontFamily: 'Arial', fontWeight: '900' } })));
             n++;
             label.visible = true;
@@ -217,6 +218,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             label.position.set(x, y);
             label.style.fontSize = Math.round(size * ui);
             label.style.fill = color;
+            label.alpha = alpha;
             label.text = value;
         };
         if (!this.world) {
@@ -290,7 +292,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             card(mid, y + 4 * ui, 238, 51, 0x934314, 0x934314);
             card(mid, y, 238, 51, 0xffbf32, 0xffeead);
         }
-        text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, frosted ? ink : 0x352213);
+        text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, frosted ? ink : 0x352213, frosted ? preset.textAlpha / 100 : 1);
         if (!this.help.visible) fadeHint(this.help);
         this.help.visible = true;
         this.help.position.set(mid, h - 28 * ui);
