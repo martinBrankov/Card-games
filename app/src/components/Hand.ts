@@ -1,3 +1,4 @@
+import { cardTheme } from '../elements/base/cardTheme';
 import { Rectangle, type FederatedPointerEvent, type PointData } from 'pixi.js';
 import { cardCode, PlayingCard, ease, moveTo, stopMotion, tween, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -30,6 +31,8 @@ export interface HandConfig {
     spread: number;
     /** Total fan angle in degrees. */
     fan: number;
+    /** Maximum card width when a fan shares a tight row with other controls. */
+    fanLimit?: number;
     /** How much the outer cards drop (px). */
     arc: number;
     selectMode: 'none' | 'single' | 'multi';
@@ -218,8 +221,9 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
             view.tint = this.tintOf(view);
             const slot = this.slot(i, cards.length);
             const flip = !view.isFaceUp && (open || this.config.faceUp);
-            void moveTo(view, this, slot, { rotation: slot.rotation, scale: 1, duration: existing ? 235 : 300 + Math.min(fresh, 14) * 16, flip });
+            void moveTo(view, this, slot, { rotation: slot.rotation, scale: slot.scale, duration: existing ? 235 : 300 + Math.min(fresh, 14) * 16, flip });
         });
+        this.updateHitArea();
         old.forEach((view, i) => {
             if (!to) return view.destroy({ children: true });
             this.depart(view, to, i, view.isFaceUp);
@@ -247,6 +251,10 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
 
     private setCards(cards: CardData[]): void {
         this.drag = null;
+        if (cardTheme && this.cards.length && cards.length && this.config.faceUp && this.config.fan > 0) {
+            this.sync({ cards, from: this.cardPoint() });
+            return;
+        }
         this.cards.length = 0;
         for (const c of this.removeChildren()) c.destroy({ children: true });
         this.selected.clear();
@@ -306,43 +314,57 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
 
     // ---------------------------------------------------------------- layout
 
+    private updateHitArea() {
+        const scale = this.cards.length ? this.slot(0, this.cards.length).scale : 1;
+        const extra = Math.max(0, scale - 1) * this.cardHeight();
+        this.hitArea = new Rectangle(0, 0, this.config.maxWidth, this.layoutHeight + extra);
+    }
+
     private cardHeight(): number {
         return Math.round(this.config.cardWidth * PlayingCard.RATIO);
     }
 
     /** Where card `i` of `n` sits (local coordinates). */
-    private slot(i: number, n: number): { x: number; y: number; rotation: number } {
+    private slot(i: number, n: number): { x: number; y: number; rotation: number; scale: number } {
         const { maxWidth, cardWidth, arc, spread } = this.config;
         const half = (n - 1) / 2;
-        const spacing = n > 1 ? Math.min(cardWidth * spread, (maxWidth - cardWidth) / (n - 1)) : 0;
+        // Adapt only face-up fans. Community rows, stock and hidden hands keep their own geometry.
+        const adapt = cardTheme && this.config.faceUp && this.config.fan > 0 && maxWidth >= 280;
+        const limit = Math.min(82, this.config.fanLimit ?? 82, cardWidth + 34);
+        const step = adapt ? Math.min(spread, .53) : spread;
+        const width = adapt ? Math.min(limit, (maxWidth - 8) / (1.14 + (n - 1) * step)) : cardWidth;
+        const scale = width / cardWidth;
+        const spacing = n > 1 ? Math.min(width * step, (maxWidth - width) / (n - 1)) : 0;
         const t = half > 0 ? (i - half) / half : 0; // -1 … 1
         const fan = Math.min((this.config.fan * Math.PI) / 180, n * 0.035);
         return {
             x: maxWidth / 2 + (i - half) * spacing,
-            y: this.cardHeight() * LIFT + 4 + this.cardHeight() / 2 + arc * t * t,
+            y: this.cardHeight() * LIFT + 4 + this.cardHeight()/2 * Math.max(1, scale) + arc * t * t,
+            scale,
             rotation: (t * fan) / 2,
         };
     }
 
     /** Move every card to its slot. */
     private arrange(animate: boolean, flipCard?: PlayingCard): void {
+        this.updateHitArea();
         const n = this.cards.length;
         this.cards.forEach((card, i) => {
             card.zIndex = i;
             if (this.drag?.active && this.drag.card === card) return;
             const s = this.slot(i, n);
-            if (animate) void moveTo(card, this, s, { rotation: s.rotation, scale: 1, duration: 260, flip: card === flipCard, easing: ease.outQuad });
+            if (animate) void moveTo(card, this, s, { rotation: s.rotation, scale: s.scale, duration: cardTheme ? 330 : 260, flip: card === flipCard, easing: ease.outQuad });
             else {
                 stopMotion(card);
                 card.position.set(s.x, s.y);
                 card.rotation = s.rotation;
-                card.scale.set(1);
+                card.scale.set(s.scale);
             }
         });
     }
 
     protected render(): void {
-        this.hitArea = new Rectangle(0, 0, this.config.maxWidth, this.layoutHeight);
+        this.updateHitArea();
         if (this.cards.length) this.arrange(true);
     }
 
@@ -373,7 +395,8 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         stopMotion(d.card);
         d.card.zIndex = 1000;
         tween(d.card, { rotation: 0 }, 120);
-        tween(d.card.scale, { x: 1.08, y: 1.08 }, 120);
+        const lift = cardTheme ? Math.min((this.config.fanLimit ?? 82) / this.config.cardWidth, d.card.scale.x * 1.08) : 1.08;
+        tween(d.card.scale, { x: lift, y: lift }, 120);
         return true;
     }
 

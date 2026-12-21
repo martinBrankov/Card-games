@@ -1,3 +1,4 @@
+import { cardTheme } from '../elements/base/cardTheme';
 import { Container, Graphics, Rectangle, type FederatedPointerEvent, type FederatedWheelEvent, type PointData } from 'pixi.js';
 import { PictureCard, ease, moveTo, stopMotion, tween, type PictureCardAssets, type PictureCardData, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -168,7 +169,7 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
             const local = this.toLocal(from);
             view.position.set(local.x, local.y);
             const slot = this.slot(this.cards.length - 1);
-            void moveTo(view, this.strip, slot, { duration: 300, flip: Boolean(flip), easing: ease.outQuad }).then(() => this.arrange(false));
+            void moveTo(view, this.strip, slot, { scale: this.fitScale(), duration: 300, flip: Boolean(flip), easing: ease.outQuad }).then(() => this.arrange(false));
         } else {
             this.strip.addChild(view);
             if (flip) void view.flip();
@@ -199,13 +200,19 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
         return this.cardHeight() + this.config.lift + OUTLINE_ROOM * 2;
     }
 
+    private fitScale(): number {
+        if (!cardTheme) return 1;
+        const { maxWidth, cardWidth, spread } = this.config;
+        return Math.min(1, (maxWidth - OUTLINE_ROOM*2) / (cardWidth * (1 + Math.max(0,this.cards.length-1)*spread)));
+    }
+
     private step(): number {
-        return this.config.cardWidth * this.config.spread;
+        return this.config.cardWidth * this.config.spread * this.fitScale();
     }
 
     private contentWidth(): number {
         const n = this.cards.length;
-        return n ? this.config.cardWidth + (n - 1) * this.step() + OUTLINE_ROOM * 2 : 0;
+        return n ? this.config.cardWidth * this.fitScale() + (n - 1) * this.step() + OUTLINE_ROOM * 2 : 0;
     }
 
     private maxScroll(): number {
@@ -217,7 +224,7 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
         const offset = Math.max(0, (this.config.maxWidth - this.contentWidth()) / 2);
         const marked = this.isMarked(this.cards[i]);
         return {
-            x: offset + OUTLINE_ROOM + this.config.cardWidth / 2 + i * this.step(),
+            x: offset + OUTLINE_ROOM + this.config.cardWidth * this.fitScale() / 2 + i * this.step(),
             y: OUTLINE_ROOM + this.config.lift + this.cardHeight() / 2 - (marked ? this.config.lift : 0),
         };
     }
@@ -243,10 +250,13 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
             card.zIndex = i;
             if (card === skip || card.parent !== this.strip) return;
             const s = this.slot(i);
-            if (animate) tween(card, { x: s.x, y: s.y }, 200, ease.outQuad);
+            if (cardTheme && animate) {
+                void moveTo(card, this.strip, s, { scale: this.fitScale(), duration: 280, easing: ease.outQuad });
+            } else if (animate) tween(card, { x: s.x, y: s.y }, 200, ease.outQuad);
             else {
                 stopMotion(card);
                 card.position.set(s.x, s.y);
+                card.scale.set(this.fitScale());
             }
         });
         this.strip.sortableChildren = true;

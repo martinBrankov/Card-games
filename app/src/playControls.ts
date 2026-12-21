@@ -111,6 +111,7 @@ export function playControls(standalone = false, gameId?: string | null) {
     }
     const controls = document.createElement('nav');
     controls.id = 'play-controls';
+    if (cardTheme) controls.classList.add('card-table');
     controls.setAttribute('aria-label', 'Управление на играта');
     controls.innerHTML = `
         <div class="play-navigation">
@@ -137,8 +138,14 @@ export function playControls(standalone = false, gameId?: string | null) {
     const version = new URLSearchParams(location.search).get('v');
     const lobby = standalone ? 'https://martinbrankov.github.io/Card-games/lobby/' : './lobby/';
     home.href = version ? `${lobby}?v=${encodeURIComponent(version)}` : lobby;
-    setupFullscreen(byId<HTMLButtonElement>('fullscreen'));
-    return () => Math.ceil(home.getBoundingClientRect().bottom);
+    const full = byId<HTMLButtonElement>('fullscreen');
+    setupFullscreen(full);
+    if (cardTheme) cardTheme.navigation = {
+        fullscreenLabel: () => full.hidden ? '' : full.title,
+        fullscreen: () => full.click(),
+        home: () => home.click(),
+    };
+    return () => Math.ceil((cardTheme ? controls : home).getBoundingClientRect().bottom);
 }
 
 export function linkSound(sound: Sound): void {

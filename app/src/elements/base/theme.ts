@@ -79,6 +79,6 @@ export const CONTROL_STATES: readonly ControlState[] = ['normal', 'hover', 'pres
 export type FontKind = 'ui' | 'mono' | 'serif';
 
 export function fontFamily(theme: Theme, kind: FontKind): string {
-    if (cardTheme && kind !== 'mono') return 'EmeraldManrope';
+    if (cardTheme && kind !== 'mono') return kind === 'serif' ? 'EmeraldLora' : 'EmeraldManrope';
     return kind === 'mono' ? theme.mono : kind === 'serif' ? theme.serif : theme.font;
 }

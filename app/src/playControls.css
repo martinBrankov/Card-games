@@ -284,3 +284,16 @@ body > #panel.modal {
 :root[data-skin="glass"] #play-controls:not(.in-scene) .play-control svg {
     filter: drop-shadow(var(--glass-icon-shadow));
 }
+
+/* Match the Emerald header and reserve equal clearance above and below its controls. */
+#play-controls.card-table {
+    --bar: clamp(54px, 8.5dvh, 72px);
+    height: calc(var(--bar) + env(safe-area-inset-top, 0px));
+}
+.card-table :is(.play-navigation, .play-options) {
+    --control: clamp(40px, 11.5cqw, 46px);
+    gap: clamp(5px, 1.8cqw, 10px);
+    top: calc(env(safe-area-inset-top, 0px) + (var(--bar) - var(--control)) / 2);
+}
+.card-table .play-navigation { left: 3cqw }
+.card-table .play-options { right: 3cqw }

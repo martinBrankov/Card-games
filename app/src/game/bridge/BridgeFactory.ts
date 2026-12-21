@@ -64,7 +64,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
             header: this.plate(300, 24, 0.62),
             portraits: this.createPortraits(),
             history: Object.fromEntries(SEATS.map((seat) => [seat, this.plate(64, 150, 0.1, this.gold.cream, null, true)])) as Record<Seat, TextPlate>,
-            top: this.createHand(48, 380),
+            top: this.createHand(48, 380, 59),
             info: this.plate(320, 24, 0.62, this.gold.cream),
             trick: this.create(TrickArea, { cardWidth: 46, assets: this.cardAssets }),
             tricks: this.plate(284, 28, 0.55, this.gold.cream, this.gold.plate()),
@@ -109,8 +109,8 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
         return { south: portrait('south'), east: portrait('east'), north: portrait('north'), west: portrait('west') };
     }
 
-    private createHand(cardWidth: number, maxWidth: number): Hand {
-        return this.create(Hand, { maxWidth, cardWidth, fan: 6, arc: 6, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets });
+    private createHand(cardWidth: number, maxWidth: number, fanLimit = 78): Hand {
+        return this.create(Hand, { maxWidth, cardWidth, fanLimit, fan: 6, arc: 6, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets });
     }
 
     private createLevels(): ActionBar {

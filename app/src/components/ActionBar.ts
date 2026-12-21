@@ -1,3 +1,5 @@
+import { cardTheme } from '../elements/base/cardTheme';
+import { LayoutMotion } from './base/layoutMotion';
 import { glass } from '../../../shared/gameSkin';
 import { Button, Panel, type SkinAsset, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type IconAsset, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -62,6 +64,7 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     private readonly surface?: Panel;
     private readonly buttons = new Map<string, Button>();
     private visibleIds: string[];
+    private readonly motion = cardTheme ? new LayoutMotion() : null;
 
     constructor(settings?: Settings<ActionBarConfig>, context?: ComponentContext) {
         super('ActionBar', DEFAULTS, settings, context);
@@ -109,8 +112,19 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
             if (this.singleActionId === 'MENU' && this.visibleIds.includes('MENU')) this.notify('action', 'MENU');
         });
         this.onCommand('showOnly', (ids) => {
+            const before = this.visibleIds;
             this.visibleIds = ids.filter((id) => this.buttons.has(id));
-            this.render();
+            if (!this.motion || !this.parent) return this.render();
+            const changed = (a: string[], b: string[]) => a.filter(id => !b.includes(id)).map(id => this.buttons.get(id)!);
+            const shown = changed(this.visibleIds, before);
+            const hidden = changed(before, this.visibleIds);
+            if (shown.length || hidden.length) {
+                // Preserve visible widths across the layout change so the buttons glide into their new slots.
+                this.layoutButtons((button, width) => {
+                    if (button.visible && width > 0) button.scale.x *= button.buttonWidth / width;
+                });
+                this.motion.morph([...this.buttons.values()], () => this.render(), { shown, hidden });
+            }
         });
         this.onCommand('setEnabled', ({ id, enabled }) => this.withButton(id, (b) => this.tell(b, 'setDisabled', !enabled)));
         this.onCommand('setLabel', ({ id, label }) => this.withButton(id, (b) => this.tell(b, 'setLabel', label)));
@@ -125,22 +139,30 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
 
     /** Lay the visible buttons out in configured order. */
     protected render(): void {
+        if (this.motion && !this.motion.morphing) this.motion.settle();
+        this.layoutButtons((button, width, x) => {
+            if (this.motion) button.scale.x = 1;
+            this.tell(button, 'setWidth', width);
+            button.position.set(x, 0);
+        }, true);
+    }
+
+    private layoutButtons(place: (button: Button, width: number, x: number) => void, apply = false) {
         const shown = this.config.actions.filter((a) => this.visibleIds.includes(a.id));
         const { maxWidth } = this.config;
         const gap = glass && this.config.surface ? Math.max(this.config.gap, 3) : this.config.gap;
-        if (this.surface) {
+        if (apply && this.surface) {
             this.surface.visible = shown.length > 0;
             this.tell(this.surface, 'setSize', { width: maxWidth, height: this.config.buttonHeight });
         }
         const total = shown.reduce((sum, item) => sum + (item.share ?? 1), 0);
         const unit = total ? (maxWidth - gap * (shown.length - 1)) / total : 0;
-        for (const [id, button] of this.buttons) button.visible = shown.some((a) => a.id === id);
+        if (apply) for (const [id, button] of this.buttons) button.visible = shown.some((a) => a.id === id);
         let x = 0;
         shown.forEach((item) => {
             const width = Math.floor(unit * (item.share ?? 1));
             const button = this.buttons.get(item.id)!;
-            this.tell(button, 'setWidth', width);
-            button.position.set(x, 0);
+            place(button, width, x);
             x += width + gap;
         });
     }

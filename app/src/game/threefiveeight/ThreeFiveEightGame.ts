@@ -1,5 +1,5 @@
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
-import { fadeShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { cardLayoutMotion, fadeShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -68,6 +68,11 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     private pickStage: CardData | null = null;
     private pickHand: CardData | null = null;
     private bannerTimer: Subscription | null = null;
+    private readonly tableMotion = cardLayoutMotion();
+    private reflow() {
+        if (this.tableMotion) this.tableMotion.morph(this.sceneOrder(), () => this.layout(this.size));
+        else this.layout(this.size);
+    }
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private menu: Modal | null = null;
     /** „Правила“ was chosen: show the rules when the menu is gone. */
@@ -105,6 +110,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.logic?.destroy();
         if (!this.parts) return;
         const parts = this.sceneOrder();
+        this.tableMotion?.dispose();
         this.host.scene.remove(...parts);
         for (const part of parts) part.destroy({ children: true });
     }
@@ -247,7 +253,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.staged = [...cards];
         this.parts.stage.commands.emit('setCards', []);
         for (const card of cards) this.parts.stage.commands.emit('add', { card, from: point, flip: true });
-        this.layout(this.size);
+        this.reflow();
     }
 
     /** After „Потвърди“: the cards above that are now yours fly into the hand. */
@@ -444,7 +450,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         p.actions.commands.emit('showOnly', actions);
         fadeShown(p.trumps, trumps.length > 0);
         fadeShown(p.actions, actions.length > 0);
-        this.layout(this.size);
+        this.reflow();
     }
 
     /** A short instruction while the player must act (a banner that stays). */
@@ -494,6 +500,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
+        if (this.tableMotion && !this.tableMotion.morphing) this.tableMotion.settle();
         this.size = size;
         const { width, height } = size;
         const p = this.parts;
@@ -516,7 +523,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
         place(p.banner, BANNER_SPOT.x, BANNER_SPOT.y);
         place(p.scores, (FRAME.width - 300) / 2, 304);
-        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 426);
+        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, this.tableMotion ? 400 : 426);
         place(p.trumps, (FRAME.width - p.trumps.layoutWidth) / 2, 652);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, 706);
     }

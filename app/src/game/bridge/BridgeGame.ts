@@ -1,5 +1,5 @@
 import { timer, type Subscription } from 'rxjs';
-import { fadeShown, isShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { cardLayoutMotion, fadeShown, isShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -102,6 +102,11 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private logic!: BridgeLogic;
     private armed: string | null = null;
     private bannerTimer: Subscription | null = null;
+    private readonly tableMotion = cardLayoutMotion();
+    private reflow() {
+        if (this.tableMotion) this.tableMotion.morph(this.sceneOrder(), () => this.layout(this.size));
+        else this.layout(this.size);
+    }
     private size: SceneSize = { ...TALL.frame };
     private menu: Modal | null = null;
     /** „Правила“ was chosen: show the rules when the menu is gone. */
@@ -146,6 +151,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.logic?.destroy();
         if (!this.parts) return;
         const parts = this.sceneOrder();
+        this.tableMotion?.dispose();
         this.host.scene.remove(...parts);
         for (const part of parts) part.destroy({ children: true });
     }
@@ -424,7 +430,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         if (phase !== this.phase) {
             this.phase = phase;
             if (phase) this.notify('phase', phase);
-            this.layout(this.size);
+            this.reflow();
         }
         const bidding = phase === 'bidding';
         const playing = phase === 'playing';
@@ -611,6 +617,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
 
     /** The backdrop fills the scene; everything else sits on a design frame scaled to fit (wide one on desktop). */
     protected layout(size: SceneSize): void {
+        if (this.tableMotion && !this.tableMotion.morphing) this.tableMotion.settle();
         this.size = size;
         const { width, height } = size;
         const p = this.parts;
@@ -635,8 +642,8 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         put(p.menu, L.menu, 1);
         putCentered(p.header, 206, COL.header - 12);
         for (const seat of SEATS) put(p.portraits[seat], col(COL.portraits[seat].x, COL.portraits[seat].y));
-        putCentered(p.top, 200, COL.top);
-        putCentered(p.info, 200, this.phase === 'playing' ? COL.info : 238);
+        putCentered(p.top, 200, this.tableMotion ? 165 : COL.top);
+        putCentered(p.info, 200, this.phase === 'playing' ? (this.tableMotion ? 279 : COL.info) : 238);
         put(p.trick, col(200, COL.trick));
         put(p.banner, col(200, COL.trick));
         putCentered(p.tricks, 200, COL.tricks);

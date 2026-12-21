@@ -146,3 +146,11 @@ main.bidding.counter #notice{top:31%}
 dialog{overscroll-behavior:contain}
 
 @media(max-height:650px){main.bidding.counter #hand{top:53%}#bids button{height:39px}}
+
+@media (prefers-reduced-motion:no-preference) {
+    #hand,.seat,#notice,.crest {transition:top .34s ease,width .34s ease}
+    .rail {transition:bottom .34s ease}
+    .mine {transition:transform .32s ease,translate .2s,filter .2s}
+    #bids:not([hidden]),#bids .extra,.p0,.tool,#status {animation:row-in .3s ease-out}
+    @keyframes row-in {from {opacity:0;translate:0 14px}}
+}

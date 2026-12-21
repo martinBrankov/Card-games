@@ -49,6 +49,7 @@ export interface ButtonConfig extends ControlConfig {
     radius: number;
     /** Built-in color set used for any state not given in `assets`. */
     variant: ButtonVariant;
+    dialogAction?: boolean;
     /** Your own assets per state (images or drawn). Anything missing comes from `variant`. */
     assets: DeepPartial<ButtonAssets>;
     /** Each press flips active ⇄ inactive. */
@@ -247,7 +248,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.suit = c.texts.label ? '' : suits[key.split('/').pop()!] ?? '';
         }
         this.labelText.text = this.suit || c.texts.label;
-        this.labelText.style = { fontFamily: fontFamily(this.context.theme, c.font), fontSize: this.suit ? c.height * (belotGlass ? 1.04 : 0.68) : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
+        this.labelText.style = { fontFamily: fontFamily(this.context.theme, cardTheme ? 'ui' : c.font), fontSize: this.suit ? c.height * (belotGlass ? 1.04 : 0.68) : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
         this.labelText.visible = this.labelText.text.length > 0;
 
         this.iconView?.destroy();
@@ -305,19 +306,21 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         if (cardTheme && (this.labelText.visible || this.iconView || this.heading)) {
             const bg = this.config.assets.active?.normal?.background;
             const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
-            const primary = this.active && (key ? key.endsWith('buttonGold') : this.config.variant === 'primary');
+            const primary = this.config.dialogAction ? this.active : this.active && (key ? key.endsWith('buttonGold') : this.config.variant === 'primary');
             const suit = /^[♣♦♥♠]$/.test(this.labelText.text);
             const fill = suit ? 0xfffcf2 : primary ? 0xffd57f : this.config.variant === 'danger' ? 0x7d2634 : cardTheme.palette.panel;
             const color = suit ? (/[♦♥]/.test(this.labelText.text) ? 0xdc233d : 0x142332) : primary ? 0x322101 : 0xfffdf3;
             this.skin.y = dy;
-            this.skin.drawShape({ fill, fillAlpha: primary || suit ? 1 : .9, border: primary ? 0xffe6ae : 0x907e60,
+            this.skin.drawShape({ fill: this.config.dialogAction && !primary ? 0xffffff : fill,
+                fillAlpha: primary || suit ? 1 : this.config.dialogAction ? .045 : .9,
+                border: primary ? 0xffe6ae : 0xfff3cc, borderAlpha: primary ? 1 : .24,
                 borderWidth: 1, radius: 14, shadow: primary }, w, h, 14, primary && !suit ? goldGradient() : undefined);
             this.skin.tint = this.state === 'pressed' ? 0xd7c7b1 : 0xffffff;
             this.content.position.set(w/2, h/2+dy);
             this.labelText.tint = color;
             if (this.iconView) this.iconView.tint = color;
             if (this.heading) this.heading.style.fill = color;
-            this.alpha = this.state === 'disabled' ? .62 : 1;
+            this.skin.alpha = this.content.alpha = this.state === 'disabled' ? .62 : 1;
             return;
         }
         if (this.pane && (this.labelText.visible || this.iconView || this.heading)) {

@@ -1,6 +1,6 @@
-import { Rectangle, Texture } from 'pixi.js';
+import { FillGradient, Rectangle, Texture } from 'pixi.js';
 import { installCardTheme, type Palette } from '../../elements/base/cardTheme';
-import { card, suits } from './cards';
+import { card, icon, suits } from './cards';
 import template from './table.html?raw';
 import players from './players.png';
 import './fonts.css';
@@ -98,10 +98,22 @@ async function title(name: string, p: Palette) {
     c.translate(-(c.measureText(words).width+132)/2,0);
     c.drawImage(mark,0,-55,110,110);
     c.fillText(words,132,5);
-    return c.canvas;
+    const badge = canvas(100,100);
+    badge.drawImage(mark,0,0);
+    const icons = new Map<string, Texture>();
+    await Promise.all(['play','rules','renew','full','shrink'].map(async id => {
+        const glyph = canvas(64,64);
+        glyph.drawImage(await svg(64,64,icon(id).replace('currentColor','#ffffff'),p),0,0);
+        icons.set(id, Texture.from(glyph.canvas, true));
+    }));
+    return { title: c.canvas, mark: Texture.from(badge.canvas, true), icons };
 }
 
 export async function prepareTable(palette: Palette, name: string) {
     const [surface, cards, faces, logo] = await Promise.all([felt(palette),deck(palette),portraits(),title(name,palette)]);
-    installCardTheme({ palette, felt: surface, deck: cards, portraits: faces, title: logo });
+    const dialog = new FillGradient({
+        type: 'linear', textureSpace: 'local', start: { x: .22, y: -.1 }, end: { x: .78, y: 1.1 },
+        colorStops: palette.dialog.map((color,i) => ({ color, offset: [0,.62,1][i] })),
+    });
+    installCardTheme({ palette, felt: surface, deck: cards, portraits: faces, dialog, ...logo });
 }

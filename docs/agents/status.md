@@ -94,6 +94,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Emerald tables now share Belot header sizing, modal crest, menu actions and three-stop gradients per palette. Hand fans scale by count, with tighter limits in Bridge. LayoutMotion handles action changes and phase layouts, Belot reuses DOM cards. Browser checks at 390×844 and 320×568 included rules, fullscreen, lobby, adaptive hand size and playing a Belot hint.
+
 - 2026-12-20 · All 17 Cards and 8 casino card games now default to Emerald on the play page. Belot keeps its HTML layout. The other 24 load the shared Pixi theme before game creation (elements/base/cardTheme.ts, core/belotEmerald/sharedTable.ts). Reuses Belot SVG and portraits, extends pips to ranks 2–6, preserves Runes faces. table=original restores the chosen skin. Editor previews use the original components.
 
 - 2026-12-20 · Belot defaults to the owner’s Emerald design with original art and fonts, live local/server table bindings, hints, history and results. Previous layouts via table=original. Tested a full bot hand, 32 history cards, restart, fullscreen and compact portrait.

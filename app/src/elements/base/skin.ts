@@ -7,6 +7,7 @@ export interface DrawnSkin {
     fillAlpha?: number;
     border?: number;
     borderWidth?: number;
+    borderAlpha?: number;
     /** Corner radius. Default: the element's own default. */
     radius?: number;
     /** Soft drop shadow. */
@@ -120,7 +121,7 @@ export class SkinView extends Container {
         if (skin.shadow) g.roundRect(0, 4, width, height, r).fill({ color: 0x000000, alpha: 0.35 });
         g.roundRect(0, 0, width, height, r).fill(gradient ?? { color: skin.fill, alpha: skin.fillAlpha ?? 1 });
         if (skin.border !== undefined && skin.borderWidth) {
-            g.roundRect(0, 0, width, height, r).stroke({ width: skin.borderWidth, color: skin.border, alignment: 1 });
+            g.roundRect(0, 0, width, height, r).stroke({ width: skin.borderWidth, color: skin.border, alpha: skin.borderAlpha ?? 1, alignment: 1 });
         }
     }
 }

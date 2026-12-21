@@ -219,12 +219,24 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         }
         const hand = t.hand.map(cardCode).sort((a,b) => order(a)-order(b));
         const legal = t.playable.map(cardCode);
-        $('#hand').innerHTML = hand.map((c,i) => {
+        // Keep surviving cards mounted so the fan can glide to its new spacing.
+        const fan = $('#hand');
+        const nodes = new Map(Array.from(fan.querySelectorAll('button'), el => [el.dataset.card!, el]));
+        for (const [code,node] of nodes) if (!hand.includes(code)) node.remove();
+        hand.forEach((code,i) => {
             const x = i - (hand.length-1)/2;
-            return '<button aria-label="' + label(c) + '" data-card="' + c + '" class="mine ' +
-                (legal.length && !legal.includes(c) ? 'unavailable' : '') + '" style="--i:' + x + ';--rise:' + (.024*x*x-.115) +
-                '" ' + (legal.length ? '' : 'disabled') + '>' + card(c) + '</button>';
-        }).join('');
+            const node = nodes.get(code) ?? document.createElement('button');
+            if (!nodes.has(code)) {
+                node.dataset.card = code;
+                node.setAttribute('aria-label', label(code));
+                node.innerHTML = card(code);
+                fan.insertBefore(node,fan.children[i] ?? null);
+            }
+            node.className = 'mine' + (legal.length && !legal.includes(code) ? ' unavailable' : '');
+            node.disabled = !legal.length;
+            node.style.setProperty('--i', String(x));
+            node.style.setProperty('--rise', String(.024*x*x-.115));
+        });
         $('#status').textContent = done() ? 'Край на раздаването' : collecting ? (collecting === 'south' ? 'Взимаш ти' : t.names[collecting] + ' взима') :
             t.turn === 'south' ? 'Твой ред' : t.turn ? t.names[t.turn] + ' е на ход' : 'Раздаване…';
         $('#hint').innerHTML = icon(done() ? 'renew' : 'hint');

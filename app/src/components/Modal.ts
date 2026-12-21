@@ -16,6 +16,7 @@ export interface ModalButton {
     disabled?: boolean;
     /** Own looks per state (e.g. images). */
     assets?: DeepPartial<ButtonAssets>;
+    glyph?: string;
 }
 
 export interface ModalConfig {
@@ -120,6 +121,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
             this.readingRules = true;
             this.scroll = null;
             this.render();
+            if (cardTheme) this.animateIn();
             return;
         }
         if (this.rulesPage) {
@@ -127,6 +129,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
             this.returnedToMenu = true;
             this.scroll = null;
             this.render();
+            if (cardTheme) this.animateIn();
             return;
         }
         this.closing = true;
@@ -149,7 +152,16 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private buildDialog(): void {
         const { content, buttonLayout, texts, textColor } = this.config;
         const rules = this.rulesPage;
-        const buttons = rules ? [{ ...rules, label: 'Назад', value: 'back' }] : this.config.buttons;
+        const nav = cardTheme?.navigation;
+        const buttons: ModalButton[] = rules ? [{ ...rules, label: 'Назад', value: 'back' }] : [...this.config.buttons];
+        if (nav && !rules && !content && buttonLayout === 'column' && this.config.dismissValue === 'back'
+            && buttons.some(b => b.value === 'rules') && buttons.some(b => b.value === 'back')) {
+            const full = nav.fullscreenLabel();
+            buttons.splice(buttons.findIndex(b => b.value === 'back'), 1);
+            buttons.unshift({ value: 'back', label: 'Продължи', glyph: 'play' });
+            if (full) buttons.push({ value: 'table-full', label: full, glyph: document.fullscreenElement ? 'shrink' : 'full' });
+            buttons.push({ value: 'table-home', label: 'Към лобито' });
+        }
         const title = rules?.label ?? texts.title;
         const previous = this.scroll?.scrollPosition ?? 0;
         this.scroll = null;
@@ -157,13 +169,32 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         content?.removeFromParent();
         for (const child of this.dialog.removeChildren()) child.destroy({ children: true });
 
-        const W = Math.max(1, Math.min(this.config.width ?? 340, this.screenW - 24));
+        const W = cardTheme && !content ? Math.min(400, this.screenW * .92, (this.screenH + this.topInset) * .56)
+            : Math.max(1, Math.min(this.config.width ?? 340, this.screenW - 24));
         const maxHeight = Math.max(1, this.screenH - 24);
         const inner = Math.max(1, W - PAD * 2);
         const parts: Container[] = [];
         const body: Container[] = [];
         let y = PAD;
-        if (title) y = this.addText(parts, title, y, inner, { size: 20, weight: '700', color: textColor ?? undefined }) + 10;
+        if (cardTheme && this.screenH > 300) {
+            const mark = new Sprite(cardTheme.mark);
+            mark.setSize(40,40);
+            mark.position.set(W/2-20,26);
+            parts.push(mark);
+            y = 78;
+            const dismiss = rules ? 'back' : this.config.dismissValue ?? buttons.find(b => ['close','back','cancel'].includes(b.value))?.value;
+            if (dismiss != null) {
+                const close = new Graphics().circle(0,0,19).fill({ color:0xffffff, alpha:.045 })
+                    .stroke({ color:0xfff3cc, alpha:.25, width:1 })
+                    .moveTo(-6,-6).lineTo(6,6).moveTo(6,-6).lineTo(-6,6).stroke({color:0xfffdf3,width:2});
+                close.position.set(W-34,34);
+                close.eventMode = 'static';
+                close.cursor = 'pointer';
+                close.on('pointertap', () => this.close(dismiss));
+                parts.push(close);
+            }
+        }
+        if (title) y = this.addText(parts, title, y, inner, { size: cardTheme ? 26 : 20, weight: '700', color: textColor ?? undefined }) + (cardTheme ? 22 : 10);
         let bodyH = 0;
         const message = this.readingRules ? this.config.rulesText : this.returnedToMenu ? '' : texts.message;
         if (message) bodyH = this.addText(body, message, 0, Math.max(1, inner - 10), { size: 16, color: textColor ?? 0xc8d3de });
@@ -235,8 +266,8 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const heading = (glass || !!cardTheme) && !!style.weight;
         const label = this.make(Label, {
             texts: { text }, size: style.size, weight: style.weight ?? (glass ? '500' : '400'),
-            color: cardTheme ? (style.weight ? 0xffda8b : 0xfffdf3) : glass ? (this.config.content ? 0xfafafa : ink) : style.color ?? null,
-            wrapWidth: width, font: this.config.font,
+            color: cardTheme ? (style.weight ? 0xfffdf3 : 0xe0ede6) : glass ? (this.config.content ? 0xfafafa : ink) : style.color ?? null,
+            wrapWidth: width, font: cardTheme ? heading ? 'serif' : 'ui' : this.config.font,
             align: heading ? 'center' : 'left', anchorX: heading ? 0.5 : 0,
         });
         label.position.set(PAD + (heading ? width / 2 : 0), y);
@@ -252,15 +283,25 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         buttons.forEach((b, i) => {
             const button = this.make(Button, {
                 texts: { label: b.label },
+                icon: cardTheme?.icons.get(b.glyph ?? (b.value === 'rules' ? 'rules' : b.label.startsWith('Нова игра') ? 'renew' : '')) ?? null,
+                iconSize: 21,
                 width: bw,
                 height: BUTTON_H,
                 variant: b.variant ?? 'primary',
-                active: !b.secondary,
+                dialogAction: !!cardTheme,
+                active: cardTheme ? i === 0 && !b.secondary : !b.secondary,
                 disabled: Boolean(b.disabled),
                 assets: b.assets ?? {},
-                font: this.config.font,
+                font: cardTheme ? 'ui' : this.config.font,
             });
-            this.listen(button.output.on('press'), () => this.close(b.value));
+            this.listen(button.output.on('press'), () => {
+                if (b.value === 'table-full' || b.value === 'table-home') {
+                    this.close('back');
+                    const nav = cardTheme?.navigation;
+                    if (b.value === 'table-full') nav?.fullscreen();
+                    else nav?.home();
+                } else this.close(b.value);
+            });
             button.position.set(PAD + (i % columns) * (bw + gap), y + Math.floor(i / columns) * (BUTTON_H + gap));
             parts.push(button);
         });
@@ -270,9 +311,9 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private place(): void {
         const width = this.screenW;
         const height = this.screenH;
-        this.backdrop.clear().rect(0, -this.topInset, width, height + this.topInset).fill({ color: 0x000000, alpha: this.config.assets.dim * (glass ? 0.72 : 1) });
+        this.backdrop.clear().rect(0, -this.topInset, width, height + this.topInset).fill({ color: cardTheme?.palette.dark ?? 0x000000, alpha: cardTheme ? .69 : this.config.assets.dim * (glass ? 0.72 : 1) });
         this.backdrop.hitArea = new Rectangle(0, -this.topInset, width, height + this.topInset);
-        const y = this.config.position === 'top' ? Math.min(height / 2, 16 + this.dialogH / 2) : height / 2;
+        const y = this.config.position === 'top' ? Math.min(height / 2, 16 + this.dialogH / 2) : cardTheme ? Math.max(this.dialogH/2, (height - this.topInset)/2) : height / 2;
         this.dialog.position.set(Math.round(width / 2), Math.round(y));
     }
 }
