@@ -306,7 +306,11 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         if (cardTheme && (this.labelText.visible || this.iconView || this.heading)) {
             const bg = this.config.assets.active?.normal?.background;
             const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
-            const primary = this.config.dialogAction ? this.active : this.active && (key ? key.endsWith('buttonGold') : this.config.variant === 'primary');
+            // The gold action: the skin's `buttonGold`, or a game's own picture button with dark writing (a light, gold
+            // picture: „Завърти“ in slots, „Нова стая“ in Съзвучия), or a drawn primary button.
+            const ink = this.config.assets.active?.normal?.content;
+            const darkInk = typeof ink === 'number' && (((ink >> 16) & 255) * 0.299 + ((ink >> 8) & 255) * 0.587 + (ink & 255) * 0.114) / 255 < 0.35;
+            const primary = this.config.dialogAction ? this.active : this.active && (key ? key.endsWith('buttonGold') || darkInk : this.config.variant === 'primary');
             const suit = /^[♣♦♥♠]$/.test(this.labelText.text);
             const fill = suit ? 0xfffcf2 : primary ? 0xffd57f : this.config.variant === 'danger' ? 0x7d2634 : cardTheme.palette.panel;
             const color = suit ? (/[♦♥]/.test(this.labelText.text) ? 0xdc233d : 0x142332) : primary ? 0x322101 : 0xfffdf3;
