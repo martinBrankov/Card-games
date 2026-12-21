@@ -138,6 +138,10 @@ export function playControls(standalone = false, gameId?: string | null) {
     const version = new URLSearchParams(location.search).get('v');
     const lobby = standalone ? 'https://martinbrankov.github.io/Card-games/lobby/' : './lobby/';
     home.href = version ? `${lobby}?v=${encodeURIComponent(version)}` : lobby;
+    // Under the card theme the lobby is an item of the game's menu („Към лобито“, Modal), like Belot's table: the bar
+    // keeps the menu, the title, the sound and full screen (Martin: „хоум бутона го вкарай в бургер менюто, както е на
+    // белот, за всички игри“). The hidden link stays in the page: the menu's item follows it (`navigation.home`).
+    if (cardTheme) home.hidden = true;
     const full = byId<HTMLButtonElement>('fullscreen');
     setupFullscreen(full);
     if (cardTheme) cardTheme.navigation = {

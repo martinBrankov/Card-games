@@ -154,11 +154,17 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const rules = this.rulesPage;
         const nav = cardTheme?.navigation;
         const buttons: ModalButton[] = rules ? [{ ...rules, label: 'Назад', value: 'back' }] : [...this.config.buttons];
-        if (nav && !rules && !content && buttonLayout === 'column' && this.config.dismissValue === 'back'
-            && buttons.some(b => b.value === 'rules') && buttons.some(b => b.value === 'back')) {
+        // A game's menu (rules + the button that closes it): under the card theme it also leads to full screen and the
+        // lobby, which left the top bar (Martin: „хоум бутона го вкарай в бургер менюто, както е на белот“). A column
+        // starts with „Продължи“; a grid (levels) keeps its order.
+        const dismiss = this.config.dismissValue;
+        if (nav && !rules && !content && (buttonLayout === 'column' || buttonLayout === 'grid') && dismiss
+            && buttons.some(b => b.value === 'rules') && buttons.some(b => b.value === dismiss)) {
             const full = nav.fullscreenLabel();
-            buttons.splice(buttons.findIndex(b => b.value === 'back'), 1);
-            buttons.unshift({ value: 'back', label: 'Продължи', glyph: 'play' });
+            if (buttonLayout === 'column') {
+                buttons.splice(buttons.findIndex(b => b.value === dismiss), 1);
+                buttons.unshift({ value: dismiss, label: 'Продължи', glyph: 'play' });
+            }
             if (full) buttons.push({ value: 'table-full', label: full, glyph: document.fullscreenElement ? 'shrink' : 'full' });
             buttons.push({ value: 'table-home', label: 'Към лобито' });
         }
@@ -296,7 +302,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
             });
             this.listen(button.output.on('press'), () => {
                 if (b.value === 'table-full' || b.value === 'table-home') {
-                    this.close('back');
+                    this.close(this.config.dismissValue ?? 'back');
                     const nav = cardTheme?.navigation;
                     if (b.value === 'table-full') nav?.fullscreen();
                     else nav?.home();
