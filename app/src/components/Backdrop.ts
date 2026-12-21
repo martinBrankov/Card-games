@@ -1,4 +1,4 @@
-import { cardTheme } from '../elements/base/cardTheme';
+import { cardTheme, keepsBackground } from '../elements/base/cardTheme';
 import { Graphics, Sprite } from 'pixi.js';
 import { Label, Panel, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -32,6 +32,12 @@ export interface BackdropConfig {
     boardPadding: number;
     /** 'contain': the whole board is seen; 'cover': it fills the whole backdrop (edges may be cut, never stretched). */
     boardFit: 'contain' | 'cover';
+    /**
+     * Under the card theme (the Emerald tables) the scene's backdrop becomes the palette's felt, unless the palette
+     * keeps the games' own backgrounds (the board games). False: an inner surface of a game (Морска битка's sea)
+     * that always keeps its own pictures.
+     */
+    themed: boolean;
 }
 
 export interface BackdropCommands {
@@ -52,6 +58,7 @@ const DEFAULTS: BackdropConfig = {
     wideRatio: 1.15,
     boardPadding: 6,
     boardFit: 'contain',
+    themed: true,
 };
 
 /** Full-screen background (table felt, or a table picture on a surround or on a themed picture) with text printed on it. Origin = top-left. */
@@ -94,7 +101,7 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
 
     protected render(): void {
         const { width, height, texts, textY, textAlpha, assets } = this.config;
-        if (cardTheme) {
+        if (cardTheme && this.config.themed && !keepsBackground(cardTheme.palette)) {
             this.panel.visible = this.board.visible = this.title.visible = this.subtitle.visible = false;
             this.cover.mask = null;
             this.cover.texture = cardTheme.felt;

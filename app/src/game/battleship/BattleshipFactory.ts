@@ -52,7 +52,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
         const button = (id: string, label: string, kind: 'dark' | 'gold') => ({ id, label, assets: gold.button(kind) });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
-            sea: this.create(Backdrop, { assets: { background: { fill: 0x041c33, radius: 0 }, cover: this.asset('ocean'), board: null } }),
+            sea: this.create(Backdrop, { themed: false, assets: { background: { fill: 0x041c33, radius: 0 }, cover: this.asset('ocean'), board: null } }),
             title: darkPlate(t.title, 198, 40, 0.5, gold.glow),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),

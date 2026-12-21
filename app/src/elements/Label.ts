@@ -1,3 +1,4 @@
+import { cardTheme } from './base/cardTheme';
 import { glass } from '../../../shared/gameSkin';
 import { glassText, ink } from './base/glass';
 import { Text, type TextStyleAlign, type TextStyleFontWeight } from 'pixi.js';
@@ -86,6 +87,8 @@ export class Label extends Element<LabelConfig, LabelCommands, LabelOutput> {
             wordWrap: c.wrapWidth > 0,
             wordWrapWidth: c.wrapWidth || 100,
             breakWords: c.wrapWidth > 0,
+            // Lora's bold capitals reach past their advance (the last „X“ of a line was cut): room around the glyphs.
+            ...(cardTheme && c.font === 'serif' ? { padding: Math.ceil(c.size * 0.25) } : {}),
         };
         this.text.text = c.texts.text;
         this.truncate();

@@ -17,6 +17,11 @@ export interface PanelConfig {
     control?: boolean;
     /** Smoke keeps illustrated or multicolored content legible. */
     dialog?: 'auto' | 'smoke';
+    /**
+     * Under the card theme (the Emerald tables) a plate becomes the palette's panel. False: a picture that belongs to
+     * a game's board (a framed chart, a tray) and stays as drawn.
+     */
+    themed?: boolean;
 }
 
 export interface PanelCommands {
@@ -60,7 +65,7 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
         const { width, height, background, blocksInput } = this.config;
         const theme = this.context.theme;
         const fallback = { fill: theme.panel, border: theme.border, borderWidth: 1.5, radius: 14 };
-        if (cardTheme && (!background || this.config.dialog || this.config.control || (background && typeof background !== 'string' && 'texture' in background && background.slice))) {
+        if (cardTheme && this.config.themed !== false && (!background || this.config.dialog || this.config.control || (background && typeof background !== 'string' && 'texture' in background && background.slice))) {
             const dialog = !!this.config.dialog;
             this.skin.drawShape({ fill: cardTheme.palette.panel, fillAlpha: dialog ? 1 : .8, border: dialog ? 0xe6d39d : 0x786c54, borderAlpha: dialog ? .33 : 1,
                 borderWidth: 1, radius: dialog ? 26 : 14, shadow: dialog }, width, height, 14, dialog ? cardTheme.dialog : undefined);

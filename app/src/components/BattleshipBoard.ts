@@ -140,7 +140,7 @@ export class BattleshipBoard extends Component<BattleshipBoardConfig, Battleship
 
     constructor(settings?: Settings<BattleshipBoardConfig>, context?: ComponentContext) {
         super('BattleshipBoard', DEFAULTS, settings, context);
-        this.frame = this.make(Panel, { background: this.config.assets.frame, width: this.layoutWidth, height: this.layoutHeight });
+        this.frame = this.make(Panel, { background: this.config.assets.frame, width: this.layoutWidth, height: this.layoutHeight, themed: false });
         this.addChild(this.seaDrawn, this.sea, this.grid, this.coordinates, this.shipsLayer, this.shotsLayer, this.previewLayer, this.aim, this.frame);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.onDown(e));
