@@ -150,7 +150,7 @@ export class RunesFactory extends GameFactory<RunesConfig, RunesComponents, Rune
     private createSeat(name: string, index: number): PlayerSeat {
         return this.create(PlayerSeat, {
             texts: { name, status: '' },
-            avatarSize: 44,
+            avatarSize: 72,
             image: this.picture(AVATAR_ROLES[index]),
             cardCount: 0,
             formatScore: (v: number) => String(v),

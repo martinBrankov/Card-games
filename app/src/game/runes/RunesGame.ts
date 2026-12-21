@@ -152,7 +152,8 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     private onPlayed({ seat, card }: Extract<RunesEmitted, { type: 'played' }>): void {
         if (seat === HUMAN) this.parts.hand.commands.emit('play', card.id);
         else {
-            const from = this.seatPart(seat).toGlobal({ x: 52, y: 30 });
+            const part = this.seatPart(seat);
+            const from = part.toGlobal({ x: part.layoutWidth / 2, y: 40 });
             this.parts.discard.commands.emit('receive', { card: view(card), from });
         }
         this.notify('played', { seat, special: card.symbol === 'seal' || card.symbol === 'echo' });
@@ -300,14 +301,14 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         if (isWide(size)) return this.layoutWide(size);
         const { place, center } = fitFrame(size, FRAME);
         p.hand.commands.emit('setMaxWidth', 384);
-        p.seats.forEach((seat, i) => place(seat, 70 + i * 130 - seat.layoutWidth / 2, 96));
+        p.seats.forEach((seat, i) => place(seat, 70 + i * 130 - seat.layoutWidth / 2, 72));
         place(p.status, size.topInset ? (FRAME.width - p.status.layoutWidth) / 2 : 10, 214);
         place(p.menu, FRAME.width - p.menu.layoutWidth - 8, 217);
         place(p.drawPile, 125, 350);
         place(p.discard, 275, 350);
         place(p.banner, FRAME.width / 2, 350);
         place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 462);
-        place(p.playerSeat, 10, 612);
+        place(p.playerSeat, 10, 603);
         center(p.actions, FRAME.width / 2 + 56, 640);
     }
 
