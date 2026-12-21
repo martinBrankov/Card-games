@@ -1,7 +1,7 @@
 import type { Color, Move, Outcome, Piece, Position } from './rules';
 
 export interface ChessRules {
-    /** Thinking time of each side, ms (5 minutes, like the design's clocks). */
+    /** Time for each move, ms (1 minute): the clock starts again after every move; running out loses. */
     time: number;
     /** The player plays this colour (white starts). */
     playerColor: Color;

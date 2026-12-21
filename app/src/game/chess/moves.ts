@@ -15,7 +15,7 @@ export interface ChessInput {
     rules?: Partial<ChessRules>;
 }
 
-export const DEFAULT_CHESS_RULES: ChessRules = { time: 5 * 60_000, playerColor: 'w', botDepth: 3, botDelay: 500 };
+export const DEFAULT_CHESS_RULES: ChessRules = { time: 60_000, playerColor: 'w', botDepth: 3, botDelay: 500 };
 
 export function createContext(input: ChessInput = {}, now = Date.now()): ChessContext {
     const rules = { ...DEFAULT_CHESS_RULES, ...input.rules };
@@ -51,11 +51,14 @@ export function canMove(ctx: ChessContext, from: number, to: number): boolean {
     return playersTurn(ctx) && findMove(ctx.position, from, to) !== null;
 }
 
-/** Make a legal move: the clock of the mover stops, the other's starts; the game may end. */
+/**
+ * Make a legal move: the mover's clock stops, the other's starts; the game may end. Time is per move (Martin: „таймера
+ * … да се ресетва след всеки ход и да е 1 минута“), so after a move both clocks are full again.
+ */
 export function applyMove(ctx: ChessContext, move: Move, by: 'player' | 'bot', now: number): Step {
     const mover = ctx.position.turn;
     const position = makeMove(ctx.position, move);
-    const clocks = { ...ctx.clocks, [mover]: timeLeft(ctx, now) };
+    const clocks = { w: ctx.rules.time, b: ctx.rules.time };
     const captured = move.captured ? { ...ctx.captured, [mover]: [...ctx.captured[mover], move.captured] } : ctx.captured;
     const result = outcome(position, ctx.history);
     const context: ChessContext = {

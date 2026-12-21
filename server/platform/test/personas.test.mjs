@@ -61,8 +61,8 @@ test('day plans: 1–4 hours in at most four sittings, never fewer than the floo
 test('thinking: at once when forced, longer when hard, never past 20 s, quick on a short clock', () => {
     const random = seeded('think');
     const persona = makePersona('test', 3);
-    const easy = { legal: 20, captures: 0, close: 1, spread: 400, fullmove: 15, clock: 200000 };
-    const hard = { legal: 40, captures: 5, check: true, close: 4, spread: 10, fullmove: 20, clock: 200000 };
+    const easy = { legal: 20, captures: 0, close: 1, spread: 400, fullmove: 15, clock: 60000 };
+    const hard = { legal: 40, captures: 5, check: true, close: 4, spread: 10, fullmove: 20, clock: 60000 };
     assert.ok(chessComplexity(hard) > chessComplexity(easy) + 0.3);
     const average = (m) => {
         let sum = 0;
@@ -75,7 +75,8 @@ test('thinking: at once when forced, longer when hard, never past 20 s, quick on
     };
     assert.ok(average({ ...easy, legal: 1 }) < 1400);
     assert.ok(average(hard) > average(easy) * 2, 'hard positions take longer');
-    assert.ok(average({ ...hard, clock: 15000 }) < 1600, 'a short clock is played fast');
+    assert.ok(average({ ...hard, clock: 8000 }) < 1600, 'a move whose minute is nearly gone is played fast');
+    for (let i = 0; i < 200; i++) assert.ok(chessThink({ ...hard, clock: 12000 }, persona, random) <= 9000, 'a few seconds to spare');
     assert.ok(average({ ...hard, fullmove: 2, check: false }) < 2700, 'the opening goes from memory');
     for (let i = 0; i < 200; i++) assert.ok(belotThink({ options: 1 }, persona, random) <= 1400);
     for (let i = 0; i < 200; i++) assert.ok(belotThink({ options: 8, leads: true }, persona, random) <= 12000);

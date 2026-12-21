@@ -1,7 +1,8 @@
 /** Chess logic: move generation (perft against known counts), end rules, and full games bot vs random. Run with `node tools/check/logic.mjs chess`. */
 import { ChessLogic } from '../../../src/game/chess/ChessLogic';
 import { chooseMove } from '../../../src/game/chess/bot';
-import { initialPosition, insufficientMaterial, legalMoves, makeMove, outcome, type Position } from '../../../src/game/chess/rules';
+import { initialPosition, insufficientMaterial, legalMoves, makeMove, outcome, findMove, type Position } from '../../../src/game/chess/rules';
+import { applyMove, createContext, timeLeft } from '../../../src/game/chess/moves';
 import type { ChessEmitted } from '../../../src/game/chess/types';
 
 let failures = 0;
@@ -41,6 +42,14 @@ check('checkmate (fool’s mate)', outcome(fen('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/
 check('stalemate', outcome(fen('7k/5Q2/6K1/8/8/8/8/8 b - -'))?.reason === 'stalemate');
 check('kings + knight: no mate possible', insufficientMaterial(fen('8/8/4k3/8/8/2N5/4K3/8 w - -').board));
 check('bot takes a free queen', (() => { const p = fen('4k3/8/8/3q4/4P3/8/8/4K3 w - -'); const m = chooseMove(p, 2); return !!m && m.to === 35; })());
+// ---- the clock: one minute for each move, full again after every move (Martin, 21.12.2026)
+(() => {
+    const start = createContext({}, 0);
+    const ok = start.clocks.w === 60_000 && start.clocks.b === 60_000 && timeLeft(start, 45_000) === 15_000 && timeLeft(start, 61_000) === 0;
+    const after = applyMove(start, findMove(start.position, 12, 28)!, 'player', 45_000).context;
+    const again = after.clocks.w === 60_000 && after.clocks.b === 60_000 && timeLeft(after, 45_000) === 60_000 && timeLeft(after, 104_000) === 1_000;
+    check('clock: 1 minute per move, both clocks full after a move', ok && again);
+})();
 check('bot mates in one', (() => { const p = fen('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - -'); const m = chooseMove(p, 2); return !!m && m.to === 56; })());
 
 // ---- whole games: the player moves at random, the bot answers

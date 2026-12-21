@@ -147,7 +147,8 @@ function personaSeat(engine, game, persona) {
                 if (v.context.result) return void afterGame(v, color);
                 const ctx = v.context;
                 if (ctx.position.turn !== color && (!v.offer || v.offer === color)) return;
-                const clock = ctx.position.turn === color ? ctx.clocks[color] : undefined;
+                // What is left of this move's minute (the clock starts again after every move).
+                const clock = ctx.position.turn === color ? Math.max(0, ctx.clocks[color] - (v.now - ctx.turnStartedAt)) : undefined;
                 return void act({ position: ctx.position, color, offer: v.offer, clock, lastMove: ctx.lastMove }, current);
             }
             if (v.phase === 'matchOver') return later(wait(2000, 6000), stop);

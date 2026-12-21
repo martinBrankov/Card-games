@@ -1,8 +1,8 @@
 // How long a persona (personas.mjs) thinks before it moves, the way a person does (Martin: „понякога играят веднага,
 // понякога се замислят, но не повече от 15–20 секунди; мисленето да е в по-сложните ситуации“): a forced move, an
 // opening move or an obvious recapture goes at once; a position with many captures, a check or several moves of about
-// the same worth takes longer; now and then a move comes at once anyway; the clock is watched (little time left →
-// quick moves). Never longer than the persona's own limit, which is 15–20 seconds.
+// the same worth takes longer; now and then a move comes at once anyway; the move's clock is watched (chess gives each
+// move its own minute). Never longer than the persona's own limit, which is 15–20 seconds.
 import { clamp, normal } from './personas.mjs';
 
 const SHORTEST = 300;
@@ -25,7 +25,8 @@ export function chessComplexity({ legal, captures = 0, check = false, close = 1,
 
 /**
  * The persona's thinking time for a chess move, in ms. `m`: the position's measures (`chessComplexity`) plus `clock`
- * (ms left on its clock) and `recapture` (the best move takes back on the square just taken on).
+ * (ms left for this move: the clock starts again after every move) and `recapture` (the best move takes back on the
+ * square just taken on).
  */
 export function chessThink(m, persona, random = Math.random) {
     const limit = Math.min(persona.maxThink ?? 18000, 20000);
@@ -36,10 +37,10 @@ export function chessThink(m, persona, random = Math.random) {
     else if (m.recapture && m.spread > 150) time = span(random, 700, 2400); // taking back
     else if (hard < 0.55 && random() < (persona.instant ?? 0.1)) time = span(random, 400, 1400); // at once
     else time = (persona.pace ?? 1) * (1100 + hard * hard * 16000) * Math.exp(normal(random, 0, 0.35));
-    // The clock: a share of what is left for the rest of the game (more for a hard move), quick when it runs low.
-    const clock = m.clock ?? 300000;
-    if (clock < 25000) time = Math.min(time, span(random, 300, 1500));
-    else time = Math.min(time, (clock / Math.max(12, 40 - (m.fullmove ?? 1) / 2)) * (hard > 0.6 ? 3 : 1.6));
+    // The move's clock: a few seconds to spare, quick when little is left.
+    const clock = m.clock ?? 60000;
+    if (clock < 10000) time = Math.min(time, span(random, 300, Math.max(400, clock / 3)));
+    else time = Math.min(time, clock - 3000);
     return Math.round(clamp(time, SHORTEST, limit));
 }
 

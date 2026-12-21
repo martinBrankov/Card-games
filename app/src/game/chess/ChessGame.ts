@@ -447,7 +447,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         if (!this.rulesNext) return;
         this.rulesNext = false;
         this.openMenu(
-            this.network ? 'Белите започват. Всеки разполага с 5 минути.' : this.config.texts.rules
+            this.network ? 'Белите започват. За всеки ход имаш 1 минута – часовникът тръгва отначало след всеки ход.' : this.config.texts.rules
         );
     }
 

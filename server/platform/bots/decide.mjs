@@ -11,7 +11,7 @@ import { belotThink, chessThink, chooseLikePerson, pause } from './think.mjs';
 const depthFor = (skill) => (skill < 0.35 ? 1 : skill < 0.75 ? 2 : 3);
 
 /**
- * A persona's answer at chess. `view`: `position`, `color` (its side), `offer` (a draw offered by), `clock` (ms left),
+ * A persona's answer at chess. `view`: `position`, `color` (its side), `offer` (a draw offered by), `clock` (ms left of this move),
  * `lastMove`. Returns `{ action, from, to, think }`, `{ action: 'draw' | 'resign', think }` or `{}` (nothing to do).
  */
 export function chessTurn(view, persona, random = Math.random) {
