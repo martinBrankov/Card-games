@@ -39,6 +39,7 @@ export interface PortraitCommands {
     setActive: boolean;
     /** A short speech bubble (“Пас”, “♥”, “Терца”) that hides itself. */
     say: { text: string; ms?: number };
+    dismissSpeech: void;
     /** A small round mark at the top right (e.g. the dealer); null hides it. */
     setMark: string | null;
 }
@@ -121,6 +122,10 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
             this.bubble.position.copyFrom(center);
         });
         this.onCommand('say', ({ text, ms }) => this.say(text, ms ?? BUBBLE_MS));
+        this.onCommand('dismissSpeech', () => {
+            if (this.bubbleTimer) clearTimeout(this.bubbleTimer);
+            if (this.bubble.visible) this.hideBubble();
+        });
         this.onCommand('setMark', (mark) => this.setMark(mark));
         this.render();
     }

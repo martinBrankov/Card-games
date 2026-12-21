@@ -94,6 +94,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Bridge uses the shared Emerald result banner with a separate breakdown and total. Seats and controls move clear of the result, including passes. Verified contracted and passed-out hands, 3♥ down two, redoubled slam and both action buttons on phone layouts.
+
 - 3-5-8 uses a single Emerald score panel between the portraits, including the match winner. It grows to four rows with pinned totals and measured scroll rows. NEW_MATCH resets the scoreboard. Tested all nine deals with accelerated delays in the browser at 390×844 and 320×568.
 
 - Card-themed Banner results use the same gradient Panel and gold crest as Modal, with wrapping scores and an inner scale animation. Single-line results can opt in via result: true. Transient tips stay compact. Tested synthetic Canasta results at 390×844 and 320×568 plus Blackjack and Klondike.

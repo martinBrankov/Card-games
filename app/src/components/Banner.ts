@@ -11,6 +11,8 @@ export type BannerTone = 'info' | 'success' | 'warning' | 'danger';
 export interface BannerMessage {
     title: string;
     subtitle?: string;
+    /** Optional breakdown between the result heading and the highlighted total. */
+    details?: string[];
     tone?: BannerTone;
     /** Override the default result treatment for a single-line score or a temporary notice. */
     result?: boolean;
@@ -52,6 +54,7 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
     private readonly panel: Panel;
     private readonly title: Label;
     private readonly subtitle: Label;
+    private breakdown?: Label;
     private message: BannerMessage | null = null;
 
     constructor(settings?: Settings<BannerConfig>, context?: ComponentContext) {
@@ -124,13 +127,24 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.title.scale.set(1);
         this.subtitle.scale.set(1);
         this.subtitle.visible = !!message.subtitle;
-        const rule = 78 + this.title.layoutHeight + 14;
+        let rule = 78 + this.title.layoutHeight + 14;
+        const detailY = rule;
+        const details = message.details;
+        if (details?.length) {
+            this.breakdown ??= this.surface.addChild(this.make(Label, {
+                size: 16, weight: '600', align: 'center', color: 0xe0ede6, anchorX: .5,
+            }));
+            this.breakdown.configure({ texts: { text: details.join('\n') }, wrapWidth });
+            this.breakdown.visible = true;
+            rule += this.breakdown.layoutHeight + 14;
+        }
         const height = rule + (message.subtitle ? 14 + this.subtitle.layoutHeight + 24 : 10);
         const top = -height/2;
         this.panel.visible = mark.visible = true;
         this.panel.configure({ width, height, dialog: 'auto' });
         this.panel.position.set(-width/2, top);
         mark.position.set(0, top + 46);
+        if (this.breakdown) this.breakdown.position.set(0, top + detailY);
         this.title.position.set(0, top + 78 + this.title.layoutHeight/2);
         this.shade.visible = this.subtitle.visible;
         this.shade.clear().moveTo(-wrapWidth/2, top + rule).lineTo(wrapWidth/2, top + rule)
@@ -141,6 +155,7 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
     protected render(): void {
         const { width, height } = this.config;
         const message = this.message;
+        if (this.breakdown) this.breakdown.visible = false;
         if (this.mark) {
             if (message && (message.result ?? !!(message.subtitle && message.tone))) {
                 this.drawResult(message, this.mark);

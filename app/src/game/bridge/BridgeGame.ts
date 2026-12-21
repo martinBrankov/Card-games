@@ -133,6 +133,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.tableMotion) this.parts.banner.commands.emit('setWidth', 344);
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindPlayerInput();
@@ -238,12 +239,21 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         on('shuffled', () => this.clearTable());
         on('cardDealt', (e) => this.onCardDealt(e));
         on('called', (e) => this.onCalled(e));
-        on('passedOut', () => this.flash({ title: this.config.texts.passedOut }));
+        on('passedOut', () => {
+            if (!this.tableMotion) this.flash({ title: this.config.texts.passedOut });
+            else for (const seat of SEATS) this.parts.portraits[seat].commands.emit('dismissSpeech');
+        });
         on('contractSet', (e) => this.flash({ title: this.contractText(e.contract), subtitle: this.config.texts.seats[e.contract.declarer] }));
         on('dummyShown', (e) => this.onDummyShown(e));
         on('cardPlayed', (e) => this.onCardPlayed(e));
         on('trickTaken', (e) => this.onTrickTaken(e));
-        on('handEnded', (e) => this.notify('handEnd', { win: e.score.ns > 0, score: e.score }));
+        on('handEnded', (e) => {
+            if (this.tableMotion) {
+                const [title, ...details] = this.resultLines(e.score, e.total);
+                this.showBanner({ result: true, title, subtitle: details.pop(), details });
+            }
+            this.notify('handEnd', { win: e.score.ns > 0, score: e.score });
+        });
         on('tableCleared', () => this.clearTable());
     }
 
@@ -450,13 +460,13 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.visible(p.top, playing && ctx.dummyShown && !!ctx.contract && dummyOf(ctx.contract) !== 'south');
         this.visible(p.trick, !bidding);
         this.visible(p.tricks, playing);
-        this.visible(p.result, over);
+        this.visible(p.result, over && !this.tableMotion);
 
         if (bidding || (!playing && !over)) this.showHistory(ctx, bidding);
 
         this.showBars(phase, legal);
         this.showInfo(snapshot, myCall, myMove);
-        if (over) this.text(p.result, this.resultText(ctx.score, ctx.total));
+        if (over && !this.tableMotion && ctx.score) this.text(p.result, this.resultLines(ctx.score, ctx.total).join('\n'));
         this.refreshHands(snapshot, myMove);
         this.showTurn(snapshot);
         for (const seat of SEATS) this.once(`mark:${seat}`, String(seat === ctx.dealer), () => p.portraits[seat].commands.emit('setMark', seat === ctx.dealer ? t.dealer : null));
@@ -568,11 +578,10 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     }
 
     /** The board's result with its breakdown, from North–South's point of view. */
-    private resultText(score: BoardScore | null, total: number): string {
+    private resultLines(score: BoardScore, total: number): string[] {
         const t = this.config.texts;
         const r = t.result;
-        if (!score) return '';
-        if (!score.contract) return [r.passedOut, this.fmt(r.total, { ns: 0 }), this.fmt(r.yourSideShort, { total: this.signed(total) })].join('\n');
+        if (!score.contract) return [r.passedOut, this.fmt(r.total, { ns: 0 }), this.fmt(r.yourSideShort, { total: this.signed(total) })];
         const sign = score.declarerSide === 'ns' ? 1 : -1;
         const outcome = score.made ? r.made : this.fmt(r.down, { n: -score.difference });
         const lines = score.made ? score.lines.map((l) => `${t.lines[l.kind]} ${this.signed(l.points * sign)}`) : [`${t.lines.undertricks} ${this.signed(score.ns)}`];
@@ -582,7 +591,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
             ...lines,
             this.fmt(r.total, { ns: this.signed(score.ns) }),
             this.fmt(r.yourSideShort, { total: this.signed(total) }),
-        ].join('\n');
+        ];
     }
 
     /** Only legal cards can be tapped, and only the hand that is to move: yours, or the dummy's when you are the declarer. */
@@ -641,17 +650,23 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
 
         put(p.menu, L.menu, 1);
         putCentered(p.header, 206, COL.header - 12);
-        for (const seat of SEATS) put(p.portraits[seat], col(COL.portraits[seat].x, COL.portraits[seat].y));
+        const summary = !!this.tableMotion && this.phase === 'handOver';
+        const passed = summary && !this.logic.snapshot?.context.contract;
+        for (const seat of SEATS) {
+            const spot = COL.portraits[seat];
+            if (summary && seat === 'south') put(p.portraits[seat], passed ? col(26, 510) : col(200, 654));
+            else put(p.portraits[seat], col(spot.x, summary ? COL.portraits.north.y : spot.y));
+        }
         putCentered(p.top, 200, this.tableMotion ? 165 : COL.top);
         putCentered(p.info, 200, this.phase === 'playing' ? (this.tableMotion ? 279 : COL.info) : 238);
         put(p.trick, col(200, COL.trick));
-        put(p.banner, col(200, COL.trick));
+        put(p.banner, col(200, summary ? 354 : COL.trick));
         putCentered(p.tricks, 200, COL.tricks);
         const bidding = this.phase === 'bidding';
         putCentered(p.hint, 200, bidding || this.phase === 'handOver' ? COL.hintBidding : COL.hintPlaying);
         putCentered(p.levels, 200, COL.levels);
         putCentered(p.strains, 200, COL.strains);
-        putCentered(p.calls, 200, COL.calls);
+        putCentered(p.calls, 200, summary ? 548 : COL.calls);
         putCentered(p.hand, 200, bidding || this.phase === 'handOver' ? COL.hand : 506);
 
         // the history and the result: in the table on a phone, beside it when wide
