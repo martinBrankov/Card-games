@@ -1,0 +1,198 @@
+// Every player of the platform's online games, people and bots alike (Martin, 21.12.2026: „всеки играч да получава
+// уникално ИД независимо бот или нормален играч е“; „в базата такива потребители се маркират като ботове, това е видимо
+// единствено за администратора“): `players` (a unique id, the operator and its own id for the player, the name,
+// `bot` – seen only by the backoffice's main admins – and, for a bot, its persona), `ratings` (per player and game) and
+// `matches` (the rated games people played). The site's players keep the id of their account (Supabase); players of
+// other operators get a new one; bots get the id of the account made for them (bots/accounts.mjs) or a new one.
+//
+// Where: the Supabase database once its password is on the server ($PLATFORM_STATE/database.json, written by the
+// backoffice – site-store.mjs), schema `platform`; else (the demo, the checks) a SQLite file. Only the bots' service
+// (bots/main.mjs) writes here.
+import { existsSync, readFileSync } from 'node:fs';
+import { supabaseDatabase } from './site-store.mjs';
+
+const POSTGRES_SCHEMA = `
+create schema if not exists platform;
+create table if not exists platform.players (
+    id uuid primary key, operator text not null, external text not null, name text, name_key text unique,
+    bot boolean not null default false, profile json, created_at timestamptz not null default now(), last_seen timestamptz,
+    unique (operator, external)
+);
+comment on column platform.players.bot is 'A bot that passes for a player (server/platform/bots). Only the main admins see it.';
+create table if not exists platform.ratings (
+    player uuid not null references platform.players(id) on delete cascade, game text not null, rating integer not null,
+    games integer not null default 0, wins integer not null default 0, draws integer not null default 0,
+    losses integer not null default 0, updated_at timestamptz not null default now(), primary key (player, game)
+);
+create table if not exists platform.matches (
+    id bigserial primary key, game text not null, played_at timestamptz not null default now(), players json not null,
+    result json not null
+);
+create index if not exists players_bot on platform.players (bot, name_key);`;
+
+const SQLITE_SCHEMA = `PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, operator TEXT NOT NULL, external TEXT NOT NULL, name TEXT,
+    name_key TEXT UNIQUE, bot INTEGER NOT NULL DEFAULT 0, profile TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen TEXT, UNIQUE (operator, external));
+CREATE TABLE IF NOT EXISTS ratings (player TEXT NOT NULL, game TEXT NOT NULL, rating INTEGER NOT NULL,
+    games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, draws INTEGER NOT NULL DEFAULT 0,
+    losses INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (player, game));
+CREATE TABLE IF NOT EXISTS matches (id INTEGER PRIMARY KEY, game TEXT NOT NULL, played_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    players TEXT NOT NULL, result TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS players_bot ON players (bot, name_key);`;
+
+const COLUMNS = 'id, operator, external, name, bot, profile, created_at, last_seen';
+const PAGE = 50;
+
+/** The ratings of player `id` among rating rows: game → { rating, games, wins, draws, losses }. */
+const ratingsFor = (id, ratings) => Object.fromEntries(ratings.filter((r) => String(r.player) === String(id))
+    .map((r) => [r.game, { rating: r.rating, games: r.games, wins: r.wins, draws: r.draws, losses: r.losses }]));
+
+/** A row as the services use it: booleans, parsed JSON, a ratings map. */
+function shape(row, ratings = []) {
+    const parse = (v) => (typeof v === 'string' ? JSON.parse(v) : v ?? null);
+    const time = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
+    return {
+        id: String(row.id), operator: row.operator, external: row.external, name: row.name ?? null, bot: Boolean(row.bot),
+        profile: parse(row.profile), createdAt: time(row.created_at), lastSeen: time(row.last_seen),
+        ratings: ratingsFor(row.id, ratings),
+    };
+}
+
+/** True for a clash on a unique column (the name of a player of another operator may be someone's here already). */
+const clash = (error) => error?.code === '23505' || /UNIQUE constraint/.test(error?.message ?? '');
+
+async function postgres(settings) {
+    const { default: pg } = await import('pg'); // only to connect: the demo and the checks need no packages
+    const pool = new pg.Pool({ ...settings, max: 3, connectionTimeoutMillis: 6000, statement_timeout: 8000 });
+    pool.on('error', (error) => console.error('players database', error.code || error.message));
+    await pool.query(POSTGRES_SCHEMA);
+    const q = async (sql, args = []) => (await pool.query(sql, args)).rows;
+    const ratingsOf = (ids) => (ids.length ? q('select * from platform.ratings where player = any($1::uuid[])', [ids]) : []);
+    return {
+        kind: 'postgres',
+        async bots() {
+            const rows = await q(`select ${COLUMNS} from platform.players where bot`);
+            const ratings = await q('select r.* from platform.ratings r join platform.players p on p.id = r.player where p.bot');
+            return rows.map((row) => shape(row, ratings));
+        },
+        async find(operator, external) {
+            const [row] = await q(`select ${COLUMNS} from platform.players where operator = $1 and external = $2`, [operator, external]);
+            return row ? shape(row, await ratingsOf([row.id])) : null;
+        },
+        async insert(p) {
+            const args = [p.id, p.operator, p.external, p.name, p.nameKey, p.bot, p.profile ? JSON.stringify(p.profile) : null, p.createdAt ?? new Date().toISOString()];
+            await pool.query('insert into platform.players (id, operator, external, name, name_key, bot, profile, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (operator, external) do nothing', args);
+        },
+        async nameFree(key) {
+            return !(await q('select 1 from platform.players where name_key = $1', [key])).length;
+        },
+        async seen(id) {
+            await pool.query('update platform.players set last_seen = now() where id = $1', [id]);
+        },
+        async saveRatings(rows) {
+            for (const r of rows) {
+                await pool.query(`insert into platform.ratings (player, game, rating, games, wins, draws, losses) values ($1, $2, $3, $4, $5, $6, $7)
+                    on conflict (player, game) do update set rating = $3, games = $4, wins = $5, draws = $6, losses = $7, updated_at = now()`,
+                [r.player, r.game, r.rating, r.games, r.wins, r.draws, r.losses]);
+            }
+        },
+        async addMatch(game, players, result) {
+            await pool.query('insert into platform.matches (game, players, result) values ($1, $2, $3)', [game, JSON.stringify(players), JSON.stringify(result)]);
+        },
+        async list({ bot = null, query = '', ids = null, offset = 0, limit = PAGE }) {
+            const where = ['($1::boolean is null or bot = $1)', "($2 = '' or name_key like '%' || $2 || '%')", '($3::uuid[] is null or id = any($3::uuid[]))'];
+            const args = [bot, query.toLowerCase(), ids];
+            const [{ total }] = await q(`select count(*)::int as total from platform.players where ${where.join(' and ')}`, args);
+            const rows = await q(`select ${COLUMNS} from platform.players where ${where.join(' and ')} order by last_seen desc nulls last, name_key limit $4 offset $5`, [...args, limit, offset]);
+            return { total, rows: rows.map((row) => shape(row, [])), ratings: await ratingsOf(rows.map((r) => r.id)) };
+        },
+        /** Marks the bot's account in Supabase Auth too (app_metadata.bot), where the project's admins see users. */
+        async markAccount(id) {
+            await pool.query(`update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"bot": true}'::jsonb where id = $1`, [id])
+                .catch((error) => console.error('mark bot account', error.code || error.message));
+        },
+        close: () => pool.end(),
+    };
+}
+
+async function sqlite(file) {
+    const { DatabaseSync } = await import('node:sqlite');
+    const db = new DatabaseSync(file);
+    db.exec(SQLITE_SCHEMA);
+    const ratingsOf = (ids) => (ids.length ? db.prepare(`SELECT * FROM ratings WHERE player IN (${ids.map(() => '?').join(',')})`).all(...ids) : []);
+    return {
+        kind: 'sqlite',
+        async bots() {
+            const rows = db.prepare(`SELECT ${COLUMNS} FROM players WHERE bot = 1`).all();
+            const ratings = db.prepare('SELECT r.* FROM ratings r JOIN players p ON p.id = r.player WHERE p.bot = 1').all();
+            return rows.map((row) => shape(row, ratings));
+        },
+        async find(operator, external) {
+            const row = db.prepare(`SELECT ${COLUMNS} FROM players WHERE operator = ? AND external = ?`).get(operator, external);
+            return row ? shape(row, ratingsOf([row.id])) : null;
+        },
+        async insert(p) {
+            db.prepare('INSERT INTO players (id, operator, external, name, name_key, bot, profile, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (operator, external) DO NOTHING')
+                .run(p.id, p.operator, p.external, p.name, p.nameKey, p.bot ? 1 : 0, p.profile ? JSON.stringify(p.profile) : null, p.createdAt ?? new Date().toISOString());
+        },
+        async nameFree(key) {
+            return !db.prepare('SELECT 1 FROM players WHERE name_key = ?').get(key);
+        },
+        async seen(id) {
+            db.prepare('UPDATE players SET last_seen = ? WHERE id = ?').run(new Date().toISOString(), id);
+        },
+        async saveRatings(rows) {
+            const upsert = db.prepare(`INSERT INTO ratings (player, game, rating, games, wins, draws, losses) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (player, game) DO UPDATE SET rating = excluded.rating, games = excluded.games, wins = excluded.wins,
+                draws = excluded.draws, losses = excluded.losses, updated_at = CURRENT_TIMESTAMP`);
+            for (const r of rows) upsert.run(r.player, r.game, r.rating, r.games, r.wins, r.draws, r.losses);
+        },
+        async addMatch(game, players, result) {
+            db.prepare('INSERT INTO matches (game, players, result) VALUES (?, ?, ?)').run(game, JSON.stringify(players), JSON.stringify(result));
+        },
+        async list({ bot = null, query = '', ids = null, offset = 0, limit = PAGE }) {
+            const where = ['(? IS NULL OR bot = ?)', "(? = '' OR name_key LIKE '%' || ? || '%')"];
+            const args = [bot === null ? null : Number(bot), bot === null ? null : Number(bot), query.toLowerCase(), query.toLowerCase()];
+            if (ids) where.push(`id IN (${ids.map(() => '?').join(',') || "''"})`), args.push(...ids);
+            const { total } = db.prepare(`SELECT count(*) AS total FROM players WHERE ${where.join(' AND ')}`).get(...args);
+            const rows = db.prepare(`SELECT ${COLUMNS} FROM players WHERE ${where.join(' AND ')} ORDER BY last_seen IS NULL, last_seen DESC, name_key LIMIT ? OFFSET ?`)
+                .all(...args, limit, offset);
+            return { total, rows: rows.map((row) => shape(row, [])), ratings: ratingsOf(rows.map((r) => r.id)) };
+        },
+        async markAccount() {},
+        close: async () => db.close(),
+    };
+}
+
+/**
+ * The store: PostgreSQL (Supabase) when `file` (the database password kept by the backoffice) exists, else SQLite at
+ * `sqlite` (':memory:' works). `connection(password)` gives the pg settings (tests point it at their own database).
+ */
+export async function playersStore({ file, sqlite: sqliteFile, connection = supabaseDatabase } = {}) {
+    let backend;
+    if (file && existsSync(file)) {
+        try {
+            backend = await postgres(connection(JSON.parse(readFileSync(file, 'utf8')).password));
+        } catch (error) {
+            console.error('players database', error.code || error.message, '– using SQLite');
+        }
+    }
+    backend ??= await sqlite(sqliteFile || ':memory:');
+    return {
+        ...backend,
+        /** Adds a player; a name someone else has already (a unique key) is kept without its key. */
+        async insert(player) {
+            try {
+                await backend.insert(player);
+            } catch (error) {
+                if (!clash(error) || !player.nameKey) throw error;
+                await backend.insert({ ...player, nameKey: null });
+            }
+        },
+        async list(options) {
+            const { total, rows, ratings } = await backend.list(options);
+            return { total, rows: rows.map((row) => ({ ...row, ratings: ratingsFor(row.id, ratings) })) };
+        },
+    };
+}

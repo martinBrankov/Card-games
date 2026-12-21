@@ -19,6 +19,7 @@ export const TITLES = {
     history: 'Транзакции',
     providers: 'Интеграции',
     test: 'Тестова сесия',
+    roster: 'Играчи и ботове',
 } as const;
 export type PlatformView = keyof typeof TITLES;
 
@@ -32,6 +33,7 @@ const PATHS: Record<PlatformView, string> = {
     history: 'M2 10a10 10 0 1 1 1 7 M2 4v6h6 M12 7v6l4 2',
     providers: 'M10 14l4 -4 M8 10l-4 4a4 4 0 0 0 6 6l4 -4 M10 8l4 -4a4 4 0 0 1 6 6l-4 4',
     test: 'M6 3l14 9L6 21z',
+    roster: 'M7 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 20q0 -6 7 -6t7 6 M17 4h5v5h-5z M18.5 6h.1 M20.5 6h.1',
 };
 
 /** An icon of the menu (also used by the site sections). */
@@ -45,7 +47,8 @@ type Json = any;
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const names: Record<string, string> = {
-    belot: 'Белот', chess: 'Шах', flight: 'Полет', associations: 'Съзвучия', roulette: 'Рулетка', slots: 'Слотове',
+    belot: 'Белот', chess: 'Шах', flight: 'Полет', associations: 'Съзвучия', roulette: 'Рулетка', slots: 'Слотове', tabla: 'Табла',
+    santase: 'Сантасе',
 };
 const vendor: Record<string, string> = { roulette: 'Alpha', slots: 'Beta' };
 const esc = (v: unknown) => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -345,6 +348,8 @@ const BOT_HINTS: Record<string, string> = {
     belot: 'До трима ботове за маса с четирима участници.',
     associations: 'Допълва създадената стая до минималния брой участници. Водещият стартира играта.',
 };
+/** Games whose bots can pass for players (server/platform/bots/roster.mjs). */
+const PERSONA_GAMES = ['chess', 'belot'];
 
 async function botSettings(id: number) {
     if (!data.bots) {
@@ -356,7 +361,7 @@ async function botSettings(id: number) {
     main.insertAdjacentHTML(
         'beforeend',
         `<div class="card stack"><h2>Попълване на свободни места</h2>
-      <p>Първо търсим хора. След изчакването добавяме участници с име и обозначение „Бот“. При спиране ботовете довършват започнатите партии.</p>
+      <p>Първо търсим хора. В шах и белот след няколко секунди сяда свободен бот-играч: с име и рейтинг като човек, мисли като човек и е само на една маса. Ако няма свободен, след изчакването предлагаме бот с обозначение „Бот“. При спиране ботовете довършват започнатите партии.</p>
       <small>В общи маси за шах и белот всички чакащи оператори трябва да разрешават ботове. Използва се най-дългото изчакване. В „Съзвучия“ важи настройката на създателя на стаята.</small>
       </div>`,
     );
@@ -369,26 +374,83 @@ async function botSettings(id: number) {
         card.dataset.entry = g.id;
         card.innerHTML = `<div class="between">${gameTitle(g)}${tag(reason(g) || (rule.enabled ? 'Включени' : 'Изключени'), reason(g) ? 'warn' : rule.enabled ? 'good' : '')}</div>
         <p>${BOT_HINTS[g.id]}</p>
+        ${PERSONA_GAMES.includes(g.id) ? `<label class="row"><input class="bot-persona" type="checkbox" ${rule.persona ? 'checked' : ''}> Ботове-играчи: име и рейтинг като човек, без „Бот“</label>` : ''}
         <div class="between"><label>Изчакване в секунди <input class="bot-wait" type="number" min="1" max="60" required value="${rule.delay}"></label>
-        <div class="row"><button class="delay" disabled>Запази времето</button><button class="toggle ${rule.enabled ? '' : 'primary'}" ${reason(g) && !rule.enabled ? 'disabled' : ''}>${rule.enabled ? 'Спри' : 'Пусни'} ботовете</button></div></div>
+        <div class="row"><button class="delay" disabled>Запази</button><button class="toggle ${rule.enabled ? '' : 'primary'}" ${reason(g) && !rule.enabled ? 'disabled' : ''}>${rule.enabled ? 'Спри' : 'Пусни'} ботовете</button></div></div>
         ${reason(g) ? '<small>Играта е недостъпна. Провери „Игри и групи“ и „Ограничения“.</small>' : ''}`;
         main.append(card);
-        const input = card.querySelector('input')!;
+        const input = card.querySelector<HTMLInputElement>('.bot-wait')!;
+        const persona = card.querySelector<HTMLInputElement>('.bot-persona');
         const delay = card.querySelector<HTMLButtonElement>('.delay')!;
-        input.oninput = () => {
+        card.oninput = () => {
             dirty = true;
             delay.disabled = false;
             for (const other of main.querySelectorAll<HTMLElement>('[data-bot]')) if (other !== card) other.inert = true;
         };
         const apply = (enabled: boolean) => {
             if (!input.reportValidity()) return;
-            save(() => api('bots', { operator: op, game: g.id, version: rule.version, enabled, delay: input.valueAsNumber }));
+            const personas = persona ? { persona: persona.checked } : {};
+            save(() => api('bots', { operator: op, game: g.id, version: rule.version, enabled, delay: input.valueAsNumber, ...personas }));
         };
         delay.onclick = () => apply(!!rule.enabled);
         card.querySelector<HTMLButtonElement>('.toggle')!.onclick = () => apply(!rule.enabled);
     }
     otherGames(catalog().filter((g) => !g.online || !supported(g)));
     filters();
+}
+
+/** The list of „Играчи и ботове“: which players (all, people, bots, online) and a part of the name. */
+let rosterFilter = 'online';
+let rosterQuery = '';
+const ROSTER_FILTERS: Record<string, string> = { online: 'Онлайн сега', all: 'Всички', people: 'Хора', bots: 'Ботове' };
+const clockTime = (ms: number) => new Date(ms).toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Sofia' });
+
+/** A player's ratings: „Шах 1487 (329)“ per game. */
+function ratingsText(ratings: Json): string {
+    return Object.entries(ratings || {}).map(([game, r]: [string, Json]) => `<span class="rating">${esc(names[game] || game)} <b>${esc(r.rating)}</b> (${esc(r.games)})</span>`).join(' ') || '<small>Без рейтинг</small>';
+}
+
+/** Where a player is now: offline, or online in a game – with a person, in a game among bots, looking for one. */
+function presence(p: Json): string {
+    if (!p.online) return tag('Офлайн');
+    const where = p.game ? names[p.game] || p.game : '';
+    const doing = p.bot ? (p.busy === 'person' ? 'играе с човек' : p.busy === 'crowd' ? 'в игра' : 'търси игра') : 'играе';
+    return tag('Онлайн' + (where ? ' · ' + where : '') + ' · ' + doing, 'good');
+}
+
+/**
+ * Every player of the online games for the main admins: people and bot-players (the mark „Бот“ is seen only here),
+ * their unique ids, ratings, who is online now and the bots' sittings today.
+ */
+async function roster(id: number) {
+    if (!data.bots) {
+        main.insertAdjacentHTML('beforeend', '<p>Услугата за ботове не е включена.</p>');
+        return;
+    }
+    const answer = await api('roster', { filter: rosterFilter, query: rosterQuery, page });
+    if (id !== serial) return;
+    const s = answer.stats;
+    const byGame = Object.entries(s.games || {}).map(([game, g]: [string, Json]) =>
+        `<div class="line"><b>${esc(names[game] || game)}</b><span>${g.online} бота онлайн · ${g.person} с хора · ${g.crowd} в игра помежду си</span><span>${g.people} ${g.people === 1 ? 'човек' : 'души'}</span></div>`).join('');
+    main.insertAdjacentHTML(
+        'beforeend',
+        `<div class="stats">${stat('roster', 'Ботове онлайн', String(s.botsOnline), `от ${s.bots} (цел ${s.wanted}) · днес ${s.low}–${s.high}, минимум ${s.floor}`)}${stat('players', 'С хора сега', String(s.withPeople), 'ботове на маса с човек')}${stat('players', 'Хора онлайн', String(s.people), `${s.humans} профила на хора`)}${stat('home', 'База', s.store === 'postgres' ? 'Supabase' : 'SQLite', 'играчи и рейтинги')}</div>
+<div class="card stack"><h2>По игри</h2>${byGame || '<p>Никой не е онлайн.</p>'}<small>Ботовете-играчи се показват на хората с име и рейтинг, без обозначение. Обозначението „Бот“ се вижда само тук.</small></div>
+<form class="card between" id="rosterForm"><div class="row"><input type="search" name="q" placeholder="Име" aria-label="Търси играч" value="${esc(rosterQuery)}">
+<select name="filter" aria-label="Кои">${Object.entries(ROSTER_FILTERS).map(([k, label]) => `<option value="${k}" ${k === rosterFilter ? 'selected' : ''}>${label}</option>`).join('')}</select><button>Търси</button></div><b>${number(answer.total)} ${answer.total === 1 ? 'играч' : 'играчи'}</b></form>
+<div class="card stack" id="rosterList">${answer.rows.map((p: Json) => `<div class="line" data-player-id="${esc(p.id)}"><div><b>${esc(p.name ?? '—')}</b> ${p.bot ? tag('Бот', 'warn') : ''}<small>ID ${esc(p.id)}</small></div>
+<div>${presence(p)}</div><div>${ratingsText(p.ratings)}</div>
+${p.bot ? `<small>Игри: ${p.games.map((g: Json) => `${esc(names[g.id] || g.id)} ${g.weight}% · умение ${Math.round(g.skill * 100)}`).join(', ')}<br>Днес: ${p.sittings.map(([a, b]: number[]) => clockTime(a) + '–' + clockTime(b)).join(', ') || '—'}</small>` : `<small>${p.lastSeen ? 'Последно: ' + new Date(p.lastSeen).toLocaleString('bg-BG') : ''}</small>`}</div>`).join('') || '<p>Няма играчи.</p>'}</div>`,
+    );
+    const form = $<HTMLFormElement>('#rosterForm');
+    form.onsubmit = (e) => {
+        e.preventDefault();
+        rosterQuery = String(new FormData(form).get('q') ?? '').trim().slice(0, 40);
+        rosterFilter = String(new FormData(form).get('filter') ?? 'online');
+        void navigate('roster', op, 0);
+    };
+    form.querySelector('select')!.onchange = () => form.requestSubmit();
+    pager((page + 1) * answer.size < answer.total);
 }
 
 function preview() {
@@ -611,6 +673,9 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
             case 'bots':
                 await botSettings(id);
                 break;
+            case 'roster':
+                await roster(id);
+                break;
             case 'test':
                 preview();
         }
@@ -623,7 +688,7 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
 }
 
 /** The platform sections of the global settings; the others belong to the selected operator. */
-export const GLOBAL_VIEWS: PlatformView[] = ['home', 'operators'];
+export const GLOBAL_VIEWS: PlatformView[] = ['home', 'operators', 'roster'];
 export const OPERATOR_VIEWS: PlatformView[] = ['games', 'bots', 'players', 'wallet', 'history', 'providers', 'test'];
 
 /** Menu buttons of platform sections (`data-go`). */

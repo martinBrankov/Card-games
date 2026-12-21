@@ -45,6 +45,8 @@ for (const id of selected) {
         ],
         define: { GAME_ID: JSON.stringify(id) },
         platform: 'node',
+        // pg is installed on the server only (npm ci --prefix server/platform) and loaded only to connect.
+        external: ['pg'],
         bundle: true,
         format: 'esm',
         target: 'node24',

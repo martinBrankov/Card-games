@@ -54,7 +54,22 @@ const bots = games.some((id) => ['chess', 'belot', 'associations'].includes(id))
 const control = bots.BOT_PORT ? { BOT_ADMIN: key(), BOT_PORT: bots.BOT_PORT } : {};
 // Operators live in the registry (operators.sqlite); none is fixed in the environment.
 const operators = JSON.stringify([]);
-if (bots.BOT_PORT) run('.build/bots.mjs', { ...bots, ...control, OPERATORS: operators, BOT_DB: join(state, 'bots.sqlite') });
+// Bot-players (bots/roster.mjs): PERSONAS of them with accounts in Supabase (PERSONA_ACCOUNTS=supabase, one sign-up at a
+// time), at least PERSONA_FLOOR online at any moment; players and ratings in the database once it is connected (its
+// password in database.json), else players.sqlite.
+if (bots.BOT_PORT)
+    run('.build/bots.mjs', {
+        ...bots,
+        ...control,
+        OPERATORS: operators,
+        BOT_DB: join(state, 'bots.sqlite'),
+        PLAYERS_DB: join(state, 'players.sqlite'),
+        SITE_DATABASE: join(state, 'database.json'),
+        PERSONAS: process.env.PERSONAS || '500',
+        PERSONA_FLOOR: process.env.PERSONA_FLOOR || '40',
+        PERSONA_ACCOUNTS: process.env.PERSONA_ACCOUNTS ?? 'supabase',
+        LIVE_GAMES: games.join(','),
+    });
 run('policy.mjs', {
     ...control,
     ...common,

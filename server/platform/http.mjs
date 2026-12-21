@@ -49,12 +49,13 @@ export function listen(port, handler) {
     return server;
 }
 
-export async function post(url, key, data) {
+/** A call to another service of the platform; `timeout` ms (a bot-player's chess move may search for a second or two). */
+export async function post(url, key, data, timeout = 2000) {
     const res = await fetch(url, {
         method: 'POST',
         headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
         body: JSON.stringify(data),
-        signal: AbortSignal.timeout(2000),
+        signal: AbortSignal.timeout(timeout),
     });
     requireThat(res.ok, res.status);
     return res.json();

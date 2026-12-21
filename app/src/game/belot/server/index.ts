@@ -71,11 +71,25 @@ function project(table: Table, seat: Seat): TableView {
     };
 }
 
+/** A finished match, for the ratings: the seats' ids of each team and which team won. */
+export interface BelotResult {
+    teams: [string[], string[]];
+    winner: 0 | 1;
+}
+
 export class BelotServer implements LocalServer {
     private readonly peers = new Map<string, ServerPeer>();
     private readonly waiting = new Set<string>();
     private readonly tables = new Map<string, Table>();
+    /** The players' ratings (`identity.rating`), by seat id: the matchmaker seats bots near them. */
+    private readonly ratings = new Map<string, number>();
+    /** Told once when a match ends (the platform rates it). */
+    onResult?: (result: BelotResult) => void;
     constructor(private readonly options: { random?: () => number } = {}) {}
+
+    ratingOf(id: string): number | undefined {
+        return this.ratings.get(id);
+    }
     get waitingIds(): string[] {
         return [...this.waiting];
     }
@@ -84,9 +98,10 @@ export class BelotServer implements LocalServer {
         return this.tables.size / 4;
     }
 
-    connect(peer: ServerPeer, identity?: { operator: string; player: string; botName?: string }): ServerSession {
+    connect(peer: ServerPeer, identity?: { operator: string; player: string; botName?: string; rating?: number }): ServerSession {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
+        if (Number.isFinite(identity.rating)) this.ratings.set(id, identity.rating as number);
         return {
             receive: (frame) => {
                 const error = this.handle(id, peer, frame);
@@ -96,6 +111,7 @@ export class BelotServer implements LocalServer {
                 if (this.peers.get(id) !== peer) return;
                 this.peers.delete(id);
                 this.waiting.delete(id);
+                if (!this.tables.has(id)) this.ratings.delete(id);
                 this.updateWaiting();
             },
         };
@@ -161,7 +177,11 @@ export class BelotServer implements LocalServer {
         clearTimeout(table.timer);
         table.revision++;
         for (const id of table.players) this.show(table, id);
-        if (table.phase === 'matchOver') return this.remove(table);
+        if (table.phase === 'matchOver') {
+            const team = (side: Team) => table.players.filter((_, i) => teamOf(SEATS[i]) === side);
+            this.onResult?.({ teams: [team('us'), team('them')], winner: matchWinner(table.ctx) === 'us' ? 0 : 1 });
+            return this.remove(table);
+        }
         if (table.ctx.trick.length === 4) {
             table.timer = setTimeout(() => {
                 table.ctx = takeTrick(table.ctx).context;

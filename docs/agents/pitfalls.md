@@ -183,3 +183,7 @@ Since the `puzzle-kit` phone layout gives the board all the room the rows leave,
 
 ## Vercel's rewrite adds the `has` value as a query
 A Vercel `rewrites` rule with `"has": [{ "type": "host", "value": "admin.gamuko.com" }]` proxies `/v1/networks` as `/platform/v1/networks?host=admin.gamuko.com`. The platform's services matched `METHOD + req.url` exactly, so every signed-in request through admin.gamuko.com got 404 (unsigned ones still got 401, because the sign-in is checked before the route, which hid the bug). `server/platform/http.mjs` now drops the query from the route. Test a proxy with a request that passes the sign-in, not only with one that is refused.
+
+## `new URL('../../x', import.meta.url)` breaks in a bundled server module
+
+`server/platform/build.mjs` bundles `bots/main.mjs` and the game servers into `server/platform/.build/*.mjs`; esbuild keeps `import.meta.url` of the bundle, so a path relative to the source file points one folder off (`site-store.mjs` read `server/shared/supabase.json` once the bots' service imported it: the service died at start). Find repo files with `repoFile('shared/supabase.json')` (`server/platform/files.mjs`, walks up from wherever it runs). Also keep `pg` external in that build (it exists only where `npm ci --prefix server/platform` ran; CI has no such install).

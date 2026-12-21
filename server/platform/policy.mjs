@@ -324,6 +324,11 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
             preview: !!process.env.PREVIEW_KEY,
         };
     }
+    // Every player of the online games, people and bot-players, with the mark „бот“: the main admins only.
+    if (route === 'POST /v1/roster' && process.env.BOT_ADMIN) {
+        main();
+        return post(address(process.env.BOT_PORT) + '/roster', process.env.BOT_ADMIN, body, 6000);
+    }
     if (route === 'POST /v1/bots' && process.env.BOT_ADMIN) {
         requireThat(mine(body.operator), 403);
         if (body.game !== undefined) requireThat(enabled.has(body.game));

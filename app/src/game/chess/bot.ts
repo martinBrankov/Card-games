@@ -93,6 +93,16 @@ export function chooseMove(pos: Position, depth = 3, random: () => number = Math
     return near[Math.floor(random() * near.length)].move;
 }
 
+/**
+ * Every legal move with its score for the side to move (centipawns, a full search `depth` deep), best first. Slower
+ * than `chooseMove` (no cut between root moves): for players that choose like people, by skill (server/platform/bots).
+ */
+export function rankMoves(pos: Position, depth = 2): { move: Move; score: number }[] {
+    return ordered(legalMoves(pos))
+        .map((move) => ({ move, score: -search(makeMove(pos, move), depth - 1, -Infinity, Infinity, 1) }))
+        .sort((a, b) => b.score - a.score);
+}
+
 /** Does the bot (playing `color`) take a draw? Only when it is not better. */
 export function acceptsDraw(pos: Position, color: Color): boolean {
     const score = evaluate(pos) * (color === 'w' ? 1 : -1);

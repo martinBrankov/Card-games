@@ -1,4 +1,4 @@
-import { matchmaker, allowed, fillLobby } from './bots/seats.mjs';
+import { matchmaker, allowed, fillLobby, ratings } from './bots/seats.mjs';
 import { flightWallet } from './flight-wallet.mjs';
 import { createHmac, randomInt } from 'node:crypto';
 import { acceptUpgrade } from '../associations/ws.ts';
@@ -15,6 +15,7 @@ const client = new URL('play.html', process.env.CLIENT_URL);
 client.searchParams.set('game', game);
 client.searchParams.set('server', socketUrl(port, game));
 const pools = new Map();
+const rated = ratings(game);
 matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator }));
 
 const server = listen(port, async (route, authorization, body, res) => {
@@ -52,6 +53,7 @@ function attach(ws, identity, token) {
     if (!pools.has(identity.pool))
         pools.set(identity.pool, { engine: new Engine({ random: () => randomInt(2 ** 40) / 2 ** 40 }), connections: 0 });
     const group = pools.get(identity.pool);
+    rated.watch(group.engine);
     group.connections++;
     let closed = false,
         queue = Promise.resolve(),
@@ -137,9 +139,11 @@ server.on('upgrade', async (req, socket, head) => {
         const token = /(?:^|; *)session=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
         requireThat(token);
         const identity = await auth('inspect', token);
+        // The player's rating at this game (chess, Belot): the opponent sees it, the matchmaker seats bots near it.
+        const rating = await rated.of(identity);
         if (socket.destroyed) return;
         const ws = acceptUpgrade(req, socket, { maxMessage: 16384, heartbeat: 25000 });
-        if (ws) attach(ws, identity, token);
+        if (ws) attach(ws, rating === undefined ? identity : { ...identity, rating }, token);
     } catch {
         socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     }

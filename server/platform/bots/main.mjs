@@ -3,21 +3,51 @@ import { randomInt } from 'node:crypto';
 import { chooseMove, acceptsDraw } from '../../../app/src/game/chess/bot.ts';
 import { chooseCall, chooseCard } from '../../../app/src/game/belot/bot.ts';
 import { listen, matches, secret, requireThat } from '../http.mjs';
+import { playersStore } from '../players-store.mjs';
+import { Roster } from './roster.mjs';
+import { createAccount } from './accounts.mjs';
+import { belotTurn, chessTurn } from './decide.mjs';
+
+// The bots' service: the operators' bot settings (the backoffice's „Ботове“), the moves of the plain bots („Бот Алекс“,
+// seated only when the player agreed), and the personas – bots that pass for players (roster.mjs): who is online, who
+// sits where, their moves and thinking times, and everyone's ratings (players-store.mjs).
 
 const admin = secret('BOT_ADMIN'),
     service = secret('BOT_KEY');
 const operators = JSON.parse(process.env.OPERATORS);
 const games = ['chess', 'belot', 'associations'];
+/** Games with personas and ratings. */
+const RATED = ['chess', 'belot'];
 const names = ['Алекс', 'Крис', 'Сами', 'Дани', 'Мики', 'Саши', 'Ники', 'Вики'];
 const db = new DatabaseSync(process.env.BOT_DB);
 db.exec(`PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS settings(
  operator TEXT, game TEXT, enabled INTEGER, delay INTEGER, version INTEGER,
  PRIMARY KEY(operator,game))`);
+// Bots that pass for players (on by default: Martin's choice for the site).
+if (!db.prepare('PRAGMA table_info(settings)').all().some((c) => c.name === 'persona'))
+    db.exec('ALTER TABLE settings ADD COLUMN persona INTEGER NOT NULL DEFAULT 1');
 const read = db.prepare('SELECT * FROM settings WHERE operator=? AND game=?');
-const create = db.prepare('INSERT OR IGNORE INTO settings VALUES (?,?,0,5,1)');
+const create = db.prepare('INSERT OR IGNORE INTO settings(operator, game, enabled, delay, version) VALUES (?,?,0,5,1)');
 for (const op of operators) for (const game of games) create.run(op, game);
-const update = db.prepare('UPDATE settings SET enabled=?, delay=?, version=version+1 WHERE operator=? AND game=? AND version=?');
+const update = db.prepare('UPDATE settings SET enabled=?, delay=?, persona=?, version=version+1 WHERE operator=? AND game=? AND version=?');
+
+// The personas: PERSONAS of them (0: none), at least PERSONA_FLOOR online at any moment; their accounts in Supabase
+// where PERSONA_ACCOUNTS=supabase; players and ratings in the Supabase database (SITE_DATABASE keeps its password) or
+// PLAYERS_DB (SQLite).
+const store = await playersStore({ file: process.env.SITE_DATABASE, sqlite: process.env.PLAYERS_DB || ':memory:' });
+const roster = new Roster({
+    store,
+    seed: process.env.PERSONA_SEED || 'gamuko',
+    count: Number(process.env.PERSONAS ?? 0),
+    floor: Number(process.env.PERSONA_FLOOR ?? 40),
+    live: (process.env.LIVE_GAMES || 'chess,belot').split(',').filter((g) => RATED.includes(g)),
+    operator: process.env.SITE_OPERATOR || 'gamuko',
+    accounts: process.env.PERSONA_ACCOUNTS === 'supabase' ? createAccount : null,
+});
+await roster.start();
+roster.tick();
+setInterval(() => roster.tick(), 5000).unref();
 
 function decide(game, view) {
     if (game === 'chess') {
@@ -34,7 +64,11 @@ function decide(game, view) {
     return { action: 'play', card: chooseCard({ ...state, legal: view.playable }) };
 }
 
-listen(Number(process.env.BOT_PORT), (route, auth, body) => {
+const text = (value, max = 64) => typeof value === 'string' && value.length <= max;
+/** A player of a rated game: `{ operator, player }` (operator '' = a persona). */
+const validPlayer = (p) => p && text(p.operator, 48) && text(p.player, 128) && p.player.length > 0 && (p.name === undefined || text(p.name, 24));
+
+listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
     const { operator, game, enabled, delay, version } = body;
     if (route === 'POST /settings') {
         requireThat(matches(auth, 'Bearer ' + admin), 401);
@@ -47,13 +81,28 @@ listen(Number(process.env.BOT_PORT), (route, auth, body) => {
                     Number.isInteger(delay) &&
                     delay >= 1 &&
                     delay <= 60 &&
-                    Number.isInteger(version),
+                    Number.isInteger(version) &&
+                    (body.persona === undefined || typeof body.persona === 'boolean'),
             );
-            requireThat(update.run(Number(enabled), delay, operator, game, version).changes === 1, 409);
+            const persona = body.persona ?? !!read.get(operator, game)?.persona;
+            requireThat(update.run(Number(enabled), delay, Number(persona), operator, game, version).changes === 1, 409);
         }
-        return { settings: games.map((g) => read.get(operator, g)) };
+        return { settings: games.map((g) => read.get(operator, g)), personas: RATED };
+    }
+    // Everyone who played, for the main admins: people and personas (the mark „бот“ is seen only here).
+    if (route === 'POST /roster') {
+        requireThat(matches(auth, 'Bearer ' + admin), 401);
+        const { filter = 'all', query = '', page = 0 } = body;
+        requireThat(['all', 'bots', 'people', 'online'].includes(filter) && text(query, 40) && Number.isInteger(page) && page >= 0 && page < 10000);
+        return roster.list({ filter, query, page });
     }
     requireThat(matches(auth, 'Bearer ' + service), 401);
+    if (route === 'POST /release' || route === 'POST /touch' || route === 'POST /rematch') {
+        requireThat(text(body.id, 64));
+        if (route === 'POST /release') roster.release(body.id);
+        if (route === 'POST /touch') roster.touch(body.id, RATED.includes(game) ? game : undefined);
+        return route === 'POST /rematch' ? { accept: roster.rematch(body.id) } : {};
+    }
     requireThat(games.includes(game));
     if (route === 'POST /admit') {
         const { members } = body;
@@ -64,9 +113,34 @@ listen(Number(process.env.BOT_PORT), (route, auth, body) => {
         return {
             enabled: true,
             delay: Math.max(...settings.map((r) => r.delay)),
+            persona: RATED.includes(game) && settings.every((r) => r.persona),
             names: [0, 1, 2].map((i) => names[(start + i) % names.length]),
         };
     }
+    if (route === 'POST /seat') {
+        requireThat(RATED.includes(game) && Number.isInteger(body.count) && body.count >= 1 && body.count <= 3);
+        const rating = Number.isFinite(body.rating) ? body.rating : undefined;
+        return { personas: roster.seat(game, body.count, rating) };
+    }
+    if (route === 'POST /player') {
+        requireThat(RATED.includes(game) && validPlayer(body));
+        const { id, rating } = await roster.player({ operator: body.operator, external: body.player, name: body.name, game });
+        return { id, rating };
+    }
+    if (route === 'POST /result') {
+        const { sides, score } = body;
+        requireThat(RATED.includes(game) && [0, 0.5, 1].includes(score) && Array.isArray(sides) && sides.length === 2 &&
+            sides.every((side) => Array.isArray(side) && side.length >= 1 && side.length <= 2 && side.every(validPlayer)));
+        return { ratings: await roster.result(game, sides, score) };
+    }
     requireThat(route === 'POST /move', 404);
+    // A persona: its own choice and thinking time; the plain bots answer at once (the seat waits a fixed while).
+    if (body.persona !== undefined) {
+        requireThat(text(body.persona, 64));
+        const persona = roster.persona(body.persona);
+        requireThat(persona, 404);
+        roster.touch(body.persona, game);
+        return game === 'chess' ? chessTurn(body.view, persona) : belotTurn(body.view, persona);
+    }
     return decide(game, body.view);
 });

@@ -217,26 +217,68 @@ def belot_check(browser):
     print('OK Belot 4 seats, private hands, 32 legal plays, team scores, next deal')
 
 
+def roster(filter='all', name=None):
+    rows=call(host+'/v1/roster',admin,{'filter':filter})['rows']
+    return next((r for r in rows if r['name']==name), None) if name else rows
+
+
+def rated(name, test, timeout=6):
+    """Waits until the chess rating of a person in the backoffice's list (`{rating, games, …}`) passes `test`."""
+    end=time.time()+timeout
+    row=None
+    while time.time()<end:
+        row=roster('people', name)
+        if row and 'chess' in row['ratings'] and test(row['ratings']['chess']):
+            return row
+        time.sleep(0.3)
+    raise AssertionError('rating of '+name+': '+json.dumps(row))
+
+
 def bot_check(ui,browser,nch):
     endpoint=host+'/v1/bots'
     call(endpoint,keys['N'],{'operator':'N'},401)
-    def config(game,version=1,enabled=True):
-        return dict(operator='N',game=game,enabled=enabled,delay=1,version=version)
+    def config(game,version=1,enabled=True,**extra):
+        return dict(operator='N',game=game,enabled=enabled,delay=1,version=version,**extra)
     call(endpoint,admin,config('flight'),400)
+    # The games of X and Z were rated, both people, by Elo: X resigned the first, Z left the second unfinished.
+    x=rated('X_same-id', lambda r: r['games']==2)['ratings']['chess']
+    z=rated('Z_same-id', lambda r: r['games']==2)['ratings']['chess']
+    assert (x['wins'],x['losses'],z['wins'],z['losses'])==(1,1,1,1) and x['rating']>1200>z['rating'], (x,z)
+    call(host+'/v1/roster',keys['N'],{'filter':'all'},401)
+    # The player keeps waiting (the bots' delay of 10 s counts from now), then the operator switches bots on.
+    assert 'error' not in send(nch,'chess:wait')
     go(ui, 'bots')
     pick(ui, 'N')
     chess=ui.locator('[data-bot="chess"]')
-    chess.locator('input').fill('1')
+    assert chess.locator('.bot-persona').is_checked()
+    chess.locator('.bot-wait').fill('10')
     chess.locator('.toggle').click()
     chess.get_by_text('Спри ботовете').wait_for(timeout=5000)
     call(endpoint,admin,config('chess'),409)
     assert not any(rule['enabled'] for rule in call(endpoint,admin,{'operator':'X'})['settings'])
-    # A bot takes the seat only after the player agreed.
+    # A bot-player sits down like a person: a name and a rating, no „Бот“, no question first.
+    nch.wait_for_function("framesReceived.some(f=>f.type==='chess:view' && f.payload.opponentName)",timeout=9000)
+    v=nch.evaluate("framesReceived.find(f=>f.type==='chess:view').payload")
+    assert not v.get('opponentBot') and isinstance(v.get('opponentRating'),int) and v.get('rating')==1200, v
+    assert not nch.evaluate("framesReceived.some(f=>f.type==='chess:botOffer')")
+    assert v['context']['rules']['playerColor']=='w'
+    bot=roster('bots', v['opponentName'])
+    assert bot and bot['bot'] and bot['online'] and bot['busy']=='person' and bot['game']=='chess', bot
+    assert not roster('people', v['opponentName']), 'a bot-player is no person in the list'
+    assert 'error' not in send(nch,'chess:move',**{'from':12,'to':28,'revision':0})
+    nch.wait_for_function("framesReceived.some(f=>f.payload?.revision===2)",timeout=8000)
+    assert 'error' not in send(nch,'chess:resign',revision=2)
+    rated('N_same-id', lambda r: r['rating']<1200)
+    # After the game it leaves the table or asks for another game, like a person.
+    nch.wait_for_function("framesReceived.some(f=>f.payload?.opponentLeft || f.payload?.rematch==='b')",timeout=8000)
+    # With bot-players switched off (or none free), the player is asked first, and gets a „Бот“.
+    call(endpoint,admin,config('chess',2,persona=False))
+    assert 'error' not in send(nch,'chess:leave')
     nch.wait_for_function("framesReceived.some(f=>f.type==='chess:botOffer')",timeout=7000)
     assert not nch.evaluate("framesReceived.some(f=>f.payload?.opponentBot)")
     assert 'error' not in send(nch,'chess:bot')
     nch.wait_for_function("framesReceived.some(f=>f.payload?.opponentBot)",timeout=7000)
-    call(endpoint,admin,config('chess',2,False))
+    call(endpoint,admin,config('chess',3,False))
     assert 'error' not in send(nch,'chess:move',**{'from':12,'to':28,'revision':0})
     nch.wait_for_function("framesReceived.some(f=>f.payload?.revision===2)",timeout=6000)
     send(nch,'chess:resign',revision=2)
@@ -246,7 +288,7 @@ def bot_check(ui,browser,nch):
     lobby.wait_for_function("framesReceived.some(f=>f.payload?.players?.filter(p=>p.bot).length>=2)",timeout=7000)
     assert 'error' not in send(lobby,'room:start')
     lobby.close()
-    call(endpoint,admin,config('belot'))
+    call(endpoint,admin,config('belot',persona=False))
     ui.locator('#refresh').click()
     ui.locator('[data-bot="belot"]').get_by_text('Спри ботовете').wait_for()
     ui.set_viewport_size({'width':1360,'height':940})
@@ -271,7 +313,13 @@ def bot_check(ui,browser,nch):
             assert 'error' not in reply
     assert v['phase']=='handOver'
     solo.close()
-    print('OK bots: admin control, operator isolation, stop, chess reply, associations lobby, full Belot hand')
+    # The main admins' list of everyone: bot-players marked, their sittings today.
+    go(ui, 'roster')
+    ui.locator('#rosterList .tag.warn').first.wait_for(timeout=5000)
+    ui.screenshot(path=str(root/'.build/roster.png'),full_page=True)
+    go(ui, 'bots')
+    ui.locator('[data-bot="belot"]').wait_for(timeout=5000)
+    print('OK bots: admin control, operator isolation, bot-players as people with ratings, stop, chess reply, associations lobby, full Belot hand')
 
 
 def operator_check(ui):
@@ -450,7 +498,7 @@ if __name__ == '__main__':
         finance, wallet, casino, replay, report = [secrets.token_hex(32) for _ in range(5)]
         provider_keys={'alpha':secrets.token_hex(32),'beta':secrets.token_hex(32)}
         bot_admin=secrets.token_hex(32)
-        env.update(BOT_PORT=str(base+12), BOT_KEY=secrets.token_hex(32))
+        env.update(BOT_PORT=str(base+12), BOT_KEY=secrets.token_hex(32), PERSONA_PACE='0.05', PERSONA_SEARCH_MS='300-600')
         options={'BOT_ADMIN':bot_admin}
         try:
             if '--casino' in sys.argv:
@@ -470,7 +518,8 @@ if __name__ == '__main__':
                 service('providers/main.mjs',PROVIDER_KEYS=json.dumps(provider_keys),PROVIDER_PORT=str(base+8),
                         PROVIDER_DB=str(Path(temp)/'provider.sqlite'),GAME_KEY=casino)
                 options['REPORT_KEY']=report
-            service('.build/bots.mjs',BOT_DB=str(Path(temp)/'bots.db'),BOT_ADMIN=bot_admin,OPERATORS=json.dumps(list(keys)))
+            service('.build/bots.mjs',BOT_DB=str(Path(temp)/'bots.db'),BOT_ADMIN=bot_admin,OPERATORS=json.dumps(list(keys)),
+                    PLAYERS_DB=str(Path(temp)/'players.db'),PERSONAS='200',PERSONA_FLOOR='20')
             service('policy.mjs', OPERATORS=json.dumps(list(keys)),**options)
             service('auth.mjs')
             for i, game in [(2,'associations'),(3,'flight'),(9,'chess'),(11,'belot')]:

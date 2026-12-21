@@ -1,9 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { address, post } from '../http.mjs';
 
-const call = (path, data) => post(address(process.env.BOT_PORT) + path, process.env.BOT_KEY, data);
+const call = (path, data, timeout) => post(address(process.env.BOT_PORT) + path, process.env.BOT_KEY, data, timeout);
 /** A chess bot stays at a finished table this long for a new game, then leaves. */
 const TABLE_MS = 60000;
+/** Every wait of a persona is multiplied by this (tests make them quick). */
+const PACE = Number(process.env.PERSONA_PACE || 1);
+/** How long „looking for an opponent“ takes before a persona sits down (ms, from–to). */
+const SEARCH_MS = (process.env.PERSONA_SEARCH_MS || '3000-9000').split('-').map(Number);
 
 export async function allowed(game, members) {
     if (!process.env.BOT_PORT) return { enabled: false };
@@ -70,6 +74,93 @@ function seat(engine, game, botName) {
     session.receive({ type: game + ':join', ts: Date.now() });
 }
 
+const wait = (low, high) => randomInt(low, high + 1) * PACE;
+
+/**
+ * A persona at the table (bots/roster.mjs): it sits down like a player – its name and rating, no „Бот“ – and plays
+ * like one: its thinking time comes with its move (`/move`), it reads a result before it does anything, it takes or
+ * offers another game by its habits and its time left, and it leaves the table when it is done (`/release`).
+ */
+function personaSeat(engine, game, persona) {
+    let timer,
+        session,
+        revision,
+        closed = false,
+        /** The finished game it already decided about (by revision). */
+        decided = -1;
+    const keepAlive = setInterval(() => call('/touch', { id: persona.id, game }).catch(() => undefined), 120000);
+    keepAlive.unref?.();
+    function stop() {
+        if (closed) return;
+        closed = true;
+        clearTimeout(timer);
+        clearInterval(keepAlive);
+        session.close();
+        call('/release', { id: persona.id }).catch(() => undefined);
+    }
+    const later = (ms, work) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => !closed && work(), ms);
+    };
+    const send = (action, payload = {}) => session.receive({ type: game + ':' + action, payload: { ...payload, revision }, ts: Date.now() });
+
+    /** Asks for its move and plays it when its thinking time is over (counted from when the turn came). */
+    async function act(view, current) {
+        const since = Date.now();
+        try {
+            const { action, think = 0, ...move } = await call('/move', { game, view, persona: persona.id }, 8000);
+            if (!action || closed || revision !== current) return;
+            const valid = game === 'chess' ? ['move', 'draw', 'resign'] : ['bid', 'play'];
+            if (!valid.includes(action)) return;
+            later(Math.max(0, think * PACE - (Date.now() - since)), () => revision === current && send(action, move));
+        } catch {
+            if (!closed && revision === current) later(2000, () => act(view, current));
+        }
+    }
+
+    /** After a game: another one with the same opponent, or up and away. */
+    async function afterGame(v, color) {
+        if (decided === v.revision) return;
+        decided = v.revision;
+        const asked = v.rematch && v.rematch !== color;
+        if (v.rematch === color) return later(wait(15000, 35000), stop); // it asked: waits a while for an answer
+        let accept = false;
+        try {
+            accept = (await call('/rematch', { id: persona.id })).accept;
+        } catch {
+            /* no answer: it goes */
+        }
+        if (closed || decided !== v.revision) return;
+        if (accept && (asked || Math.random() < 0.45)) later(wait(asked ? 1500 : 3000, asked ? 5000 : 9000), () => send('rematch'));
+        else later(wait(asked ? 2500 : 4000, asked ? 8000 : 15000), stop);
+    }
+
+    const peer = {
+        send({ type, payload: v }) {
+            if (closed) return;
+            if (type === 'belot:expired') return stop();
+            if (type !== game + ':view') return;
+            const current = (revision = v.revision);
+            if (game === 'chess') {
+                const color = v.context.rules.playerColor;
+                if (v.opponentLeft) return later(wait(1500, 5000), stop);
+                if (v.context.result) return void afterGame(v, color);
+                const ctx = v.context;
+                if (ctx.position.turn !== color && (!v.offer || v.offer === color)) return;
+                const clock = ctx.position.turn === color ? ctx.clocks[color] : undefined;
+                return void act({ position: ctx.position, color, offer: v.offer, clock, lastMove: ctx.lastMove }, current);
+            }
+            if (v.phase === 'matchOver') return later(wait(2000, 6000), stop);
+            // Between deals somebody deals the next one: a person reads the score first.
+            if (v.phase === 'handOver') return later(wait(3000, 9000), () => revision === current && send('next'));
+            if (v.turn !== 'south') return;
+            void act(v, current);
+        },
+    };
+    session = engine.connect(peer, { operator: '', player: persona.id, name: persona.name, rating: persona.rating });
+    session.receive({ type: game + ':join', ts: Date.now() });
+}
+
 export function matchmaker(game, pools, resolve) {
     if (!process.env.BOT_PORT || !['belot', 'chess'].includes(game)) return;
     const size = game === 'belot' ? 4 : 2;
@@ -83,27 +174,42 @@ export function matchmaker(game, pools, resolve) {
         if (group.queue !== snapshot) {
             group.queue = snapshot;
             group.since = Date.now();
+            // „Looking for an opponent“ takes a few seconds, as it would with people online.
+            group.search = randomInt(SEARCH_MS[0], (SEARCH_MS[1] ?? SEARCH_MS[0]) + 1);
+            group.tried = 0;
         }
         if (group.checking || Date.now() - group.since < 1000) return;
         group.checking = true;
         try {
             const members = [...new Set(ids.map((id) => JSON.parse(id)[0]))];
             const policy = await allowed(game, members);
+            if (!policy.enabled) return;
             // The delay counts from the last „keep waiting“ too (chess asks the player first).
             const since = Math.max(group.since, group.engine.waitingSince ?? 0);
-            if (!policy.enabled || Date.now() - since < policy.delay * 1000) return;
+            const stillHere = async () => {
+                const current = await Promise.all(members.map((operator) => resolve(operator)));
+                return !current.some((r) => r.pool !== pool) && pools.get(pool) === group && snapshot === JSON.stringify(group.engine.waitingIds);
+            };
+            // First a persona, if a free one plays this game now: it sits down like a person who was looking too.
+            if (policy.persona && Date.now() - since >= group.search && Date.now() - group.tried >= 3000) {
+                group.tried = Date.now();
+                const known = ids.map((id) => group.engine.ratingOf?.(id)).filter(Number.isFinite);
+                const rating = known.length ? known.reduce((a, b) => a + b, 0) / known.length : undefined;
+                const { personas = [] } = await call('/seat', { game, count: size - ids.length, rating }).catch(() => ({}));
+                if (personas.length && personas.length === size - ids.length && (await stillHere())) {
+                    for (const persona of personas) personaSeat(group.engine, game, persona);
+                    group.queue = null;
+                    return;
+                }
+                for (const persona of personas) call('/release', { id: persona.id }).catch(() => undefined);
+            }
+            if (Date.now() - since < policy.delay * 1000) return;
             // Chess: only a player who agreed gets a bot (ChessServer.offerBot → chess:bot).
             if (group.engine.offerBot && !group.engine.botWanted) {
                 group.engine.offerBot();
                 return;
             }
-            const current = await Promise.all(members.map((operator) => resolve(operator)));
-            if (
-                current.some((r) => r.pool !== pool) ||
-                pools.get(pool) !== group ||
-                snapshot !== JSON.stringify(group.engine.waitingIds)
-            )
-                return;
+            if (!(await stillHere())) return;
             for (let i = 0; i < size - ids.length; i++) seat(group.engine, game, policy.names[i]);
             group.queue = null;
         } finally {
@@ -116,6 +222,48 @@ export function matchmaker(game, pools, resolve) {
                 /* A revoked pool cannot receive new seats. */
             });
     }, 1000).unref();
+}
+
+/**
+ * Rated games (chess, Belot): a player's rating before they sit down, and every finished game reported to the bots'
+ * service, which rates both sides – people and personas alike – and gives the new ratings back. Plain bots („Бот …“)
+ * play unrated games.
+ */
+export function ratings(game) {
+    const rated = process.env.BOT_PORT && ['chess', 'belot'].includes(game);
+    /** The rating of a player who connects (undefined: not rated here or the service is away). */
+    async function of(identity) {
+        if (!rated) return undefined;
+        try {
+            const { rating } = await call('/player', { game, operator: identity.operator, player: identity.player, name: identity.name }, 5000);
+            return rating;
+        } catch {
+            return undefined;
+        }
+    }
+    /** Hooks the engine's results to the service (once per engine). */
+    function watch(engine) {
+        if (!rated || engine.onResult) return;
+        const player = (seatId) => {
+            const [operator, id, botName] = JSON.parse(seatId);
+            return botName ? null : { operator, player: id };
+        };
+        const report = async (seats, score) => {
+            const sides = seats.map((side) => side.map(player));
+            if (sides.flat().some((p) => !p)) return;
+            try {
+                const { ratings: next } = await call('/result', { game, sides, score }, 8000);
+                seats.forEach((side, i) => side.forEach((seatId, j) => next?.[i]?.[j] !== undefined && engine.setRating?.(seatId, next[i][j])));
+            } catch {
+                /* the game stays unrated */
+            }
+        };
+        engine.onResult = (r) => {
+            if (game === 'chess') void report([[r.white], [r.black]], r.winner === null ? 0.5 : r.winner === 'w' ? 1 : 0);
+            else void report(r.teams, r.winner === 0 ? 1 : 0);
+        };
+    }
+    return { of, watch };
 }
 
 export function fillLobby(room, player, operator, active) {

@@ -12,17 +12,16 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseFlags } from '../../shared/flags.ts';
 import { parseRules } from '../../shared/siteRules.ts';
+import { repoFile } from './files.mjs';
 
 export const GLOBAL = 'global';
 /** The documents of each scope. */
 export const NAMES = { global: ['lobby', 'rules', 'flags'], operator: ['lobby', 'flags'] };
-const FILES = {
-    lobby: new URL('../../lobby/data/lobby.json', import.meta.url),
-    flags: new URL('../../shared/flags.json', import.meta.url),
-};
-const PROJECT = JSON.parse(readFileSync(new URL('../../shared/supabase.json', import.meta.url), 'utf8'));
+// Found from the repository's root, so the bots' bundle (players-store.mjs) can use this module too.
+const FILES = { lobby: 'lobby/data/lobby.json', flags: 'shared/flags.json' };
+const PROJECT = JSON.parse(readFileSync(repoFile('shared/supabase.json'), 'utf8'));
 // Supabase's own root certificate (public; Database settings → SSL): the connection is checked against it.
-const CA = readFileSync(new URL('./supabase-ca.crt', import.meta.url), 'utf8');
+const CA = readFileSync(repoFile('server/platform/supabase-ca.crt'), 'utf8');
 const MAX_BYTES = 60000;
 const SCOPE = /^[a-z0-9][a-z0-9_-]{0,47}$/i;
 
@@ -192,7 +191,7 @@ export function siteStore({ file, connection = supabaseDatabase, sqlite: sqliteF
         if (name === 'rules') return { games: {}, categories: {} };
         if (scope !== GLOBAL && name === 'flags') return { flags: {}, groups: {} };
         if (scope !== GLOBAL && name === 'lobby') return read(GLOBAL, 'lobby').value; // a new operator starts from the template
-        return JSON.parse(readFileSync(FILES[name], 'utf8'));
+        return JSON.parse(readFileSync(repoFile(FILES[name]), 'utf8'));
     }
 
     function read(scope, name) {

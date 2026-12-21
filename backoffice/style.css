@@ -137,3 +137,4 @@ nav svg{display:none}
 }
 details.part label{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;font-weight:500}
 details.part>select{width:100%}
+.rating{display:inline-block;white-space:nowrap;margin-right:10px}

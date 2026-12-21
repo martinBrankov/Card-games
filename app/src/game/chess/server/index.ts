@@ -1,6 +1,6 @@
 import type { LocalServer, ServerPeer, ServerSession, WireMessage } from '../../base/GameNetwork';
 import { agreeDraw, applyMove, createContext, end, timeout, timeLeft } from '../moves';
-import { findMove, other, type Color } from '../rules';
+import { findMove, other, type Color, type EndReason } from '../rules';
 import type { ChessContext } from '../types';
 
 interface Match {
@@ -14,6 +14,23 @@ interface Match {
     /** This side left the table: the match is over for good, the other side looks for a new opponent. */
     left?: Color;
     deadline?: ReturnType<typeof setTimeout>;
+    /** The end of the current game was reported (`onResult`). */
+    reported?: boolean;
+}
+/** A finished game, for the ratings: the seats' ids and the winner (null: a draw). */
+export interface ChessResult {
+    white: string;
+    black: string;
+    winner: Color | null;
+    reason: EndReason;
+}
+/** Who sits down: the gateway's identity of a player (or a bot), with the name and rating others see. */
+export interface ChessIdentity {
+    operator: string;
+    player: string;
+    botName?: string;
+    name?: string;
+    rating?: number;
 }
 export interface OnlineView {
     opponentBot?: string;
@@ -27,6 +44,9 @@ export interface OnlineView {
     opponentLeft?: boolean;
     /** The opponent's name on the site (its lobby username), if the ticket carried one. */
     opponentName?: string;
+    /** The ratings of the player and of the opponent at this game, where the platform rates them. */
+    rating?: number;
+    opponentRating?: number;
 }
 
 /**
@@ -41,6 +61,10 @@ export class ChessServer implements LocalServer {
     private readonly matches = new Map<string, Match>();
     /** The players' names from their tickets (`identity.name`), by seat id. */
     private readonly names = new Map<string, string>();
+    /** The players' ratings (`identity.rating`, then `setRating`), by seat id. */
+    private readonly ratings = new Map<string, number>();
+    /** Told once when a game ends (the platform rates it). */
+    onResult?: (result: ChessResult) => void;
     private waiting: string | null = null;
     /** The waiting player was asked about a bot / agreed to one. */
     private botOffered = false;
@@ -70,10 +94,21 @@ export class ChessServer implements LocalServer {
         return this.matches.size / 2;
     }
 
-    connect(peer: ServerPeer, identity?: { operator: string; player: string; botName?: string; name?: string }): ServerSession {
+    /** A player's rating, if known (the matchmaker seats opponents near it). */
+    ratingOf(id: string): number | undefined {
+        return this.ratings.get(id);
+    }
+
+    /** A player's new rating after a game; both sides see it from the next view on. */
+    setRating(id: string, rating: number): void {
+        this.ratings.set(id, rating);
+    }
+
+    connect(peer: ServerPeer, identity?: ChessIdentity): ServerSession {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
         if (identity.name) this.names.set(id, identity.name);
+        if (Number.isFinite(identity.rating)) this.ratings.set(id, identity.rating as number);
         return {
             receive: (message) => {
                 const error = this.handle(id, peer, message);
@@ -83,8 +118,12 @@ export class ChessServer implements LocalServer {
                 if (this.peers.get(id) !== peer) return;
                 this.peers.delete(id);
                 if (this.waiting === id) this.wait(null);
+                this.closeTable(id);
                 this.forget(id);
-                if (!this.matches.has(id)) this.names.delete(id);
+                if (!this.matches.has(id)) {
+                    this.names.delete(id);
+                    this.ratings.delete(id);
+                }
             },
         };
     }
@@ -94,6 +133,18 @@ export class ChessServer implements LocalServer {
         this.waiting = id;
         this.botOffered = this.botAccepted = false;
         this.waitingSince = Date.now();
+    }
+
+    /**
+     * A player gone after a finished game left the table: the other side is told (a new game with them cannot start).
+     * An unfinished game waits for them (their clock runs).
+     */
+    private closeTable(id: string): void {
+        const match = this.matches.get(id);
+        if (!match?.context.result || match.left) return;
+        match.left = match.seats.w === id ? 'w' : 'b';
+        match.revision++;
+        this.push(match);
     }
 
     /** A finished match nobody sits at any more is dropped. */
@@ -192,6 +243,7 @@ export class ChessServer implements LocalServer {
             match.seats = { w: match.seats.b, b: match.seats.w };
             match.context = createContext();
             match.offer = match.rematch = undefined;
+            match.reported = false;
         } else match.rematch = color;
         match.revision++;
         this.push(match);
@@ -210,8 +262,14 @@ export class ChessServer implements LocalServer {
             const payload: OnlineView = { context, revision: match.revision, offer: match.offer, now, rematch: match.rematch,
                 opponentLeft: match.left === other(playerColor) || undefined,
                 opponentName: this.names.get(match.seats[other(playerColor)]),
-                opponentBot: JSON.parse(match.seats[other(playerColor)])[2] ?? undefined };
+                opponentBot: JSON.parse(match.seats[other(playerColor)])[2] ?? undefined,
+                rating: this.ratings.get(id), opponentRating: this.ratings.get(match.seats[other(playerColor)]) };
             this.peers.get(id)?.send({ type: 'chess:view', payload, ts: now });
+        }
+        if (match.context.result && !match.reported) {
+            match.reported = true;
+            const { winner, reason } = match.context.result;
+            this.onResult?.({ white: match.seats.w, black: match.seats.b, winner, reason });
         }
         if (match.context.result) for (const seat of Object.values(match.seats)) this.forget(seat);
         if (!match.context.result)

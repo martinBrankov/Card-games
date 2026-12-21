@@ -92,6 +92,11 @@ if (bots.BOT_PORT)
         ...control,
         OPERATORS: JSON.stringify(Object.keys(operators)),
         BOT_DB: practice ? '.local/practice-bots.sqlite' : '.local/bots.sqlite',
+        // Bot-players (personas) with local ids; players and ratings in SQLite.
+        PLAYERS_DB: practice ? '.local/practice-players.sqlite' : '.local/players.sqlite',
+        PERSONAS: process.env.PERSONAS || '120',
+        PERSONA_FLOOR: process.env.PERSONA_FLOOR || '15',
+        LIVE_GAMES: games.join(','),
     });
 run('policy.mjs', {
     ...control,

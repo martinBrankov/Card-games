@@ -149,9 +149,11 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         if (ctx.lastMove && (last?.from !== ctx.lastMove.from || last?.to !== ctx.lastMove.to)) {
             this.notify('moved', { by: ctx.position.turn === me ? 'bot' : 'player', capture: !!ctx.lastMove.captured, check });
         }
-        this.parts.playerName.commands.emit('setText', me === 'w' ? 'Ти · бели' : 'Ти · черни');
+        // Ratings where the platform keeps them (people and bot-players alike), after the name.
+        const rated = (text: string, rating?: number) => (rating === undefined ? text : text + ' · ' + Math.round(rating));
+        this.parts.playerName.commands.emit('setText', rated(me === 'w' ? 'Ти · бели' : 'Ти · черни', view.rating));
         // A bot that took the seat (no player came) says so; a player by the name from the lobby, else by the colour.
-        this.parts.botName.commands.emit('setText', view.opponentBot ? 'Бот ' + view.opponentBot : view.opponentName ?? (me === 'w' ? 'Черни' : 'Бели'));
+        this.parts.botName.commands.emit('setText', view.opponentBot ? 'Бот ' + view.opponentBot : rated(view.opponentName ?? (me === 'w' ? 'Черни' : 'Бели'), view.opponentRating));
         this.showClocks();
         const phase = ctx.result ? 'over' : ctx.position.turn === me ? 'playerTurn' : 'botTurn';
         this.showTurn(phase);
