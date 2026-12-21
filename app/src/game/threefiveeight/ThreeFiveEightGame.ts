@@ -143,6 +143,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
 
     private onAction(id: string): void {
         if (id === 'CONFIRM') return this.confirm();
+        if (id === 'NEW_MATCH' && this.logic.snapshot?.hasTag('matchOver')) this.parts.scores.commands.emit('reset');
         if (id === 'NEXT_HAND' || id === 'NEW_MATCH') this.logic.send({ type: id });
     }
 
@@ -309,14 +310,20 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const t = this.config.texts;
         const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
         this.parts.scores.commands.emit('addRound', SEATS.map((s) => result[s]));
-        this.flash({ title: t.handOver, subtitle: SEATS.map((s) => `${this.config.names[s]} ${sign(result[s])}`).join(' · '), tone: result.south >= 0 ? 'success' : 'danger' }, FLASH_MS * 2);
+        if (this.tableMotion) {
+            this.hideBanner();
+            this.parts.scores.commands.emit('setResult', t.handOver);
+            this.reflow();
+        } else this.flash({ title: t.handOver, subtitle: SEATS.map((s) => `${this.config.names[s]} ${sign(result[s])}`).join(' · '), tone: result.south >= 0 ? 'success' : 'danger' }, FLASH_MS * 2);
         this.notify('handEnd', { win: result.south >= 0, result });
     }
 
     private onMatchEnded(winners: Seat[]): void {
         const t = this.config.texts;
         const win = winners.includes('south');
-        this.showBanner({ result: true, title: win ? t.matchWon : t.matchLost.replace('{names}', winners.map((s) => this.config.names[s]).join(', ')), tone: win ? 'success' : 'danger' });
+        const title = win ? t.matchWon : t.matchLost.replace('{names}', winners.map((s) => this.config.names[s]).join(', '));
+        if (this.tableMotion) this.parts.scores.commands.emit('setResult', title);
+        else this.showBanner({ result: true, title, tone: win ? 'success' : 'danger' });
         this.notify('matchEnd', { win });
     }
 
@@ -522,7 +529,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         place(p.stage, (FRAME.width - p.stage.layoutWidth) / 2, STAGE_Y);
         place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
         place(p.banner, BANNER_SPOT.x, BANNER_SPOT.y);
-        place(p.scores, (FRAME.width - 300) / 2, 304);
+        place(p.scores, (FRAME.width - p.scores.layoutWidth) / 2, this.tableMotion ? 370 - p.scores.layoutHeight / 2 : 304);
         place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, this.tableMotion ? 400 : 426);
         place(p.trumps, (FRAME.width - p.trumps.layoutWidth) / 2, 652);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, 706);
@@ -539,7 +546,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         center(p.stage, 600, 262);
         place(p.trick, 600, 250);
         place(p.banner, 600, 200);
-        place(p.scores, 450, 264);
+        place(p.scores, 600 - p.scores.layoutWidth / 2, this.tableMotion ? 350 - p.scores.layoutHeight / 2 : 264);
         center(p.hand, 600, 350);
         center(p.trumps, 600, 506);
         center(p.actions, 600, 560);

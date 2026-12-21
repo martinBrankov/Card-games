@@ -94,6 +94,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 3-5-8 uses a single Emerald score panel between the portraits, including the match winner. It grows to four rows with pinned totals and measured scroll rows. NEW_MATCH resets the scoreboard. Tested all nine deals with accelerated delays in the browser at 390×844 and 320×568.
+
 - Card-themed Banner results use the same gradient Panel and gold crest as Modal, with wrapping scores and an inner scale animation. Single-line results can opt in via result: true. Transient tips stay compact. Tested synthetic Canasta results at 390×844 and 320×568 plus Blackjack and Klondike.
 
 - Emerald tables now share Belot header sizing, modal crest, menu actions and three-stop gradients per palette. Hand fans scale by count, with tighter limits in Bridge. LayoutMotion handles action changes and phase layouts, Belot reuses DOM cards. Browser checks at 390×844 and 320×568 included rules, fullscreen, lobby, adaptive hand size and playing a Belot hint.
