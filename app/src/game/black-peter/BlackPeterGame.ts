@@ -240,7 +240,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         if (over && loser !== null) {
             const text = loser === HUMAN ? t.loserYou : fill(t.loser, { name: this.name(loser) });
             this.tell(status, 'setText', text);
-            this.tell(banner, 'show', { title: text, tone: loser === HUMAN ? 'danger' : 'success' });
+            this.tell(banner, 'show', { title: text, result: true, tone: loser === HUMAN ? 'danger' : 'success' });
             this.tell(reveal, 'sync', { cards: [PETER], from: this.parts.hand.cardPoint() });
             fadeShown(reveal, true);
         } else if (phase === 'humanTurn' && donor !== null) {

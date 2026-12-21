@@ -1,5 +1,5 @@
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
-import { cardCode, type CardData, type Hand, type Settings } from '../../components';
+import { cardCode, type BannerMessage, type CardData, type Hand, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -198,7 +198,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
     private onMarriage({ side, suit, points }: Emitted<'marriageDeclared'>): void {
         const t = this.config.texts;
         const who = side === 'player' ? t.youDeclare : t.botDeclares;
-        this.flash({ title: `${who} ${points}!`, subtitle: `${t.suits[suit]}  K + Q`, tone: side === 'player' ? 'success' : 'info' });
+        this.flash({ result: false, title: `${who} ${points}!`, subtitle: `${t.suits[suit]}  K + Q`, tone: side === 'player' ? 'success' : 'info' });
         this.notify('marriage', { side, points });
     }
 
@@ -267,12 +267,12 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
     // ---------------------------------------------------------------- banner
 
     /** A short announcement that hides itself. */
-    private flash(message: { title: string; subtitle?: string; tone: 'info' | 'success' | 'warning' | 'danger' }): void {
+    private flash(message: BannerMessage): void {
         this.showBanner(message);
         this.bannerTimer = timer(FLASH_MS).subscribe(() => this.hideBanner());
     }
 
-    private showBanner(message: { title: string; subtitle?: string; tone: 'info' | 'success' | 'warning' | 'danger' }): void {
+    private showBanner(message: BannerMessage): void {
         this.bannerTimer?.unsubscribe();
         this.bannerTimer = null;
         this.parts.banner.commands.emit('show', message);

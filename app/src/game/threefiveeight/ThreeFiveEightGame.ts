@@ -316,7 +316,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     private onMatchEnded(winners: Seat[]): void {
         const t = this.config.texts;
         const win = winners.includes('south');
-        this.showBanner({ title: win ? t.matchWon : t.matchLost.replace('{names}', winners.map((s) => this.config.names[s]).join(', ')), tone: win ? 'success' : 'danger' });
+        this.showBanner({ result: true, title: win ? t.matchWon : t.matchLost.replace('{names}', winners.map((s) => this.config.names[s]).join(', ')), tone: win ? 'success' : 'danger' });
         this.notify('matchEnd', { win });
     }
 

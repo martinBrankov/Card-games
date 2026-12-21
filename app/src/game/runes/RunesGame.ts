@@ -172,7 +172,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     private onRoundOver({ winner }: Extract<RunesEmitted, { type: 'roundOver' }>): void {
         const t = this.config.texts;
         const title = winner === null ? t.tie : winner === HUMAN ? t.winnerYou : fill(t.winner, { name: this.config.names[winner] });
-        this.parts.banner.commands.emit('show', { title, tone: winner === HUMAN ? 'success' : winner === null ? 'info' : 'danger' });
+        this.parts.banner.commands.emit('show', { title, result: true, tone: winner === HUMAN ? 'success' : winner === null ? 'info' : 'danger' });
         this.notify('roundOver', { winner, win: winner === HUMAN });
         // the last card lands first, then the result with „Нов рунд“
         this.later(900, () => this.openDialog(this.factory.dialog({ title, buttons: [{ label: t.newRound, value: 'new', primary: true }], dismiss: 'close' }), (v) => v === 'new' && this.newRound()));

@@ -160,7 +160,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
 
     private onTie({ stake, rank }: Extract<WarEmitted, { type: 'tie' }>): void {
         const { texts } = this.config;
-        this.parts.banner.commands.emit('show', { title: texts.war.title, subtitle: texts.war.same(texts.ranks[rank] ?? rank), tone: 'warning' });
+        this.parts.banner.commands.emit('show', { result: false, title: texts.war.title, subtitle: texts.war.same(texts.ranks[rank] ?? rank), tone: 'warning' });
         this.parts.stake.commands.emit('setText', texts.stake(stake));
         this.notify('tie', { stake });
     }

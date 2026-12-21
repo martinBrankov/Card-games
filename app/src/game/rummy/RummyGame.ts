@@ -148,7 +148,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
         });
         on('knocked', (e) => this.notify('knocked', { you: e.seat === 'you' }));
         on('handScored', (e) => this.onScored(e));
-        on('handVoid', () => this.parts.banner.commands.emit('show', { title: this.config.texts.result.void, tone: 'info' }));
+        on('handVoid', () => this.parts.banner.commands.emit('show', { result: true, title: this.config.texts.result.void, tone: 'info' }));
         on('gameOver', (e) => {
             const win = e.winner === 'you';
             const t = this.config.texts.result;
