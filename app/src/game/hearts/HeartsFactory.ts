@@ -1,10 +1,13 @@
-import { ActionBar, Backdrop, Banner, Hand, Modal, Portrait, TextPlate, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
+import { ActionBar, Backdrop, Banner, Hand, Modal, Portrait, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
 import { HeartsLogic } from './HeartsLogic';
 import type { HeartsConfig } from './config';
 import type { Seat } from './rules';
+
+/** Cards played to the trick: as big as Belot's, overlapping like its table (`overlappingSlots`). */
+const TRICK_CARD = 70;
 
 /** Everything on the „Сърца“ table. */
 export interface HeartsComponents {
@@ -52,7 +55,7 @@ export class HeartsFactory extends GameFactory<HeartsConfig, HeartsComponents, H
                 north: this.portrait('north'),
                 east: this.portrait('east'),
             },
-            trick: this.create(TrickArea, { cardWidth: 56, slots: { south: { x: 0, y: 62 }, west: { x: -64, y: 0, rotation: -0.05 }, north: { x: 0, y: -62, rotation: -0.03 }, east: { x: 64, y: 0, rotation: 0.05 } }, assets: this.cardAssets }),
+            trick: this.create(TrickArea, { cardWidth: TRICK_CARD, slots: overlappingSlots(TRICK_CARD, ['south', 'west', 'north', 'east']), assets: this.cardAssets }),
             hint: plate(330, 24, 0.62, gold.glow).asHint(),
             hand: this.create(Hand, { maxWidth: 392, cardWidth: 66, fan: 6, arc: 6, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cardAssets }),
             actions: this.create(ActionBar, {

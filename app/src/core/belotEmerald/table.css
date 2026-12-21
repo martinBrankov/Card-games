@@ -7,7 +7,7 @@ button:active{scale:.97}
 svg{display:block;width:100%;height:auto;pointer-events:none}
 #game{height:100vh;height:100dvh;min-height:510px;display:flex;flex-direction:column;overflow:hidden;padding:max(0px,env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 46%,#158065 0%,#08604f 31%,#044439 55%,#032d28 74%,#021c1a 96%)}
 #game:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E");mix-blend-mode:overlay;opacity:.5}
-header{height:clamp(54px,8.5dvh,84px);padding:0 clamp(14px,3cqw,54px);display:flex;align-items:center;justify-content:space-between;position:relative;background:linear-gradient(#021716b0,#03241fab);border-bottom:1px solid #debe6e44;box-shadow:0 3px 20px #021d1825}
+header{height:clamp(54px,8.5dvh,84px);padding:0 clamp(14px,3cqw,54px);display:flex;align-items:center;justify-content:space-between;position:relative;background:linear-gradient(#0217169e,#03241f99);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #debe6e44;box-shadow:0 3px 20px #021d1825}
 header div{display:flex;gap:12px}
 h1{display:flex;align-items:center;gap:9px;position:absolute;left:50%;transform:translateX(-50%);font:700 clamp(22px,3.55dvh,36px) EmeraldLora,serif;letter-spacing:.11em;margin:0;color:#fff2ce}
 h1 svg{width:1.04em}

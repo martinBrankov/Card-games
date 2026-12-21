@@ -2,6 +2,7 @@ import { fadeHint, shadeHint } from './base/hint';
 import { Container, Graphics, type PointData } from 'pixi.js';
 import { Label, Panel, PlayingCard, gather, moveTo, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
+import { overlappingSlots } from './base/trickLayout';
 
 export interface CardTableConfig {
     width: number;
@@ -82,7 +83,9 @@ export class CardTable extends Component<CardTableConfig, CardTableCommands, Car
         this.help.visible = false;
         const i = this.played.length - 1;
         if (this.config.seamless) {
-            void moveTo(view, this.cards, { x: i === 0 ? -36 : 36, y: 0 }, { rotation: i === 0 ? -0.05 : 0.05, scale: this.config.cardScale, duration: 300 });
+            // Two cards overlapping like Belot's trick: the first up-left, the second down-right over it.
+            const slot = overlappingSlots(this.config.cardWidth, ['north', 'south'])[i === 0 ? 'north' : 'south'];
+            void moveTo(view, this.cards, { x: slot.x, y: slot.y }, { rotation: slot.rotation, scale: this.config.cardScale, duration: 300 });
             this.notify('count', this.played.length);
             return;
         }

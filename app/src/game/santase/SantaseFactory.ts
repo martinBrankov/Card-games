@@ -27,6 +27,8 @@ export interface SantaseComponents {
 const BOT_CARD_WIDTH = 46;
 const TALON_CARD_WIDTH = 54;
 const TRICKS_CARD_WIDTH = 40;
+/** The two cards of a trick: as big as Belot's, the second overlapping the first like its table. */
+const TABLE_CARD_WIDTH = 76;
 
 /** Shared full-screen scene, with the original table as a fallback. */
 const BACKGROUND = GameFactory.backgroundRole('santase');
@@ -57,7 +59,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
             botHand: this.createBotHand(),
             botTricks: this.createTricksPile(texts.tricks),
             talon: this.create(Talon, { cardWidth: TALON_CARD_WIDTH, texts: { label: texts.talon }, assets: this.cardAssets }),
-            table: this.create(CardTable, { cardWidth: 66, cardScale: 1, seamless: true, assets: { cards: this.cardAssets } }),
+            table: this.create(CardTable, { cardWidth: TABLE_CARD_WIDTH, cardScale: 1, seamless: true, assets: { cards: this.cardAssets } }),
             playerTricks: this.createTricksPile(texts.tricks),
             playerHand: this.createPlayerHand(),
             playerSeat: this.createSeat(playerName, gold ? gold.avatar('player') : null, gold),

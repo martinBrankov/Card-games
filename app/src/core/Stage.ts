@@ -1,4 +1,5 @@
 import { glass } from '../../../shared/gameSkin';
+import { cardTheme } from '../elements/base/cardTheme';
 import { Application, BitmapText, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, type ColorSource, type Ticker } from 'pixi.js';
 
 export interface StageOptions {
@@ -53,7 +54,8 @@ export class Stage {
             resizeTo: host,
             background: options.background ?? '#0f1720',
             antialias: true,
-            useBackBuffer: glass,
+            // Glass panes and the Emerald header blur what lies behind them (filters with `blendRequired`).
+            useBackBuffer: glass || !!cardTheme,
             autoDensity: true,
             resolution,
         });
@@ -91,6 +93,11 @@ export class Stage {
 
     get canvas(): HTMLCanvasElement {
         return this.app.canvas;
+    }
+
+    /** Filters may read what is behind them (`blendRequired`): WebGL with the back buffer. */
+    get backdrops(): boolean {
+        return this.app.renderer.name === 'webgl' && (glass || !!cardTheme);
     }
 
     /** Called right away with the current size, then on every resize. Returns an unsubscribe function. */

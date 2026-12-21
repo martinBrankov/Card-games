@@ -1,10 +1,13 @@
-import { ActionBar, Backdrop, Banner, Hand, Portrait, TextPlate, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
+import { ActionBar, Backdrop, Banner, Hand, Portrait, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
 import { BridgeLogic } from './BridgeLogic';
 import type { BridgeConfig } from './config';
 import { LEVELS, SEATS, STRAINS, type Seat } from './rules';
+
+/** Cards played to the trick: as big as Belot's, overlapping like its table (`overlappingSlots`). */
+const TRICK_CARD = 66;
 
 /** Everything on the Bridge table. */
 export interface BridgeComponents {
@@ -66,7 +69,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
             history: Object.fromEntries(SEATS.map((seat) => [seat, this.plate(64, 150, 0.1, this.gold.cream, null, true)])) as Record<Seat, TextPlate>,
             top: this.createHand(48, 380, 59),
             info: this.plate(320, 24, 0.62, this.gold.cream),
-            trick: this.create(TrickArea, { cardWidth: 46, assets: this.cardAssets }),
+            trick: this.create(TrickArea, { cardWidth: TRICK_CARD, slots: overlappingSlots(TRICK_CARD, ['south', 'east', 'north', 'west']), assets: this.cardAssets }),
             tricks: this.plate(284, 28, 0.55, this.gold.cream, this.gold.plate()),
             hint: this.plate(330, 22, 0.62, this.gold.glow).asHint(),
             result: this.plate(270, 170, 0.085, this.gold.cream, this.gold.plate(), true),

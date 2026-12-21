@@ -1,12 +1,8 @@
 import type { PointData } from 'pixi.js';
 import { PlayingCard, moveTo, wait, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
-
-export interface TrickSlot {
-    x: number;
-    y: number;
-    rotation?: number;
-}
+import type { TrickSlot } from './base/trickLayout';
+export { overlappingSlots, type TrickSlot } from './base/trickLayout';
 
 export interface TrickAreaConfig {
     cardWidth: number;
@@ -42,6 +38,7 @@ const COMPASS: Record<string, TrickSlot> = {
 };
 
 const DEFAULTS: TrickAreaConfig = { cardWidth: 64, slots: COMPASS, assets: {}, glow: 0xffd36a };
+
 
 const PLACE_MS = 260;
 const COLLECT_MS = 380;

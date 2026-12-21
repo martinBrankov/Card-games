@@ -1,4 +1,5 @@
 import { cardTheme } from '../elements/base/cardTheme';
+import { backdropBlur } from '../elements/base/backdropBlur';
 import { glassIcon } from '../elements/base/glassIcon';
 import { inkFor, type Interaction } from '../../../shared/glassSettings';
 import { belotGlass, glass } from '../../../shared/gameSkin';
@@ -29,6 +30,14 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     const layer = new Container({ label: 'play-controls' });
     content.addChild(layer);
     const header = cardTheme ? layer.addChild(new Graphics()) : null;
+    // The bar blurs the game's picture behind it, tinted with the palette (WebGL); elsewhere a plain veil.
+    const blurred = !!header && !!cardTheme && stage.backdrops;
+    if (header && cardTheme && blurred) {
+        const filter = backdropBlur(cardTheme.palette.panel, 0.72, 12);
+        header.filters = [filter];
+        layer.once('destroyed', () => filter.destroy());
+    }
+    const edge = cardTheme ? layer.addChild(new Graphics()) : null;
     const icons = layer.addChild(new Container());
     const original = content.children.find(isTopRowTitle);
     const texture = Texture.from(cardTheme?.title ?? await titleLogo(name), true);
@@ -96,9 +105,9 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         const room = Math.max(1, canvas.width - 2 * (menu.right - canvas.left + 5));
         logo.scale.set(Math.min(room / logo.texture.width, menu.height / logo.texture.height) * stage.width / canvas.width);
         logo.position.set(stage.width / 2, (menu.top + menu.height / 2 - canvas.top) * stage.height / canvas.height);
-        if (header && cardTheme) {
-            header.clear().rect(0,0,stage.width,view.y).fill({ color: cardTheme.palette.panel, alpha: .8 })
-                .moveTo(0,view.y).lineTo(stage.width,view.y).stroke({ color: 0xdebe6e, alpha: .28, width: 1 });
+        if (header && edge && cardTheme) {
+            header.clear().rect(0,0,stage.width,view.y).fill(blurred ? { color: 0xffffff } : { color: cardTheme.palette.panel, alpha: .8 });
+            edge.clear().moveTo(0,view.y).lineTo(stage.width,view.y).stroke({ color: 0xdebe6e, alpha: .28, width: 1 });
         }
         shade.clear().rect(0, 0, stage.width, view.y).fill(0xffffff);
         for (const { element, graphic, pane, state } of buttons) {

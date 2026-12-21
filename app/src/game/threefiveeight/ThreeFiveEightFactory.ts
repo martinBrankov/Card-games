@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, Hand, Portrait, ScoreBoard, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
+import { ActionBar, Backdrop, Banner, Hand, Portrait, ScoreBoard, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
@@ -33,11 +33,9 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
 };
 
 /** Where each player's card lands around the trick's center. */
-const TRICK_SLOTS = {
-    south: { x: 0, y: 56, rotation: 0 },
-    east: { x: 58, y: -26, rotation: 0.06 },
-    west: { x: -58, y: -26, rotation: -0.06 },
-};
+/** Cards played to the trick: as big as Belot's, overlapping like its table (`overlappingSlots`). */
+const TRICK_CARD = 70;
+const TRICK_SLOTS = overlappingSlots(TRICK_CARD, ['south', 'east', 'west']);
 
 /** Shared full-screen scene, with the original table as a fallback. */
 const BACKGROUND = GameFactory.backgroundRole('358');
@@ -60,7 +58,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
             portraits: this.createPortraits(),
             kitty: this.create(Hand, { maxWidth: 4 * 50, cardWidth: 46, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),
             stage: this.create(Hand, { maxWidth: 4 * 64, cardWidth: 46, fan: 0, arc: 0, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
-            trick: this.create(TrickArea, { cardWidth: 46, slots: TRICK_SLOTS, assets: this.cardAssets }),
+            trick: this.create(TrickArea, { cardWidth: TRICK_CARD, slots: TRICK_SLOTS, assets: this.cardAssets }),
             hand: this.createHand(),
             trumps: this.createTrumpBar(),
             actions: this.createActionBar(),
