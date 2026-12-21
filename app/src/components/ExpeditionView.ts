@@ -6,30 +6,34 @@ import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import { Interface, type Action } from './expeditions/interface';
+import type { VoyageScene } from './expeditions/VoyageScene';
+import type { VoyageText } from './expeditions/voyage';
 import type { Scene } from './expeditions/Scene';
 import type { State, Input } from './expeditions/world';
 
 type Size = { width: number; height: number; topInset?: number };
 type Commands = { resize: Size; frame: State; sample: number };
-type Output = { action: Action; controls: Input };
+type Config = { voyage: VoyageText | null };
+type Output = { leave: void; action: Action; controls: Input };
 
 /** Adapter for the catalog and editor. */
-export class ExpeditionView extends Component<object, Commands, Output> {
+export class ExpeditionView extends Component<Config, Commands, Output> {
     private readonly backdrop = { color: 0x061325, alpha: 0x88 / 255 };
     get controlsShade() {
         return this.hud.modal ? this.backdrop : null;
     }
     private readonly panes = new GlassPanes();
-    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource);
+    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource,
+        this.config.voyage, () => this.notify('leave'));
     private scene = new Sprite();
     private layer = new Sprite();
-    private world?: Scene;
+    private world?: Scene | VoyageScene;
     private state?: State;
     private size: Size = { width: 1, height: 1 };
     private failed = false;
     readonly sceneReady?: Promise<void>;
-    constructor(settings?: Settings<object>, context?: ComponentContext) {
-        super('ExpeditionView', {}, settings, context);
+    constructor(settings?: Settings<Config>, context?: ComponentContext) {
+        super('ExpeditionView', { voyage: null }, settings, context);
         this.addChild(this.scene, this.panes, this.layer);
         this.eventMode = 'static';
         this.onCommand('resize', (size) => {
@@ -57,10 +61,15 @@ export class ExpeditionView extends Component<object, Commands, Output> {
         });
         for (const type of ['pointerup', 'pointercancel', 'pointerupoutside'] as const)
             this.on(type, (e: FederatedPointerEvent) => this.hud.up(e.pointerId));
-        this.sceneReady = import('./expeditions/Scene')
-            .then(({ Scene }) => {
+        this.sceneReady = (this.config.voyage
+            ? import('./expeditions/VoyageScene').then(m => m.VoyageScene)
+            : import('./expeditions/Scene').then(m => m.Scene))
+            .then((Renderer) => {
                 if (this.destroyed) return;
-                this.world = new Scene(() => this.render());
+                this.world = new Renderer(() => this.render(), () => {
+                    this.failed = true;
+                    this.render();
+                });
                 this.resizeLayers();
             })
             .catch((error) => {
@@ -75,7 +84,7 @@ export class ExpeditionView extends Component<object, Commands, Output> {
         this.hitArea = new Rectangle(0, 0, w, h);
         this.hud.resize(w, h);
         this.scene.y = -topInset;
-        this.world?.resize(w, h + topInset);
+        this.world?.resize(w, h + topInset, topInset);
         const bind = (sprite: Sprite, canvas: HTMLCanvasElement) => {
             if (sprite.texture !== Texture.EMPTY) sprite.texture.destroy(true);
             sprite.texture = Texture.from(canvas, true);

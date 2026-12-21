@@ -1,3 +1,4 @@
+import type { VoyageText } from '../../components/expeditions/voyage';
 import type { BattleshipRules } from './types';
 
 /** Input layer of „Морска битка“: rules, names, texts (Bulgarian) and the asset pack. */
@@ -7,6 +8,7 @@ export interface BattleshipConfig {
     botName: string;
     texts: {
         title: string;
+        voyage: VoyageText;
         fleet: string;
         enemyWaits: string;
         enemyThinks: string;
@@ -40,6 +42,11 @@ export const DEFAULT_BATTLESHIP_CONFIG: BattleshipConfig = {
     botName: 'Георги',
     texts: {
         title: 'Морска битка',
+        voyage: {
+            title: 'Пиратски морета · 3D', back: 'Назад', hint: 'Докосни целта за автоматичен курс', goal: 'Вземи съкровището',
+            course: 'Автоматичен курс', drop: 'Спусни котва', raise: 'Вдигни',
+            anchored: 'Котвата е спусната', collected: 'Съкровище на борда', failure: 'Грешка при зареждане',
+        },
         fleet: 'Твоят флот',
         enemyWaits: 'Изчаква хода ти',
         enemyThinks: 'Георги е на ход',
@@ -62,6 +69,7 @@ export const DEFAULT_BATTLESHIP_CONFIG: BattleshipConfig = {
         lost: 'Загуба',
         menu: { title: 'Морска битка', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         rules: [
+            'В „Пиратски морета · 3D“ вземи четири сандъка. Управлявай с джойстика или докосни маркера за автоматичен курс. До 6 м натисни „Котва“. „Назад“ връща подредбата.',
             'Всеки има флот от 5 кораба: 5, 4, 3, 3 и 2 клетки на поле 10 × 10.',
             'Корабите могат да се допират по страна и по диагонал. Всеки кораб трябва да заема отделни клетки.',
             'Влачи корабите или избери кораб и докосни свободна клетка. „Завърти“ го завърта около средата. „Разбъркай“ предлага нова подредба.',

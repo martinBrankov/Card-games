@@ -1,3 +1,5 @@
+import { ExpeditionView } from '../../components/ExpeditionView';
+import { VoyageLogic } from './voyage';
 import { ActionBar, Backdrop, Banner, BattleshipBoard, NavalShot, Modal, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GoldSkin } from '../skins/GoldSkin';
@@ -19,6 +21,7 @@ export interface BattleshipComponents {
     playerPortrait: Portrait;
     fire: ActionBar;
     tools: ActionBar;
+    voyage: ActionBar;
     salvo: NavalShot;
     banner: Banner;
 }
@@ -67,6 +70,9 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
                 maxWidth: (toolsWidth - 2 * gap) / 3,
                 actions: [button('FIRE', t.fire, 'gold')],
             }),
+            voyage: this.create(ActionBar, {
+                ...actionStyle, maxWidth: 222, actions: [button('VOYAGE', t.voyage.title, 'dark')],
+            }),
             tools: this.create(ActionBar, {
                 ...actionStyle,
                 maxWidth: toolsWidth,
@@ -77,6 +83,11 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
             salvo: this.create(NavalShot, {}),
             banner: this.create(Banner, { width: 300, height: 90, ...gold.banner() }),
         };
+    }
+
+    /** Construct the full-screen expedition only on demand. */
+    createVoyage() {
+        return { view: this.create(ExpeditionView, { voyage: this.config.texts.voyage }), logic: new VoyageLogic() };
     }
 
     /** The pictures of one sea chart. */

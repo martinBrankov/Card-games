@@ -29,6 +29,8 @@ export function controlRightInset(nav: HTMLElement, stage: Stage) {
 export async function mountSceneControls(nav: HTMLElement, view: Container, content: Container, stage: Stage, name: string) {
     const layer = new Container({ label: 'play-controls' });
     content.addChild(layer);
+    // A game can swap its full-screen components after launch. Keep controls above scenery and below dialogs.
+    layer.zIndex = 1;
     const header = cardTheme ? layer.addChild(new Graphics()) : null;
     // The bar blurs the game's picture behind it, tinted with the palette (WebGL); elsewhere a plain veil.
     const blurred = !!header && !!cardTheme && stage.backdrops;
