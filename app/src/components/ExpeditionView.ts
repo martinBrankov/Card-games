@@ -4,15 +4,29 @@ import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
 import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
-import { Interface, type Action } from './expeditions/interface';
+import { Interface, type Action, type ExpeditionTexts } from './expeditions/interface';
 import type { VoyageScene } from './expeditions/VoyageScene';
 import type { Scene } from './expeditions/Scene';
-import type { State, Input } from './expeditions/world';
+import type { ExpeditionFrame, Input } from './expeditions/world';
 
 type Size = { width: number; height: number; topInset?: number };
-type Commands = { resize: Size; frame: State; sample: number };
-type Config = { pirate: boolean };
+type Commands = { resize: Size; frame: ExpeditionFrame; sample: number };
+export interface ExpeditionViewConfig {
+    pirate: boolean;
+    texts: ExpeditionTexts;
+}
+type Config = ExpeditionViewConfig;
 type Output = { action: Action; controls: Input };
+
+/** No words of its own: the game gives them (`game/expeditions/objectives.ts`, `EXPEDITION_TEXTS`). */
+const DEFAULTS: Config = {
+    pirate: false,
+    texts: {
+        missions: Object.fromEntries((['dragon', 'dino', 'shark', 'island', 'pirate', 'kingdom', 'jeep', 'eagle', 'city', 'space', 'west', 'lion'] as const).map((m) => [m, { title: '', label: '' }])) as ExpeditionTexts['missions'],
+        noWebgl: '', loading: '', metres: '{n}', metresUp: '{n}', coins: '{n}', materials: '', speed: '{n}', hold: '', tapArrow: '',
+        helpTouch: '', helpKeys: '', pause: '', won: '', spent: '', timeUp: '', progress: '', resume: '', again: '', restart: '',
+    },
+};
 
 /** Adapter for the catalog and editor. */
 export class ExpeditionView extends Component<Config, Commands, Output> {
@@ -21,16 +35,16 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
         return this.hud.modal ? this.backdrop : null;
     }
     private readonly panes = new GlassPanes(this.frost);
-    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.uiLook);
+    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.config.texts, this.uiLook);
     private scene = new Sprite();
     private layer = new Sprite();
     private world?: Scene | VoyageScene;
-    private state?: State;
+    private state?: ExpeditionFrame;
     private size: Size = { width: 1, height: 1 };
     private failed = false;
     readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
-        super('ExpeditionView', { pirate: false }, settings, context);
+        super('ExpeditionView', DEFAULTS, settings, context);
         this.addChild(this.scene, this.panes, this.layer);
         this.eventMode = 'static';
         this.onCommand('resize', (size) => {

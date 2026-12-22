@@ -8,6 +8,7 @@ import { GameLogic } from '../base/GameLogic';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { GameFactory } from '../base/GameFactory';
 import { fresh, pause, step } from './moves';
+import { EXPEDITION_TEXTS, objective } from './objectives';
 
 const machine = setup({
     types: {
@@ -31,7 +32,7 @@ type Config = { assetPack: string };
 class ExpeditionFactory extends GameFactory<Config, ExpeditionView, ExpeditionLogic> {
     protected readonly assetRoles = [];
     createComponents(mode?: Mode) {
-        return this.create(ExpeditionView, { pirate: mode === 'pirate' });
+        return this.create(ExpeditionView, { pirate: mode === 'pirate', texts: EXPEDITION_TEXTS });
     }
     createLogic() {
         return new ExpeditionLogic();
@@ -77,7 +78,7 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
         });
         let active = false;
         this.listen(this.logic.state$, (s) => {
-            this.view.commands.emit('frame', s.context);
+            this.view.commands.emit('frame', { ...s.context, objective: objective(s.context) });
             const playing = s.context.phase === 'playing';
             if (active !== playing) {
                 active = playing;

@@ -8,6 +8,7 @@ import { GameLogic } from '../base/GameLogic';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { GameFactory } from '../base/GameFactory';
 import { fresh, pause, tick } from './moves';
+import { WILD_TEXTS } from './config';
 
 const machine = setup({
     types: { context: {} as Valley, events: {} as { type: 'frame'; keys: Controls; dt: number } | { type: 'pause' } | { type: 'restart' } },
@@ -27,7 +28,7 @@ type Config = { assetPack: string };
 class WildFactory extends GameFactory<Config, WildView, WildLogic> {
     protected readonly assetRoles = [];
     createComponents() {
-        return this.create(WildView, {});
+        return this.create(WildView, { texts: WILD_TEXTS });
     }
     createLogic() {
         return new WildLogic();

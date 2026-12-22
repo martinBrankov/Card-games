@@ -2,7 +2,35 @@ import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton } from
 import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from '../../elements/base/look';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
-import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
+import { bearing, clamp, distance, missions, reach, type ExpeditionFrame, type Mode, type State } from './world';
+
+/** Every word of an expedition's screen (the game gives them; `{name}` places are filled in). */
+export interface ExpeditionTexts {
+    /** Each mission's name and what its counter counts. */
+    missions: Record<Mode, { title: string; label: string }>;
+    noWebgl: string;
+    loading: string;
+    metres: string;
+    metresUp: string;
+    coins: string;
+    materials: string;
+    speed: string;
+    hold: string;
+    tapArrow: string;
+    helpTouch: string;
+    helpKeys: string;
+    pause: string;
+    won: string;
+    spent: string;
+    timeUp: string;
+    progress: string;
+    resume: string;
+    again: string;
+    restart: string;
+}
+
+/** A text with its `{name}` places filled in. */
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 import type { VoyageScene } from './VoyageScene';
 import type { Scene } from './Scene';
 
@@ -53,7 +81,7 @@ export class Interface {
         return this.uiLook.glass ?? DEFAULT_GLASS;
     }
 
-    constructor(private send: (a: Action) => void, private crest?: HTMLCanvasElement, private readonly uiLook: UiLook = CLASSIC_LOOK) {
+    constructor(private send: (a: Action) => void, private crest: HTMLCanvasElement | undefined, private readonly texts: ExpeditionTexts, private readonly uiLook: UiLook = CLASSIC_LOOK) {
         window.addEventListener('keydown', this.key);
         window.addEventListener('keyup', this.release);
         window.addEventListener('blur', this.blur);
@@ -191,7 +219,8 @@ export class Interface {
         this.align = false;
         return input;
     }
-    draw(s: State, world: unknown, failed: boolean) {
+    draw(s: ExpeditionFrame, world: unknown, failed: boolean) {
+        const t = this.texts;
         this.state = s;
         this.modal = ['pause', 'won', 'lost'].includes(s.phase);
         if (this.modal) this.reset();
@@ -199,7 +228,8 @@ export class Interface {
             w = this.w,
             h = this.h,
             m = s.mode,
-            [title, label, total, limit, , tone] = missions[m],
+            [total, limit, , tone] = missions[m],
+            { title, label } = t.missions[m],
             color = '#' + tone.toString(16).padStart(6, '0');
         c.clearRect(0, 0, w, h);
         const box = (x: number, y: number, width: number, height: number, r: number, fill = glass, line = '') => {
@@ -224,13 +254,13 @@ export class Interface {
         const circle = (x: number, y: number, r: number, fill: string, line: string) => box(x - r, y - r, 2 * r, 2 * r, r, fill, line);
         if (!world) {
             box(0, 0, w, h, 0, ink);
-            text(failed ? 'Необходим е браузър с WebGL 2' : 'Зареждане…', w / 2, h / 2, 16, color);
+            text(failed ? t.noWebgl : t.loading, w / 2, h / 2, 16, color);
             return;
         }
         const a = s.items[s.goal],
             dist = distance(s, a),
             near = dist <= reach(s),
-            [task, act] = objective(s),
+            [task, act] = s.objective,
             left = Math.ceil(Math.max(0, limit - s.time));
         if (s.flash > 0.92) {
             c.fillStyle = '#ff452633';
@@ -264,7 +294,7 @@ export class Interface {
             box(l, 60, mw + 14, 1, 0, '#ffdc9255');
             this.icon(goalIcon, l + 11, 78, 28);
             text(task, l + 30, 78, 14, near ? color : white, 'left', mw - 70);
-            text(Math.round(dist) + ' м', l + mw + 13, 78, 13, color, 'right', 50);
+            text(fill(this.texts.metres, { n: Math.round(dist) }), l + mw + 13, 78, 13, color, 'right', 50);
         }
         this.mark = undefined;
         {
@@ -293,7 +323,7 @@ export class Interface {
                 if (!pirate) {
                     this.icon(goalIcon, x, y, 27);
                     box(x - 21, y + 22, 42, 16, 4, navy, trim);
-                    text(Math.round(dist) + ' м', x, y + 30, 11, white, 'center', 38);
+                    text(fill(this.texts.metres, { n: Math.round(dist) }), x, y + 30, 11, white, 'center', 38);
                 } else if (a.kind === 'dock') {
                     box(x - 6, y - 9, 2, 18, 1, white);
                     box(x - 4, y - 9, 11, 8, 1, color);
@@ -317,16 +347,16 @@ export class Interface {
         c.fill();
         c.restore();
         if (pirate) text(task, r - 102, 90, 13, white, 'left', 180);
-        if (pirate) text(Math.round(dist) + ' м', r + 128, 90, 13, color, 'right');
+        if (pirate) text(fill(t.metres, { n: Math.round(dist) }), r + 128, 90, 13, color, 'right');
         const resource =
             m === 'kingdom'
-                ? Math.floor(s.stock) + ' монети'
+                ? fill(t.coins, { n: Math.floor(s.stock) })
                 : m === 'island'
-                  ? s.stock + '/3 дърво · ' + Math.min(2, s.score - s.stock) + '/2 камък'
+                  ? fill(t.materials, { wood: s.stock, stone: Math.min(2, s.score - s.stock) })
                   : m === 'jeep'
-                    ? Math.round(s.speed * 3.6) + ' км/ч'
+                    ? fill(t.speed, { n: Math.round(s.speed * 3.6) })
                     : liftable(m)
-                      ? Math.round(s.altitude) + ' м ↑'
+                      ? fill(t.metresUp, { n: Math.round(s.altitude) })
                       : '';
         if (resource) {
             box(r - mw / 2 - 19, 106, 122, 26, 12, navy, trim);
@@ -337,9 +367,9 @@ export class Interface {
             s.time < s.until
                 ? s.notice
                 : near && m !== 'jeep' && m !== 'city'
-                  ? 'Задръж „' + act + '“'
+                  ? fill(t.hold, { action: act })
                   : s.phase === 'ready'
-                    ? 'Докосни стрелката за посока'
+                    ? t.tapArrow
                     : '';
         if (h > 465) {
             const b = Math.min(liftable(m) ? w - 148 : 284, hint.length * 8.6 + 36);
@@ -404,7 +434,7 @@ export class Interface {
             }
         if (s.phase === 'ready') {
             const touch = navigator.maxTouchPoints > 0;
-            const help = touch ? 'Движение вляво · оглед вдясно' : 'WASD · действие с интервал · F за посока';
+            const help = touch ? t.helpTouch : t.helpKeys;
             this.help.draw(c, help, r, h - 14, 290, () => text(help, r, h - 14, 12));
         }
         if (this.modal) {
@@ -415,18 +445,18 @@ export class Interface {
             if (this.crest) c.drawImage(this.crest, r - 91, h / 2 - 148, 182, 44.8);
             text(title.toUpperCase(), r, h / 2 - 91, 12, color);
             text(
-                s.phase === 'pause' ? 'Пауза' : s.phase === 'won' ? 'Мисията е успешна!' : s.hp <= 0 ? 'Силите свършиха' : 'Времето изтече',
+                s.phase === 'pause' ? t.pause : s.phase === 'won' ? t.won : s.hp <= 0 ? t.spent : t.timeUp,
                 r,
                 h / 2 - 56,
                 23,
             );
-            text(label + '  ' + s.score + ' / ' + total + '    ·    ' + Math.ceil(s.time) + ' сек.', r, h / 2 - 21, 15);
+            text(fill(t.progress, { label, score: s.score, total, time: Math.ceil(s.time) }), r, h / 2 - 21, 15);
             if (this.uiLook.glass) {
                 canvasGlass(c, r - 112, h / 2 + 7, 224, 45, this.frost.preset);
                 if (s.phase === 'pause') canvasGlass(c, r - 112, h / 2 + 60, 224, 38, this.frost.preset);
             } else box(r - 112, h / 2 + 7, 224, 45, 14, color);
-            text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, this.uiLook.glass ? captionInk(this.frost) : ink);
-            if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14, this.uiLook.glass ? captionInk(this.frost) : white);
+            text(s.phase === 'pause' ? t.resume : t.again, r, h / 2 + 29, 16, this.uiLook.glass ? captionInk(this.frost) : ink);
+            if (s.phase === 'pause') text(t.restart, r, h / 2 + 79, 14, this.uiLook.glass ? captionInk(this.frost) : white);
         }
     }
     destroy() {

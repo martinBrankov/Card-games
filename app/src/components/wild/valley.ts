@@ -2,13 +2,14 @@
 export const radius = 110;
 export const colors = ['#ffda82', '#ff775a', '#ad99ff', '#fff9da'];
 export const camps = [
-    { x: 0, z: 7, name: 'Слънчевата поляна' },
-    { x: -57, z: -45, name: 'Боровият рид' },
-    { x: 61, z: -31, name: 'Белите скали' },
-    { x: -48, z: 56, name: 'Тихата гора' },
-    { x: 43, z: 63, name: 'Брезовият хълм' },
+    { x: 0, z: 7 },
+    { x: -57, z: -45 },
+    { x: 61, z: -31 },
+    { x: -48, z: 56 },
+    { x: 43, z: 63 },
 ];
-export const names = ['Сребърните', 'Жарава', 'Сенките'];
+/** The three packs (yours first): their names are the game's (`WildTexts.packs`). */
+export const PACKS = 3;
 export type Point = { x: number; z: number };
 export type Animal = Point & {
     kind: 'wolf' | 'stag' | 'hare';

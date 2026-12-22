@@ -1,19 +1,24 @@
+/** Per mission: what to reach (`total`), the time limit (s), the top speed, the HUD colour. The names are the game's. */
 export const missions = {
-    dragon: ['Небесни крепости', 'Крепости', 3, 135, 13, 0xffbb4e],
-    dino: ['Земя на гиганти', 'Победи', 5, 140, 10, 0xc3ee69],
-    shark: ['Коралов риф', 'Риби', 8, 105, 12, 0x55efea],
-    island: ['Преди залез', 'Материали', 6, 120, 8, 0xffdb79],
-    pirate: ['Три съкровища', 'Маршрут', 4, 125, 10, 0xffce65],
-    kingdom: ['Долината на короната', 'Строежи', 6, 130, 9, 0xffcb70],
-    jeep: ['Рали по билото', 'Врати', 8, 70, 12, 0xffb84f],
-    eagle: ['Над езерото', 'Доставки', 3, 135, 13, 0x95f6e1],
-    city: ['Последна светлина', 'Спасени', 3, 135, 9, 0x91f6ca],
-    space: ['Нови светове', 'Етапи', 5, 155, 15, 0x75eeff],
-    west: ['Ранчото', 'Коне', 3, 140, 13, 0xffc882],
-    lion: ['При водопоя', 'Етапи', 5, 140, 11, 0xffda74],
+    dragon: [3, 135, 13, 0xffbb4e],
+    dino: [5, 140, 10, 0xc3ee69],
+    shark: [8, 105, 12, 0x55efea],
+    island: [6, 120, 8, 0xffdb79],
+    pirate: [4, 125, 10, 0xffce65],
+    kingdom: [6, 130, 9, 0xffcb70],
+    jeep: [8, 70, 12, 0xffb84f],
+    eagle: [3, 135, 13, 0x95f6e1],
+    city: [3, 135, 9, 0x91f6ca],
+    space: [5, 155, 15, 0x75eeff],
+    west: [3, 140, 13, 0xffc882],
+    lion: [5, 140, 11, 0xffda74],
 } as const;
 export type Mode = keyof typeof missions;
 export type Point = { x: number; z: number };
+/** The task on screen and the word of the action button (the game works them out: `game/expeditions/objectives.ts`). */
+export type Objective = readonly [task: string, action: string];
+/** What the view draws: the simulation's state and the current task. */
+export type ExpeditionFrame = State & { objective: Objective };
 export type Piece = Point & { kind: string; yaw: number; done: boolean; homeX: number; homeZ: number; speed: number };
 export type Input = { forward: number; side: number; turn: number; act: boolean; align: boolean; lift: number };
 export const neutral = (): Input => ({ forward: 0, side: 0, turn: 0, act: false, align: false, lift: 0 });
@@ -74,35 +79,6 @@ export function roadDistance(x: number, z: number) {
         best = Math.min(best, Math.hypot(x - px - t * dx, z - pz - t * dz));
     }
     return best;
-}
-export function objective(s: State): [string, string] {
-    const hauling = s.carried >= 0;
-    switch (s.mode) {
-        case 'dragon':
-            return ['Завладей крепостта', 'Огън'];
-        case 'dino':
-            return s.score < 4 ? ['Настигни малък динозавър', 'Хапка'] : ['Прогони големия хищник', 'Рев'];
-        case 'shark':
-            return ['Преследвай рибите', 'Скок'];
-        case 'island':
-            return s.score < 5 ? ['Събери дърво и камък', 'Вземи'] : ['Вдигни заслон до огъня', 'Строй'];
-        case 'pirate':
-            return s.score < 3 ? ['Вземи съкровището', 'Котва'] : ['Върни се в пристанището', 'Котва'];
-        case 'kingdom':
-            return s.score < 5 ? ['Застрой парцел · 3 монети', 'Строй'] : ['Събери стражата', 'Призив'];
-        case 'jeep':
-            return ['Мини през врата ' + Math.min(8, s.score + 1), 'Турбо'];
-        case 'eagle':
-            return hauling ? ['Нахрани орлетата', 'Дай'] : ['Спусни се към рибата', 'Гмурни'];
-        case 'city':
-            return [hauling ? 'Води до убежището' : 'Доближи оцелял', 'Импулс'];
-        case 'space':
-            return s.score < 4 ? ['Сканирай планетата', 'Скенер'] : ['Установи станцията', 'Свържи'];
-        case 'west':
-            return hauling ? ['Води коня до ранчото', 'Ходом'] : ['Укроти див кон', 'Ласо'];
-        case 'lion':
-            return s.score === 4 ? ['Защити водопоя', 'Рев'] : s.score % 2 ? ['Призови лъвица на хълма', 'Рев'] : ['Хвани антилопа', 'Лов'];
-    }
 }
 export function reach(s: State) {
     switch (s.mode) {

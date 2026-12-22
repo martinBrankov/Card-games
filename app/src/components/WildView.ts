@@ -4,22 +4,32 @@ import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js'
 import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
-import { Interface, type Action } from './wild/interface';
+import { Interface, type Action, type WildTexts } from './wild/interface';
 import type { ValleyRenderer } from './wild/World';
 import type { Valley, Controls } from './wild/valley';
 
 type Size = { width: number; height: number; topInset?: number };
 type Commands = { resize: Size; frame: Valley; sample: number };
 type Output = { action: Action; controls: Controls };
+export interface WildViewConfig {
+    texts: WildTexts;
+}
+/** No words of its own: the game gives them (`game/wild/config.ts`). */
+const DEFAULTS: WildViewConfig = {
+    texts: {
+        packs: ['', '', ''], camps: ['', '', '', '', ''], north: '', reload: '', title: '', banner: '', progress: '', metres: '{n}', hunt: '', howl: '',
+        keys: '', claim: '', touchHint: '', keyHint: '', lookHint: '', pause: '', won: '', lost: '', rules: [], standing: '', resume: '', freePlay: '', again: '', newGame: '',
+    },
+};
 
 /** Adapter for the catalog and editor. The standalone player uses these surfaces directly. */
-export class WildView extends Component<object, Commands, Output> {
+export class WildView extends Component<WildViewConfig, Commands, Output> {
     private readonly backdrop = { color: 0x09131f, alpha: 0x76 / 255 };
     get controlsShade() {
         return this.hud.modal ? this.backdrop : null;
     }
     private readonly panes = new GlassPanes(this.frost);
-    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.uiLook);
+    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.config.texts, this.uiLook);
     private scene = new Sprite();
     private layer = new Sprite();
     private world?: ValleyRenderer;
@@ -27,8 +37,8 @@ export class WildView extends Component<object, Commands, Output> {
     private size: Size = { width: 1, height: 1 };
     private failed = false;
     readonly sceneReady?: Promise<void>;
-    constructor(settings?: Settings<object>, context?: ComponentContext) {
-        super('WildView', {}, settings, context);
+    constructor(settings?: Settings<WildViewConfig>, context?: ComponentContext) {
+        super('WildView', DEFAULTS, settings, context);
         this.addChild(this.scene, this.panes, this.layer);
         this.eventMode = 'static';
         this.onCommand('resize', (size) => {

@@ -278,7 +278,7 @@ function interact(s: State, dt: number) {
                 announce(s, m === 'jeep' ? 'Врата ' + s.score : m === 'pirate' ? 'Съкровище на борда' : 'Планетата е сканирана');
         }
     }
-    if (s.score >= missions[m][2]) s.phase = 'won';
+    if (s.score >= missions[m][0]) s.phase = 'won';
 }
 /** A simulation step owns its piece arrays. Rendering never moves game objects. */
 export function step(prev: State, input: Input, dt: number): State {
@@ -300,7 +300,7 @@ export function step(prev: State, input: Input, dt: number): State {
     const autoAim = input.act && distance(s, goal) < reach(s) * 1.3;
     if (autoAim && !power) dir = bearing(s, goal);
     s.yaw = delta(s.yaw + delta(dir - s.yaw) * Math.min(1, dt * (m === 'jeep' || m === 'pirate' ? 5 : 12)));
-    let speed = missions[m][4] * power;
+    let speed = missions[m][2] * power;
     if (m === 'kingdom') s.stock = Math.min(20, s.stock + dt * (0.52 + s.score * 0.24));
     if (m === 'shark') s.hp -= dt * 0.92;
     if (m === 'jeep' && roadDistance(s.x, s.z) > 4.4) speed *= 0.54;
@@ -340,6 +340,6 @@ export function step(prev: State, input: Input, dt: number): State {
     s.goal = i;
     interact(s, dt);
     s.goal = choose(s);
-    if (s.phase !== 'won' && (s.time >= missions[m][3] || s.hp <= 0)) s.phase = 'lost';
+    if (s.phase !== 'won' && (s.time >= missions[m][1] || s.hp <= 0)) s.phase = 'lost';
     return s;
 }

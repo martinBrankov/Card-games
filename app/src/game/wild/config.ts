@@ -1,0 +1,32 @@
+import type { WildTexts } from '../../components/wild/interface';
+
+/** Every word of „Дивият зов“: the screen's (`{name}` places are filled in) and the valley's news. */
+export const WILD_TEXTS: WildTexts & { retreat: string; yours: string; took: string } = {
+    packs: ['Сребърните', 'Жарава', 'Сенките'],
+    camps: ['Слънчевата поляна', 'Боровият рид', 'Белите скали', 'Тихата гора', 'Брезовият хълм'],
+    north: 'С',
+    reload: 'Презареди играта',
+    title: 'Дивият зов',
+    banner: 'Д И В И Я Т   З О В',
+    progress: 'Земи  {lands}/3     Лов  {hunts}/2',
+    metres: '{n} м',
+    hunt: 'ЛОВ',
+    howl: 'ВОЙ',
+    keys: 'W A S D   Движение      Shift   Бяг      Space   Лов      E   Вой',
+    claim: 'Вой  ·  Завземи {land}',
+    touchHint: 'Движи с палеца  ·  Задръж ЛОВ',
+    keyHint: 'Задръж Space, за да преследваш плячка',
+    lookHint: 'Плъзни по екрана за оглед',
+    pause: 'Пауза',
+    won: 'Долината е твоя!',
+    lost: 'Глутницата отстъпи',
+    rules: ['Два успешни лова и три земи за победа.', 'Задръж ЛОВ за преследване и атака.', 'До ромб прогони съперниците с ЛОВ.', 'После натисни ВОЙ, за да вземеш земята.'],
+    standing: '◆ {lands}   /   Лов {hunts}',
+    resume: 'Продължи',
+    freePlay: 'Свободна игра',
+    again: 'Опитай пак',
+    newGame: 'Нова игра',
+    retreat: '{pack} отстъпват',
+    yours: '{land} е твоя!',
+    took: '{pack} превзеха {land}',
+};

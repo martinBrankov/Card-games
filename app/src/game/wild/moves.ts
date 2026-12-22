@@ -3,7 +3,6 @@ import {
     clamp,
     delta,
     distance,
-    names,
     nearby,
     radius,
     random,
@@ -14,6 +13,9 @@ import {
     type Point,
     type Valley,
 } from '../../components/wild/valley';
+import { WILD_TEXTS } from './config';
+
+const news = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 
 function animal(kind: Animal['kind'], x: number, z: number, yaw: number, team = 3): Animal {
     return { kind, x, z, team, yaw, speed: 0, stride: 0, hp: 100, bite: 0, hurt: 0, rest: 0 };
@@ -122,7 +124,7 @@ function strike(s: Valley, a: Animal, target?: Animal) {
     }
     target.rest = target.kind === 'wolf' ? 24 : 30;
     if (target.kind === 'wolf') {
-        if (!a.team) message(s, names[target.team] + ' отстъпват');
+        if (!a.team) message(s, news(WILD_TEXTS.retreat, { pack: WILD_TEXTS.packs[target.team] }));
         return;
     }
     s.kills[a.team]++;
@@ -153,7 +155,7 @@ function player(s: Valley, k: Controls, dt: number) {
         else if (nearest(s, a, 9, (v) => v.kind === 'wolf' && v.team !== 0)) message(s, 'Първо прогони съперниците');
         else {
             s.owner[i] = 0;
-            message(s, camps[i].name + ' е твоя!');
+            message(s, news(WILD_TEXTS.yours, { land: WILD_TEXTS.camps[i] }));
         }
     }
     const target = k.hunt && (nearest(s, a, 10, (v) => v.kind === 'wolf' && v.team !== 0) ?? nearest(s, a, 24, (v) => v.team !== 0));
@@ -187,7 +189,7 @@ function pack(s: Valley, a: Animal, i: number, dt: number) {
     if (quarry && d < 2.3) strike(s, a, quarry);
     if (team && !delay && !rival && distance(a, c) < 5) {
         const index = s.goal[team];
-        if (s.owner[index] === 0) message(s, names[team] + ' превзеха ' + c.name);
+        if (s.owner[index] === 0) message(s, news(WILD_TEXTS.took, { pack: WILD_TEXTS.packs[team], land: WILD_TEXTS.camps[index] }));
         s.owner[index] = team;
         s.goal[team] = (index + (team === 1 ? 2 : 3)) % camps.length;
     }

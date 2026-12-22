@@ -203,7 +203,7 @@ export class VoyageScene {
         const u = this.water.uniforms;
         u.t.value = time;
         u.hull.value.set(x, z, yaw);
-        u.velocity.value = Math.abs(s.speed) / missions.pirate[4];
+        u.velocity.value = Math.abs(s.speed) / missions.pirate[2];
         this.shores.forEach((g, i) => {
             const [a, b, r] = islands[i],
                 cx = camera.position.x,

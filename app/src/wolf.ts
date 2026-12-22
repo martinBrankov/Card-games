@@ -5,6 +5,7 @@ import { requirePlayer } from './playerAccess';
 import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
+import { WILD_TEXTS } from './game/wild/config';
 
 import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
 import { pageLook } from './core/pageLook';
@@ -29,7 +30,7 @@ const hud = new Interface((action) => {
     if (menu.open) return;
     state = action === 'restart' ? fresh() : pause(state);
     dirty = true;
-}, dialogCrest(() => { dirty = true; }), look);
+}, dialogCrest(() => { dirty = true; }), WILD_TEXTS, look);
 let world: ValleyRenderer | undefined;
 try {
     world = createWorld(() => { dirty = true; });

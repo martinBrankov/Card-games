@@ -2,7 +2,39 @@ import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton } from
 import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from '../../elements/base/look';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
-import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
+import { camps, colors, distance, height, idle, radius, stream, type Point, type Valley } from './valley';
+
+/** Every word of the valley's screen (the game gives them; `{name}` places are filled in). */
+export interface WildTexts {
+    /** The packs, yours first, and the five lands (in `camps` order). */
+    packs: string[];
+    camps: string[];
+    north: string;
+    reload: string;
+    title: string;
+    banner: string;
+    progress: string;
+    metres: string;
+    hunt: string;
+    howl: string;
+    keys: string;
+    claim: string;
+    touchHint: string;
+    keyHint: string;
+    lookHint: string;
+    pause: string;
+    won: string;
+    lost: string;
+    rules: string[];
+    standing: string;
+    resume: string;
+    freePlay: string;
+    again: string;
+    newGame: string;
+}
+
+/** A text with its `{name}` places filled in. */
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 import type { ValleyRenderer } from './World';
 
 const gold = '#f5d490',
@@ -43,7 +75,7 @@ export class Interface {
         return this.uiLook.glass ?? DEFAULT_GLASS;
     }
 
-    constructor(private action: (type: Action) => void, private crest?: HTMLCanvasElement, private readonly uiLook: UiLook = CLASSIC_LOOK) {
+    constructor(private action: (type: Action) => void, private crest: HTMLCanvasElement | undefined, private readonly texts: WildTexts, private readonly uiLook: UiLook = CLASSIC_LOOK) {
         this.map.width = this.map.height = 220;
         const m = this.map.getContext('2d')!;
         m.translate(110, 110);
@@ -268,7 +300,7 @@ export class Interface {
         this.icon(arrow, 0, 0, 0.76, '#ffffff');
         c.restore();
         c.restore();
-        this.text('С', this.w - 60 - 45 * Math.sin(s.yaw), 61 - 45 * Math.cos(s.yaw), 11, gold);
+        this.text(this.texts.north, this.w - 60 - 45 * Math.sin(s.yaw), 61 - 45 * Math.cos(s.yaw), 11, gold);
     }
     draw(s: Valley, world?: ValleyRenderer, failed = false) {
         this.state = s;
@@ -280,7 +312,7 @@ export class Interface {
         c.clearRect(0, 0, w, h);
         if (!world) {
             this.box(0, 0, w, h, 0, '#11282c');
-            this.text(failed ? 'Презареди играта' : 'Дивият зов', w / 2, h / 2, 24, gold, 'center', true);
+            this.text(failed ? this.texts.reload : this.texts.title, w / 2, h / 2, 24, gold, 'center', true);
             return;
         }
         const grad = c.createLinearGradient(0, 0, 0, h);
@@ -294,7 +326,7 @@ export class Interface {
         this.disc(43, 44, 31, '#11232c', gold, 1.6);
         this.disc(43, 44, 27, '#213941', '#d7c39175');
         this.icon(wolf, 43, 44, 1.07, gold);
-        this.text('Сребърните', 83, 30, 14, paper, 'left', true);
+        this.text(this.texts.packs[0], 83, 30, 14, paper, 'left', true);
         this.icon(heart, 88, 46, 0.78, '#ff836d');
         this.icon(bolt, 88, 59, 0.8, '#a4efcc');
         [p.hp, s.stamina].forEach((value, i) => {
@@ -303,14 +335,14 @@ export class Interface {
         });
         this.box(16, 82, 181, 26, 13, night);
         this.icon(diamond, 30, 95, 0.76, gold);
-        this.text('Земи  ' + score + '/3     Лов  ' + s.kills[0] + '/2', 45, 96, 12, paper, 'left');
+        this.text(fill(this.texts.progress, { lands: score, hunts: s.kills[0] }), 45, 96, 12, paper, 'left');
         this.radar(s, p);
         if (this.uiLook.glass) glassButton(c, this.frost, w - 150, 16, 36, 36);
         else this.disc(w - 132, 34, 18, night, '#f1dea9aa');
         for (const dx of [-5, 2]) this.box(w - 132 + dx, 28, 3.5, 12, 1, this.uiLook.glass ? this.frost.preset.text : paper);
         if (w > 665) {
-            this.text('Д И В И Я Т   З О В', w / 2, 29, 17, paper, 'center', true);
-            this.text('◆   ' + camps.reduce((a, b) => (distance(a, p) < distance(b, p) ? a : b)).name + '   ◆', w / 2, 51, 12, gold);
+            this.text(this.texts.banner, w / 2, 29, 17, paper, 'center', true);
+            this.text('◆   ' + this.texts.camps[camps.indexOf(camps.reduce((a, b) => (distance(a, p) < distance(b, p) ? a : b)))] + '   ◆', w / 2, 51, 12, gold);
         }
         const region = camps.findIndex((v) => distance(v, p) < 9);
         const ahead = camps
@@ -326,7 +358,7 @@ export class Interface {
                 this.icon(diamond, x, y, 1.44, night);
                 this.icon(diamond, x, y, 1.14, colors[s.owner[i]]);
                 this.icon(diamond, x, y, 0.55, night);
-                this.text(Math.round(d) + ' м', x, y - 18, 11, paper);
+                this.text(fill(this.texts.metres, { n: Math.round(d) }), x, y - 18, 11, paper);
             }
         }
         const target = s.animals
@@ -342,7 +374,7 @@ export class Interface {
                 const x = pos.x / this.unit,
                     y = pos.y / this.unit;
                 const d = Math.round(distance(p, target)),
-                    label = (target.kind === 'wolf' ? names[target.team] + '  ' : '') + d + ' м';
+                    label = (target.kind === 'wolf' ? this.texts.packs[target.team] + '  ' : '') + fill(this.texts.metres, { n: d });
                 const width = target.kind === 'wolf' ? 103 : 47;
                 if (y > 126 && x > width / 2 && x < w - width / 2) {
                     this.box(x - width / 2, y - 22, width, 20, 10, night);
@@ -363,8 +395,8 @@ export class Interface {
             this.icon(path, x, y - 5, r / 35, gold);
             this.text(label, x, y + r * 0.49, r > 32 ? 12 : 10);
         };
-        button(w - 57, h - 71, 39, claw, 'ЛОВ', this.hunting !== undefined || this.keys.has('Space'));
-        button(w - 128, h - 51, 28, moon, 'ВОЙ', s.howl > 0);
+        button(w - 57, h - 71, 39, claw, this.texts.hunt, this.hunting !== undefined || this.keys.has('Space'));
+        button(w - 128, h - 51, 28, moon, this.texts.howl, s.howl > 0);
         if (this.joy || touch() || w < 650) {
             const j = this.joy,
                 x = j?.x ?? 78,
@@ -380,20 +412,20 @@ export class Interface {
             }
             this.disc(x + (j?.dx ?? 0) / scale, y + (j?.dy ?? 0) / scale, 23, '#fff6df60', '#fff8de', 1.5);
         } else {
-            const keys = 'W A S D   Движение      Shift   Бяг      Space   Лов      E   Вой';
+            const keys = this.texts.keys;
             this.help.draw(c, keys, 218, h - 36, 400, () => this.text(keys, 218, h - 36, 13));
         }
         const tip =
             s.time < s.until
                 ? s.message
                 : region >= 0 && s.owner[region] !== 0
-                  ? 'Вой  ·  Завземи ' + camps[region].name
+                  ? fill(this.texts.claim, { land: this.texts.camps[region] })
                   : !this.started
                     ? touch()
-                        ? 'Движи с палеца  ·  Задръж ЛОВ'
-                        : 'Задръж Space, за да преследваш плячка'
+                        ? this.texts.touchHint
+                        : this.texts.keyHint
                     : s.time < 8
-                      ? 'Плъзни по екрана за оглед'
+                      ? this.texts.lookHint
                       : '';
         if (h > 510) {
             c.font = 'bold 12px Arial';
@@ -414,21 +446,18 @@ export class Interface {
         if (this.uiLook.glass) canvasDialog(c, this.frost, x - 165, y - 149, 330, 300);
         else this.box(x - 165, y - 149, 330, 300, 18, '#10252af7', gold);
         if (this.crest) c.drawImage(this.crest, x - 104, y - 182, 208, 51.2);
-        this.text(s.phase === 'pause' ? 'Пауза' : s.phase === 'won' ? 'Долината е твоя!' : 'Глутницата отстъпи', x, y - 115, 24, gold, 'center', true);
-        this.text('Два успешни лова и три земи за победа.', x, y - 81, 13);
-        this.text('Задръж ЛОВ за преследване и атака.', x, y - 54, 13);
-        this.text('До ромб прогони съперниците с ЛОВ.', x, y - 33, 13);
-        this.text('После натисни ВОЙ, за да вземеш земята.', x, y - 12, 13);
-        names.forEach((name, i) => {
+        this.text(s.phase === 'pause' ? this.texts.pause : s.phase === 'won' ? this.texts.won : this.texts.lost, x, y - 115, 24, gold, 'center', true);
+        this.texts.rules.forEach((line, i) => this.text(line, x, y - [81, 54, 33, 12][i], 13));
+        this.texts.packs.forEach((name, i) => {
             this.text(name, x + (i - 1) * 100, y + 19, 13, colors[i]);
-            this.text('◆ ' + s.owner.filter((t) => t === i).length + '   /   Лов ' + s.kills[i], x + (i - 1) * 100, y + 40, 11);
+            this.text(fill(this.texts.standing, { lands: s.owner.filter((t) => t === i).length, hunts: s.kills[i] }), x + (i - 1) * 100, y + 40, 11);
         });
         if (this.uiLook.glass) {
             canvasGlass(this.ctx, x - 115, y + 63, 230, 41, this.frost.preset);
             if (s.phase === 'won') canvasGlass(this.ctx, x - 110, y + 111, 220, 34, this.frost.preset);
         } else this.box(x - 115, y + 63, 230, 41, 20, '#a3672e', gold);
-        this.text(s.phase === 'pause' ? 'Продължи' : s.phase === 'won' ? 'Свободна игра' : 'Опитай пак', x, y + 84, 16, this.uiLook.glass ? captionInk(this.frost) : paper);
-        if (s.phase === 'won') this.text('Нова игра', x, y + 128, 13, this.uiLook.glass ? captionInk(this.frost) : gold);
+        this.text(s.phase === 'pause' ? this.texts.resume : s.phase === 'won' ? this.texts.freePlay : this.texts.again, x, y + 84, 16, this.uiLook.glass ? captionInk(this.frost) : paper);
+        if (s.phase === 'won') this.text(this.texts.newGame, x, y + 128, 13, this.uiLook.glass ? captionInk(this.frost) : gold);
     }
     destroy() {
         this.clean.abort();
