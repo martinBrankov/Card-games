@@ -5,7 +5,11 @@ import versions from './assets.json';
 const available: Record<string, string> = versions;
 // Scale the longest useful dimension in world metres. Moving actors face -Z.
 const span: Record<string, number> = {
-    dragon: 6.25,
+    dragon: 6.65,
+    acacia: 9,
+    palm: 7,
+    pine: 8,
+    cactus: 3,
     dino: 4.48,
     shark: 3.86,
     island: 2.08,
@@ -72,6 +76,7 @@ function disposeModel(group: T.Object3D) {
 function prepare(scene: T.Group, id: string) {
     const group = new T.Group();
     scene.rotation.y += ((turns[id] ?? 2) * Math.PI) / 2;
+    if (id === 'dragon') scene.scale.set(1.34, 1, 0.9);
     if (id === 'logs') scene.rotateZ(Math.PI / 2);
     if (id === 'gate') scene.scale.set(1.13, 0.68, 1);
     scene.updateMatrixWorld(true);
@@ -87,7 +92,9 @@ function prepare(scene: T.Group, id: string) {
         const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
         geo.translate(-shift.x, -shift.y, -shift.z);
         geo.scale(scale, scale, scale);
-        group.add(new T.Mesh(geo, mesh.material));
+        const part = new T.Mesh(geo, mesh.material);
+        part.castShadow = true;
+        group.add(part);
     });
     if (!group.children.length) throw Error('Empty model');
     scene.traverse((mesh) => {
@@ -208,6 +215,14 @@ export class AdventureModels {
             holder.add(copy);
             return;
         }
+        this.request(id);
+    }
+    /** Landscape batches use the same normalized source and cache as the actors. */
+    scenery(id: string) {
+        this.request(id);
+        return this.sources.get(id);
+    }
+    private request(id: string) {
         if (this.pending.has(id)) return;
         this.pending.add(id);
         const url = './asset-packs/adventures/' + id + '.glb?v=' + available[id];

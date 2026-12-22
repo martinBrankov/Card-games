@@ -828,6 +828,154 @@
     "backgroundBalloons": "games/balloons/background@2x.webp"
   },
   "extras": {
+    "adventures-lion": {
+      "file": "../adventures/art/preview/lion.webp",
+      "note": "Лъв · Meshy · adventures/lion.glb"
+    },
+    "adventures-west": {
+      "file": "../adventures/art/preview/west.webp",
+      "note": "Каубой на кон · Meshy · adventures/west.glb"
+    },
+    "adventures-space": {
+      "file": "../adventures/art/preview/space.webp",
+      "note": "Космически кораб · Meshy · adventures/space.glb"
+    },
+    "adventures-city": {
+      "file": "../adventures/art/preview/city.webp",
+      "note": "Спасител · Meshy · adventures/city.glb"
+    },
+    "adventures-eagle": {
+      "file": "../adventures/art/preview/eagle.webp",
+      "note": "Орел · Meshy · adventures/eagle.glb"
+    },
+    "adventures-jeep": {
+      "file": "../adventures/art/preview/jeep.webp",
+      "note": "Джип · Meshy · adventures/jeep.glb"
+    },
+    "adventures-kingdom": {
+      "file": "../adventures/art/preview/kingdom.webp",
+      "note": "Крал · Meshy · adventures/kingdom.glb"
+    },
+    "adventures-island": {
+      "file": "../adventures/art/preview/island.webp",
+      "note": "Изследовател · Meshy · adventures/island.glb"
+    },
+    "adventures-shark": {
+      "file": "../adventures/art/preview/shark.webp",
+      "note": "Акула · Meshy · adventures/shark.glb"
+    },
+    "adventures-dino": {
+      "file": "../adventures/art/preview/dino.webp",
+      "note": "Тиранозавър · Meshy · adventures/dino.glb"
+    },
+    "adventures-dragon": {
+      "file": "../adventures/art/preview/dragon.webp",
+      "note": "Дракон · Meshy · adventures/dragon.glb"
+    },
+    "adventures-fort": {
+      "file": "../adventures/art/preview/fort.webp",
+      "note": "Крепост · Meshy · adventures/fort.glb"
+    },
+    "adventures-acacia": {
+      "file": "../adventures/art/preview/acacia.webp",
+      "note": "Акация · Meshy · adventures/acacia.glb"
+    },
+    "adventures-cactus": {
+      "file": "../adventures/art/preview/cactus.webp",
+      "note": "Кактус · Meshy · adventures/cactus.glb"
+    },
+    "adventures-palm": {
+      "file": "../adventures/art/preview/palm.webp",
+      "note": "Палма · Meshy · adventures/palm.glb"
+    },
+    "adventures-pine": {
+      "file": "../adventures/art/preview/pine.webp",
+      "note": "Бор · Meshy · adventures/pine.glb"
+    },
+    "adventures-lion-horizon": {
+      "file": "../adventures/art/lion.webp",
+      "note": "Савана · панорама · GPT"
+    },
+    "adventures-west-horizon": {
+      "file": "../adventures/art/west.webp",
+      "note": "Дивият запад · панорама · GPT"
+    },
+    "adventures-space-horizon": {
+      "file": "../adventures/art/space.webp",
+      "note": "Космос · панорама · GPT"
+    },
+    "adventures-city-horizon": {
+      "file": "../adventures/art/city.webp",
+      "note": "Град по здрач · панорама · GPT"
+    },
+    "adventures-eagle-horizon": {
+      "file": "../adventures/art/eagle.webp",
+      "note": "Планинско езеро · панорама · GPT"
+    },
+    "adventures-jeep-horizon": {
+      "file": "../adventures/art/jeep.webp",
+      "note": "Каньон · панорама · GPT"
+    },
+    "adventures-kingdom-horizon": {
+      "file": "../adventures/art/kingdom.webp",
+      "note": "Кралска долина · панорама · GPT"
+    },
+    "adventures-island-horizon": {
+      "file": "../adventures/art/island.webp",
+      "note": "Тропически остров · панорама · GPT"
+    },
+    "adventures-shark-horizon": {
+      "file": "../adventures/art/shark.webp",
+      "note": "Подводен риф · панорама · GPT"
+    },
+    "adventures-dino-horizon": {
+      "file": "../adventures/art/dino.webp",
+      "note": "Праисторическа долина · панорама · GPT"
+    },
+    "adventures-dragon-horizon": {
+      "file": "../adventures/art/dragon.webp",
+      "note": "Планински крепости · панорама · GPT"
+    },
+    "adventures-dry": {
+      "file": "../adventures/art/dry.webp",
+      "note": "Суха трева · GPT"
+    },
+    "adventures-dust": {
+      "file": "../adventures/art/dust.webp",
+      "note": "Пустиня · GPT"
+    },
+    "adventures-meadow": {
+      "file": "../adventures/art/meadow.webp",
+      "note": "Ливада · GPT"
+    },
+    "adventures-moss": {
+      "file": "../adventures/art/moss.webp",
+      "note": "Мъх · GPT"
+    },
+    "adventures-reef": {
+      "file": "../adventures/art/reef.webp",
+      "note": "Морско дъно · GPT"
+    },
+    "adventures-road": {
+      "file": "../adventures/art/road.webp",
+      "note": "Настилка · GPT"
+    },
+    "adventures-sand": {
+      "file": "../adventures/art/sand.webp",
+      "note": "Пясък · GPT"
+    },
+    "adventures-trail": {
+      "file": "../adventures/art/trail.webp",
+      "note": "Рали трасе · GPT"
+    },
+    "adventures-icons": {
+      "file": "../adventures/art/icons.webp",
+      "note": "Действия и цели · GPT"
+    },
+    "adventures-edges": {
+      "file": "../adventures/art/edges.webp",
+      "note": "Растения, корали и отломки · GPT"
+    },
     "pirate-seas-horizon": {
       "file": "games/pirate-seas/horizon.webp",
       "note": "Тропическият хоризонт на 3D маршрута · GPT"

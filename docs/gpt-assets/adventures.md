@@ -18,6 +18,18 @@
 | wild-west | ✅ Дивият запад | 5 формата | Плътен | Cowboy on a chestnut horse riding with wild mustangs, original painterly art, centered subject with clear margins. |
 | savanna | ✅ Царят на саваната | 5 формата | Плътен | Golden lion with a chestnut mane by an acacia watering hole, original painterly art, centered subject with clear margins. |
 
+## Сцени на приключенията
+
+Файловете са в `app/public/asset-packs/adventures/`. В „Асети“ в пакета Gold има преглед на всеки нов модел и на графиките. Пиратският маршрут запазва собствения си пакет.
+
+| Файлове | Съдържание |
+|---|---|
+| lion, west, space, city, eagle, jeep, kingdom, island, shark, dino, dragon | ✅ 11 герои и превозни средства от Meshy (.glb) и съответните панорами от GPT (art/*.webp) |
+| fort, acacia, cactus, palm, pine | ✅ Крепост и четири вида растителност от Meshy (.glb) |
+| dry, dust, meadow, moss, reef, road, sand, trail | ✅ Осем текстури на терена от GPT (art/*.webp) |
+| art/edges.webp | ✅ Прозрачен атлас с треви, листа, корали, камъни и отломки |
+| art/icons.webp | ✅ Прозрачен атлас с 16 златни икони за целите и действията |
+
 ## Небесни мостове (sky-bridges)
 
 3D игра от кубчета, но не с моделите на приключенията: светът е решетка от блокове и всяка страна на блок е плочка от една картинка-атлас. Героят, облаците и фарът са фигури от кутийки в кода (геометрия). Атласът е готов и следва реда по-долу.

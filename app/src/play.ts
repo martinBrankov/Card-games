@@ -24,7 +24,7 @@ const palette = groupFor(gameId ?? '');
 if (palette && info && params.get('table') !== 'original') {
     try {
         const { prepareTable } = await import('./core/belotEmerald/sharedTable');
-        await prepareTable(palette, info.name);
+        await prepareTable(palette, info.name, info.id);
     } catch (error) {
         console.error('Card table could not load', error);
     }

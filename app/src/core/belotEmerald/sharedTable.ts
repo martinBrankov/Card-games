@@ -83,7 +83,10 @@ async function portraits() {
     }));
 }
 
-async function title(name: string, p: Palette) {
+// Same row-major atlas order as the mission buttons. No extra download for other games.
+const adventures = ['savanna','wild-west','star-voyage','last-light','eagle-flight','ridge-rally',
+    'my-kingdom','lost-island','reef-hunter','dino-valley','dragon-rider'];
+async function title(name: string, p: Palette, gameId: string) {
     const [mark] = await Promise.all([svg(100,100,'<use href="#mark"/>',p),
         document.fonts.load('700 90px EmeraldLora'), document.fonts.load('700 18px EmeraldManrope'),
         document.fonts.load('400 18px EmeraldManrope')]);
@@ -92,12 +95,27 @@ async function title(name: string, p: Palette) {
     c.fillStyle = '#fff2ce';
     c.textBaseline = 'middle';
     const words = name.toUpperCase();
-    const scale = Math.min(1, 750/(c.measureText(words).width+132));
-    c.translate(384,80);
-    c.scale(scale,scale);
-    c.translate(-(c.measureText(words).width+132)/2,0);
-    c.drawImage(mark,0,-55,110,110);
-    c.fillText(words,132,5);
+    const index = adventures.indexOf(gameId);
+    const atlas = index < 0 ? undefined : await image('./asset-packs/adventures/art/icons.webp').catch(() => undefined);
+    if (atlas) {
+        c.drawImage(atlas, index % 4 * 128, Math.floor(index / 4) * 128, 128, 128, 0, 15, 130, 130);
+        c.textAlign = 'center';
+        c.font = '700 68px EmeraldLora, serif';
+        if (c.measureText(words).width < 660) c.fillText(words, 450, 84, 625);
+        else {
+            const parts = words.split(' ');
+            const split = parts[1] === 'НА' && parts[0].length < 8 ? 2 : 1;
+            c.fillText(parts.slice(0, split).join(' '), 450, 46, 625);
+            c.fillText(parts.slice(split).join(' '), 450, 120, 625);
+        }
+    } else {
+        const scale = Math.min(1, 750/(c.measureText(words).width+132));
+        c.translate(384,80);
+        c.scale(scale,scale);
+        c.translate(-(c.measureText(words).width+132)/2,0);
+        c.drawImage(mark,0,-55,110,110);
+        c.fillText(words,132,5);
+    }
     const badge = canvas(100,100);
     badge.drawImage(mark,0,0);
     const icons = new Map<string, Texture>();
@@ -109,8 +127,8 @@ async function title(name: string, p: Palette) {
     return { title: c.canvas, mark: Texture.from(badge.canvas, true), icons };
 }
 
-export async function prepareTable(palette: Palette, name: string) {
-    const [surface, cards, faces, logo] = await Promise.all([felt(palette),deck(palette),portraits(),title(name,palette)]);
+export async function prepareTable(palette: Palette, name: string, gameId = '') {
+    const [surface, cards, faces, logo] = await Promise.all([felt(palette),deck(palette),portraits(),title(name,palette,gameId)]);
     const dialog = new FillGradient({
         type: 'linear', textureSpace: 'local', start: { x: .22, y: -.1 }, end: { x: .78, y: 1.1 },
         colorStops: palette.dialog.map((color,i) => ({ color, offset: [0,.62,1][i] })),

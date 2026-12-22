@@ -4,6 +4,11 @@ import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
 import type { VoyageScene } from './VoyageScene';
+import type { Scene } from './Scene';
+
+const actions = { lion: 0, west: 1, space: 2, city: 3, eagle: 4, jeep: 5, kingdom: 6, island: 7, shark: 8, dino: 9, dragon: 10 };
+const goals: Record<string, number> = { fort: 11, gazelle: 12, mustang: 13, fish: 14, logs: 15, keep: 11, shelter: 11, camp: 6, corral: 11 };
+
 export type Action = 'pause' | 'restart';
 const ink = '#0b1727',
     white = '#fffcf3',
@@ -25,6 +30,19 @@ export class Interface {
     private state?: State;
     private pressed = 0;
     private mark?: { x: number; y: number };
+    private icons?: HTMLImageElement;
+    /** Share one small atlas between the mission, objective and action controls. */
+    private icon(index: number, x: number, y: number, size: number) {
+        const c = this.c;
+        if (!this.icons) {
+            this.icons = new Image();
+            this.icons.src = './asset-packs/adventures/art/icons.webp';
+        }
+        if (!this.icons.complete || !this.icons.naturalWidth) return;
+        c.save();
+        c.drawImage(this.icons, index % 4 * 128, Math.floor(index / 4) * 128, 128, 128, x - size / 2, y - size / 2, size, size);
+        c.restore();
+    }
     private readonly tip = new CanvasHint();
     private readonly help = new CanvasHint();
     get animatingHint() { return this.tip.animating || this.help.animating; }
@@ -106,12 +124,13 @@ export class Interface {
             }
             return;
         }
-        if (x > w - 64 && y < 66) {
+        const pauseX = this.state?.mode === 'pirate' ? w - 34 : w / 2 + Math.min(490, w - 76) / 2 - 2;
+        if (Math.hypot(x - pauseX, y - 33) < 27) {
             this.reset();
             this.send('pause');
             return;
         }
-        if ((y < 122 && Math.abs(x - w / 2) < 134) || (this.mark && Math.hypot(x - this.mark.x, y - this.mark.y) < 35)) {
+        if ((y < 112 && Math.abs(x - w / 2) < Math.min(266, w / 2 - 12)) || (this.mark && Math.hypot(x - this.mark.x, y - this.mark.y) < 35)) {
             this.align = true;
             return;
         }
@@ -190,7 +209,7 @@ export class Interface {
             }
         };
         const text = (v: string, x: number, y: number, size: number, fill: string | ReturnType<typeof captionInk> = white, align: CanvasTextAlign = 'center', max = w - 14) => {
-            c.font = 'bold ' + size + 'px system-ui, sans-serif';
+            c.font = 'bold ' + size + (m === 'pirate' ? 'px system-ui, sans-serif' : 'px EmeraldLora, Georgia, serif');
             c.textAlign = align;
             c.textBaseline = 'middle';
             if (typeof fill !== 'string') return paintCaption(c, fill, v, x, y, max);
@@ -214,20 +233,50 @@ export class Interface {
         }
         const pirate = m === 'pirate';
         const mw = Math.min(490, w - 76);
-        box(12, 12, mw, 47, 15, glass, pirate ? color : '');
-        if (frosted) glassButton(c, w - 56, 12, 44, 47);
-        else box(w - 56, 12, 44, 47, 15, glass, pirate ? color : '');
-        for (const x of [w - 41, w - 31]) box(x, 27, 5, 17, 2, frosted ? darkInk : white);
-        text(label + '   ' + (pirate ? Math.min(total, s.score + 1) : s.score) + ' / ' + total, 26, 30, 14, white, 'left', mw - 120);
-        text(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), mw - 2, 35, 18, left < 16 ? '#ff785f' : color, 'right');
-        box(26, 44, mw - 90, 5, 3, '#ffffff33');
-        box(26, 44, (mw - 90) * clamp(s.hp / 100, 0, 1), 5, 3, s.hp < 35 ? '#ff6458' : '#51e9b0');
-        this.mark = undefined;
+        const trim = '#ffd778', navy = 'rgba(5,24,43,0.93)';
+        const r = w / 2;
+        const icon = pirate ? 0 : (m === 'island' && s.score === 5 ? 6 : actions[m]);
+        const goalIcon = goals[a.kind] ?? icon;
+        if (pirate) box(12, 12, mw, 47, 15, glass, color);
+        else box(r - (mw + 42) / 2, 10, mw + 42, 87, 18, navy, trim);
+        if (!pirate) circle(r + mw / 2 - 2, 33, 17, '#142d42', trim);
         if (pirate) {
-            const marker = (world as VoyageScene).marker;
+            if (frosted) glassButton(c, w - 56, 12, 44, 47);
+            else box(w - 56, 12, 44, 47, 15, glass, color);
+            for (const x of [w - 41, w - 31]) box(x, 27, 5, 17, 2, frosted ? darkInk : white);
+            text(label + '   ' + Math.min(total, s.score + 1) + ' / ' + total, 26, 30, 14, white, 'left', mw - 120);
+            text(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), mw - 2, 35, 18, left < 16 ? '#ff785f' : color, 'right');
+            box(26, 44, mw - 90, 5, 3, '#ffffff33');
+            box(26, 44, (mw - 90) * clamp(s.hp / 100, 0, 1), 5, 3, s.hp < 35 ? '#ff6458' : '#51e9b0');
+        } else {
+            const l = r - mw / 2 - 7;
+            for (const x of [r + mw / 2 - 8, r + mw / 2 + 1]) box(x, 26, 4, 14, 2, white);
+            text(label + '  ' + s.score + ' / ' + total, l + 26, 31, 16, white, 'left', mw - 125);
+            text(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), r + mw / 2 - 28, 31, 18, left < 16 ? '#ff785f' : color, 'right');
+            const fraction = clamp(s.hp / 100, 0, 1);
+            box(l, 47, mw - 19, 6, 3, '#ffffff33');
+            box(l, 47, (mw - 19) * fraction, 6, 3, s.hp < 35 ? '#ff6458' : '#51e9b0');
+            box(l, 60, mw + 14, 1, 0, '#ffdc9255');
+            this.icon(goalIcon, l + 11, 78, 28);
+            text(task, l + 30, 78, 14, near ? color : white, 'left', mw - 70);
+            text(Math.round(dist) + ' м', l + mw + 13, 78, 13, color, 'right', 50);
+        }
+        this.mark = undefined;
+        {
+            const marker = (world as VoyageScene | Scene).marker;
             if (marker?.visible) {
-                const x = clamp(marker.x * w, 24, w - 24),
-                    y = clamp(marker.y * h, 140, h - 134);
+                const x = clamp(marker.x * w, 24, w - 24);
+                const lift = a.kind === 'fort' || a.kind === 'fish' || a.kind === 'gate' ? 0 : 35;
+                const hasBadge = liftable(m) || m === 'kingdom' || m === 'island' || m === 'jeep';
+                const minY = hasBadge && x < r - mw / 2 + 127 ? 156 : 122;
+                const y = pirate ? clamp(marker.y * h, 140, h - 134) : clamp(marker.y * h - lift, minY, h - 155);
+                if (!pirate && marker.y * h > y + 38) {
+                    c.save();
+                    c.shadowColor = '#ffae00';
+                    c.shadowBlur = 7;
+                    box(x - 1, y + 36, 2, marker.y * h - y - 28, 1, '#ffde79');
+                    c.restore();
+                }
                 this.mark = { x, y };
                 c.save();
                 c.translate(x, y);
@@ -236,7 +285,11 @@ export class Interface {
                 c.shadowBlur = 12;
                 box(-15, -15, 30, 30, 4, '#402410ee', color);
                 c.restore();
-                if (a.kind === 'dock') {
+                if (!pirate) {
+                    this.icon(goalIcon, x, y, 27);
+                    box(x - 21, y + 22, 42, 16, 4, navy, trim);
+                    text(Math.round(dist) + ' м', x, y + 30, 11, white, 'center', 38);
+                } else if (a.kind === 'dock') {
                     box(x - 6, y - 9, 2, 18, 1, white);
                     box(x - 4, y - 9, 11, 8, 1, color);
                 } else {
@@ -246,10 +299,9 @@ export class Interface {
                 }
             }
         }
-        const r = w / 2;
-        box(r - 143, 70, 286, 40, 20, glass, near ? color : '#ffffff38');
+        if (pirate) box(r - 143, 70, 286, 40, 20, glass, near ? color : '#ffffff38');
         c.save();
-        c.translate(r - 122, 90);
+        c.translate(pirate ? r - 122 : r - mw / 2 + 3, pirate ? 90 : 31);
         c.rotate(bearing(s, a) - s.view);
         c.fillStyle = color;
         c.beginPath();
@@ -259,8 +311,8 @@ export class Interface {
         c.lineTo(-9, 9);
         c.fill();
         c.restore();
-        text(task, r - 102, 90, 13, white, 'left', 180);
-        text(Math.round(dist) + ' м', r + 128, 90, 13, color, 'right');
+        if (pirate) text(task, r - 102, 90, 13, white, 'left', 180);
+        if (pirate) text(Math.round(dist) + ' м', r + 128, 90, 13, color, 'right');
         const resource =
             m === 'kingdom'
                 ? Math.floor(s.stock) + ' монети'
@@ -272,8 +324,8 @@ export class Interface {
                       ? Math.round(s.altitude) + ' м ↑'
                       : '';
         if (resource) {
-            box(13, 120, 117, 27, 10);
-            text(resource, 71, 134, 12, color, 'center', 107);
+            box(r - mw / 2 - 19, 106, 122, 26, 12, navy, trim);
+            text(resource, r - mw / 2 + 42, 119, 12, color, 'center', 114);
         }
 
         const hint =
@@ -286,7 +338,8 @@ export class Interface {
                     : '';
         if (h > 465) {
             const b = Math.min(liftable(m) ? w - 148 : 284, hint.length * 8.6 + 36);
-            this.tip.draw(c, hint, r, h - 205, b, () => text(hint, r, h - 205, 13, color, 'center', b - 12));
+            const line = h - (pirate ? 205 : 157);
+            this.tip.draw(c, hint, r, line, b, () => text(hint, r, line, 13, color, 'center', b - 12));
         }
         circle(79, h - 81, 54, '#0a1a2e66', '#ffffff8c');
         for (let i = 0; i < 4; i++) {
@@ -296,8 +349,8 @@ export class Interface {
             text('▲', 0, -41, 12);
             c.restore();
         }
-        circle(79 + this.x * 34, h - 81 - this.y * 34, 23, '#ffffffac', white);
-        let actionText: string | ReturnType<typeof captionInk> = near || s.action ? ink : color;
+        circle(79 + this.x * 34, h - 81 - this.y * 34, 23, pirate ? '#ffffffac' : '#6adcd8d9', white);
+
         if (pirate) {
             const x = w - 77,
                 y = h - 81;
@@ -323,17 +376,13 @@ export class Interface {
             }
             c.stroke();
             c.restore();
-            actionText = white;
-        } else if (frosted) {
-            const active = !!(near || s.action);
-            glassButton(c, w - 126, h - 130, 98, 98, active);
-            actionText = captionInk(active);
+        } else {
+            const x = w - 77, y = h - 81;
+            circle(x, y, 52, s.action ? '#137064' : near ? '#0d504b' : navy, trim);
+            circle(x, y, 47, '#ffffff04', color + 'b0');
+            this.icon(icon, x, y - 14, 44);
         }
-        else {
-            circle(w - 77, h - 81, 52, glass, color);
-            circle(w - 77, h - 81, 44, near || s.action ? color : '#ffffff18', color + '66');
-        }
-        text(act, w - 77, h - (pirate ? 60 : 81), 15, actionText, 'center', 80);
+        text(act, w - 77, h - 60, pirate ? 15 : 17, white, 'center', 80);
         const ring = s.charge || (s.cooldown > 0 ? 1 - s.cooldown / 3 : s.stamina < 100 ? s.stamina / 100 : 0);
         if (ring) {
             c.beginPath();
