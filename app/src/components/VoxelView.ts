@@ -35,11 +35,10 @@ const DEFAULTS: VoxelViewConfig = {
 const STICK = 56;
 const TURN_PER_PIXEL = 0.0088;
 const KEY_TURN = 2.4;
-const NOTICE_FILL = 0x0b1420;
+const NOTICE_FILL = 0x071f34;
+const GOLD = 0xffd583;
 const CRYSTAL = 0x6ff2ff;
 const BLOCK = 0xc98a4b;
-const DIG_COLOR = 0xf0a63a;
-const PLACE_COLOR = 0x3fb9a5;
 
 type Button = { kind: 'dig' | 'place'; x: number; y: number; r: number };
 
@@ -85,7 +84,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
 
     constructor(settings?: Settings<VoxelViewConfig>, context?: ComponentContext) {
         super('VoxelView', DEFAULTS, settings, context);
-        const font = this.context.theme.font;
+        const font = this.uiLook.table ? 'EmeraldLora' : this.context.theme.font;
         for (const text of [this.crystals, this.blocks]) text.style = { fontFamily: font, fontSize: 17, fontWeight: '800', fill: 0xffffff };
         for (const [kind, text] of Object.entries(this.labels)) {
             text.style = { fontFamily: font, fontSize: 15, fontWeight: '800', fill: 0xffffff, stroke: { color: 0x10202a, width: 3 } };
@@ -216,6 +215,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             this.picture.width = w;
             this.picture.height = h + topInset;
         }
+        this.shownNotice = null;
         this.shownResult = null;
         this.render();
     }
@@ -238,9 +238,11 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         const { width: w } = this.size;
         const { crystals, goal, blocks, day } = frame.hud;
         const g = this.bar.clear();
-        const pill = (x: number, width: number) => g.roundRect(x, 12, width, 36, 18).fill({ color: NOTICE_FILL, alpha: 0.62 });
-        pill(12, 104);
-        pill(124, 86);
+        const width = Math.min(w * .85, 420);
+        const left = (w - width) / 2;
+        g.x = left;
+        g.roundRect(0, 7, width, 54, 18).fill({ color: NOTICE_FILL, alpha: .91 }).stroke({ color: GOLD, width: 1.4 });
+        g.poly([width / 2, 3, width / 2 + 4, 7, width / 2, 11, width / 2 - 4, 7]).fill(GOLD);
         // a crystal: a small diamond
         g.poly([34, 18, 44, 30, 34, 42, 24, 30]).fill(CRYSTAL).stroke({ color: 0xffffff, width: 1.5, alpha: 0.7 });
         // a block: a little cube
@@ -248,19 +250,17 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         g.poly([136, 27, 146, 32, 146, 42, 136, 37]).fill(BLOCK);
         g.poly([146, 32, 156, 27, 156, 37, 146, 42]).fill(0x9a6534);
         this.crystals.text = `${crystals} / ${goal}`;
-        this.crystals.position.set(52, 20);
+        this.crystals.position.set(left + 52, 19);
         this.crystals.style.fill = crystals >= goal ? 0xffe066 : 0xffffff;
         this.blocks.text = String(blocks);
-        this.blocks.position.set(164, 20);
+        this.blocks.position.set(left + 164, 19);
         // the sun: a track from the morning to the sunset
-        const width = Math.min(150, w - 240);
-        if (width > 50) {
-            const x = w - width - 16;
-            pill(x - 10, width + 20);
-            g.roundRect(x, 28, width, 4, 2).fill({ color: 0xffffff, alpha: 0.25 });
-            g.roundRect(x, 28, width * Math.min(1, day), 4, 2).fill(day > 0.8 ? 0xff7a45 : 0xffc94d);
-            g.circle(x + width * Math.min(1, day), 30, 8).fill(day > 0.8 ? 0xff7a45 : 0xffd84d);
-        }
+        const sun = day > .8 ? 0xff8653 : GOLD;
+        const span = width - 46;
+        const progress = span * Math.max(0, Math.min(1, day));
+        g.roundRect(23, 47, span, 5, 2.5).fill({ color: 0xffffff, alpha: .22 });
+        if (progress) g.roundRect(23, 47, progress, 5, 2.5).fill(sun);
+        g.circle(23 + progress, 49.5, 5).fill(sun).stroke({ color: 0xfff8d7, width: 1 });
     }
 
     private drawControls() {
@@ -273,32 +273,41 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             this.labels.dig.visible = this.labels.place.visible = false;
             return;
         }
-        if (this.stickId !== null) {
-            const dx = this.stickAt.x - this.stickFrom.x;
-            const dy = this.stickAt.y - this.stickFrom.y;
-            const k = Math.min(1, STICK / Math.max(1, Math.hypot(dx, dy)));
-            s.circle(this.stickFrom.x, this.stickFrom.y, STICK).fill({ color: 0xffffff, alpha: 0.12 }).stroke({ color: 0xffffff, width: 2, alpha: 0.45 });
-            s.circle(this.stickFrom.x + dx * k, this.stickFrom.y + dy * k, 24).fill({ color: 0xffffff, alpha: 0.55 });
-        } else {
-            s.circle(84, h - 104, STICK).fill({ color: 0xffffff, alpha: 0.06 }).stroke({ color: 0xffffff, width: 2, alpha: 0.22 });
-            s.circle(84, h - 104, 22).fill({ color: 0xffffff, alpha: 0.18 });
+        const resting = this.stickId === null;
+        const radius = Math.min(STICK, this.size.width * .14);
+        const { x, y } = resting ? { x: this.size.width * .19, y: h - 82 } : this.stickFrom;
+        const dx = resting ? 0 : this.stickAt.x - x;
+        const dy = resting ? 0 : this.stickAt.y - y;
+        const k = radius * .62 / Math.max(STICK, Math.hypot(dx, dy));
+        s.circle(x, y, radius).fill({ color: NOTICE_FILL, alpha: .47 }).stroke({ color: 0xfff8df, width: 1.5 });
+        for (const sign of [-1, 1]) {
+            const a = sign * radius * .8, b = sign * radius * .64;
+            s.poly([x + a, y, x + b, y - 4, x + b, y + 4]).fill(0xffffff);
+            s.poly([x, y + a, x - 4, y + b, x + 4, y + b]).fill(0xffffff);
+            s.circle(x + sign * radius, y, 2.5).fill(GOLD);
+            s.circle(x, y + sign * radius, 2.5).fill(GOLD);
         }
+        s.circle(x + dx * k, y + dy * k, radius * .43).fill({ color: 0x68dcd6, alpha: .87 }).stroke({ color: 0xe7fff9, width: 1.5 });
         const b = this.buttons.clear();
         for (const button of this.buttonList()) {
             const ready = button.kind === 'dig' ? !!frame.dig : !!frame.place;
             const pressed = [...this.held.values()].includes(button.kind);
-            const color = button.kind === 'dig' ? DIG_COLOR : PLACE_COLOR;
+            const { x, r } = button;
+            const y = button.y - r * .24;
             if (this.uiLook.glass) {
                 const { x, y, r } = button;
                 this.panes.show(x - r, y - r, r * 2, r * 2, !ready ? 'disabled' : pressed ? 'pressed' : 'normal');
-            } else b.circle(button.x, button.y, button.r).fill({ color, alpha: ready ? (pressed ? 1 : 0.86) : 0.32 }).stroke({ color: 0xffffff, width: pressed ? 4 : 2.5, alpha: ready ? 0.9 : 0.4 });
+            } else {
+                b.circle(x, button.y, r).fill({ color: pressed && ready ? 0x106560 : NOTICE_FILL, alpha: ready ? .92 : .66 })
+                    .stroke({ color: GOLD, width: 2, alpha: ready ? 1 : .55 });
+                b.circle(x, button.y, r - 4).stroke({ color: GOLD, width: 1, alpha: ready ? .8 : .4 });
+            }
             if (button.kind === 'dig') {
                 // a pick
-                b.moveTo(button.x - 12, button.y + 13).lineTo(button.x + 8, button.y - 9).stroke({ color: 0x3b2410, width: 5, cap: 'round' });
-                b.moveTo(button.x - 4, button.y - 15).quadraticCurveTo(button.x + 10, button.y - 13, button.x + 16, button.y + 1).stroke({ color: 0xeaf0f5, width: 5, cap: 'round' });
+                b.moveTo(x - 12, y + 13).lineTo(x + 8, y - 9).stroke({ color: 0xf7b44e, width: 5, cap: 'round' });
+                b.moveTo(x - 4, y - 15).quadraticCurveTo(x + 10, y - 13, x + 16, y + 1).stroke({ color: 0xffe6aa, width: 5, cap: 'round' });
             } else {
                 // a block
-                const { x, y } = button;
                 b.poly([x, y - 16, x + 13, y - 9, x, y - 2, x - 13, y - 9]).fill(0x7fc15a);
                 b.poly([x - 13, y - 9, x, y - 2, x, y + 13, x - 13, y + 6]).fill(BLOCK);
                 b.poly([x, y - 2, x + 13, y - 9, x + 13, y + 6, x, y + 13]).fill(0x9a6534);
@@ -308,7 +317,8 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             const state = !ready ? 'disabled' : pressed ? 'pressed' : 'normal';
             if (this.uiLook.glass) styleCaption(label, this.frost.styles.active[state]);
             label.alpha = (ready ? 1 : 0.55) * (this.uiLook.glass ? this.frost.styles.active[state].textAlpha / 100 : 1);
-            label.position.set(button.x, button.y + button.r + 12);
+            label.position.set(x, button.y + r * .43);
+            label.scale.set(Math.min(1, r / 42));
         }
     }
 
@@ -318,11 +328,11 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         this.notice.removeChildren().forEach((child) => child.destroy());
         if (!text) return;
         const { width: w } = this.size;
-        const label = new Text({ text, style: { fontFamily: this.context.theme.font, fontSize: 17, fontWeight: '700', fill: 0xffffff, align: 'center', wordWrap: true, wordWrapWidth: Math.min(w - 60, 420) } });
+        const label = new Text({ text, style: { fontFamily: this.uiLook.table ? 'EmeraldLora' : this.context.theme.font, fontSize: 15, fontWeight: '700', fill: 0xffffff, align: 'center', wordWrap: true, wordWrapWidth: Math.min(w * .85 - 32, 388) } });
         label.anchor.set(0.5, 0);
-        const box = new Graphics().roundRect(-label.width / 2 - 16, -10, label.width + 32, label.height + 20, 16).fill({ color: NOTICE_FILL, alpha: 0.72 });
+        const box = new Graphics().roundRect(-label.width / 2 - 16, -10, label.width + 32, label.height + 20, 16).fill({ color: NOTICE_FILL, alpha: .89 }).stroke({ color: GOLD, width: 1 });
         this.notice.addChild(box, label);
-        this.notice.position.set(w / 2, 66);
+        this.notice.position.set(w / 2, 79);
     }
 
     /** The end of a game: a card with the title, lines, stars and the button for a new game. */
@@ -337,7 +347,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         this.held.clear();
         this.stickId = this.dragId = null;
         const { width: w, height: h } = this.size;
-        const font = this.context.theme.font;
+        const font = this.uiLook.table ? 'EmeraldLora' : this.context.theme.font;
         const width = Math.min(w - 40, 360);
         const shade = new Graphics().rect(0, 0, w, h).fill({ color: 0x050a12, alpha: 0.45 });
         const card = new Container();

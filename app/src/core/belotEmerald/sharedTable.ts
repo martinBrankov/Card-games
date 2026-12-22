@@ -89,23 +89,62 @@ const adventures = ['savanna','wild-west','star-voyage','last-light','eagle-flig
 async function title(name: string, p: Palette, gameId: string) {
     await loadEmeraldFonts();
     const mark = await svg(100,100,'<use href="#mark"/>',p);
-    const c = canvas(768,160);
+    const c = p.adventure ? canvas(960, 208) : canvas(768, 160);
     c.font = '700 110px EmeraldLora, serif';
     c.fillStyle = '#fff2ce';
     c.textBaseline = 'middle';
     const words = name.toUpperCase();
-    const index = adventures.indexOf(gameId);
-    const atlas = index < 0 ? undefined : await image('./asset-packs/adventures/art/icons.webp').catch(() => undefined);
-    if (atlas) {
-        c.drawImage(atlas, index % 4 * 128, Math.floor(index / 4) * 128, 128, 128, 0, 15, 130, 130);
+    if (p.adventure) {
+        const index = adventures.indexOf(gameId);
+        const atlas = index < 0 ? undefined : await image('./asset-packs/adventures/art/icons.webp').catch(() => undefined);
+        c.translate(480, 62);
+        c.shadowColor = '#001021';
+        c.shadowBlur = 14;
+        c.shadowOffsetY = 6;
         c.textAlign = 'center';
-        c.font = '700 68px EmeraldLora, serif';
-        if (c.measureText(words).width < 660) c.fillText(words, 450, 84, 625);
-        else {
-            const parts = words.split(' ');
-            const split = parts[1] === 'НА' && parts[0].length < 8 ? 2 : 1;
-            c.fillText(parts.slice(0, split).join(' '), 450, 46, 625);
-            c.fillText(parts.slice(split).join(' '), 450, 120, 625);
+        c.font = '700 83px EmeraldLora, serif';
+        c.strokeStyle = '#041728a6';
+        c.lineWidth = 6;
+        c.lineJoin = 'round';
+        c.strokeText(words, 0, 94, 924);
+        c.fillText(words, 0, 94, 924);
+        const gold = c.createLinearGradient(0, -44, 0, 50);
+        gold.addColorStop(0, '#fff3ac');
+        gold.addColorStop(.54, '#ffd677');
+        gold.addColorStop(1, '#be7025');
+        c.fillStyle = c.strokeStyle = gold;
+        c.shadowBlur = 7;
+        for (const sign of [-1, 1]) {
+            c.beginPath();
+            c.moveTo(sign * 62, -7);
+            c.lineTo(sign * 236, 0);
+            c.lineTo(sign * 62, 7);
+            c.fill();
+        }
+        if (atlas) c.drawImage(atlas, index % 4 * 128, Math.floor(index / 4) * 128, 128, 128, -56, -56, 112, 112);
+        else if (gameId === 'pirate-seas') {
+            c.lineWidth = 6;
+            c.lineCap = 'round';
+            c.beginPath();
+            for (let i = 0; i < 8; i++) {
+                c.rotate(Math.PI / 4);
+                c.moveTo(0, 0);
+                c.lineTo(0, 53);
+            }
+            c.moveTo(38, 0);
+            c.arc(0, 0, 38, 0, Math.PI * 2);
+            c.stroke();
+            c.beginPath();
+            c.arc(0, 0, 11, 0, Math.PI * 2);
+            c.fill();
+        } else {
+            c.beginPath();
+            c.moveTo(0, -46);
+            c.lineTo(38, 0);
+            c.lineTo(0, 46);
+            c.lineTo(-38, 0);
+            c.closePath();
+            c.fill();
         }
     } else {
         const scale = Math.min(1, 750/(c.measureText(words).width+132));

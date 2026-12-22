@@ -30,7 +30,8 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     const glass = look.glass;
     const layer = new Container({ label: 'play-controls' });
     content.addChild(layer);
-    const header = cardTheme ? layer.addChild(new Graphics()) : null;
+    const adventure = cardTheme?.palette.adventure;
+    const header = cardTheme && !adventure ? layer.addChild(new Graphics()) : null;
     // The bar blurs the game's picture behind it, tinted with the palette (WebGL); elsewhere a plain veil.
     const blurred = !!header && !!cardTheme && stage.backdrops;
     if (header && cardTheme && blurred) {
@@ -38,7 +39,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         header.filters = [filter];
         layer.once('destroyed', () => filter.destroy());
     }
-    const edge = cardTheme ? layer.addChild(new Graphics()) : null;
+    const edge = header ? layer.addChild(new Graphics()) : null;
     const icons = layer.addChild(new Container());
     const original = content.children.find(isTopRowTitle);
     const texture = Texture.from(cardTheme?.title ?? await titleLogo(name, Boolean(glass)), true);
@@ -107,7 +108,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         const mute = nav.querySelector('#mute')?.getBoundingClientRect();
         const inset = Math.max(menu.right - canvas.left, mute?.width ? canvas.right - mute.left : 0);
         const room = Math.max(1, canvas.width - 2 * (inset + 5));
-        logo.scale.set(Math.min(room / logo.texture.width, menu.height / logo.texture.height) * stage.width / canvas.width);
+        logo.scale.set(Math.min(room / logo.texture.width, menu.height * (adventure ? 1.18 : 1) / logo.texture.height) * stage.width / canvas.width);
         logo.position.set(stage.width / 2, (menu.top + menu.height / 2 - canvas.top) * stage.height / canvas.height);
         if (header && edge && cardTheme) {
             header.clear().rect(0,0,stage.width,view.y).fill(blurred ? { color: 0xffffff } : { color: cardTheme.palette.panel, alpha: .8 });
@@ -140,6 +141,11 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
                 color = inkFor(face);
                 glassIcon(graphic, face);
                 graphic.alpha = face.opacity / 100;
+            } else if (adventure) {
+                color = 0xfff5dc;
+                graphic.circle(side / 2, side / 2, side * .43)
+                    .fill({ color: 0x071e31, alpha: .91 })
+                    .stroke({ color: element.matches(':focus-visible') ? 0xffffff : 0xeec26b, width: 1.3 * unit });
             } else if (cardTheme) {
                 graphic.circle(side/2,side/2,side/2-unit).fill({ color: 0xffffff, alpha: .045 })
                     .stroke({ color: 0xffda8b, width: unit, alpha: element.matches(':focus-visible') ? 1 : .6 });
@@ -149,7 +155,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             for (const path of svg.querySelectorAll('path')) {
                 if (getComputedStyle(path).display === 'none') continue;
                 graphic.path(new GraphicsPath(path.getAttribute('d') ?? '')).stroke({
-                    color, width: Number(path.getAttribute('stroke-width') ?? 2), cap: 'round', join: 'round',
+                    color, width: Number(path.getAttribute('stroke-width') ?? (adventure ? 2.8 : 2)), cap: 'round', join: 'round',
                 });
             }
             graphic.restore();

@@ -97,6 +97,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-22 · The 13 3D Adventures use floating menu and pause controls with a themed title over the world. The adventure palette moves sound and full screen into the menu. ExpeditionView connects pause to the existing game action. Sky Bridges pauses through the menu and retains its two building actions. The 12 expeditions share a navy and gold mission panel, joystick and action controls in components/expeditions/interface.ts and instruments.ts. Distance follows the projected objective or returns to the panel when off screen.
+
 - 2026-12-22 · The 13 entries in the 3D Adventures lobby use depth-dependent scenery motion. components/parallax.ts projects fixed anchors on the camera right axis. Horizon handles separate landmarks, Landscape groups plants with terrain and batches the asteroid belts, and VoxelScene projects clouds and a distant instanced skyline. Leave targets, pirate shore collisions and buildable voxels in world space.
 
 - 2026-12-22 · Expedition panoramas use a wider horizontal field of view and reduced lateral translation for visible parallax during swipes. Keep the centre bearing fixed. Eagle projects wooded islets by radius from immutable centres, with instanced trees in island coordinates. Test ±8° swipes, lateral flight and full turns.

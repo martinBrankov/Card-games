@@ -164,6 +164,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 buttons.splice(buttons.findIndex(b => b.value === dismiss), 1);
                 buttons.unshift({ value: dismiss, label: nav.resumeLabel, glyph: 'play' });
             }
+            if (nav.sound) buttons.push({ value: 'table-sound', label: nav.sound.label() });
             if (full) buttons.push({ value: 'table-full', label: full, glyph: document.fullscreenElement ? 'shrink' : 'full' });
             buttons.push({ value: 'table-home', label: nav.homeLabel });
         }
@@ -300,7 +301,10 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 font: this.uiLook.table ? 'ui' : this.config.font,
             });
             this.listen(button.output.on('press'), () => {
-                if (b.value === 'table-full' || b.value === 'table-home') {
+                if (b.value === 'table-sound') {
+                    this.uiLook.table?.navigation?.sound?.toggle();
+                    this.render();
+                } else if (b.value === 'table-full' || b.value === 'table-home') {
                     this.close(this.config.dismissValue ?? 'back');
                     const nav = this.uiLook.table?.navigation;
                     if (b.value === 'table-full') nav?.fullscreen();

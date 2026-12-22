@@ -11,6 +11,7 @@ export interface Palette {
     panel: number;
     /** The game keeps its own background pictures; the table gives the interface only (board games). */
     ownBackground?: boolean;
+    adventure?: boolean;
 }
 
 /** The games of this palette keep their own background pictures under the theme (the board games). */
@@ -28,6 +29,8 @@ export interface CardTheme {
     /** The page's own buttons, offered again in the game's menus. */
     navigation?: {
         fullscreenLabel: () => string;
+        sound?: { label: () => string; toggle: () => void };
+        pause?: () => void;
         fullscreen: () => void;
         home: () => void;
         /** The page's words for the menu's first item and the way back to the lobby. */

@@ -134,6 +134,22 @@ export function playControls(standalone = false, look: UiLook) {
             <button class="play-control" id="fullscreen" type="button" title="Цял екран" aria-label="Цял екран"></button>
         </div>
         <div id="play-tip" role="status"></div>`;
+    if (cardTheme?.palette.adventure) {
+        controls.classList.add('adventure');
+        const pause = document.createElement('button');
+        pause.id = 'adventure-pause';
+        pause.className = 'play-control';
+        pause.type = 'button';
+        pause.title = 'Пауза';
+        pause.setAttribute('aria-label', pause.title);
+        pause.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5v13m9-13v13" stroke-width="4.5"/></svg>';
+        pause.onclick = () => {
+            const handler = cardTheme.navigation?.pause;
+            if (handler) handler();
+            else byId('game-menu').click(); // Sky Bridges pauses through its menu.
+        };
+        controls.querySelector('.play-options')!.append(pause);
+    }
     document.body.append(controls);
     const home = byId<HTMLAnchorElement>('back');
     const version = new URLSearchParams(location.search).get('v');
@@ -148,6 +164,10 @@ export function playControls(standalone = false, look: UiLook) {
     if (cardTheme) cardTheme.navigation = {
         fullscreenLabel: () => full.hidden ? '' : full.title,
         fullscreen: () => full.click(),
+        sound: cardTheme.palette.adventure ? {
+            label: () => byId('mute').title,
+            toggle: () => byId('mute').click(),
+        } : undefined,
         home: () => home.click(),
         resumeLabel: 'Продължи',
         homeLabel: home.title,

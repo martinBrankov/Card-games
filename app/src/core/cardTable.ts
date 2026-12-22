@@ -24,7 +24,7 @@ const groups: (Palette & { ids: string[] })[] = [
     // Puzzles („Пъзели“): teal.
     { ids: ['arrow-cube','sudoku','killer-sudoku','kakuro','lights-out','word-search','nonogram','crossword','five-letters','crates','connect-colours','liquid-sort','jigsaw','colour-square','tangram','islands','falling-blocks','block-puzzle','bubbles','minesweeper','jewels','fifteen','slide-merge','pearl-snake','hangman','mahjong'], ownBackground: true, light: '#2a8585', mid: '#145f60', dark: '#052322', dialog: [0x0e4445, 0x082626, 0x061d1e], panel: 0x092d2d },
     // 3D adventures („3D приключения“): indigo.
-    { ids: ['dragon-rider','dino-valley','reef-hunter','lost-island','pirate-seas','my-kingdom','ridge-rally','eagle-flight','last-light','star-voyage','wild-west','savanna','sky-bridges'], ownBackground: true, light: '#4f5fa8', mid: '#2f3b78', dark: '#0c1233', dialog: [0x222a56, 0x131830, 0x0f1225], panel: 0x161c38 },
+    { ids: ['dragon-rider','dino-valley','reef-hunter','lost-island','pirate-seas','my-kingdom','ridge-rally','eagle-flight','last-light','star-voyage','wild-west','savanna','sky-bridges'], adventure: true, ownBackground: true, light: '#4f5fa8', mid: '#2f3b78', dark: '#0c1233', dialog: [0x222a56, 0x131830, 0x0f1225], panel: 0x161c38 },
     // Physics and sports („Физика“): brick red.
     { ids: ['billiards','snooker','air-hockey','pinball','mini-golf','merge','slingshot','cannons','snake','bricks','table-tennis','bowling','darts','basketball','penalties','curling','archery','fishing','flappy','space-shooter','forest-sprint','wild','runner'], ownBackground: true, light: '#b4553a', mid: '#873524', dark: '#2e100a', dialog: [0x61261a, 0x36150e, 0x2a100b], panel: 0x3f1911 },
     // Building and machines („Строене“): slate cyan.

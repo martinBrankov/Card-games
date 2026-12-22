@@ -41,7 +41,7 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
         return this.hud.modal ? this.backdrop : null;
     }
     private readonly panes = new GlassPanes(this.frost);
-    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.config.texts, this.uiLook, this.config.models && this.config.models + 'art/');
+    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.config.texts, this.uiLook, this.config.models && this.config.models + 'art/', this.config.voyage);
     private scene = new Sprite();
     private layer = new Sprite();
     private world?: Scene | VoyageScene;
@@ -51,6 +51,12 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
     readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('ExpeditionView', DEFAULTS, settings, context);
+        const nav = this.uiLook.table?.navigation;
+        if (nav && this.uiLook.table?.palette.adventure) {
+            const pause = () => this.hud.pause();
+            nav.pause = pause;
+            this.once('destroyed', () => { if (nav.pause === pause) delete nav.pause; });
+        }
         this.addChild(this.scene, this.panes, this.layer);
         this.eventMode = 'static';
         this.onCommand('resize', (size) => {
@@ -62,7 +68,7 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
             this.render();
         });
         this.onCommand('sample', (dt) => {
-            if (this.world && this.state && !this.hud.started && this.hud.animatingHint) {
+            if (this.world && this.state && !this.hud.started && this.hud.needsRedraw) {
                 this.drawHud();
                 this.layer.texture.source.update();
             }
