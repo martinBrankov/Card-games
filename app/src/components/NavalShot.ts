@@ -3,15 +3,33 @@ import type { Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 interface Point { x: number; y: number }
-// Fleet slots stay fixed even when a damaged ship drops out of rotation.
-const rounds = [
-    { length: 41, radius: 7, nose: 15, fins: 0, bands: 3, paint: 0xf33718, glow: 0xff7623, trail: 18 },
-    { length: 43, radius: 5, nose: 21, fins: 0, bands: 2, paint: 0x2384ee, glow: 0x6acaff, trail: 15 },
-    { length: 33, radius: 6, nose: 10, fins: 0, bands: 1, paint: 0xffb20c, glow: 0xffd450, trail: 12 },
-    { length: 36, radius: 4.5, nose: 14, fins: 5, bands: 1, paint: 0x16bd8a, glow: 0x55ffca, trail: 16 },
-    { length: 27, radius: 4, nose: 11, fins: 3, bands: 2, paint: 0xb368ff, glow: 0xd599ff, trail: 9 },
-];
-const shore = { length: 35, radius: 5.5, nose: 13, fins: 0, bands: 2, paint: 0xb8c9da, glow: 0xffae38, trail: 14 };
+/** How a shell looks: body length / radius / nose, fins, bands, paint, glow and trail length. */
+export interface ShellLook {
+    length: number;
+    radius: number;
+    nose: number;
+    fins: number;
+    bands: number;
+    paint: number;
+    glow: number;
+    trail: number;
+}
+export interface NavalShotConfig {
+    /** One shell per fleet slot (slots stay fixed even when a damaged ship drops out of rotation). */
+    rounds: ShellLook[];
+    /** The shell fired from the shore (no ship). */
+    shore: ShellLook;
+}
+const DEFAULTS: NavalShotConfig = {
+    rounds: [
+        { length: 41, radius: 7, nose: 15, fins: 0, bands: 3, paint: 0xf33718, glow: 0xff7623, trail: 18 },
+        { length: 43, radius: 5, nose: 21, fins: 0, bands: 2, paint: 0x2384ee, glow: 0x6acaff, trail: 15 },
+        { length: 33, radius: 6, nose: 10, fins: 0, bands: 1, paint: 0xffb20c, glow: 0xffd450, trail: 12 },
+        { length: 36, radius: 4.5, nose: 14, fins: 5, bands: 1, paint: 0x16bd8a, glow: 0x55ffca, trail: 16 },
+        { length: 27, radius: 4, nose: 11, fins: 3, bands: 2, paint: 0xb368ff, glow: 0xd599ff, trail: 9 },
+    ],
+    shore: { length: 35, radius: 5.5, nose: 13, fins: 0, bands: 2, paint: 0xb8c9da, glow: 0xffae38, trail: 14 },
+};
 
 interface Flight {
     slot: number | null;
@@ -30,13 +48,13 @@ interface Flight {
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 /** Project a ballistic arc in the current camera, including the trail's older samples. */
-export class NavalShot extends Component<object, { frame: Flight | null }> {
+export class NavalShot extends Component<NavalShotConfig, { frame: Flight | null }> {
     private readonly ink = new Graphics();
-    private readonly shells = new Map<typeof shore, Graphics>();
+    private readonly shells = new Map<ShellLook, Graphics>();
     private frame: Flight | null = null;
 
     /** Cache each profile once. The nose is the pivot at (0, 0). */
-    private shellFor(round: typeof shore): Graphics {
+    private shellFor(round: ShellLook): Graphics {
         const cached = this.shells.get(round);
         if (cached) return cached;
         const g = new Graphics();
@@ -74,8 +92,8 @@ export class NavalShot extends Component<object, { frame: Flight | null }> {
         return g;
     }
 
-    constructor(settings?: Settings<object>, context?: ComponentContext) {
-        super('NavalShot', {}, settings, context);
+    constructor(settings?: Settings<NavalShotConfig>, context?: ComponentContext) {
+        super('NavalShot', DEFAULTS, settings, context);
         this.eventMode = 'none';
         this.addChild(this.ink);
         this.onCommand('frame', frame => {
@@ -126,7 +144,7 @@ export class NavalShot extends Component<object, { frame: Flight | null }> {
             const angle = Math.atan2(end.y - start.y - 4 * f.arc * (1 - 2 * t), end.x - start.x);
             const dx = Math.cos(angle), dy = Math.sin(angle);
             // The base leaves the muzzle, then the tip reaches the exact target at impact.
-            const round = f.slot === null ? shore : rounds[f.slot] ?? shore;
+            const round = f.slot === null ? this.config.shore : this.config.rounds[f.slot] ?? this.config.shore;
             const shell = this.shellFor(round);
             const length = round.length * size;
             const tail = { x: p.x - dx * length * t, y: p.y - dy * length * t };
