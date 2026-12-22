@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { Skyline } from './Skyline';
+import { parallaxOffset } from '../parallax';
 import { CHUNK, chunksOf, meshChunk } from './mesher';
 import type { VoxelCell, VoxelFigure, VoxelFrame, VoxelPalette, VoxelSize } from './types';
 
@@ -151,7 +153,7 @@ export class VoxelScene {
     private readonly renderer = new T.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     readonly canvas = this.renderer.domElement;
     private readonly scene = new T.Scene();
-    private readonly camera = new T.PerspectiveCamera(60, 1, 0.1, 160);
+    private readonly camera = new T.PerspectiveCamera(60, 1, 0.1, 224);
     private readonly material: T.MeshBasicMaterial;
     private readonly atlas: T.Texture;
     private readonly chunks = new Map<string, T.Mesh>();
@@ -166,6 +168,8 @@ export class VoxelScene {
         new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
     );
     private readonly clouds = new T.Group();
+    private readonly skyline = new Skyline(this.scene);
+    private readonly banks: { cloud: T.Group; anchor: T.Vector3; factor: number }[] = [];
     private readonly fog = new T.Fog(0x8fd0ff, 34, 96);
     private grid: Uint8Array | null = null;
     private size: VoxelSize | null = null;
@@ -213,8 +217,10 @@ export class VoxelScene {
         this.figure.pose(p, this.seen.x, this.seen.y, this.seen.z);
         this.cells(frame);
         this.goal(frame);
-        this.drift(dt);
         this.follow(frame, dt);
+        this.camera.updateMatrixWorld();
+        this.skyline.update(this.camera, this.fog.color);
+        this.drift(dt);
         this.placed = true;
         this.renderer.render(this.scene, this.camera);
     }
@@ -310,14 +316,16 @@ export class VoxelScene {
             const low = i % 3 !== 0;
             cloud.position.set(rand() * (size.w + 40) - 20, low ? 3 + rand() * 6 : 27 + rand() * 6, rand() * (size.d + 30) - 15);
             this.clouds.add(cloud);
+            this.banks.push({ cloud, anchor: cloud.position.clone(), factor: low ? -0.13 : 0.08 });
         }
     }
 
     private drift(dt: number) {
         if (!this.size) return;
-        for (const cloud of this.clouds.children) {
-            cloud.position.x += dt * 0.6;
-            if (cloud.position.x > this.size.w + 24) cloud.position.x = -24;
+        for (const { cloud, anchor, factor } of this.banks) {
+            anchor.x += dt * 0.6;
+            if (anchor.x > this.size.w + 105) anchor.x = -105;
+            parallaxOffset(this.camera, anchor, factor, cloud.position).add(anchor);
         }
     }
 
@@ -366,6 +374,7 @@ export class VoxelScene {
         this.scene.traverse((object) => {
             if (object instanceof T.Mesh || object instanceof T.LineSegments) {
                 object.geometry.dispose();
+                if (object instanceof T.InstancedMesh) object.dispose();
                 for (const m of Array.isArray(object.material) ? object.material : [object.material]) m.dispose();
             }
         });

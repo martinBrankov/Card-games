@@ -198,6 +198,7 @@ export class VoyageScene {
         camera.position.set(x - d * sin(angle) + offset * cos(angle), (4.4 + dock * 1.52) * zoom, z + d * cos(angle) + offset * sin(angle));
         camera.rotation.set(-0.157 - dock * 0.075, -angle, 0, 'YXZ');
         camera.updateMatrixWorld();
+        this.horizon.update(camera);
         this.water.mesh.position.set(x, 0, z);
         const u = this.water.uniforms;
         u.t.value = time;

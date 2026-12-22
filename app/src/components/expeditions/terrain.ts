@@ -1,3 +1,4 @@
+import { depthFactor, parallaxOffset } from '../parallax';
 import { Horizon } from './Horizon';
 import * as T from 'three';
 import type { AdventureModels } from './AdventureModels';
@@ -18,21 +19,38 @@ const mist: Partial<Record<Mode, number>> = {
     dragon: 0x66998b, shark: 0x066c97, dino: 0x91cba1, space: 0x271659,
 };
 
+/** Leave detail in distant vegetation instead of solid fog-coloured silhouettes. */
+function limitHaze(material: T.Material, distance: number) {
+    material.onBeforeCompile = shader => {
+        shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', `
+            #ifdef USE_FOG
+                vFogDepth = min(-mvPosition.z, ${distance.toFixed(1)});
+            #endif
+        `);
+    };
+    material.customProgramCacheKey = () => 'scenery-haze-' + distance;
+}
+
 /** Distant art turns with the camera. The traversable surface follows the mission height field. */
 export class Landscape {
     private dead = false;
     private edges?: T.Texture;
+    private ridges?: T.MeshLambertMaterial;
     private granite?: T.Texture;
     private horizon: Horizon;
     private sea?: ReturnType<typeof seaSurface>;
     private trees: T.InstancedMesh[] = [];
     private belt: T.InstancedMesh[] = [];
+    private rocks: { anchor: T.Vector3; rest: T.Matrix4; factor: number }[] = [];
+    private offset = new T.Vector3();
+    private projected = new T.Matrix4();
+    private localSites = 0;
     private sites: T.Matrix4[] = [];
-    private shoals: {
+    private clusters: {
         mesh: T.Mesh;
         centre: T.Vector3;
         parallax: number;
-        pines: { local: T.Matrix4; world: T.Matrix4 }[];
+        trees: { local: T.Matrix4; world: T.Matrix4 }[];
     }[] = [];
     private sun: T.DirectionalLight;
     private floor?: T.MeshLambertMaterial;
@@ -70,8 +88,11 @@ export class Landscape {
             scene.add(this.sea.mesh);
         }
         this.undergrowth();
-        if (m === 'eagle') this.islets();
-        else if (plants[m]) this.scatter();
+        if (plants[m]) {
+            if (m !== 'eagle') this.scatter();
+            this.localSites = this.sites.length;
+            this.outcrops();
+        }
         if (m === 'space' || m === 'shark' || m === 'city') this.particles();
     }
     private texture(url: string, use: (map: T.Texture) => void) {
@@ -125,22 +146,32 @@ export class Landscape {
         this.scene.add(mesh);
         this.texture(root + name + '.webp', map => {
             map.anisotropy = 4;
+            if (this.ridges) {
+                this.ridges.map = map;
+                this.ridges.needsUpdate = true;
+            }
             mat.map = map;
             mat.needsUpdate = true;
         });
     }
-    /** Separate irregular shoals, well beyond the flight boundary. Their
-     * submerged slopes meet the animated water, with no second painted lake. */
-    private islets() {
-        const material = new T.MeshLambertMaterial({ vertexColors: true });
-        this.texture(root + 'trail.webp', map => {
-            this.granite = map;
-            material.map = map;
-            material.needsUpdate = true;
-        });
-        const obj = new T.Object3D();
-        // bearing, radius, width, length, summit and number of pines
-        for (const [a, r, w, l, h, count] of [
+    /** Separate groups beyond the playable disc. Keep tree positions local to
+     * the rock or islet so the entire silhouette moves as one piece. */
+    private outcrops() {
+        const m = this.mode;
+        const eagle = m === 'eagle', desert = m === 'west' || m === 'jeep';
+        const material = new T.MeshLambertMaterial({ fog: eagle, vertexColors: true });
+        if (eagle) {
+            this.texture(root + 'trail.webp', map => {
+                this.granite = map;
+                material.map = map;
+                material.needsUpdate = true;
+            });
+        } else {
+            this.ridges = material;
+            this.seed += m.charCodeAt(0) * 107 + m.length;
+        }
+        // bearing, radius, width, length, summit and number of trees
+        const lake = [
             [-0.28, 83, 34, 20, 4.8, 16], [0.23, 125, 29, 15, 3.1, 7],
             [0.66, 91, 19, 10, 2.2, 3], [1.12, 139, 43, 26, 6.3, 21],
             [1.47, 98, 12, 8, 1.4, 0], [1.81, 81, 24, 13, 3.8, 6],
@@ -149,50 +180,62 @@ export class Landscape {
             [-2.42, 116, 22, 16, 5.4, 6], [-1.91, 139, 31, 14, 2.3, 10],
             [-1.76, 89, 19, 12, 2.1, 0], [-1.21, 107, 41, 22, 4.3, 17],
             [-0.73, 91, 17, 10, 1.7, 3],
-        ]) {
-            const geo = new T.PlaneGeometry(w, l, 40, 24).rotateX(-Math.PI / 2);
-            const pos = geo.attributes.position, uv = geo.attributes.uv, colors = [];
-            const level = (x: number, z: number) => h * (0.78 - 4 * ((x/w)**2 + (z/l)**2)
-                + 0.17 * Math.sin(x * 0.65 + r) * Math.cos(z) + 0.09 * Math.cos(1.7 * x - z * 0.4));
-            for (let i = 0; i < pos.count; i++) {
-                const x = pos.getX(i), z = pos.getZ(i), y = level(x, z);
-                pos.setY(i, y);
-                uv.setXY(i, x / 7, z / 7);
-                const rock = new T.Color(0x93c6f7), moss = new T.Color(0x72c044);
-                colors.push(...rock.lerp(moss, T.MathUtils.smoothstep(y / h, .2, .65)).toArray());
+        ];
+        const obj = new T.Object3D();
+        for (let i = 0; i < (eagle ? lake.length : 12); i++) {
+            const [a, r, w, l, h, count] = eagle ? lake[i] : [
+                0.68 + i * 0.45 + this.random() * 0.17, (i % 2 ? 83 : 122) + this.random() * 11,
+                17 + this.random() * 24, 11 + this.random() * 10,
+                (m === 'island' ? 1.6 : desert ? 6 : 3) * (0.65 + this.random()),
+                Math.floor(2 + this.random() * (plants[m] === 'pine' ? 11 : 5)),
+            ];
+            const geo = new T.PlaneGeometry(w, l, eagle ? 40 : 24, eagle ? 24 : 12).rotateX(-Math.PI / 2);
+            const { position, uv } = geo.attributes;
+            const colors = [];
+            const level = (x: number, z: number) => {
+                const f = 1 - 4 * ((x/w)**2 + (z/l)**2);
+                if (eagle) return h * (f - .22 + .17 * Math.sin(x * .65 + r) * Math.cos(z) + .09 * Math.cos(1.7 * x - z * .4));
+                return h * (Math.min(desert ? .8 : 1, f) + .14 * Math.sin(x + a) * Math.cos(z)) - .6;
+            };
+            for (let j = 0; j < position.count; j++) {
+                const x = position.getX(j), z = position.getZ(j), y = level(x, z);
+                position.setY(j, !eagle && Math.max(Math.abs(x/w), Math.abs(z/l)) > .49 ? -4 : y);
+                uv.setXY(j, x / 7, z / 7);
+                if (eagle) {
+                    const rock = new T.Color(0x93c6f7), moss = new T.Color(0x72c044);
+                    colors.push(...rock.lerp(moss, T.MathUtils.smoothstep(y / h, .2, .65)).toArray());
+                } else {
+                    const k = Math.max(.18, .55 + .25 * y / h) * (r > 110 ? .82 : 1);
+                    colors.push(k, k * (desert ? .67 : 1), k * (desert ? .46 : 1));
+                }
             }
             geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
             geo.computeVertexNormals();
-            const island = new T.Mesh(geo, material);
-            island.position.set(r * Math.sin(a), 0, -r * Math.cos(a));
-            island.rotation.y = -a;
-            this.scene.add(island);
-            const pines = [];
-            for (let i = 0; i < count; i++) {
+            const mesh = new T.Mesh(geo, material);
+            mesh.position.set(r * Math.sin(a), 0, -r * Math.cos(a));
+            mesh.rotation.y = -a;
+            this.scene.add(mesh);
+            const trees = [];
+            for (let j = 0; j < count; j++) {
                 const x = (this.random() - .5) * w * .65, z = (this.random() - .5) * l * .42;
                 obj.position.set(x, level(x, z) - .35, z);
                 obj.rotation.y = this.random() * Math.PI * 2;
-                obj.scale.setScalar(.38 + .93 * this.random());
+                obj.scale.setScalar(eagle ? .38 + .93 * this.random() : (desert ? 1.6 : 1) * (.6 + .7 * this.random()));
                 obj.updateMatrix();
                 const world = new T.Matrix4();
-                pines.push({ local: obj.matrix.clone(), world });
+                trees.push({ local: obj.matrix.clone(), world });
                 this.sites.push(world);
             }
-            this.shoals.push({
-                mesh: island, centre: island.position.clone(), pines,
-                parallax: T.MathUtils.lerp(-0.15, 0.14, T.MathUtils.smoothstep(r, 85, 125)),
-            });
+            this.clusters.push({ mesh, centre: mesh.position.clone(), trees, parallax: depthFactor(r) });
         }
     }
-    /** Shift each whole wooded islet along the screen's horizontal axis.
+    /** Shift each cluster along the screen's horizontal axis.
      * Reproject from its fixed centre so reversing a swipe retraces it exactly. */
-    private projectShoals(camera: T.PerspectiveCamera) {
-        const right = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-        for (const { mesh, centre, parallax, pines } of this.shoals) {
-            const lateral = right.dot(centre) - right.dot(camera.position);
-            mesh.position.copy(centre).addScaledVector(right, -lateral * parallax);
+    private projectClusters(camera: T.PerspectiveCamera) {
+        for (const { mesh, centre, parallax, trees } of this.clusters) {
+            mesh.position.copy(centre).add(parallaxOffset(camera, centre, parallax, this.offset));
             mesh.updateMatrix();
-            for (const pine of pines) pine.world.multiplyMatrices(mesh.matrix, pine.local);
+            for (const tree of trees) tree.world.multiplyMatrices(mesh.matrix, tree.local);
         }
     }
     /** Scatter once. Keep the start corridor, the rally track and the island shore clear. */
@@ -223,7 +266,9 @@ export class Landscape {
             if (!source) return;
             for (const part of source.children) {
                 if (!(part instanceof T.Mesh)) continue;
-                const batch = new T.InstancedMesh(part.geometry, part.material, this.sites.length);
+                const material = part.material.clone();
+                if (this.mode !== 'eagle') limitHaze(material, 42);
+                const batch = new T.InstancedMesh(part.geometry, material, this.sites.length);
                 batch.frustumCulled = false;
                 batch.castShadow = true;
                 this.trees.push(batch);
@@ -233,10 +278,11 @@ export class Landscape {
         const { x, z } = camera.position, dx = s.x - x, dz = s.z - z;
         const len = Math.max(0.001, Math.hypot(dx, dz));
         let count = 0;
-        for (const matrix of this.sites) {
+        for (let i = 0; i < this.sites.length; i++) {
+            const matrix = this.sites[i];
             const a = matrix.elements[12] - x, b = matrix.elements[14] - z;
             const along = (a * dx + b * dz) / len, cross = Math.abs(a * dz - b * dx) / len;
-            if (along < -4 || along > (this.mode === 'eagle' ? 230 : 62) || cross > 9 + along * camera.aspect ||
+            if (along < -4 || along > (i < this.localSites ? 62 : 230) || cross > 9 + along * camera.aspect ||
                 (along < len + 2 && cross < 3.2) || (along < len + 9 && cross < 1.25)) continue;
             for (const batch of this.trees) batch.setMatrixAt(count, matrix);
             count++;
@@ -282,43 +328,74 @@ export class Landscape {
                 tuft(x, z, size * (0.6 + this.random() * 0.7));
             }
         }
-        const geo = new T.BufferGeometry();
-        geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-        geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-        geo.setIndex(indices);
         const mat = new T.MeshBasicMaterial({ side: T.DoubleSide, alphaTest: 0.54, color: m === 'city' ? 0x9875a2 : 0xffffff });
-        const mesh = new T.Mesh(geo, mat);
-        mesh.visible = false;
-        this.scene.add(mesh);
+        const batch = () => {
+            const geo = new T.BufferGeometry();
+            geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+            geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(indices);
+            vertices.length = uvs.length = indices.length = 0;
+            const mesh = new T.Mesh(geo, mat);
+            this.scene.add(mesh);
+            return mesh;
+        };
+        mat.visible = false;
+        batch();
+        // The reef and the city have coral banks and rubble instead of trees.
+        if (m === 'shark' || m === 'city') {
+            limitHaze(mat, m === 'shark' ? 30 : 49);
+            for (let i = 0; i < 12; i++) {
+                const a = .67 + i * .45 + this.random() * .16;
+                const r = (i % 2 ? 83 : 122) + this.random() * 9;
+                const n = Math.floor(4 + this.random() * 7);
+                for (let j = 0; j < n; j++) {
+                    const x = (j - n / 2) * 2.8;
+                    tuft(x, this.random() * 5, (m === 'city' ? 4 : 6) * (.66 + this.random()));
+                }
+                const mesh = batch();
+                mesh.position.set(r * Math.sin(a), 0, -r * Math.cos(a));
+                mesh.rotation.y = -a;
+                this.clusters.push({ mesh, centre: mesh.position.clone(), trees: [], parallax: depthFactor(r) });
+            }
+        }
         this.texture(root + 'edges.webp', map => {
             this.edges = map;
             mat.map = map;
             mat.needsUpdate = true;
-            mesh.visible = true;
+            mat.visible = true;
         });
     }
-    /** Two belts, beyond the flight boundary. They never enter collision tests. */
-    private asteroids() {
-        if (this.belt.length) return;
+    /** Project both asteroid belts without moving any interactive targets. */
+    private asteroids(camera: T.PerspectiveCamera) {
+        if (!this.belt.length) this.makeBelts();
+        this.rocks.forEach(({ anchor, rest, factor }, i) => {
+            const position = parallaxOffset(camera, anchor, factor, this.offset).add(anchor);
+            this.projected.copy(rest).setPosition(position);
+            for (const batch of this.belt) batch.setMatrixAt(i, this.projected);
+        });
+        for (const batch of this.belt) batch.instanceMatrix.needsUpdate = true;
+    }
+    private makeBelts() {
         const rock = this.models.scenery('asteroid');
         if (!rock) return;
         const n = 64;
         for (const mesh of rock.children) {
             if (!(mesh instanceof T.Mesh)) continue;
             const batch = new T.InstancedMesh(mesh.geometry, mesh.material, n);
+            batch.frustumCulled = false;
             this.belt.push(batch);
             this.scene.add(batch);
         }
         const obj = new T.Object3D();
         for (let i = 0; i < n; i++) {
-            const angle = i * 2.4 + this.random() * 0.1;
-            const radius = (i % 2 ? 99 : 151) + this.random() * 10;
-            const y = Math.sin(angle * 2.2) * 16 + (i % 2 ? 13 : -18) + this.random() * 10;
+            const angle = i === 0 ? 0.21 : i === 1 ? -0.24 : i * 2.4 + this.random() * 0.1;
+            const radius = (i % 2 ? 82 : 139) + this.random() * 10;
+            const y = i === 0 ? 13 : i === 1 ? 7 : Math.sin(angle * 2.2) * 16 + (i % 2 ? 13 : -18) + this.random() * 10;
             obj.position.set(Math.sin(angle) * radius, y, -Math.cos(angle) * radius);
             obj.rotation.set(i, angle, i * 0.8);
-            obj.scale.setScalar(0.26 + this.random() * 0.72);
+            obj.scale.setScalar(i < 2 ? 2 : 0.45 + this.random() * 1.05);
             obj.updateMatrix();
-            for (const batch of this.belt) batch.setMatrixAt(i, obj.matrix);
+            this.rocks.push({ anchor: obj.position.clone(), rest: obj.matrix.clone(), factor: depthFactor(radius) });
         }
     }
     private particles() {
@@ -342,8 +419,9 @@ export class Landscape {
         }
         if (this.floor && mode === 'island') this.floor.color.setRGB(1, 1 - time * 0.0034, 1 - time * 0.0055);
         if (this.dust) this.dust.position.y = Math.sin(time * 0.36) * 1.2;
-        if (mode === 'space') this.asteroids();
-        if (mode === 'eagle') this.projectShoals(camera);
+        this.horizon.update(camera);
+        if (mode === 'space') this.asteroids(camera);
+        if (this.clusters.length) this.projectClusters(camera);
         this.vegetation(camera, s);
     }
     destroy() {

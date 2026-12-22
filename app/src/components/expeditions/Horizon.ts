@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { depthFactor, parallaxOffset } from '../parallax';
 import type { Mode } from './world';
 
 const art = './asset-packs/adventures/art/';
@@ -24,16 +25,17 @@ const settings = {
 // The lake has real wooded islets instead of a second painted shoreline.
 type Landmark = [image: string, angle: number, radius: number, width: number];
 const details: Partial<Record<Mode, Landmark[]>> = {
-    lion: [['grove', -0.26, 88, 32], ['plateau', 2.98, 137, 54]],
-    city: [['ruins', 0.26, 91, 34], ['factory', -1.86, 118, 45]],
-    west: [['mesa', -0.26, 109, 43]],
-    jeep: [['mesa', 0.32, 107, 42]],
-    island: [['palms', -0.27, 88, 30], ['ferns', 1.94, 122, 35]],
-    pirate: [['palms', 2.37, 127, 37]],
-    dino: [['ferns', 0.3, 92, 33]],
-    kingdom: [['hamlet', -0.28, 94, 37], ['tower', 2.31, 134, 43]],
-    dragon: [['tower', -0.29, 122, 52]],
-    shark: [['coral', -0.27, 87, 30], ['shelf', 2.37, 128, 45]],
+    lion: [['grove', -0.26, 86, 31], ['plateau', 0.26, 137, 51]],
+    city: [['ruins', 0.26, 87, 33], ['factory', -0.29, 128, 45]],
+    west: [['mesa', -0.27, 128, 48], ['arch', 0.31, 87, 31]],
+    jeep: [['mesa', 0.31, 86, 34], ['arch', -0.29, 126, 46]],
+    island: [['palms', -0.27, 86, 30], ['karst', 0.29, 133, 50], ['ferns', 1.94, 122, 35]],
+    pirate: [['palms', -0.06, 99, 29], ['karst', -0.61, 143, 49],
+             ['ferns', 1.49, 94, 32], ['volcano', 2.85, 139, 55]],
+    dino: [['ferns', 0.3, 85, 33], ['karst', -0.32, 132, 47]],
+    kingdom: [['hamlet', -0.28, 89, 36], ['tower', 0.29, 131, 46], ['palace', 2.32, 117, 41]],
+    dragon: [['tower', -0.29, 126, 52], ['hamlet', 0.28, 86, 34], ['palace', -2.29, 132, 56]],
+    shark: [['coral', -0.27, 85, 30], ['shelf', 0.29, 124, 45]],
 };
 
 /** Intersect the actual view ray with one continuous cylinder. The joined
@@ -129,11 +131,16 @@ function landmark(map: T.Texture, [, angle, radius, width]: Landmark) {
     const mesh = new T.Mesh(geometry, new T.MeshBasicMaterial({
         map, vertexColors: true, fog: false, transparent: true, depthWrite: false,
     }));
-    mesh.renderOrder = -8;
-    return mesh;
+    // Landmarks are built in world coordinates. Translate the whole arc so its
+    // silhouette remains rigid and the farther one always draws first.
+    const anchor = new T.Vector3(radius * Math.sin(angle), 0, -radius * Math.cos(angle));
+    const factor = depthFactor(radius);
+    mesh.renderOrder = -radius;
+    return { mesh, anchor, factor };
 }
 
 export class Horizon {
+    private landmarks: ReturnType<typeof landmark>[] = [];
     private layers: T.Mesh<T.BufferGeometry, T.Material>[] = [];
     private maps: T.Texture[] = [];
     private dead = false;
@@ -160,10 +167,18 @@ export class Horizon {
         }
         add(art + 'orbit/' + mode + '.webp', map => sky(map, mode, deep));
         for (const point of details[mode] ?? []) {
-            add(art + 'depth/' + point[0] + '.webp', map => landmark(map, point));
+            add(art + 'depth/' + point[0] + '.webp', map => {
+                const item = landmark(map, point);
+                this.landmarks.push(item);
+                return item.mesh;
+            });
         }
     }
+    update(camera: T.PerspectiveCamera) {
+        for (const { mesh, anchor, factor } of this.landmarks) parallaxOffset(camera, anchor, factor, mesh.position);
+    }
     destroy() {
+        this.landmarks.length = 0;
         this.dead = true;
         this.maps.forEach(map => map.dispose());
         for (const layer of this.layers) {
