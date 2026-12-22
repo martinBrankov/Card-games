@@ -1,3 +1,4 @@
+import { onPane } from './base/look';
 import { glassIcon } from './base/glassIcon';
 
 import { inkFor } from './base/glassStyles';
@@ -49,6 +50,8 @@ export interface ButtonConfig extends ControlConfig {
     /** Built-in color set used for any state not given in `assets`. */
     variant: ButtonVariant;
     dialogAction?: boolean;
+    /** Glass only: the button sits on a glass pane (a dialog) and keeps just a little white (`onPane`). */
+    onPane?: boolean;
     /** Your own assets per state (images or drawn). Anything missing comes from `variant`. */
     assets: DeepPartial<ButtonAssets>;
     /** Each press flips active ⇄ inactive. */
@@ -332,7 +335,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.pane.visible = true;
             this.pane.y = dy;
             const mode = !this.active ? 'inactive' : (c.toggle || this.controlledSelection) ? 'selected' : 'active';
-            const style = glassFace(this.pane.clear(), this.frost, 0, 0, w, h, this.state, mode);
+            const style = glassFace(this.pane.clear(), this.config.onPane ? onPane(this.frost) : this.frost, 0, 0, w, h, this.state, mode);
             const color = inkFor(style);
             const effects = glassText(style);
             if (this.heading) Object.assign(this.heading.style, effects, { fill: color });

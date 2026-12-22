@@ -250,7 +250,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
 
     private setCards(cards: CardData[]): void {
         this.drag = null;
-        if (this.uiLook.table && this.cards.length && cards.length && this.config.faceUp && this.config.fan > 0) {
+        if (this.uiLook.tableLayout && this.cards.length && cards.length && this.config.faceUp && this.config.fan > 0) {
             this.sync({ cards, from: this.cardPoint() });
             return;
         }
@@ -328,7 +328,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         const { maxWidth, cardWidth, arc, spread } = this.config;
         const half = (n - 1) / 2;
         // Adapt only face-up fans. Community rows, stock and hidden hands keep their own geometry.
-        const adapt = this.uiLook.table && this.config.faceUp && this.config.fan > 0 && maxWidth >= 280;
+        const adapt = this.uiLook.tableLayout && this.config.faceUp && this.config.fan > 0 && maxWidth >= 280;
         const limit = Math.min(82, this.config.fanLimit ?? 82, cardWidth + 34);
         const step = adapt ? Math.min(spread, .53) : spread;
         const width = adapt ? Math.min(limit, (maxWidth - 8) / (1.14 + (n - 1) * step)) : cardWidth;
@@ -352,7 +352,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
             card.zIndex = i;
             if (this.drag?.active && this.drag.card === card) return;
             const s = this.slot(i, n);
-            if (animate) void moveTo(card, this, s, { rotation: s.rotation, scale: s.scale, duration: this.uiLook.table ? 330 : 260, flip: card === flipCard, easing: ease.outQuad });
+            if (animate) void moveTo(card, this, s, { rotation: s.rotation, scale: s.scale, duration: this.uiLook.tableLayout ? 330 : 260, flip: card === flipCard, easing: ease.outQuad });
             else {
                 stopMotion(card);
                 card.position.set(s.x, s.y);
@@ -394,7 +394,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         stopMotion(d.card);
         d.card.zIndex = 1000;
         tween(d.card, { rotation: 0 }, 120);
-        const lift = this.uiLook.table ? Math.min((this.config.fanLimit ?? 82) / this.config.cardWidth, d.card.scale.x * 1.08) : 1.08;
+        const lift = this.uiLook.tableLayout ? Math.min((this.config.fanLimit ?? 82) / this.config.cardWidth, d.card.scale.x * 1.08) : 1.08;
         tween(d.card.scale, { x: lift, y: lift }, 120);
         return true;
     }

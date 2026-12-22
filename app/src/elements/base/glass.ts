@@ -49,19 +49,32 @@ export function glassDialog(g: Graphics, glass: GlassLook, x: number, y: number,
 }
 
 const filters = new WeakMap<Look, ReturnType<typeof glassFilter>>();
+const rounds = new WeakMap<Look, Look>();
+/** The same look with corners too large to reach: the shader's rim follows a circle. */
+function roundOf(look: Look): Look {
+    let round = rounds.get(look);
+    if (!round) {
+        round = { ...look, radius: 999 };
+        rounds.set(look, round);
+    }
+    return round;
+}
 
 // Each mask gets its own bounds. Keep text and icons outside the backdrop pass.
+/** A control's glass pane; `round` = a circle (the header's buttons), else the preset's corners. */
 export function glassFace(g: Graphics, glass: GlassLook, x: number, y: number, w: number, h: number,
-    state: ControlState = 'normal', mode: Mode = 'active') {
+    state: ControlState = 'normal', mode: Mode = 'active', round = false) {
     const look = glass.styles[mode][state];
     if (w < 2 || h < 2) return look;
-    let filter = filters.get(look);
+    // the shader draws the rim along the preset's corners: a round pane has its own look (a radius it cannot reach)
+    const shape = round ? roundOf(look) : look;
+    let filter = filters.get(shape);
     if (!filter) {
-        filter = glassFilter(look, undefined, state);
-        filters.set(look, filter);
+        filter = glassFilter(shape, undefined, state);
+        filters.set(shape, filter);
     }
     if (g.filters?.[0] !== filter) g.filters = [filter];
-    const radius = Math.min(look.radius, w / 2, h / 2);
+    const radius = round ? Math.min(w, h) / 2 : Math.min(look.radius, w / 2, h / 2);
     g.roundRect(x, y, w, h, radius).fill(maskColor(look));
     g.alpha = paneAlpha(state) * look.opacity / 100;
     return look;

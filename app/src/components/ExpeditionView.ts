@@ -46,7 +46,7 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
     readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('ExpeditionView', DEFAULTS, settings, context);
-        const nav = this.uiLook.table?.navigation;
+        const nav = this.uiLook.navigation;
         if (nav && this.uiLook.table?.palette.adventure) {
             const pause = () => this.hud.pause();
             nav.pause = pause;

@@ -12,7 +12,8 @@ import type { Stage } from './Stage';
 const iconRatio = 0.56;
 // Keep all glass masks in the same 24-unit design space, independent of the SVG viewBox.
 const paneSide = 24 / iconRatio;
-const controlInset = (side: number, look: UiLook) => look.glass?.cardTable ? side * 0.105 : 0;
+// Belot's own glass header kept its square buttons a little inside the touch area; the table layout's are round.
+const controlInset = (side: number, look: UiLook) => look.glass?.cardTable && !look.tableLayout ? side * 0.105 : 0;
 
 /** Visible right edge of the top controls in scene units, excluding the touch padding. */
 export function controlRightInset(nav: HTMLElement, stage: Stage, look: UiLook = CLASSIC_LOOK) {
@@ -30,12 +31,15 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     const glass = look.glass;
     const layer = new Container({ label: 'play-controls' });
     content.addChild(layer);
+    // The table layout's bar (the Emerald table and glass): it blurs the game's picture behind it, tinted with the
+    // palette or, under glass, smoked so the glass buttons stand out (WebGL); elsewhere a plain veil.
+    // the 3D adventures float their header over the scene (no bar)
     const adventure = cardTheme?.palette.adventure;
-    const header = cardTheme && !adventure ? layer.addChild(new Graphics()) : null;
-    // The bar blurs the game's picture behind it, tinted with the palette (WebGL); elsewhere a plain veil.
-    const blurred = !!header && !!cardTheme && stage.backdrops;
-    if (header && cardTheme && blurred) {
-        const filter = backdropBlur(cardTheme.palette.panel, 0.72, 12);
+    const header = look.tableLayout && !adventure ? layer.addChild(new Graphics()) : null;
+    const barTint = cardTheme ? { color: cardTheme.palette.panel, mix: 0.72 } : { color: 0x0d1016, mix: 0.5 };
+    const blurred = !!header && stage.backdrops;
+    if (header && blurred) {
+        const filter = backdropBlur(barTint.color, barTint.mix, 12);
         header.filters = [filter];
         layer.once('destroyed', () => filter.destroy());
     }
@@ -110,9 +114,9 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         const room = Math.max(1, canvas.width - 2 * (inset + 5));
         logo.scale.set(Math.min(room / logo.texture.width, menu.height * (adventure ? 1.18 : 1) / logo.texture.height) * stage.width / canvas.width);
         logo.position.set(stage.width / 2, (menu.top + menu.height / 2 - canvas.top) * stage.height / canvas.height);
-        if (header && edge && cardTheme) {
-            header.clear().rect(0,0,stage.width,view.y).fill(blurred ? { color: 0xffffff } : { color: cardTheme.palette.panel, alpha: .8 });
-            edge.clear().moveTo(0,view.y).lineTo(stage.width,view.y).stroke({ color: 0xdebe6e, alpha: .28, width: 1 });
+        if (header && edge) {
+            header.clear().rect(0,0,stage.width,view.y).fill(blurred ? { color: 0xffffff } : { color: barTint.color, alpha: .8 });
+            edge.clear().moveTo(0,view.y).lineTo(stage.width,view.y).stroke(cardTheme ? { color: 0xdebe6e, alpha: .28, width: 1 } : { color: 0xffffff, alpha: .24, width: 1 });
         }
         shade.clear().rect(0, 0, stage.width, view.y).fill(0xffffff);
         for (const { element, graphic, pane, state } of buttons) {
@@ -137,7 +141,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
                 const interaction = element.matches(':disabled') ? 'disabled'
                     : state === 'normal' && element.matches(':focus-visible') ? 'hover' : state;
                 const face = glassFace(pane.clear(), glass!, inset, inset, paneSide - 2 * inset, paneSide - 2 * inset, interaction,
-                    element.getAttribute('aria-pressed') === 'true' ? 'selected' : 'active');
+                    element.getAttribute('aria-pressed') === 'true' ? 'selected' : 'active', look.tableLayout);
                 color = inkFor(face);
                 glassIcon(graphic, face);
                 graphic.alpha = face.opacity / 100;

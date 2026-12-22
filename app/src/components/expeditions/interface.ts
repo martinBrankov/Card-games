@@ -163,7 +163,7 @@ export class Interface {
         this.started = true;
         if (this.modal) return;
         const half = Math.min(390, w - 56) / 2;
-        if (!this.uiLook.table?.navigation?.pause && Math.hypot(x - (w / 2 + half - 22), y - 23) < 20) {
+        if (!this.uiLook.navigation?.pause && Math.hypot(x - (w / 2 + half - 22), y - 23) < 20) {
             this.pause();
             return;
         }
@@ -283,7 +283,7 @@ export class Interface {
         const meters = fill(t.metres, { n: Math.round(dist) });
         const timer = left < 16 ? '#ff785f' : '#ffcf61';
         const count = missionCount(s);
-        const hasPause = !!this.uiLook.table?.navigation?.pause;
+        const hasPause = !!this.uiLook.navigation?.pause;
         panel(c, l, 6, mw, 76, 18);
         c.save();
         c.translate(r, 6);

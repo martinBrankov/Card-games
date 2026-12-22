@@ -63,7 +63,7 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     private readonly surface?: Panel;
     private readonly buttons = new Map<string, Button>();
     private visibleIds: string[];
-    private readonly motion = this.uiLook.table ? new LayoutMotion() : null;
+    private readonly motion = this.uiLook.tableLayout ? new LayoutMotion() : null;
 
     constructor(settings?: Settings<ActionBarConfig>, context?: ComponentContext) {
         super('ActionBar', DEFAULTS, settings, context);

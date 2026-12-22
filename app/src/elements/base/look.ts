@@ -26,18 +26,19 @@ export interface CardTheme {
     title: HTMLCanvasElement;
     mark: Texture;
     icons: Map<string, Texture>;
-    /** The page's own buttons, offered again in the game's menus. */
-    navigation?: {
-        fullscreenLabel: () => string;
-        sound?: { label: () => string; toggle: () => void };
-        pause?: () => void;
-        fullscreen: () => void;
-        home: () => void;
-        /** The page's words for the menu's first item and the way back to the lobby. */
-        resumeLabel: string;
-        homeLabel: string;
-    };
     dialog: FillGradient;
+}
+
+/** The page's own buttons that left the top bar (full screen, the lobby), offered again in the game's menus. */
+export interface PageNavigation {
+    fullscreenLabel: () => string;
+    sound?: { label: () => string; toggle: () => void };
+    pause?: () => void;
+    fullscreen: () => void;
+    home: () => void;
+    /** The page's words for the menu's first item and the way back to the lobby. */
+    resumeLabel: string;
+    homeLabel: string;
 }
 
 /** Frosted glass controls: the twelve looks of the player's preset and what is derived from it. */
@@ -61,10 +62,18 @@ export interface GlassLook {
 export interface UiLook {
     readonly glass: GlassLook | null;
     readonly table: CardTheme | null;
+    /**
+     * The Emerald table's geometry – adaptive hands of bigger cards, round header buttons, the menu with the lobby in
+     * it – with the Emerald table and with glass (Martin, 23.12.2026: the glass variant matches the new interface's
+     * positions and sizes); the classic look keeps its own.
+     */
+    readonly tableLayout: boolean;
+    /** The page's buttons that moved into the game's menus (set by the page with the table layout). */
+    navigation?: PageNavigation;
 }
 
 /** The pack's own pictures, no glass, no table. */
-export const CLASSIC_LOOK: UiLook = { glass: null, table: null };
+export const CLASSIC_LOOK: UiLook = { glass: null, table: null, tableLayout: false };
 
 /** A glass look from the player's styles. */
 export function glassLook(styles: Styles, cardTable = false): GlassLook {
@@ -74,3 +83,21 @@ export function glassLook(styles: Styles, cardTable = false): GlassLook {
 
 /** The default glass preset (what a player gets before saving one in Glass Lab). */
 export const DEFAULT_GLASS: GlassLook = glassLook(makeStyles());
+
+/** How much of a control's white a button keeps on a glass pane (a dialog): clear glass on frosted glass. */
+const PANE_WHITE = 0.22;
+const panes = new WeakMap<GlassLook, GlassLook>();
+/**
+ * The look of buttons that sit on a glass pane (dialogs, menus): the pane is already frosted and white, so a button
+ * with the full white turns into a milky slab (Martin, 23.12.2026). They keep the rim and a little white.
+ */
+export function onPane(glass: GlassLook): GlassLook {
+    let pane = panes.get(glass);
+    if (!pane) {
+        const styles = Object.fromEntries(Object.entries(glass.styles).map(([mode, states]) =>
+            [mode, Object.fromEntries(Object.entries(states).map(([state, look]) => [state, { ...look, white: Math.round(look.white * PANE_WHITE) }]))])) as unknown as Styles;
+        pane = { ...glassLook(styles, glass.cardTable), ink: glass.ink };
+        panes.set(glass, pane);
+    }
+    return pane;
+}

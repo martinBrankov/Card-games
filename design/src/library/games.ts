@@ -23,7 +23,7 @@ export const GAME_ENTRIES: LibraryEntry[] = GAMES.map((info) => ({
         if (palette) {
             const { prepareTable } = await import('@app/core/belotEmerald/sharedTable');
             const table = await prepareTable(palette, info.name, info.id);
-            ctx.injector.value(THEME, { ...ctx.injector.get(THEME), look: { glass: null, table } });
+            ctx.injector.value(THEME, { ...ctx.injector.get(THEME), look: { glass: null, table, tableLayout: true } });
         }
         const launched = await launchGame(info.id, ctx.injector);
         launched.host.resize(PHONE.width, PHONE.height);

@@ -285,6 +285,13 @@ body > #panel.modal {
     filter: drop-shadow(var(--glass-icon-shadow));
 }
 
+/* A button on a glass pane (a dialog) keeps a little of its white: clear glass on frosted glass, with its rim
+   (Martin, 23.12.2026: on the pane the buttons were milky and lost the glass). The Pixi dialogs do the same (`onPane`). */
+:root[data-skin="glass"] :is(.player-menu, .mode-card, #panel.modal) :is(button, .mode-choice) {
+    background: linear-gradient(rgb(255 255 255 / calc(var(--glass-white) * .22 + 9%)), rgb(255 255 255 / calc(var(--glass-white) * .22)) 50%, rgb(255 255 255 / calc(var(--glass-white) * .22 + 5%)));
+    box-shadow: inset 0 0 6px rgb(255 255 255 / var(--glass-rim)), 0 2px 6px #0003;
+}
+
 /* Match the Emerald header and reserve equal clearance above and below its controls. */
 #play-controls.card-table {
     --bar: clamp(54px, 8.5dvh, 72px);

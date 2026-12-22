@@ -147,7 +147,7 @@ export class PlayerSeat extends Component<PlayerSeatConfig, PlayerSeatCommands, 
         this.glow.clear();
         if (this.active) halo(this.glow, glow, -avatarSize / 2, -avatarSize / 2, avatarSize, avatarSize, avatarSize / 2, 20);
         this.cards.position.set(WIDTH - 12, 14);
-        const right = this.uiLook.table && typeof this.config.image === 'string' && this.config.image.endsWith('/avatarRight');
+        const right = this.uiLook.tableLayout && typeof this.config.image === 'string' && this.config.image.endsWith('/avatarRight');
         this.chips?.position.set(cx + (right ? -1 : 1) * (avatarSize / 2 + 26), ay + 16);
         this.chips?.show(score ?? 0);
 

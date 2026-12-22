@@ -152,7 +152,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const { content, buttonLayout, texts, textColor, summary } = this.config;
         const adventure = this.uiLook.table?.palette.adventure;
         const rules = this.rulesPage;
-        const nav = this.uiLook.table?.navigation;
+        const nav = this.uiLook.navigation;
         // the rules page goes back with the menu's own back button (its label is the game's)
         const back = this.config.buttons.find((b) => b.value === 'back' || b.value === this.config.dismissValue);
         const buttons: ModalButton[] = rules ? [{ ...rules, label: back?.label ?? '‹', value: 'back' }] : [...this.config.buttons];
@@ -347,6 +347,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 height: BUTTON_H,
                 variant: b.variant ?? 'primary',
                 dialogAction: !!this.uiLook.table,
+                onPane: !!this.uiLook.glass,
                 active: this.uiLook.table ? i === 0 && !b.secondary : !b.secondary,
                 disabled: Boolean(b.disabled),
                 assets: b.assets ?? {},
@@ -354,11 +355,11 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
             });
             this.listen(button.output.on('press'), () => {
                 if (b.value === 'table-sound') {
-                    this.uiLook.table?.navigation?.sound?.toggle();
+                    this.uiLook.navigation?.sound?.toggle();
                     this.render();
                 } else if (b.value === 'table-full' || b.value === 'table-home') {
                     this.close(this.config.dismissValue ?? 'back');
-                    const nav = this.uiLook.table?.navigation;
+                    const nav = this.uiLook.navigation;
                     if (b.value === 'table-full') nav?.fullscreen();
                     else nav?.home();
                 } else this.close(b.value);

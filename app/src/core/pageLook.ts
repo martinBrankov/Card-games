@@ -34,9 +34,9 @@ export function saveGlassStyles(styles: Styles): void {
  * glass when the player chose it in the lobby (`?skin=` previews it), else the classic look.
  */
 export function pageLook(gameId: string | null | undefined, table: CardTheme | null): UiLook {
-    if (table) return { glass: null, table };
-    if (readSkin() !== 'glass') return CLASSIC_LOOK;
-    return { glass: glassLook(savedGlassStyles(), GLASS_CARD_TABLES.includes(gameId ?? '')), table: null };
+    if (table) return { glass: null, table, tableLayout: true };
+    if (readSkin() !== 'glass') return { ...CLASSIC_LOOK };
+    return { glass: glassLook(savedGlassStyles(), GLASS_CARD_TABLES.includes(gameId ?? '')), table: null, tableLayout: true };
 }
 
 /** Mark the page for its CSS (`html[data-skin]`): the HTML controls follow the same look. */

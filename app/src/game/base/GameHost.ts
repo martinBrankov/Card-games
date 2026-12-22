@@ -88,7 +88,7 @@ export interface GameHost {
     packUrl(pack: string): string;
     readonly scene: GameScene;
     /** The UI material the page chose; a game may lay its parts out for it (the parts draw it themselves). */
-    readonly look: { readonly glass: boolean; readonly table: boolean };
+    readonly look: { readonly glass: boolean; readonly table: boolean; /** The Emerald table's geometry (table and glass). */ readonly tableLayout: boolean };
     /** Data kept on this device (best scores, banks, progress); never throws. */
     readonly storage: GameStorage;
     /** The page: address parameters, whether it is hidden, key presses. */

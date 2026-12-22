@@ -104,6 +104,8 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
         return this.create(Hand, {
             maxWidth: 390,
             cardWidth: 60,
+            // the table layout's bigger fan stops above the south portrait
+            fanLimit: 70,
             fan: 10,
             arc: 14,
             selectMode: 'single',

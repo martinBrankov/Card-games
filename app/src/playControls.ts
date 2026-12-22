@@ -89,7 +89,6 @@ function setupFullscreen(button: HTMLButtonElement): void {
 /** The page's HTML controls (lobby, menu, sound, full screen) in the page's look; returns the scene's top inset. */
 export function playControls(standalone = false, look: UiLook) {
     markPageLook(look);
-    const cardTheme = look.table;
     const styles = look.glass?.styles ?? savedGlassStyles();
     const style = document.documentElement.style;
     const popup = styles.active.normal;
@@ -112,7 +111,8 @@ export function playControls(standalone = false, look: UiLook) {
     }
     const controls = document.createElement('nav');
     controls.id = 'play-controls';
-    if (cardTheme) controls.classList.add('card-table');
+    // The Emerald table's header (round buttons, a bar) for the table and for glass: `card-table` is geometry only.
+    if (look.tableLayout) controls.classList.add('card-table');
     controls.setAttribute('aria-label', 'Управление на играта');
     controls.innerHTML = `
         <div class="play-navigation">
@@ -134,7 +134,7 @@ export function playControls(standalone = false, look: UiLook) {
             <button class="play-control" id="fullscreen" type="button" title="Цял екран" aria-label="Цял екран"></button>
         </div>
         <div id="play-tip" role="status"></div>`;
-    if (cardTheme?.palette.adventure) {
+    if (look.table?.palette.adventure) {
         controls.classList.add('adventure');
         const pause = document.createElement('button');
         pause.id = 'adventure-pause';
@@ -144,7 +144,7 @@ export function playControls(standalone = false, look: UiLook) {
         pause.setAttribute('aria-label', pause.title);
         pause.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5v13m9-13v13" stroke-width="4.5"/></svg>';
         pause.onclick = () => {
-            const handler = cardTheme.navigation?.pause;
+            const handler = look.navigation?.pause;
             if (handler) handler();
             else byId('game-menu').click(); // Sky Bridges pauses through its menu.
         };
@@ -158,13 +158,13 @@ export function playControls(standalone = false, look: UiLook) {
     // Under the card theme the lobby is an item of the game's menu („Към лобито“, Modal), like Belot's table: the bar
     // keeps the menu, the title, the sound and full screen (Martin: „хоум бутона го вкарай в бургер менюто, както е на
     // белот, за всички игри“). The hidden link stays in the page: the menu's item follows it (`navigation.home`).
-    if (cardTheme) home.hidden = true;
+    if (look.tableLayout) home.hidden = true;
     const full = byId<HTMLButtonElement>('fullscreen');
     setupFullscreen(full);
-    if (cardTheme) cardTheme.navigation = {
+    if (look.tableLayout) look.navigation = {
         fullscreenLabel: () => full.hidden ? '' : full.title,
         fullscreen: () => full.click(),
-        sound: cardTheme.palette.adventure ? {
+        sound: look.table?.palette.adventure ? {
             label: () => byId('mute').title,
             toggle: () => byId('mute').click(),
         } : undefined,
@@ -172,7 +172,7 @@ export function playControls(standalone = false, look: UiLook) {
         resumeLabel: 'Продължи',
         homeLabel: home.title,
     };
-    return () => Math.ceil((cardTheme ? controls : home).getBoundingClientRect().bottom);
+    return () => Math.ceil((look.tableLayout ? controls : home).getBoundingClientRect().bottom);
 }
 
 export function linkSound(sound: Sound): void {
