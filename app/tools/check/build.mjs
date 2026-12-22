@@ -101,9 +101,6 @@ icons.generateBundle.call({
     },
 });
 
-// The player resolves the title artwork relative to the bundled module.
-copyFileSync(join(ROOT, 'src/core/title-plate.webp'), join(SITE, 'out/title-plate.webp'));
-
 const packs = join(SITE, 'asset-packs');
 // A junction on Windows: a directory symlink there needs admin rights or developer mode.
 if (!existsSync(packs)) symlinkSync(join(ROOT, 'public/asset-packs'), packs, process.platform === 'win32' ? 'junction' : 'dir');
