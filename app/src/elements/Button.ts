@@ -1,7 +1,6 @@
-import { cardTheme } from './base/cardTheme';
 import { glassIcon } from './base/glassIcon';
-import { inkFor } from '../../../shared/glassSettings';
-import { belotGlass, glass } from '../../../shared/gameSkin';
+
+import { inkFor } from './base/glassStyles';
 import { glassText, glassFace } from './base/glass';
 import { Container, FillGradient, Graphics, Rectangle, Text, type FederatedPointerEvent, type TextStyleFontWeight } from 'pixi.js';
 import { Control, type ControlCommands, type ControlConfig, type ControlOutput } from './base/Control';
@@ -133,7 +132,7 @@ export function variantAssets(theme: Theme, variant: ButtonVariant): ButtonAsset
  */
 export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> {
     private readonly skin: SkinView;
-    private readonly pane = glass ? new Graphics() : null;
+    private readonly pane = this.uiLook.glass ? new Graphics() : null;
     private suit = '';
 
     private readonly content = new Container({ label: 'content' });
@@ -229,7 +228,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     }
 
     private setActive(active: boolean): void {
-        if (active === this.active && (this.controlledSelection || !glass)) return;
+        if (active === this.active && (this.controlledSelection || !this.uiLook.glass)) return;
         this.controlledSelection = true;
         this.active = active;
         this.config = { ...this.config, active };
@@ -241,14 +240,14 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     /** Rebuild label / icon (texts, icon or sizes changed). */
     private rebuildContent(): void {
         const c = this.config;
-        if (glass || cardTheme) {
+        if (this.uiLook.glass || this.uiLook.table) {
             const bg = c.assets.active?.normal?.background;
             const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
             const suits: Record<string, string> = { suitClubs: '♣', suitDiamonds: '♦', suitHearts: '♥', suitSpades: '♠', menuButton: '☰' };
             this.suit = c.texts.label ? '' : suits[key.split('/').pop()!] ?? '';
         }
         this.labelText.text = this.suit || c.texts.label;
-        this.labelText.style = { fontFamily: fontFamily(this.context.theme, cardTheme ? 'ui' : c.font), fontSize: this.suit ? c.height * (belotGlass ? 1.04 : 0.68) : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
+        this.labelText.style = { fontFamily: fontFamily(this.context.theme, this.uiLook.table ? 'ui' : c.font), fontSize: this.suit ? c.height * ((!!this.uiLook.glass?.cardTable) ? 1.04 : 0.68) : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
         this.labelText.visible = this.labelText.text.length > 0;
 
         this.iconView?.destroy();
@@ -276,7 +275,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         const { width, paddingX } = this.config;
         if (width === null || !this.labelText.visible) return;
         // Suit glyphs have large font ascenders and descenders outside the visible symbol.
-        const suitKey = belotGlass && /^[♣♦♥♠]$/.test(this.suit);
+        const suitKey = (!!this.uiLook.glass?.cardTable) && /^[♣♦♥♠]$/.test(this.suit);
         const room = width - (suitKey ? 6 : paddingX) - iconW - (iconW ? ICON_GAP : 0);
         const scale = Math.min(1, Math.max(1, room) / Math.max(1, this.labelText.width), (suitKey ? this.config.height * 1.15 : this.config.height - 4) / Math.max(1, this.labelText.height));
         this.labelText.scale.set(scale);
@@ -303,7 +302,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         const dy = look.offsetY ?? 0;
         const fallback: DrawnSkin = { fill: this.context.theme.panel };
 
-        if (cardTheme && (this.labelText.visible || this.iconView || this.heading)) {
+        if (this.uiLook.table && (this.labelText.visible || this.iconView || this.heading)) {
             const bg = this.config.assets.active?.normal?.background;
             const key = typeof bg === 'string' ? bg : bg && 'texture' in bg ? String(bg.texture) : '';
             // The gold action: the skin's `buttonGold`, or a game's own picture button with dark writing (a light, gold
@@ -312,7 +311,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             const darkInk = typeof ink === 'number' && (((ink >> 16) & 255) * 0.299 + ((ink >> 8) & 255) * 0.587 + (ink & 255) * 0.114) / 255 < 0.35;
             const primary = this.config.dialogAction ? this.active : this.active && (key ? key.endsWith('buttonGold') || darkInk : this.config.variant === 'primary');
             const suit = /^[♣♦♥♠]$/.test(this.labelText.text);
-            const fill = suit ? 0xfffcf2 : primary ? 0xffd57f : this.config.variant === 'danger' ? 0x7d2634 : cardTheme.palette.panel;
+            const fill = suit ? 0xfffcf2 : primary ? 0xffd57f : this.config.variant === 'danger' ? 0x7d2634 : this.uiLook.table.palette.panel;
             const color = suit ? (/[♦♥]/.test(this.labelText.text) ? 0xdc233d : 0x142332) : primary ? 0x322101 : 0xfffdf3;
             this.skin.y = dy;
             this.skin.drawShape({ fill: this.config.dialogAction && !primary ? 0xffffff : fill,
@@ -333,7 +332,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.pane.visible = true;
             this.pane.y = dy;
             const mode = !this.active ? 'inactive' : (c.toggle || this.controlledSelection) ? 'selected' : 'active';
-            const style = glassFace(this.pane.clear(), 0, 0, w, h, this.state, mode);
+            const style = glassFace(this.pane.clear(), this.frost, 0, 0, w, h, this.state, mode);
             const color = inkFor(style);
             const effects = glassText(style);
             if (this.heading) Object.assign(this.heading.style, effects, { fill: color });
@@ -343,7 +342,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             const isSuit = !!this.suit || /^[♣♦♥♠]$/.test(symbol);
             glassIcon(this.labelText, isSuit ? style : undefined);
             if (!isSuit) Object.assign(this.labelText.style, effects);
-            this.labelText.style.fill = /[♦♥]/.test(symbol) ? (belotGlass ? 0xd00009 : 0xb70825)
+            this.labelText.style.fill = /[♦♥]/.test(symbol) ? ((!!this.uiLook.glass?.cardTable) ? 0xd00009 : 0xb70825)
                 : /^[♣♠]$/.test(symbol) ? 0x101013 : color;
             if (this.iconView) {
                 this.iconView.tint = color;

@@ -1,6 +1,5 @@
-import { cardTheme } from '../elements/base/cardTheme';
 import { LayoutMotion } from './base/layoutMotion';
-import { glass } from '../../../shared/gameSkin';
+
 import { Button, Panel, type SkinAsset, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type IconAsset, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -64,12 +63,12 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     private readonly surface?: Panel;
     private readonly buttons = new Map<string, Button>();
     private visibleIds: string[];
-    private readonly motion = cardTheme ? new LayoutMotion() : null;
+    private readonly motion = this.uiLook.table ? new LayoutMotion() : null;
 
     constructor(settings?: Settings<ActionBarConfig>, context?: ComponentContext) {
         super('ActionBar', DEFAULTS, settings, context);
         this.visibleIds = this.config.visible ?? this.config.actions.map((a) => a.id);
-        if (this.config.surface && !glass) {
+        if (this.config.surface && !this.uiLook.glass) {
             this.surface = this.make(Panel, { background: this.config.surface });
             this.addChild(this.surface);
         }
@@ -95,7 +94,7 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
             texts: { label: item.label },
             heading: item.heading ?? '',
             icon: item.icon ?? null,
-            variant: item.variant ?? (glass && this.config.surface ? 'secondary' : 'primary'),
+            variant: item.variant ?? (this.uiLook.glass && this.config.surface ? 'secondary' : 'primary'),
             assets: this.surface ? { active: { normal: { background: { fill: 0, fillAlpha: 0, shadow: false }, content: this.context.theme.text } } } : item.assets ?? {},
             paddingX: this.config.surface ? 8 : 16,
             height: this.config.buttonHeight,
@@ -150,7 +149,7 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
     private layoutButtons(place: (button: Button, width: number, x: number) => void, apply = false) {
         const shown = this.config.actions.filter((a) => this.visibleIds.includes(a.id));
         const { maxWidth } = this.config;
-        const gap = glass && this.config.surface ? Math.max(this.config.gap, 3) : this.config.gap;
+        const gap = this.uiLook.glass && this.config.surface ? Math.max(this.config.gap, 3) : this.config.gap;
         if (apply && this.surface) {
             this.surface.visible = shown.length > 0;
             this.tell(this.surface, 'setSize', { width: maxWidth, height: this.config.buttonHeight });

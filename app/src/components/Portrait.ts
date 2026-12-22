@@ -1,6 +1,3 @@
-import { cardTheme } from '../elements/base/cardTheme';
-import { ink } from '../elements/base/glass';
-import { belotGlass } from '../../../shared/gameSkin';
 import { Container, Graphics } from 'pixi.js';
 import { PlayingCard, halo, Avatar, Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -88,8 +85,8 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
         super('Portrait', DEFAULTS, settings, context);
         const { font, textColor } = this.config;
         this.avatar = this.make(Avatar, { size: this.config.size, image: this.config.image, texts: { name: this.config.texts.name } });
-        this.plate = this.make(Panel, { control: belotGlass, background: this.config.assets.label, width: this.config.labelWidth, height: this.config.labelHeight });
-        this.nameLabel = this.make(Label, { size: 15, weight: '700', font, color: belotGlass ? ink : textColor, anchorX: 0.5, anchorY: 0.5 });
+        this.plate = this.make(Panel, { control: (!!this.uiLook.glass?.cardTable), background: this.config.assets.label, width: this.config.labelWidth, height: this.config.labelHeight });
+        this.nameLabel = this.make(Label, { size: 15, weight: '700', font, color: (!!this.uiLook.glass?.cardTable) ? this.frost.ink : textColor, anchorX: 0.5, anchorY: 0.5 });
         this.bubbleBg = this.make(Panel, { background: this.config.assets.bubble, width: 80, height: 34 });
         this.bubbleText = this.make(Label, { size: 16, weight: '800', font, color: 0x2a1a0a, anchorX: 0.5, anchorY: 0.5 });
         this.markText = this.make(Label, { size: 12, weight: '800', font, color: 0x2a1a0a, anchorX: 0.5, anchorY: 0.5 });
@@ -221,9 +218,9 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
     protected render(): void {
         const { size, showLabel, labelWidth, labelHeight, texts } = this.config;
         this.tell(this.avatar, 'setName', texts.name);
-        this.plate.visible = showLabel && !cardTheme;
+        this.plate.visible = showLabel && !this.uiLook.table;
         this.nameLabel.visible = showLabel;
-        const plateY = size / 2 + (belotGlass ? -3 : 3);
+        const plateY = size / 2 + ((!!this.uiLook.glass?.cardTable) ? -3 : 3);
         this.tell(this.plate, 'setSize', { width: labelWidth, height: labelHeight });
         this.plate.position.set(-labelWidth / 2, plateY);
         this.tell(this.nameLabel, 'setText', texts.name);

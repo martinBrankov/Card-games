@@ -1,6 +1,8 @@
-import { cardTheme } from './cardTheme';
+import { CLASSIC_LOOK, type UiLook } from './look';
 /** Colors and fonts shared by all elements. Provide another Theme through the context to restyle everything. */
 export interface Theme {
+    /** The UI material of the page (classic, glass, the Emerald table); parts read it from here, never from globals. */
+    look: UiLook;
     font: string;
     mono: string;
     /** Classic look (card games, titles). */
@@ -38,6 +40,7 @@ export interface Theme {
 }
 
 export const DEFAULT_THEME: Theme = {
+    look: CLASSIC_LOOK,
     font: 'system-ui, -apple-system, Roboto, "Segoe UI", sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
     serif: 'Georgia, "Times New Roman", "Noto Serif", serif',
@@ -79,6 +82,6 @@ export const CONTROL_STATES: readonly ControlState[] = ['normal', 'hover', 'pres
 export type FontKind = 'ui' | 'mono' | 'serif';
 
 export function fontFamily(theme: Theme, kind: FontKind): string {
-    if (cardTheme && kind !== 'mono') return kind === 'serif' ? 'EmeraldLora' : 'EmeraldManrope';
+    if (theme.look.table && kind !== 'mono') return kind === 'serif' ? 'EmeraldLora' : 'EmeraldManrope';
     return kind === 'mono' ? theme.mono : kind === 'serif' ? theme.serif : theme.font;
 }

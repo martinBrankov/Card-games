@@ -1,12 +1,11 @@
-import { Button, DEFAULT_THEME, SignalBus, cardCode, pixiAssets } from '@app/elements';
+import { Button, cardCode } from '@app/elements';
 import { deckCards, type Buildable } from '@app/components';
 import { ASSOCIATION_CARDS, GoldSkin, associationCardRole, cardFaceRole, faceRole, packAsset } from '@app/game';
 import { Injector } from '@app/core/di/Injector';
-import { APP_BUS, ASSETS, KEYBOARD, MODALS, NETWORK, OVERLAY, SCREEN, SOUND, STAGE, THEME, TOASTS } from '@app/core/di/tokens';
 import { Stage } from '@app/core/Stage';
 import { Sound } from '@app/core/Sound';
 import { NetworkClient } from '@app/core/net/NetworkClient';
-import { KeyboardService, ModalService, ToastService } from '@app/core/services';
+import { registerCoreServices } from '@app/core/services/register';
 import { ContainerGameHost } from '@app/core/game/ContainerGameHost';
 import { DesignStore } from './model/DesignStore';
 import { getToken } from './model/github';
@@ -71,23 +70,12 @@ async function main(): Promise<void> {
     stageHost.append(h('div', { class: 'zoom' }, zoomIn, zoomOut, fitAll, h('span', { class: 'gap' }), pauseButton, undoButton, redoButton), status);
 
     // ---------------------------------------------------------------- app services (same as the app's core)
-    const stage = await Stage.create(stageHost, { background: '#1e2228' });
+    // backdrops: the Emerald header and glass panes blur what is behind them, as on play.html
+    const stage = await Stage.create(stageHost, { background: '#1e2228', backdrops: true });
     const injector = new Injector();
     const sound = new Sound();
     sound.muted = true;
-    injector
-        .value(THEME, DEFAULT_THEME)
-        .value(ASSETS, pixiAssets)
-        .value(STAGE, stage)
-        .value(OVERLAY, stage.overlay)
-        .value(SCREEN, stage.app.stage)
-        .value(APP_BUS, new SignalBus())
-        .value(SOUND, sound)
-        .singleton(NETWORK, () => new NetworkClient({ mock: true }))
-        .singleton(KEYBOARD, (inj) => new KeyboardService(inj, stage))
-        .singleton(TOASTS, (inj) => new ToastService(inj, stage))
-        .singleton(MODALS, (inj) => new ModalService(inj, stage));
-    injector.get(KEYBOARD);
+    registerCoreServices(injector, stage, { network: () => new NetworkClient({ mock: true }), sound: () => sound, crest: true });
     injector.onCreate((el) => {
         if (el instanceof Button) el.output.on('press').subscribe(() => sound.play('click'));
     });

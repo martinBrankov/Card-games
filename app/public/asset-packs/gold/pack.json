@@ -825,7 +825,8 @@
     "balloonsPurple": "games/balloons/purple@2x.webp",
     "balloonsOrange": "games/balloons/orange@2x.webp",
     "balloonsSky": "games/balloons/sky@2x.webp",
-    "backgroundBalloons": "games/balloons/background@2x.webp"
+    "backgroundBalloons": "games/balloons/background@2x.webp",
+    "headerTitlePlate": "header-title-plate.webp"
   },
   "extras": {
     "adventures-lion": {

@@ -1,4 +1,3 @@
-import { glass } from '../../../shared/gameSkin';
 import { GlassPanes } from '../elements/base/glass';
 import { beginGlassFrame } from '../elements/base/glassCanvas';
 import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
@@ -21,8 +20,8 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
     get controlsShade() {
         return this.hud.modal ? this.backdrop : null;
     }
-    private readonly panes = new GlassPanes();
-    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource);
+    private readonly panes = new GlassPanes(this.frost);
+    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.uiLook);
     private scene = new Sprite();
     private layer = new Sprite();
     private world?: Scene | VoyageScene;
@@ -100,7 +99,7 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
     }
     private drawHud() {
         if (!this.state) return;
-        if (glass) beginGlassFrame(this.hud.canvas, this.panes, this.size.width, this.size.height);
+        if (this.uiLook.glass) beginGlassFrame(this.hud.canvas, this.panes, this.size.width, this.size.height);
         this.hud.draw(this.state, this.world, this.failed);
     }
     protected render() {

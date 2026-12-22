@@ -1,5 +1,6 @@
-import { interactions, legacyEffects, effectColors, cssEffects, makeStyles, modes, paneAlpha, saveGlass, styles, validLook,
-    type Interaction, type Look, type Mode } from '../../../shared/glassSettings';
+import { interactions, legacyEffects, effectColors, cssEffects, makeStyles, modes, paneAlpha, validLook,
+    type Interaction, type Look, type Mode } from '../elements/base/glassStyles';
+import { savedGlassStyles, saveGlassStyles } from './pageLook';
 import { saveSkin } from '../../../shared/gameSkin';
 import { Application, Sprite, Texture } from 'pixi.js';
 import { neutralGlass } from '../elements/base/neutralGlass';
@@ -20,7 +21,7 @@ if (picker.selectedIndex < 0) picker.selectedIndex = 0;
 let image: HTMLImageElement | undefined;
 const modePicker = document.querySelector<HTMLSelectElement>('#mode')!;
 const tabs = document.querySelectorAll<HTMLButtonElement>('[data-state]');
-const draft = structuredClone(styles);
+const draft = structuredClone(savedGlassStyles());
 let mode = modes.find(m => m === params.get('mode')) ?? 'active';
 let state = interactions.find(s => s === params.get('state')) ?? 'normal';
 const fields = ['blur', 'white', 'radius', 'opacity', 'emphasis', 'textAlpha',
@@ -110,7 +111,7 @@ let timeout: number;
 document.querySelector<HTMLButtonElement>('#apply')!.onclick = () => {
     draft[mode][state] = readLook();
     try {
-        saveGlass(draft);
+        saveGlassStyles(draft);
         saveSkin('glass');
         status.textContent = 'Запазено за „Стъкло“ в този браузър. Отвори игра от лобито.';
     } catch { status.textContent = 'Браузърът не позволява запазване. Копирай линка към теста.'; }
@@ -126,7 +127,7 @@ host.prepend(app.canvas);
 const surface = document.createElement('canvas');
 const ctx = surface.getContext('2d')!;
 const backdrop = new Sprite(Texture.from(surface));
-const lens = neutralGlass();
+const lens = neutralGlass(draft.active.normal);
 app.stage.addChild(backdrop, lens.pane);
 
 // Draw only when the test pattern or viewport changes.

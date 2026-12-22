@@ -1,6 +1,6 @@
 import bundled from '../../shared/flags.json';
-import lobby from '../../lobby/data/lobby.json';
-import { featuresFor, parseFlags, pickFeatures, withCategories, type Features, type FlagsConfig } from '../../shared/flags';
+import { featuresFor, parseFlags, pickFeatures, type Features, type FlagsConfig } from '../../shared/flags';
+import { GAME_CATEGORIES } from './core/game/categories.generated';
 import type { Player } from './playerAccess';
 import { liveSetting } from '../../shared/siteApi';
 
@@ -35,7 +35,7 @@ export async function fetchFlags(): Promise<FlagsConfig> {
 export async function loadFeatures(player: Player | null, file: Promise<FlagsConfig> = fetchFlags(), game: string | null = null): Promise<Features> {
     const config = await file;
     // The published flags.json carries the categories of the deployed lobby; the copy in the page uses the lobby it was built with.
-    const categorised = config.categoryOf ? config : withCategories(config, lobby, game ? [game] : []);
+    const categorised = config.categoryOf ? config : { ...config, categoryOf: GAME_CATEGORIES };
     const local = featuresFor(categorised, player?.name, game);
     if (!player || player.auth !== 'server') return local;
     try {

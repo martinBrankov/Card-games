@@ -1,4 +1,4 @@
-import { glass } from '../../../shared/gameSkin';
+import { loadPackManifest } from './game/assetPacks';
 import { loadingIconUrl } from './dialogCrest';
 
 async function artwork(url?: string) {
@@ -8,10 +8,10 @@ async function artwork(url?: string) {
     return image.decode().then(() => image, () => undefined);
 }
 
-/** Draw at 4x so the same lettering stays crisp in both canvas players and Pixi. */
-export async function titleLogo(name: string) {
+/** Draw at 4x so the same lettering stays crisp in both canvas players and Pixi. `glass`: lettering only, no plate. */
+export async function titleLogo(name: string, glass = false) {
     const [frame, icon] = await Promise.all([
-        glass ? undefined : artwork(new URL('./title-plate.webp', import.meta.url).href),
+        glass ? undefined : loadPackManifest('gold').then((gold) => artwork(gold.urls.headerTitlePlate), () => undefined),
         artwork(loadingIconUrl()),
     ]);
     const canvas = document.createElement('canvas');

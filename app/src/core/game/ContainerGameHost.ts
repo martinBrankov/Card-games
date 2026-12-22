@@ -47,6 +47,11 @@ export class ContainerGameHost implements GameHost {
         };
     }
 
+    get look(): { glass: boolean; table: boolean } {
+        const look = this.injector.get(THEME).look;
+        return { glass: Boolean(look?.glass), table: Boolean(look?.table) };
+    }
+
     create<S, T extends AnyComponent>(type: ComponentClass<S, T>, settings?: S): T {
         return this.injector.create(type as unknown as Buildable<T>, (settings ?? {}) as object);
     }

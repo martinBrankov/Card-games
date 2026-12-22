@@ -1,4 +1,4 @@
-import { effectColors, type Look } from '../../../../shared/glassSettings';
+import { effectColors, type Look } from './glassStyles';
 import { Color, defaultFilterVert, Filter, GlProgram, type Container } from 'pixi.js';
 
 const shadows = new WeakMap<Look, Filter>();

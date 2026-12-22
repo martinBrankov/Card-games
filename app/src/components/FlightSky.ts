@@ -1,5 +1,4 @@
-import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace, ink } from '../elements/base/glass';
+import { glassFace } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Ticker } from 'pixi.js';
 import { fadeHint, shadeHint } from './base/hint';
 import { Label, ease, tween, type Settings } from '../elements';
@@ -193,16 +192,16 @@ export class FlightSky extends Component<FlightSkyConfig, FlightSkyCommands, Fli
             const room = this.config.width - 28;
             if (this.big.width > room) this.big.scale.set(room / this.big.width);
         }
-        if ((this.shown.small !== small || (frosted && !!this.shown.big !== !!big)) && this.tip && this.tipShade) {
+        if ((this.shown.small !== small || (this.uiLook.glass && !!this.shown.big !== !!big)) && this.tip && this.tipShade) {
             this.small.commands.emit('setText', small);
             this.tip.alpha = 1;
             this.tip.onRender = null;
             this.tipShade.clear();
-            if (frosted) this.small.commands.emit('setColor', big ? 0xfafbfc : ink);
+            if (this.uiLook.glass) this.small.commands.emit('setColor', big ? 0xfafbfc : this.frost.ink);
             if (small && !big) {
-                if (frosted) {
+                if (this.uiLook.glass) {
                     const w = this.small.width + 26;
-                    glassFace(this.tipShade, this.small.x - w / 2, this.small.y - 17, w, 34);
+                    glassFace(this.tipShade, this.frost, this.small.x - w / 2, this.small.y - 17, w, 34);
                 } else shadeHint(this.tipShade, this.small.x, this.small.y, this.small.width, this.small.height);
                 fadeHint(this.tip);
             }

@@ -1,4 +1,3 @@
-import { cardTheme } from '../elements/base/cardTheme';
 import { Container, Graphics, Rectangle, type FederatedPointerEvent, type FederatedWheelEvent, type PointData } from 'pixi.js';
 import { PictureCard, ease, moveTo, stopMotion, tween, type PictureCardAssets, type PictureCardData, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -201,7 +200,7 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
     }
 
     private fitScale(): number {
-        if (!cardTheme) return 1;
+        if (!this.uiLook.table) return 1;
         const { maxWidth, cardWidth, spread } = this.config;
         return Math.min(1, (maxWidth - OUTLINE_ROOM*2) / (cardWidth * (1 + Math.max(0,this.cards.length-1)*spread)));
     }
@@ -250,7 +249,7 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
             card.zIndex = i;
             if (card === skip || card.parent !== this.strip) return;
             const s = this.slot(i);
-            if (cardTheme && animate) {
+            if (this.uiLook.table && animate) {
                 void moveTo(card, this.strip, s, { scale: this.fitScale(), duration: 280, easing: ease.outQuad });
             } else if (animate) tween(card, { x: s.x, y: s.y }, 200, ease.outQuad);
             else {

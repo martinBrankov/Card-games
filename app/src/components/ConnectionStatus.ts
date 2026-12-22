@@ -1,5 +1,3 @@
-import { glass as frosted } from '../../../shared/gameSkin';
-import { ink } from '../elements/base/glass';
 import { Graphics, Rectangle } from 'pixi.js';
 import { Label, Panel, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -44,7 +42,7 @@ export class ConnectionStatus extends Component<ConnectionStatusConfig, Connecti
     constructor(settings?: Settings<ConnectionStatusConfig>, context?: ComponentContext) {
         super('ConnectionStatus', DEFAULTS, settings, context);
         this.bg = this.make(Panel, { control: true });
-        this.text = this.make(Label, { size: 16, color: frosted ? ink : null, anchorY: 0.5 });
+        this.text = this.make(Label, { size: 16, color: this.uiLook.glass ? this.frost.ink : null, anchorY: 0.5 });
         this.addChild(this.bg, this.dot, this.text);
         this.eventMode = 'static';
         this.cursor = 'pointer';

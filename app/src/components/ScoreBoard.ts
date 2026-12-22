@@ -1,4 +1,3 @@
-import { cardTheme } from '../elements/base/cardTheme';
 import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { Label, Panel, ScrollView, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -46,13 +45,13 @@ export class ScoreBoard extends Component<ScoreBoardConfig, ScoreBoardCommands, 
 
     constructor(settings?: Settings<ScoreBoardConfig>, context?: ComponentContext) {
         super('ScoreBoard', DEFAULTS, settings, context);
-        this.frame = this.make(Panel, cardTheme ? { dialog: 'auto' } : {});
-        this.result = cardTheme ? this.make(Label, { size: 25, weight: '700', font: 'serif', color: 0xfffdf3,
+        this.frame = this.make(Panel, this.uiLook.table ? { dialog: 'auto' } : {});
+        this.result = this.uiLook.table ? this.make(Label, { size: 25, weight: '700', font: 'serif', color: 0xfffdf3,
             maxWidth: this.config.width, anchorX: .5, anchorY: .5 }) : null;
         this.list = this.make(ScrollView, {});
         this.addChild(this.frame, this.lines, this.header, this.list, this.leaderMarks, this.footer);
-        if (cardTheme && this.result) {
-            const crest = this.header.addChild(new Sprite(cardTheme.mark));
+        if (this.uiLook.table && this.result) {
+            const crest = this.header.addChild(new Sprite(this.uiLook.table.mark));
             crest.anchor.set(.5);
             crest.setSize(40,40);
             crest.position.set(this.config.width/2, 42);
@@ -81,18 +80,18 @@ export class ScoreBoard extends Component<ScoreBoardConfig, ScoreBoardCommands, 
         return this.config.width + 2 * this.inset;
     }
 
-    private get inset(): number { return cardTheme ? 22 : 0; }
+    private get inset(): number { return this.uiLook.table ? 22 : 0; }
 
     private get rows(): number {
-        return cardTheme ? Math.min(4, Math.max(1, this.roundCount)) : this.config.visibleRounds;
+        return this.uiLook.table ? Math.min(4, Math.max(1, this.roundCount)) : this.config.visibleRounds;
     }
 
     get layoutHeight(): number {
-        return this.titleHeight() + HEAD_H + ROW_H * this.rows + TOTAL_H + (cardTheme ? 12 : 0);
+        return this.titleHeight() + HEAD_H + ROW_H * this.rows + TOTAL_H + (this.uiLook.table ? 12 : 0);
     }
 
     private titleHeight(): number {
-        if (cardTheme) return 132;
+        if (this.uiLook.table) return 132;
         return this.config.texts.title ? 40 : 0;
     }
 
@@ -109,7 +108,7 @@ export class ScoreBoard extends Component<ScoreBoardConfig, ScoreBoardCommands, 
     private addRound(points: number[]): void {
         this.rounds.push(points);
         this.list.content.addChild(this.roundRow(points, this.rounds.length));
-        if (cardTheme) this.layoutTable();
+        if (this.uiLook.table) this.layoutTable();
         this.tell(this.list, 'refresh');
         this.tell(this.list, 'scrollToBottom', { animate: true });
         this.updateTotals(true);
@@ -140,11 +139,11 @@ export class ScoreBoard extends Component<ScoreBoardConfig, ScoreBoardCommands, 
     }
 
     private buildHeaderAndTotals(): void {
-        const muted = cardTheme ? 0xbfe5d6 : this.context.theme.muted;
+        const muted = this.uiLook.table ? 0xbfe5d6 : this.context.theme.muted;
         const y = this.titleHeight() + HEAD_H / 2;
         if (this.config.texts.title) {
             const title = this.make(Label, { texts: { text: this.config.texts.title }, size: 17, weight: '700' });
-            if (cardTheme) {
+            if (this.uiLook.table) {
                 title.configure({ anchorX: .5, anchorY: .5, color: 0xffda8b, size: 15, maxWidth: this.config.width });
                 title.position.set(this.config.width/2, 119);
             } else title.position.set(12, 10);
@@ -183,8 +182,8 @@ export class ScoreBoard extends Component<ScoreBoardConfig, ScoreBoardCommands, 
         num.position.set(NUM_W / 2, ROW_H / 2);
         row.addChild(num);
         points.forEach((p, i) => {
-            const text = cardTheme && p > 0 ? '+' + p : String(p);
-            const cell = this.cell(text, 15, { color: cardTheme && p ? (p > 0 ? 0x63edbd : 0xffaca3) : p === 0 ? muted : null, mono: true });
+            const text = this.uiLook.table && p > 0 ? '+' + p : String(p);
+            const cell = this.cell(text, 15, { color: this.uiLook.table && p ? (p > 0 ? 0x63edbd : 0xffaca3) : p === 0 ? muted : null, mono: true });
             cell.position.set(this.columnX(i), ROW_H / 2);
             row.addChild(cell);
         });
@@ -223,7 +222,7 @@ export class ScoreBoard extends Component<ScoreBoardConfig, ScoreBoardCommands, 
         const h = this.layoutHeight;
         for (const part of [this.lines, this.header, this.list, this.leaderMarks, this.footer]) part.x = this.inset;
         this.footer.y = this.titleHeight() + HEAD_H + ROW_H * this.rows;
-        const border = cardTheme ? { color: 0xe6d39d, alpha: .3 } : this.context.theme.border;
+        const border = this.uiLook.table ? { color: 0xe6d39d, alpha: .3 } : this.context.theme.border;
         this.tell(this.frame, 'setSize', { width: this.layoutWidth, height: h });
         this.lines
             .clear()

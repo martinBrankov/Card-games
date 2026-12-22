@@ -1,6 +1,3 @@
-import { preset } from '../../../shared/glassSettings';
-import { glass as frosted } from '../../../shared/gameSkin';
-import { ink } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import { Label, Panel, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -153,11 +150,11 @@ export class DefenseShop extends Component<DefenseShopConfig, DefenseShopCommand
                 card.picture.scale.set(k);
                 card.picture.position.set(w / 2, pictureBottom);
             }
-            if (frosted) card.name.alpha = card.price.alpha = preset.textAlpha / 100;
-            this.tell(card.name, 'setColor', frosted ? ink : text);
+            if (this.uiLook.glass) card.name.alpha = card.price.alpha = this.frost.preset.textAlpha / 100;
+            this.tell(card.name, 'setColor', this.uiLook.glass ? this.frost.ink : text);
             card.name.position.set(w / 2, h - 26);
 
-            const priceColor = frosted ? (canPay ? ink : 0x82091c) : canPay ? text : theme.danger;
+            const priceColor = this.uiLook.glass ? (canPay ? this.frost.ink : 0x82091c) : canPay ? text : theme.danger;
             this.tell(card.price, 'setColor', priceColor);
             const coinR = 7;
             const total = coinR * 2 + 5 + card.price.width;

@@ -1,16 +1,15 @@
-import { Texture } from 'pixi.js';
-import { dialogCrest } from './dialogCrest';
 import { ActionBar, Modal } from '../components';
-import { Button, DEFAULT_THEME, SignalBus, TextInput, pixiAssets } from '../elements';
+import { Button, TextInput } from '../elements';
+import { CLASSIC_LOOK, type UiLook } from '../elements/base/look';
 import { Injector } from './di/Injector';
-import { APP_BUS, ASSETS, DIALOG_CREST, KEYBOARD, MODALS, NETWORK, OVERLAY, SCREEN, SOUND, STAGE, THEME, TOASTS } from './di/tokens';
+import { APP_BUS, KEYBOARD, NETWORK, SOUND } from './di/tokens';
 import { Stage } from './Stage';
 import { controlRightInset, mountSceneControls } from './SceneControls';
 import { NetworkClient } from './net/NetworkClient';
 import { installMockGame } from './net/mockGame';
 import { Sound } from './Sound';
 import { UpdateChecker } from './UpdateChecker';
-import { KeyboardService, ModalService, ToastService } from './services';
+import { registerCoreServices } from './services/register';
 import { Showcase } from './showcase/Showcase';
 import { stories } from './showcase/stories';
 import { GAMES, gameInfo } from './game/catalog';
@@ -44,6 +43,8 @@ export interface PlayOptions {
     pack: string | null;
     /** Google's full-screen ads between rounds (play.html); left out = none. */
     ads?: GoogleAds;
+    /** The page's UI material (`pageLook`): every part gets it through the theme. Left out = classic. */
+    look?: UiLook;
 }
 
 /**
@@ -67,24 +68,18 @@ export class App {
         return { app, game };
     }
 
-    private async bootGame({ stageHost, game, pack, topInset, linkMenu, controls, ads }: PlayOptions): Promise<AnyGame> {
+    private async bootGame({ stageHost, game, pack, topInset, linkMenu, controls, ads, look = CLASSIC_LOOK }: PlayOptions): Promise<AnyGame> {
         // Google answers about the preroll while the stage and the game's code load.
         const preroll = ads?.preroll();
-        this.stage = await Stage.create(stageHost);
-        this.registerServices(null);
-        const crest = Texture.from(dialogCrest(() => {
-            if (!crest.destroyed) crest.source.update();
-        }), true);
-        crest.source.autoGenerateMipmaps = true;
-        this.injector.value(DIALOG_CREST, crest);
-        this.stage.root.once('destroyed', () => crest.destroy(true));
+        this.stage = await Stage.create(stageHost, { backdrops: Boolean(look.glass || look.table) });
+        this.registerServices(null, look, true);
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
         if (ads?.enabled) this.wireAds(ads, info.id);
         const launched = await launchGame(info.id, this.injector.child(), { pack });
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
-            controls && info.id === 'belot' ? controlRightInset(controls, this.stage) : undefined));
+            controls && info.id === 'belot' ? controlRightInset(controls, this.stage, look) : undefined));
         this.startUpdateChecker();
         Object.assign(globalThis, { app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
         await preroll;
@@ -106,7 +101,7 @@ export class App {
             // Tabla has a second shortcut to the same menu.
             for (const bar of bars) if (bar.singleActionId === 'SETTINGS') bar.visible = false;
         }
-        if (controls) await mountSceneControls(controls, view, launched.host.content, this.stage, info.name);
+        if (controls) await mountSceneControls(controls, view, launched.host.content, this.stage, info.name, look);
         return launched.game;
     }
 
@@ -119,22 +114,9 @@ export class App {
         void this.injector.get(NETWORK).connect().catch(() => undefined);
     }
 
-    /** Everything that can be injected. */
-    private registerServices(wsUrl: string | null): void {
-        const di = this.injector;
-        const stage = this.stage;
-        di.value(THEME, DEFAULT_THEME)
-            .value(ASSETS, pixiAssets)
-            .value(STAGE, stage)
-            .value(OVERLAY, stage.overlay)
-            .value(SCREEN, stage.app.stage)
-            .value(APP_BUS, new SignalBus())
-            .singleton(NETWORK, () => this.createNetwork(wsUrl))
-            .singleton(SOUND, () => new Sound())
-            .singleton(KEYBOARD, (inj) => new KeyboardService(inj, stage))
-            .singleton(TOASTS, (inj) => new ToastService(inj, stage))
-            .singleton(MODALS, (inj) => new ModalService(inj, stage));
-        di.get(KEYBOARD); // create the keyboard now, so every TextInput gets registered
+    /** Everything that can be injected (the same list as the design tool's: `registerCoreServices`). */
+    private registerServices(wsUrl: string | null, look: UiLook = CLASSIC_LOOK, crest = false): void {
+        registerCoreServices(this.injector, this.stage, { look, crest, network: () => this.createNetwork(wsUrl), sound: () => new Sound() });
     }
 
     private createNetwork(wsUrl: string | null): NetworkClient {

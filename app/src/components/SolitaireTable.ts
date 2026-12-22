@@ -1,4 +1,3 @@
-import { cardTheme } from '../elements/base/cardTheme';
 import { Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
 import { halo, PlayingCard, ease, moveTo, tween, wait, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -306,7 +305,7 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
         const a = this.assets();
         const w = this.config.cardWidth;
         const h = this.cardHeight;
-        const picture = cardTheme ? null : this.loadedTexture(a.slot);
+        const picture = this.uiLook.table ? null : this.loadedTexture(a.slot);
         const g = new Graphics();
         this.slots.addChild(g);
         for (const pile of this.piles) {

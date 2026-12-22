@@ -1,7 +1,5 @@
-import { cardTheme } from './core/cardTable';
-import { interactions, styles, cssEffects, lightText, dialogWhite, rimStrength } from '../../shared/glassSettings';
+import { cssEffects, dialogWhiteOf, interactions, lightText, markPageLook, rimStrength, savedGlassStyles, type UiLook } from './core/pageLook';
 import './playControls.css';
-import { initGameSkin } from '../../shared/gameSkin';
 import type { Sound } from './core/Sound';
 
 // Keep layout measurable while hidden, then reveal the controls with the first painted scene.
@@ -88,11 +86,14 @@ function setupFullscreen(button: HTMLButtonElement): void {
     show();
 }
 
-export function playControls(standalone = false, gameId?: string | null) {
-    initGameSkin(gameId, !!cardTheme);
+/** The page's HTML controls (lobby, menu, sound, full screen) in the page's look; returns the scene's top inset. */
+export function playControls(standalone = false, look: UiLook) {
+    markPageLook(look);
+    const cardTheme = look.table;
+    const styles = look.glass?.styles ?? savedGlassStyles();
     const style = document.documentElement.style;
     const popup = styles.active.normal;
-    style.setProperty('--popup-tint', lightText(popup.text) ? 'rgb(20 20 20 / 74%)' : 'rgb(255 255 255 / ' + dialogWhite + '%)');
+    style.setProperty('--popup-tint', lightText(popup.text) ? 'rgb(20 20 20 / 74%)' : 'rgb(255 255 255 / ' + dialogWhiteOf(popup) + '%)');
     for (const state of interactions) {
         const look = styles.active[state];
         const prefix = '--' + state + '-';

@@ -68,7 +68,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     private pickStage: CardData | null = null;
     private pickHand: CardData | null = null;
     private bannerTimer: Subscription | null = null;
-    private readonly tableMotion = cardLayoutMotion();
+    private readonly tableMotion = cardLayoutMotion(this.host.look.table);
     private reflow() {
         if (this.tableMotion) this.tableMotion.morph(this.sceneOrder(), () => this.layout(this.size));
         else this.layout(this.size);

@@ -1,5 +1,5 @@
-import { glass as frosted } from '../../../../shared/gameSkin';
-import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton } from '../../elements/base/glassCanvas';
+import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from '../../elements/base/look';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { bearing, clamp, distance, missions, objective, reach, type State } from './world';
@@ -48,7 +48,12 @@ export class Interface {
     get animatingHint() { return this.tip.animating || this.help.animating; }
     started = false;
     modal = false;
-    constructor(private send: (a: Action) => void, private crest?: HTMLCanvasElement) {
+    /** The glass look to draw with (the default preset when the page has none). */
+    private get frost(): GlassLook {
+        return this.uiLook.glass ?? DEFAULT_GLASS;
+    }
+
+    constructor(private send: (a: Action) => void, private crest?: HTMLCanvasElement, private readonly uiLook: UiLook = CLASSIC_LOOK) {
         window.addEventListener('keydown', this.key);
         window.addEventListener('keyup', this.release);
         window.addEventListener('blur', this.blur);
@@ -241,9 +246,9 @@ export class Interface {
         else box(r - (mw + 42) / 2, 10, mw + 42, 87, 18, navy, trim);
         if (!pirate) circle(r + mw / 2 - 2, 33, 17, '#142d42', trim);
         if (pirate) {
-            if (frosted) glassButton(c, w - 56, 12, 44, 47);
+            if (this.uiLook.glass) glassButton(c, this.frost, w - 56, 12, 44, 47);
             else box(w - 56, 12, 44, 47, 15, glass, color);
-            for (const x of [w - 41, w - 31]) box(x, 27, 5, 17, 2, frosted ? darkInk : white);
+            for (const x of [w - 41, w - 31]) box(x, 27, 5, 17, 2, this.uiLook.glass ? this.frost.preset.text : white);
             text(label + '   ' + Math.min(total, s.score + 1) + ' / ' + total, 26, 30, 14, white, 'left', mw - 120);
             text(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), mw - 2, 35, 18, left < 16 ? '#ff785f' : color, 'right');
             box(26, 44, mw - 90, 5, 3, '#ffffff33');
@@ -393,9 +398,9 @@ export class Interface {
         }
         if (liftable(m))
             for (const d of [-1, 1]) {
-                if (frosted) glassButton(c, w - 56, h - 212 + d * 24, 40, 40);
+                if (this.uiLook.glass) glassButton(c, this.frost, w - 56, h - 212 + d * 24, 40, 40);
                 else circle(w - 36, h - 192 + d * 24, 20, glass, '#ffffff66');
-                text(d < 0 ? '+' : '−', w - 36, h - 192 + d * 24, 22, frosted ? captionInk() : color);
+                text(d < 0 ? '+' : '−', w - 36, h - 192 + d * 24, 22, this.uiLook.glass ? captionInk(this.frost) : color);
             }
         if (s.phase === 'ready') {
             const touch = navigator.maxTouchPoints > 0;
@@ -405,7 +410,7 @@ export class Interface {
         if (this.modal) {
             blurHud(c);
             box(0, 0, w, h, 0, '#06132588');
-            if (frosted) canvasDialog(c, r - 155, h / 2 - 119, 310, 238);
+            if (this.uiLook.glass) canvasDialog(c, this.frost, r - 155, h / 2 - 119, 310, 238);
             else box(r - 155, h / 2 - 119, 310, 238, 24, '#0b1727f5', color);
             if (this.crest) c.drawImage(this.crest, r - 91, h / 2 - 148, 182, 44.8);
             text(title.toUpperCase(), r, h / 2 - 91, 12, color);
@@ -416,12 +421,12 @@ export class Interface {
                 23,
             );
             text(label + '  ' + s.score + ' / ' + total + '    ·    ' + Math.ceil(s.time) + ' сек.', r, h / 2 - 21, 15);
-            if (frosted) {
-                canvasGlass(c, r - 112, h / 2 + 7, 224, 45);
-                if (s.phase === 'pause') canvasGlass(c, r - 112, h / 2 + 60, 224, 38);
+            if (this.uiLook.glass) {
+                canvasGlass(c, r - 112, h / 2 + 7, 224, 45, this.frost.preset);
+                if (s.phase === 'pause') canvasGlass(c, r - 112, h / 2 + 60, 224, 38, this.frost.preset);
             } else box(r - 112, h / 2 + 7, 224, 45, 14, color);
-            text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, frosted ? captionInk() : ink);
-            if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14, frosted ? captionInk() : white);
+            text(s.phase === 'pause' ? 'Продължи' : 'Играй отново', r, h / 2 + 29, 16, this.uiLook.glass ? captionInk(this.frost) : ink);
+            if (s.phase === 'pause') text('Започни отначало', r, h / 2 + 79, 14, this.uiLook.glass ? captionInk(this.frost) : white);
         }
     }
     destroy() {

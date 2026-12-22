@@ -1,8 +1,7 @@
-import { cardTheme } from '../elements/base/cardTheme';
 import { backdropBlur } from '../elements/base/backdropBlur';
 import { glassIcon } from '../elements/base/glassIcon';
-import { inkFor, type Interaction } from '../../../shared/glassSettings';
-import { belotGlass, glass } from '../../../shared/gameSkin';
+import { inkFor, type Interaction } from '../elements/base/glassStyles';
+import { CLASSIC_LOOK, type UiLook } from '../elements/base/look';
 import { glassFace } from '../elements/base/glass';
 import { Container, Graphics, GraphicsPath, Rectangle, Sprite, Texture } from 'pixi.js';
 import { Lobby, Modal, popupBlur } from '../components';
@@ -13,20 +12,22 @@ import type { Stage } from './Stage';
 const iconRatio = 0.56;
 // Keep all glass masks in the same 24-unit design space, independent of the SVG viewBox.
 const paneSide = 24 / iconRatio;
-const controlInset = (side: number) => belotGlass ? side * 0.105 : 0;
+const controlInset = (side: number, look: UiLook) => look.glass?.cardTable ? side * 0.105 : 0;
 
 /** Visible right edge of the top controls in scene units, excluding the touch padding. */
-export function controlRightInset(nav: HTMLElement, stage: Stage) {
+export function controlRightInset(nav: HTMLElement, stage: Stage, look: UiLook = CLASSIC_LOOK) {
     const canvas = stage.canvas.getBoundingClientRect();
     const box = nav.querySelector('#fullscreen')?.getBoundingClientRect();
     const last = box?.width ? box : nav.querySelector('#mute')?.getBoundingClientRect();
     if (!canvas.width || !last?.width) return undefined;
-    return (canvas.right - last.right + controlInset(last.width)) * stage.width / canvas.width;
+    return (canvas.right - last.right + controlInset(last.width, look)) * stage.width / canvas.width;
 }
 
 /** Render the page's SVG controls inside the game, beneath its dialogs.
  * Native links/buttons remain the source of browser actions and keyboard access. */
-export async function mountSceneControls(nav: HTMLElement, view: Container, content: Container, stage: Stage, name: string) {
+export async function mountSceneControls(nav: HTMLElement, view: Container, content: Container, stage: Stage, name: string, look: UiLook = CLASSIC_LOOK) {
+    const cardTheme = look.table;
+    const glass = look.glass;
     const layer = new Container({ label: 'play-controls' });
     content.addChild(layer);
     const header = cardTheme ? layer.addChild(new Graphics()) : null;
@@ -40,7 +41,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     const edge = cardTheme ? layer.addChild(new Graphics()) : null;
     const icons = layer.addChild(new Container());
     const original = content.children.find(isTopRowTitle);
-    const texture = Texture.from(cardTheme?.title ?? await titleLogo(name), true);
+    const texture = Texture.from(cardTheme?.title ?? await titleLogo(name, Boolean(glass)), true);
     texture.source.autoGenerateMipmaps = true;
     const logo = icons.addChild(new Sprite(texture));
     logo.label = 'game-logo';
@@ -131,14 +132,14 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             if (pane) {
                 pane.position.copyFrom(graphic.position);
                 pane.scale.set(box.width * stage.width / canvas.width / paneSide);
-                const inset = controlInset(paneSide);
+                const inset = controlInset(paneSide, look);
                 const interaction = element.matches(':disabled') ? 'disabled'
                     : state === 'normal' && element.matches(':focus-visible') ? 'hover' : state;
-                const look = glassFace(pane.clear(), inset, inset, paneSide - 2 * inset, paneSide - 2 * inset, interaction,
+                const face = glassFace(pane.clear(), glass!, inset, inset, paneSide - 2 * inset, paneSide - 2 * inset, interaction,
                     element.getAttribute('aria-pressed') === 'true' ? 'selected' : 'active');
-                color = inkFor(look);
-                glassIcon(graphic, look);
-                graphic.alpha = look.opacity / 100;
+                color = inkFor(face);
+                glassIcon(graphic, face);
+                graphic.alpha = face.opacity / 100;
             } else if (cardTheme) {
                 graphic.circle(side/2,side/2,side/2-unit).fill({ color: 0xffffff, alpha: .045 })
                     .stroke({ color: 0xffda8b, width: unit, alpha: element.matches(':focus-visible') ? 1 : .6 });

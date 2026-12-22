@@ -1,5 +1,3 @@
-import { glass as frosted } from '../../../shared/gameSkin';
-import { ink } from '../elements/base/glass';
 import { Container, Graphics } from 'pixi.js';
 import { Label, Panel, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -120,14 +118,14 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         const { font, labelColor, valueColor } = this.config;
         const label = (color: number, anchorX: number, anchorY = 0.5) => this.make(Label, { size: 13, weight: '700', font, color, anchorX, anchorY });
         this.plate = this.make(Panel, { control: true, background: this.config.assets.background, width: this.config.width, height: this.config.height });
-        this.left = label(frosted ? ink : labelColor, 0);
-        this.right = label(frosted ? ink : labelColor, 1);
-        this.value = label(frosted ? ink : valueColor, 0.5);
-        this.leftValue = label(frosted ? ink : valueColor, 0.5);
-        this.rightValue = label(frosted ? ink : valueColor, 0.5);
+        this.left = label(this.uiLook.glass ? this.frost.ink : labelColor, 0);
+        this.right = label(this.uiLook.glass ? this.frost.ink : labelColor, 1);
+        this.value = label(this.uiLook.glass ? this.frost.ink : valueColor, 0.5);
+        this.leftValue = label(this.uiLook.glass ? this.frost.ink : valueColor, 0.5);
+        this.rightValue = label(this.uiLook.glass ? this.frost.ink : valueColor, 0.5);
         this.toggle = label(labelColor, 0.5, 0);
-        this.detail = label(frosted && this.config.expandable ? ink : labelColor, 0.5, 0);
-        if (!frosted) {
+        this.detail = label(this.uiLook.glass && this.config.expandable ? this.frost.ink : labelColor, 0.5, 0);
+        if (!this.uiLook.glass) {
             this.listPlate = this.make(Panel, { background: this.config.assets.list ?? this.config.assets.background, width: this.config.width, height: 10 });
             this.list.addChild(this.listPlate);
         }
@@ -187,7 +185,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
     protected render(): void {
         const { width, height, texts, layout, expandable, labelColor } = this.config;
         const footer = layout === 'stacked' && expandable && !this.expanded && (this.rounds.length || this.current !== null);
-        const glassScore = frosted && expandable;
+        const glassScore = this.uiLook.glass && expandable;
         const listBottom = this.expanded ? this.renderList(height + LINE_GAP) : height + LINE_GAP;
         const footerHeight = LINE_SIZE + 9;
         let plateHeight = height + (footer ? footerHeight : 0);
@@ -221,7 +219,7 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
             const arrow = this.rounds.length ? (this.expanded ? ' ▴' : ' ▾') : '';
             this.tell(this.toggle, 'setText', `${line}${arrow}`);
             this.tell(this.toggle, 'setSize', LINE_SIZE);
-            this.tell(this.toggle, 'setColor', glassScore ? ink : labelColor);
+            this.tell(this.toggle, 'setColor', glassScore ? this.frost.ink : labelColor);
             this.toggle.position.set(width / 2, y);
             y += LINE_SIZE + LINE_GAP + 2;
         }
@@ -280,17 +278,17 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
         const { width, maxRows, font, labelColor, valueColor } = this.config;
         const shown = this.rounds.slice(-maxRows);
         // Keep a full history above the east player's cards, including the contract line.
-        const pad = frosted ? 4 : LIST_PAD;
-        const rowHeight = frosted ? Math.min(this.config.rowHeight, (GLASS_LIST_HEIGHT - 2 * pad) / shown.length) : this.config.rowHeight;
+        const pad = this.uiLook.glass ? 4 : LIST_PAD;
+        const rowHeight = this.uiLook.glass ? Math.min(this.config.rowHeight, (GLASS_LIST_HEIGHT - 2 * pad) / shown.length) : this.config.rowHeight;
         const first = this.rounds.length - shown.length;
         while (this.rows.length < shown.length) {
             const label = (color: number, anchorX: number) => this.make(Label, { size: 13, weight: '700', font, color, anchorX, anchorY: 0.5 });
             const row = {
-                number: label(frosted ? ink : labelColor, frosted ? 0.5 : 0),
-                left: label(frosted ? ink : valueColor, 0.5),
-                right: label(frosted ? ink : valueColor, 0.5),
+                number: label(this.uiLook.glass ? this.frost.ink : labelColor, this.uiLook.glass ? 0.5 : 0),
+                left: label(this.uiLook.glass ? this.frost.ink : valueColor, 0.5),
+                right: label(this.uiLook.glass ? this.frost.ink : valueColor, 0.5),
             };
-            if (frosted) row.number.alpha = 0.65;
+            if (this.uiLook.glass) row.number.alpha = 0.65;
             this.list.addChild(row.number, row.left, row.right);
             this.rows.push(row);
         }
@@ -302,11 +300,11 @@ export class TeamScore extends Component<TeamScoreConfig, TeamScoreCommands, Tea
             for (const label of [row.number, row.left, row.right]) label.visible = !!round;
             if (!round) return;
             const y = pad + rowHeight * (i + 0.5);
-            this.tell(row.number, 'setText', frosted ? '#' + (first + i + 1) : `${first + i + 1}.`);
-            this.tell(row.number, 'setSize', frosted ? 10 : LINE_SIZE);
+            this.tell(row.number, 'setText', this.uiLook.glass ? '#' + (first + i + 1) : `${first + i + 1}.`);
+            this.tell(row.number, 'setSize', this.uiLook.glass ? 10 : LINE_SIZE);
             this.tell(row.left, 'setText', String(round.left));
             this.tell(row.right, 'setText', String(round.right));
-            row.number.position.set(frosted ? width / 2 : LIST_PAD, y);
+            row.number.position.set(this.uiLook.glass ? width / 2 : LIST_PAD, y);
             row.left.position.set(width * COLUMN, y);
             row.right.position.set(width * (1 - COLUMN), y);
         });

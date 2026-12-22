@@ -1,7 +1,6 @@
 import { glassIcon } from '../elements/base/glassIcon';
-import { preset } from '../../../shared/glassSettings';
-import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace, ink } from '../elements/base/glass';
+
+import { glassFace } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { Label, Panel, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -201,9 +200,9 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
         // ✕ in the top-right corner
         this.close.position.set(w - CLOSE - 2, 2);
         const c = this.closeMark.clear();
-        if (frosted) glassIcon(c, glassFace(this.closePane.clear(), 2, 2, CLOSE - 4, CLOSE - 4));
+        if (this.uiLook.glass) glassIcon(c, glassFace(this.closePane.clear(), this.frost, 2, 2, CLOSE - 4, CLOSE - 4));
         else c.circle(CLOSE / 2, CLOSE / 2, 11).fill({ color: 0x1b140e, alpha: 0.6 }).stroke({ width: 1.5, color: theme.border });
-        c.moveTo(CLOSE / 2 - 5, CLOSE / 2 - 5).lineTo(CLOSE / 2 + 5, CLOSE / 2 + 5).moveTo(CLOSE / 2 + 5, CLOSE / 2 - 5).lineTo(CLOSE / 2 - 5, CLOSE / 2 + 5).stroke({ width: 2.5, color: frosted ? ink : text, cap: 'round' });
+        c.moveTo(CLOSE / 2 - 5, CLOSE / 2 - 5).lineTo(CLOSE / 2 + 5, CLOSE / 2 + 5).moveTo(CLOSE / 2 + 5, CLOSE / 2 - 5).lineTo(CLOSE / 2 - 5, CLOSE / 2 + 5).stroke({ width: 2.5, color: this.uiLook.glass ? this.frost.ink : text, cap: 'round' });
 
         // the state: soldiers and building, or one line instead
         const y = p + HEADER + STATUS / 2;
@@ -250,15 +249,15 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
                 card.icon.position.set(cw / 2, 4);
             }
             this.tell(card.label, 'setText', action.label);
-            if (frosted) card.label.alpha = card.price.alpha = preset.textAlpha / 100;
-            this.tell(card.label, 'setColor', frosted ? ink : text);
+            if (this.uiLook.glass) card.label.alpha = card.price.alpha = this.frost.preset.textAlpha / 100;
+            this.tell(card.label, 'setColor', this.uiLook.glass ? this.frost.ink : text);
             card.label.scale.set(1);
             card.label.scale.set(Math.min(1, (cw - 4) / Math.max(1, card.label.width)));
             card.label.position.set(cw / 2, h - (action.benefit ? 34 : 22));
             card.benefit.visible = Boolean(action.benefit);
             if (action.benefit) {
                 this.tell(card.benefit, 'setText', action.benefit);
-                this.tell(card.benefit, 'setColor', frosted ? 0x164425 : GAIN_COLOR);
+                this.tell(card.benefit, 'setColor', this.uiLook.glass ? 0x164425 : GAIN_COLOR);
                 card.benefit.position.set(cw / 2, h - 22);
                 card.benefit.scale.set(1);
                 card.benefit.scale.set(Math.min(1, (cw - 4) / Math.max(1, card.benefit.width)));
@@ -269,7 +268,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
             const word = action.note ?? null;
             if (word || action.price === null) {
                 this.tell(card.price, 'setText', word ?? '');
-                this.tell(card.price, 'setColor', frosted ? ink : theme.muted);
+                this.tell(card.price, 'setColor', this.uiLook.glass ? this.frost.ink : theme.muted);
                 this.tell(card.price, 'setSize', 10);
                 // a long word shrinks to the card
                 card.price.scale.set(1);
@@ -279,7 +278,7 @@ export class TowerMenu extends Component<TowerMenuConfig, TowerMenuCommands, Tow
             }
             const gain = Boolean(action.gain);
             this.tell(card.price, 'setText', `${gain ? '+' : ''}${action.price}`);
-            this.tell(card.price, 'setColor', frosted ? (gain || action.affordable ? ink : 0x82091c) : gain ? GAIN_COLOR : action.affordable ? text : theme.danger);
+            this.tell(card.price, 'setColor', this.uiLook.glass ? (gain || action.affordable ? this.frost.ink : 0x82091c) : gain ? GAIN_COLOR : action.affordable ? text : theme.danger);
             this.tell(card.price, 'setSize', 12);
             card.price.scale.set(1);
             const r = 5;

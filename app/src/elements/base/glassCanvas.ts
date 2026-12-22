@@ -1,5 +1,6 @@
-import { preset, styles, effectColors, type Look } from '../../../../shared/glassSettings';
+import { effectColors, type Look } from './glassStyles';
 import type { GlassPanes } from './glass';
+import type { GlassLook } from './look';
 
 const layers = new WeakMap<HTMLCanvasElement, { panes: GlassPanes; width: number; height: number }>();
 
@@ -10,31 +11,31 @@ export function beginGlassFrame(canvas: HTMLCanvasElement, panes: GlassPanes, wi
     layers.set(canvas, { panes, width, height });
 }
 
-export function glassButton(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, active = false) {
+export function glassButton(c: CanvasRenderingContext2D, glass: GlassLook, x: number, y: number, w: number, h: number, active = false) {
     const layer = layers.get(c.canvas);
     if (layer) {
         const { a, d, e, f } = c.getTransform();
         const sx = layer.width / c.canvas.width, sy = layer.height / c.canvas.height;
         layer.panes.show((a * x + e) * sx, (d * y + f) * sy, a * w * sx, d * h * sy, active ? 'pressed' : 'normal');
-        return active ? styles.active.pressed.text : preset.text;
+        return active ? glass.styles.active.pressed.text : glass.preset.text;
     }
-    const look = active ? styles.active.pressed : preset;
+    const look = active ? glass.styles.active.pressed : glass.preset;
     canvasGlass(c, x, y, w, h, look);
     return look.text;
 }
 
 // The HUD canvas is transparent over the blurred 3D scene.
-export function canvasDialog(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+export function canvasDialog(c: CanvasRenderingContext2D, glass: GlassLook, x: number, y: number, w: number, h: number) {
     c.save();
     c.shadowColor = 'transparent';
     const sheen = c.createLinearGradient(0, y, 0, y + h);
-    const grey = Math.round(preset.white * .55);
+    const grey = Math.round(glass.preset.white * .55);
     sheen.addColorStop(0, 'rgba(86,86,86,.74)');
     sheen.addColorStop(.5, 'rgba(' + grey + ',' + grey + ',' + grey + ',.72)');
     sheen.addColorStop(1, 'rgba(60,60,60,.74)');
     c.fillStyle = sheen;
     c.beginPath();
-    c.roundRect(x, y, w, h, preset.radius);
+    c.roundRect(x, y, w, h, glass.preset.radius);
     c.fill();
     c.strokeStyle = '#ffffffab';
     c.lineWidth = 1;
@@ -43,7 +44,7 @@ export function canvasDialog(c: CanvasRenderingContext2D, x: number, y: number, 
 }
 
 // Standalone 2D players and opaque modal cards have no underlying Pixi layer.
-export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, look = preset) {
+export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, look: Look) {
     c.save();
     const sheen = c.createLinearGradient(0, y, 0, y + h);
     c.globalAlpha *= look.opacity / 100;
@@ -69,10 +70,9 @@ export function canvasGlass(c: CanvasRenderingContext2D, x: number, y: number, w
     c.stroke();
     c.restore();
 }
-export const darkInk = preset.text;
-
-export function captionInk(pressed = false) {
-    return pressed ? styles.active.pressed : preset;
+/** The look of a caption on a glass button, pressed or not. */
+export function captionInk(glass: GlassLook, pressed = false) {
+    return pressed ? glass.styles.active.pressed : glass.preset;
 }
 
 export function paintCaption(c: CanvasRenderingContext2D, look: Look, text: string, x: number, y: number, max?: number) {

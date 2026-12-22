@@ -1,10 +1,10 @@
-import { belotGlass } from '../../../../shared/gameSkin';
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { fadeShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, isWide, placeInTopRow } from '../base/FrameLayout';
 import type { TableView } from './server';
+import { nextTable, suggestCard, type BelotTable, type BelotTableBase } from './tableView';
 import type { GameNetwork } from '../base/GameNetwork';
 import type { BelotLogic } from './BelotLogic';
 import { BelotFactory, type BelotComponents } from './BelotFactory';
@@ -17,6 +17,14 @@ import type { BelotEmitted, BelotPhase } from './types';
 export interface BelotCommands {
     /** Start a new match. */
     restart: void;
+    /** An HTML view of the table (play.html's Emerald Belot) takes over: send it `table` from now on. */
+    present: void;
+    /** The view's player plays a card. */
+    play: CardData;
+    /** The view's player calls, or goes on to the next hand / a new match. */
+    act: Call | 'NEW_MATCH' | 'NEXT_HAND';
+    /** The view asks for a hint: answered with `suggestion`. */
+    suggest: void;
 }
 
 export interface BelotOutput {
@@ -27,19 +35,15 @@ export interface BelotOutput {
     trickTaken: Team;
     handEnd: { win: boolean; score: HandScore };
     matchEnd: { win: boolean };
+    /** The public table for an HTML view (after `present`). */
+    table: BelotTable;
+    /** A short line for the HTML view (a call, a banner's text). */
+    notice: string;
+    /** The card the bot would play for south (answer to `suggest`), or null. */
+    suggestion: CardData | null;
 }
 
-export type BelotTable = Omit<TableView, 'revision' | 'bots'> & {
-    counts: Record<Seat, number>;
-    score: HandScore | null;
-    names: Record<Seat, string>;
-};
-
-export interface BelotPresentation {
-    draw(table: BelotTable): void;
-    notice(message: string): void;
-    destroy(): void;
-}
+export type { BelotTable, TakenTrick } from './tableView';
 
 type Snapshot = NonNullable<BelotLogic['snapshot']>;
 type Emitted<T extends BelotEmitted['type']> = Extract<BelotEmitted, { type: T }>;
@@ -125,14 +129,18 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private network: GameNetwork | null = null;
     private table: TableView | null = null;
 
-    private presentation?: BelotPresentation;
+    /** An HTML view gets the table (`present`). */
+    private presenting = false;
+    /** The table last sent to it. */
+    private shown: BelotTable | null = null;
 
     // Present only the local hand and public table data. Both displays use the same game and server.
-    attachTable(view: BelotPresentation) {
-        this.presentation = view;
+    private present(): void {
+        if (this.presenting) return;
+        this.presenting = true;
         if (this.network) {
             if (this.table) this.presentOnline(this.table);
-            else view.notice('Търсене на играчи…');
+            else this.notify('notice', this.config.texts.searching);
         } else this.listen(this.logic.state$, snapshot => {
             const c = snapshot.context;
             const phase = phaseOf(snapshot);
@@ -141,7 +149,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
             for (const seat of SEATS) counts[seat] = c.hands[seat].length;
             for (const step of c.dealQueue) counts[step.to]--;
             const myTurn = snapshot.matches({ hand: 'playerMove' });
-            view.draw({
+            this.show({
                 phase, dealer: c.dealer, names: this.config.names, counts,
                 hand: c.hands.south.slice(0, counts.south), played: [...c.won.us, ...c.won.them],
                 turn: (phase === 'playing' || phase === 'bidding') && c.trick.length < 4 ? c.turn : null,
@@ -153,8 +161,14 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         });
     }
 
+    /** Send the view the next table (with the tricks taken and who collects, worked out here). */
+    private show(base: BelotTableBase): void {
+        this.shown = nextTable(this.shown, base, { rules: this.config.texts.rules, online: !!this.network });
+        this.notify('table', this.shown);
+    }
+
     private presentOnline(table: TableView) {
-        if (!this.presentation) return;
+        if (!this.presenting) return;
         const names = { ...this.config.names };
         const counts = { south: 0, north: 0, east: 0, west: 0 };
         const before = table.hand.length + Number(table.trick.some(p => p.seat === 'south'));
@@ -162,13 +176,10 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
             counts[seat] = before - Number(table.trick.some(p => p.seat === seat));
             names[seat] = table.bots[seat] ?? ({ south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' })[seat];
         }
-        this.presentation.draw({ ...table, counts, names, score: null });
+        this.show({ ...table, counts, names, score: null });
     }
 
-    get tableRules() { return this.config.texts.rules; }
-    get online() { return !!this.network; }
-    tableAction(action: Call | 'NEW_MATCH' | 'NEXT_HAND') { this.onAction(action); }
-    playFromTable(card: CardData) {
+    private playFromTable(card: CardData) {
         if (this.network) return this.remote('play', { card });
         this.logic.send({ type: 'PLAY', card });
     }
@@ -177,7 +188,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         this.table = null;
         this.clearTable();
         this.showBars([], []);
-        this.showBanner({ title: 'Търсене на играчи…' });
+        this.showBanner({ title: this.config.texts.searching });
         void this.network?.request('belot:join').catch(() => this.showBanner({ title: 'Няма връзка' }));
     }
 
@@ -256,6 +267,10 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         super('Belot', DEFAULT_BELOT_CONFIG, settings, host);
         this.factory = new BelotFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
+        this.onCommand('present', () => this.present());
+        this.onCommand('play', (card) => this.playFromTable(card));
+        this.onCommand('act', (action) => this.onAction(action));
+        this.onCommand('suggest', () => this.notify('suggestion', this.shown ? suggestCard(this.shown) : null));
     }
 
     protected get assetPack() {
@@ -295,8 +310,6 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     protected teardown(): void {
-        this.presentation?.destroy();
-        this.presentation = undefined;
         this.bannerTimer?.unsubscribe();
         this.closeMenu();
         this.network?.destroy();
@@ -459,7 +472,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private say(seat: Seat, text: string): void {
-        if (!this.network) this.presentation?.notice((seat === 'south' ? 'Ти' : this.config.names[seat]) + ' · ' + text);
+        if (!this.network && this.presenting) this.notify('notice', (seat === 'south' ? 'Ти' : this.config.names[seat]) + ' · ' + text);
         this.parts.portraits[seat].commands.emit('say', { text });
     }
 
@@ -487,7 +500,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private showBanner(message: BannerMessage): void {
-        this.presentation?.notice([message.title, message.subtitle].filter(Boolean).join(' · '));
+        if (this.presenting) this.notify('notice', [message.title, message.subtitle].filter(Boolean).join(' · '));
         this.bannerTimer?.unsubscribe();
         this.bannerTimer = null;
         this.parts.banner.commands.emit('show', message);
@@ -678,7 +691,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         p.backdrop.commands.emit('setSize', { width, height });
         this.menu?.commands.emit('setScreen', size);
 
-        const L = isWide(size) ? WIDE : belotGlass ? GLASS_TALL : TALL;
+        const L = isWide(size) ? WIDE : this.host.look.glass ? GLASS_TALL : TALL;
         const { frame } = L;
         const scale = Math.min(width / frame.width, height / frame.height);
         const left = (width - frame.width * scale) / 2;

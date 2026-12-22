@@ -1,6 +1,6 @@
-import { inkFor, styles } from '../../../shared/glassSettings';
-import { glass as frosted } from '../../../shared/gameSkin';
-import { glassText, GlassPanes, ink as darkInk } from '../elements/base/glass';
+import { inkFor } from '../elements/base/glassStyles';
+import { glassText, GlassPanes } from '../elements/base/glass';
+import { DEFAULT_GLASS, type GlassLook, type UiLook } from '../elements/base/look';
 import type { WarlordActor } from './WarlordActor';
 import { RenderContainer, Graphics, Sprite, Texture, Text, Rectangle, Container, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
@@ -43,7 +43,16 @@ const amount = (n: number) => (n / 10).toFixed(1);
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 class Layer extends Container {
     g = this.addChild(new Graphics());
-    panes = this.addChild(new GlassPanes());
+    readonly panes: GlassPanes;
+    /** @param uiLook the page's UI material (from the view) */
+    constructor(private readonly uiLook: UiLook) {
+        super();
+        this.panes = this.addChild(new GlassPanes(this.frost));
+    }
+
+    private get frost(): GlassLook {
+        return this.uiLook.glass ?? DEFAULT_GLASS;
+    }
     private sprites: Sprite[] = [];
     private labels: Text[] = [];
     private n = 0;
@@ -81,8 +90,8 @@ class Layer extends Container {
         l.style.fontFamily = serif ? 'Georgia' : 'Arial';
         l.style.fontSize = Math.round(size);
         l.style.fill = color;
-        if (frosted) l.style.dropShadow = color === darkInk ? glassText().dropShadow : false;
-        if (frosted) l.style.stroke = color === darkInk || color === 0x67636a ? { width: 0, alpha: 0 } : { color: 0x160805, width: 2 };
+        if (this.uiLook.glass) l.style.dropShadow = color === this.frost.ink ? glassText(this.frost.preset).dropShadow : false;
+        if (this.uiLook.glass) l.style.stroke = color === this.frost.ink || color === 0x67636a ? { width: 0, alpha: 0 } : { color: 0x160805, width: 2 };
         l.anchor.set(0.5);
         l.position.set(x, y);
         l.scale.set(1);
@@ -106,12 +115,12 @@ export class SamuraiView extends Component<
     private actor = this.board.addChild(new Container());
     private shadow = this.actor.addChild(new Graphics());
     private portrait = this.actor.addChild(new Sprite());
-    private field = this.board.addChild(new Layer());
-    private reels = this.board.addChild(new Layer());
+    private field = this.board.addChild(new Layer(this.uiLook));
+    private reels = this.board.addChild(new Layer(this.uiLook));
     private clip = this.board.addChild(new Graphics());
-    private ui = this.board.addChild(new Layer());
+    private ui = this.board.addChild(new Layer(this.uiLook));
     controlsShade: { color: number; alpha: number } | null = null;
-    private popup = this.addChild(new Layer());
+    private popup = this.addChild(new Layer(this.uiLook));
     private art: Texture[] = [];
     private model?: SamuraiModel;
     private warlord?: WarlordActor;
@@ -225,9 +234,9 @@ export class SamuraiView extends Component<
         enabled = true,
         size = 16,
     ) {
-        if (frosted) {
+        if (this.uiLook.glass) {
             layer.panes.show(x - w / 2, y - h / 2, w, h, enabled ? 'normal' : 'disabled');
-            const look = styles.active[enabled ? 'normal' : 'disabled'];
+            const look = this.frost.styles.active[enabled ? 'normal' : 'disabled'];
             const caption = layer.text(label, x, y, size, inkFor(look), w - 10);
             Object.assign(caption.style, glassText(look));
             caption.alpha = look.opacity / 100 * (look.textAlpha / 100);
@@ -478,7 +487,7 @@ export class SamuraiView extends Component<
         const buy = s.page === 'buy',
             help = s.page === 'help',
             height = buy ? 454 : 590;
-        if (frosted) m.panes.showDialog(x - 188, y - height / 2, 376, height);
+        if (this.uiLook.glass) m.panes.showDialog(x - 188, y - height / 2, 376, height);
         else m.box(x, y, 376, height, 0x130f1c, gold, 17);
         const top = y - height / 2;
         if (this.context.dialogCrest) m.image(this.context.dialogCrest, x, top - 9, 260, 64);

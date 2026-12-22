@@ -1,6 +1,4 @@
-import { cardTheme } from '../elements/base/cardTheme';
-import { glass as frosted } from '../../../shared/gameSkin';
-import { glassFace, ink } from '../elements/base/glass';
+import { glassFace } from '../elements/base/glass';
 import { shadeHint } from './base/hint';
 import { Graphics, Container, Sprite } from 'pixi.js';
 import { Label, Panel, ease, tween, type TweenHandle, type FontKind, type Settings, type SkinAsset } from '../elements';
@@ -46,8 +44,8 @@ const HIDE_MS = 180;
 
 /** A big centered message (“Печелиш!”, “Изгоря”). Hidden until `show`. Origin = center. */
 export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput> {
-    private readonly surface: Container = cardTheme ? this.addChild(new Container()) : this;
-    private readonly mark = cardTheme ? new Sprite(cardTheme.mark) : null;
+    private readonly surface: Container = this.uiLook.table ? this.addChild(new Container()) : this;
+    private readonly mark = this.uiLook.table ? new Sprite(this.uiLook.table.mark) : null;
     private fade?: TweenHandle;
     private zoom?: TweenHandle;
     private readonly shade = new Graphics();
@@ -91,7 +89,7 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.alpha = 0;
         this.fade = tween<Container>(this, { alpha: 1 }, POP_MS * 0.6);
         // The layout owns the outer scale. Only animate the panel on themed tables.
-        if (cardTheme) {
+        if (this.uiLook.table) {
             this.surface.scale.set(this.mark?.visible ? .94 : 1);
             if (this.mark?.visible) this.zoom = tween(this.surface.scale, { x: 1, y: 1 }, 180, ease.outQuad);
         } else if (message.subtitle) {
@@ -183,16 +181,16 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
         this.fitWidth(this.subtitle, width);
         this.shade.visible = !!this.mark || !hasSubtitle || (message?.tone ?? 'info') === 'info';
         this.panel.visible = !this.shade.visible;
-        if (frosted || cardTheme) {
-            const color = cardTheme ? 0xffda8b : this.shade.visible ? ink : this.config.textColor;
+        if (this.uiLook.glass || this.uiLook.table) {
+            const color = this.uiLook.table ? 0xffda8b : this.shade.visible ? this.frost.ink : this.config.textColor;
             this.tell(this.title, 'setColor', color);
             this.tell(this.subtitle, 'setColor', color);
             const w = Math.min(width, Math.max(this.title.width, this.subtitle.width) + 26);
             const h = hasSubtitle ? 78 : this.title.height + 14;
-            if (cardTheme) {
-                this.shade.clear().roundRect(-w/2,-h/2,w,h,14).fill({ color: cardTheme.palette.panel, alpha: .86 })
+            if (this.uiLook.table) {
+                this.shade.clear().roundRect(-w/2,-h/2,w,h,14).fill({ color: this.uiLook.table.palette.panel, alpha: .86 })
                     .stroke({ color: 0xffda8b, alpha: .3, width: 1 });
-            } else glassFace(this.shade.clear(), -w / 2, -h / 2, w, h);
+            } else glassFace(this.shade.clear(), this.frost, -w / 2, -h / 2, w, h);
         } else if (this.shade.visible) shadeHint(this.shade, 0, 0, Math.max(this.title.width, this.subtitle.width), hasSubtitle ? 62 : this.title.height);
     }
 

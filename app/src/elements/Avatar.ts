@@ -1,4 +1,3 @@
-import { cardTheme } from './base/cardTheme';
 import { Assets, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -103,7 +102,7 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
         this.initials.style = { fontFamily: this.context.theme.font, fontWeight: '700', fontSize: Math.round(size * 0.38), fill: 0xffffff };
         this.initials.text = initialsOf(texts.name);
         this.ringG.clear();
-        if (cardTheme) this.ringG.circle(0,0,r).stroke({ width: 2, color: 0xffda8b });
+        if (this.uiLook.table) this.ringG.circle(0,0,r).stroke({ width: 2, color: 0xffda8b });
         if (ring !== null) this.ringG.circle(0, 0, r + 4).stroke({ width: 3, color: ring });
         this.drawStatus(r, status);
         if (this.config.image !== this.loadedImage) void this.loadImage();
@@ -136,7 +135,7 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
         this.photo = null;
         if (!image) return;
         try {
-            const texture = image instanceof Texture ? image : (cardTheme?.portraits.get(image.split('/').pop()!) ?? this.context.assets.texture(image) ?? (await Assets.load<Texture>(image)));
+            const texture = image instanceof Texture ? image : (this.uiLook.table?.portraits.get(image.split('/').pop()!) ?? this.context.assets.texture(image) ?? (await Assets.load<Texture>(image)));
             if (this.destroyed || this.config.image !== image) return;
             const sprite = new Sprite(texture);
             sprite.anchor.set(0.5);

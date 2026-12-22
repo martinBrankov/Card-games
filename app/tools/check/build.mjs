@@ -42,10 +42,6 @@ const vitePlugin = {
         build.onLoad({ filter: /.*/, namespace: 'inline' }, args => ({
             contents: readFileSync(args.path, 'utf8'), loader: 'text',
         }));
-        build.onResolve({ filter: /\/players\.png$/ }, args => ({ path: resolve(args.resolveDir, args.path), namespace: 'image' }));
-        build.onLoad({ filter: /.*/, namespace: 'image' }, args => ({
-            contents: './' + basename(args.path), loader: 'text',
-        }));
         build.onResolve({ filter: /\.css$/ }, (args) => ({ path: args.path, namespace: 'css' }));
         build.onLoad({ filter: /.*/, namespace: 'css' }, () => ({ contents: '', loader: 'js' }));
         // Pixi checks image decoding in a worker; this one answers "no", so images load on the main thread.
@@ -86,10 +82,8 @@ for (const page of PAGES) {
     const css = [...readFileSync(entry, 'utf8').matchAll(/^import '(\.[^']+\.css)';/gm)].map((m) => resolve(dirname(entry), m[1]));
     if (page === 'play.html') {
         const emerald = join(ROOT, 'src/core/belotEmerald');
+        // the table's portraits and fonts come from the emerald asset pack (copied with the others)
         css.push(join(ROOT, 'src/playControls.css'), join(emerald, 'fonts.css'));
-        for (const asset of ['players.png', 'Lora_700Bold.woff', 'Manrope_400Regular.woff', 'Manrope_700Bold.woff']) {
-            copyFileSync(join(emerald, asset), join(SITE, asset));
-        }
     }
     for (const file of css) copyFileSync(file, join(SITE, basename(file)));
     const links = css.map((file) => `<link rel="stylesheet" href="${basename(file)}">`).join('');

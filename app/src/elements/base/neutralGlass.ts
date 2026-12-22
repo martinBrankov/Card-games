@@ -1,8 +1,8 @@
-import { maskColor, preset, rimStrength, type Interaction, type Look } from '../../../../shared/glassSettings';
+import { maskColor, rimStrength, type Interaction, type Look } from './glassStyles';
 import { defaultFilterVert, Filter, GlProgram, Graphics, Texture } from 'pixi.js';
 
 // Shared by the preview and live controls. The only source of chroma is the scene already drawn behind the lens.
-export function glassFilter(look = preset, dialog?: 'light' | 'smoke', state: Interaction = 'normal') {
+export function glassFilter(look: Look, dialog?: 'light' | 'smoke', state: Interaction = 'normal') {
     // Dialogs already have a blurred scene underneath. Keep large passes inexpensive.
     const samples = dialog ? 12 : 48;
     return new Filter({
@@ -59,9 +59,10 @@ export function glassFilter(look = preset, dialog?: 'light' | 'smoke', state: In
     });
 }
 
-export function neutralGlass() {
+/** A pane with its own glass filter (Glass Lab, the page's controls); `set` gives it a size and a look. */
+export function neutralGlass(look: Look) {
     const pane = new Graphics();
-    const filter = glassFilter();
+    const filter = glassFilter(look);
     pane.filters = [filter];
     return {
         pane,

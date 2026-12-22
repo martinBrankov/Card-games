@@ -1,4 +1,3 @@
-import { cardTheme } from './base/cardTheme';
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
@@ -121,7 +120,7 @@ export class PictureCard extends Element<PictureCardConfig, PictureCardCommands,
 
     private drawBody(): void {
         for (const child of this.body.removeChildren()) child.destroy();
-        const ref = this.faceUp ? this.config.assets.faces?.[this.config.card.face] : cardTheme?.deck.get('back') ?? this.config.assets.back;
+        const ref = this.faceUp ? this.config.assets.faces?.[this.config.card.face] : this.uiLook.table?.deck.get('back') ?? this.config.assets.back;
         const texture = ref instanceof Texture ? ref : ref ? this.context.assets.texture(ref) : null;
         if (texture) {
             const sprite = new Sprite(texture);

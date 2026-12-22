@@ -77,6 +77,8 @@ export interface GameHost {
     /** What was loaded from a pack, or null before `loadPack`. */
     loadedPack(pack: string): LoadedPack | null;
     readonly scene: GameScene;
+    /** The UI material the page chose; a game may lay its parts out for it (the parts draw it themselves). */
+    readonly look: { readonly glass: boolean; readonly table: boolean };
     /** Data kept on this device (best scores, banks, progress); never throws. */
     readonly storage: GameStorage;
     /** The page: address parameters, whether it is hidden, key presses. */

@@ -1,6 +1,4 @@
-import { preset } from '../../../shared/glassSettings';
-import { glass as frosted } from '../../../shared/gameSkin';
-import { styleCaption, GlassPanes, ink } from '../elements/base/glass';
+import { styleCaption, GlassPanes } from '../elements/base/glass';
 import { fadeHint, shadeHint } from './base/hint';
 import { Container, Graphics, Rectangle, Sprite, Texture, Text, type FederatedPointerEvent } from 'pixi.js';
 import { popupBlur } from './base/popupBlur';
@@ -42,7 +40,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     controlsShade: { color: number; alpha: number } | null = null;
     private world?: ForestWorld | SprintCanvas;
     private terrain = new Sprite();
-    private readonly panes = new GlassPanes();
+    private readonly panes = new GlassPanes(this.frost);
     private hud = new Graphics();
     private crest = new Sprite();
     private logo = new Sprite();
@@ -220,7 +218,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             label.style.fill = color;
             label.alpha = alpha;
             label.text = value;
-            if (frosted) styleCaption(label, caption ? preset : undefined);
+            if (this.uiLook.glass) styleCaption(label, caption ? this.frost.preset : undefined);
         };
         if (!this.world) {
             text(this.pendingStart ? 'Стартиране…' : 'Зареждане на гората…', mid, h / 2, 18);
@@ -262,9 +260,9 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.nut.width = 19 * ui;
             this.nut.height = 25 * ui;
             text(String(s.nuts), w - 82 * ui, y, 17, 0xffe477);
-            if (frosted) this.panes.show(w - 48 * ui, y - 20 * ui, 38 * ui, 40 * ui);
+            if (this.uiLook.glass) this.panes.show(w - 48 * ui, y - 20 * ui, 38 * ui, 40 * ui);
             else card(w - 29 * ui, y, 38, 40);
-            text('Ⅱ', w - 29 * ui, y, 21, frosted ? ink : 0xffffff);
+            text('Ⅱ', w - 29 * ui, y, 21, this.uiLook.glass ? this.frost.ink : 0xffffff);
             return;
         }
         const ready = s.phase === 'ready',
@@ -279,7 +277,7 @@ export class SprintView extends Component<Config, Commands, Output> {
         } else {
             this.controlsShade = { color: 0x061325, alpha: 0x88 / 255 };
             g.rect(0, 0, w, h).fill(this.controlsShade);
-            if (frosted) this.panes.showDialog(mid - 151 * ui, h * 0.22 - 51.5 * ui, 302 * ui, 103 * ui);
+            if (this.uiLook.glass) this.panes.showDialog(mid - 151 * ui, h * 0.22 - 51.5 * ui, 302 * ui, 103 * ui);
             else card(mid, h * 0.22, 302, 103);
             this.crest.visible = !!this.context.dialogCrest;
             this.crest.position.set(mid, h * 0.22 - 58 * ui);
@@ -289,12 +287,12 @@ export class SprintView extends Component<Config, Commands, Output> {
             text('Рекорд  ' + s.best, mid, h * 0.22 + 28 * ui, 15, 0x78ffdf);
         }
         const y = h - 82 * ui;
-        if (frosted) this.panes.show(mid - 119 * ui, y - 25.5 * ui, 238 * ui, 51 * ui);
+        if (this.uiLook.glass) this.panes.show(mid - 119 * ui, y - 25.5 * ui, 238 * ui, 51 * ui);
         else {
             card(mid, y + 4 * ui, 238, 51, 0x934314, 0x934314);
             card(mid, y, 238, 51, 0xffbf32, 0xffeead);
         }
-        text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, frosted ? ink : 0x352213, frosted ? preset.textAlpha / 100 : 1, true);
+        text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, this.uiLook.glass ? this.frost.ink : 0x352213, this.uiLook.glass ? this.frost.preset.textAlpha / 100 : 1, true);
         if (!this.help.visible) fadeHint(this.help);
         this.help.visible = true;
         this.help.position.set(mid, h - 28 * ui);

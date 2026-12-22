@@ -1,4 +1,3 @@
-import { belotGlass } from '../../../../shared/gameSkin';
 import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, TeamScore, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
@@ -92,7 +91,7 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
                 texts: { name: this.config.names[seat] },
                 // your own portrait has no name plate (Martin's design comment)
                 showLabel: seat !== 'south',
-                labelWidth: belotGlass ? 76 : 88,
+                labelWidth: this.host.look.glass ? 76 : 88,
                 labelHeight: 24,
                 bubbleSide: PORTRAITS[seat].bubbleSide,
                 textColor: this.gold.cream,
@@ -117,8 +116,8 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
     private createSuitBar(): ActionBar {
         const suit = (id: string, role: string) => ({ id, label: '', assets: this.gold.pictureButton(role) });
         return this.create(ActionBar, {
-            maxWidth: 4 * (belotGlass ? 64 : 46) + 3 * 10,
-            buttonHeight: belotGlass ? 58 : 46,
+            maxWidth: 4 * (this.host.look.glass ? 64 : 46) + 3 * 10,
+            buttonHeight: this.host.look.glass ? 58 : 46,
             gap: 10,
             actions: [suit('C', 'suitClubs'), suit('D', 'suitDiamonds'), suit('H', 'suitHearts'), suit('S', 'suitSpades')],
             visible: [],
@@ -130,15 +129,15 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
         const dark = this.gold.button('dark');
         const gold = this.gold.button('gold');
         return this.create(ActionBar, {
-            maxWidth: belotGlass ? 392 : 384,
-            buttonHeight: belotGlass ? 46 : 42,
+            maxWidth: this.host.look.glass ? 392 : 384,
+            buttonHeight: this.host.look.glass ? 46 : 42,
             gap: 8,
             font: 'serif',
-            fontSize: belotGlass ? 20 : 17,
+            fontSize: this.host.look.glass ? 20 : 17,
             actions: [
                 { id: 'PASS', label: b.pass, assets: dark },
                 { id: 'NT', label: b.noTrumps, assets: dark },
-                { id: 'AT', label: b.allTrumps, share: belotGlass ? 1.16 : 1, assets: gold },
+                { id: 'AT', label: b.allTrumps, share: this.host.look.glass ? 1.16 : 1, assets: gold },
                 { id: 'DOUBLE', label: b.double, assets: dark },
                 { id: 'REDOUBLE', label: b.redouble, assets: dark },
                 { id: 'NEXT_HAND', label: b.nextHand, assets: gold },

@@ -1,6 +1,4 @@
-@font-face{font-family:EmeraldManrope;src:url(./Manrope_700Bold.woff);font-weight:700}
-@font-face{font-family:EmeraldManrope;src:url(./Manrope_400Regular.woff);font-weight:400}
-@font-face{font-family:EmeraldLora;src:url(./Lora_700Bold.woff);font-weight:700}
+/* The table's fonts are in the emerald asset pack, loaded by core/emeraldPack.ts. */
 
 #play.emerald-active #stage, #play.emerald-active ~ #play-controls {visibility:hidden;pointer-events:none}
 #play.emerald-active {background:#041e1a;overflow:clip}

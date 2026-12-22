@@ -1,6 +1,5 @@
-import { preset } from '../../../shared/glassSettings';
-import { glass as frosted } from '../../../shared/gameSkin';
-import { paintCaption, glassButton, darkInk } from '../elements/base/glassCanvas';
+import { paintCaption, glassButton } from '../elements/base/glassCanvas';
+import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from '../elements/base/look';
 import { CanvasHint } from './base/hintTiming';
 import { EXIT, faceOfCell } from './CubeSurface';
 import { drawTrack, exitMark, gradient, grid, HALF_PI, HOME, PALETTES, pick, project, round } from './CubeProjection';
@@ -48,7 +47,12 @@ export class ArrowCubeScene {
     private sensitivity = 0.01;
     private emit: (action: CubeAction) => void;
 
-    constructor(emit: (action: CubeAction) => void) { this.emit = emit; }
+    /** @param look the page's UI material (the view that owns the scene passes its own) */
+    constructor(emit: (action: CubeAction) => void, private readonly uiLook: UiLook = CLASSIC_LOOK) { this.emit = emit; }
+
+    private get frost(): GlassLook {
+        return this.uiLook.glass ?? DEFAULT_GLASS;
+    }
 
     update(state: CubeFrame) {
         if (state.paths !== this.state?.paths) this.tracks = state.paths.map(path => [...path].reverse());
@@ -167,8 +171,8 @@ export class ArrowCubeScene {
             g.textBaseline = 'middle';
             g.fillStyle = color;
             const opacity = g.globalAlpha;
-            if (frosted && color === darkInk) return paintCaption(g, preset, value, x, y);
-            if (frosted && color === INK) {
+            if (this.uiLook.glass && color === this.frost.preset.text) return paintCaption(g, this.frost.preset, value, x, y);
+            if (this.uiLook.glass && color === INK) {
                 g.fillStyle = '#ffffffce';
                 g.fillText(value, x, y + 1);
                 g.fillStyle = color;
@@ -204,7 +208,7 @@ export class ArrowCubeScene {
             text(t.won, 0, bottom - 157, 36, GOLD, 900);
             text(t.level + ' ' + s.level + ' ' + t.done, 0, bottom - 112, 19);
             this.goldButton(g, bottom - 53, 246);
-            text(t.next + '  ›', 0, bottom - 52, 20, frosted ? darkInk : INK);
+            text(t.next + '  ›', 0, bottom - 52, 20, this.uiLook.glass ? this.frost.preset.text : INK);
             target(0, bottom - 53, 246, 56, () => this.emit({ type: 'next' }));
         } else {
             const y = bottom - 187;
@@ -228,18 +232,18 @@ export class ArrowCubeScene {
             });
             const actionY = bottom - 49;
             this.goldButton(g, actionY, 170);
-            text(t.hint, 14, actionY, 18, frosted ? darkInk : INK, 800);
+            text(t.hint, 14, actionY, 18, this.uiLook.glass ? this.frost.preset.text : INK, 800);
             g.save();
             g.translate(-57, actionY);
             g.lineCap = 'round';
             g.lineWidth = 2.3;
-            g.strokeStyle = frosted ? darkInk : INK;
+            g.strokeStyle = this.uiLook.glass ? this.frost.preset.text : INK;
             g.stroke(new Path2D('M-3 5 C-3 0 -8 0 -8 -5 A8 8 0 0 1 8 -5 C8 0 3 0 3 5 Z M-2 9H2 M0 12h0.1'));
             g.restore();
             target(0, actionY, 170, 55, () => this.emit({ type: 'hint', face: this.faces[0].face }));
             for (const x of [-124, 124]) {
                 const home = x > 0;
-                if (frosted) glassButton(g, x - 28, actionY - 27, 56, 54);
+                if (this.uiLook.glass) glassButton(g, this.frost, x - 28, actionY - 27, 56, 54);
                 else {
                     round(g, x - 28, actionY - 27, 56, 54, 16, '#6d7dc0');
                     round(g, x - 27, actionY - 26, 54, 52, 15, gradient(g, actionY - 26, 52, ['#35467f', '#172048']));
@@ -247,11 +251,11 @@ export class ArrowCubeScene {
                 g.save();
                 g.translate(x, actionY - 6);
                 g.lineJoin = g.lineCap = 'round';
-                g.strokeStyle = frosted ? darkInk : '#fff';
+                g.strokeStyle = this.uiLook.glass ? this.frost.preset.text : '#fff';
                 g.lineWidth = 2;
                 g.stroke(new Path2D(home ? 'M0 -11 L10 -6 V5 L0 11 L-10 5 V-6 Z M-10 -6 L0 -1 L10 -6 M0 -1V11' : 'M-9 -3 A9 9 0 1 1 -9 3 M-9 -10 V-3 H-2'));
                 g.restore();
-                text(home ? t.home : t.restart, x, actionY + 14, 10, frosted ? darkInk : '#fff');
+                text(home ? t.home : t.restart, x, actionY + 14, 10, this.uiLook.glass ? this.frost.preset.text : '#fff');
                 target(x, actionY, 58, 56, () => home ? this.orient(-1) : this.emit({ type: 'restart' }));
             }
         }
@@ -260,7 +264,7 @@ export class ArrowCubeScene {
     }
 
     private goldButton(g: Brush, y: number, w: number) {
-        if (frosted) return glassButton(g, -w / 2, y - 27, w, 51);
+        if (this.uiLook.glass) return glassButton(g, this.frost, -w / 2, y - 27, w, 51);
         round(g, -w / 2, y - 24, w, 52, 18, '#b96100');
         round(g, -w / 2, y - 27, w, 51, 18, gradient(g, y - 27, 51, ['#fff6bc', '#ffd958', '#ffac22']));
         round(g, -w / 2 + 2, y - 24, w - 4, 46, 16, gradient(g, y - 24, 46, ['#ffec85', '#ffb921']));

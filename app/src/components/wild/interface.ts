@@ -1,5 +1,5 @@
-import { glass as frosted } from '../../../../shared/gameSkin';
-import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton, darkInk } from '../../elements/base/glassCanvas';
+import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton } from '../../elements/base/glassCanvas';
+import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from '../../elements/base/look';
 import { CanvasHint } from '../base/hintTiming';
 import { blurHud } from '../base/blurHud';
 import { camps, colors, distance, height, idle, names, radius, stream, type Point, type Valley } from './valley';
@@ -38,7 +38,12 @@ export class Interface {
     private readonly help = new CanvasHint();
     get animatingHint() { return this.tip.animating || this.help.animating; }
     started = false;
-    constructor(private action: (type: Action) => void, private crest?: HTMLCanvasElement) {
+    /** The glass look to draw with (the default preset when the page has none). */
+    private get frost(): GlassLook {
+        return this.uiLook.glass ?? DEFAULT_GLASS;
+    }
+
+    constructor(private action: (type: Action) => void, private crest?: HTMLCanvasElement, private readonly uiLook: UiLook = CLASSIC_LOOK) {
         this.map.width = this.map.height = 220;
         const m = this.map.getContext('2d')!;
         m.translate(110, 110);
@@ -300,9 +305,9 @@ export class Interface {
         this.icon(diamond, 30, 95, 0.76, gold);
         this.text('Земи  ' + score + '/3     Лов  ' + s.kills[0] + '/2', 45, 96, 12, paper, 'left');
         this.radar(s, p);
-        if (frosted) glassButton(c, w - 150, 16, 36, 36);
+        if (this.uiLook.glass) glassButton(c, this.frost, w - 150, 16, 36, 36);
         else this.disc(w - 132, 34, 18, night, '#f1dea9aa');
-        for (const dx of [-5, 2]) this.box(w - 132 + dx, 28, 3.5, 12, 1, frosted ? darkInk : paper);
+        for (const dx of [-5, 2]) this.box(w - 132 + dx, 28, 3.5, 12, 1, this.uiLook.glass ? this.frost.preset.text : paper);
         if (w > 665) {
             this.text('Д И В И Я Т   З О В', w / 2, 29, 17, paper, 'center', true);
             this.text('◆   ' + camps.reduce((a, b) => (distance(a, p) < distance(b, p) ? a : b)).name + '   ◆', w / 2, 51, 12, gold);
@@ -347,10 +352,10 @@ export class Interface {
             }
         }
         const button = (x: number, y: number, r: number, path: string, label: string, active: boolean) => {
-            if (frosted) {
-                const color = glassButton(c, x - r, y - r, r * 2, r * 2, active);
+            if (this.uiLook.glass) {
+                const color = glassButton(c, this.frost, x - r, y - r, r * 2, r * 2, active);
                 this.icon(path, x, y - 5, r / 35, color);
-                this.text(label, x, y + r * 0.49, r > 32 ? 12 : 10, captionInk(active));
+                this.text(label, x, y + r * 0.49, r > 32 ? 12 : 10, captionInk(this.frost, active));
                 return;
             }
             this.disc(x, y, r, active ? '#885926dc' : night, gold, 1.5);
@@ -406,7 +411,7 @@ export class Interface {
         c.fillRect(0, 0, w, h);
         const x = w / 2,
             y = h / 2;
-        if (frosted) canvasDialog(c, x - 165, y - 149, 330, 300);
+        if (this.uiLook.glass) canvasDialog(c, this.frost, x - 165, y - 149, 330, 300);
         else this.box(x - 165, y - 149, 330, 300, 18, '#10252af7', gold);
         if (this.crest) c.drawImage(this.crest, x - 104, y - 182, 208, 51.2);
         this.text(s.phase === 'pause' ? 'Пауза' : s.phase === 'won' ? 'Долината е твоя!' : 'Глутницата отстъпи', x, y - 115, 24, gold, 'center', true);
@@ -418,12 +423,12 @@ export class Interface {
             this.text(name, x + (i - 1) * 100, y + 19, 13, colors[i]);
             this.text('◆ ' + s.owner.filter((t) => t === i).length + '   /   Лов ' + s.kills[i], x + (i - 1) * 100, y + 40, 11);
         });
-        if (frosted) {
-            canvasGlass(this.ctx, x - 115, y + 63, 230, 41);
-            if (s.phase === 'won') canvasGlass(this.ctx, x - 110, y + 111, 220, 34);
+        if (this.uiLook.glass) {
+            canvasGlass(this.ctx, x - 115, y + 63, 230, 41, this.frost.preset);
+            if (s.phase === 'won') canvasGlass(this.ctx, x - 110, y + 111, 220, 34, this.frost.preset);
         } else this.box(x - 115, y + 63, 230, 41, 20, '#a3672e', gold);
-        this.text(s.phase === 'pause' ? 'Продължи' : s.phase === 'won' ? 'Свободна игра' : 'Опитай пак', x, y + 84, 16, frosted ? captionInk() : paper);
-        if (s.phase === 'won') this.text('Нова игра', x, y + 128, 13, frosted ? captionInk() : gold);
+        this.text(s.phase === 'pause' ? 'Продължи' : s.phase === 'won' ? 'Свободна игра' : 'Опитай пак', x, y + 84, 16, this.uiLook.glass ? captionInk(this.frost) : paper);
+        if (s.phase === 'won') this.text('Нова игра', x, y + 128, 13, this.uiLook.glass ? captionInk(this.frost) : gold);
     }
     destroy() {
         this.clean.abort();

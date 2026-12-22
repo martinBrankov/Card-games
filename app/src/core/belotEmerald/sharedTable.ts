@@ -1,8 +1,8 @@
 import { FillGradient, Rectangle, Texture } from 'pixi.js';
-import { installCardTheme, type Palette } from '../../elements/base/cardTheme';
+import type { CardTheme, Palette } from '../../elements/base/look';
 import { card, icon, suits } from './cards';
 import template from './table.html?raw';
-import players from './players.png';
+import { emeraldPortraits, loadEmeraldFonts } from '../emeraldPack';
 import './fonts.css';
 
 function canvas(width: number, height: number) {
@@ -75,7 +75,7 @@ async function felt(p: Palette) {
 }
 
 async function portraits() {
-    const img = await image(players);
+    const img = await image(await emeraldPortraits());
     return new Map(['Partner','Left','Right','Player'].map((role,i) => {
         const c = canvas(240,240);
         c.drawImage(img, (i%2)*img.width/2, Math.floor(i/2)*img.height/2, img.width/2,img.height/2,0,0,240,240);
@@ -87,9 +87,8 @@ async function portraits() {
 const adventures = ['savanna','wild-west','star-voyage','last-light','eagle-flight','ridge-rally',
     'my-kingdom','lost-island','reef-hunter','dino-valley','dragon-rider'];
 async function title(name: string, p: Palette, gameId: string) {
-    const [mark] = await Promise.all([svg(100,100,'<use href="#mark"/>',p),
-        document.fonts.load('700 90px EmeraldLora'), document.fonts.load('700 18px EmeraldManrope'),
-        document.fonts.load('400 18px EmeraldManrope')]);
+    await loadEmeraldFonts();
+    const mark = await svg(100,100,'<use href="#mark"/>',p);
     const c = canvas(768,160);
     c.font = '700 110px EmeraldLora, serif';
     c.fillStyle = '#fff2ce';
@@ -127,11 +126,12 @@ async function title(name: string, p: Palette, gameId: string) {
     return { title: c.canvas, mark: Texture.from(badge.canvas, true), icons };
 }
 
-export async function prepareTable(palette: Palette, name: string, gameId = '') {
+/** The Emerald table of a play page: Belot's deck, felt, portraits, crest and icons drawn in `palette`. */
+export async function prepareTable(palette: Palette, name: string, gameId = ''): Promise<CardTheme> {
     const [surface, cards, faces, logo] = await Promise.all([felt(palette),deck(palette),portraits(),title(name,palette,gameId)]);
     const dialog = new FillGradient({
         type: 'linear', textureSpace: 'local', start: { x: .22, y: -.1 }, end: { x: .78, y: 1.1 },
         colorStops: palette.dialog.map((color,i) => ({ color, offset: [0,.62,1][i] })),
     });
-    installCardTheme({ palette, felt: surface, deck: cards, portraits: faces, dialog, ...logo });
+    return { palette, felt: surface, deck: cards, portraits: faces, dialog, ...logo };
 }

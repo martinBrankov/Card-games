@@ -33,6 +33,8 @@ export interface BelotConfig {
         matchLost: string;
         menu: { title: string; newGame: string; rules: string; back: string };
         rules: string;
+        /** Waiting for the other players of an online table. */
+        searching: string;
     };
     /** Colors of the drawn card faces. */
     cards: { paper: number; border: number; court: number; red: number; black: number };
@@ -43,6 +45,7 @@ export const DEFAULT_BELOT_CONFIG: BelotConfig = {
     assetPack: 'gold',
     names: { south: 'Вие', north: 'Иван', west: 'Георги', east: 'Елена' },
     texts: {
+        searching: 'Търсене на играчи…',
         us: 'Ние',
         them: 'Те',
         calls: { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'Без коз', AT: 'Всичко коз', PASS: 'Пас', DOUBLE: 'Контра!', REDOUBLE: 'Ре-контра!' },

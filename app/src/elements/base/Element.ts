@@ -3,6 +3,7 @@ import { Subscription, type Unsubscribable } from 'rxjs';
 import { SignalBus, type PayloadArgs, type SignalMap } from './SignalBus';
 import { mergeConfig, type DeepPartial } from './config';
 import { defaultContext, type ElementContext } from './context';
+import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from './look';
 
 /** What you pass when creating an element: any part of its config, plus an optional id. */
 export type Settings<C> = DeepPartial<C> & { id?: string };
@@ -51,6 +52,16 @@ export abstract class Element<C extends object, Cmd extends SignalMap = object, 
         this.label = `${kind}:${this.id}`;
         this.config = mergeConfig(defaults, config as DeepPartial<C>);
         this.context = context ?? defaultContext();
+    }
+
+    /** The page's UI material (classic, glass, the Emerald table), from the theme. */
+    protected get uiLook(): UiLook {
+        return this.context.theme.look ?? CLASSIC_LOOK;
+    }
+
+    /** The glass look to draw with: the page's, or the default preset where glass is drawn anyway (previews). */
+    protected get frost(): GlassLook {
+        return this.uiLook.glass ?? DEFAULT_GLASS;
     }
 
     /** Input layer at runtime: merge new settings and redraw. */

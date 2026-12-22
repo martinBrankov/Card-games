@@ -5,6 +5,7 @@ import { requirePlayer } from './playerAccess';
 // Standalone player for embedded browsers. The simulation and both renderers
 // are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
 import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
+import { pageLook } from './core/pageLook';
 import { Sound } from './core/Sound';
 import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
@@ -13,7 +14,8 @@ await requirePlayer();
 
 const sound = new Sound();
 sound.autoUnlock();
-playControls();
+const look = pageLook('forest-sprint', null);
+playControls(false, look);
 linkSound(sound);
 document.getElementById('panel')!.append(dialogCrest());
 const el = (id: string) => document.getElementById(id)!;
@@ -166,7 +168,7 @@ document.onvisibilitychange = () => {
 };
 attach(world);
 display();
-document.getElementById('play-controls')!.append(await titleLogo(gameInfo('forest-sprint')!.name));
+document.getElementById('play-controls')!.append(await titleLogo(gameInfo('forest-sprint')!.name, Boolean(look.glass)));
 revealGame();
 new ResizeObserver(() => {
     resize();

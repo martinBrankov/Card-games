@@ -1,4 +1,5 @@
 import { groupFor } from './core/cardTable';
+import { pageLook, type CardTheme } from './core/pageLook';
 import { requirePlayer } from './playerAccess';
 import './play.css';
 import { App } from './core/App';
@@ -21,15 +22,18 @@ const features = flags ? await loadFeatures(player, flags, gameInfo(gameId ?? ''
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
 const palette = groupFor(gameId ?? '');
+let table: CardTheme | null = null;
 if (palette && info && params.get('table') !== 'original') {
     try {
         const { prepareTable } = await import('./core/belotEmerald/sharedTable');
-        await prepareTable(palette, info.name, info.id);
+        table = await prepareTable(palette, info.name, info.id);
     } catch (error) {
         console.error('Card table could not load', error);
     }
 }
-const topInset = playControls(Boolean(standalone), gameId);
+// The page's UI material, decided once; every part gets it through the theme.
+const look = pageLook(gameId, table);
+const topInset = playControls(Boolean(standalone), look);
 const emerald = gameId === 'belot' && params.get('table') !== 'original'
     ? import('./core/belotEmerald').catch(error => {
         console.error('Belot table could not load', error);
@@ -46,10 +50,10 @@ if (!standalone && info && offersOnline(info.id, player, params)) {
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.
 const ads = features ? GoogleAds.forPage({ allowed: features.ads }) : undefined;
 
-App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads })
+App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads, look })
     .then(async ({ app, game }) => {
         linkSound(app.injector.get(SOUND));
-        if (emerald && 'attachTable' in game) (await emerald)?.mountEmerald(game, app.stage);
+        if (emerald) (await emerald)?.mountEmerald(game, app.stage);
         revealGame();
     })
     .catch((error: unknown) => {

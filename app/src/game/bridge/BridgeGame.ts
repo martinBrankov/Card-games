@@ -102,7 +102,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private logic!: BridgeLogic;
     private armed: string | null = null;
     private bannerTimer: Subscription | null = null;
-    private readonly tableMotion = cardLayoutMotion();
+    private readonly tableMotion = cardLayoutMotion(this.host.look.table);
     private reflow() {
         if (this.tableMotion) this.tableMotion.morph(this.sceneOrder(), () => this.layout(this.size));
         else this.layout(this.size);

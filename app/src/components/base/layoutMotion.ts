@@ -1,4 +1,3 @@
-import { cardTheme } from '../../elements/base/cardTheme';
 import { Ticker, type Container } from 'pixi.js';
 
 /** How long a screen takes to settle into a new arrangement (ms). */
@@ -313,9 +312,9 @@ export class LayoutMotion {
     }
 }
 
-/** Scope table transitions to the Emerald play page; previews keep immediate placement. */
-export function cardLayoutMotion() {
-    return cardTheme ? new LayoutMotion() : null;
+/** Table transitions on the Emerald table only (`host.look.table`); other looks place parts at once. */
+export function cardLayoutMotion(table: boolean) {
+    return table ? new LayoutMotion() : null;
 }
 
 const loose = new LayoutMotion();

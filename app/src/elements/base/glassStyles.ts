@@ -1,3 +1,8 @@
+/**
+ * Frosted-glass control styles (Glass Lab presets): twelve looks for three modes × four interactions,
+ * and the pure helpers that turn a look into colours. No state and no storage: the page reads the
+ * player's saved preset (core/glassPreference.ts) and hands it to the parts through the theme (`UiLook`).
+ */
 // Width is stored in tenths of a pixel so shared links use integers.
 export const legacyEffects = {
     strokeWidth: 3, strokeAlpha: 100, strokeColor: 'auto',
@@ -5,7 +10,6 @@ export const legacyEffects = {
 };
 const legacyDefaults = { ...legacyEffects, blur: 6, white: 30, radius: 5, text: '#101013', textAlpha: 100 };
 const defaults = { ...legacyDefaults, textAlpha: 70, shadowAlpha: 40 };
-const key = 'gamuko.glassSettings';
 const settingsVersion = 3;
 const color = /^#[0-9a-f]{6}$/i;
 export const modes = ['active', 'selected', 'inactive'] as const;
@@ -45,9 +49,9 @@ export function validLook(value: Look) {
         && valid(value.textAlpha, 0, 100) && valid(value.opacity, 10, 100) && valid(value.emphasis, 0, 100);
 }
 
-function readStyles(): Styles {
+/** Styles from a saved JSON value (upgrading presets of older editors); the defaults when it is not valid. */
+export function parseGlassStyles(saved: any): Styles {
     try {
-        const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
         if (saved) {
             // Upgrade untouched states from older editors, preserving custom looks.
             const version = saved.version ?? 1;
@@ -72,8 +76,9 @@ function readStyles(): Styles {
     return makeStyles();
 }
 
-export function saveGlass(settings: Styles) {
-    localStorage.setItem(key, JSON.stringify({ ...settings, version: settingsVersion }));
+/** The value to save for `styles` (parseGlassStyles reads it back). */
+export function glassStylesValue(styles: Styles) {
+    return { ...styles, version: settingsVersion };
 }
 
 export function lightText(hex: string) {
@@ -97,10 +102,10 @@ export function cssEffects(look: Look, alpha = 1) {
     };
 }
 
-export const styles = readStyles();
-export const preset = styles.active.normal;
+/** The resting look of a control: the preset the whole glass UI is keyed to. */
+export const presetOf = (styles: Styles) => styles.active.normal;
 // A large reading surface needs more contrast than a single control.
-export const dialogWhite = Math.min(80, 38 + preset.white * .55);
+export const dialogWhiteOf = (preset: Look) => Math.min(80, 38 + preset.white * .55);
 export const inkFor = (look: Look) => parseInt(look.text.slice(1), 16);
 export const rimStrength = (state: Interaction) => state === 'disabled' ? 0.4 : 1;
 export const paneAlpha = (state: Interaction) => state === 'pressed' ? 0.78 : state === 'disabled' ? 0.85 : 1;

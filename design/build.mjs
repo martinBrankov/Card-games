@@ -39,6 +39,9 @@ const workerStub = {
         }));
         build.onResolve({ filter: /\.css$/ }, (args) => ({ path: args.path, namespace: 'css' }));
         build.onLoad({ filter: /.*/, namespace: 'css' }, () => ({ contents: '', loader: 'js' }));
+        // The Emerald table's SVG template and styles (Vite's ?raw / ?inline): the games' frames draw with it.
+        build.onResolve({ filter: /\?(raw|inline)$/ }, (args) => ({ path: join(args.resolveDir, args.path.split('?')[0]), namespace: 'inline' }));
+        build.onLoad({ filter: /.*/, namespace: 'inline' }, (args) => ({ contents: readFileSync(args.path, 'utf8'), loader: 'text' }));
     },
 };
 

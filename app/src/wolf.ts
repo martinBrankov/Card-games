@@ -7,12 +7,14 @@ import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
 
 import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
+import { pageLook } from './core/pageLook';
 import { Sound } from './core/Sound';
 await requirePlayer();
 
 const sound = new Sound();
 sound.autoUnlock();
-const topInset = playControls();
+const look = pageLook('wild', null);
+const topInset = playControls(false, look);
 const nav = document.getElementById('play-controls')!;
 linkSound(sound);
 const page = document.querySelector('main')!;
@@ -27,7 +29,7 @@ const hud = new Interface((action) => {
     if (menu.open) return;
     state = action === 'restart' ? fresh() : pause(state);
     dirty = true;
-}, dialogCrest(() => { dirty = true; }));
+}, dialogCrest(() => { dirty = true; }), look);
 let world: ValleyRenderer | undefined;
 try {
     world = createWorld(() => { dirty = true; });
@@ -94,5 +96,5 @@ function frame(now: number) {
     requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-document.getElementById('play-controls')!.append(await titleLogo(gameInfo('wild')!.name));
+document.getElementById('play-controls')!.append(await titleLogo(gameInfo('wild')!.name, Boolean(look.glass)));
 revealGame();

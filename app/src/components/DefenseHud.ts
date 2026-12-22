@@ -1,5 +1,3 @@
-import { glass as frosted } from '../../../shared/gameSkin';
-import { ink } from '../elements/base/glass';
 import { Subject, switchMap, timer } from 'rxjs';
 import { fadeHint, shadeHint } from './base/hint';
 import { Graphics, Sprite } from 'pixi.js';
@@ -92,7 +90,7 @@ export class DefenseHud extends Component<DefenseHudConfig, DefenseHudCommands, 
                 });
             }
             const captionLabel = this.make(Label, { texts: { text: caption }, size: reserves ? 10 : 11, weight: '700', font: 'serif', anchorX: 0.5, anchorY: 0, color: this.context.theme.muted });
-            const value = this.make(Label, { color: frosted && this.config.icons ? ink : null, texts: { text: '' }, size: reserves ? 18 : 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
+            const value = this.make(Label, { color: this.uiLook.glass && this.config.icons ? this.frost.ink : null, texts: { text: '' }, size: reserves ? 18 : 22, weight: '800', font: 'serif', anchorX: 0.5, anchorY: 0.5 });
             value.eventMode = 'none';
             this.cells.push({ panel, caption: captionLabel, value });
             this.addChild(panel, captionLabel, value);

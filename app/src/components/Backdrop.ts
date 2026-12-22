@@ -1,4 +1,4 @@
-import { cardTheme, keepsBackground } from '../elements/base/cardTheme';
+import { keepsBackground } from '../elements/base/look';
 import { Graphics, Sprite } from 'pixi.js';
 import { Label, Panel, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
@@ -101,10 +101,10 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
 
     protected render(): void {
         const { width, height, texts, textY, textAlpha, assets } = this.config;
-        if (cardTheme && this.config.themed && !keepsBackground(cardTheme.palette)) {
+        if (this.uiLook.table && this.config.themed && !keepsBackground(this.uiLook.table.palette)) {
             this.panel.visible = this.board.visible = this.title.visible = this.subtitle.visible = false;
             this.cover.mask = null;
-            this.cover.texture = cardTheme.felt;
+            this.cover.texture = this.uiLook.table.felt;
             this.cover.position.set(0, -this.topInset);
             this.cover.setSize(width, height + this.topInset);
             return;

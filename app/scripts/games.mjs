@@ -10,6 +10,8 @@
  *   src/core/game/games.generated.ts    – `GAME_LIST` + `GameId` (pure data, the docs site may import it)
  *   src/core/game/entries.generated.ts  – `GAME_ENTRIES` (id → () => import(entry), one chunk per game)
  *   src/game/games.generated.ts         – `export * from './<folder>'` for every game
+ *   src/core/game/categories.generated.ts – `GAME_CATEGORIES`: the lobby kind of every game (lobby/data/lobby.json, the
+ *                                         games it does not list in its `rest` kind) – the page's own copy for feature flags
  *
  * Run: node scripts/games.mjs  (also called by npm build / dev, tools/check, design/build.mjs, the Vite plugin)
  */
@@ -72,7 +74,19 @@ export function gamesJson(games = readGames()) {
     return JSON.stringify(games.map(({ dir: _dir, order: _order, ...info }) => info), null, 2);
 }
 
-/** Writes the three generated files (only those that changed). Returns the games. */
+/** game id → lobby kind, as `withCategories` (shared/flags.ts) computes it; {} without a lobby file. */
+function lobbyCategories(app, ids) {
+    const file = join(app, '../lobby/data/lobby.json');
+    if (!existsSync(file)) return {};
+    const lobby = JSON.parse(readFileSync(file, 'utf8'));
+    const map = {};
+    for (const category of lobby.categories ?? []) for (const game of category.games ?? []) map[game.id] ??= category.id;
+    const rest = (lobby.categories ?? []).find((c) => c.rest) ?? lobby.categories?.at(-1);
+    if (rest) for (const id of ids) map[id] ??= rest.id;
+    return map;
+}
+
+/** Writes the generated files (only those that changed). Returns the games. */
 export function writeGameRegistry(app = APP) {
     const games = readGames(app);
     const ids = games.map((g) => JSON.stringify(g.id));
@@ -93,6 +107,10 @@ export function writeGameRegistry(app = APP) {
             games.map((g) => `    ${JSON.stringify(g.id)}: () => import('../../game/${g.dir}/entry').then((m) => m.entry),\n`).join('') +
             `};\n`,
         'src/game/games.generated.ts': HEADER + games.map((g) => `export * from './${g.dir}';\n`).join(''),
+        'src/core/game/categories.generated.ts':
+            HEADER +
+            `\n/** The lobby kind of every game (lobby/data/lobby.json; games it does not list are in its \`rest\` kind). */\n` +
+            `export const GAME_CATEGORIES: Record<string, string> = ${JSON.stringify(lobbyCategories(app, games.map((g) => g.id)), null, 4)};\n`,
     };
     for (const [path, content] of Object.entries(files)) {
         const full = join(app, path);

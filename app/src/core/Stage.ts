@@ -1,11 +1,14 @@
-import { glass } from '../../../shared/gameSkin';
-import { cardTheme } from '../elements/base/cardTheme';
 import { Application, BitmapText, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, type ColorSource, type Ticker } from 'pixi.js';
 
 export interface StageOptions {
     background?: ColorSource;
     /** Cap the device pixel ratio to save GPU on high-DPI phones. Default 2. */
     maxResolution?: number;
+    /**
+     * Parts blur what lies behind them (glass panes, the Emerald header): the renderer keeps a back buffer.
+     * True on a play page with glass or the Emerald table (`pageLook`).
+     */
+    backdrops?: boolean;
 }
 
 export type ResizeListener = (width: number, height: number) => void;
@@ -46,7 +49,10 @@ export class Stage {
 
     private constructor() {}
 
+    private wantsBackdrops = false;
+
     private async init(host: HTMLElement, options: StageOptions): Promise<void> {
+        this.wantsBackdrops = Boolean(options.backdrops);
         if (RENDERABLES.some((type) => typeof type !== 'function')) throw new Error('Pixi renderables are missing');
         const resolution = Math.min(window.devicePixelRatio || 1, options.maxResolution ?? 2);
 
@@ -55,7 +61,7 @@ export class Stage {
             background: options.background ?? '#0f1720',
             antialias: true,
             // Glass panes and the Emerald header blur what lies behind them (filters with `blendRequired`).
-            useBackBuffer: glass || !!cardTheme,
+            useBackBuffer: Boolean(options.backdrops),
             autoDensity: true,
             resolution,
         });
@@ -97,7 +103,7 @@ export class Stage {
 
     /** Filters may read what is behind them (`blendRequired`): WebGL with the back buffer. */
     get backdrops(): boolean {
-        return this.app.renderer.name === 'webgl' && (glass || !!cardTheme);
+        return this.app.renderer.name === 'webgl' && this.wantsBackdrops;
     }
 
     /** Called right away with the current size, then on every resize. Returns an unsubscribe function. */

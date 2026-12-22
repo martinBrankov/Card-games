@@ -349,7 +349,9 @@
     "crane<Част>": "Кран: craneBlock (етаж), craneFoundation (основата), craneArm (стрелата горе), craneTrolley (количката на куката), craneGround / craneGroundTop (земята и ръбът ѝ), craneBricks, cranePipes, craneBarrier, craneCone (по земята), craneMast (кулата вдясно: решетка, повтаря се нагоре без шев), craneBase (бетонната ѝ основа на земята), craneCab (кабината на върха, под стрелата)",
     "drawPath<Част>": "Начертай пътя: drawPathBall, drawPathCup (чашата), drawPathWall (рафт / стена), drawPathSpikes (шипове)",
     "contraption<Част>": "Верижна машина: contraptionBall, contraptionBasket, contraptionBasketFront (предната стена на кошницата – пред топчето), contraptionPipe (тръбата), contraptionWall, частите contraptionPlank / Spring / Fan, contraptionTray (кутията с частите), contraptionTrayTop (предният ръб на тезгяха)",
-    "rails<Част>": "Релси: плочките railsStraight / Curve / Cross / Grass / Rock (гледани отгоре, завоят свързва север и изток; с прозрачна земя – поляната на фона се вижда), railsBolt, railsTrain (влакът отгоре, надясно), railsStation, railsFrame (рамката около плочка с релси: орех и злато, прозрачна отвътре)"
+    "rails<Част>": "Релси: плочките railsStraight / Curve / Cross / Grass / Rock (гледани отгоре, завоят свързва север и изток; с прозрачна земя – поляната на фона се вижда), railsBolt, railsTrain (влакът отгоре, надясно), railsStation, railsFrame (рамката около плочка с релси: орех и злато, прозрачна отвътре)",
+    "emeraldPortraits": "Портретите на четиримата играчи на Изумрудената маса (един лист 2 × 2, по един във всеки ъгъл)",
+    "headerTitlePlate": "Табелата зад името на играта в горната лента (класическият вид)"
   },
   "packs": [
     "gold",
@@ -366,7 +368,8 @@
     "blue-night",
     "burgundy-gold",
     "laurel-pass",
-    "runes"
+    "runes",
+    "emerald"
   ],
   "decks": [
     {

@@ -1,6 +1,4 @@
-import { styles, preset } from '../../../shared/glassSettings';
-import { glass as frosted } from '../../../shared/gameSkin';
-import { styleCaption, glassDialog, glassFace, GlassPanes, ink } from '../elements/base/glass';
+import { styleCaption, glassDialog, glassFace, GlassPanes } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
@@ -62,7 +60,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
     private readonly blocks = new Text({ text: '' });
     private readonly notice = new Container();
     private readonly stick = new Graphics();
-    private readonly panes = new GlassPanes();
+    private readonly panes = new GlassPanes(this.frost);
     private readonly buttons = new Graphics();
     private readonly labels = { dig: new Text({ text: '' }), place: new Text({ text: '' }) };
     private readonly result = new Container();
@@ -290,7 +288,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             const ready = button.kind === 'dig' ? !!frame.dig : !!frame.place;
             const pressed = [...this.held.values()].includes(button.kind);
             const color = button.kind === 'dig' ? DIG_COLOR : PLACE_COLOR;
-            if (frosted) {
+            if (this.uiLook.glass) {
                 const { x, y, r } = button;
                 this.panes.show(x - r, y - r, r * 2, r * 2, !ready ? 'disabled' : pressed ? 'pressed' : 'normal');
             } else b.circle(button.x, button.y, button.r).fill({ color, alpha: ready ? (pressed ? 1 : 0.86) : 0.32 }).stroke({ color: 0xffffff, width: pressed ? 4 : 2.5, alpha: ready ? 0.9 : 0.4 });
@@ -308,8 +306,8 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             const label = this.labels[button.kind];
             label.visible = true;
             const state = !ready ? 'disabled' : pressed ? 'pressed' : 'normal';
-            if (frosted) styleCaption(label, styles.active[state]);
-            label.alpha = (ready ? 1 : 0.55) * (frosted ? styles.active[state].textAlpha / 100 : 1);
+            if (this.uiLook.glass) styleCaption(label, this.frost.styles.active[state]);
+            label.alpha = (ready ? 1 : 0.55) * (this.uiLook.glass ? this.frost.styles.active[state].textAlpha / 100 : 1);
             label.position.set(button.x, button.y + button.r + 12);
         }
     }
@@ -366,18 +364,18 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         lines.position.set(width / 2, y);
         y += lines.height + 20;
         const button = new Graphics();
-        if (frosted) glassFace(button, width / 2 - 100, y, 200, 50);
+        if (this.uiLook.glass) glassFace(button, this.frost, width / 2 - 100, y, 200, 50);
         else button.roundRect(width / 2 - 100, y, 200, 50, 25).fill(0xf0a63a).stroke({ color: 0xffffff, width: 2, alpha: 0.8 });
-        const again = new Text({ text: this.config.texts.again, style: { fontFamily: font, fontSize: 19, fontWeight: '800', fill: frosted ? ink : 0x1b1006 } });
-        if (frosted) {
-            styleCaption(again, preset);
-            again.alpha = preset.textAlpha / 100;
+        const again = new Text({ text: this.config.texts.again, style: { fontFamily: font, fontSize: 19, fontWeight: '800', fill: this.uiLook.glass ? this.frost.ink : 0x1b1006 } });
+        if (this.uiLook.glass) {
+            styleCaption(again, this.frost.preset);
+            again.alpha = this.frost.preset.textAlpha / 100;
         }
         again.anchor.set(0.5, 0.5);
         again.position.set(width / 2, y + 25);
         y += 72;
         const back = new Graphics();
-        if (frosted) glassDialog(back, 0, 0, width, y, 'smoke');
+        if (this.uiLook.glass) glassDialog(back, this.frost, 0, 0, width, y, 'smoke');
         else back.roundRect(0, 0, width, y, 22).fill({ color: 0x0e1a28, alpha: 0.92 }).stroke({ color: 0xffd34d, width: 2, alpha: 0.7 });
         card.addChild(back, title, stars, lines, button, again);
         card.position.set((w - width) / 2, Math.max(70, (h - y) / 2));
