@@ -97,6 +97,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-22 · The 12 expeditions now use one cyclic 5632 × 232 painting per world under adventures/art/orbit. Sample the full circumference once and keep explicit gradients across the atan cut. Each secondary landmark has a single bearing. Eagle uses 3D wooded islets instead of overlapping lake cutouts. Dragon terrain reaches the distant valley and Space projects its nebula below the star band. Check full turns and lateral motion when changing these layers.
+
 - 2026-12-22 · Code review of every module and game for architecture deviations and weak implementation (Martin: „направи код ревю за отклонения от архитектурата … провери всички модули и всички игри“). Report with locations, reasons and fix directions: `docs/agents/review-2026-12-22.md` (A1–A8 architecture, B1–B5 bugs / implementation, C = checked and fine, suggested order). Method: `check-architecture.mjs` (green), scripted scans of all files (imports leaving `src/`, browser globals, global state, texts, timers, impure rules, copy-paste), then reading the places found. No code changed.
 - 2026-12-22 · The 12 expeditions share Horizon.ts. A panoramic world-ray shader handles the wrap. Two curved scenery layers sit outside the playable disc at 103 and 156 m, with art in adventures/art/depth. Space has a new nebula and two instanced belts of non-interactive asteroids. The 3D render target is capped at 2× and 1920 px on its longest side. Check ±π, steep flight angles and lateral motion when changing the horizon or terrain fade.
 

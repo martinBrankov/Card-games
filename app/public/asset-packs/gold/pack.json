@@ -1052,6 +1052,54 @@
       "file": "../adventures/art/depth/volcano.webp",
       "note": "Вулкан · 3D приключения · GPT"
     },
+    "adventures-orbit-eagle": {
+      "file": "../adventures/art/orbit/eagle.webp",
+      "note": "Полетът на орела · Панорама 360° · GPT"
+    },
+    "adventures-orbit-west": {
+      "file": "../adventures/art/orbit/west.webp",
+      "note": "Дивият запад · Панорама 360° · GPT"
+    },
+    "adventures-orbit-island": {
+      "file": "../adventures/art/orbit/island.webp",
+      "note": "Изгубеният остров · Панорама 360° · GPT"
+    },
+    "adventures-orbit-lion": {
+      "file": "../adventures/art/orbit/lion.webp",
+      "note": "Царят на саваната · Панорама 360° · GPT"
+    },
+    "adventures-orbit-city": {
+      "file": "../adventures/art/orbit/city.webp",
+      "note": "Последният оцелял · Панорама 360° · GPT"
+    },
+    "adventures-orbit-shark": {
+      "file": "../adventures/art/orbit/shark.webp",
+      "note": "Господарят на океана · Панорама 360° · GPT"
+    },
+    "adventures-orbit-kingdom": {
+      "file": "../adventures/art/orbit/kingdom.webp",
+      "note": "Моето кралство · Панорама 360° · GPT"
+    },
+    "adventures-orbit-dino": {
+      "file": "../adventures/art/orbit/dino.webp",
+      "note": "Праисторическата долина · Панорама 360° · GPT"
+    },
+    "adventures-orbit-dragon": {
+      "file": "../adventures/art/orbit/dragon.webp",
+      "note": "Повелителят на драконите · Панорама 360° · GPT"
+    },
+    "adventures-orbit-jeep": {
+      "file": "../adventures/art/orbit/jeep.webp",
+      "note": "Екстремен офроуд · Панорама 360° · GPT"
+    },
+    "adventures-orbit-pirate": {
+      "file": "../adventures/art/orbit/pirate.webp",
+      "note": "Пиратски морета · Панорама 360° · GPT"
+    },
+    "adventures-orbit-space": {
+      "file": "../adventures/art/orbit/space.webp",
+      "note": "Космическа одисея · Панорама 360° · GPT"
+    },
     "pirate-seas-horizon": {
       "file": "games/pirate-seas/horizon.webp",
       "note": "Тропическият хоризонт на 3D маршрута · GPT"

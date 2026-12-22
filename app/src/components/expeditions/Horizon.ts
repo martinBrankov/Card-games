@@ -2,40 +2,54 @@ import * as T from 'three';
 import type { Mode } from './world';
 
 const art = './asset-packs/adventures/art/';
-const tau = Math.PI * 2;
 
-// The two nearer silhouettes sit outside the playable 60 m disc. The final
-// two values are the sky colour above the painting and its initial heading.
-const landscapes = {
-    lion:    ['plateau', 'grove',   0xb14826, 0.79],
-    west:    ['mesa',    'arch',    0x1465b4, 0.48],
-    city:    ['ruins',   'factory', 0x572451, 0.43],
-    eagle:   ['falls',   'lake',    0x207ec7, 0.54],
-    jeep:    ['arch',    'mesa',    0x2184d7, 0.64],
-    kingdom: ['palace',  'hamlet',  0x4090d5, 0.65],
-    island:  ['karst',   'palms',   0x0d73bf, 0.50],
-    shark:   ['shelf',   'coral',   0x0ca5c3, 0.47],
-    dino:    ['volcano', 'ferns',   0x449aca, 0.54],
-    dragon:  ['alpine',  'tower',   0x2d80c5, 0.52],
-    pirate:  ['karst',   'palms',   0x0d65bb, 0.56],
-    space:   ['',        '',        0x08051b, 0.55],
-} as const satisfies Record<Mode, readonly [string, string, number, number]>;
+// One full turn per painting. The last two numbers are the opening bearing
+// in turns and the height of the ground/water line measured from the top.
+const settings = {
+    eagle:   [0x1669bd, 0.155, 200],
+    lion:    [0x8c332b, 0.177, 198],
+    west:    [0x075cbb, 0.088, 188],
+    jeep:    [0x196ec1, 0.137, 175],
+    island:  [0x0872c7, 0.137, 206],
+    pirate:  [0x096bbb, 0.117, 187],
+    shark:   [0x06abd3, 0.144, 191],
+    city:    [0x52254e, 0.096, 199],
+    kingdom: [0x3273b3, 0.165, 201],
+    dragon:  [0x266cc2, 0.164, 212],
+    dino:    [0x326dc5, 0.154, 213],
+    space:   [0x03051a, 0.136, 114],
+} as const satisfies Record<Mode, readonly [number, number, number]>;
 
-/**
- * The sky surrounds the camera. Project a world ray per pixel instead of stretching
- * a screen rectangle. Overlap the two edges, with continuous derivatives so
- * that the wrap at ±π cannot select the coarsest mip level for one column.
- */
-function sky(map: T.Texture, mode: Mode) {
-    const [, , zenith, heading] = landscapes[mode];
-    const space = mode === 'space', sea = mode === 'pirate';
+// Individual landmarks occupy a single place on the map. No mirrored copies.
+// The lake has real wooded islets instead of a second painted shoreline.
+type Landmark = [image: string, angle: number, radius: number, width: number];
+const details: Partial<Record<Mode, Landmark[]>> = {
+    lion: [['grove', -0.44, 99, 32], ['plateau', 2.98, 137, 54]],
+    city: [['ruins', 0.29, 130, 45], ['factory', -1.86, 101, 28]],
+    west: [['mesa', -0.33, 143, 49]],
+    jeep: [['mesa', 2.35, 136, 56]],
+    island: [['palms', -0.32, 99, 36], ['ferns', 1.94, 122, 35]],
+    pirate: [['palms', 2.37, 127, 37]],
+    dino: [['ferns', 0.42, 103, 34]],
+    kingdom: [['hamlet', -0.38, 118, 45], ['tower', 2.31, 134, 43]],
+    dragon: [['tower', -0.36, 124, 48]],
+    shark: [['coral', -0.35, 98, 38], ['shelf', 2.37, 128, 45]],
+};
+
+/** Intersect the actual view ray with one continuous cylinder. The joined
+ * artwork is already cyclic. RepeatWrapping filters across its last texel
+ * and textureGrad avoids a mip discontinuity at the atan branch cut. */
+function sky(map: T.Texture, mode: Mode, deep?: T.Texture) {
+    const [zenith, heading, line] = settings[mode];
+    const space = mode === 'space';
+    map.wrapS = T.RepeatWrapping;
     const material = new T.ShaderMaterial({
         uniforms: {
             panorama: { value: map }, zenith: { value: new T.Color(zenith) },
-            turns: { value: sea ? 4 : 6 }, heading: { value: heading },
-            height: { value: space ? 1.16 : sea ? 0.52 : 0.298 },
-            parallax: { value: sea || space ? 0 : 1 / 152 },
-            horizon: { value: space ? 0.69 : sea ? 0.065 : mode === 'dragon' ? 0.42 : 0.31 },
+            stars: { value: deep ?? null },
+            heading: { value: heading }, horizon: { value: 1 - line / 232 },
+            height: { value: space ? 0.39 : mode === 'dragon' ? 0.32 : 0.274 },
+            radius: { value: space ? 0 : mode === 'eagle' ? 230 : mode === 'dragon' ? 172 : 245 },
         },
         depthTest: false,
         depthWrite: false,
@@ -47,27 +61,41 @@ function sky(map: T.Texture, mode: Mode) {
                 gl_Position = vec4(position.xy, 1., 1.);
             }`,
         fragmentShader: `
-            uniform sampler2D panorama;
+            uniform sampler2D panorama, stars;
             uniform vec3 zenith;
-            uniform float turns, heading, height, horizon, parallax;
+            uniform float heading, height, horizon, radius;
             varying vec3 ray;
             void main() {
                 vec2 d = normalize(ray.xz);
-                float u = atan(d.x, -d.y) * turns / 6.28318530718;
-                float elevation = atan(ray.y, length(ray.xz)) + atan(cameraPosition.y * parallax);
-                float v = elevation / height + horizon;
-                float x = fract(u + heading) * .92;
-                vec2 slope = vec2(-d.y, d.x) * (.92 * turns / 6.28318530718);
+                float rise = ray.y / length(ray.xz);
+                if (radius > 0.) {
+                    vec2 p = cameraPosition.xz;
+                    float b = dot(p, d);
+                    float t = sqrt(b*b + radius*radius - dot(p,p)) - b;
+                    d = (p + d * t) / radius;
+                    rise = (cameraPosition.y + t * rise) / radius;
+                } else {
+                    rise += .06 + .085 * d.x;
+                }
+                float u = atan(d.x, -d.y) / 6.28318530718 + heading;
+                float v = horizon + atan(rise) / height;
+                // Keep the bottom of the painting under the terrain's fade
+                // even at maximum altitude. Never paint sky below the ground.
+                if (radius > 0. && v < horizon) v = horizon * exp((v-horizon)/horizon);
+                vec2 slope = vec2(-d.y, d.x) / 6.28318530718;
                 vec2 dx = vec2(dot(slope, dFdx(d)), dFdx(v));
                 vec2 dy = vec2(dot(slope, dFdy(d)), dFdy(v));
-                vec3 rgb = textureGrad(panorama, vec2(x, v), dx, dy).rgb;
-                if (x < .08) {
-                    vec3 edge = textureGrad(panorama, vec2(x + .92, v), dx, dy).rgb;
-                    rgb = mix(edge, rgb, smoothstep(0., .08, x));
+                vec3 rgb = textureGrad(panorama, vec2(u, v), dx, dy).rgb;
+                float mask = 1. - smoothstep(.895, 1., v);
+                vec3 base = zenith;
+                if (radius == 0.) {
+                    // Project the star field onto the lower hemisphere once.
+                    vec3 dir = normalize(ray);
+                    vec2 uv = .5 + .49 * dir.xz / (1. - min(dir.y, 0.));
+                    base += texture2D(stars, uv).rgb * .45 * (1. - smoothstep(-.05, .09, dir.y));
+                    mask *= smoothstep(0., .24, v);
                 }
-                // Outside the painted band use sky colour, never a streaked edge texel.
-                rgb = mix(zenith, rgb, smoothstep(0., .075, v) * (1. - smoothstep(.87, 1., v)));
-                gl_FragColor = vec4(rgb, 1.);
+                gl_FragColor = vec4(mix(base, rgb, mask), 1.);
                 #include <colorspace_fragment>
             }`,
     });
@@ -77,48 +105,24 @@ function sky(map: T.Texture, mode: Mode) {
     return mesh;
 }
 
-/** One draw per depth. Curved panels stay anchored to the map when the
- * player moves, climbs or orbits. Empty gaps expose the farther scenery. */
-function ridge(map: T.Texture, near: boolean, mode: Mode) {
-    const radius = near ? 103 : 156;
-    const count = near ? 10 : 8;
-    const colors: number[] = [];
-    const rows = [0, 0.12, 0.21, 0.32, 1];
-    const positions: number[] = [], uvs: number[] = [], faces: number[] = [];
-    const size = mode === 'eagle' || mode === 'pirate' ? 0.74 : mode === 'city' || mode === 'shark' ? 1.13 : 1;
-    for (let i = 0; i < count; i++) {
-        const heading = tau * i / count + (near ? -0.242 : 0.308);
-        const span = (near ? 0.315 : 0.46) * (1 + 0.16 * Math.sin(i * 7.72));
-        const height = radius * span * (map.image.height / map.image.width) * size * (1 + 0.14 * Math.cos(i * 2.82));
-        // Sink the foot into the terrain. Only the bottom strip descends
-        // below the surface, even when seen from high above the valley.
-        const base = mode === 'eagle' || mode === 'pirate' || mode === 'island' ? 0.16 : 0.28;
-        for (let j = 0; j <= 24; j++) {
-            const u = j / 24;
-            const angle = heading + (u - 0.5) * span;
-            const x = radius * Math.sin(angle), z = -radius * Math.cos(angle);
-            const edge = T.MathUtils.smoothstep(Math.min(u, 1 - u), 0.02, 0.15);
-            for (const v of rows) {
-                const k = positions.length / 3;
-                const y = (v - base) * height - Math.max(base - v, 0) * (near ? 42 : 88);
-                positions.push(x, y - (1 - edge) * height * 0.15, z);
-                uvs.push(i % 2 ? 1 - u : u, v);
-                colors.push(1, 1, 1, edge * T.MathUtils.smoothstep(v, 0.115, 0.32));
-                const prev = k - rows.length;
-                if (j && v) faces.push(prev - 1, k - 1, prev, prev, k - 1, k);
-            }
-        }
+function landmark(map: T.Texture, [, angle, radius, width]: Landmark) {
+    const height = width * map.image.height / map.image.width;
+    const geometry = new T.PlaneGeometry(width, height, 24, 8);
+    const pos = geometry.attributes.position;
+    const colors = [];
+    for (let i = 0; i < pos.count; i++) {
+        const u = geometry.attributes.uv.getX(i), v = geometry.attributes.uv.getY(i);
+        const a = angle + pos.getX(i) / radius;
+        const edge = T.MathUtils.smoothstep(Math.min(u, 1 - u), 0.02, 0.15);
+        const y = height * (v - 0.27) - Math.max(0, 0.27 - v) * 55;
+        pos.setXYZ(i, radius * Math.sin(a), y, -radius * Math.cos(a));
+        colors.push(1, 1, 1, edge * T.MathUtils.smoothstep(v, 0.12, 0.33));
     }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
-    geo.setIndex(faces);
-    const mat = new T.MeshBasicMaterial({
+    geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
+    const mesh = new T.Mesh(geometry, new T.MeshBasicMaterial({
         map, vertexColors: true, fog: false, transparent: true, depthWrite: false,
-    });
-    const mesh = new T.Mesh(geo, mat);
-    mesh.renderOrder = near ? -8 : -9;
+    }));
+    mesh.renderOrder = -8;
     return mesh;
 }
 
@@ -128,8 +132,7 @@ export class Horizon {
     private dead = false;
     constructor(private scene: T.Scene, mode: Mode, invalidate: () => void) {
         const loader = new T.TextureLoader();
-        const [middle, close, color] = landscapes[mode];
-        scene.background = new T.Color(color);
+        scene.background = new T.Color(settings[mode][0]);
         const add = (file: string, build: (map: T.Texture) => T.Mesh<T.BufferGeometry, T.Material>) => {
             loader.load(file, map => {
                 if (this.dead) return map.dispose();
@@ -142,11 +145,16 @@ export class Horizon {
                 invalidate();
             });
         };
-        const file = mode === 'pirate' ? './asset-packs/gold/games/pirate-seas/horizon.webp'
-            : art + (mode === 'space' ? 'depth/nebula' : mode) + '.webp';
-        add(file, map => sky(map, mode));
-        if (middle) add(art + 'depth/' + middle + '.webp', map => ridge(map, false, mode));
-        if (close) add(art + 'depth/' + close + '.webp', map => ridge(map, true, mode));
+        let deep: T.Texture | undefined;
+        if (mode === 'space') {
+            deep = loader.load(art + 'depth/nebula.webp', () => { if (!this.dead) invalidate(); });
+            deep.colorSpace = T.SRGBColorSpace;
+            this.maps.push(deep);
+        }
+        add(art + 'orbit/' + mode + '.webp', map => sky(map, mode, deep));
+        for (const point of details[mode] ?? []) {
+            add(art + 'depth/' + point[0] + '.webp', map => landmark(map, point));
+        }
     }
     destroy() {
         this.dead = true;

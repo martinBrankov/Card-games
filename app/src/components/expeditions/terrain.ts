@@ -10,7 +10,7 @@ const soil: Partial<Record<Mode, string>> = {
     lion: 'dry', city: 'road', shark: 'reef', jeep: 'trail',
 };
 const plants: Partial<Record<Mode, string>> = {
-    dragon: 'pine', kingdom: 'pine', island: 'palm', dino: 'palm',
+    eagle: 'pine', dragon: 'pine', kingdom: 'pine', island: 'palm', dino: 'palm',
     lion: 'acacia', west: 'cactus', jeep: 'cactus',
 };
 const mist: Partial<Record<Mode, number>> = {
@@ -22,6 +22,7 @@ const mist: Partial<Record<Mode, number>> = {
 export class Landscape {
     private dead = false;
     private edges?: T.Texture;
+    private granite?: T.Texture;
     private horizon: Horizon;
     private sea?: ReturnType<typeof seaSurface>;
     private trees: T.InstancedMesh[] = [];
@@ -41,7 +42,8 @@ export class Landscape {
     ) {
         const m = mode, fog = mist[m] ?? 0xadd9ed;
         scene.background = new T.Color(fog);
-        scene.fog = new T.FogExp2(fog, m === 'space' ? 0.004 : m === 'shark' ? 0.024 : 0.012);
+        const density: Partial<Record<Mode, number>> = { space: 0.004, eagle: 0.004, shark: 0.024, dragon: 0.006 };
+        scene.fog = new T.FogExp2(fog, density[m] ?? 0.012);
         const dusk = m === 'city' || m === 'lion';
         this.sun = new T.DirectionalLight(m === 'shark' ? 0xaaffff : dusk ? 0xffbf89 : 0xffedd0, 2.26);
         this.sun.castShadow = !!soil[m];
@@ -62,7 +64,8 @@ export class Landscape {
             scene.add(this.sea.mesh);
         }
         this.undergrowth();
-        if (plants[m]) this.scatter();
+        if (m === 'eagle') this.islets();
+        else if (plants[m]) this.scatter();
         if (m === 'space' || m === 'shark' || m === 'city') this.particles();
     }
     private texture(url: string, use: (map: T.Texture) => void) {
@@ -97,10 +100,16 @@ export class Landscape {
         geo.computeVertexNormals();
         const mat = this.floor = new T.MeshLambertMaterial({ vertexColors: true, transparent: true });
         mat.onBeforeCompile = shader => {
+            if (m === 'dragon') shader.defines = { ...shader.defines, HIGH_VALLEY: 1 };
             shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
                 // Keep the land under the mountains even when looking down from altitude.
                 float reach = smoothstep(3., 13., cameraPosition.y);
-                diffuseColor.a *= 1. - smoothstep(49. + 33. * reach, 84. + 47. * reach, length(vViewPosition));
+                vec3 world = cameraPosition - vViewPosition * mat3(viewMatrix);
+                float fade = smoothstep(49. + 33. * reach, 84. + 47. * reach, length(vViewPosition));
+                #ifdef HIGH_VALLEY
+                    fade = smoothstep(135., 200., length(world.xz));
+                #endif
+                diffuseColor.a *= 1. - fade;
                 #include <opaque_fragment>
             `);
         };
@@ -113,6 +122,50 @@ export class Landscape {
             mat.map = map;
             mat.needsUpdate = true;
         });
+    }
+    /** Separate irregular shoals, well beyond the flight boundary. Their
+     * submerged slopes meet the animated water, with no second painted lake. */
+    private islets() {
+        const material = new T.MeshLambertMaterial({ vertexColors: true });
+        this.texture(root + 'trail.webp', map => {
+            this.granite = map;
+            material.map = map;
+            material.needsUpdate = true;
+        });
+        const obj = new T.Object3D();
+        // bearing, radius, width, length, summit and number of pines
+        for (const [a, r, w, l, h, count] of [
+            [-0.39, 110, 37, 17, 3.2, 13], [0.61, 137, 22, 14, 2.4, 4],
+            [1.73, 110, 14, 11, 1.8, 2], [1.95, 126, 28, 17, 4.7, 9],
+            [2.91, 145, 52, 33, 6.8, 24], [-1.76, 97, 19, 12, 2.1, 0],
+        ]) {
+            const geo = new T.PlaneGeometry(w, l, 40, 24).rotateX(-Math.PI / 2);
+            const pos = geo.attributes.position, uv = geo.attributes.uv, colors = [];
+            const level = (x: number, z: number) => h * (0.78 - 4 * ((x/w)**2 + (z/l)**2)
+                + 0.17 * Math.sin(x * 0.65 + r) * Math.cos(z) + 0.09 * Math.cos(1.7 * x - z * 0.4));
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i), z = pos.getZ(i), y = level(x, z);
+                pos.setY(i, y);
+                uv.setXY(i, x / 7, z / 7);
+                const rock = new T.Color(0xb7cfe9), moss = new T.Color(0x71ae46);
+                colors.push(...rock.lerp(moss, T.MathUtils.smoothstep(y / h, .2, .65)).toArray());
+            }
+            geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+            const island = new T.Mesh(geo, material);
+            island.position.set(r * Math.sin(a), 0, -r * Math.cos(a));
+            island.rotation.y = -a;
+            island.updateMatrix();
+            this.scene.add(island);
+            for (let i = 0; i < count; i++) {
+                const x = (this.random() - .5) * w * .65, z = (this.random() - .5) * l * .42;
+                obj.position.set(x, level(x, z) - .35, z).applyMatrix4(island.matrix);
+                obj.rotation.y = this.random() * Math.PI * 2;
+                obj.scale.setScalar(.32 + .75 * this.random());
+                obj.updateMatrix();
+                this.sites.push(obj.matrix.clone());
+            }
+        }
     }
     /** Scatter once. Keep the start corridor, the rally track and the island shore clear. */
     private scatter() {
@@ -155,7 +208,7 @@ export class Landscape {
         for (const matrix of this.sites) {
             const a = matrix.elements[12] - x, b = matrix.elements[14] - z;
             const along = (a * dx + b * dz) / len, cross = Math.abs(a * dz - b * dx) / len;
-            if (along < -4 || along > 62 || cross > 9 + along * camera.aspect ||
+            if (along < -4 || along > (this.mode === 'eagle' ? 230 : 62) || cross > 9 + along * camera.aspect ||
                 (along < len + 2 && cross < 3.2) || (along < len + 9 && cross < 1.25)) continue;
             for (const batch of this.trees) batch.setMatrixAt(count, matrix);
             count++;
@@ -270,6 +323,7 @@ export class Landscape {
         this.floor?.map?.dispose();
         this.horizon.destroy();
         this.edges?.dispose();
+        this.granite?.dispose();
         this.dust?.geometry.dispose();
         this.dust?.material.dispose();
         this.trees.forEach(batch => batch.dispose());

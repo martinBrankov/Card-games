@@ -66,7 +66,7 @@ export function seaSurface(shores = islands) {
  col=mix(col,vec3(.35,.73,.92),smoothstep(36.,165.,dist)*.92);
  gl_FragColor=vec4(col,1.);
  #if SHORE_COUNT == 0
- gl_FragColor.a=1.-smoothstep(39.,105.,dist);
+ gl_FragColor.a=1.-smoothstep(163.,219.,length(p));
  #endif
  }`,
     });
