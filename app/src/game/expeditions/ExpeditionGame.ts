@@ -30,8 +30,8 @@ class ExpeditionLogic extends GameLogic<typeof machine> {
 type Config = { assetPack: string };
 class ExpeditionFactory extends GameFactory<Config, ExpeditionView, ExpeditionLogic> {
     protected readonly assetRoles = [];
-    createComponents() {
-        return this.create(ExpeditionView, {});
+    createComponents(mode?: Mode) {
+        return this.create(ExpeditionView, { pirate: mode === 'pirate' });
     }
     createLogic() {
         return new ExpeditionLogic();
@@ -54,7 +54,7 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
         return this.factory.assetPack;
     }
     protected build() {
-        this.view = this.factory.createComponents();
+        this.view = this.factory.createComponents(this.mode);
         this.logic = this.factory.createLogic();
         this.host.scene.add(this.view);
         this.listen(this.view.output.on('action'), (type) => { if (!this.host.menuOpen) this.logic.send({ type }); });

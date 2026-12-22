@@ -2,7 +2,7 @@
   "id": "battleship",
   "name": "Морска битка",
   "skin": "gold",
-  "description": "Дизайн на „Морска битка“: картините от GPT (7.12.2026) – морски фон със златни гравюри, нощно море, златна рамка, четирите кораба, огън, пръски, месингов мерник, зелен бутон „Стреляй“; портретите и табелките са от златния скин. В „Пиратски морета · 3D“ има пет модела от Meshy и тропическа панорама от GPT.",
+  "description": "Дизайн на „Морска битка“: картините от GPT (7.12.2026) – морски фон със златни гравюри, нощно море, златна рамка, четирите кораба, огън, пръски, месингов мерник, зелен бутон „Стреляй“; портретите и табелките са от златния скин.",
   "theme": {
     "font": "Segoe UI, Roboto, Arial, sans-serif",
     "serif": "Segoe UI, Roboto, Arial, sans-serif",
@@ -53,30 +53,6 @@
     "reference": {
       "file": "extras/reference.png",
       "note": "Визията от GPT (задача AT-16): екран с две морски карти и бутон „Стреляй“"
-    },
-    "voyage-horizon": {
-      "file": "voyage/horizon.webp",
-      "note": "Тропическият хоризонт на 3D маршрута · GPT"
-    },
-    "voyage-schooner": {
-      "file": "voyage/schooner.webp",
-      "note": "Шхуната на играча · Meshy · voyage/schooner.glb"
-    },
-    "voyage-sloop": {
-      "file": "voyage/sloop.webp",
-      "note": "Малък ветроход · Meshy · voyage/sloop.glb"
-    },
-    "voyage-dinghy": {
-      "file": "voyage/dinghy.webp",
-      "note": "Гребна лодка · Meshy · voyage/dinghy.glb"
-    },
-    "voyage-island": {
-      "file": "voyage/island.webp",
-      "note": "Остров с палми · Meshy · voyage/island.glb"
-    },
-    "voyage-chest": {
-      "file": "voyage/chest.webp",
-      "note": "Сандък със съкровище · Meshy · voyage/chest.glb"
     }
   }
 }

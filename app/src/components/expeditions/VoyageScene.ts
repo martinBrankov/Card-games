@@ -1,26 +1,22 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { seaSurface } from './SeaSurface';
-import { beaches, islands } from './voyage';
-import { bearing, clamp, distance, type State } from './world';
+import { AdventureModels } from './AdventureModels';
+import { islands } from './voyage';
+import { bearing, clamp, distance, missions, type State } from './world';
 
 const { sin, cos, PI, hypot } = Math;
-const folder = './asset-packs/battleship/voyage/';
-const paths = [
-    [-13, -30, 4.7, 3.8, 0.128, 3.98],
-    [-44, -43, 5.2, 3.1, -0.162, 3.52],
-    [-52, 1, 6.8, 4.4, 0.102, 4.24],
-    [11, -8, 3.6, 4.4, -0.17, 3.1],
-    [-13, 17, 3.2, 2.4, 0.158, 3.25],
-    [-4.9, -24.4, 0.37, 0.31, 0.3, 2.55],
-    [-23, -51, 0.32, 0.28, 0.2, 2.17],
-    [-53.8, -19, 0.29, 0.45, 0.22, 2.48],
-    [-35, 9.3, 0.24, 0.21, 0.23, 2.32],
-    [-8, -10, 0.4, 0.23, 0.22, 2.12],
-    [13, 7, 0.35, 0.31, 0.17, 2.35],
+const folder = './asset-packs/gold/games/pirate-seas/';
+const moorings = [
+    [-5, 15],
+    [21, 8],
+    [-18, -17],
+    [-9, 33],
+    [-8, 27],
+    [13, 30],
 ];
 
-/** Dispose shared maps and buffers once, including assets that arrived after a mode switch. */
+/** Dispose shared maps and buffers once, including assets that arrive after leaving the game. */
 function release(root: T.Object3D) {
     const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
     root.traverse(node => {
@@ -34,7 +30,7 @@ function release(root: T.Object3D) {
     resources.forEach(asset => asset.dispose());
 }
 
-/** Lazy scene owned by ExpeditionView. The chart and other expeditions never request this pack. */
+/** Lazy scene owned by ExpeditionView. Only Pirate Seas requests these models. */
 export class VoyageScene {
     private renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     readonly canvas = this.renderer.domElement;
@@ -53,8 +49,13 @@ export class VoyageScene {
     private player = new T.Group();
     private target = new T.Group();
     private shores = islands.map(() => new T.Group());
-    private fleet = paths.map(() => new T.Group());
-    private heights = beaches.map(() => 0.26);
+    private boats = moorings.map(() => new T.Group());
+    private enemies: T.Group[] = [];
+    private chests: T.Group[] = [];
+    private dock = new T.Group();
+    private models: AdventureModels;
+    private ready = false;
+    private pending = new Map<string, T.Group>();
     private dead = false;
     private inset = 0;
     readonly marker = { x: 0.5, y: 0.45, visible: false };
@@ -62,6 +63,8 @@ export class VoyageScene {
         private invalidate: () => void,
         private failed: () => void,
     ) {
+        this.models = new AdventureModels(invalidate);
+        this.models.attach(this.dock, 'dock');
         const sun = new T.DirectionalLight(0xffe4b7, 2.38);
         sun.position.set(13, 15, -5);
         const rim = new T.DirectionalLight(0xffc089, 0.68);
@@ -69,7 +72,7 @@ export class VoyageScene {
         this.scene.add(new T.HemisphereLight(0xfffaff, 0xacc4df, 1.58), sun, rim);
         this.scene.fog = new T.FogExp2(0x9bdcff, 0.0108);
         this.sky.renderOrder = -5;
-        this.scene.add(this.sky, this.water.mesh, this.player, this.target, ...this.shores, ...this.fleet);
+        this.scene.add(this.sky, this.water.mesh, this.player, this.target, ...this.shores, ...this.boats, this.dock);
         const light = new T.Mesh(
             new T.CylinderGeometry(0.026, 0.06, 3.4, 8),
             new T.MeshBasicMaterial({ color: 0xffdd66, transparent: true, opacity: 0.88 }),
@@ -93,7 +96,7 @@ export class VoyageScene {
                 .loadAsync(folder + id + '.glb')
                 .then(({ scene }) => {
                     if (this.dead) return release(scene);
-                    this.install(id, scene);
+                    this.pending.set(id, scene);
                     this.invalidate();
                 })
                 .catch(error => {
@@ -104,8 +107,15 @@ export class VoyageScene {
                 });
         }
     }
+    /** Use the mission positions, including any treasures still waiting off the current course. */
+    private prepare(s: State) {
+        this.enemies = s.danger.map(() => new T.Group());
+        this.chests = s.items.filter(item => item.kind === 'chest').map(() => new T.Group());
+        this.scene.add(...this.enemies, ...this.chests);
+        this.ready = true;
+    }
     /** GLBs have distinct forward axes and a centre pivot. Offset each keel to its measured draft. */
-    private install(id: string, model: T.Group) {
+    private install(id: string, model: T.Group, items: State['items']) {
         model.traverse(part => {
             if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial)) return;
             const mat = part.material;
@@ -122,7 +132,7 @@ export class VoyageScene {
         } else if (id === 'chest') {
             model.scale.set(1.47, 1.32, 1.16);
             model.position.y = 0.58;
-            this.target.add(model);
+            for (const chest of this.chests) chest.add(model.clone());
         } else if (id === 'island') {
             const shelf = new T.CylinderGeometry(0.95, 0.99, 0.6, 48);
             const sand = new T.MeshStandardMaterial({ color: 0xffd186 });
@@ -131,7 +141,7 @@ export class VoyageScene {
                     island = model.clone();
                 const sy = r * 2 * [1, 0.82, 1.21, 0.93, 0.72, 1.13][i % 6];
                 island.scale.set(i % 2 ? -2 * r : 2 * r, sy, 2 * r);
-                island.rotation.y = i < beaches.length ? Math.atan2(beaches[i][0] - x, beaches[i][1] - z) : i * 2.39;
+                island.rotation.y = i < this.chests.length ? Math.atan2(items[i].x - x, items[i].z - z) : i * 2.39;
                 island.position.y = sy * 0.311 + 0.23;
                 const base = new T.Mesh(shelf, sand);
                 base.scale.set(r, 1, r);
@@ -139,17 +149,16 @@ export class VoyageScene {
                 g.position.set(x, 0, z);
                 g.add(base, island);
                 g.updateMatrixWorld(true);
-                if (i < beaches.length) {
-                    const [a, b] = beaches[i];
+                if (i < this.chests.length) {
+                    const { x: a, z: b } = items[i];
                     const ray = new T.Raycaster(new T.Vector3(a, 20, b), new T.Vector3(0, -1, 0));
-                    this.heights[i] = ray.intersectObject(island, true)[0]?.point.y ?? 0.17;
+                    this.chests[i].position.y = ray.intersectObject(island, true)[0]?.point.y ?? 0.17;
                 }
             });
         } else {
-            this.fleet.forEach((boat, i) => {
-                const length = paths[i][5],
-                    dinghy = length < 3;
-                if (dinghy !== (id === 'dinghy')) return;
+            const dinghy = id === 'dinghy';
+            (dinghy ? this.boats : this.enemies).forEach((boat, i) => {
+                const length = dinghy ? 2.2 + (i % 3) * 0.2 : 4.65;
                 const hull = model.clone();
                 hull.rotation.y = dinghy ? PI : PI / 2;
                 hull.scale.setScalar(length);
@@ -166,32 +175,34 @@ export class VoyageScene {
         const d = Math.min(window.devicePixelRatio || 1, 1.65, 1440 / Math.max(w, h));
         this.renderer.setSize(Math.max(1, w * d), Math.max(1, h * d), false);
     }
-    /** Move each hull along its loop and keep passing boats clear of the player. */
+    /** Red sails always track actual opponents. Only the small rowing boats drift for decoration. */
     private traffic(s: State) {
-        this.fleet.forEach((node, i) => {
-            const [a, b, rx, rz, v, len] = paths[i],
-                phase = i * 1.72,
-                t = s.time * v + phase;
-            const x = a + rx * sin(t),
-                z = b + rz * cos(t),
-                dx = x - s.x,
+        this.enemies.forEach((boat, i) => {
+            const enemy = s.danger[i];
+            boat.position.set(enemy.x, 0.06 * sin(s.time * 1.55 + i), enemy.z);
+            boat.rotation.set(0.027 * sin(s.time * 1.63 + i), -enemy.yaw, 0.05 * sin(s.time * 1.35 + i));
+        });
+        this.boats.forEach((boat, i) => {
+            const [a, b] = moorings[i],
+                t = s.time * 0.3 + i * 1.72;
+            const x = a + 0.38 * sin(t),
+                z = b + 0.3 * cos(t);
+            const dx = x - s.x,
                 dz = z - s.z,
                 d = hypot(dx, dz);
-            node.visible = d < 62;
-            if (!node.visible) return;
-            const push = Math.max(0, 2.3 + len * 0.48 - d) / Math.max(d, 0.01);
-            node.position.set(x + push * dx, 0.048 * sin(s.time * 1.55 + phase), z + push * dz);
-            node.rotation.set(
-                0.027 * sin(s.time * 1.63 + phase),
-                len < 3 ? phase + 0.35 + 0.18 * sin(t) : Math.atan2(-rx * v * cos(t), rz * v * sin(t)),
-                0.05 * sin(s.time * 1.35 + phase),
-            );
+            const push = Math.max(0, 3.8 - d) / Math.max(d, 0.01);
+            boat.position.set(x + push * dx, 0.048 * sin(t * 5), z + push * dz);
+            boat.rotation.set(0.027 * sin(t * 6), i * 1.72 + 0.35 + 0.18 * sin(t), 0.05 * sin(t * 4));
         });
     }
     draw(s: State) {
         const { x, z, time, yaw, view } = s,
             camera = this.camera,
             goal = s.items[s.goal];
+        if (!this.ready) this.prepare(s);
+        for (const [id, model] of this.pending) this.install(id, model, s.items);
+        this.pending.clear();
+        this.models.attach(this.dock, 'dock');
         this.player.position.set(x, 0.04 * sin(time * 1.74), z);
         this.player.rotation.set(0.021 * cos(time * 1.7), -yaw, 0.032 * sin(time * 1.5), 'YXZ');
         this.traffic(s);
@@ -210,7 +221,7 @@ export class VoyageScene {
         const u = this.water.uniforms;
         u.t.value = time;
         u.hull.value.set(x, z, yaw);
-        u.velocity.value = Math.abs(s.speed) / 5.8;
+        u.velocity.value = Math.abs(s.speed) / missions.pirate[4];
         this.shores.forEach((g, i) => {
             const [a, b, r] = islands[i],
                 cx = camera.position.x,
@@ -221,8 +232,15 @@ export class VoyageScene {
             const k = clamp(along, 0, 1);
             g.visible = hypot(a - x, b - z) < 100 && !(along < 0.91 && along > -0.55 && hypot(a - cx - k * dx, b - cz - k * dz) < r * 0.93);
         });
-        this.target.position.set(goal.x, this.heights[s.goal], goal.z);
-        this.target.rotation.y = PI - bearing(goal, s);
+        for (const [i, item] of s.items.entries()) {
+            const model = item.kind === 'dock' ? this.dock : this.chests[i];
+            model.position.x = item.x;
+            model.position.z = item.z;
+            model.visible = item.kind === 'dock' || !item.done;
+            if (item.kind === 'chest') model.rotation.y = PI - bearing(item, s);
+        }
+        const harbor = goal.kind === 'dock';
+        this.target.position.set(goal.x, harbor ? 1.4 : this.chests[s.goal].position.y, goal.z);
         this.target.visible = !goal.done;
         const p = this.target.position.clone();
         p.y += 4.12 + 0.09 * sin(time * 2);
@@ -234,6 +252,10 @@ export class VoyageScene {
     }
     destroy() {
         this.dead = true;
+        this.scene.remove(this.dock);
+        this.models.destroy();
+        this.pending.forEach(release);
+        this.pending.clear();
         release(this.scene);
         this.renderer.dispose();
         this.renderer.forceContextLoss();

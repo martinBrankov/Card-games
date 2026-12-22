@@ -828,6 +828,30 @@
     "backgroundBalloons": "games/balloons/background@2x.webp"
   },
   "extras": {
+    "pirate-seas-horizon": {
+      "file": "games/pirate-seas/horizon.webp",
+      "note": "Тропическият хоризонт на 3D маршрута · GPT"
+    },
+    "pirate-seas-schooner": {
+      "file": "games/pirate-seas/schooner.webp",
+      "note": "Шхуната на играча · Meshy · games/pirate-seas/schooner.glb"
+    },
+    "pirate-seas-sloop": {
+      "file": "games/pirate-seas/sloop.webp",
+      "note": "Малък ветроход · Meshy · games/pirate-seas/sloop.glb"
+    },
+    "pirate-seas-dinghy": {
+      "file": "games/pirate-seas/dinghy.webp",
+      "note": "Гребна лодка · Meshy · games/pirate-seas/dinghy.glb"
+    },
+    "pirate-seas-island": {
+      "file": "games/pirate-seas/island.webp",
+      "note": "Остров с палми · Meshy · games/pirate-seas/island.glb"
+    },
+    "pirate-seas-chest": {
+      "file": "games/pirate-seas/chest.webp",
+      "note": "Сандък със съкровище · Meshy · games/pirate-seas/chest.glb"
+    },
     "reference": {
       "file": "extras/reference.webp",
       "note": "Оригиналният дизайн от GPT"

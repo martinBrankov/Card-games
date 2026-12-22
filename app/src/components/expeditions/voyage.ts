@@ -1,39 +1,20 @@
-/** World coordinates shared by the sea shader, landings and collision detection. */
+/** Beach scenery around the three treasure positions, followed by the outer archipelago.
+ * Each entry gives the island centre (x, z) and the sand radius, in world metres. */
 export const islands = [
-    [5, -29, 7.8],
-    [-31, -58, 9],
-    [-64, -20, 8.5],
-    [-29, 19, 9],
-    [24, -47, 13],
-    [25, 4, 10],
-    [-40, -6, 6],
-    [-71, -69, 14],
-    [-90, 15, 16],
-    [1, 51, 13],
-    [64, -1, 18],
-    [18, -88, 15],
+    [4.9, 9.6, 7.8],
+    [31.5, 1, 8.5],
+    [-25.5, -17, 8.3],
+    [24, -26, 13],
+    [32, 34, 10],
+    [-29, 12, 8],
+    [-15, 41, 6],
+    [-47, -38, 14],
+    [-65, 12, 16],
+    [1, 80, 13],
+    [60, -1, 18],
+    [18, -70, 15],
     [-56, 49, 12],
-    [-59, -102, 11],
-    [-92, -39, 8],
-    [-18, -106, 12],
+    [-36, -77, 11],
+    [-78, -31, 8],
+    [-8, -54, 12],
 ];
-export const beaches = [
-    [0, -24],
-    [-27, -51],
-    [-57, -23],
-    [-31, 11],
-];
-export const voyageLimit = 101;
-export const dockingRange = 6;
-export type VoyageText = {
-    title: string;
-    hint: string;
-    back: string;
-    failure: string;
-    goal: string;
-    course: string;
-    drop: string;
-    raise: string;
-    anchored: string;
-    collected: string;
-};

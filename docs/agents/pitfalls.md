@@ -37,8 +37,6 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - **Pixi 8.23 registers a render pipe when its class module loads** (`Mesh.mjs` imports `scene/mesh/init`, the same for `TilingSprite`, `BitmapText`, `HTMLText`, `ParticleContainer`, `NineSliceSprite`, `Text`, `Graphics`), and a renderer only knows the pipes registered before `Application.init`. Since games load as their own chunks, a game that brings the first `MeshSimple` crashed every frame with „Cannot read properties of undefined (reading 'validateRenderable')“ (Laurel Pass). `core/Stage.ts` references all of them in `RENDERABLES`; add a new Pixi renderable class there before a game uses it.
 - **`SharedThreePass` must support both screen and texture targets.** Glass enables the Pixi back buffer. Modal blur also renders to a texture, including in Classic. Returning false on either path permanently switches DefenseField to fallback sprites. Draw directly on screen or composite the depth-tested GPU layer into the current texture, using its offset and resolution. Keep the stage's bottom-left transform and restore the Pixi binding. Check towers and a wave after pause/resume.
 
-- **Replacing a full-screen component after launch** can cover the shared navigation because `mountSceneControls` adds it to the content container at startup. Keep the controls layer above the default scenery z-index, with host dialogs still in the parent view. Check the header after both entering and leaving a mode.
-
 ## XState
 
 - **`assign({...})` with an object treats function-valued properties as assigners** – a context with `shuffle` in it got called. Commit pure steps with `enqueue.assign(() => step.context)` inside `enqueueActions` (see `commit()` in the Logic files).

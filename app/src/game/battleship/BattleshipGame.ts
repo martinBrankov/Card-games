@@ -1,4 +1,4 @@
-import { animationFrames, Subscription } from 'rxjs';
+import { animationFrames, type Subscription } from 'rxjs';
 import { type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -18,7 +18,6 @@ export interface BattleshipCommands {
 
 export interface BattleshipOutput {
     phase: BattleshipPhase;
-    treasure: 'point' | 'win' | 'lose';
     shot: { by: 'player' | 'bot'; result: 'miss' | 'hit' | 'sunk' };
     placed: { ok: boolean };
     gameOver: { win: boolean };
@@ -46,7 +45,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     private parts!: BattleshipComponents;
     private logic!: BattleshipLogic;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private voyage?: ReturnType<BattleshipFactory['createVoyage']> & { subscriptions: Subscription };
     private dialog: Modal | null = null;
     /** „Правила“ was chosen: show the rules when the menu is gone. */
     private rulesNext = false;
@@ -78,7 +76,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     }
 
     protected teardown(): void {
-        this.closeVoyage(false);
         if (this.parts) this.stopCamera();
         this.closeDialog();
         this.logic?.destroy(); // stops the machine, so a waiting bot turn is released too
@@ -90,10 +87,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private restart(): void {
         if (!this.isRunning) return;
-        if (this.voyage) {
-            this.voyage.logic.send({ type: 'restart' });
-            return;
-        }
         this.stopCamera();
         this.hideBanner();
         this.logic.send({ type: 'NEW_GAME' });
@@ -102,7 +95,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.fleetHeading, p.playerPortrait, p.fire, p.tools, p.voyage, p.banner];
+        return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.fleetHeading, p.playerPortrait, p.fire, p.tools, p.banner];
     }
 
     private phase(): BattleshipPhase | null {
@@ -235,7 +228,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         });
         this.listen(p.enemyBoard.output.on('tapCell'), (cell) => this.logic.send({ type: 'TARGET', cell }));
         this.listen(p.fire.output.on('action'), () => this.fire());
-        this.listen(p.voyage.output.on('action'), () => this.openVoyage());
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'ROTATE') this.logic.send({ type: 'ROTATE' });
             if (id === 'RANDOM') this.logic.send({ type: 'RANDOMIZE' });
@@ -246,46 +238,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
             if (id === 'NEW_GAME') this.restart();
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
-    }
-
-    /** Only leave the editable chart. No bot timers or salvos may run underneath the voyage. */
-    private openVoyage(): void {
-        if (this.voyage || this.dialog || this.move || this.phase() !== 'placing') return;
-        const { view, logic } = this.factory.createVoyage();
-        const subscriptions = new Subscription();
-        this.voyage = { view, logic, subscriptions };
-        this.host.scene.remove(...this.sceneOrder());
-        this.host.scene.add(view);
-        view.commands.emit('resize', this.size);
-        let last = 0, dt = 0;
-        subscriptions.add(view.output.on('leave').subscribe(() => this.closeVoyage(true)));
-        subscriptions.add(view.output.on('action').subscribe(type => {
-            if (!this.dialog && !this.host.menuOpen) logic.send({ type });
-        }));
-        subscriptions.add(view.output.on('controls').subscribe(keys => logic.send({ type: 'frame', keys, dt })));
-        subscriptions.add(logic.on$('treasure').subscribe(({ result }) => this.notify('treasure', result)));
-        subscriptions.add(logic.state$.subscribe(s => view.commands.emit('frame', s.context)));
-        logic.start(undefined);
-        subscriptions.add(animationFrames().subscribe(({ timestamp }) => {
-            dt = last ? Math.min(.1, (timestamp-last)/1000) : 0;
-            last = timestamp;
-            if (!this.dialog && !this.host.menuOpen && !document.hidden) view.commands.emit('sample', dt);
-        }));
-    }
-
-    /** Keep the original fleet and selection. Release the extra WebGL context before remounting. */
-    private closeVoyage(restore: boolean): void {
-        if (!this.voyage) return;
-        const { subscriptions, view, logic } = this.voyage;
-        this.voyage = undefined;
-        subscriptions.unsubscribe();
-        logic.destroy();
-        this.host.scene.remove(view);
-        view.destroy();
-        if (restore) {
-            this.host.scene.add(...this.sceneOrder());
-            this.showState();
-        }
     }
 
     private onFleetTap(cell: number): void {
@@ -382,7 +334,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         // buttons
         p.fire.visible = aiming;
         p.fire.commands.emit('setEnabled', { id: 'FIRE', enabled: aiming && ctx.target !== null });
-        p.voyage.visible = placing && !busy;
         p.tools.visible = !busy && (placing || phase === 'over');
         p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['ROTATE', 'RANDOM', 'START']);
         const turned = ctx.placements[ctx.selected]?.horizontal ?? ctx.horizontal;
@@ -445,15 +396,11 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     protected layout(size: SceneSize): void {
         this.size = size;
-        this.dialog?.commands.emit('setScreen', size);
-        if (this.voyage) {
-            this.voyage.view.commands.emit('resize', size);
-            return;
-        }
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         p.sea.commands.emit('setSize', { width, height });
+        this.dialog?.commands.emit('setScreen', size);
         const ui = Math.min(width / 400, height / 580, 1.35);
         const left = (width - 400 * ui) / 2;
         const place = (part: Placeable, x: number, y: number) => {
@@ -463,7 +410,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const top = placeInTopRow(size, p.title) ? 0 : 56 * ui;
         place(p.menu, 8, 6 * ui);
         if (top) place(p.title, 101, 6 * ui);
-        this.boardSize = Math.min(width - 6, height - top - (p.voyage.visible ? 246 : 196) * ui);
+        this.boardSize = Math.min(width - 6, height - top - 196 * ui);
         this.boardY = (height + top - 12 * ui) / 2;
         const above = this.boardY - this.boardSize / 2;
         const below = this.boardY + this.boardSize / 2;
@@ -475,7 +422,6 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         place(p.playerPortrait, 46, below + 46 * ui);
         place(p.fire, (FRAME.width - p.fire.layoutWidth) / 2, below + 25 * ui);
         place(p.tools, 10, below + 18 * ui);
-        place(p.voyage, (FRAME.width - p.voyage.layoutWidth) / 2, below + 70 * ui);
         place(p.banner, 200, this.phase() === 'over' && !this.move ? this.boardY : above - 30 * ui);
         this.renderCamera();
     }

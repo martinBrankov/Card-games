@@ -28,3 +28,16 @@
 | sky-bridges (банери) | ✅ лоби | wide, tall, square, panorama, tower, logo | Плътен | Виж `lobby/banners/PROMPT.md`, № 123. |
 
 Атласът е записан без загуби в `gold/games/sky-bridges/blocks.webp` (64 × 64 px, филтър NEAREST в играта).
+
+## Пиратски морета · 3D сцена
+
+Файловете за самата игра са в `app/public/asset-packs/gold/games/pirate-seas/`. Панорамата е от GPT. За петте модела от Meshy има WebP миниатюри в „Асети“ на пакет „Злато“. Пристанището ползва съществуващия `adventures/dock.glb`.
+
+| Файл | Роля | Източник |
+|---|---|---|
+| `horizon.webp` | Хоризонт, 2172 × 724, плътен фон | GPT · Tropical ocean horizon with sunlit cliffs, a natural arch, distant blue peaks and cumulus clouds. |
+| `schooner.glb` | Шхуна на играча | Meshy |
+| `sloop.glb` | Пиратски ветроходи с червени платна | Meshy |
+| `dinghy.glb` | Гребни лодки | Meshy |
+| `island.glb` | Пясъчни острови с палми | Meshy |
+| `chest.glb` | Сандъци със златен обков | Meshy |

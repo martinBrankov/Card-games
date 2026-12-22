@@ -7,14 +7,13 @@ import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import { Interface, type Action } from './expeditions/interface';
 import type { VoyageScene } from './expeditions/VoyageScene';
-import type { VoyageText } from './expeditions/voyage';
 import type { Scene } from './expeditions/Scene';
 import type { State, Input } from './expeditions/world';
 
 type Size = { width: number; height: number; topInset?: number };
 type Commands = { resize: Size; frame: State; sample: number };
-type Config = { voyage: VoyageText | null };
-type Output = { leave: void; action: Action; controls: Input };
+type Config = { pirate: boolean };
+type Output = { action: Action; controls: Input };
 
 /** Adapter for the catalog and editor. */
 export class ExpeditionView extends Component<Config, Commands, Output> {
@@ -23,8 +22,7 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
         return this.hud.modal ? this.backdrop : null;
     }
     private readonly panes = new GlassPanes();
-    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource,
-        this.config.voyage, () => this.notify('leave'));
+    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource);
     private scene = new Sprite();
     private layer = new Sprite();
     private world?: Scene | VoyageScene;
@@ -33,7 +31,7 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
     private failed = false;
     readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
-        super('ExpeditionView', { voyage: null }, settings, context);
+        super('ExpeditionView', { pirate: false }, settings, context);
         this.addChild(this.scene, this.panes, this.layer);
         this.eventMode = 'static';
         this.onCommand('resize', (size) => {
@@ -61,23 +59,28 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
         });
         for (const type of ['pointerup', 'pointercancel', 'pointerupoutside'] as const)
             this.on(type, (e: FederatedPointerEvent) => this.hud.up(e.pointerId));
-        this.sceneReady = (this.config.voyage
-            ? import('./expeditions/VoyageScene').then(m => m.VoyageScene)
-            : import('./expeditions/Scene').then(m => m.Scene))
-            .then((Renderer) => {
-                if (this.destroyed) return;
-                this.world = new Renderer(() => this.render(), () => {
-                    this.failed = true;
-                    this.render();
-                });
-                this.resizeLayers();
-            })
-            .catch((error) => {
-                if (this.destroyed) return;
-                this.failed = true;
-                console.warn('ExpeditionView unavailable', error);
-                this.render();
+        this.sceneReady = this.loadScene(this.config.pirate);
+    }
+    /** Keep the original expedition playable if a pirate asset cannot be fetched. */
+    private async loadScene(pirate: boolean): Promise<void> {
+        try {
+            const Renderer = pirate ? (await import('./expeditions/VoyageScene')).VoyageScene : (await import('./expeditions/Scene')).Scene;
+            if (this.destroyed) return;
+            this.world = new Renderer(() => this.render(), () => {
+                this.world?.destroy();
+                this.world = undefined;
+                void this.loadScene(false);
             });
+            this.resizeLayers();
+        } catch (error) {
+            if (this.destroyed) return;
+            this.world?.destroy();
+            this.world = undefined;
+            console.warn('ExpeditionView unavailable', error);
+            if (pirate) return this.loadScene(false);
+            this.failed = true;
+            this.render();
+        }
     }
     private resizeLayers() {
         const { width: w, height: h, topInset = 0 } = this.size;
