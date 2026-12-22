@@ -68,7 +68,6 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     /** Where the finger pressed (the pull is measured from there); null = no pull. */
     private pullStart: { x: number; y: number } | null = null;
     private lastClack = 0;
-    private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
     constructor(settings: Settings<BilliardsConfig> | undefined, host: GameHost) {
         super('Billiards', DEFAULT_BILLIARDS_CONFIG, settings, host);
@@ -137,13 +136,8 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    private clearTimers(): void {
-        for (const timer of this.timers) clearTimeout(timer);
-        this.timers.clear();
-    }
-
     protected stopLogic(): void {
-        this.clearTimers();
+        this.cancelDelays();
         this.logic?.destroy();
     }
 
@@ -182,7 +176,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
 
         const on = <T extends BilliardsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => {
-            this.clearTimers();
+            this.cancelDelays();
             this.hideBanner();
             this.rackBalls();
             this.angle = -Math.PI / 2;
@@ -328,7 +322,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
             return;
         }
         this.showAim(false);
-        this.later(this.config.botAimMs * 0.5, () => {
+        this.afterDelay(this.config.botAimMs * 0.5, () => {
             const ctx = this.logic.snapshot?.context;
             if (!ctx || this.phase !== 'bot') return;
             const group = ctx.groups.bot;
@@ -338,7 +332,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
             this.power = this.powerOf(shot.speed);
             this.showPower();
             this.showAim(true);
-            this.later(this.config.botAimMs, () => {
+            this.afterDelay(this.config.botAimMs, () => {
                 if (this.phase === 'bot') this.shoot(shot.angle, shot.speed);
                 this.power = 0;
                 this.showPower();
@@ -396,18 +390,11 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
 
     private flash(title: string): void {
         this.showBanner({ title, tone: 'warning' });
-        this.later(FLASH_MS, () => {
+        this.afterDelay(FLASH_MS, () => {
             if (this.logic.snapshot?.context.winner === null) this.hideBanner();
         });
     }
 
-    private later(ms: number, run: () => void): void {
-        const timer = setTimeout(() => {
-            this.timers.delete(timer);
-            if (!this.destroyed) run();
-        }, ms);
-        this.timers.add(timer);
-    }
 }
 
 /** The chalk marks on the cloth: the head string, the head, centre and foot spots. */

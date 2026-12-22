@@ -55,7 +55,6 @@ function savePicks(picks: number[]): void {
 export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutput> {
     private readonly factory: LottoFactory;
     private logic!: LottoLogic;
-    private timers: ReturnType<typeof setTimeout>[] = [];
 
     constructor(settings: Settings<LottoConfig> | undefined, host: GameHost) {
         super('Lotto', DEFAULT_LOTTO_CONFIG, settings, host);
@@ -90,7 +89,7 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
     }
 
     protected stopLogic(): void {
-        this.stopTimers();
+        this.cancelDelays();
         this.logic?.destroy();
     }
 
@@ -152,13 +151,13 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
 
     /** The 6 balls one by one, then the bonus after a pause; DONE after it. */
     private drawBalls(drawn: number[], bonus: number, picks: number[]): void {
-        this.stopTimers();
+        this.cancelDelays();
         const t = this.config.texts;
         const { ballMs, bonusMs, settleMs } = this.config;
         const shown: number[] = [];
         const hitsSoFar = () => shown.filter((b) => picks.includes(b)).length;
         drawn.forEach((n, i) => {
-            this.later(ballMs * (i + 1), () => {
+            this.afterDelay(ballMs * (i + 1), () => {
                 shown.push(n);
                 const hit = picks.includes(n);
                 this.p.balls.commands.emit('add', { text: String(n), color: hit ? HIT_COLOR : undefined });
@@ -168,14 +167,14 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
             });
         });
         const bonusAt = ballMs * drawn.length + bonusMs;
-        this.later(bonusAt, () => {
+        this.afterDelay(bonusAt, () => {
             const hit = picks.includes(bonus);
             this.p.balls.commands.emit('add', { text: String(bonus), color: BONUS_COLOR });
             this.showBoard(shown, bonus);
             this.p.result.commands.emit('setText', t.bonus.replace('{bonus}', String(bonus)).replace('{hits}', String(hitsSoFar())));
             this.notify('ball', { hit });
         });
-        this.later(bonusAt + settleMs, () => this.logic.send({ type: 'DONE' }));
+        this.afterDelay(bonusAt + settleMs, () => this.logic.send({ type: 'DONE' }));
     }
 
     /** Ticket numbers gold, drawn numbers ringed; the bonus is ringed (or gold, if it is on the ticket). */
@@ -216,16 +215,4 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
         this.p.actions.commands.emit('setEnabled', { id: 'CLEAR', enabled: phase !== 'drawing' && ctx.picks.length > 0 });
     }
 
-    private later(ms: number, run: () => void): void {
-        const timer = setTimeout(() => {
-            this.timers = this.timers.filter((t) => t !== timer);
-            if (!this.destroyed) run();
-        }, ms);
-        this.timers.push(timer);
-    }
-
-    private stopTimers(): void {
-        for (const timer of this.timers) clearTimeout(timer);
-        this.timers = [];
-    }
 }

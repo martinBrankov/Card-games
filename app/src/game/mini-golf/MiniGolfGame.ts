@@ -96,7 +96,6 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
     private staticGuides: FieldGuide[] = [];
     /** How many slope arrow pictures are on the course (their ids from ARROW_VIEWS). */
     private arrows = 0;
-    private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
     constructor(settings: Settings<MiniGolfConfig> | undefined, host: GameHost) {
         super('MiniGolf', DEFAULT_MINI_GOLF_CONFIG, settings, host);
@@ -132,13 +131,8 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         this.logic.send({ type: 'NEW_GAME' });
     }
 
-    private clearTimers(): void {
-        for (const timer of this.timers) clearTimeout(timer);
-        this.timers.clear();
-    }
-
     protected stopLogic(): void {
-        this.clearTimers();
+        this.cancelDelays();
         this.logic?.destroy();
     }
 
@@ -159,7 +153,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
 
         const on = <T extends MiniGolfEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => {
-            this.clearTimers();
+            this.cancelDelays();
             this.hideBanner();
         });
         on('hole', (e) => this.buildHole(e.hole));
@@ -171,7 +165,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
             const t = this.config.texts;
             this.showBanner({ title: e.sunk ? resultName(e.strokes, e.par) : t.maxed, subtitle: `${e.strokes} / ${t.par} ${e.par}`, tone: e.sunk && e.strokes <= e.par ? 'success' : 'info' });
             if (e.sunk) this.notify('sunk', { strokes: e.strokes, par: e.par });
-            this.later(this.config.holeDoneMs, () => {
+            this.afterDelay(this.config.holeDoneMs, () => {
                 this.hideBanner();
                 this.logic.send({ type: 'NEXT' });
             });
@@ -298,7 +292,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
             this.ball = null;
             const back = this.shotFrom;
             this.logic.send({ type: 'WATER' });
-            this.later(SPLASH_MS, () => {
+            this.afterDelay(SPLASH_MS, () => {
                 if (!this.ball && this.phase === 'aiming') this.putBall(back);
             });
         } else if (state === 'stopped') {
@@ -325,18 +319,11 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
 
     private flash(title: string): void {
         this.showBanner({ title, tone: 'warning' });
-        this.later(1200, () => {
+        this.afterDelay(1200, () => {
             if (this.phase === 'aiming' || this.phase === 'rolling') this.hideBanner();
         });
     }
 
-    private later(ms: number, run: () => void): void {
-        const timer = setTimeout(() => {
-            this.timers.delete(timer);
-            if (!this.destroyed) run();
-        }, ms);
-        this.timers.add(timer);
-    }
 }
 
 /** For docs and tests: par of the round. */

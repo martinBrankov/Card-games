@@ -1,4 +1,4 @@
-import { distinctUntilChanged, map, timer } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -168,7 +168,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
     }
 
     private onDealt({ to, card, order }: Extract<OmahaEmitted, { type: 'dealt' }>): void {
-        this.listen(timer(order * this.rules.dealGap), () => {
+        this.afterDelay(order * this.rules.dealGap, () => {
             if (to === 'board') {
                 this.boardCards = [...this.boardCards, card];
                 this.parts.board.commands.emit('setCards', this.boardCards);
@@ -227,6 +227,8 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
 
     private onTableCleared(): void {
         const p = this.parts;
+        // cards of the old hand still on their way must not land on the new table
+        this.cancelDelays();
         for (const hand of p.holes) hand.commands.emit('playAll');
         p.board.commands.emit('clear');
         this.boardCards = [];
@@ -236,7 +238,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
 
     private onGameOver(won: boolean): void {
         const texts = this.config.texts;
-        this.listen(timer(GAME_OVER_PAUSE_MS), () => this.parts.banner.commands.emit('show', { title: won ? texts.wonGame : texts.lostGame, subtitle: texts.newGameHint, tone: won ? 'success' : 'warning' }));
+        this.afterDelay(GAME_OVER_PAUSE_MS, () => this.parts.banner.commands.emit('show', { title: won ? texts.wonGame : texts.lostGame, subtitle: texts.newGameHint, tone: won ? 'success' : 'warning' }));
         this.notify('gameOver', { won });
     }
 

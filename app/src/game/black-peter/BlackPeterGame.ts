@@ -1,4 +1,4 @@
-import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, isShown, cardCode, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -43,7 +43,6 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     private parts!: BlackPeterComponents;
     private logic!: BlackPeterLogic;
     /** Delayed animations of the running game; cleared by a new game. */
-    private pending = new Subscription();
     /** Short notes on a seat ("Двойка!") on top of its normal status. */
     private readonly notes = new Map<Seat, string>();
     private recipient: Seat | null = null;
@@ -82,7 +81,6 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     }
 
     protected teardown(): void {
-        this.pending.unsubscribe();
         this.logic?.destroy();
         if (!this.parts) return;
         const parts = this.sceneOrder();
@@ -93,8 +91,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     /** Back to a clean table and a new deal; late moves and animations of the old game are dropped. */
     private newGame(): void {
         if (!this.isRunning) return;
-        this.pending.unsubscribe();
-        this.pending = new Subscription();
+        this.cancelDelays();
         this.notes.clear();
         const p = this.parts;
         this.tell(p.hand, 'setCards', []);
@@ -109,9 +106,6 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         (part.commands as unknown as { emit(t: string, p?: unknown): void }).emit(type, payload);
     }
 
-    private later(ms: number, fn: () => void): void {
-        this.pending.add(timer(ms).subscribe(fn));
-    }
 
     private sceneOrder() {
         const p = this.parts;
@@ -177,7 +171,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     }
 
     private onPairsOut({ seat, cards }: Extract<BlackPeterEmitted, { type: 'pairsOut' }>): void {
-        this.later(PAIR_DELAY_MS, () => {
+        this.afterDelay(PAIR_DELAY_MS, () => {
             if (seat === HUMAN) for (const card of cards) this.tell(this.parts.hand, 'play', cardCode(card));
             else {
                 const from = this.seatPart(seat).toGlobal({ x: 52, y: 30 });
@@ -185,7 +179,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
             }
             this.notes.set(seat, this.config.texts.pair);
             this.refreshSeats();
-            this.later(PAIR_NOTE_MS, () => {
+            this.afterDelay(PAIR_NOTE_MS, () => {
                 this.notes.delete(seat);
                 this.refreshSeats();
             });

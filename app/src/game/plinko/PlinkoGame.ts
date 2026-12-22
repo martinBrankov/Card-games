@@ -74,7 +74,6 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
     private balls: Ball[] = [];
     private autoLeft = 0;
     private autoTimer: ReturnType<typeof setInterval> | null = null;
-    private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
     constructor(settings: Settings<PlinkoConfig> | undefined, host: GameHost) {
         super('Plinko', DEFAULT_PLINKO_CONFIG, settings, host);
@@ -114,8 +113,7 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
 
     protected stopLogic(): void {
         this.stopAuto();
-        for (const timer of this.timers) clearTimeout(timer);
-        this.timers.clear();
+        this.cancelDelays();
         this.logic?.destroy();
     }
 
@@ -247,7 +245,7 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
             if (b.y > BOARD.slotTop + LANDED_DEPTH) {
                 ball.landed = true;
                 this.logic.send({ type: 'LANDED', slot: slotOf(b.x), bet: ball.bet, risk: ball.risk });
-                this.later(SETTLE_MS, () => this.removeBall(ball));
+                this.afterDelay(SETTLE_MS, () => this.removeBall(ball));
             } else if (b.y > BOARD.height + 40) {
                 // cannot happen with the rails, but never keep a lost ball's bet
                 ball.landed = true;
@@ -262,13 +260,6 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
         this.balls = this.balls.filter((b) => b !== ball);
     }
 
-    private later(ms: number, run: () => void): void {
-        const timer = setTimeout(() => {
-            this.timers.delete(timer);
-            if (!this.destroyed) run();
-        }, ms);
-        this.timers.add(timer);
-    }
 }
 
 /** For the design tool and tests: the first peg (the apex). */

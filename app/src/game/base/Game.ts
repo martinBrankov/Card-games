@@ -73,6 +73,7 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
     destroy(): void {
         if (this.destroyed) return;
         this.state = 'destroyed';
+        this.cancelDelays();
         this.subscriptions.unsubscribe();
         this.teardown();
         this.commands.close();
@@ -108,4 +109,26 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
     protected listen<T>(stream: Observable<T>, handler: (value: T) => void): void {
         this.subscriptions.add(stream.subscribe(handler));
     }
+
+    /**
+     * Run `fn` after `ms`, unless `cancelDelays()` (a new game / round) or `destroy()` comes first.
+     * For the effects of one round: a dealt card landing, a banner after a pause. Never use
+     * `listen(timer(…))` for them – it lives as long as the game, so it fires on the next table.
+     * A plain `setTimeout`, so the design tool's pause freezes it.
+     */
+    protected afterDelay(ms: number, fn: () => void): void {
+        const handle = setTimeout(() => {
+            this.roundDelays.delete(handle);
+            if (!this.destroyed) fn();
+        }, ms);
+        this.roundDelays.add(handle);
+    }
+
+    /** Forget every `afterDelay` still waiting. */
+    protected cancelDelays(): void {
+        for (const handle of this.roundDelays) clearTimeout(handle);
+        this.roundDelays.clear();
+    }
+
+    private readonly roundDelays = new Set<ReturnType<typeof setTimeout>>();
 }

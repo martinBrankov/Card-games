@@ -53,7 +53,6 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     private taken: Record<Color, number> = { w: 0, b: 0 };
     private selected: number | null = null;
     /** Delayed table effects of the current game; a new game (`started`) and leaving cancel them. */
-    private pending = new Subscription();
 
     constructor(settings: Settings<MorrisConfig> | undefined, host: GameHost) {
         super('Morris', DEFAULT_MORRIS_CONFIG, settings, host);
@@ -81,7 +80,6 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     }
 
     protected teardown(): void {
-        this.pending.unsubscribe();
         this.bannerTimer?.unsubscribe();
         this.closeDialog();
         this.logic?.destroy();
@@ -97,14 +95,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     }
 
     /** Run `fn` after `ms`, unless a new game starts or the game is left first. */
-    private later(ms: number, fn: () => void): void {
-        this.pending.add(timer(ms).subscribe(fn));
-    }
 
-    private cancelPending(): void {
-        this.pending.unsubscribe();
-        this.pending = new Subscription();
-    }
 
     private sceneOrder() {
         const p = this.parts;
@@ -176,7 +167,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     }
 
     private onStarted(): void {
-        this.cancelPending();
+        this.cancelDelays();
         this.hideBanner();
         this.selected = null;
         this.ids.clear();
@@ -203,7 +194,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     private onRemoved({ color, at, by }: Emitted<'removed'>): void {
         const id = this.ids.get(at);
         this.ids.delete(at);
-        if (id) this.later(by === 'bot' ? 420 : 0, () => this.parts.board.commands.emit('remove', id));
+        if (id) this.afterDelay(by === 'bot' ? 420 : 0, () => this.parts.board.commands.emit('remove', id));
         this.taken[other(color)]++;
         this.showTaken();
         this.notify('removed', { mine: color === this.logic.snapshot?.context.rules.playerColor });

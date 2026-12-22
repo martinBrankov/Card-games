@@ -82,7 +82,6 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
     /** The spin of the shot that rolls now. */
     private spinning: SpinTracker | null = null;
     private lastClack = 0;
-    private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
     constructor(settings: Settings<SnookerConfig> | undefined, host: GameHost) {
         super('Snooker', DEFAULT_SNOOKER_CONFIG, settings, host);
@@ -162,13 +161,8 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    private clearTimers(): void {
-        for (const timer of this.timers) clearTimeout(timer);
-        this.timers.clear();
-    }
-
     protected stopLogic(): void {
-        this.clearTimers();
+        this.cancelDelays();
         this.logic?.destroy();
     }
 
@@ -211,7 +205,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
 
         const on = <T extends SnookerEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
-            this.clearTimers();
+            this.cancelDelays();
             this.hideBanner();
             this.rackBalls(e.reds);
             this.angle = -Math.PI / 2;
@@ -438,7 +432,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         this.p.spin.commands.emit('setInteractive', false);
         this.p.spin.commands.emit('setSpin', NO_SPIN);
         this.showAim(false);
-        this.later(this.config.botAimMs * 0.5, () => {
+        this.afterDelay(this.config.botAimMs * 0.5, () => {
             const ctx = this.logic.snapshot?.context;
             if (!ctx || this.phase !== 'bot') return;
             const shot = chooseShot(this.world, on, levelOf(ctx.level).bot, Math.random);
@@ -447,7 +441,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             this.power = this.powerOf(shot.speed);
             this.showPower();
             this.showAim(true);
-            this.later(this.config.botAimMs, () => {
+            this.afterDelay(this.config.botAimMs, () => {
                 if (this.phase === 'bot') this.shoot(shot.angle, shot.speed);
                 this.power = 0;
                 this.showPower();
@@ -530,18 +524,11 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
 
     private flash(title: string, subtitle?: string): void {
         this.showBanner({ title, subtitle, tone: 'warning' });
-        this.later(FLASH_MS, () => {
+        this.afterDelay(FLASH_MS, () => {
             if (this.logic.snapshot?.context.winner === null) this.hideBanner();
         });
     }
 
-    private later(ms: number, run: () => void): void {
-        const timer = setTimeout(() => {
-            this.timers.delete(timer);
-            if (!this.destroyed) run();
-        }, ms);
-        this.timers.add(timer);
-    }
 }
 
 /** The chalk marks on the cloth: the baulk line, the D and the six colour spots. */

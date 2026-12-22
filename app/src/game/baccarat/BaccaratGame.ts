@@ -1,4 +1,4 @@
-import { distinctUntilChanged, map, timer } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -216,7 +216,7 @@ export class BaccaratGame extends Game<BaccaratConfig, BaccaratCommands, Baccara
         }
         const winnings = paid - bet;
         if (winnings > 0) betChips.commands.emit('receive', { amount: winnings, from: dealerSeat.toGlobal({ x: 52, y: 30 }) });
-        this.listen(timer(winnings > 0 ? PAYOUT_PAUSE_MS : 0), () => betChips.commands.emit('give', paid));
+        this.afterDelay(winnings > 0 ? PAYOUT_PAUSE_MS : 0, () => betChips.commands.emit('give', paid));
     }
 
     private onTableCleared(): void {
@@ -234,6 +234,8 @@ export class BaccaratGame extends Game<BaccaratConfig, BaccaratCommands, Baccara
     }
 
     private onNewGame({ balance }: Extract<BaccaratEmitted, { type: 'newGame' }>): void {
+        // a payout of the old game still on its way must not fill the new bet
+        this.cancelDelays();
         this.parts.bank.commands.emit('setAmount', Math.floor(balance / CENTS));
         this.parts.betChips.commands.emit('setAmount', 0);
     }

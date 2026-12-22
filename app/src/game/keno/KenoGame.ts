@@ -52,7 +52,6 @@ function savePicks(picks: number[]): void {
 export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
     private readonly factory: KenoFactory;
     private logic!: KenoLogic;
-    private timers: ReturnType<typeof setTimeout>[] = [];
 
     constructor(settings: Settings<KenoConfig> | undefined, host: GameHost) {
         super('Keno', DEFAULT_KENO_CONFIG, settings, host);
@@ -87,7 +86,7 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
     }
 
     protected stopLogic(): void {
-        this.stopTimers();
+        this.cancelDelays();
         this.logic?.destroy();
     }
 
@@ -153,11 +152,11 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
 
     /** The balls one by one; DONE after the last. */
     private drawBalls(drawn: number[], picks: number[]): void {
-        this.stopTimers();
+        this.cancelDelays();
         const t = this.config.texts;
         const shown: number[] = [];
         drawn.forEach((n, i) => {
-            this.later(this.config.ballMs * (i + 1), () => {
+            this.afterDelay(this.config.ballMs * (i + 1), () => {
                 shown.push(n);
                 const hit = picks.includes(n);
                 const hits = shown.filter((b) => picks.includes(b)).length;
@@ -167,7 +166,7 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
                 this.notify('ball', { hit });
             });
         });
-        this.later(this.config.ballMs * drawn.length + this.config.settleMs, () => this.logic.send({ type: 'DONE' }));
+        this.afterDelay(this.config.ballMs * drawn.length + this.config.settleMs, () => this.logic.send({ type: 'DONE' }));
     }
 
     private showBoard(drawn: number[]): void {
@@ -211,16 +210,4 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
         for (const id of ['QUICK', 'CLEAR']) this.p.actions.commands.emit('setEnabled', { id, enabled: phase !== 'drawing' });
     }
 
-    private later(ms: number, run: () => void): void {
-        const timer = setTimeout(() => {
-            this.timers = this.timers.filter((t) => t !== timer);
-            if (!this.destroyed) run();
-        }, ms);
-        this.timers.push(timer);
-    }
-
-    private stopTimers(): void {
-        for (const timer of this.timers) clearTimeout(timer);
-        this.timers = [];
-    }
 }

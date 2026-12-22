@@ -1,4 +1,4 @@
-import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs';
 import type { Modal, PictureCardData, Settings } from '../../components';
 import { Game } from '../base/Game';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -46,7 +46,6 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     private logic!: RunesLogic;
     private size: SceneSize = { width: 390, height: 796 };
     /** Delayed things of the running round; cleared by a new round. */
-    private pending = new Subscription();
     /** Short notes on a seat („Пропуска“) on top of its normal status. */
     private readonly notes = new Map<RuneSeat, string>();
     private dialog: Modal | null = null;
@@ -77,7 +76,6 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     }
 
     protected teardown(): void {
-        this.pending.unsubscribe();
         this.closeDialog();
         this.logic?.destroy();
         if (!this.parts) return;
@@ -89,8 +87,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     /** A clean table and a new deal; late moves and notes of the old round are dropped. */
     private newRound(): void {
         if (!this.isRunning) return;
-        this.pending.unsubscribe();
-        this.pending = new Subscription();
+        this.cancelDelays();
         this.notes.clear();
         this.closeDialog();
         this.parts.banner.commands.emit('hide');
@@ -106,9 +103,6 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         return seat === HUMAN ? this.parts.playerSeat : this.parts.seats[seat - 1];
     }
 
-    private later(ms: number, fn: () => void): void {
-        this.pending.add(timer(ms).subscribe(fn));
-    }
 
     private get context(): RunesContext | null {
         return this.logic.snapshot?.context ?? null;
@@ -176,14 +170,14 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         this.parts.banner.commands.emit('show', { title, result: true, tone: winner === HUMAN ? 'success' : winner === null ? 'info' : 'danger' });
         this.notify('roundOver', { winner, win: winner === HUMAN });
         // the last card lands first, then the result with „Нов рунд“
-        this.later(900, () => this.openDialog(this.factory.dialog({ title, buttons: [{ label: t.newRound, value: 'new', primary: true }], dismiss: 'close' }), (v) => v === 'new' && this.newRound()));
+        this.afterDelay(900, () => this.openDialog(this.factory.dialog({ title, buttons: [{ label: t.newRound, value: 'new', primary: true }], dismiss: 'close' }), (v) => v === 'new' && this.newRound()));
     }
 
     /** A short note on a seat, then back to its normal status. */
     private note(seat: RuneSeat, text: string): void {
         this.notes.set(seat, text);
         this.refreshSeats();
-        this.later(NOTE_MS, () => {
+        this.afterDelay(NOTE_MS, () => {
             this.notes.delete(seat);
             this.refreshSeats();
         });

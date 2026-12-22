@@ -64,7 +64,7 @@ ai-team/scripts/archive-gpt-originals.sh  GPT's imported originals → branch gp
 
 ## game (`src/game`) – knows components, rxjs, xstate
 
-- `base/Game.ts` – `Game<Config, Commands, Output>`: `start()` (load pack → `build()` → `layout()` on every size → `run()`), `connect(bus)`, `destroy()`; subclasses implement `assetPack`, `build`, `layout(size)`, `run`, `teardown`; helpers `onCommand`, `notify`, `listen`.
+- `base/Game.ts` – `Game<Config, Commands, Output>`: `start()` (load pack → `build()` → `layout()` on every size → `run()`), `connect(bus)`, `destroy()`; subclasses implement `assetPack`, `build`, `layout(size)`, `run`, `teardown`; helpers `onCommand`, `notify`, `listen`, `afterDelay(ms, fn)` / `cancelDelays()` (round timers: cancelled on a new round / game and on destroy; never `listen(timer())` for them).
 - `base/GameFactory.ts` – `assetRoles` (required), `optionalAssetRoles`, `assetPack` request, `createComponents()`, `createLogic()`, `asset(role)` → `"<pack>/<role>"`, `cardFaces(deck)`, `pack` (`LoadedPack`), `hasSkin(skin, roles)`, `create(Type, settings)` via host.
 - `base/GameLogic.ts` – wraps an XState actor: `start(input)` (also restarts), `stop()`, `send(event)`, `state$`, `on$(emittedType)` (subscribe before `start`), `can(event)`, `snapshot`.
 - `base/GameHost.ts` – the contract core implements: `create`, `loadPack(request) → LoadedPack {pack, skin, roles}`, `loadedPack(pack)`, `scene {add, remove, size$}`; `AssetPackRequest {pack, roles, optional}`, `packAsset()`, `cardFaceRole(card)` → `card10H`; optional `network({url, localServer})` → `GameNetwork` (`base/GameNetwork.ts`: `state$`, `request`, `messages(type)`, `drop`; `LocalServer` = a game server run in the page for the demo).

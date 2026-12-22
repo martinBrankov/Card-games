@@ -1,4 +1,4 @@
-import { distinctUntilChanged, map, timer } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -207,7 +207,7 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
         }
         const winnings = payout - bet;
         if (winnings > 0) betChips.commands.emit('receive', { amount: winnings, from: dealerSeat.toGlobal({ x: 52, y: 30 }) });
-        this.listen(timer(winnings > 0 ? PAYOUT_PAUSE_MS : 0), () => betChips.commands.emit('give', payout));
+        this.afterDelay(winnings > 0 ? PAYOUT_PAUSE_MS : 0, () => betChips.commands.emit('give', payout));
     }
 
     private payoutLine(bet: number, payout: number): string {
@@ -232,6 +232,8 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
     }
 
     private onNewGame({ balance }: Extract<BlackjackEmitted, { type: 'newGame' }>): void {
+        // a payout of the old game still on its way must not fill the new bet
+        this.cancelDelays();
         this.parts.bank.commands.emit('setAmount', balance);
         this.parts.betChips.commands.emit('setAmount', 0);
     }
