@@ -175,6 +175,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         const p = this.parts;
         for (const bar of [p.levels, p.strains, p.calls]) this.listen(bar.output.on('action'), (id) => this.onAction(id));
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
         this.listen(p.hand.output.on('tap'), (card) => this.onCardTap('south', card));
         this.listen(p.top.output.on('tap'), (card) => this.onCardTap(this.topSeat, card));
     }

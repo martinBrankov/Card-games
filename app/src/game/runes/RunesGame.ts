@@ -121,6 +121,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
             else if (id === ACTION.newRound) this.newRound();
         });
         this.listen(menu.output.on('action'), () => this.openMenu());
+        this.useMenu(menu, () => this.openMenu());
     }
 
     // ---------------------------------------------------------------- logic announcements → components

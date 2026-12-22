@@ -232,6 +232,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         });
         this.listen(p.start.output.on('action'), () => this.logic.send({ type: 'START_WAVE' }));
         this.listen(p.pause.output.on('action'), () => this.logic.send({ type: 'PAUSE' }));
+        this.useMenu(p.pause, () => this.logic.send({ type: 'PAUSE' }));
         this.listen(p.hud.output.on('pause'), () => this.logic.send({ type: 'PAUSE' }));
         this.listen(p.hud.output.on('speed'), () => this.nextSpeed());
         this.listen(p.advisor.output.on('tap'), () => this.onAdvisorTap());

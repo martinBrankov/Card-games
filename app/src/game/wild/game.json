@@ -11,5 +11,6 @@
         "С два успешни лова и три земи печелиш долината. Можеш да продължиш да обикаляш."
     ],
     "defaultPack": "gold",
-    "deck": null
+    "deck": null,
+    "fallbackPage": "wolf.html?lite=1"
 }

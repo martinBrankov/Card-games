@@ -57,15 +57,10 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         revealGame();
     })
     .catch((error: unknown) => {
-        if (gameId === 'forest-sprint' && !standalone) {
-            location.replace('./sprint.html' + location.search);
-            return;
-        }
-        // Pixi may fail before WildView can choose its software renderer.
-        if (gameId === 'wild' && !standalone) {
-            const fallback = new URL('./wolf.html', location.href);
-            fallback.search = location.search;
-            fallback.searchParams.set('lite', '1');
+        // A game with a page of its own (Forest Sprint, Wild: Pixi may fail before their software renderer starts).
+        if (info?.fallbackPage && !standalone) {
+            const fallback = new URL('./' + info.fallbackPage, location.href);
+            for (const [key, value] of params) if (!fallback.searchParams.has(key)) fallback.searchParams.set(key, value);
             location.replace(fallback);
             return;
         }

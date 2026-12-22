@@ -21,6 +21,10 @@ export interface GameInfo {
     defaultPack: string;
     /** The deck it is played with (`decks` in asset-packs/index.json, `DeckKind` in components); null = no cards (chess). */
     deck: 'full' | '7-A' | '9-A' | null;
+    /** The game's own page when the shared player cannot start it (no WebGL): `sprint.html`, `wolf.html?lite=1`. */
+    fallbackPage?: string;
+    /** Played against people through our server too (play.html offers the choice on gamuko.com). */
+    online?: boolean;
     /** Folder in the game package. */
     folder: string;
     /** The game's class file, from `src/` (`game/poker/PokerGame.ts`). */

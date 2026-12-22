@@ -113,6 +113,7 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
     private bindInput(): void {
         const p = this.parts;
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
         this.listen(p.stock.output.on('tap'), () => this.logic.send({ type: 'DRAW_STOCK' }));
         this.listen(p.pile.output.on('tap'), () => this.logic.send({ type: 'TAKE_PILE' }));
         this.listen(p.hand.output.on('select'), (cards) => {

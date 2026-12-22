@@ -47,6 +47,8 @@ export function readGames(app = APP) {
         need('rules', (v) => Array.isArray(v) && v.length > 0 && v.every(text));
         need('deck', (v) => DECKS.includes(v));
         need('order', (v) => v === undefined || typeof v === 'number');
+        need('fallbackPage', (v) => v === undefined || (typeof v === 'string' && /^[a-z-]+\.html(\?[\w=&-]*)?$/.test(v)));
+        need('online', (v) => v === undefined || typeof v === 'boolean');
         if (!existsSync(join(dir, 'entry.ts'))) throw new Error(`src/game/${folder}/entry.ts is missing (export const entry: GameEntry)`);
         const gameFile = readdirSync(dir).find((f) => /^[A-Z]\w*Game\.ts$/.test(f));
         if (!gameFile) throw new Error(`src/game/${folder}: no <Name>Game.ts`);
@@ -61,6 +63,8 @@ export function readGames(app = APP) {
             rules: data.rules,
             defaultPack: data.defaultPack,
             deck: data.deck,
+            ...(data.fallbackPage ? { fallbackPage: data.fallbackPage } : {}),
+            ...(data.online ? { online: true } : {}),
             folder: `game/${folder}`,
             file: `game/${folder}/${gameFile}`,
             dir: folder,

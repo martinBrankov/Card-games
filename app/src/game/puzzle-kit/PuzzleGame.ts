@@ -135,6 +135,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         }
         this.host.scene.add(...this.parts.all);
         this.listen(this.parts.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(this.parts.menu, () => this.openMenu());
         this.wire();
         this.timer = setInterval(() => this.tick(), 1000);
     }

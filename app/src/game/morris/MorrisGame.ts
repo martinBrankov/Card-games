@@ -119,6 +119,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
             if (id === 'RESIGN') this.confirmResign();
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
     }
 
     private pointOf(id: string): number | null {

@@ -10,5 +10,6 @@
         "Всеки жълъд носи 5 точки. Скоростта расте с разстоянието."
     ],
     "defaultPack": "gold",
-    "deck": null
+    "deck": null,
+    "fallbackPage": "sprint.html"
 }

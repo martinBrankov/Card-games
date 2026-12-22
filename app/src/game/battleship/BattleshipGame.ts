@@ -238,6 +238,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
             if (id === 'NEW_GAME') this.restart();
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
     }
 
     private onFleetTap(cell: number): void {

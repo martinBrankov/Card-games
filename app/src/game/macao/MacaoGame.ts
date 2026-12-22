@@ -122,6 +122,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
     private bindInput(): void {
         const p = this.parts;
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
         this.listen(p.hand.output.on('tap'), (card) => this.onTap(card));
         this.listen(p.stock.output.on('tap'), () => this.draw());
         this.listen(p.actions.output.on('action'), (id) => {

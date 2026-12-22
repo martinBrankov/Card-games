@@ -1,6 +1,6 @@
 import { Assets, Container } from 'pixi.js';
 import { BehaviorSubject } from 'rxjs';
-import { Backdrop, Lobby, Modal, type Buildable } from '../../components';
+import { Backdrop, Component, Lobby, Modal, type Buildable } from '../../components';
 import type { Theme } from '../../elements';
 // game/base directly, not the `game` barrel: the barrel re-exports every game and would put them all in this chunk.
 import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type LoadedPack, type SceneSize } from '../../game/base/GameHost';
@@ -33,6 +33,8 @@ export class ContainerGameHost implements GameHost {
     private readonly injector: Injector;
 
     menuOpen = false;
+    /** The page has its own menu button (set by `launchGame`). */
+    pageMenu = false;
 
     /**
      * @param storage where the game keeps its data (the browser's storage by default)
@@ -101,6 +103,11 @@ export class ContainerGameHost implements GameHost {
         const network = new GameNetworkClient(options);
         this.networks.add(network);
         return network;
+    }
+
+    /** Resolves when every part on the scene is drawn (3D views load their scene later: `Component.sceneReady`). */
+    async sceneReady(): Promise<void> {
+        await Promise.all(this.content.children.map((part) => (part instanceof Component ? part.sceneReady : undefined)));
     }
 
     loadedPack(pack: string): LoadedPack | null {

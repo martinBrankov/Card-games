@@ -265,6 +265,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             this.logic.send({ type: 'NEW_GAME' });
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
     }
 
     /** Tap: pick one of your pieces (its moves show), tap a target to move, tap elsewhere to drop it. */

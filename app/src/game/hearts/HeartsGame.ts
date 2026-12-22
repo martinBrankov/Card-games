@@ -136,6 +136,7 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
     private bindInput(): void {
         const p = this.parts;
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
         this.listen(p.hand.output.on('select'), (cards) => this.onSelect(cards));
         this.listen(p.hand.output.on('tap'), (card) => this.onTap(card));
         this.listen(p.hand.output.on('play'), ({ card, from, rotation }) => p.trick.commands.emit('place', { slot: 'south', card, from, rotation }));

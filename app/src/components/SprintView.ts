@@ -57,7 +57,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     private elapsed = 0;
     private last = 0;
     private pendingStart = false;
-    readonly sceneReady?: Promise<void>;
+    declare readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('SprintView', { title: '', nut: '', lite: false }, settings, context);
         this.addChild(this.terrain, this.hud, this.panes, this.logo, this.nut, this.help, this.crest);

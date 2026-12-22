@@ -1,6 +1,6 @@
 import { Subscription, filter, type Observable } from 'rxjs';
 import { SignalBus, mergeConfig, type PayloadArgs, type Settings, type SignalMap } from '../../components';
-import type { AssetPackRequest, GameHost, SceneSize } from './GameHost';
+import type { AnyComponent, AssetPackRequest, GameHost, SceneSize } from './GameHost';
 
 let nextNumber = 1;
 
@@ -39,6 +39,11 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
 
     get isRunning(): boolean {
         return this.state === 'running';
+    }
+
+    /** The game has its own menu (the page's menu button opens it with the `menu` command). */
+    get hasMenu(): boolean {
+        return this.ownMenu;
     }
 
     /** Whether the shared menu can offer a local restart. */
@@ -131,4 +136,16 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
     }
 
     private readonly roundDelays = new Set<ReturnType<typeof setTimeout>>();
+
+    /**
+     * A game with its own menu calls this in `build()`: the page's menu button opens it (`menu` command) and, where
+     * the page has that button (`host.pageMenu`), the game's own MENU button is not shown.
+     */
+    protected useMenu(button: AnyComponent | null, open: () => void): void {
+        this.ownMenu = true;
+        if (button && this.host.pageMenu) button.visible = false;
+        this.listen((this.commands as unknown as SignalBus<{ menu: void }>).on('menu'), open);
+    }
+
+    private ownMenu = false;
 }

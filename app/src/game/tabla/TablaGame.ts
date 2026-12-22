@@ -101,6 +101,9 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         this.listen(p.board.output.on('tap'), (spot) => this.onSpot(spot));
         for (const bar of [p.rollBar, p.answerBar, p.undoBar, p.commitBar, p.endBar]) this.listen(bar.output.on('action'), (id) => this.onAction(id));
         for (const bar of [p.menu, p.settings]) this.listen(bar.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
+        // the settings button is a second shortcut to the same menu: the page's button replaces both
+        if (this.host.pageMenu) p.settings.visible = false;
     }
 
     private onAction(id: string): void {

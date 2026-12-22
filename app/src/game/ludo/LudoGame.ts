@@ -112,6 +112,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
             if (id === 'NEW_GAME') this.logic.send({ type: 'NEW_GAME' });
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
     }
 
     /** A tap on one of your pawns that may move plays it. */

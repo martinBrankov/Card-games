@@ -1,4 +1,4 @@
-import { ActionBar, Modal } from '../components';
+import { Modal } from '../components';
 import { Button, TextInput } from '../elements';
 import { CLASSIC_LOOK, type UiLook } from '../elements/base/look';
 import { Injector } from './di/Injector';
@@ -76,30 +76,24 @@ export class App {
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
         if (ads?.enabled) this.wireAds(ads, info.id);
-        const launched = await launchGame(info.id, this.injector.child(), { pack });
+        const launched = await launchGame(info.id, this.injector.child(), { pack, pageMenu: Boolean(linkMenu) });
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
-            controls && info.id === 'belot' ? controlRightInset(controls, this.stage, look) : undefined));
+            controls ? controlRightInset(controls, this.stage, look) : undefined));
         this.startUpdateChecker();
         exposeForChecks({ app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
         await preroll;
         await launched.game.start();
         const view = launched.host.view;
-        await Promise.all(launched.host.content.children.map(part => 'sceneReady' in part ? part.sceneReady : undefined));
-        const bars = launched.host.content.children.filter((part): part is ActionBar => part instanceof ActionBar);
-        const menu = bars.find((bar) => bar.singleActionId === 'MENU');
+        await launched.host.sceneReady();
         if (linkMenu) {
+            // The page's menu button: the game's own menu (`Game.useMenu`), else the host's shared one.
             linkMenu(() => {
                 if (controls?.inert || view.children.some(part => part instanceof Modal)) return;
-                if (menu && !menu.destroyed) menu.commands.emit('openMenu');
-                else {
-                    const { game, host } = launched;
-                    host.openRulesMenu(info.name, game.canRestartFromMenu ? () => game.commands.emit('restart') : undefined);
-                }
+                const { game, host } = launched;
+                if (game.hasMenu) game.commands.send({ type: 'menu', payload: undefined });
+                else host.openRulesMenu(info.name, game.canRestartFromMenu ? () => game.commands.emit('restart') : undefined);
             });
-            if (menu) menu.visible = false;
-            // Tabla has a second shortcut to the same menu.
-            for (const bar of bars) if (bar.singleActionId === 'SETTINGS') bar.visible = false;
         }
         if (controls) await mountSceneControls(controls, view, launched.host.content, this.stage, info.name, look);
         return launched.game;

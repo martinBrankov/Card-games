@@ -12,5 +12,6 @@
         "Ако времето ти свърши, губиш."
     ],
     "defaultPack": "chess",
-    "deck": null
+    "deck": null,
+    "online": true
 }

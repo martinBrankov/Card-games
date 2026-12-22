@@ -38,6 +38,8 @@ interface Commandable<C extends SignalMap> {
  */
 export abstract class Component<C extends object, Cmd extends SignalMap = object, Out extends SignalMap = object> extends Element<C, Cmd, Out> {
     protected declare readonly context: ComponentContext;
+    /** A part that draws its scene later (a 3D view) sets this; the page waits for it before showing the game. */
+    declare readonly sceneReady?: Promise<void>;
 
     protected constructor(kind: string, defaults: C, settings?: Settings<C>, context?: ComponentContext) {
         super(kind, defaults, settings, context ?? defaultComponentContext());

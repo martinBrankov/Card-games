@@ -1,6 +1,7 @@
 import { PLATFORM_API, playsOnline } from '../../shared/siteApi';
 import { supabaseAccessToken } from '../../shared/supabaseAuth';
 import type { Player } from './playerAccess';
+import { GAMES } from './core/game/catalog';
 
 /**
  * Online games against other players on the site's own domain (gamuko.com): before such a game starts, the page asks
@@ -11,7 +12,8 @@ import type { Player } from './playerAccess';
  */
 
 /** The games whose online version our server runs for the site's players. */
-export const ONLINE_GAMES: readonly string[] = ['chess'];
+/** The games with an online version (`online: true` in their game.json). */
+export const ONLINE_GAMES: readonly string[] = GAMES.filter((g) => g.online).map((g) => g.id);
 
 const TIMEOUT_MS = 12000;
 

@@ -178,7 +178,7 @@ export class DefenseField extends Component<DefenseFieldConfig, DefenseFieldComm
     private dirty = false;
     private drawing = false;
 
-    readonly sceneReady?: Promise<void>;
+    declare readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<DefenseFieldConfig>, context?: ComponentContext) {
         super('DefenseField', DEFAULTS, settings, context);
         this.baseSprite.anchor.set(0.5);

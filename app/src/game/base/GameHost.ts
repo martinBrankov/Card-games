@@ -67,6 +67,11 @@ export interface GameHost {
     readonly rulesText?: string;
     /** A local simulation can wait while the host's menu is open. */
     readonly menuOpen?: boolean;
+    /**
+     * The page has its own menu button (play.html's header): a game with a menu hides its MENU button and opens
+     * its menu on the `menu` command instead (`Game.useMenu`).
+     */
+    readonly pageMenu?: boolean;
     /** Build a component with its dependencies injected (theme, assets, overlay…). */
     create<S, T extends AnyComponent>(type: ComponentClass<S, T>, settings?: S): T;
     /**

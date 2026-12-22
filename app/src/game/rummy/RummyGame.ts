@@ -111,6 +111,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
     private bindInput(): void {
         const p = this.parts;
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
         this.listen(p.stock.output.on('tap'), () => this.logic.send({ type: 'DRAW', from: 'stock' }));
         this.listen(p.discard.output.on('tap'), () => this.logic.send({ type: 'DRAW', from: 'discard' }));
         this.listen(p.hand.output.on('select'), (cards) => {

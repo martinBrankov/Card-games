@@ -134,6 +134,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.listen(p.trumps.output.on('action'), (id) => this.logic.send({ type: 'TRUMP', trump: id === 'NT' ? null : (id as Trump) }));
         this.listen(p.actions.output.on('action'), (id) => this.onAction(id));
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
         this.listen(p.hand.output.on('tap'), (card) => this.onCardTap(card));
         this.listen(p.hand.output.on('select'), (cards) => this.onPick('hand', cards[0] ?? null));
         this.listen(p.stage.output.on('select'), (cards) => this.onPick('stage', cards[0] ?? null));

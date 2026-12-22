@@ -116,6 +116,7 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
             if (id === 'HINT' || id === 'SHUFFLE' || id === 'UNDO' || id === 'NEW_GAME') this.logic.send({ type: id });
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
     }
 
     /** A tap on a tile: choose it, take it with the chosen twin, or shake it when it is blocked. */

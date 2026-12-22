@@ -103,6 +103,7 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         this.listen(p.board.output.on('tap'), (square) => this.onSquare(square));
         this.listen(p.buttons.output.on('action'), (id) => this.onButton(id));
         this.listen(p.menu.output.on('action'), () => this.openMenu());
+        this.useMenu(p.menu, () => this.openMenu());
     }
 
     /**
