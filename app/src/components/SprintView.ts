@@ -24,11 +24,39 @@ export interface SprintState {
     score: number;
     objects: readonly { at: number; lane: number; height: number; kind: string }[];
 }
-interface Config {
+/** Every word of the runner's screen (the game gives them; `{name}` places are filled in). */
+export interface SprintTexts {
+    keys: string;
+    starting: string;
+    loading: string;
+    metres: string;
+    title: string;
+    paused: string;
+    over: string;
+    result: string;
+    best: string;
+    start: string;
+    resume: string;
+    again: string;
+}
+
+export interface SprintViewConfig {
     lite: boolean;
     title: string;
     nut: string;
+    texts: SprintTexts;
 }
+type Config = SprintViewConfig;
+
+const DEFAULTS: Config = {
+    title: '',
+    nut: '',
+    lite: false,
+    texts: { keys: '', starting: '', loading: '', metres: '{n}', title: '', paused: '', over: '', result: '', best: '{n}', start: '', resume: '', again: '' },
+};
+
+/** A text with its `{name}` places filled in. */
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 interface Output {
     action: 'up' | 'down' | 'left' | 'right' | 'start' | 'pause';
 }
@@ -48,7 +76,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     private labels: Text[] = [];
     private readonly help = new Container();
     private readonly helpShade = this.help.addChild(new Graphics());
-    private readonly keys = this.help.addChild(new Text({ text: '← →  Лента    ↑  Скок    ↓  Плъзгане', style: { fill: 0xffffff, fontFamily: 'Arial', fontSize: 14, fontWeight: '900' } }));
+    private readonly keys = this.help.addChild(new Text({ text: this.config.texts.keys, style: { fill: 0xffffff, fontFamily: 'Arial', fontSize: 14, fontWeight: '900' } }));
     private finger?: { x: number; y: number; id: number };
     private state?: SprintState;
     private topInset = 0;
@@ -59,7 +87,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     private pendingStart = false;
     declare readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
-        super('SprintView', { title: '', nut: '', lite: false }, settings, context);
+        super('SprintView', DEFAULTS, settings, context);
         this.addChild(this.terrain, this.hud, this.panes, this.logo, this.nut, this.help, this.crest);
         this.crest.anchor.set(0.5);
         this.crest.visible = false;
@@ -221,7 +249,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             if (this.uiLook.glass) styleCaption(label, caption ? this.frost.preset : undefined);
         };
         if (!this.world) {
-            text(this.pendingStart ? 'Стартиране…' : 'Зареждане на гората…', mid, h / 2, 18);
+            text(this.pendingStart ? this.config.texts.starting : this.config.texts.loading, mid, h / 2, 18);
             return;
         }
         const now = performance.now() / 1000;
@@ -252,7 +280,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             card(57 * ui, y, 92, 40);
             text('♥'.repeat(s.hearts), 57 * ui, y, 24, 0xff6560);
             card(mid - 10 * ui, y, 94, 40);
-            text(Math.floor(s.distance) + ' м', mid - 10 * ui, y, 17);
+            text(fill(this.config.texts.metres, { n: Math.floor(s.distance) }), mid - 10 * ui, y, 17);
             card(w - 94 * ui, y, 76, 40);
             this.nut.visible = this.nut.texture !== Texture.EMPTY;
             if (!this.nut.visible) text('◆', w - 113 * ui, y, 17, 0xffe477);
@@ -269,7 +297,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             paused = s.phase === 'paused';
         if (ready) {
             this.logo.visible = this.logo.texture !== Texture.EMPTY;
-            if (!this.logo.visible) text('ГОРСКИ СПРИНТ 3D', mid, h * 0.18, 26, 0xffde55);
+            if (!this.logo.visible) text(this.config.texts.title, mid, h * 0.18, 26, 0xffde55);
             const width = Math.min(w * 0.81, h * 0.58, 460);
             this.logo.width = width;
             this.logo.height = (width * this.logo.texture.height) / this.logo.texture.width;
@@ -282,9 +310,9 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.crest.visible = !!this.context.dialogCrest;
             this.crest.position.set(mid, h * 0.22 - 58 * ui);
             this.crest.setSize(182 * ui, 44.8 * ui);
-            text(paused ? 'ПАУЗА' : 'КРАЙ НА БЯГАНЕТО', mid, h * 0.22 - 25 * ui, 23, 0xffdc65);
-            text(Math.floor(s.distance) + ' м   •   ' + s.nuts + ' жълъда   •   ' + s.score + ' т.', mid, h * 0.22 + 4 * ui, 16);
-            text('Рекорд  ' + s.best, mid, h * 0.22 + 28 * ui, 15, 0x78ffdf);
+            text(paused ? this.config.texts.paused : this.config.texts.over, mid, h * 0.22 - 25 * ui, 23, 0xffdc65);
+            text(fill(this.config.texts.result, { metres: Math.floor(s.distance), nuts: s.nuts, score: s.score }), mid, h * 0.22 + 4 * ui, 16);
+            text(fill(this.config.texts.best, { n: s.best }), mid, h * 0.22 + 28 * ui, 15, 0x78ffdf);
         }
         const y = h - 82 * ui;
         if (this.uiLook.glass) this.panes.show(mid - 119 * ui, y - 25.5 * ui, 238 * ui, 51 * ui);
@@ -292,7 +320,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             card(mid, y + 4 * ui, 238, 51, 0x934314, 0x934314);
             card(mid, y, 238, 51, 0xffbf32, 0xffeead);
         }
-        text(ready ? 'СТАРТ' : paused ? 'ПРОДЪЛЖИ' : 'ОТНОВО', mid, y, 23, this.uiLook.glass ? this.frost.ink : 0x352213, this.uiLook.glass ? this.frost.preset.textAlpha / 100 : 1, true);
+        text(ready ? this.config.texts.start : paused ? this.config.texts.resume : this.config.texts.again, mid, y, 23, this.uiLook.glass ? this.frost.ink : 0x352213, this.uiLook.glass ? this.frost.preset.textAlpha / 100 : 1, true);
         if (!this.help.visible) fadeHint(this.help);
         this.help.visible = true;
         this.help.position.set(mid, h - 28 * ui);

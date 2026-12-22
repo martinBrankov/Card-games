@@ -27,6 +27,8 @@ export interface LobbyConfig {
         namePlaceholder: string;
         cancel: string;
         confirm: string;
+        /** A code of the wrong length (`{n}` = its length). */
+        codeLength: string;
     };
     /** Pictures for the lobby's parts (a game with its own world); each null = the theme's drawn look. */
     assets: {
@@ -60,12 +62,8 @@ export interface LobbyOutput {
 const DEFAULTS: LobbyConfig = {
     width: 400,
     height: 600,
-    games: [
-        { value: 'belot', label: 'Белот' },
-        { value: 'santase', label: 'Сантасе' },
-        { value: 'poker', label: 'Покер' },
-        { value: 'blackjack', label: 'Блекджек' },
-    ],
+    // the games a new room can be for: the page that shows the lobby gives them (the component knows no games)
+    games: [],
     texts: {
         title: 'Стаи',
         create: '+ Нова',
@@ -77,6 +75,7 @@ const DEFAULTS: LobbyConfig = {
         namePlaceholder: 'Име на стаята',
         cancel: 'Отказ',
         confirm: 'Създай',
+        codeLength: 'Кодът е {n} цифри',
     },
     assets: { panel: null, button: null, buttonDark: null, field: null, row: null },
 };
@@ -161,7 +160,7 @@ export class Lobby extends Component<LobbyConfig, LobbyCommands, LobbyOutput> {
     private joinByCode(): void {
         const code = this.codeInput.text;
         if (code.length !== CODE_LENGTH) {
-            this.notify('notice', `Кодът е ${CODE_LENGTH} цифри`);
+            this.notify('notice', this.config.texts.codeLength.replace('{n}', String(CODE_LENGTH)));
             return;
         }
         this.tell(this.codeInput, 'blur');

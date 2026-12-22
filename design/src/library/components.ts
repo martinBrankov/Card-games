@@ -329,7 +329,7 @@ export const COMPONENTS: LibraryEntry[] = [
         { caption: 'две подсказки', part: create(TextFields, { width: 300, fields: [1, 2].map((n) => ({ label: `${n} · Подсказка за карта ${n}`, placeholder: 'дума или кратка фраза', maxLength: 60 })) }) },
     ]),
     component('Lobby', ({ create }) => {
-        const lobby = create(Lobby, { width: 320, height: 360 });
+        const lobby = create(Lobby, { width: 320, height: 360, games: [{ value: 'belot', label: 'Белот' }, { value: 'santase', label: 'Сантасе' }] });
         lobby.commands.emit('setRooms', [
             { code: 'AB12', name: 'Вечерен белот', game: 'belot', players: 3, maxPlayers: 4 },
             { code: 'CD34', name: 'Сантасе до 11', game: 'santase', players: 1, maxPlayers: 2 },

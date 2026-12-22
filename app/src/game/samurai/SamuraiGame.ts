@@ -1,5 +1,6 @@
 import { animationFrames } from 'rxjs';
-import { SamuraiView, type Settings } from '../../components';
+import { SamuraiView, type SamuraiTexts, type Settings } from '../../components';
+import { SAMURAI_TEXTS } from './config';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { GameFactory } from '../base/GameFactory';
@@ -7,13 +8,14 @@ import { SamuraiLogic } from './SamuraiLogic';
 import { bets, pay, offers, tiers, ranks, type Action } from './moves';
 interface Config {
     assetPack: string;
+    texts: SamuraiTexts;
 }
 class Factory extends GameFactory<Config, SamuraiView, SamuraiLogic> {
     protected readonly assetRoles = ['castle', 'lake', 'warrior', 'title', ...ranks.map((_, i) => String(i)), 'palm'].map(
         (id) => 'samurai' + id,
     );
     createComponents() {
-        return this.create(SamuraiView, { art: this.assetRoles.map((role) => this.asset(role)), bets, pay, offers, tiers, ranks });
+        return this.create(SamuraiView, { art: this.assetRoles.map((role) => this.asset(role)), bets, pay, offers, tiers, ranks, texts: this.config.texts });
     }
     createLogic() {
         return new SamuraiLogic();
@@ -29,7 +31,7 @@ export class SamuraiGame extends Game<Config, { restart: void }, { spin: void; w
     }
 
     constructor(settings: Settings<Config>, host: GameHost) {
-        super('Samurai', { assetPack: 'gold' }, settings, host);
+        super('Samurai', { assetPack: 'gold', texts: SAMURAI_TEXTS }, settings, host);
         this.factory = new Factory(host, this.config);
     }
     protected get assetPack() {

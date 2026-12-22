@@ -149,6 +149,8 @@ export function playControls(standalone = false, look: UiLook) {
         fullscreenLabel: () => full.hidden ? '' : full.title,
         fullscreen: () => full.click(),
         home: () => home.click(),
+        resumeLabel: 'Продължи',
+        homeLabel: home.title,
     };
     return () => Math.ceil((cardTheme ? controls : home).getBoundingClientRect().bottom);
 }

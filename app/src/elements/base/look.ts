@@ -30,6 +30,9 @@ export interface CardTheme {
         fullscreenLabel: () => string;
         fullscreen: () => void;
         home: () => void;
+        /** The page's words for the menu's first item and the way back to the lobby. */
+        resumeLabel: string;
+        homeLabel: string;
     };
     dialog: FillGradient;
 }

@@ -150,7 +150,9 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const { content, buttonLayout, texts, textColor } = this.config;
         const rules = this.rulesPage;
         const nav = this.uiLook.table?.navigation;
-        const buttons: ModalButton[] = rules ? [{ ...rules, label: 'Назад', value: 'back' }] : [...this.config.buttons];
+        // the rules page goes back with the menu's own back button (its label is the game's)
+        const back = this.config.buttons.find((b) => b.value === 'back' || b.value === this.config.dismissValue);
+        const buttons: ModalButton[] = rules ? [{ ...rules, label: back?.label ?? '‹', value: 'back' }] : [...this.config.buttons];
         // A game's menu (rules + the button that closes it): under the card theme it also leads to full screen and the
         // lobby, which left the top bar (Martin: „хоум бутона го вкарай в бургер менюто, както е на белот“). A column
         // starts with „Продължи“; a grid (levels) keeps its order.
@@ -160,10 +162,10 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
             const full = nav.fullscreenLabel();
             if (buttonLayout === 'column') {
                 buttons.splice(buttons.findIndex(b => b.value === dismiss), 1);
-                buttons.unshift({ value: dismiss, label: 'Продължи', glyph: 'play' });
+                buttons.unshift({ value: dismiss, label: nav.resumeLabel, glyph: 'play' });
             }
             if (full) buttons.push({ value: 'table-full', label: full, glyph: document.fullscreenElement ? 'shrink' : 'full' });
-            buttons.push({ value: 'table-home', label: 'Към лобито' });
+            buttons.push({ value: 'table-home', label: nav.homeLabel });
         }
         const title = rules?.label ?? texts.title;
         const previous = this.scroll?.scrollPosition ?? 0;
@@ -286,7 +288,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         buttons.forEach((b, i) => {
             const button = this.make(Button, {
                 texts: { label: b.label },
-                icon: this.uiLook.table?.icons.get(b.glyph ?? (b.value === 'rules' ? 'rules' : b.label.startsWith('Нова игра') ? 'renew' : '')) ?? null,
+                icon: this.uiLook.table?.icons.get(b.glyph ?? glyphOf(b.value)) ?? null,
                 iconSize: 21,
                 width: bw,
                 height: BUTTON_H,
@@ -319,4 +321,11 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const y = this.config.position === 'top' ? Math.min(height / 2, 16 + this.dialogH / 2) : this.uiLook.table ? Math.max(this.dialogH/2, (height - this.topInset)/2) : height / 2;
         this.dialog.position.set(Math.round(width / 2), Math.round(y));
     }
+}
+
+/** The icon of a button by what it does (a game's `glyph` wins): the rules, a new game / level. */
+function glyphOf(value: string): string {
+    if (value === 'rules') return 'rules';
+    if (value === 'new' || value === 'restart' || value.startsWith('level:')) return 'renew';
+    return '';
 }

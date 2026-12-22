@@ -113,8 +113,8 @@ export { FlightSky, type FlightSkyConfig, type FlightSkyCommands, type FlightSky
 export { RosterPanel, type RosterPanelConfig, type RosterPanelCommands, type RosterPanelOutput, type RosterRow } from './RosterPanel';
 
 export { ColourSquareBoard } from './ColourSquareBoard';
-export { SprintView } from './SprintView';
+export { SprintView, type SprintTexts, type SprintViewConfig } from './SprintView';
 
-export { SamuraiView } from './SamuraiView';
+export { SamuraiView, type SamuraiTexts, type SamuraiViewConfig } from './SamuraiView';
 export { ArrowCubeView } from './ArrowCubeView';
 export { VoxelView, type VoxelViewConfig, type VoxelViewCommands, type VoxelViewOutput, type VoxelViewTexts, type VoxelFrame, type VoxelInput, type VoxelPalette, type VoxelBlockLook, type VoxelCell, type VoxelFigure, type VoxelHud, type VoxelResult, type VoxelSize } from './VoxelView';

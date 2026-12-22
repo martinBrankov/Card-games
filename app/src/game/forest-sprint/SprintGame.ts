@@ -1,6 +1,7 @@
 import { readNumber } from '../base/GameStorage';
 import { animationFrames } from 'rxjs';
-import { SprintView, type Settings } from '../../components';
+import { SprintView, type Settings, type SprintTexts } from '../../components';
+import { SPRINT_TEXTS } from './config';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { GameFactory } from '../base/GameFactory';
@@ -9,6 +10,7 @@ import { score, type Action } from './moves';
 interface Config {
     assetPack: string;
     lite: boolean;
+    texts: SprintTexts;
 }
 /** The best score on this device. */
 const BEST_KEY = 'forest-sprint.best';
@@ -21,6 +23,7 @@ class SprintFactory extends GameFactory<Config, SprintView, SprintLogic> {
             lite: this.config.lite,
             title: this.optionalAsset('sprintTitle') ?? '',
             nut: this.optionalAsset('runnerAcorn') ?? '',
+            texts: this.config.texts,
         });
     }
     createLogic() {
@@ -33,7 +36,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
     private logic!: SprintLogic;
     private best = 0;
     constructor(settings: Settings<Config>, host: GameHost) {
-        super('ForestSprint', { assetPack: 'gold', lite: false }, settings, host);
+        super('ForestSprint', { assetPack: 'gold', lite: false, texts: SPRINT_TEXTS }, settings, host);
         this.factory = new SprintFactory(host, this.config);
         this.best = readNumber(host.storage, BEST_KEY);
     }

@@ -2,6 +2,7 @@ import { Lobby } from '../../../components';
 import { focusManager } from '../../../elements';
 import { KEYBOARD, NETWORK, SOUND, TOASTS } from '../../di/tokens';
 import type { Room } from '../../net/protocol';
+import { gameInfo } from '../../game/catalog';
 import type { Story } from '../types';
 
 /** The Lobby only sends refresh / join / create; this story (core) talks to the server and answers. */
@@ -14,7 +15,8 @@ export const lobbyStory: Story = {
         const toasts = injector.get(TOASTS);
         const sound = injector.get(SOUND);
         const keyboard = injector.get(KEYBOARD);
-        const lobby = create(Lobby, { id: 'lobby', width: Math.min(440, stage.width - 16), height: stage.height - 16 });
+        const games = ['belot', 'santase', 'poker', 'blackjack'].map((id) => ({ value: id, label: gameInfo(id)?.name ?? id }));
+        const lobby = create(Lobby, { id: 'lobby', width: Math.min(440, stage.width - 16), height: stage.height - 16, games });
 
         const refresh = async () => {
             lobby.commands.emit('setLoading', true);

@@ -8,14 +8,105 @@ import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import type { SamuraiModel } from './SamuraiModel';
 
-interface Config {
+/** Every word the slot shows; the game's config gives them (`{name}` places are filled in). */
+export interface SamuraiTexts {
+    left: string;
+    buyBonus: string;
+    scatterFree: string;
+    scatterBase: string;
+    demoCredits: string;
+    help: string;
+    payments: string;
+    demo: string;
+    balance: string;
+    total: string;
+    won: string;
+    bet: string;
+    auto: string;
+    noCredits: string;
+    spin: string;
+    moreSpins: string;
+    bonus: string;
+    howToPlay: string;
+    payTable: string;
+    offer: string;
+    draftBet: string;
+    bankPrice: string;
+    buyFor: string;
+    poor: string;
+    demoOnly: string;
+    /** The help page: blocks of a heading and its lines (`{tiers}` = the big-win multipliers). */
+    rules: string[][];
+    newGameNote: string;
+    count: string;
+    wildNote: string;
+    scatterNote: string;
+    multiplierNote: string;
+    shrine: string;
+    totalWin: string;
+    spinsLeft: string;
+    freeSpins: string;
+    ofBet: string;
+    roundsFree: string;
+    skip: string;
+}
+
+export interface SamuraiViewConfig {
     art: string[];
     bets: number[];
     ranks: string[];
     pay: number[][];
     tiers: number[];
     offers: { name: string; cost: number; spins: number; mult: number }[];
+    texts: SamuraiTexts;
 }
+type Config = SamuraiViewConfig;
+
+/** No words of its own: the game gives them (game/samurai/config.ts). */
+const NO_TEXTS: SamuraiTexts = {
+    rules: [],
+    left: '',
+    buyBonus: '',
+    scatterFree: '',
+    scatterBase: '',
+    demoCredits: '',
+    help: '',
+    payments: '',
+    demo: '',
+    balance: '',
+    total: '',
+    won: '',
+    bet: '',
+    auto: '',
+    noCredits: '',
+    spin: '',
+    moreSpins: '',
+    bonus: '',
+    howToPlay: '',
+    payTable: '',
+    offer: '',
+    draftBet: '',
+    bankPrice: '',
+    buyFor: '',
+    poor: '',
+    demoOnly: '',
+    newGameNote: '',
+    count: '',
+    wildNote: '',
+    scatterNote: '',
+    multiplierNote: '',
+    shrine: '',
+    totalWin: '',
+    spinsLeft: '',
+    freeSpins: '',
+    ofBet: '',
+    roundsFree: '',
+    skip: '',
+};
+const DEFAULTS: Config = { art: [], bets: [], ranks: [], pay: [], tiers: [], offers: [], texts: NO_TEXTS };
+
+/** A text with its `{name}` places filled in. */
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 interface Frame {
     phase: string;
     page: string;
@@ -134,7 +225,7 @@ export class SamuraiView extends Component<
     private frame?: Frame;
     private clock = 0;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
-        super('SamuraiView', { art: [], bets: [], ranks: [], pay: [], tiers: [], offers: [] }, settings, context);
+        super('SamuraiView', DEFAULTS, settings, context);
         this.art = this.config.art.map((id) => this.loadedTexture(id) ?? Texture.EMPTY);
         this.reels.mask = this.clip;
         this.bg.anchor.set(0.5);
@@ -414,6 +505,7 @@ export class SamuraiView extends Component<
         }
     }
     private controls(s: Frame, mobile: boolean, x: number, top: number, base: number, lx: number) {
+        const t = this.config.texts;
         const u = this.ui,
             free = s.mult > 1,
             ready = s.phase === 'idle',
@@ -423,16 +515,16 @@ export class SamuraiView extends Component<
         const buyY = mobile ? top - 42 : top + 45;
         if (free) {
             u.box(buyX, buyY, mobile ? 210 : 245, 52, 0x042238, blue);
-            u.text('ОСТАВАТ  ' + s.left + '   •   ×' + s.mult, buyX, buyY, 19, blue);
-        } else this.button(u, 'buy', 'КУПИ БОНУС', buyX, buyY, mobile ? 183 : 208, mobile ? 39 : 56, true, ready, mobile ? 16 : 21);
+            u.text(fill(t.left, { left: s.left, mult: s.mult }), buyX, buyY, 19, blue);
+        } else this.button(u, 'buy', t.buyBonus, buyX, buyY, mobile ? 183 : 208, mobile ? 39 : 56, true, ready, mobile ? 16 : 21);
         if (!mobile) {
             u.box(lx, top + 225, 224, 97, 0x140e1b, 0xb47c39, 12, 0.87);
             u.image(this.art[15], lx - 69, top + 225, 68, 68);
             u.text('3+ SCATTER', lx + 34, top + 211, 17, blue);
-            u.text(free ? '+3 СПИНА' : '10 СПИНА ×2', lx + 34, top + 240, 18, gold);
-            u.text('ДЕМО КРЕДИТИ', lx, base - 95, 15, gold);
-            this.button(u, 'help', 'ПОМОЩ', lx - 58, base - 48, 103, 43);
-            this.button(u, 'pay', 'ПЛАЩАНИЯ', lx + 57, base - 48, 117, 43, false, true, 14);
+            u.text(free ? t.scatterFree : t.scatterBase, lx + 34, top + 240, 18, gold);
+            u.text(t.demoCredits, lx, base - 95, 15, gold);
+            this.button(u, 'help', t.help, lx - 58, base - 48, 103, 43);
+            this.button(u, 'pay', t.payments, lx + 57, base - 48, 117, 43, false, true, 14);
         }
         const y = base + (mobile ? 41 : 64);
         u.box(x, y + (mobile ? 42 : 0), mobile ? 374 : 905, mobile ? 132 : 87, 0x100d17, 0xc48642, 18, 0.96);
@@ -440,10 +532,10 @@ export class SamuraiView extends Component<
             u.text(label, sx, sy - 13, 12, gold);
             u.text(value, sx, sy + 10, mobile ? 18 : 23, color, mobile ? 115 : 159);
         };
-        stat(mobile ? 'ДЕМО' : 'БАЛАНС', amount(s.bank), x - (mobile ? 121 : 348), y);
-        stat(free ? 'ОБЩО' : 'ПЕЧАЛБА', amount(free ? s.total : s.won), x + (mobile ? 121 : 105), y, free ? blue : gold);
+        stat(mobile ? t.demo : t.balance, amount(s.bank), x - (mobile ? 121 : 348), y);
+        stat(free ? t.total : t.won, amount(free ? s.total : s.won), x + (mobile ? 121 : 105), y, free ? blue : gold);
         const bx = x - (mobile ? 0 : 112);
-        stat('ЗАЛОГ', String(bet), bx, y);
+        stat(t.bet, String(bet), bx, y);
         for (const sign of [-1, 1])
             this.button(
                 u,
@@ -458,13 +550,13 @@ export class SamuraiView extends Component<
                 23,
             );
         if (mobile) {
-            this.button(u, 'help', 'ПОМОЩ', x - 133, y + 71, 92, 44, false, true, 13);
-            this.button(u, 'pay', 'ПЛАЩАНИЯ', x + 130, y + 71, 104, 44, false, true, 13);
+            this.button(u, 'help', t.help, x - 133, y + 71, 92, 44, false, true, 13);
+            this.button(u, 'pay', t.payments, x + 130, y + 71, 104, 44, false, true, 13);
         }
         this.button(
             u,
             'spin',
-            free ? 'АВТО' : !rich ? 'НЯМА КРЕДИТИ' : ready ? 'ЗАВЪРТИ' : '•••',
+            free ? t.auto : !rich ? t.noCredits : ready ? t.spin : '•••',
             x + (mobile ? 0 : 326),
             y + (mobile ? 71 : 0),
             mobile ? 145 : 211,
@@ -474,12 +566,13 @@ export class SamuraiView extends Component<
             mobile ? 17 : 23,
         );
         if (s.phase === 'show' && (s.won || s.trigger)) {
-            const text = s.trigger ? (free ? '+3 ЗАВЪРТАНИЯ' : 'БОНУС') : '+' + amount(s.won);
+            const text = s.trigger ? (free ? t.moreSpins : t.bonus) : '+' + amount(s.won);
             u.box(x, (top + base) / 2, 218, 58, 0x1e0a13, gold, 15, 0.94);
             u.text(text, x, (top + base) / 2, 29, gold, 208, true);
         }
     }
     private dialog(s: Frame, x: number, y: number) {
+        const t = this.config.texts;
         const m = this.popup,
             { bets, pay, ranks, offers, tiers } = this.config;
         this.controlsShade = { color: 0x03010a, alpha: 0.84 };
@@ -491,7 +584,7 @@ export class SamuraiView extends Component<
         else m.box(x, y, 376, height, 0x130f1c, gold, 17);
         const top = y - height / 2;
         if (this.context.dialogCrest) m.image(this.context.dialogCrest, x, top - 9, 260, 64);
-        m.text(buy ? 'КУПИ БОНУС' : help ? 'КАК СЕ ИГРАЕ' : 'ТАБЛИЦА НА ПЕЧАЛБИТЕ', x - 13, top + 34, 21, gold, 290, true);
+        m.text(buy ? t.buyBonus : help ? t.howToPlay : t.payTable, x - 13, top + 34, 21, gold, 290, true);
         this.button(m, 'close', '×', x + 155, top + 32, 40, 38, false, true, 23);
         if (buy) {
             const price = offers[s.offer].cost * bets[s.draft],
@@ -501,51 +594,27 @@ export class SamuraiView extends Component<
                 this.button(m, i ? 'second' : 'first', '', x, sy, 327, 76, i === s.offer);
                 m.image(this.art[i ? 12 : 15], x - 122, sy, 60, 60);
                 m.text(v.name, x + 29, sy - 13, 19, gold);
-                m.text(v.spins + ' спина ×' + v.mult + '   •   Цена ' + v.cost + '× залога', x + 28, sy + 13, 14, ivory, 226);
+                m.text(fill(t.offer, { spins: v.spins, mult: v.mult, cost: v.cost }), x + 28, sy + 13, 14, ivory, 226);
             });
-            m.text('ЗАЛОГ   ' + bets[s.draft], x, top + 283, 18);
+            m.text(fill(t.draftBet, { bet: bets[s.draft] }), x, top + 283, 18);
             this.button(m, 'minus', '−', x - 103, top + 283, 47, 38, false, s.draft > 0, 23);
             this.button(m, 'plus', '+', x + 103, top + 283, 47, 38, false, s.draft < bets.length - 1, 23);
-            m.text('Баланс   ' + amount(s.bank) + '     •     Цена   ' + price, x, top + 339, 16, gold);
-            this.button(m, 'confirm', ok ? 'КУПИ ЗА ' + price : 'НЕДОСТАТЪЧЕН БАЛАНС', x, top + 389, 292, 52, true, ok, 18);
-            m.text('Само с демо кредити', x, top + 431, 13);
+            m.text(fill(t.bankPrice, { bank: amount(s.bank), price }), x, top + 339, 16, gold);
+            this.button(m, 'confirm', ok ? fill(t.buyFor, { price }) : t.poor, x, top + 389, 292, 52, true, ok, 18);
+            m.text(t.demoOnly, x, top + 431, 13);
             return;
         }
         if (help) {
-            const lines = [
-                [
-                    '01   КЛЪСТЕРИ',
-                    'Свържи 5+ еднакви символа по страна.',
-                    'Диагоналите не се броят. Всички групи',
-                    'се плащат веднъж на завъртане.',
-                ],
-                [
-                    '02   WILD И SCATTER',
-                    'WILD допълва различни групи, но не',
-                    'плаща сам и не замества SCATTER.',
-                    '3+ SCATTER навсякъде дават 10 спина ×2.',
-                ],
-                [
-                    '03   ЛУННО СВЕТИЛИЩЕ',
-                    'Спиновете са автоматични. 3+ SCATTER',
-                    'добавят още 3 при същия множител.',
-                    'Покупката стартира избрания бонус.',
-                ],
-                [
-                    '04   ГОЛЕМИ ПЕЧАЛБИ',
-                    'BIG / MEGA / EPIC / LEGENDARY при',
-                    tiers.map((v) => '×' + v).join('   •   ') + ' от залога.',
-                    'Докосни анимацията за пропускане.',
-                ],
-            ];
+            const tierLine = tiers.map((v) => '×' + v).join('   •   ');
+            const lines = t.rules.map((block) => block.map((line) => fill(line, { tiers: tierLine })));
             lines.forEach((block, i) =>
                 block.forEach((line, j) => m.text(line, x, top + 84 + i * 105 + j * 22, j ? 15 : 16, j ? ivory : gold, 348)),
             );
-            m.text('„Нова игра“ връща началните демо кредити.', x, top + 501, 14, blue, 340);
+            m.text(t.newGameNote, x, top + 501, 14, blue, 340);
         } else {
             const col = [-47, 1, 49, 97, 146];
             ['5', '6–7', '8–9', '10–11', '12+'].forEach((a, i) => m.text(a, x + col[i], top + 78, 13, gold));
-            m.text('БРОЙ', x - 131, top + 78, 13, gold);
+            m.text(t.count, x - 131, top + 78, 13, gold);
             pay.forEach((row, i) => {
                 const sy = top + 108 + i * 35;
                 if (i % 2 === 0) m.g.rect(x - 176, sy - 17, 352, 34).fill(0x281a27);
@@ -554,12 +623,12 @@ export class SamuraiView extends Component<
                 row.forEach((v, j) => m.text('×' + v, x + col[j], sy, 14, i >= 6 ? gold : ivory, 45));
             });
             m.image(this.art[14], x - 145, top + 464, 36, 36);
-            m.text('Замества всички освен SCATTER', x + 16, top + 464, 14);
+            m.text(t.wildNote, x + 16, top + 464, 14);
             m.image(this.art[15], x - 145, top + 500, 36, 36);
-            m.text('3+ дават 10 спина ×2 или +3 в бонус', x + 16, top + 500, 14);
-            m.text('Множителите са върху целия залог.', x, top + 49, 12);
+            m.text(t.scatterNote, x + 16, top + 500, 14);
+            m.text(t.multiplierNote, x, top + 49, 12);
         }
-        this.button(m, help ? 'pay' : 'help', help ? 'ТАБЛИЦА НА ПЕЧАЛБИТЕ' : 'КАК СЕ ИГРАЕ', x, top + 550, 278, 44, true);
+        this.button(m, help ? 'pay' : 'help', help ? t.payTable : t.howToPlay, x, top + 550, 278, 44, true);
     }
     private splash(s: Frame, x: number, y: number, w: number, h: number) {
         const m = this.popup,
@@ -612,23 +681,24 @@ export class SamuraiView extends Component<
         const k = Math.max(0.02, clamp(e * 3)) * beat * (big ? 1 + 0.13 * Math.exp(-8 * (e - (tier - 1) * 0.58)) : 1);
         const icon = big ? [10, 12, 13, 14][tier - 1] : intro ? 15 : 13;
         m.image(this.art[icon], x, y - r * 0.69, size * 0.31 * k, size * 0.31 * k, fade, 0.095 * Math.sin(e * 5));
-        const title = big ? ['BIG WIN', 'MEGA WIN', 'EPIC WIN', 'LEGENDARY WIN'][tier - 1] : intro ? 'ЛУННО СВЕТИЛИЩЕ' : 'ОБЩА ПЕЧАЛБА';
+        const t = this.config.texts;
+        const title = big ? ['BIG WIN', 'MEGA WIN', 'EPIC WIN', 'LEGENDARY WIN'][tier - 1] : intro ? t.shrine : t.totalWin;
         m.text(title, x, y - r * 0.045, size * (big ? 0.109 : 0.071) * k, color, size * 0.96, true);
-        const value = intro ? s.left + ' СПИНА ×' + s.mult : amount(Math.round((big ? s.won : s.total) * (1 - (1 - clamp(e / 1.94)) ** 3)));
+        const value = intro ? fill(t.spinsLeft, { left: s.left, mult: s.mult }) : amount(Math.round((big ? s.won : s.total) * (1 - (1 - clamp(e / 1.94)) ** 3)));
         m.text(value, x, y + r * 0.43, size * (intro ? 0.069 : 0.102), ivory, size * 0.94, true);
         m.text(
             intro
-                ? 'БЕЗПЛАТНИ ЗАВЪРТАНИЯ'
+                ? t.freeSpins
                 : big
-                  ? '×' + (s.won / 10 / this.config.bets[s.bet]).toFixed(1) + ' ОТ ЗАЛОГА'
-                  : s.rounds + ' БЕЗПЛАТНИ ЗАВЪРТАНИЯ',
+                  ? fill(t.ofBet, { times: (s.won / 10 / this.config.bets[s.bet]).toFixed(1) })
+                  : fill(t.roundsFree, { rounds: s.rounds }),
             x,
             y + r * 0.77,
             15,
             color,
             size * 0.8,
         );
-        m.text('Докосни за пропускане', x, y + r * 1.35, 14);
+        m.text(t.skip, x, y + r * 1.35, 14);
         this.buttons.push({ x: w / 2, y: h / 2, w, h, action: 'skip' });
     }
 }
