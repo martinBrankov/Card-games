@@ -97,6 +97,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-22 · Expedition panoramas use a wider horizontal field of view and reduced lateral translation for visible parallax during swipes. Keep the centre bearing fixed. Eagle projects wooded islets by radius from immutable centres, with instanced trees in island coordinates. Test ±8° swipes, lateral flight and full turns.
+
 - 2026-12-22 · The 12 expeditions now use one cyclic 5632 × 232 painting per world under adventures/art/orbit. Sample the full circumference once and keep explicit gradients across the atan cut. Each secondary landmark has a single bearing. Eagle uses 3D wooded islets instead of overlapping lake cutouts. Dragon terrain reaches the distant valley and Space projects its nebula below the star band. Check full turns and lateral motion when changing these layers.
 
 - 2026-12-22 · Code review of every module and game for architecture deviations and weak implementation (Martin: „направи код ревю за отклонения от архитектурата … провери всички модули и всички игри“). Report with locations, reasons and fix directions: `docs/agents/review-2026-12-22.md` (A1–A8 architecture, B1–B5 bugs / implementation, C = checked and fine, suggested order). Method: `check-architecture.mjs` (green), scripted scans of all files (imports leaving `src/`, browser globals, global state, texts, timers, impure rules, copy-paste), then reading the places found. No code changed.

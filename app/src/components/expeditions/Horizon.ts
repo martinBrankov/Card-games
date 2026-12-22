@@ -24,16 +24,16 @@ const settings = {
 // The lake has real wooded islets instead of a second painted shoreline.
 type Landmark = [image: string, angle: number, radius: number, width: number];
 const details: Partial<Record<Mode, Landmark[]>> = {
-    lion: [['grove', -0.44, 99, 32], ['plateau', 2.98, 137, 54]],
-    city: [['ruins', 0.29, 130, 45], ['factory', -1.86, 101, 28]],
-    west: [['mesa', -0.33, 143, 49]],
-    jeep: [['mesa', 2.35, 136, 56]],
-    island: [['palms', -0.32, 99, 36], ['ferns', 1.94, 122, 35]],
+    lion: [['grove', -0.26, 88, 32], ['plateau', 2.98, 137, 54]],
+    city: [['ruins', 0.26, 91, 34], ['factory', -1.86, 118, 45]],
+    west: [['mesa', -0.26, 109, 43]],
+    jeep: [['mesa', 0.32, 107, 42]],
+    island: [['palms', -0.27, 88, 30], ['ferns', 1.94, 122, 35]],
     pirate: [['palms', 2.37, 127, 37]],
-    dino: [['ferns', 0.42, 103, 34]],
-    kingdom: [['hamlet', -0.38, 118, 45], ['tower', 2.31, 134, 43]],
-    dragon: [['tower', -0.36, 124, 48]],
-    shark: [['coral', -0.35, 98, 38], ['shelf', 2.37, 128, 45]],
+    dino: [['ferns', 0.3, 92, 33]],
+    kingdom: [['hamlet', -0.28, 94, 37], ['tower', 2.31, 134, 43]],
+    dragon: [['tower', -0.29, 122, 52]],
+    shark: [['coral', -0.27, 87, 30], ['shelf', 2.37, 128, 45]],
 };
 
 /** Intersect the actual view ray with one continuous cylinder. The joined
@@ -48,7 +48,7 @@ function sky(map: T.Texture, mode: Mode, deep?: T.Texture) {
             panorama: { value: map }, zenith: { value: new T.Color(zenith) },
             stars: { value: deep ?? null },
             heading: { value: heading }, horizon: { value: 1 - line / 232 },
-            height: { value: space ? 0.39 : mode === 'dragon' ? 0.32 : 0.274 },
+            height: { value: space ? 0.32 : mode === 'dragon' ? 0.285 : 0.248 },
             radius: { value: space ? 0 : mode === 'eagle' ? 230 : mode === 'dragon' ? 172 : 245 },
         },
         depthTest: false,
@@ -57,7 +57,12 @@ function sky(map: T.Texture, mode: Mode, deep?: T.Texture) {
             varying vec3 ray;
             void main() {
                 vec2 scale = vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
-                ray = vec3(position.xy / scale, -1.) * mat3(viewMatrix);
+                // A wider lens for the distant plane makes it cross the screen
+                // more slowly on a swipe. Keep the centre bearing exact even
+                // after multiple turns. Never integrate or scale the yaw.
+                vec2 plane = position.xy / scale;
+                plane.x *= 1.44;
+                ray = vec3(plane, -1.) * mat3(viewMatrix);
                 gl_Position = vec4(position.xy, 1., 1.);
             }`,
         fragmentShader: `
@@ -72,7 +77,9 @@ function sky(map: T.Texture, mode: Mode, deep?: T.Texture) {
                     vec2 p = cameraPosition.xz;
                     float b = dot(p, d);
                     float t = sqrt(b*b + radius*radius - dot(p,p)) - b;
-                    d = (p + d * t) / radius;
+                    // Set the skyline much farther back than the shoreline.
+                    // Only lateral translation changes its compass bearing.
+                    d = normalize(d + (p - d * b) * (.24 / radius));
                     rise = (cameraPosition.y + t * rise) / radius;
                 } else {
                     rise += .06 + .085 * d.x;

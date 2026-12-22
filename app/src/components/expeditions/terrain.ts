@@ -28,6 +28,12 @@ export class Landscape {
     private trees: T.InstancedMesh[] = [];
     private belt: T.InstancedMesh[] = [];
     private sites: T.Matrix4[] = [];
+    private shoals: {
+        mesh: T.Mesh;
+        centre: T.Vector3;
+        parallax: number;
+        pines: { local: T.Matrix4; world: T.Matrix4 }[];
+    }[] = [];
     private sun: T.DirectionalLight;
     private floor?: T.MeshLambertMaterial;
     private seed = 437;
@@ -135,9 +141,14 @@ export class Landscape {
         const obj = new T.Object3D();
         // bearing, radius, width, length, summit and number of pines
         for (const [a, r, w, l, h, count] of [
-            [-0.39, 110, 37, 17, 3.2, 13], [0.61, 137, 22, 14, 2.4, 4],
-            [1.73, 110, 14, 11, 1.8, 2], [1.95, 126, 28, 17, 4.7, 9],
-            [2.91, 145, 52, 33, 6.8, 24], [-1.76, 97, 19, 12, 2.1, 0],
+            [-0.28, 83, 34, 20, 4.8, 16], [0.23, 125, 29, 15, 3.1, 7],
+            [0.66, 91, 19, 10, 2.2, 3], [1.12, 139, 43, 26, 6.3, 21],
+            [1.47, 98, 12, 8, 1.4, 0], [1.81, 81, 24, 13, 3.8, 6],
+            [1.95, 126, 28, 17, 4.7, 9], [2.48, 96, 17, 11, 1.8, 2],
+            [2.91, 145, 52, 33, 6.8, 24], [-2.86, 87, 30, 18, 3.6, 12],
+            [-2.42, 116, 22, 16, 5.4, 6], [-1.91, 139, 31, 14, 2.3, 10],
+            [-1.76, 89, 19, 12, 2.1, 0], [-1.21, 107, 41, 22, 4.3, 17],
+            [-0.73, 91, 17, 10, 1.7, 3],
         ]) {
             const geo = new T.PlaneGeometry(w, l, 40, 24).rotateX(-Math.PI / 2);
             const pos = geo.attributes.position, uv = geo.attributes.uv, colors = [];
@@ -147,7 +158,7 @@ export class Landscape {
                 const x = pos.getX(i), z = pos.getZ(i), y = level(x, z);
                 pos.setY(i, y);
                 uv.setXY(i, x / 7, z / 7);
-                const rock = new T.Color(0xb7cfe9), moss = new T.Color(0x71ae46);
+                const rock = new T.Color(0x93c6f7), moss = new T.Color(0x72c044);
                 colors.push(...rock.lerp(moss, T.MathUtils.smoothstep(y / h, .2, .65)).toArray());
             }
             geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
@@ -155,16 +166,33 @@ export class Landscape {
             const island = new T.Mesh(geo, material);
             island.position.set(r * Math.sin(a), 0, -r * Math.cos(a));
             island.rotation.y = -a;
-            island.updateMatrix();
             this.scene.add(island);
+            const pines = [];
             for (let i = 0; i < count; i++) {
                 const x = (this.random() - .5) * w * .65, z = (this.random() - .5) * l * .42;
-                obj.position.set(x, level(x, z) - .35, z).applyMatrix4(island.matrix);
+                obj.position.set(x, level(x, z) - .35, z);
                 obj.rotation.y = this.random() * Math.PI * 2;
-                obj.scale.setScalar(.32 + .75 * this.random());
+                obj.scale.setScalar(.38 + .93 * this.random());
                 obj.updateMatrix();
-                this.sites.push(obj.matrix.clone());
+                const world = new T.Matrix4();
+                pines.push({ local: obj.matrix.clone(), world });
+                this.sites.push(world);
             }
+            this.shoals.push({
+                mesh: island, centre: island.position.clone(), pines,
+                parallax: T.MathUtils.lerp(-0.15, 0.14, T.MathUtils.smoothstep(r, 85, 125)),
+            });
+        }
+    }
+    /** Shift each whole wooded islet along the screen's horizontal axis.
+     * Reproject from its fixed centre so reversing a swipe retraces it exactly. */
+    private projectShoals(camera: T.PerspectiveCamera) {
+        const right = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+        for (const { mesh, centre, parallax, pines } of this.shoals) {
+            const lateral = right.dot(centre) - right.dot(camera.position);
+            mesh.position.copy(centre).addScaledVector(right, -lateral * parallax);
+            mesh.updateMatrix();
+            for (const pine of pines) pine.world.multiplyMatrices(mesh.matrix, pine.local);
         }
     }
     /** Scatter once. Keep the start corridor, the rally track and the island shore clear. */
@@ -315,6 +343,7 @@ export class Landscape {
         if (this.floor && mode === 'island') this.floor.color.setRGB(1, 1 - time * 0.0034, 1 - time * 0.0055);
         if (this.dust) this.dust.position.y = Math.sin(time * 0.36) * 1.2;
         if (mode === 'space') this.asteroids();
+        if (mode === 'eagle') this.projectShoals(camera);
         this.vegetation(camera, s);
     }
     destroy() {
