@@ -32,7 +32,12 @@ type Config = { assetPack: string };
 class ExpeditionFactory extends GameFactory<Config, ExpeditionView, ExpeditionLogic> {
     protected readonly assetRoles = [];
     createComponents(mode?: Mode) {
-        return this.create(ExpeditionView, { pirate: mode === 'pirate', texts: EXPEDITION_TEXTS });
+        return this.create(ExpeditionView, {
+            pirate: mode === 'pirate',
+            texts: EXPEDITION_TEXTS,
+            models: this.host.packUrl('adventures'),
+            voyage: this.host.packUrl('gold') + 'games/pirate-seas/',
+        });
     }
     createLogic() {
         return new ExpeditionLogic();

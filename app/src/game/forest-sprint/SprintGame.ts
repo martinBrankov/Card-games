@@ -21,6 +21,7 @@ class SprintFactory extends GameFactory<Config, SprintView, SprintLogic> {
     createComponents() {
         return this.create(SprintView, {
             lite: this.config.lite,
+            models: this.host.packUrl('forest-sprint'),
             title: this.optionalAsset('sprintTitle') ?? '',
             nut: this.optionalAsset('runnerAcorn') ?? '',
             texts: this.config.texts,

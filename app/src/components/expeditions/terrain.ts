@@ -5,7 +5,6 @@ import type { AdventureModels } from './AdventureModels';
 import { seaSurface } from './SeaSurface';
 import { clamp, land, roadDistance, type Mode, type State } from './world';
 
-const root = './asset-packs/adventures/art/';
 const soil: Partial<Record<Mode, string>> = {
     dragon: 'meadow', kingdom: 'meadow', dino: 'moss', island: 'sand', west: 'dust',
     lion: 'dry', city: 'road', shark: 'reef', jeep: 'trail',
@@ -79,7 +78,7 @@ export class Landscape {
         const rim = new T.DirectionalLight(m === 'space' ? 0x57caff : dusk ? 0xff9657 : 0xffe6b0, 1.15);
         rim.position.set(-5, 2, -8);
         scene.add(new T.HemisphereLight(m === 'city' ? 0xc2baff : 0xfffaff, 0xb4abcd, 1.72), this.sun, this.sun.target, rim);
-        this.horizon = new Horizon(scene, m, invalidate);
+        this.horizon = new Horizon(scene, m, invalidate, models.art);
         if (soil[m]) this.ground(soil[m]);
         if (m === 'eagle' || m === 'island' || m === 'pirate') {
             this.sea = seaSurface(m === 'island' ? [[0, 0, 57]] : m === 'eagle' ? [] : undefined);
@@ -144,7 +143,7 @@ export class Landscape {
         mesh.renderOrder = -2;
         mesh.receiveShadow = true;
         this.scene.add(mesh);
-        this.texture(root + name + '.webp', map => {
+        this.texture(this.models.art + name + '.webp', map => {
             map.anisotropy = 4;
             if (this.ridges) {
                 this.ridges.map = map;
@@ -161,7 +160,7 @@ export class Landscape {
         const eagle = m === 'eagle', desert = m === 'west' || m === 'jeep';
         const material = new T.MeshLambertMaterial({ fog: eagle, vertexColors: true });
         if (eagle) {
-            this.texture(root + 'trail.webp', map => {
+            this.texture(this.models.art + 'trail.webp', map => {
                 this.granite = map;
                 material.map = map;
                 material.needsUpdate = true;
@@ -358,7 +357,7 @@ export class Landscape {
                 this.clusters.push({ mesh, centre: mesh.position.clone(), trees: [], parallax: depthFactor(r) });
             }
         }
-        this.texture(root + 'edges.webp', map => {
+        this.texture(this.models.art + 'edges.webp', map => {
             this.edges = map;
             mat.map = map;
             mat.needsUpdate = true;

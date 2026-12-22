@@ -42,6 +42,8 @@ export interface SprintTexts {
 
 export interface SprintViewConfig {
     lite: boolean;
+    /** The forest-sprint pack's address for the 3D models (`host.packUrl`); '' = the drawn shapes only. */
+    models: string;
     title: string;
     nut: string;
     texts: SprintTexts;
@@ -49,6 +51,7 @@ export interface SprintViewConfig {
 type Config = SprintViewConfig;
 
 const DEFAULTS: Config = {
+    models: '',
     title: '',
     nut: '',
     lite: false,
@@ -185,7 +188,7 @@ export class SprintView extends Component<Config, Commands, Output> {
         void import('./ForestWorld')
             .then(({ ForestWorld }) => {
                 if (this.destroyed || this.world) return;
-                const world = new ForestWorld();
+                const world = new ForestWorld(this.config.models);
                 world.canvas.addEventListener(
                     'webglcontextlost',
                     () => {

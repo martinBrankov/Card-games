@@ -7,7 +7,6 @@ import { islands } from './voyage';
 import { bearing, clamp, distance, missions, type State } from './world';
 
 const { sin, cos, PI, hypot } = Math;
-const folder = './asset-packs/gold/games/pirate-seas/';
 const moorings = [
     [-5, 15],
     [21, 8],
@@ -52,11 +51,17 @@ export class VoyageScene {
     private dead = false;
     private inset = 0;
     readonly marker = { x: 0.5, y: 0.45, visible: false };
+    /**
+     * @param folder the adventures pack's address (`host.packUrl`)
+     * @param voyage the folder of the voyage's ships, chests and islands (in the gold pack)
+     */
     constructor(
         private invalidate: () => void,
         private failed: () => void,
+        folder = '',
+        voyage = '',
     ) {
-        this.models = new AdventureModels(invalidate);
+        this.models = new AdventureModels(invalidate, folder);
         this.models.attach(this.dock, 'dock');
         const sun = new T.DirectionalLight(0xffe4b7, 2.38);
         sun.position.set(13, 15, -5);
@@ -64,7 +69,7 @@ export class VoyageScene {
         rim.position.set(-7, 4, 8);
         this.scene.add(new T.HemisphereLight(0xfffaff, 0xacc4df, 1.58), sun, rim);
         this.scene.fog = new T.FogExp2(0x9bdcff, 0.0108);
-        this.horizon = new Horizon(this.scene, 'pirate', invalidate);
+        this.horizon = new Horizon(this.scene, 'pirate', invalidate, this.models.art);
         this.scene.add(this.water.mesh, this.player, this.target, ...this.shores, ...this.boats, this.dock);
         const light = new T.Mesh(
             new T.CylinderGeometry(0.026, 0.06, 3.4, 8),
@@ -74,9 +79,9 @@ export class VoyageScene {
         this.target.add(light);
         const loader = new GLTFLoader();
 
-        for (const id of ['schooner', 'chest', 'island', 'sloop', 'dinghy']) {
+        for (const id of voyage ? ['schooner', 'chest', 'island', 'sloop', 'dinghy'] : []) {
             void loader
-                .loadAsync(folder + id + '.glb')
+                .loadAsync(voyage + id + '.glb')
                 .then(({ scene }) => {
                     if (this.dead) return release(scene);
                     this.pending.set(id, scene);

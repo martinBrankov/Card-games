@@ -133,6 +133,9 @@ for (const file of all) {
         const found = codeOnly(source).match(PAGE_GLOBALS);
         if (found) report(file, found[1], `the game package uses the page global "${found[1]}": go through GameHost`);
     }
+    if (pkg !== 'core' && /(['"`])\.?\/?asset-packs\//.test(source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))) {
+        report(file, 'asset-packs', `builds a path into public/asset-packs: files come through the pack (roles, or host.packUrl in the game's config)`);
+    }
 }
 
 /** `./x` → the file it means (with .ts, or the folder's index.ts). */

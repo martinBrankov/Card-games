@@ -30,10 +30,11 @@ export class WildModels {
     private instances = new Map<number, AnimatedAnimal>();
     private destroyed = false;
 
-    constructor(invalidate: () => void) {
+    /** @param folder the wild pack's address (`host.packUrl`); '' = no models, the drawn animals stay */
+    constructor(invalidate: () => void, folder = '') {
         const loader = new GLTFLoader();
-        for (const kind of Object.keys(files) as Kind[]) {
-            const url = './asset-packs/wild/' + files[kind] + '.glb?v=2';
+        for (const kind of folder ? (Object.keys(files) as Kind[]) : []) {
+            const url = folder + files[kind] + '.glb?v=2';
             void loader.loadAsync(url).then(
                 (asset) => {
                     if (this.destroyed) return release(asset);

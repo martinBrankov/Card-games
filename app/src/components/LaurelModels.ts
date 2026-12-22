@@ -144,16 +144,18 @@ export class LaurelModels {
     private readonly loader = new GLTFLoader();
     private readonly models = new Map<string, Costume>();
     private disposed = false;
+    /** @param folder the laurel-pass pack's address (`DefenseFieldConfig.models`); '' = no models, the sprites stay */
     constructor(
         private scene: T.Scene,
         private changed: () => void,
+        private readonly folder = '',
     ) {
-        for (const [id, hash] of Object.entries(versions)) void this.load(id, hash);
+        if (folder) for (const [id, hash] of Object.entries(versions)) void this.load(id, hash);
     }
     private async load(id: string, hash: string) {
         let source: T.Group | undefined;
         try {
-            const gltf = await this.loader.loadAsync('./asset-packs/laurel-pass/' + id + '.glb?v=' + hash);
+            const gltf = await this.loader.loadAsync(this.folder + id + '.glb?v=' + hash);
             source = gltf.scene;
             if (this.disposed) return;
             const walk = gltf.animations.find((clip) => clip.name === 'Walk');

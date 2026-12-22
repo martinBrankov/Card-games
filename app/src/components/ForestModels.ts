@@ -24,13 +24,14 @@ export class ForestModels {
     private disposed = false;
     fox?: SprintFox;
 
-    constructor(private scene: T.Scene) {
-        for (const [id, hash] of Object.entries(versions)) void this.load(id as Model, String(hash));
+    /** @param folder the forest-sprint pack's address (`host.packUrl`); '' = no models, the drawn shapes stay */
+    constructor(private scene: T.Scene, private readonly folder = '') {
+        if (folder) for (const [id, hash] of Object.entries(versions)) void this.load(id as Model, String(hash));
     }
 
     /** Bake file axes once. Props use a unit box, with the origin at the base. */
     private async load(id: Model, hash: string) {
-        const url = './asset-packs/forest-sprint/' + id + '.glb?v=' + hash;
+        const url = this.folder + id + '.glb?v=' + hash;
         let source: T.Group | undefined;
         try {
             source = (await this.loader.loadAsync(url)).scene;

@@ -81,6 +81,11 @@ export interface GameHost {
     loadPack(request: AssetPackRequest): Promise<LoadedPack>;
     /** What was loaded from a pack, or null before `loadPack`. */
     loadedPack(pack: string): LoadedPack | null;
+    /**
+     * The address of a pack's folder (ends with `/`): for files a component reads itself – 3D models –
+     * which are not pictures `loadPack` loads. Games pass it in a component's config; components never build it.
+     */
+    packUrl(pack: string): string;
     readonly scene: GameScene;
     /** The UI material the page chose; a game may lay its parts out for it (the parts draw it themselves). */
     readonly look: { readonly glass: boolean; readonly table: boolean };

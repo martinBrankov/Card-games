@@ -13,6 +13,10 @@ type Size = { width: number; height: number; topInset?: number };
 type Commands = { resize: Size; frame: ExpeditionFrame; sample: number };
 export interface ExpeditionViewConfig {
     pirate: boolean;
+    /** The adventures pack's address (`host.packUrl`): models, horizons, ground, icons; '' = drawn shapes. */
+    models: string;
+    /** The folder of the voyage's ships, chests and islands (Pirate Seas). */
+    voyage: string;
     texts: ExpeditionTexts;
 }
 type Config = ExpeditionViewConfig;
@@ -21,6 +25,8 @@ type Output = { action: Action; controls: Input };
 /** No words of its own: the game gives them (`game/expeditions/objectives.ts`, `EXPEDITION_TEXTS`). */
 const DEFAULTS: Config = {
     pirate: false,
+    models: '',
+    voyage: '',
     texts: {
         missions: Object.fromEntries((['dragon', 'dino', 'shark', 'island', 'pirate', 'kingdom', 'jeep', 'eagle', 'city', 'space', 'west', 'lion'] as const).map((m) => [m, { title: '', label: '' }])) as ExpeditionTexts['missions'],
         noWebgl: '', loading: '', metres: '{n}', metresUp: '{n}', coins: '{n}', materials: '', speed: '{n}', hold: '', tapArrow: '',
@@ -35,7 +41,7 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
         return this.hud.modal ? this.backdrop : null;
     }
     private readonly panes = new GlassPanes(this.frost);
-    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.config.texts, this.uiLook);
+    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.config.texts, this.uiLook, this.config.models && this.config.models + 'art/');
     private scene = new Sprite();
     private layer = new Sprite();
     private world?: Scene | VoyageScene;
@@ -83,7 +89,7 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
                 this.world?.destroy();
                 this.world = undefined;
                 void this.loadScene(false);
-            });
+            }, this.config.models, this.config.voyage);
             this.resizeLayers();
         } catch (error) {
             if (this.destroyed) return;

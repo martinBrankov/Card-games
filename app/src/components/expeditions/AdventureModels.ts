@@ -203,7 +203,13 @@ export class AdventureModels {
     private sources = new Map<string, T.Group>();
     private animation = new Map<T.Group, (t: number, walk: number) => void>();
     private dead = false;
-    constructor(private invalidate: () => void) {}
+    /** @param folder the adventures pack's address (`host.packUrl`); '' = no models, the drawn shapes stay */
+    constructor(private invalidate: () => void, readonly folder = '') {}
+
+    /** The pack's pictures (horizons, ground, icons). */
+    get art(): string {
+        return this.folder + 'art/';
+    }
     attach(holder: T.Group, kind: string) {
         const [id, tint] = variants[kind] ?? [kind, 0xffffff];
         if (!Object.hasOwn(available, id) || this.animation.has(holder)) return;
@@ -225,7 +231,8 @@ export class AdventureModels {
     private request(id: string) {
         if (this.pending.has(id)) return;
         this.pending.add(id);
-        const url = './asset-packs/adventures/' + id + '.glb?v=' + available[id];
+        if (!this.folder) return;
+        const url = this.folder + id + '.glb?v=' + available[id];
         void this.loader
             .loadAsync(url)
             .then(({ scene }) => {

@@ -2,7 +2,6 @@ import * as T from 'three';
 import { depthFactor, parallaxOffset } from '../parallax';
 import type { Mode } from './world';
 
-const art = './asset-packs/adventures/art/';
 
 // One full turn per painting. The last two numbers are the opening bearing
 // in turns and the height of the ground/water line measured from the top.
@@ -144,7 +143,8 @@ export class Horizon {
     private layers: T.Mesh<T.BufferGeometry, T.Material>[] = [];
     private maps: T.Texture[] = [];
     private dead = false;
-    constructor(private scene: T.Scene, mode: Mode, invalidate: () => void) {
+    /** @param art the adventures pack's pictures (`AdventureModels.art`) */
+    constructor(private scene: T.Scene, mode: Mode, invalidate: () => void, art: string) {
         const loader = new T.TextureLoader();
         scene.background = new T.Color(settings[mode][0]);
         const add = (file: string, build: (map: T.Texture) => T.Mesh<T.BufferGeometry, T.Material>) => {

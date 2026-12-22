@@ -13,9 +13,12 @@ type Commands = { resize: Size; frame: Valley; sample: number };
 type Output = { action: Action; controls: Controls };
 export interface WildViewConfig {
     texts: WildTexts;
+    /** The wild pack's address for the 3D animals and trees (`host.packUrl`); '' = drawn ones. */
+    models: string;
 }
 /** No words of its own: the game gives them (`game/wild/config.ts`). */
 const DEFAULTS: WildViewConfig = {
+    models: '',
     texts: {
         packs: ['', '', ''], camps: ['', '', '', '', ''], north: '', reload: '', title: '', banner: '', progress: '', metres: '{n}', hunt: '', howl: '',
         keys: '', claim: '', touchHint: '', keyHint: '', lookHint: '', pause: '', won: '', lost: '', rules: [], standing: '', resume: '', freePlay: '', again: '', newGame: '',
@@ -69,7 +72,7 @@ export class WildView extends Component<WildViewConfig, Commands, Output> {
         this.sceneReady = import('./wild/World')
             .then(({ createWorld }) => {
                 if (this.destroyed) return;
-                this.world = createWorld(() => this.render());
+                this.world = createWorld(() => this.render(), this.config.models);
                 this.resizeLayers();
             })
             .catch((error) => {

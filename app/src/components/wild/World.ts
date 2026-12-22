@@ -8,12 +8,13 @@ import { CanvasWorld } from './CanvasWorld';
 export type ValleyRenderer = Pick<World, 'canvas' | 'resize' | 'project' | 'draw' | 'destroy'>;
 
 /** Browsers may expose a WebGL API but decline to allocate the context. */
-export function createWorld(invalidate: () => void): ValleyRenderer {
+/** @param models the wild pack's address for the 3D animals and trees (`host.packUrl`); '' = drawn ones */
+export function createWorld(invalidate: () => void, models = ''): ValleyRenderer {
     if (new URLSearchParams(location.search).get('lite') !== '1' && typeof WebGL2RenderingContext !== 'undefined') {
         try {
             const canvas = document.createElement('canvas');
             const context = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
-            if (context) return new World(new T.WebGLRenderer({ canvas, context }), invalidate);
+            if (context) return new World(new T.WebGLRenderer({ canvas, context }), invalidate, models);
         } catch (error) {
             console.warn('Using Canvas rendering for the valley', error);
         }
@@ -50,11 +51,11 @@ export class World {
     private w = 1;
     private h = 1;
     private models: WildModels;
-    constructor(private renderer: T.WebGLRenderer, invalidate: () => void) {
+    constructor(private renderer: T.WebGLRenderer, invalidate: () => void, models = '') {
         this.canvas = renderer.domElement;
         this.scene.add(this.howl);
-        this.meadow = landscape(this.scene, invalidate);
-        this.models = new WildModels(invalidate);
+        this.meadow = landscape(this.scene, invalidate, models);
+        this.models = new WildModels(invalidate, models);
     }
     resize(w: number, h: number) {
         this.w = w;

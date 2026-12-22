@@ -28,7 +28,7 @@ type Config = { assetPack: string };
 class WildFactory extends GameFactory<Config, WildView, WildLogic> {
     protected readonly assetRoles = [];
     createComponents() {
-        return this.create(WildView, { texts: WILD_TEXTS });
+        return this.create(WildView, { texts: WILD_TEXTS, models: this.host.packUrl('wild') });
     }
     createLogic() {
         return new WildLogic();

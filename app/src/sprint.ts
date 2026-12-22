@@ -7,6 +7,7 @@ import { requirePlayer } from './playerAccess';
 import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
 import { pageLook } from './core/pageLook';
 import { Sound } from './core/Sound';
+import { ASSET_PACKS_URL } from './core/game/assetPacks';
 import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
 import { act, fresh, tick, score, type Action } from './game/forest-sprint/moves';
@@ -178,7 +179,7 @@ requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).get('lite') !== '1') {
     void import('./components/ForestWorld')
         .then(({ ForestWorld }) => {
-            const gpu = new ForestWorld();
+            const gpu = new ForestWorld(ASSET_PACKS_URL + 'forest-sprint/');
             gpu.canvas.addEventListener('webglcontextlost', fallback, { once: true });
             attach(gpu);
         })

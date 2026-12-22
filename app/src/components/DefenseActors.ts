@@ -248,7 +248,7 @@ function groundShadow() {
  */
 export class DefenseActors {
     private readonly scene = new T.Scene();
-    readonly towers = new LaurelTowers(this.scene);
+    readonly towers: LaurelTowers;
     private readonly camera: T.OrthographicCamera;
     private readonly pass: SharedThreePass;
     private readonly costumes = new Map<string, Miniature>();
@@ -272,7 +272,8 @@ export class DefenseActors {
         private config: DefenseFieldConfig,
         changed: () => void = () => {},
     ) {
-        this.models = new LaurelModels(this.scene, changed);
+        this.models = new LaurelModels(this.scene, changed, config.models);
+        this.towers = new LaurelTowers(this.scene, config.models);
         this.pads = config.pads;
         const { width, height } = config.map;
         if (config.camp) {

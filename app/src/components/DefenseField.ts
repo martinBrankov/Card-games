@@ -9,6 +9,7 @@ export type { FieldAttack, DefensePoint, DefenseTowerView, DefenseEnemyView, Def
 
 const DEFAULTS: DefenseFieldConfig = {
     width: 400,
+    models: '',
     map: { width: 600, height: 720 },
     pads: [],
     entry: { x: 64, y: 40 },

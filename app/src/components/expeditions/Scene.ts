@@ -29,8 +29,9 @@ export class Scene {
     );
     private cache = new Map<string, T.Group>();
     private models: AdventureModels;
-    constructor(private invalidate: () => void = () => {}) {
-        this.models = new AdventureModels(invalidate);
+    /** @param folder the adventures pack's address (`host.packUrl`); '' = drawn shapes only */
+    constructor(private invalidate: () => void = () => {}, _failed?: () => void, folder = '') {
+        this.models = new AdventureModels(invalidate, folder);
     }
     private initialized = false;
     private size = 1;

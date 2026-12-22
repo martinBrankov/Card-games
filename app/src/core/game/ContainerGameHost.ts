@@ -10,7 +10,7 @@ import { browserPage, browserStorage } from './browserPage';
 import { GameNetworkClient } from '../net/GameNetworkClient';
 import type { Injector } from '../di/Injector';
 import { THEME } from '../di/tokens';
-import { loadPackManifest, packTheme } from './assetPacks';
+import { ASSET_PACKS_URL, RENAMED_PACKS, loadPackManifest, packTheme } from './assetPacks';
 
 /** Pictures drawn from SVG are rasterized at this resolution (sharp on phone screens). */
 const SVG_RESOLUTION = 2;
@@ -108,6 +108,10 @@ export class ContainerGameHost implements GameHost {
     /** Resolves when every part on the scene is drawn (3D views load their scene later: `Component.sceneReady`). */
     async sceneReady(): Promise<void> {
         await Promise.all(this.content.children.map((part) => (part instanceof Component ? part.sceneReady : undefined)));
+    }
+
+    packUrl(pack: string): string {
+        return `${ASSET_PACKS_URL}${RENAMED_PACKS[pack] ?? pack}/`;
     }
 
     loadedPack(pack: string): LoadedPack | null {

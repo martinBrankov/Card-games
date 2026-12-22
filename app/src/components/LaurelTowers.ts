@@ -10,15 +10,17 @@ export class LaurelTowers {
     private readonly models = new Map<string, Building>();
     private readonly standing = new Map<number, Keep>();
 
-    constructor(private scene: T.Scene) {}
+    /** @param folder the laurel-pass pack's address; '' = no models */
+    constructor(private scene: T.Scene, private readonly folder = '') {}
 
     async load() {
+        if (!this.folder) return;
         const loader = new GLTFLoader();
         await Promise.allSettled(
             Object.entries(versions).map(async ([kind, hash]) => {
                 const tower = kind === 'bolt' || kind === 'pulse';
                 const file = tower ? 'tower-' + kind : kind;
-                const { scene } = await loader.loadAsync('./asset-packs/laurel-pass/' + file + '.glb?v=' + hash);
+                const { scene } = await loader.loadAsync(this.folder + file + '.glb?v=' + hash);
                 scene.updateMatrixWorld(true);
                 const mesh = scene.children[0];
                 if (!(mesh instanceof T.Mesh) || !(mesh.material instanceof T.MeshStandardMaterial)) throw Error('Invalid tower model');

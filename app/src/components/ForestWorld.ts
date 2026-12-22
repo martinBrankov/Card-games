@@ -66,7 +66,7 @@ function brush() {
 export class ForestWorld {
     private readonly renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     private readonly scene = new T.Scene();
-    private readonly models = new ForestModels(this.scene);
+    private readonly models: ForestModels;
     private readonly sky = new T.DataTexture(new Uint8Array([255, 232, 181, 255, 158, 230, 250, 255, 72, 177, 243, 255]), 1, 3);
     private readonly camera = new T.PerspectiveCamera(60, 1, 0.08, 135);
     private readonly matrix = new T.Object3D();
@@ -132,7 +132,9 @@ export class ForestWorld {
     get canvas() {
         return this.renderer.domElement;
     }
-    constructor() {
+    /** @param models the forest-sprint pack's address (`host.packUrl`); '' = the drawn shapes only */
+    constructor(models = '') {
+        this.models = new ForestModels(this.scene, models);
         this.sky.colorSpace = T.SRGBColorSpace;
         this.sky.magFilter = T.LinearFilter;
         this.sky.needsUpdate = true;

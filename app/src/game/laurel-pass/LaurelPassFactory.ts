@@ -110,6 +110,7 @@ export class LaurelPassFactory extends GameFactory<LaurelPassConfig, LaurelPassC
         const t = this.config.texts;
         return this.create(DefenseField, {
             width: FIELD_WIDTH,
+            models: this.host.packUrl('laurel-pass'),
             map: MAP,
             pads: [...this.config.rules.pads, ...(this.config.rules.village?.sites ?? [])],
             entry: LAUREL_MARKS.entry,

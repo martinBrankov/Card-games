@@ -75,6 +75,8 @@ export interface DefenseMotion {
 export interface DefenseFieldConfig {
     /** Width on screen, px; the height follows the map's shape. */
     width: number;
+    /** The pack's address for the 3D troops and towers (`host.packUrl`); '' = sprites only. */
+    models: string;
     /** Size of the map picture in map units. */
     map: { width: number; height: number };
     /** Centres of the pads, in map units. */

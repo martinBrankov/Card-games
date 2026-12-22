@@ -83,7 +83,7 @@ export const COMPONENTS: LibraryEntry[] = [
         {
             caption: 'карта с кули и противници',
             part: (() => {
-                const field = create(DefenseField, { width: 240, pads: [{ x: 231, y: 62 }, { x: 397, y: 219 }, { x: 276, y: 268 }] });
+                const field = create(DefenseField, { width: 240, models: 'asset-packs/laurel-pass/', pads: [{ x: 231, y: 62 }, { x: 397, y: 219 }, { x: 276, y: 268 }] });
                 field.commands.emit('setPads', ['taken', 'open', 'blocked']);
                 field.commands.emit('setTowers', [{ pad: 0, kind: 'bolt' }]);
                 field.commands.emit('setEnemies', [{ id: 1, kind: 'scout', x: 64, y: 90, ratio: 0.5, slowed: false }]);
@@ -94,7 +94,7 @@ export const COMPONENTS: LibraryEntry[] = [
         {
             caption: 'ниво II с войници · ударена · превзета · строител и отряд',
             part: (() => {
-                const field = create(DefenseField, { width: 240, unitCrowd: { squad: 3 }, pads: [{ x: 150, y: 150 }, { x: 330, y: 230 }, { x: 480, y: 420 }] });
+                const field = create(DefenseField, { width: 240, models: 'asset-packs/laurel-pass/', unitCrowd: { squad: 3 }, pads: [{ x: 150, y: 150 }, { x: 330, y: 230 }, { x: 480, y: 420 }] });
                 field.commands.emit('setPads', ['taken', 'taken', 'taken']);
                 field.commands.emit('setTowers', [
                     { pad: 0, kind: 'bolt', level: 2, soldiers: { now: 5, max: 6 }, building: 1 },

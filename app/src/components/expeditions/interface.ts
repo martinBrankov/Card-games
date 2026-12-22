@@ -63,8 +63,9 @@ export class Interface {
     private icon(index: number, x: number, y: number, size: number) {
         const c = this.c;
         if (!this.icons) {
+            if (!this.art) return;
             this.icons = new Image();
-            this.icons.src = './asset-packs/adventures/art/icons.webp';
+            this.icons.src = this.art + 'icons.webp';
         }
         if (!this.icons.complete || !this.icons.naturalWidth) return;
         c.save();
@@ -81,7 +82,7 @@ export class Interface {
         return this.uiLook.glass ?? DEFAULT_GLASS;
     }
 
-    constructor(private send: (a: Action) => void, private crest: HTMLCanvasElement | undefined, private readonly texts: ExpeditionTexts, private readonly uiLook: UiLook = CLASSIC_LOOK) {
+    constructor(private send: (a: Action) => void, private crest: HTMLCanvasElement | undefined, private readonly texts: ExpeditionTexts, private readonly uiLook: UiLook = CLASSIC_LOOK, private readonly art = '') {
         window.addEventListener('keydown', this.key);
         window.addEventListener('keyup', this.release);
         window.addEventListener('blur', this.blur);

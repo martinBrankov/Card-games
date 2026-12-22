@@ -6,6 +6,7 @@ import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
 import { WILD_TEXTS } from './game/wild/config';
+import { ASSET_PACKS_URL } from './core/game/assetPacks';
 
 import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
 import { pageLook } from './core/pageLook';
@@ -33,7 +34,7 @@ const hud = new Interface((action) => {
 }, dialogCrest(() => { dirty = true; }), WILD_TEXTS, look);
 let world: ValleyRenderer | undefined;
 try {
-    world = createWorld(() => { dirty = true; });
+    world = createWorld(() => { dirty = true; }, ASSET_PACKS_URL + 'wild/');
     page.append(world.canvas);
 } catch (error) {
     console.error(error);

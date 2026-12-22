@@ -134,14 +134,14 @@ function ground(scene: T.Scene, material: T.Material) {
     }
     water.add(scene, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
 }
-function trees(scene: T.Scene, material: T.Material, invalidate: () => void) {
+function trees(scene: T.Scene, material: T.Material, invalidate: () => void, folder: string) {
     // All instances in a spatial batch share one near or distant mesh.
     const batches: { mesh: T.InstancedMesh; type: string; far: T.BufferGeometry }[] = [];
     const detail = new Map<string, T.BufferGeometry>();
     let disposed = false;
     const loader = new GLTFLoader();
-    for (const type of ['pine', 'birch']) {
-        void loader.loadAsync('./asset-packs/wild/' + type + '.glb').then(({ scene }) => {
+    for (const type of folder ? ['pine', 'birch'] : []) {
+        void loader.loadAsync(folder + type + '.glb').then(({ scene }) => {
             const tree = scene.getObjectByName(type);
             if (!(tree instanceof T.Mesh)) return;
             tree.material.dispose();
@@ -313,7 +313,8 @@ function meadow(scene: T.Scene, material: T.Material) {
         }
     return { tiles, wind };
 }
-export function landscape(scene: T.Scene, invalidate: () => void) {
+/** @param folder the wild pack's address for the tree models; '' = the drawn trees only */
+export function landscape(scene: T.Scene, invalidate: () => void, folder = '') {
     const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, flatShading: true });
     scene.fog = new T.FogExp2(0xbad6d8, 0.0104);
     const sun = new T.DirectionalLight(0xffeac3, 2.18);
@@ -322,6 +323,6 @@ export function landscape(scene: T.Scene, invalidate: () => void) {
     sky(scene);
     peaks(scene);
     ground(scene, mat);
-    const forest = trees(scene, mat, invalidate);
+    const forest = trees(scene, mat, invalidate, folder);
     return { ...meadow(scene, mat), ...forest };
 }
