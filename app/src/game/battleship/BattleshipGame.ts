@@ -130,7 +130,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.frames = animationFrames().subscribe(({ elapsed }) => {
             const dt = Math.min(0.06, (elapsed - last) / 1000);
             last = elapsed;
-            if (!this.dialog && !document.hidden) this.advance(dt);
+            if (!this.dialog && !this.host.page.hidden) this.advance(dt);
         });
     }
 

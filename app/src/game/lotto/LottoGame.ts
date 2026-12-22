@@ -2,7 +2,7 @@ import type { Modal, NumberState, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
-import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
+import { chips, loadBank, loadPicks, saveBank, savePicks, times } from '../casino-kit/bank';
 import { LottoFactory, type LottoComponents } from './LottoFactory';
 import type { LottoLogic } from './LottoLogic';
 import { DEFAULT_LOTTO_CONFIG, type LottoConfig } from './config';
@@ -29,23 +29,6 @@ const PICKS_KEY = 'lotto.picks';
 /** The text colour of a ball that is on the ticket, and of the bonus ball. */
 const HIT_COLOR = 0x8a5a00;
 const BONUS_COLOR = 0xa01818;
-
-function loadPicks(): number[] | undefined {
-    try {
-        const saved = JSON.parse(globalThis.localStorage?.getItem(PICKS_KEY) ?? 'null');
-        return Array.isArray(saved) ? saved.filter((n) => typeof n === 'number') : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-function savePicks(picks: number[]): void {
-    try {
-        globalThis.localStorage?.setItem(PICKS_KEY, JSON.stringify(picks));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Лото 6 от 49“: a ticket of 6 of 49 numbers; 6 balls and a bonus ball come one by one, the hits light up
@@ -78,7 +61,7 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY), picks: loadPicks() });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY), picks: loadPicks(this.host.storage, PICKS_KEY) });
         this.showBoard([], null);
         this.showPicks();
     }
@@ -109,7 +92,7 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
         });
         const on = <T extends LottoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('picked', (e) => {
-            savePicks(e.picks);
+            savePicks(this.host.storage, PICKS_KEY, e.picks);
             p.balls.commands.emit('clear');
             this.showBoard([], null);
             this.showPicks();
@@ -117,14 +100,14 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
         });
         on('played', (e) => {
             this.showWager(e.bet);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             p.balls.commands.emit('clear');
             this.showBoard([], null);
             this.drawBalls(e.drawn, e.bonus, e.picks);
         });
         on('paid', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
             const hits = String(e.hits.length);
             const bonus = e.prize === 'fiveBonus' ? t.bonusHit : '';
@@ -143,7 +126,7 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

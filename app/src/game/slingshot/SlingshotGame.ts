@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { FieldBody, FieldGuide, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body, type StepEvents, type Vec } from '../physics';
@@ -49,22 +50,6 @@ const PRONGS = [
 const COLORS: Record<Material | 'jar', number> = { wood: 0x9a6a3a, stone: 0x8a8a86, glass: 0x7ac8d8, jar: 0xc0683a };
 const EDGES: Record<Material | 'jar', number> = { wood: 0x4a2a10, stone: 0x3a3a38, glass: 0x2a7a8a, jar: 0x5a2a10 };
 
-function loadOpened(): number {
-    try {
-        return Math.max(1, Number(globalThis.localStorage?.getItem(PROGRESS_KEY)) || 1);
-    } catch {
-        return 1;
-    }
-}
-
-function saveOpened(opened: number): void {
-    try {
-        globalThis.localStorage?.setItem(PROGRESS_KEY, String(opened));
-    } catch {
-        // no storage: the opened levels last this visit
-    }
-}
-
 /**
  * „Прашка“: pull the stone back in the slingshot and let go; it flies in an arc (dots show it) into
  * towers of wood, stone and glass with amphorae on them. Everything stacks, tips and falls by physics
@@ -106,7 +91,7 @@ export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommand
     }
 
     protected startLogic(level: string): void {
-        this.logic.start({ level: Number(level) || 0, opened: loadOpened() });
+        this.logic.start({ level: Number(level) || 0, opened: Math.max(1, readNumber(this.host.storage, PROGRESS_KEY, 1)) });
         this.startLoop();
     }
 
@@ -153,7 +138,7 @@ export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommand
         on('won', (e) => {
             const t = this.config.texts;
             const opened = this.logic.snapshot?.context.opened ?? 1;
-            saveOpened(opened);
+            this.host.storage.set(PROGRESS_KEY, String(opened));
             this.showBanner({ title: e.last ? t.allDone : t.won, subtitle: t.wonDetails.replace('{score}', String(e.score)).replace('{bonus}', String(e.bonus)), tone: 'success' });
             this.notify('won');
         });

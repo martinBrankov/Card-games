@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { reach, standing, topEdges } from '../build-kit/dressing';
@@ -257,18 +258,10 @@ export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutp
     }
 
     private record(mode: number): number {
-        try {
-            return Number(globalThis.localStorage?.getItem(`${STORE}.${mode}`)) || 0;
-        } catch {
-            return 0;
-        }
+        return readNumber(this.host.storage, `${STORE}.${mode}`);
     }
 
     private saveRecord(mode: number, score: number): void {
-        try {
-            globalThis.localStorage?.setItem(`${STORE}.${mode}`, String(score));
-        } catch {
-            // no storage: the record lasts this visit
-        }
+        this.host.storage.set(`${STORE}.${mode}`, String(score));
     }
 }

@@ -37,25 +37,6 @@ const WIDE_GRID_SCALE = 1.08;
 
 const STORAGE = { name: 'associations:name', session: 'associations:session' };
 
-/** localStorage that never throws (private mode, tests in Node). */
-const store = {
-    get(key: string): string | null {
-        try {
-            return globalThis.localStorage?.getItem(key) ?? null;
-        } catch {
-            return null;
-        }
-    },
-    set(key: string, value: string | null): void {
-        try {
-            if (value === null) globalThis.localStorage?.removeItem(key);
-            else globalThis.localStorage?.setItem(key, value);
-        } catch {
-            // nothing to keep
-        }
-    },
-};
-
 /**
  * „Съзвучия“ – online, 3–6 players in a private room.
  * The server (real WebSocket, or the same server class run in this page for the demo) decides everything;
@@ -71,7 +52,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
     private net: GameNetwork | null = null;
     private netState: NetState = 'idle';
     private session: Joined | null = null;
-    private playerName = store.get(STORAGE.name) ?? '';
+    private playerName = this.host.storage.get(STORAGE.name) ?? '';
     private seats: PlayerSeat[] = [];
     private seatKey = '';
     private score: ScoreBoard | null = null;
@@ -243,7 +224,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
 
     private savedSession(): Joined | null {
         try {
-            const saved = JSON.parse(store.get(STORAGE.session) ?? 'null') as (Joined & { url: string }) | null;
+            const saved = JSON.parse(this.host.storage.get(STORAGE.session) ?? 'null') as (Joined & { url: string }) | null;
             return saved && saved.url === this.config.serverUrl ? saved : null;
         } catch {
             return null;
@@ -251,7 +232,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
     }
 
     private saveSession(joined: Joined | null): void {
-        store.set(STORAGE.session, joined ? JSON.stringify({ ...joined, url: this.config.serverUrl }) : null);
+        this.host.storage.set(STORAGE.session, joined ? JSON.stringify({ ...joined, url: this.config.serverUrl }) : null);
     }
 
     // ---------------------------------------------------------------- player → requests / logic
@@ -260,7 +241,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
         const p = this.parts;
         this.listen(p.name.output.on('change'), ({ text }) => {
             this.playerName = text;
-            store.set(STORAGE.name, text.trim());
+            this.host.storage.set(STORAGE.name, text.trim());
         });
         this.listen(p.lobby.output.on('refresh'), () => void this.refreshRooms());
         this.listen(p.lobby.output.on('join'), (code) => void this.enter('room:join', { code }));
@@ -341,8 +322,7 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
         if (!code) return;
         const server = this.config.serverUrl ? `&server=${encodeURIComponent(this.config.serverUrl)}` : '';
         const link = `${this.config.pageUrl}?game=associations&room=${code}${server}`;
-        const clipboard = (globalThis.navigator as { clipboard?: { writeText(text: string): Promise<void> } } | undefined)?.clipboard;
-        void clipboard?.writeText(link).catch(() => undefined);
+        void this.host.page.copy(link);
         this.flash({ title: this.config.texts.copied, subtitle: link, tone: 'success' }, 4000);
     }
 

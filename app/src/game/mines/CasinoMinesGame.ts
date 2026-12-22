@@ -62,7 +62,7 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
     }
 
     protected startLogic(level: string): void {
-        this.logic.start({ balance: loadBank(BANK_KEY), mineCount: LEVEL_MINES[level] ?? MINE_COUNTS[0] });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY), mineCount: LEVEL_MINES[level] ?? MINE_COUNTS[0] });
         this.coverAll();
         this.p.result.commands.emit('setText', this.config.texts.idle);
         this.showState();
@@ -110,7 +110,7 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
         const on = <T extends CasinoMinesEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
             this.showWager(this.logic.snapshot?.context.bet ?? 0);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             this.coverAll();
             p.result.commands.emit('setText', t.playing.replace('{next}', times(this.nextMultiplier())));
@@ -129,7 +129,7 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
             this.notify('exploded');
         });
         on('cashed', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.reveal(e.mines, null);
             const ctx = this.logic.snapshot?.context;
             const x = ctx ? multiplier(ctx.opened.length, ctx.mineCount, ctx.size ** 2) : 1;
@@ -143,7 +143,7 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
         });
         on('broke', () => this.showBanner({ title: t.broke, subtitle: t.brokeDetails, tone: 'warning' }));
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

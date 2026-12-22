@@ -59,7 +59,7 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
         this.clearTable();
         this.showState();
     }
@@ -97,7 +97,7 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
         const on = <T extends CaribbeanEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('dealt', (e) => {
             this.showWager(this.logic.snapshot?.context.ante ?? 0);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             p.playerHand.commands.emit('sync', { cards: e.player, from: p.dealerHand.cardPoint() });
             p.dealerHand.commands.emit('setCards', []);
@@ -111,7 +111,7 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
         });
         on('settled', (e) => {
             if (e.raised) this.showWager(2 * e.ante);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             p.dealerHand.commands.emit('reveal');
             const s = e.settlement;
             p.dealerLine.commands.emit('setText', `${t.dealer}: ${t.categories[s.dealer.category]}`);
@@ -130,7 +130,7 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

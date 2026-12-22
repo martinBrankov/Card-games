@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -25,21 +26,6 @@ type Emitted<T extends BlockPuzzleEmitted['type']> = Extract<BlockPuzzleEmitted,
 const BEST_KEY = 'block-puzzle.best';
 
 /** The best score per level. */
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /** „Блоков пъзел 10 × 10“: pieces dragged from the tray onto the board (`BlockGrid`) are laid by the logic. */
 export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCommands, BlockPuzzleOutput> {
@@ -105,9 +91,9 @@ export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCo
         });
         on('hinted', (e) => p.grid.commands.emit('showHint', { slot: e.slot, cell: e.cell }));
         on('over', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             const details = t.overDetails.replace('{score}', String(e.score)).replace('{lines}', String(e.lines));
             this.showBanner({ title: t.over, subtitle: details + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
@@ -134,7 +120,7 @@ export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCo
         p.grid.commands.emit('setOver', phase === 'over');
         p.grid.commands.emit('setInteractive', phase === 'playing');
         p.score.commands.emit('setText', `${t.score} ${ctx.score}`);
-        p.best.commands.emit('setText', `${t.best} ${Math.max(loadBest()[ctx.level] ?? 0, ctx.score)}`);
+        p.best.commands.emit('setText', `${t.best} ${Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, ctx.score)}`);
         const note = this.note;
         this.note = '';
         p.status.commands.emit('setText', phase === 'over' ? '' : note || (ctx.moves === 0 ? t.start : t.status.replace('{lines}', String(ctx.lines))));

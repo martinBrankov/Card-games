@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { CardData, Modal, Settings, SolitairePile, SolitaireSpot } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
@@ -36,22 +37,6 @@ const HINT_TEXT_MS = 2600;
 const PASSES: Record<string, number> = { easy: 99, medium: 2, hard: 0 };
 
 const bestKey = (passes: number) => `pyramid.best.${passes}`;
-
-function readBest(passes: number): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(bestKey(passes))) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function writeBest(passes: number, ms: number): void {
-    try {
-        globalThis.localStorage?.setItem(bestKey(passes), String(ms));
-    } catch {
-        // no storage: it lasts this visit
-    }
-}
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
@@ -286,9 +271,9 @@ export class PyramidGame extends PuzzleGame<PyramidConfig, PyramidCommands, Pyra
 
     private won(moves: number, time: number): void {
         const passes = this.ctx?.maxPasses ?? 2;
-        const old = readBest(passes);
+        const old = readNumber(this.host.storage, bestKey(passes));
         const best = old ? Math.min(old, time) : time;
-        writeBest(passes, best);
+        this.host.storage.set(bestKey(passes), String(best));
         const t = this.config.texts;
         this.p.table.commands.emit('celebrate');
         this.showBanner({ title: t.won, subtitle: t.wonDetails.replace('{moves}', String(moves)).replace('{time}', clock(time)).replace('{best}', clock(best)), tone: 'success' });

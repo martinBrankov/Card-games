@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -26,21 +27,6 @@ const BEST_KEY = 'snake.best';
 const CLOCK_MS = 30;
 
 /** The best score per level. */
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 const pageHidden = () => (globalThis as { document?: { hidden?: boolean } }).document?.hidden === true;
 const ARROWS: Record<string, Dir> = { LEFT: 'left', UP: 'up', DOWN: 'down', RIGHT: 'right' };
@@ -126,9 +112,9 @@ export class SnakeGame extends PuzzleGame<SnakeConfig, SnakeCommands, SnakeOutpu
             this.notify('gem');
         });
         on('crashed', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{eaten}', String(e.eaten)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('crashed');
         });
@@ -151,7 +137,7 @@ export class SnakeGame extends PuzzleGame<SnakeConfig, SnakeCommands, SnakeOutpu
         p.field.commands.emit('setOver', phase === 'over');
         p.field.commands.emit('setInteractive', phase === 'playing');
         p.score.commands.emit('setText', `${t.score} ${ctx.score}`);
-        p.best.commands.emit('setText', `${t.best} ${Math.max(loadBest()[ctx.level] ?? 0, ctx.score)}`);
+        p.best.commands.emit('setText', `${t.best} ${Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, ctx.score)}`);
         if (ctx.gem === null && this.note === t.gem) this.note = '';
         const status = phase === 'over' ? '' : ctx.waiting ? t.start : this.note || t.status.replace('{length}', String(ctx.snake.length)).replace('{speed}', String(speedOf(ctx.eaten)));
         p.status.commands.emit('setText', status);

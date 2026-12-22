@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { type StepEvents } from '../physics';
@@ -33,22 +34,6 @@ const MAX_ANGLE = 0.14;
 /** Seconds the pins stay after a roll before they are swept / set up again. */
 const SHOW_S = 1.1;
 const MID = (LANE.left + LANE.right) / 2;
-
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Боулинг“: the lane in the shared physics `World` (`lane.ts`) on a `PhysicsField`. A slide sideways near the
@@ -249,9 +234,9 @@ export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, Bow
             if (e.strike) this.notify('strike');
         });
         on('over', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

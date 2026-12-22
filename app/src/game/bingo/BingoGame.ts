@@ -64,7 +64,7 @@ export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutpu
     }
 
     protected startLogic(level: string): void {
-        this.logic.start({ balance: loadBank(BANK_KEY), cards: this.deal(level) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY), cards: this.deal(level) });
         this.showCards([]);
         this.showReady();
     }
@@ -107,7 +107,7 @@ export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutpu
         on('betChanged', () => this.showReady());
         on('played', (e) => {
             this.showWager(e.stake);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             p.balls.commands.emit('clear');
             this.showCards([]);
@@ -115,7 +115,7 @@ export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutpu
             this.drawBall(e.balls, 0);
         });
         on('paid', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             const balls = this.logic.snapshot?.context.balls ?? [];
             p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
             p.result.commands.emit('setText', e.count === null ? t.noBingo.replace('{ball}', String(MAX_BALLS)) : t.bingo.replace('{ball}', String(e.count)).replace('{prize}', times(e.multiplier)).replace('{win}', chips(e.win)));
@@ -129,7 +129,7 @@ export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutpu
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             this.showReady();
         });

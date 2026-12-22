@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -29,22 +30,6 @@ const BEST_KEY = 'fishing.best';
 const MAX_FRAME = 0.05;
 /** A note in the line stays this long, ms. */
 const NOTE_MS = 1800;
-
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Риболов“: every animation frame sends the logic a TICK with whether the finger is down, and the lake
@@ -173,9 +158,9 @@ export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, Fish
             this.notify('lost');
         });
         on('over', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{count}', String(e.caught.length)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

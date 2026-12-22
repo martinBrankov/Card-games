@@ -1,3 +1,4 @@
+import { readJson, writeJson } from '../base/GameStorage';
 import type { FieldBody, FieldGuide, FieldPoint, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { reach } from '../build-kit/dressing';
@@ -510,19 +511,10 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
     }
 
     private save(key: string, value: unknown): void {
-        try {
-            globalThis.localStorage?.setItem(`${STORE}.${key}`, JSON.stringify(value));
-        } catch {
-            // no storage: kept for this visit only
-        }
+        writeJson(this.host.storage, `${STORE}.${key}`, value);
     }
 
     private load<T>(key: string): T | null {
-        try {
-            const raw = globalThis.localStorage?.getItem(`${STORE}.${key}`);
-            return raw ? (JSON.parse(raw) as T) : null;
-        } catch {
-            return null;
-        }
+        return readJson<T | null>(this.host.storage, `${STORE}.${key}`, null);
     }
 }

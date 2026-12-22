@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body } from '../physics';
@@ -41,22 +42,6 @@ const TAP_SLOP = 12;
 /** The finger that is down: where it pressed, where the claw was then, and whether it became a drag. */
 type Grip = { x: number; y: number; claw: number; dragging: boolean } | null;
 
-function loadBest(): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(BEST_KEY)) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function saveBest(best: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, String(best));
-    } catch {
-        // no storage: the record lasts this visit
-    }
-}
-
 /**
  * „Сливане“: drop treasures into a chest; two equal ones that touch merge into the next, larger one. The
  * falling, rolling and stacking is physics (`jar.ts` in a `World`); `MergeLogic` deals the treasures, counts
@@ -98,7 +83,7 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
     }
 
     protected startLogic(): void {
-        this.logic.start({ best: loadBest() });
+        this.logic.start({ best: readNumber(this.host.storage, BEST_KEY) });
         this.startLoop();
     }
 
@@ -161,7 +146,7 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         });
         on('over', (e) => {
             const t = this.config.texts;
-            saveBest(e.best);
+            this.host.storage.set(BEST_KEY, String(e.best));
             this.showBanner({ title: e.record ? t.record.replace('{score}', String(e.score)) : t.over, subtitle: t.overDetails.replace('{score}', String(e.score)), tone: e.record ? 'success' : 'warning' });
             this.notify('over', { score: e.score, record: e.record });
         });

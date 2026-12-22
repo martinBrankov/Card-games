@@ -203,7 +203,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     }
 
     protected run(): void {
-        const url = new URLSearchParams(globalThis.location?.search ?? '').get('server');
+        const url = this.host.page.param('server');
         if (url && /^wss?:\/\//.test(url) && this.host.network) {
             if (this.network) return this.newOnlineGame();
             const net = (this.network = this.host.network({ url }));

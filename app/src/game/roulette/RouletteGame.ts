@@ -58,7 +58,7 @@ export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, R
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
     }
 
     /** A new game: the chips on the table go back to the bank. */
@@ -106,7 +106,7 @@ export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, R
             this.notify('spun');
         });
         on('paid', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             const color = t.colors[colorOf(e.number)];
             p.table.commands.emit('setDolly', `n${e.number}`);
             p.table.commands.emit('setWinners', e.winners);
@@ -128,7 +128,7 @@ export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, R
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());
@@ -142,7 +142,7 @@ export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, R
         this.notify('phase', phase);
         const ctx = s.context;
         const stake = staked(ctx.bets);
-        saveBank(BANK_KEY, ctx.balance + stake);
+        saveBank(this.host.storage, BANK_KEY, ctx.balance + stake);
         this.p.bank.commands.emit('setBank', ctx.balance);
         this.p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         this.p.stake.commands.emit('setText', `${t.bet} ${chips(stake)}`);

@@ -60,7 +60,7 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
         this.p.dice.commands.emit('show', { values: [1, 3, 5] });
         this.showIdle();
         this.showState();
@@ -114,7 +114,7 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
         const on = <T extends SicBoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('rolled', (e) => {
             this.showWager(e.staked);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             // Persist the bet immediately, reveal the result when all dice have settled.
             this.pendingRoll = e;
@@ -140,7 +140,7 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
             this.notify('denied');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             this.showIdle();
         });

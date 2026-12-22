@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
@@ -22,23 +23,6 @@ export interface JigsawOutput {
 type Emitted<T extends JigsawEmitted['type']> = Extract<JigsawEmitted, { type: T }>;
 
 const PICTURE_KEY = 'jigsaw.picture';
-
-/** The picture played last (a new visit starts with it, cut anew). */
-function loadPicture(): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(PICTURE_KEY) ?? 0) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function savePicture(index: number): void {
-    try {
-        globalThis.localStorage?.setItem(PICTURE_KEY, String(index));
-    } catch {
-        // no storage
-    }
-}
 
 /** „Пъзел с парчета“: pieces dragged on the table (`JigsawTable`) are placed by the logic; hints, the faint picture, shuffling. */
 export class JigsawGame extends PuzzleGame<JigsawConfig, JigsawCommands, JigsawOutput> {
@@ -74,7 +58,7 @@ export class JigsawGame extends PuzzleGame<JigsawConfig, JigsawCommands, JigsawO
     }
 
     protected startLogic(level: string): void {
-        this.logic.start({ level, picture: loadPicture() });
+        this.logic.start({ level, picture: readNumber(this.host.storage, PICTURE_KEY) });
     }
 
     protected newGame(level: string): void {
@@ -98,7 +82,7 @@ export class JigsawGame extends PuzzleGame<JigsawConfig, JigsawCommands, JigsawO
         });
         const on = <T extends JigsawEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
-            savePicture(e.picture);
+            this.host.storage.set(PICTURE_KEY, String(e.picture));
             this.hideBanner();
         });
         on('placed', () => this.notify('placed'));

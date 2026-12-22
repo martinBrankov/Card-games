@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -27,21 +28,6 @@ const BEST_KEY = 'falling-blocks.best';
 const CLOCK_MS = 40;
 
 /** The best score per level. */
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 const pageHidden = () => (globalThis as { document?: { hidden?: boolean } }).document?.hidden === true;
 
@@ -135,9 +121,9 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
             this.notify('cleared', e.rows.length);
         });
         on('over', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             const details = t.overDetails.replace('{score}', String(e.score)).replace('{lines}', String(e.lines));
             this.showBanner({ title: t.over, subtitle: details + (record && e.score > 0 ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
@@ -169,7 +155,7 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
         p.well.commands.emit('setInteractive', phase === 'playing');
         p.score.commands.emit('setText', `${t.score} ${ctx.score}`);
         p.lines.commands.emit('setText', `${t.lines} ${ctx.lines}`);
-        const best = Math.max(loadBest()[ctx.level] ?? 0, phase === 'over' ? ctx.score : 0);
+        const best = Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, phase === 'over' ? ctx.score : 0);
         p.status.commands.emit('setText', t.status.replace('{speed}', String(ctx.speed)).replace('{best}', String(best)));
         p.pad.commands.emit('showOnly', phase === 'playing' ? ['LEFT', 'TURN', 'RIGHT', 'DROP'] : ['NEW']);
     }

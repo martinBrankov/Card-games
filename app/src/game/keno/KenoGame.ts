@@ -2,7 +2,7 @@ import type { Modal, NumberState, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
-import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
+import { chips, loadBank, loadPicks, saveBank, savePicks, times } from '../casino-kit/bank';
 import { KenoFactory, type KenoComponents } from './KenoFactory';
 import type { KenoLogic } from './KenoLogic';
 import { DEFAULT_KENO_CONFIG, type KenoConfig } from './config';
@@ -26,23 +26,6 @@ type Emitted<T extends KenoEmitted['type']> = Extract<KenoEmitted, { type: T }>;
 
 const BANK_KEY = 'keno.bank';
 const PICKS_KEY = 'keno.picks';
-
-function loadPicks(): number[] | undefined {
-    try {
-        const saved = JSON.parse(globalThis.localStorage?.getItem(PICKS_KEY) ?? 'null');
-        return Array.isArray(saved) ? saved.filter((n) => typeof n === 'number') : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-function savePicks(picks: number[]): void {
-    try {
-        globalThis.localStorage?.setItem(PICKS_KEY, JSON.stringify(picks));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Кено“: pick 1–10 of 80 numbers, 20 balls are drawn one by one, the hits light up gold and pay by the
@@ -75,7 +58,7 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY), picks: loadPicks() });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY), picks: loadPicks(this.host.storage, PICKS_KEY) });
         this.showBoard([]);
         this.showPicks();
     }
@@ -106,7 +89,7 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
         });
         const on = <T extends KenoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('picked', (e) => {
-            savePicks(e.picks);
+            savePicks(this.host.storage, PICKS_KEY, e.picks);
             p.balls.commands.emit('clear');
             p.board.commands.emit('setWinning', []);
             this.showBoard([]);
@@ -115,14 +98,14 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
         });
         on('played', (e) => {
             this.showWager(e.bet);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             p.balls.commands.emit('clear');
             this.showBoard([]);
             this.drawBalls(e.drawn, e.picks);
         });
         on('paid', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
             p.result.commands.emit('setText', (e.win > 0 ? t.result : t.lost).replace('{hits}', String(e.hits.length)).replace('{picks}', String(e.picks)).replace('{win}', chips(e.win)));
             if (e.multiplier >= 50) this.showBanner({ title: t.bigWin.replace('{multiplier}', times(e.multiplier)), subtitle: `+${chips(e.win)}`, tone: 'success' });
@@ -138,7 +121,7 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

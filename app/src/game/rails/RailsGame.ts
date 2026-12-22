@@ -1,3 +1,4 @@
+import { readJson, writeJson } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { FieldArea, FieldDecor, FieldGuide, FieldPose, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
@@ -288,20 +289,12 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
     }
 
     private save(solved: number[]): void {
-        try {
-            globalThis.localStorage?.setItem(STORE, JSON.stringify(solved));
-        } catch {
-            // no storage: kept for this visit only
-        }
+        writeJson(this.host.storage, STORE, solved);
     }
 
     private load(): number[] {
-        try {
-            const raw = globalThis.localStorage?.getItem(STORE);
-            return raw ? (JSON.parse(raw) as number[]) : [];
-        } catch {
-            return [];
-        }
+        const solved = readJson<unknown>(this.host.storage, STORE, []);
+        return Array.isArray(solved) ? solved.filter((n): n is number => typeof n === 'number') : [];
     }
 
     protected override teardown(): void {

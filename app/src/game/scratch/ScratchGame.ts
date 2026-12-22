@@ -57,7 +57,7 @@ export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, Scra
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
         // a sealed ticket to look at until one is bought
         this.p.card.commands.emit('cover', printTicket(Math.random).map((s) => this.factory.symbol(s)));
         this.p.card.commands.emit('setEnabled', false);
@@ -93,7 +93,7 @@ export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, Scra
         const on = <T extends ScratchEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('bought', (e) => {
             this.showWager(e.bet);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             this.open = 0;
             p.card.commands.emit('cover', e.ticket.map((s) => this.factory.symbol(s)));
@@ -102,7 +102,7 @@ export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, Scra
             this.notify('bought');
         });
         on('paid', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             p.card.commands.emit('setEnabled', false);
             p.card.commands.emit('highlight', e.cells);
             p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
@@ -116,7 +116,7 @@ export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, Scra
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

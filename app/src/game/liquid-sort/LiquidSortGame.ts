@@ -1,3 +1,4 @@
+import { addToLevel, readLevels } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -26,22 +27,6 @@ type Emitted<T extends LiquidSortEmitted['type']> = Extract<LiquidSortEmitted, {
 const SOLVED_KEY = 'liquid-sort.solved';
 
 /** Puzzles solved per level. */
-function loadSolved(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(SOLVED_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function countSolved(level: string): void {
-    try {
-        const all = loadSolved();
-        globalThis.localStorage?.setItem(SOLVED_KEY, JSON.stringify({ ...all, [level]: (all[level] ?? 0) + 1 }));
-    } catch {
-        // no storage
-    }
-}
 
 /** When exactly one tube got shorter and one longer, that was a pour (an undo is one backwards). */
 function pourBetween(before: Tubes, after: Tubes): { from: number; to: number } | undefined {
@@ -114,7 +99,7 @@ export class LiquidSortGame extends PuzzleGame<LiquidSortConfig, LiquidSortComma
         on('filled', () => this.notify('filled'));
         on('refused', () => this.notify('refused'));
         on('won', (e) => {
-            countSolved(this.level);
+            addToLevel(this.host.storage, SOLVED_KEY, this.level);
             this.showBanner({ title: t.won, subtitle: t.wonDetails.replace('{moves}', String(e.moves)) + (e.hints ? t.wonHints.replace('{hints}', String(e.hints)) : ''), tone: 'success' });
             this.notify('won');
         });
@@ -139,7 +124,7 @@ export class LiquidSortGame extends PuzzleGame<LiquidSortConfig, LiquidSortComma
         const colours = new Set(ctx.tubes.flat()).size;
         const done = ctx.tubes.filter((tube) => complete(tube, ctx.capacity)).length;
         p.moves.commands.emit('setText', `${t.moves} ${ctx.moves}`);
-        p.solved.commands.emit('setText', `${t.solved} ${loadSolved()[ctx.level] ?? 0}`);
+        p.solved.commands.emit('setText', `${t.solved} ${readLevels(this.host.storage, SOLVED_KEY)[ctx.level] ?? 0}`);
         const status =
             phase === 'won' ? ''
             : ctx.stuck ? (ctx.extra ? t.stuckNoExtra : t.stuck)

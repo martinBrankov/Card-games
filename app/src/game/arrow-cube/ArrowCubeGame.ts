@@ -47,7 +47,7 @@ export class ArrowCubeGame extends Game<ArrowCubeConfig, { restart: void }, { re
                 if (context.remaining) this.notify('removed');
                 else {
                     this.notify('won');
-                    try { localStorage.setItem(SAVE, String(context.level + 1)); } catch { /* private browsing */ }
+                    this.host.storage.set(SAVE, String(context.level + 1));
                 }
             }
         });
@@ -58,12 +58,8 @@ export class ArrowCubeGame extends Game<ArrowCubeConfig, { restart: void }, { re
         this.parts.cube.commands.emit('resize', size);
     }
     protected run() {
-        let level = 1;
-        try {
-            const saved = Number(localStorage.getItem(SAVE));
-            if (Number.isSafeInteger(saved) && saved > 0) level = saved;
-        } catch { /* storage is optional */ }
-        this.logic.start({ level });
+        const saved = Number(this.host.storage.get(SAVE));
+        this.logic.start({ level: Number.isSafeInteger(saved) && saved > 0 ? saved : 1 });
     }
     protected teardown() {
         this.logic?.destroy();

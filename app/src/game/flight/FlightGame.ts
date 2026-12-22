@@ -72,7 +72,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
         this.p.sky.commands.emit('setCaption', { big: '', small: this.config.texts.connecting });
         void this.connectRoom();
         this.loop = animationFrames().subscribe(() => this.frame());
@@ -288,12 +288,12 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         const on = <T extends FlightEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('placing', (e) => {
             this.showWager(e.amount);
-            if (!this.wallet) saveBank(BANK_KEY, e.balance);
+            if (!this.wallet) saveBank(this.host.storage, BANK_KEY, e.balance);
             this.notify('placed');
             this.net?.request('flight:bet', { amount: e.amount, auto: e.auto, slot: e.slot, round: e.round })
                 .catch(() => this.logic.send({ type: 'REFUSED', slot: e.slot, round: e.round }));
         });
-        on('refunded', (e) => { if (!this.wallet) saveBank(BANK_KEY, e.balance); });
+        on('refunded', (e) => { if (!this.wallet) saveBank(this.host.storage, BANK_KEY, e.balance); });
         on('cashing', ({ slot, round }) => {
             this.net
                 ?.request<{ multiplier: number }>('flight:cashout', { slot, round })
@@ -301,7 +301,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
                 .catch(() => this.logic.send({ type: 'LATE', slot, round }));
         });
         on('cashed', (e) => {
-            if (!this.wallet) saveBank(BANK_KEY, e.balance);
+            if (!this.wallet) saveBank(this.host.storage, BANK_KEY, e.balance);
             this.notify('cashed', { win: e.win });
         });
         on('lost', () => this.notify('lost'));
@@ -312,7 +312,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
             this.notify('broke');
         });
         on('refilled', (e) => {
-            if (!this.wallet) saveBank(BANK_KEY, e.balance);
+            if (!this.wallet) saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

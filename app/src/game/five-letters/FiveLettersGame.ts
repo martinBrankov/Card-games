@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { GridCell, LetterState, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -23,22 +24,6 @@ export interface FiveLettersOutput {
 type Emitted<T extends FiveLettersEmitted['type']> = Extract<FiveLettersEmitted, { type: T }>;
 
 const STREAK_KEY = 'five-letters.streak';
-
-function loadStreak(): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(STREAK_KEY) ?? 0) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function saveStreak(n: number): void {
-    try {
-        globalThis.localStorage?.setItem(STREAK_KEY, String(n));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Дума от 5 букви“: a row per try (`CellGrid`), the typed row light, the marked rows gold / teal / dark; the
@@ -124,8 +109,8 @@ export class FiveLettersGame extends PuzzleGame<FiveLettersConfig, FiveLettersCo
             this.notify('denied');
         });
         on('over', (e) => {
-            const streak = e.result === 'won' ? loadStreak() + 1 : 0;
-            saveStreak(streak);
+            const streak = e.result === 'won' ? readNumber(this.host.storage, STREAK_KEY) + 1 : 0;
+            this.host.storage.set(STREAK_KEY, String(streak));
             this.showBanner(e.result === 'won' ? { title: t.won, subtitle: t.wonDetails.replace('{tries}', String(e.tries)), tone: 'success' } : { title: t.lost, subtitle: t.lostDetails.replace('{word}', e.secret), tone: 'danger' });
             this.notify('over', { won: e.result === 'won' });
         });
@@ -163,7 +148,7 @@ export class FiveLettersGame extends PuzzleGame<FiveLettersConfig, FiveLettersCo
         p.keys.commands.emit('setStates', keyStates(ctx.guesses) as Record<string, LetterState>);
         p.keys.commands.emit('setEnabled', phase === 'playing');
         p.tries.commands.emit('setText', `${t.tries} ${Math.min(ctx.guesses.length + (ctx.result ? 0 : 1), ctx.tries)}/${ctx.tries}`);
-        p.streak.commands.emit('setText', `${t.streak} ${loadStreak()}`);
+        p.streak.commands.emit('setText', `${t.streak} ${readNumber(this.host.storage, STREAK_KEY)}`);
         p.status.commands.emit('setText', phase === 'playing' ? this.message || t.start : '');
         p.tools.commands.emit('showOnly', phase === 'playing' ? ['ERASE', 'GUESS'] : ['NEW']);
         p.tools.commands.emit('setEnabled', { id: 'GUESS', enabled: ctx.entry.length === LENGTH });

@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -27,21 +28,6 @@ type Emitted<T extends BubblesEmitted['type']> = Extract<BubblesEmitted, { type:
 const BEST_KEY = 'bubbles.best';
 
 /** The best score per level. */
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Балончета“: the finger aims and shoots on the field (`BubbleField`); the logic finds where the bubble sticks and
@@ -126,9 +112,9 @@ export class BubblesGame extends PuzzleGame<BubblesConfig, BubblesCommands, Bubb
     }
 
     private record(score: number): boolean {
-        const best = loadBest()[this.level] ?? 0;
+        const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
         if (score <= best) return false;
-        saveBest(this.level, score);
+        writeLevel(this.host.storage, BEST_KEY, this.level, score);
         return true;
     }
 
@@ -166,7 +152,7 @@ export class BubblesGame extends PuzzleGame<BubblesConfig, BubblesCommands, Bubb
         p.field.commands.emit('setOver', phase === 'over');
         p.field.commands.emit('setInteractive', phase === 'playing');
         p.score.commands.emit('setText', `${t.score} ${ctx.score}`);
-        p.best.commands.emit('setText', `${t.best} ${Math.max(loadBest()[ctx.level] ?? 0, ctx.score)}`);
+        p.best.commands.emit('setText', `${t.best} ${Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, ctx.score)}`);
         const note = this.note;
         this.note = '';
         const left = (LEVELS[ctx.level] ?? LEVELS.easy).every - ctx.misses;

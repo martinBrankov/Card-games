@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
@@ -31,22 +32,6 @@ const MAX_FRAME = 0.05;
 const MESSAGE_S = 1.6;
 const DRAG_GAIN = 1.15;
 const BURSTS = { probe: { size: 18, colour: 0xd9a6ff }, rock: { size: 24, colour: 0xffb066 }, warden: { size: 52, colour: 0xffd54f } } as const;
-
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Космически стрелец“: every animation frame a TICK; the finger on the field (`ShooterField`) leads the ship – it
@@ -165,9 +150,9 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
         });
         on('over', (e) => {
             this.grip = null;
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{wave}', String(e.wave)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });
@@ -188,7 +173,7 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
             p.space.commands.emit('setInteractive', phase === 'playing');
             p.tools.commands.emit('showOnly', phase === 'playing' ? [] : ['NEW']);
         }
-        const best = Math.max(loadBest()[ctx.level] ?? 0, ctx.score);
+        const best = Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, ctx.score);
         const score = `${t.score} ${ctx.score}${best > ctx.score ? ` / ${best}` : ''}`;
         if (score !== this.display.score) p.score.commands.emit('setText', (this.display.score = score));
         const wave = `${t.wave} ${Math.max(1, ctx.wave)}`;

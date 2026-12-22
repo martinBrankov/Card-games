@@ -62,7 +62,7 @@ export class SlotsGame extends PuzzleGame<SlotsConfig, SlotsCommands, SlotsOutpu
     }
 
     protected startLogic(level: string): void {
-        this.logic.start({ balance: loadBank(BANK_KEY), lines: this.linesOf(level) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY), lines: this.linesOf(level) });
         this.p.reels.commands.emit('setGrid', this.logic.snapshot!.context.grid);
         this.showReady();
     }
@@ -99,14 +99,14 @@ export class SlotsGame extends PuzzleGame<SlotsConfig, SlotsCommands, SlotsOutpu
         const on = <T extends SlotsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('spun', (e) => {
             this.showWager(e.bet);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             p.result.commands.emit('setText', '');
             p.reels.commands.emit('spin', { grid: e.grid });
             this.notify('spun', { bet: e.bet });
         });
         on('paid', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
             p.reels.commands.emit('showWins', e.wins.map((w) => ({ cells: winCells(w) })));
             const first = e.wins[0];
@@ -133,7 +133,7 @@ export class SlotsGame extends PuzzleGame<SlotsConfig, SlotsCommands, SlotsOutpu
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             this.showReady();
         });

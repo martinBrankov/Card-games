@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { FieldArea, FieldGuide, FieldPoint, FieldPose, Modal, PhysicsField, Settings, TextPlate } from '../../components';
 import type { GameHost } from '../base/GameHost';
@@ -58,22 +59,6 @@ const PEARL_PICTURE = 1.12;
 
 /** The best score of a level on this device. */
 const bestKey = (mode: string) => `pearl-snake.best.${mode}`;
-
-function readBest(mode: string): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(bestKey(mode))) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function writeBest(mode: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(bestKey(mode), String(score));
-    } catch {
-        // no storage: it lasts this visit
-    }
-}
 
 /**
  * „Бисерна змия“: a snake of coloured pearls crawls along a groove towards the treasure; the shooter in the
@@ -289,8 +274,8 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
 
     /** Keeps the level's best score; the best now. */
     private saveBest(mode: SnakeMode, score: number): number {
-        const best = Math.max(readBest(mode), score);
-        writeBest(mode, best);
+        const best = Math.max(readNumber(this.host.storage, bestKey(mode)), score);
+        this.host.storage.set(bestKey(mode), String(best));
         return best;
     }
 

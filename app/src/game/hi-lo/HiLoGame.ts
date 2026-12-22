@@ -61,7 +61,7 @@ export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput> {
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
         this.p.result.commands.emit('setText', this.config.texts.idle);
         this.showState();
     }
@@ -89,7 +89,7 @@ export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput> {
         const on = <T extends HiLoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
             this.showWager(e.pot);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             p.card.commands.emit('sync', { cards: [e.card], from: p.history.cardPoint() });
             p.history.commands.emit('sync', { cards: [e.card], from: p.card.cardPoint() });
@@ -103,7 +103,7 @@ export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput> {
             this.notify('guessed', { right: e.outcome !== 'wrong' });
         });
         on('cashed', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             p.result.commands.emit('setText', t.cashed.replace('{n}', chips(e.pot)).replace('{streak}', String(e.streak)));
             const bet = this.logic.snapshot?.context.bet ?? 1;
             if (e.pot >= bet * BIG) this.showBanner({ title: t.bigWin, subtitle: `+${chips(e.pot)}`, tone: 'success' });
@@ -118,7 +118,7 @@ export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput> {
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

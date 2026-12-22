@@ -2,6 +2,7 @@ import type { Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
+import { loadBank, saveBank } from '../casino-kit/bank';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BOARD, LANDED_DEPTH, buildBoard, dropBall, nudgeBalls, pegAt, slotOf, slotX } from './board';
 import { PlinkoFactory, type PlinkoComponents } from './PlinkoFactory';
@@ -46,23 +47,6 @@ const STUCK_S = 10;
 /** A hit on a peg faster than this makes it pulse, px/s. */
 const PEG_PULSE_SPEED = 160;
 
-function loadBank(): number | undefined {
-    try {
-        const saved = Number(globalThis.localStorage?.getItem(BANK_KEY));
-        return Number.isFinite(saved) && saved > 0 ? saved : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-function saveBank(balance: number): void {
-    try {
-        globalThis.localStorage?.setItem(BANK_KEY, String(balance));
-    } catch {
-        // no storage: the bank lasts this visit
-    }
-}
-
 /**
  * „Плинко“: drop gold balls through 12 rows of pegs into 13 slots; the bet × the slot is won. The bounces
  * are real physics (`board.ts` in a `World`); `PlinkoLogic` keeps the bank, the bet and the risk (a level
@@ -101,7 +85,7 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
     }
 
     protected startLogic(level: string): void {
-        this.logic.start({ balance: loadBank(), risk: this.riskOf(level) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY), risk: this.riskOf(level) });
         this.showSlots();
         this.startLoop();
     }
@@ -147,12 +131,12 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
             const body = dropBall(this.world, Math.random);
             this.show(body, { picture: art('ball'), pictureScale: 1.15, color: 0xf0c96e, edge: 0x9a7a30, layer: 2 });
             this.balls.push({ body, bet: e.bet, risk: e.risk, landed: false, age: 0 });
-            saveBank(e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.notify('dropped', { bet: e.bet });
         });
         on('landed', (e) => {
             const t = this.config.texts;
-            saveBank(e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             p.field.commands.emit('pulse', SLOT_VIEW + e.slot);
             p.field.commands.emit('burst', { x: slotX(e.slot), y: BOARD.slotTop + 14, color: e.multiplier >= 1 ? 0xf6dc95 : 0x9a8a70, count: e.multiplier >= 3 ? 16 : 8 });
             p.win.commands.emit('setText', `${t.win} ${e.win} · ×${multiplierText(e.multiplier)}`);
@@ -171,7 +155,7 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

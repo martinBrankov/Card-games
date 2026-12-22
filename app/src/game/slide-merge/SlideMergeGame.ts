@@ -1,3 +1,4 @@
+import { readJson, readNumber, type GameStorage } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -29,33 +30,13 @@ type Emitted<T extends SlideMergeEmitted['type']> = Extract<SlideMergeEmitted, {
 const SAVE_KEY = 'slide-merge.game';
 const bestKey = (level: string) => `slide-merge.best.${level}`;
 
-function read(key: string): string | null {
-    try {
-        return globalThis.localStorage?.getItem(key) ?? null;
-    } catch {
-        return null;
-    }
+/** The saved game in progress, if it is one this version can play. */
+function loadSaved(storage: GameStorage): SavedSlideMerge | null {
+    const saved = readJson<SavedSlideMerge | null>(storage, SAVE_KEY, null);
+    return saved && SIZES[saved.level] && Array.isArray(saved.tiles) ? saved : null;
 }
 
-function write(key: string, value: string | null): void {
-    try {
-        if (value === null) globalThis.localStorage?.removeItem(key);
-        else globalThis.localStorage?.setItem(key, value);
-    } catch {
-        // no storage: it lasts this visit
-    }
-}
-
-function loadSaved(): SavedSlideMerge | null {
-    try {
-        const saved = JSON.parse(read(SAVE_KEY) ?? 'null') as SavedSlideMerge | null;
-        return saved && SIZES[saved.level] && Array.isArray(saved.tiles) ? saved : null;
-    } catch {
-        return null;
-    }
-}
-
-const loadBest = (level: string) => Number(read(bestKey(level))) || 0;
+const loadBest = (storage: GameStorage, level: string) => readNumber(storage, bestKey(level));
 
 /**
  * „Плъзни и слей“: swipe the treasures on a square board; two equal ones that meet become the next,
@@ -91,14 +72,14 @@ export class SlideMergeGame extends PuzzleGame<SlideMergeConfig, SlideMergeComma
     }
 
     protected startLogic(level: string): void {
-        const saved = loadSaved();
+        const saved = loadSaved(this.host.storage);
         this.level = saved?.level ?? level;
-        this.logic.start({ level: this.level, best: loadBest(this.level), saved });
+        this.logic.start({ level: this.level, best: loadBest(this.host.storage, this.level), saved });
     }
 
     protected newGame(level: string): void {
-        write(SAVE_KEY, null);
-        this.logic.send({ type: 'NEW_GAME', level, best: loadBest(level) });
+        this.host.storage.set(SAVE_KEY, null);
+        this.logic.send({ type: 'NEW_GAME', level, best: loadBest(this.host.storage, level) });
     }
 
     protected stopLogic(): void {
@@ -151,8 +132,8 @@ export class SlideMergeGame extends PuzzleGame<SlideMergeConfig, SlideMergeComma
         });
         on('over', (e) => {
             const t = this.config.texts;
-            write(bestKey(this.level), String(e.best));
-            write(SAVE_KEY, null);
+            this.host.storage.set(bestKey(this.level), String(e.best));
+            this.host.storage.set(SAVE_KEY, null);
             this.goalBanner = false;
             this.showBanner({ title: e.record ? t.record.replace('{score}', String(e.score)) : t.over, subtitle: t.overDetails.replace('{score}', String(e.score)), tone: e.record ? 'success' : 'warning' });
             this.notify('over', { score: e.score, record: e.record });
@@ -163,7 +144,7 @@ export class SlideMergeGame extends PuzzleGame<SlideMergeConfig, SlideMergeComma
     /** Keeps the game in progress (a reload goes on with it). */
     private save(): void {
         const ctx = this.logic.snapshot?.context;
-        if (ctx && !ctx.over) write(SAVE_KEY, JSON.stringify(saveOf(ctx)));
+        if (ctx && !ctx.over) this.host.storage.set(SAVE_KEY, JSON.stringify(saveOf(ctx)));
     }
 
     private showState(): void {

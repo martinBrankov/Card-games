@@ -56,7 +56,7 @@ export class SamuraiGame extends Game<Config, { restart: void }, { spin: void; w
             const dt = Math.min(0.09, (timestamp - last) / 1000);
             last = timestamp;
             if (this.host.menuOpen) return;
-            if (document.hidden) return;
+            if (this.host.page.hidden) return;
             if (this.logic.snapshot!.context.phase !== 'idle') this.logic.send({ type: 'tick', dt });
             const state = this.logic.snapshot!.context;
             if (state.phase !== phase) {

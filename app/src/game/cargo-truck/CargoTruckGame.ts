@@ -1,3 +1,4 @@
+import { readJson, writeJson } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { FieldArea, FieldDecor, FieldPoint, FieldPose, Modal, Settings } from '../../components';
 import { BUILD_BLEED, reach, scatter, standing, topEdges } from '../build-kit/dressing';
@@ -270,20 +271,11 @@ export class CargoTruckGame extends PuzzleGame<CargoTruckConfig, CargoTruckComma
     }
 
     private save(key: string, value: unknown): void {
-        try {
-            globalThis.localStorage?.setItem(`${STORE}.${key}`, JSON.stringify(value));
-        } catch {
-            // no storage: kept for this visit only
-        }
+        writeJson(this.host.storage, `${STORE}.${key}`, value);
     }
 
     private load<T>(key: string): T | null {
-        try {
-            const raw = globalThis.localStorage?.getItem(`${STORE}.${key}`);
-            return raw ? (JSON.parse(raw) as T) : null;
-        } catch {
-            return null;
-        }
+        return readJson<T | null>(this.host.storage, `${STORE}.${key}`, null);
     }
 
     protected override teardown(): void {

@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { FieldGuide, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { type StepEvents } from '../physics';
@@ -32,22 +33,6 @@ const GRAB = 70;
 /** Seconds between a shot's end and the ball at the next spot. */
 const NEXT_S = 0.6;
 const RIM_MID = (RIM.front + RIM.back) / 2;
-
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Баскетбол“: the court in the shared physics `World` (`court.ts`) on a `PhysicsField`; the ball is pulled back
@@ -241,9 +226,9 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
         });
         on('buzzer', () => (this.note = t.buzzer));
         on('over', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{made}', String(e.made)).replace('{shots}', String(e.shots)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

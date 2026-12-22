@@ -57,7 +57,7 @@ export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutpu
     }
 
     protected startLogic(level: string): void {
-        this.logic.start({ balance: loadBank(BANK_KEY), risk: this.riskOf(level) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY), risk: this.riskOf(level) });
         this.showSectors();
     }
 
@@ -89,14 +89,14 @@ export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutpu
         const on = <T extends WheelEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('spun', (e) => {
             this.showWager(e.bet);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
             p.result.commands.emit('setText', t.spinning);
             p.wheel.commands.emit('spin', { index: e.sector, ms: this.config.spinMs });
             this.notify('spun', { bet: e.bet });
         });
         on('paid', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             p.wheel.commands.emit('highlight', e.sector);
             p.result.commands.emit('setText', e.win > 0 ? t.won.replace('{multiplier}', times(e.multiplier)).replace('{win}', chips(e.win)) : t.lost);
             p.win.commands.emit('setText', `${t.win} ${chips(e.win)}`);
@@ -111,7 +111,7 @@ export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutpu
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

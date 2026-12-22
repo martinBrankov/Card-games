@@ -1,3 +1,5 @@
+import { rememberedServer } from '../base/GameStorage';
+import type { GameHost } from '../base/GameHost';
 import { defineGame } from '../base/GameEntry';
 import { AssociationsGame } from './AssociationsGame';
 
@@ -7,29 +9,18 @@ const SERVER_KEY = 'associations:server';
  * The page link decides the server and the invite: `play.html?game=associations&room=123456&server=wss://…`.
  * A server given once is remembered on the device (`server=demo` forgets it and goes back to the demo).
  */
-function fromPage(): { serverUrl: string | null; inviteCode: string | null; pageUrl: string } {
-    const location = globalThis.location as Location | undefined;
-    const params = new URLSearchParams(location?.search ?? '');
-    let serverUrl: string | null = null;
-    try {
-        const asked = params.get('server');
-        if (asked === 'demo') globalThis.localStorage?.removeItem(SERVER_KEY);
-        else if (asked && /^wss?:\/\//.test(asked)) globalThis.localStorage?.setItem(SERVER_KEY, asked);
-        serverUrl = asked === 'demo' ? null : (globalThis.localStorage?.getItem(SERVER_KEY) ?? null);
-    } catch {
-        serverUrl = params.get('server');
-    }
-    const room = params.get('room');
+function fromPage(host: GameHost): { serverUrl: string | null; inviteCode: string | null; pageUrl: string } {
+    const room = host.page.param('room');
     return {
-        serverUrl,
+        serverUrl: rememberedServer(host.page, host.storage, SERVER_KEY),
         inviteCode: room && /^\d{6}$/.test(room) ? room : null,
-        pageUrl: location ? `${location.origin}${location.pathname}` : '',
+        pageUrl: host.page.url,
     };
 }
 
 /** How core starts „Съзвучия“ and which sounds go with its output. */
 export const entry = defineGame({
-    create: (settings, host) => new AssociationsGame({ ...settings, ...fromPage() }, host),
+    create: (settings, host) => new AssociationsGame({ ...settings, ...fromPage(host) }, host),
     sounds(game: AssociationsGame, play) {
         game.output.on('joined').subscribe(() => play('notify'));
         game.output.on('roundStarted').subscribe(() => play('deal'));

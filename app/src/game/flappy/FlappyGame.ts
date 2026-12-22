@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
@@ -25,22 +26,6 @@ type Emitted<T extends FlappyEmitted['type']> = Extract<FlappyEmitted, { type: T
 
 const BEST_KEY = 'flappy.best';
 const MAX_FRAME = 0.05;
-
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /** „Летящо птиче“: every animation frame a TICK, a tap on the sky (`FlyerField`) a FLAP; the sky gets the state each frame. */
 export class FlappyGame extends PuzzleGame<FlappyConfig, FlappyCommands, FlappyOutput> {
@@ -117,9 +102,9 @@ export class FlappyGame extends PuzzleGame<FlappyConfig, FlappyCommands, FlappyO
         on('passed', () => this.notify('passed'));
         on('coin', () => this.notify('coin'));
         on('crashed', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{coins}', String(e.coins)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('crashed');
         });
@@ -142,7 +127,7 @@ export class FlappyGame extends PuzzleGame<FlappyConfig, FlappyCommands, FlappyO
         }
         const score = `${t.score} ${ctx.score}`;
         if (score !== this.shown.score) p.score.commands.emit('setText', (this.shown.score = score));
-        const best = `${t.best} ${Math.max(loadBest()[ctx.level] ?? 0, ctx.score)}`;
+        const best = `${t.best} ${Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, ctx.score)}`;
         if (best !== this.shown.best) p.best.commands.emit('setText', (this.shown.best = best));
         const status = phase === 'over' ? '' : ctx.waiting ? t.start : ctx.score < 2 ? t.flying : '';
         if (status !== this.shown.status) p.status.commands.emit('setText', (this.shown.status = status));

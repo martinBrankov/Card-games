@@ -1,3 +1,4 @@
+import { addToLevel } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { FieldBody, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
@@ -31,25 +32,6 @@ const LIFT = 0.45;
 const IDS = { player: 1, bot: 2, shadow: 3, ball: 4 };
 /** A note in the line stays this long, ms. */
 const NOTE_MS = 1600;
-
-function loadWins(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(WINS_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function countWin(level: string): number {
-    const all = loadWins();
-    const n = (all[level] ?? 0) + 1;
-    try {
-        globalThis.localStorage?.setItem(WINS_KEY, JSON.stringify({ ...all, [level]: n }));
-    } catch {
-        // no storage
-    }
-    return n;
-}
 
 /**
  * „Тенис на маса“: the table seen from above on a `PhysicsField`; the finger moves the player's paddle (press /
@@ -176,7 +158,7 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
         on('over', (e) => {
             const score = t.score.replace('{you}', String(e.score[0])).replace('{them}', String(e.score[1]));
             if (e.winner === 'player') {
-                const n = countWin(this.level);
+                const n = addToLevel(this.host.storage, WINS_KEY, this.level);
                 this.showBanner({ title: t.won, subtitle: score + t.wins.replace('{n}', String(n)), tone: 'success' });
                 this.notify('won');
             } else {

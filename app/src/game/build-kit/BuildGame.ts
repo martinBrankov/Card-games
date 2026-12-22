@@ -1,3 +1,4 @@
+import { readJson, readNumber } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { FieldArea, FieldBody, FieldDecor, FieldGuide, FieldPoint, FieldTrim, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
@@ -106,7 +107,7 @@ function toSegment(p: Vec, a: Vec, b: Vec): number {
  */
 export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> extends PuzzleGame<C, BuildCommands, BuildOutput> {
     protected abstract readonly levels: readonly L[];
-    /** localStorage prefix (the game's id). */
+    /** Prefix of the keys it keeps in `host.storage` (the game's id). */
     protected abstract readonly storeKey: string;
     protected abstract readonly factory: BuildFactory<C>;
     /** Mist over the bottom of the field (a chasm's depth); false on flat ground. */
@@ -593,28 +594,15 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
     // ---------------------------------------------------------------- storage
 
     private save(key: string, value: string): void {
-        try {
-            globalThis.localStorage?.setItem(`${this.storeKey}.${key}`, value);
-        } catch {
-            // no storage: kept for this visit only
-        }
+        this.host.storage.set(`${this.storeKey}.${key}`, value);
     }
 
     private loadNumber(key: string, fallback: number): number {
-        try {
-            return Number(globalThis.localStorage?.getItem(`${this.storeKey}.${key}`)) || fallback;
-        } catch {
-            return fallback;
-        }
+        return readNumber(this.host.storage, `${this.storeKey}.${key}`, fallback) || fallback;
     }
 
     private loadJson<T>(key: string): T | null {
-        try {
-            const raw = globalThis.localStorage?.getItem(`${this.storeKey}.${key}`);
-            return raw ? (JSON.parse(raw) as T) : null;
-        } catch {
-            return null;
-        }
+        return readJson<T | null>(this.host.storage, `${this.storeKey}.${key}`, null);
     }
 
     protected override teardown(): void {

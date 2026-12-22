@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
 import type { FieldBody, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
@@ -41,22 +42,6 @@ const NOTE_MS = 2500;
 const BRICK_ART = { '1': 'blue', '2': 'purple', '3': 'gold', '-1': 'steel' } as const;
 const BRICK_COLOURS: Record<string, number> = { '1': 0x1e88e5, '2': 0x8e24aa, '3': 0xe2b13c, '-1': 0x8d9299 };
 const CAPSULE_LOOK: Record<CapsuleKind, { label: string; color: number }> = { wide: { label: 'Ш', color: 0x43a047 }, slow: { label: 'Б', color: 0x00acc1 }, life: { label: '♥', color: 0xe53935 } };
-
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Тухлички“: the finger on the field (`PhysicsField` press / drag) moves the paddle, lifting it launches; every
@@ -211,9 +196,9 @@ export class BricksGame extends PuzzleGame<BricksConfig, BricksCommands, BricksO
             this.notify('cleared');
         });
         on('over', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
-            if (record) saveBest(this.level, e.score);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{stage}', String(e.stage + 1)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

@@ -1,3 +1,4 @@
+import type { GameKey } from '../base/GameStorage';
 import { Subscription, animationFrames, from, interval, switchMap, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
@@ -91,7 +92,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private storyTold = false;
     /** The level being played (index into `config.stages`). */
     private stage = 0;
-    private progress: StageProgress = loadProgress();
+    private progress: StageProgress = loadProgress(this.host.storage);
     /** Whether the last level ended won and its stars (the end dialog to come back to from the levels list). */
     private endWon = false;
     private endStars = 0;
@@ -110,11 +111,6 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private ticking = false;
     private changed = false;
     private readonly shown = new Map<string, string>();
-    private readonly onKeyDown = (e: KeyboardEvent) => this.handleKey(e);
-    private readonly onHidden = () => {
-        if (document.hidden) this.logic?.send({ type: 'PAUSE' });
-    };
-
     constructor(settings: Settings<LaurelPassConfig> | undefined, host: GameHost) {
         super('LaurelPass', DEFAULT_LAUREL_CONFIG, settings, host);
         this.factory = new LaurelPassFactory(host, this.config);
@@ -137,8 +133,10 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             if (this.ticking) this.changed = true;
             else this.refresh();
         });
-        window.addEventListener('keydown', this.onKeyDown);
-        document.addEventListener('visibilitychange', this.onHidden);
+        this.listen(this.host.page.keys$, (key) => this.handleKey(key));
+        this.listen(this.host.page.hidden$, (hidden) => {
+            if (hidden) this.logic?.send({ type: 'PAUSE' });
+        });
     }
 
     protected run(): void {
@@ -149,8 +147,6 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     }
 
     protected teardown(): void {
-        window.removeEventListener('keydown', this.onKeyDown);
-        document.removeEventListener('visibilitychange', this.onHidden);
         this.advisorTimer?.unsubscribe();
         this.bannerTimer?.unsubscribe();
         this.noteTimer?.unsubscribe();
@@ -192,7 +188,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
     private startStage(index: number): void {
         this.stage = Math.max(0, Math.min(index, this.config.stages.length - 1));
         this.progress = { ...this.progress, last: this.stage };
-        saveProgress(this.progress);
+        saveProgress(this.host.storage, this.progress);
         const rules = stageRules(this.config.rules, this.config.stages[this.stage]);
         this.logic.start({ rules: { ...rules, reachPlane: this.view?.reachPlane } });
     }
@@ -207,7 +203,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         const best = [...this.progress.stars];
         best[this.stage] = Math.max(best[this.stage] ?? 0, stars);
         this.progress = { ...this.progress, stars: best, opened: Math.min(this.config.stages.length, Math.max(this.progress.opened, this.stage + 2)) };
-        saveProgress(this.progress);
+        saveProgress(this.host.storage, this.progress);
         return stars;
     }
 
@@ -297,13 +293,13 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.logic.send({ type: 'BUILD', pad });
     }
 
-    private handleKey(e: KeyboardEvent): void {
-        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    private handleKey(e: GameKey): void {
+        if (e.repeat || e.modified) return;
         const ctx = this.context;
         const phase = this.phase();
         if (!ctx || !phase) return;
         const key = e.key;
-        const handled = () => e.preventDefault();
+        const handled = () => e.handled();
         if (phase === 'paused') {
             if (key === 'Escape' || key === 'p' || key === 'P') {
                 handled();

@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { CardData, Modal, Settings, SolitairePile, SolitaireSpot } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
@@ -35,22 +36,6 @@ const STOCK_STEP = 6;
 const HINT_TEXT_MS = 2600;
 
 const bestKey = (suits: number) => `spider.best.${suits}`;
-
-function readBest(suits: number): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(bestKey(suits))) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function writeBest(suits: number, ms: number): void {
-    try {
-        globalThis.localStorage?.setItem(bestKey(suits), String(ms));
-    } catch {
-        // no storage: it lasts this visit
-    }
-}
 
 function newSeed(): number {
     return Math.floor(Math.random() * 2 ** 31);
@@ -253,9 +238,9 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
 
     private won(moves: number, score: number, time: number): void {
         const suits = this.ctx?.suits ?? 1;
-        const old = readBest(suits);
+        const old = readNumber(this.host.storage, bestKey(suits));
         const best = old ? Math.min(old, time) : time;
-        writeBest(suits, best);
+        this.host.storage.set(bestKey(suits), String(best));
         const t = this.config.texts;
         this.p.table.commands.emit('celebrate');
         this.showBanner({

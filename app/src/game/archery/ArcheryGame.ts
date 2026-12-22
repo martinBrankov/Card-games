@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -21,22 +22,6 @@ export interface ArcheryOutput {
 type Emitted<T extends ArcheryEmitted['type']> = Extract<ArcheryEmitted, { type: T }>;
 
 const BEST_KEY = 'archery.best';
-
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, score: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: score }));
-    } catch {
-        // no storage
-    }
-}
 
 /** „Стрелба с лък“: the finger draws, aims and shoots on the range (`ArcheryRange`); the logic lands and scores. */
 export class ArcheryGame extends PuzzleGame<ArcheryConfig, ArcheryCommands, ArcheryOutput> {
@@ -94,9 +79,9 @@ export class ArcheryGame extends PuzzleGame<ArcheryConfig, ArcheryCommands, Arch
         });
         on('hit', (e) => this.notify('hit', e.hit.score));
         on('over', (e) => {
-            const best = loadBest()[this.level] ?? 0;
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.total > best;
-            if (record) saveBest(this.level, e.total);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.total);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.total)).replace('{tens}', String(e.tens)).replace('{xs}', String(e.xs)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

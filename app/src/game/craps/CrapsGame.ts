@@ -58,7 +58,7 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
         this.p.dice.commands.emit('show', { values: [6, 6] });
         this.p.result.commands.emit('setText', this.config.texts.comeOut);
         this.showState();
@@ -96,7 +96,7 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
         const on = <T extends CrapsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('rolled', (e) => {
             this.showWager(e.results.some((r) => r.bet === 'field') ? this.logic.snapshot?.context.unit ?? 0 : 0);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             // Persist the bet immediately, reveal the result when all dice have settled.
             this.pendingRoll = e;
             p.result.commands.emit('setText', '');
@@ -124,7 +124,7 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
             this.notify('denied');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

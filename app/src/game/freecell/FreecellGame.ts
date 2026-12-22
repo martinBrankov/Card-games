@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { CardData, Modal, Settings, SolitairePile, SolitaireSpot } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
@@ -33,22 +34,6 @@ const HINT_TEXT_MS = 2600;
 const DEALS = 1_000_000;
 
 const bestKey = (cells: number) => `freecell.best.${cells}`;
-
-function readBest(cells: number): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(bestKey(cells))) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function writeBest(cells: number, ms: number): void {
-    try {
-        globalThis.localStorage?.setItem(bestKey(cells), String(ms));
-    } catch {
-        // no storage: it lasts this visit
-    }
-}
 
 const newSeed = () => 1 + Math.floor(Math.random() * DEALS);
 const cellsOf = (level: string) => (level === 'two' ? 2 : level === 'three' ? 3 : 4);
@@ -235,9 +220,9 @@ export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, F
 
     private won(moves: number, time: number): void {
         const cells = this.ctx?.cells ?? 4;
-        const old = readBest(cells);
+        const old = readNumber(this.host.storage, bestKey(cells));
         const best = old ? Math.min(old, time) : time;
-        writeBest(cells, best);
+        this.host.storage.set(bestKey(cells), String(best));
         const t = this.config.texts;
         this.p.table.commands.emit('celebrate');
         this.showBanner({ title: t.won, subtitle: t.wonDetails.replace('{moves}', String(moves)).replace('{time}', clock(time)).replace('{best}', clock(best)), tone: 'success' });

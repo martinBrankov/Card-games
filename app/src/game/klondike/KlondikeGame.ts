@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { CardData, Modal, Settings, SolitairePile, SolitaireSpot } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
@@ -31,22 +32,6 @@ const ROW_2 = Math.round(KLONDIKE_TABLE.cardWidth * 1.4) + 14;
 const HINT_TEXT_MS = 2600;
 
 const bestKey = (mode: string) => `klondike.best.${mode}`;
-
-function readBest(mode: string): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(bestKey(mode))) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function writeBest(mode: string, ms: number): void {
-    try {
-        globalThis.localStorage?.setItem(bestKey(mode), String(ms));
-    } catch {
-        // no storage: it lasts this visit
-    }
-}
 
 function newSeed(): number {
     return Math.floor(Math.random() * 2 ** 31);
@@ -256,9 +241,9 @@ export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, K
         this.stopFinishing();
         const ctx = this.ctx;
         const mode = ctx?.mode ?? 'one';
-        const old = readBest(mode);
+        const old = readNumber(this.host.storage, bestKey(mode));
         const best = old ? Math.min(old, time) : time;
-        writeBest(mode, best);
+        this.host.storage.set(bestKey(mode), String(best));
         const t = this.config.texts;
         this.p.table.commands.emit('celebrate');
         this.showBanner({

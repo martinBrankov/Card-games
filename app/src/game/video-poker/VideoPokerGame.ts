@@ -64,7 +64,7 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
     }
 
     protected startLogic(): void {
-        this.logic.start({ balance: loadBank(BANK_KEY) });
+        this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
         this.p.result.commands.emit('setText', this.config.texts.start);
         this.showState();
     }
@@ -101,7 +101,7 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
         const on = <T extends VideoPokerEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('dealt', (e) => {
             this.showWager(this.logic.snapshot?.context.bet ?? 0);
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.held = [];
             this.marked = null;
             this.hideBanner();
@@ -112,7 +112,7 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
             this.notify('dealt');
         });
         on('drawn', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.held = [];
             p.hand.commands.emit('setSelectMode', 'none');
             p.hand.commands.emit('sync', { cards: e.hand, from: p.paytable.getGlobalPosition(), to: p.paytable.getGlobalPosition() });
@@ -131,7 +131,7 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
             this.notify('broke');
         });
         on('refilled', (e) => {
-            saveBank(BANK_KEY, e.balance);
+            saveBank(this.host.storage, BANK_KEY, e.balance);
             this.hideBanner();
         });
         this.listen(this.logic.state$, () => this.showState());

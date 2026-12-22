@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { FieldGuide, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body } from '../physics';
@@ -40,23 +41,6 @@ const FLAG = { width: 16, height: 35, foot: 0.11 };
 const TEE = { width: 34, height: 11 };
 /** A slope arrow picture (a chevron pointing right, ≈ 3 : 5). */
 const ARROW = { width: 10, height: 17, alpha: 0.6 };
-
-function loadBest(): number | null {
-    try {
-        const v = Number(globalThis.localStorage?.getItem(BEST_KEY));
-        return v > 0 ? v : null;
-    } catch {
-        return null;
-    }
-}
-
-function saveBest(best: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, String(best));
-    } catch {
-        // no storage: the record lasts this visit
-    }
-}
 
 /** Where the marks of a slope go (six, across its middle) and which way it pushes (a unit vector). */
 function slopeMarks(hole: Hole): { at: Point; d: Point }[] {
@@ -123,7 +107,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
     }
 
     protected startLogic(): void {
-        this.logic.start({ best: loadBest() });
+        this.logic.start({ best: (readNumber(this.host.storage, BEST_KEY) || null) });
         this.startLoop();
     }
 
@@ -172,7 +156,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         });
         on('over', (e) => {
             const t = this.config.texts;
-            saveBest(e.best);
+            this.host.storage.set(BEST_KEY, String(e.best));
             const fill = (s: string) => s.replace('{total}', String(e.total)).replace('{par}', String(e.par)).replace('{best}', String(e.best));
             this.showBanner({ title: fill(e.record ? t.record : t.over), subtitle: fill(t.overDetails), tone: e.total <= e.par ? 'success' : 'info' });
             this.notify('over', { record: e.record });

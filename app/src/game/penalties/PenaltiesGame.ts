@@ -1,3 +1,4 @@
+import { addToLevel } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -27,22 +28,6 @@ const WINS_KEY = 'penalties.wins';
 /** The run-up before the bot's kick, ms; the pause on a result before the next turn, ms. */
 const RUN_UP_MS = 900;
 const RESULT_MS = 1400;
-
-function countWin(level: string): number {
-    let all: Record<string, number> = {};
-    try {
-        all = JSON.parse(globalThis.localStorage?.getItem(WINS_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        // none yet
-    }
-    const n = (all[level] ?? 0) + 1;
-    try {
-        globalThis.localStorage?.setItem(WINS_KEY, JSON.stringify({ ...all, [level]: n }));
-    } catch {
-        // no storage
-    }
-    return n;
-}
 
 /**
  * „Дузпи“: the goal from behind the spot (`PenaltyGoal`); the player's slide is his kick (the logic decides where it
@@ -154,7 +139,7 @@ export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands
         on('over', (e) => {
             const score = t.score.replace('{you}', String(e.player)).replace('{them}', String(e.bot));
             const won = e.winner === 'player';
-            const extra = won ? t.wins.replace('{n}', String(countWin(this.level))) : '';
+            const extra = won ? t.wins.replace('{n}', String(addToLevel(this.host.storage, WINS_KEY, this.level))) : '';
             this.waiting = setTimeout(() => {
                 this.showBanner({ title: won ? t.won : t.lost, subtitle: score + extra, tone: won ? 'success' : 'info' });
                 this.notify(won ? 'won' : 'lost');

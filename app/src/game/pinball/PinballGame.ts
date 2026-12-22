@@ -1,3 +1,4 @@
+import { readNumber } from '../base/GameStorage';
 import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body, type StepEvents } from '../physics';
@@ -36,22 +37,6 @@ const KICKER_BOXES = [
 ];
 /** A ball almost still in the lane this long is launched again, s. */
 const LANE_REST_S = 1;
-
-function loadBest(): number {
-    try {
-        return Number(globalThis.localStorage?.getItem(BEST_KEY)) || 0;
-    } catch {
-        return 0;
-    }
-}
-
-function saveBest(best: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, String(best));
-    } catch {
-        // no storage: the record lasts this visit
-    }
-}
 
 /**
  * „Пинбол“: launch the ball, keep it in play with the flippers (hold the left / right half), score on
@@ -93,7 +78,7 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
     }
 
     protected startLogic(): void {
-        this.logic.start({ best: loadBest() });
+        this.logic.start({ best: readNumber(this.host.storage, BEST_KEY) });
         this.startLoop();
     }
 
@@ -176,7 +161,7 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         });
         on('over', (e) => {
             const t = this.config.texts;
-            saveBest(e.best);
+            this.host.storage.set(BEST_KEY, String(e.best));
             this.showBanner({ title: (e.record ? t.record : t.over).replace('{score}', String(e.score)), tone: e.record ? 'success' : 'info' });
             this.notify('over', { record: e.record });
         });

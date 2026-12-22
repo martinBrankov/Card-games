@@ -1,3 +1,4 @@
+import { readLevels, writeLevel, type GameStorage } from '../base/GameStorage';
 import type { GridCell, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -22,27 +23,20 @@ export interface BullsCowsOutput {
 type Emitted<T extends BullsCowsEmitted['type']> = Extract<BullsCowsEmitted, { type: T }>;
 
 const BEST_KEY = 'bulls-cows.best';
+/** Fewest tries per level, or null. */
+function loadBest(storage: GameStorage, level: string): number | null {
+    const best = readLevels(storage, BEST_KEY)[level];
+    return typeof best === 'number' ? best : null;
+}
+
+/** Keep `tries` when it beats the level's best. */
+function saveBest(storage: GameStorage, level: string, tries: number): void {
+    const best = loadBest(storage, level);
+    if (best === null || tries < best) writeLevel(storage, BEST_KEY, level, tries);
+}
+
 /** Cell colours: a typed digit, bulls, cows, a won row. */
 const COLORS = { typing: 0xf3e2a8, bulls: 0xe2c983, cows: 0xbfd8cc, won: 0xf0c96e, ink: 0x2b1a0a, empty: 0x8a7a5a } as const;
-
-function loadBest(level: string): number | null {
-    try {
-        const all = JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-        return typeof all[level] === 'number' ? all[level] : null;
-    } catch {
-        return null;
-    }
-}
-
-function saveBest(level: string, tries: number): void {
-    try {
-        const all = JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-        if (typeof all[level] === 'number' && all[level] <= tries) return;
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...all, [level]: tries }));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Бикове и крави“: guess the phone's secret of 3 / 4 / 5 different digits. The grid has a row per try –
@@ -123,7 +117,7 @@ export class BullsCowsGame extends PuzzleGame<BullsCowsConfig, BullsCowsCommands
             this.notify('denied');
         });
         on('over', (e) => {
-            if (e.result === 'won') saveBest(this.level, e.tries);
+            if (e.result === 'won') saveBest(this.host.storage, this.level, e.tries);
             this.showBanner(e.result === 'won' ? { title: t.won.replace('{tries}', String(e.tries)), tone: 'success' } : { title: t.lost, subtitle: t.secret.replace('{secret}', e.secret), tone: 'danger' });
             this.notify('over', { result: e.result });
         });
@@ -161,7 +155,7 @@ export class BullsCowsGame extends PuzzleGame<BullsCowsConfig, BullsCowsCommands
         p.grid.commands.emit('setCells', this.cells(ctx));
         const shown = Math.min(ctx.guesses.length + (ctx.result ? 0 : 1), ctx.tries);
         p.tries.commands.emit('setText', `${t.tries} ${shown}/${ctx.tries}`);
-        const best = loadBest(ctx.level);
+        const best = loadBest(this.host.storage, ctx.level);
         p.best.commands.emit('setText', `${t.best} ${best ?? '—'}`);
         if (phase === 'playing') {
             const digits = String(ctx.digits);

@@ -275,7 +275,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     protected run(): void {
-        const url = new URLSearchParams(globalThis.location?.search ?? '').get('server');
+        const url = this.host.page.param('server');
         if (url && /^wss?:\/\//.test(url) && this.host.network) {
             if (this.network) return this.onlineJoin();
             const net = (this.network = this.host.network({ url }));

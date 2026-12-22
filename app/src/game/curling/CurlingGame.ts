@@ -1,3 +1,4 @@
+import { addToLevel } from '../base/GameStorage';
 import type { FieldGuide, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { type Body, type StepEvents } from '../physics';
@@ -33,22 +34,6 @@ const SPEED = { min: 160, max: 330 };
 const GRAB = 60;
 const COLOURS: Record<Team, { color: number; edge: number }> = { player: { color: 0xd32f2f, edge: 0x5c5c5c }, bot: { color: 0xfbc02d, edge: 0x5c5c5c } };
 const GHOST_ID = 99999;
-
-function countWin(level: string): number {
-    let all: Record<string, number> = {};
-    try {
-        all = JSON.parse(globalThis.localStorage?.getItem(WINS_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        // none yet
-    }
-    const n = (all[level] ?? 0) + 1;
-    try {
-        globalThis.localStorage?.setItem(WINS_KEY, JSON.stringify({ ...all, [level]: n }));
-    } catch {
-        // no storage
-    }
-    return n;
-}
 
 /**
  * „Кърлинг“: the sheet in the shared physics `World` (`sheet.ts`) on a `PhysicsField`. The player pulls the stone at
@@ -286,7 +271,7 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
         on('over', (e) => {
             const won = e.winner === 'player';
             const score = t.score.replace('{you}', String(e.player)).replace('{bot}', String(e.bot));
-            this.showBanner({ title: won ? t.won : t.lost, subtitle: score + (won ? ` · ${countWin(this.level)}` : ''), tone: won ? 'success' : 'info' });
+            this.showBanner({ title: won ? t.won : t.lost, subtitle: score + (won ? ` · ${addToLevel(this.host.storage, WINS_KEY, this.level)}` : ''), tone: won ? 'success' : 'info' });
             this.notify(won ? 'won' : 'lost');
         });
         // after each throw: a new end shows its house a moment longer

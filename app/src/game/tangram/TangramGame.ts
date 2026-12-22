@@ -1,3 +1,4 @@
+import { addToLevel, readLevels } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
@@ -25,22 +26,6 @@ type Emitted<T extends TangramEmitted['type']> = Extract<TangramEmitted, { type:
 const SOLVED_KEY = 'tangram.solved';
 
 /** Figures solved per level. */
-function loadSolved(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(SOLVED_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function countSolved(level: string): void {
-    try {
-        const all = loadSolved();
-        globalThis.localStorage?.setItem(SOLVED_KEY, JSON.stringify({ ...all, [level]: (all[level] ?? 0) + 1 }));
-    } catch {
-        // no storage
-    }
-}
 
 const flat = (pieces: Placement[]) => pieces.map((p, i) => polygonOf(KINDS[i], p).flat());
 
@@ -104,7 +89,7 @@ export class TangramGame extends PuzzleGame<TangramConfig, TangramCommands, Tang
         on('moved', (e) => this.notify(e.inside ? 'fitted' : 'moved'));
         on('turned', () => this.notify('turned'));
         on('won', (e) => {
-            countSolved(this.level);
+            addToLevel(this.host.storage, SOLVED_KEY, this.level);
             const details = t.wonDetails.replace('{time}', clock(e.time)).replace('{moves}', String(e.moves));
             this.showBanner({ title: t.won, subtitle: details + (e.hints ? t.wonHints.replace('{hints}', String(e.hints)) : ''), tone: 'success' });
             this.notify('won');
@@ -132,7 +117,7 @@ export class TangramGame extends PuzzleGame<TangramConfig, TangramCommands, Tang
         p.board.commands.emit('setInteractive', phase === 'playing');
         const figure = new Set(ctx.quarters);
         const inside = ctx.pieces.filter((pl, i) => quartersOf(polygonOf(KINDS[i], pl)).every((k) => figure.has(k))).length;
-        p.solved.commands.emit('setText', `${t.solved} ${loadSolved()[ctx.level] ?? 0}`);
+        p.solved.commands.emit('setText', `${t.solved} ${readLevels(this.host.storage, SOLVED_KEY)[ctx.level] ?? 0}`);
         p.status.commands.emit('setText', phase === 'won' ? '' : inside === 0 ? t.start : t.progress.replace('{n}', String(inside)));
         p.tools.commands.emit('showOnly', phase === 'playing' ? ['HINT', 'RESET'] : ['NEW']);
         this.tick();

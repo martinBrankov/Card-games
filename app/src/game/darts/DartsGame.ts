@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -24,21 +25,6 @@ type Emitted<T extends DartsEmitted['type']> = Extract<DartsEmitted, { type: T }
 const BEST_KEY = 'darts.best';
 
 /** The fewest darts per level. */
-function loadBest(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveBest(level: string, darts: number): void {
-    try {
-        globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify({ ...loadBest(), [level]: darts }));
-    } catch {
-        // no storage
-    }
-}
 
 /** „Дартс“: the finger aims and throws on the board (`DartBoard`); the logic lands, scores and counts down. */
 export class DartsGame extends PuzzleGame<DartsConfig, DartsCommands, DartsOutput> {
@@ -95,9 +81,9 @@ export class DartsGame extends PuzzleGame<DartsConfig, DartsCommands, DartsOutpu
         on('hit', (e) => this.notify('thrown', e.dart.hit.points));
         on('bust', () => this.notify('bust'));
         on('won', (e) => {
-            const best = loadBest()[this.level];
+            const best = readLevels(this.host.storage, BEST_KEY)[this.level];
             const record = best === undefined || e.thrown < best;
-            if (record) saveBest(this.level, e.thrown);
+            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.thrown);
             this.showBanner({ title: t.won, subtitle: t.wonDetails.replace('{darts}', String(e.thrown)) + (record ? t.record : ''), tone: 'success' });
             this.notify('won');
         });

@@ -5,6 +5,8 @@ import type { Theme } from '../../elements';
 // game/base directly, not the `game` barrel: the barrel re-exports every game and would put them all in this chunk.
 import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type LoadedPack, type SceneSize } from '../../game/base/GameHost';
 import type { GameNetwork, GameNetworkOptions } from '../../game/base/GameNetwork';
+import type { GamePage, GameStorage } from '../../game/base/GameStorage';
+import { browserPage, browserStorage } from './browserPage';
 import { GameNetworkClient } from '../net/GameNetworkClient';
 import type { Injector } from '../di/Injector';
 import { THEME } from '../di/tokens';
@@ -32,7 +34,11 @@ export class ContainerGameHost implements GameHost {
 
     menuOpen = false;
 
-    constructor(parent: Injector, readonly rulesText = '') {
+    /**
+     * @param storage where the game keeps its data (the browser's storage by default)
+     * @param page what the game may know about the page (the browser page by default)
+     */
+    constructor(parent: Injector, readonly rulesText = '', readonly storage: GameStorage = browserStorage, readonly page: GamePage = browserPage()) {
         this.injector = parent.child();
         this.scene = {
             add: (...components) => this.add(components),

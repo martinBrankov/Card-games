@@ -1,3 +1,4 @@
+import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, RoomDir, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -24,21 +25,6 @@ type Emitted<T extends CratesEmitted['type']> = Extract<CratesEmitted, { type: T
 const PROGRESS_KEY = 'crates.progress';
 
 /** The room each level was left at. */
-function loadProgress(): Record<string, number> {
-    try {
-        return JSON.parse(globalThis.localStorage?.getItem(PROGRESS_KEY) ?? '{}') as Record<string, number>;
-    } catch {
-        return {};
-    }
-}
-
-function saveProgress(level: string, index: number): void {
-    try {
-        globalThis.localStorage?.setItem(PROGRESS_KEY, JSON.stringify({ ...loadProgress(), [level]: index }));
-    } catch {
-        // no storage
-    }
-}
 
 /**
  * „Бутни сандъците“: the room (`RoomBoard`) moved by swipes, the arrows or a tap (a walk there); undo, restart,
@@ -72,11 +58,11 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
     }
 
     protected startLogic(level: string): void {
-        this.logic.start({ level, index: loadProgress()[level] ?? 0 });
+        this.logic.start({ level, index: readLevels(this.host.storage, PROGRESS_KEY)[level] ?? 0 });
     }
 
     protected newGame(level: string): void {
-        this.logic.send({ type: 'NEW_GAME', level, index: loadProgress()[level] ?? 0 });
+        this.logic.send({ type: 'NEW_GAME', level, index: readLevels(this.host.storage, PROGRESS_KEY)[level] ?? 0 });
     }
 
     protected stopLogic(): void {
@@ -101,7 +87,7 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
         on('started', (e) => {
             this.hideBanner();
             this.message = '';
-            saveProgress(e.level, e.index);
+            writeLevel(this.host.storage, PROGRESS_KEY, e.level, e.index);
         });
         on('moved', (e) => {
             this.message = '';
@@ -118,7 +104,7 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
         });
         on('stuck', () => (this.message = t.stuck));
         on('won', (e) => {
-            saveProgress(e.level, (e.index + 1) % roomCount(e.level));
+            writeLevel(this.host.storage, PROGRESS_KEY, e.level, (e.index + 1) % roomCount(e.level));
             this.showBanner({ title: t.won, subtitle: e.moves <= e.fewest ? t.perfect : t.wonDetails.replace('{moves}', String(e.moves)).replace('{fewest}', String(e.fewest)), tone: 'success' });
             this.notify('won');
         });

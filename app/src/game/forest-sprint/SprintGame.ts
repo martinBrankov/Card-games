@@ -1,4 +1,5 @@
-import { animationFrames, fromEvent } from 'rxjs';
+import { readNumber } from '../base/GameStorage';
+import { animationFrames } from 'rxjs';
 import { SprintView, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -9,6 +10,9 @@ interface Config {
     assetPack: string;
     lite: boolean;
 }
+/** The best score on this device. */
+const BEST_KEY = 'forest-sprint.best';
+
 class SprintFactory extends GameFactory<Config, SprintView, SprintLogic> {
     protected readonly assetRoles = [];
     protected readonly optionalAssetRoles = ['sprintTitle', 'runnerAcorn'];
@@ -31,11 +35,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
     constructor(settings: Settings<Config>, host: GameHost) {
         super('ForestSprint', { assetPack: 'gold', lite: false }, settings, host);
         this.factory = new SprintFactory(host, this.config);
-        try {
-            this.best = Number(localStorage.getItem('forest-sprint.best')) || 0;
-        } catch {
-            /* optional */
-        }
+        this.best = readNumber(host.storage, BEST_KEY);
     }
     protected get assetPack() {
         return this.factory.assetPack;
@@ -46,8 +46,8 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
         this.logic = this.factory.createLogic();
         this.listen(this.view.output.on('action'), (a) => this.input(a));
         this.onCommand('restart', () => this.logic.send({ type: 'restart' }));
-        this.listen(fromEvent(document, 'visibilitychange'), () => {
-            if (document.hidden && this.logic.snapshot?.context.phase === 'running') this.input('pause');
+        this.listen(this.host.page.hidden$, (hidden) => {
+            if (hidden && this.logic.snapshot?.context.phase === 'running') this.input('pause');
         });
     }
     private input(action: Action) {
@@ -85,11 +85,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
             if (c.hearts < previous.hearts) this.notify('hit');
             if (c.phase === 'over' && score(c) > this.best) {
                 this.best = score(c);
-                try {
-                    localStorage.setItem('forest-sprint.best', String(this.best));
-                } catch {
-                    /* optional */
-                }
+                this.host.storage.set(BEST_KEY, String(this.best));
             }
             previous = c;
             this.view.commands.emit('frame', { ...c, best: this.best, score: score(c) });
