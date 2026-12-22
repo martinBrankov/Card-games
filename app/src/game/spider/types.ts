@@ -17,6 +17,8 @@ export interface SpiderContext {
     moves: number;
     history: SpiderSnapshot[];
     startedAt: number;
+    /** The clock of the deal (`Date.now` unless a test gives one). */
+    clock: () => number;
     finishedAt: number | null;
 }
 

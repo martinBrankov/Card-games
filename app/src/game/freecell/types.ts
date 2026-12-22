@@ -17,6 +17,8 @@ export interface FreecellContext {
     moves: number;
     history: FreecellSnapshot[];
     startedAt: number;
+    /** The clock of the deal (`Date.now` unless a test gives one). */
+    clock: () => number;
     finishedAt: number | null;
 }
 

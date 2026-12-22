@@ -8,6 +8,8 @@ export interface Step {
 }
 
 export interface SpiderInput {
+    /** The clock that times a deal (the sims give their own); Date.now by default. */
+    clock?: () => number;
     suits?: SuitCount;
     seed?: number;
 }
@@ -16,15 +18,15 @@ export interface SpiderInput {
 const HISTORY = 400;
 
 export function createContext(input: SpiderInput = {}): SpiderContext {
-    return fresh(input.suits ?? 1, input.seed ?? 1, 0);
+    return fresh(input.suits ?? 1, input.seed ?? 1, 0, input.clock ?? Date.now);
 }
 
-function fresh(suits: SuitCount, seed: number, dealNo: number): SpiderContext {
-    return { suits, seed, deal: dealNo + 1, table: deal(seed, suits), score: START_POINTS, moves: 0, history: [], startedAt: Date.now(), finishedAt: null };
+function fresh(suits: SuitCount, seed: number, dealNo: number, clock: () => number): SpiderContext {
+    return { suits, seed, deal: dealNo + 1, table: deal(seed, suits), score: START_POINTS, moves: 0, history: [], startedAt: clock(), finishedAt: null, clock };
 }
 
 export function newGame(ctx: SpiderContext, suits: SuitCount, seed: number): Step {
-    return { context: fresh(suits, seed, ctx.deal), events: [{ type: 'dealt' }] };
+    return { context: fresh(suits, seed, ctx.deal, ctx.clock), events: [{ type: 'dealt' }] };
 }
 
 function remember(ctx: SpiderContext): SpiderContext['history'] {
@@ -34,7 +36,7 @@ function remember(ctx: SpiderContext): SpiderContext['history'] {
 /** A finished table gets its time and the announcement. */
 function settle(ctx: SpiderContext, events: SpiderEmitted[]): Step {
     if (!won(ctx.table) || ctx.finishedAt !== null) return { context: ctx, events };
-    const finishedAt = Date.now();
+    const finishedAt = ctx.clock();
     return { context: { ...ctx, finishedAt }, events: [...events, { type: 'won', moves: ctx.moves, score: ctx.score, time: finishedAt - ctx.startedAt }] };
 }
 

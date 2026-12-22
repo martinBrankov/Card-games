@@ -8,6 +8,8 @@ export interface Step {
 }
 
 export interface PyramidInput {
+    /** The clock that times a deal (the sims give their own); Date.now by default. */
+    clock?: () => number;
     maxPasses?: number;
     seed?: number;
 }
@@ -15,15 +17,15 @@ export interface PyramidInput {
 const HISTORY = 400;
 
 export function createContext(input: PyramidInput = {}): PyramidContext {
-    return fresh(input.maxPasses ?? 2, input.seed ?? 1, 0);
+    return fresh(input.maxPasses ?? 2, input.seed ?? 1, 0, input.clock ?? Date.now);
 }
 
-function fresh(maxPasses: number, seed: number, dealNo: number): PyramidContext {
-    return { maxPasses, seed, deal: dealNo + 1, table: deal(seed), moves: 0, history: [], startedAt: Date.now(), finishedAt: null };
+function fresh(maxPasses: number, seed: number, dealNo: number, clock: () => number): PyramidContext {
+    return { maxPasses, seed, deal: dealNo + 1, table: deal(seed), moves: 0, history: [], startedAt: clock(), finishedAt: null, clock };
 }
 
 export function newGame(ctx: PyramidContext, maxPasses: number, seed: number): Step {
-    return { context: fresh(maxPasses, seed, ctx.deal), events: [{ type: 'dealt' }] };
+    return { context: fresh(maxPasses, seed, ctx.deal, ctx.clock), events: [{ type: 'dealt' }] };
 }
 
 function remember(ctx: PyramidContext): PyramidContext['history'] {
@@ -33,7 +35,7 @@ function remember(ctx: PyramidContext): PyramidContext['history'] {
 /** After a change: won (with its time) or stuck is announced. */
 function settle(ctx: PyramidContext, events: PyramidEmitted[]): Step {
     if (won(ctx.table) && ctx.finishedAt === null) {
-        const finishedAt = Date.now();
+        const finishedAt = ctx.clock();
         return { context: { ...ctx, finishedAt }, events: [...events, { type: 'won', moves: ctx.moves, time: finishedAt - ctx.startedAt }] };
     }
     if (stuck(ctx.table, ctx.maxPasses)) return { context: ctx, events: [...events, { type: 'stuck' }] };

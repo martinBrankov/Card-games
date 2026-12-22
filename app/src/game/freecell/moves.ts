@@ -8,6 +8,8 @@ export interface Step {
 }
 
 export interface FreecellInput {
+    /** The clock that times a deal (the sims give their own); Date.now by default. */
+    clock?: () => number;
     cells?: number;
     seed?: number;
 }
@@ -16,15 +18,15 @@ export interface FreecellInput {
 const HISTORY = 400;
 
 export function createContext(input: FreecellInput = {}): FreecellContext {
-    return fresh(input.cells ?? 4, input.seed ?? 1, 0);
+    return fresh(input.cells ?? 4, input.seed ?? 1, 0, input.clock ?? Date.now);
 }
 
-function fresh(cells: number, seed: number, dealNo: number): FreecellContext {
-    return { cells, seed, deal: dealNo + 1, table: deal(seed, cells), moves: 0, history: [], startedAt: Date.now(), finishedAt: null };
+function fresh(cells: number, seed: number, dealNo: number, clock: () => number): FreecellContext {
+    return { cells, seed, deal: dealNo + 1, table: deal(seed, cells), moves: 0, history: [], startedAt: clock(), finishedAt: null, clock };
 }
 
 export function newGame(ctx: FreecellContext, cells: number, seed: number): Step {
-    return { context: fresh(cells, seed, ctx.deal), events: [{ type: 'dealt' }] };
+    return { context: fresh(cells, seed, ctx.deal, ctx.clock), events: [{ type: 'dealt' }] };
 }
 
 /** The same deal from the start (a new deal number on screen = no; the clock starts again). */
@@ -34,7 +36,7 @@ export function restart(ctx: FreecellContext): Step {
 
 function settle(ctx: FreecellContext, events: FreecellEmitted[]): Step {
     if (!won(ctx.table) || ctx.finishedAt !== null) return { context: ctx, events };
-    const finishedAt = Date.now();
+    const finishedAt = ctx.clock();
     return { context: { ...ctx, finishedAt }, events: [...events, { type: 'won', moves: ctx.moves, time: finishedAt - ctx.startedAt }] };
 }
 

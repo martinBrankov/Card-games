@@ -21,6 +21,8 @@ export interface KlondikeContext {
     history: KlondikeSnapshot[];
     /** When the deal began / was finished (ms, Date.now()). */
     startedAt: number;
+    /** The clock of the deal (`Date.now` unless a test gives one). */
+    clock: () => number;
     finishedAt: number | null;
 }
 

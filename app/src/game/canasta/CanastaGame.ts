@@ -5,8 +5,8 @@ import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import { DEFAULT_CANASTA_CONFIG, type CanastaConfig } from './config';
 import { CanastaFactory, type CanastaComponents } from './CanastaFactory';
 import type { CanastaLogic } from './CanastaLogic';
-import { minimumFor } from './moves';
-import { addToMeld, discard, isCanasta, isNatural, newMeld, sortHand, sumValue, type CCard, type Meld, type Seat } from './rules';
+import { canAdd, canMeld, canThrow, minimumFor } from './moves';
+import { isCanasta, isNatural, sortHand, sumValue, type CCard, type Meld, type Seat } from './rules';
 import type { CanastaContext, CanastaEmitted, CanastaPhase } from './types';
 
 export interface CanastaCommands {
@@ -267,9 +267,9 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
 
         // what the chosen cards can do
         const min = minimumFor(ctx, 'you');
-        const canMeld = playing && this.chosen.length >= 3 && newMeld(table, this.chosen, min) !== null;
-        const canThrow = playing && this.chosen.length === 1 && discard(table, this.chosen[0]) !== null;
-        const targets = playing && this.chosen.length ? table.melds.you.filter((m) => addToMeld(table, m.rank, this.chosen) !== null).map((m) => `m:${m.rank}`) : [];
+        const meldable = playing && canMeld(ctx, this.chosen);
+        const throwable = playing && this.chosen.length === 1 && canThrow(ctx, this.chosen[0]);
+        const targets = playing ? table.melds.you.filter((m) => canAdd(ctx, m.rank, this.chosen)).map((m) => `m:${m.rank}`) : [];
         this.once('targets', targets.join(), () => p.myMelds.commands.emit('setHighlight', targets));
 
         let hint = '';
@@ -283,8 +283,8 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
 
         const actions = playing ? ['MELD', 'DISCARD'] : phase === 'handOver' ? ['NEXT_HAND'] : phase === 'gameOver' ? ['NEW_GAME'] : [];
         this.once('actions', actions.join(), () => p.actions.commands.emit('showOnly', actions));
-        this.once('meldOk', String(canMeld), () => p.actions.commands.emit('setEnabled', { id: 'MELD', enabled: canMeld }));
-        this.once('throwOk', String(canThrow), () => p.actions.commands.emit('setEnabled', { id: 'DISCARD', enabled: canThrow }));
+        this.once('meldOk', String(meldable), () => p.actions.commands.emit('setEnabled', { id: 'MELD', enabled: meldable }));
+        this.once('throwOk', String(throwable), () => p.actions.commands.emit('setEnabled', { id: 'DISCARD', enabled: throwable }));
         this.once('nextOk', String(phase === 'handOver' && ctx.winner === null), () => p.actions.commands.emit('setEnabled', { id: 'NEXT_HAND', enabled: phase === 'handOver' && ctx.winner === null }));
     }
 

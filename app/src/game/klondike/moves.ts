@@ -8,6 +8,8 @@ export interface Step {
 }
 
 export interface KlondikeInput {
+    /** The clock that times a deal (the sims give their own); Date.now by default. */
+    clock?: () => number;
     mode?: KlondikeMode;
     seed?: number;
 }
@@ -16,15 +18,15 @@ export interface KlondikeInput {
 const HISTORY = 400;
 
 export function createContext(input: KlondikeInput = {}): KlondikeContext {
-    return fresh(input.mode ?? 'one', input.seed ?? 1, 0);
+    return fresh(input.mode ?? 'one', input.seed ?? 1, 0, input.clock ?? Date.now);
 }
 
-function fresh(mode: KlondikeMode, seed: number, dealNo: number): KlondikeContext {
-    return { mode, seed, deal: dealNo + 1, table: deal(seed), score: 0, moves: 0, history: [], startedAt: Date.now(), finishedAt: null };
+function fresh(mode: KlondikeMode, seed: number, dealNo: number, clock: () => number): KlondikeContext {
+    return { mode, seed, deal: dealNo + 1, table: deal(seed), score: 0, moves: 0, history: [], startedAt: clock(), finishedAt: null, clock };
 }
 
 export function newGame(ctx: KlondikeContext, mode: KlondikeMode, seed: number): Step {
-    return { context: fresh(mode, seed, ctx.deal), events: [{ type: 'dealt' }] };
+    return { context: fresh(mode, seed, ctx.deal, ctx.clock), events: [{ type: 'dealt' }] };
 }
 
 /** The context before a change goes on the history. */
@@ -35,7 +37,7 @@ function remember(ctx: KlondikeContext): KlondikeContext['history'] {
 /** A finished table gets its time and the announcement. */
 function settle(ctx: KlondikeContext, events: KlondikeEmitted[]): Step {
     if (!won(ctx.table) || ctx.finishedAt !== null) return { context: ctx, events };
-    const finishedAt = Date.now();
+    const finishedAt = ctx.clock();
     return { context: { ...ctx, finishedAt }, events: [...events, { type: 'won', moves: ctx.moves, score: ctx.score, time: finishedAt - ctx.startedAt }] };
 }
 

@@ -43,6 +43,8 @@ CREATE INDEX IF NOT EXISTS players_bot ON players (bot, name_key);`;
 
 const COLUMNS = 'id, operator, external, name, bot, profile, created_at, last_seen';
 const PAGE = 50;
+/** A name search for `LIKE`: lower case, its wildcards (% _) and the escape (\) taken literally. */
+const likeText = (query) => String(query ?? '').toLowerCase().replace(/[\\%_]/g, (c) => '\\' + c);
 
 /** The ratings of player `id` among rating rows: game → { rating, games, wins, draws, losses }. */
 const ratingsFor = (id, ratings) => Object.fromEntries(ratings.filter((r) => String(r.player) === String(id))
@@ -101,8 +103,8 @@ async function postgres(settings) {
             await pool.query('insert into platform.matches (game, players, result) values ($1, $2, $3)', [game, JSON.stringify(players), JSON.stringify(result)]);
         },
         async list({ bot = null, query = '', ids = null, offset = 0, limit = PAGE }) {
-            const where = ['($1::boolean is null or bot = $1)', "($2 = '' or name_key like '%' || $2 || '%')", '($3::uuid[] is null or id = any($3::uuid[]))'];
-            const args = [bot, query.toLowerCase(), ids];
+            const where = ['($1::boolean is null or bot = $1)', "($2 = '' or name_key like '%' || $2 || '%' escape '\\')", '($3::uuid[] is null or id = any($3::uuid[]))'];
+            const args = [bot, likeText(query), ids];
             const [{ total }] = await q(`select count(*)::int as total from platform.players where ${where.join(' and ')}`, args);
             const rows = await q(`select ${COLUMNS} from platform.players where ${where.join(' and ')} order by last_seen desc nulls last, name_key limit $4 offset $5`, [...args, limit, offset]);
             return { total, rows: rows.map((row) => shape(row, [])), ratings: await ratingsOf(rows.map((r) => r.id)) };
@@ -152,8 +154,8 @@ async function sqlite(file) {
             db.prepare('INSERT INTO matches (game, players, result) VALUES (?, ?, ?)').run(game, JSON.stringify(players), JSON.stringify(result));
         },
         async list({ bot = null, query = '', ids = null, offset = 0, limit = PAGE }) {
-            const where = ['(? IS NULL OR bot = ?)', "(? = '' OR name_key LIKE '%' || ? || '%')"];
-            const args = [bot === null ? null : Number(bot), bot === null ? null : Number(bot), query.toLowerCase(), query.toLowerCase()];
+            const where = ['(? IS NULL OR bot = ?)', "(? = '' OR name_key LIKE '%' || ? || '%' ESCAPE '\\')"];
+            const args = [bot === null ? null : Number(bot), bot === null ? null : Number(bot), likeText(query), likeText(query)];
             if (ids) where.push(`id IN (${ids.map(() => '?').join(',') || "''"})`), args.push(...ids);
             const { total } = db.prepare(`SELECT count(*) AS total FROM players WHERE ${where.join(' AND ')}`).get(...args);
             const rows = db.prepare(`SELECT ${COLUMNS} FROM players WHERE ${where.join(' AND ')} ORDER BY last_seen IS NULL, last_seen DESC, name_key LIMIT ? OFFSET ?`)

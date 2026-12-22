@@ -35,6 +35,13 @@ export function startHand(ctx: CanastaContext): Step {
 /** The first meld's minimum for the seat on turn. */
 export const minimumFor = (ctx: CanastaContext, seat: Seat = ctx.table.turn) => minimumMeld(ctx.totals[seat]);
 
+/** Whether MELD with these cards would be taken now (the game enables its button from this). */
+export const canMeld = (ctx: CanastaContext, ids: string[]) => ids.length >= 3 && newMeld(ctx.table, ids, minimumFor(ctx)) !== null;
+/** Whether ADD of these cards to the meld of `rank` would be taken now. */
+export const canAdd = (ctx: CanastaContext, rank: Rank, ids: string[]) => ids.length > 0 && addToMeld(ctx.table, rank, ids) !== null;
+/** Whether DISCARD of this card would be taken now. */
+export const canThrow = (ctx: CanastaContext, id: string) => discard(ctx.table, id) !== null;
+
 const set = (ctx: CanastaContext, table: Table, events: CanastaEmitted[]): Step => ({ context: { ...ctx, table }, events });
 const refused = (ctx: CanastaContext): Step => ({ context: ctx, events: [{ type: 'refused' }] });
 

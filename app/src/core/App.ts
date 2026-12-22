@@ -81,7 +81,7 @@ export class App {
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
             controls && info.id === 'belot' ? controlRightInset(controls, this.stage, look) : undefined));
         this.startUpdateChecker();
-        Object.assign(globalThis, { app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
+        exposeForChecks({ app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
         await preroll;
         await launched.game.start();
         const view = launched.host.view;
@@ -171,7 +171,7 @@ export class App {
 
         const built = new Date(__APP_BUILT_AT__);
         showcase.setInfo(`build ${__APP_VERSION__.slice(0, 7)} · ${built.toTimeString().slice(0, 5)}`);
-        Object.assign(globalThis, { app: this, showcase, stage: this.stage, network: this.injector.get(NETWORK), bus: this.injector.get(APP_BUS) });
+        exposeForChecks({ app: this, showcase, stage: this.stage, network: this.injector.get(NETWORK), bus: this.injector.get(APP_BUS) });
     }
 
     /** Reload when a newer build is deployed (not while typing). */
@@ -192,4 +192,14 @@ function showBanner(text: string): void {
     el.textContent = text;
     document.body.append(el);
     requestAnimationFrame(() => el.classList.add('show'));
+}
+
+/**
+ * Handles for the checks and for debugging (`globalThis.game` …): only in an automated browser (Playwright –
+ * the smoke test, shot.py) or with `?debug`, so a player's console cannot reach the running game.
+ */
+function exposeForChecks(handles: object): void {
+    const automated = Boolean(globalThis.navigator?.webdriver);
+    const asked = new URLSearchParams(globalThis.location?.search ?? '').has('debug');
+    if (automated || asked) Object.assign(globalThis, handles);
 }
