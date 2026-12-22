@@ -1,3 +1,4 @@
+import { Horizon } from './Horizon';
 import * as T from 'three';
 import type { AdventureModels } from './AdventureModels';
 import { seaSurface } from './SeaSurface';
@@ -14,16 +15,17 @@ const plants: Partial<Record<Mode, string>> = {
 };
 const mist: Partial<Record<Mode, number>> = {
     lion: 0xffc567, west: 0xffc988, jeep: 0xffcc98, city: 0xb36289,
-    shark: 0x066c97, dino: 0x91cba1, space: 0x271659,
+    dragon: 0x66998b, shark: 0x066c97, dino: 0x91cba1, space: 0x271659,
 };
 
 /** Distant art turns with the camera. The traversable surface follows the mission height field. */
 export class Landscape {
     private dead = false;
     private edges?: T.Texture;
-    private sky?: T.Texture;
+    private horizon: Horizon;
     private sea?: ReturnType<typeof seaSurface>;
     private trees: T.InstancedMesh[] = [];
+    private belt: T.InstancedMesh[] = [];
     private sites: T.Matrix4[] = [];
     private sun: T.DirectionalLight;
     private floor?: T.MeshLambertMaterial;
@@ -51,8 +53,7 @@ export class Landscape {
         const rim = new T.DirectionalLight(m === 'space' ? 0x57caff : dusk ? 0xff9657 : 0xffe6b0, 1.15);
         rim.position.set(-5, 2, -8);
         scene.add(new T.HemisphereLight(m === 'city' ? 0xc2baff : 0xfffaff, 0xb4abcd, 1.72), this.sun, this.sun.target, rim);
-        const path = m === 'pirate' ? './asset-packs/gold/games/pirate-seas/horizon.webp' : root + m + '.webp';
-        this.texture(path, map => { map.wrapT = T.ClampToEdgeWrapping; this.sky = map; scene.background = map; });
+        this.horizon = new Horizon(scene, m, invalidate);
         if (soil[m]) this.ground(soil[m]);
         if (m === 'eagle' || m === 'island' || m === 'pirate') {
             this.sea = seaSurface(m === 'island' ? [[0, 0, 57]] : m === 'eagle' ? [] : undefined);
@@ -77,9 +78,14 @@ export class Landscape {
         const m = this.mode;
         const geo = new T.PlaneGeometry(230, 230, 184, 184).rotateX(-Math.PI / 2);
         const pos = geo.attributes.position, uv = geo.attributes.uv, colors = [];
+        const expand = (v: number) => v + Math.sign(v) * Math.max(0, Math.abs(v) - 72) ** 2 * 0.047;
         const tile = m === 'shark' ? 14 : m === 'lion' ? 5 : 8;
         for (let i = 0; i < pos.count; i++) {
-            const x = pos.getX(i), z = pos.getZ(i);
+            // Stretch only the outer rows beyond the playable area, keeping the
+            // original vertex density by the player and on the rally track.
+            const x = expand(pos.getX(i)), z = expand(pos.getZ(i));
+            pos.setX(i, x);
+            pos.setZ(i, z);
             pos.setY(i, land(m, x, z));
             uv.setXY(i, (x + 0.48 * Math.sin(z * 0.65)) / tile, (z + 0.41 * Math.cos(x * 0.53)) / tile);
             const variation = 0.88 + 0.1 * Math.sin(x * 0.45 + z * 0.15) + 0.13 * this.random();
@@ -92,7 +98,9 @@ export class Landscape {
         const mat = this.floor = new T.MeshLambertMaterial({ vertexColors: true, transparent: true });
         mat.onBeforeCompile = shader => {
             shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-                diffuseColor.a *= 1. - smoothstep(44., 78., length(vViewPosition));
+                // Keep the land under the mountains even when looking down from altitude.
+                float reach = smoothstep(3., 13., cameraPosition.y);
+                diffuseColor.a *= 1. - smoothstep(49. + 33. * reach, 84. + 47. * reach, length(vViewPosition));
                 #include <opaque_fragment>
             `);
         };
@@ -208,6 +216,30 @@ export class Landscape {
             mesh.visible = true;
         });
     }
+    /** Two belts, beyond the flight boundary. They never enter collision tests. */
+    private asteroids() {
+        if (this.belt.length) return;
+        const rock = this.models.scenery('asteroid');
+        if (!rock) return;
+        const n = 64;
+        for (const mesh of rock.children) {
+            if (!(mesh instanceof T.Mesh)) continue;
+            const batch = new T.InstancedMesh(mesh.geometry, mesh.material, n);
+            this.belt.push(batch);
+            this.scene.add(batch);
+        }
+        const obj = new T.Object3D();
+        for (let i = 0; i < n; i++) {
+            const angle = i * 2.4 + this.random() * 0.1;
+            const radius = (i % 2 ? 99 : 151) + this.random() * 10;
+            const y = Math.sin(angle * 2.2) * 16 + (i % 2 ? 13 : -18) + this.random() * 10;
+            obj.position.set(Math.sin(angle) * radius, y, -Math.cos(angle) * radius);
+            obj.rotation.set(i, angle, i * 0.8);
+            obj.scale.setScalar(0.26 + this.random() * 0.72);
+            obj.updateMatrix();
+            for (const batch of this.belt) batch.setMatrixAt(i, obj.matrix);
+        }
+    }
     private particles() {
         const vertices = [];
         for (let i = 0; i < 1800; i++) vertices.push(this.random() * 150 - 75, this.random() * 60 - 25, this.random() * 150 - 75);
@@ -229,22 +261,18 @@ export class Landscape {
         }
         if (this.floor && mode === 'island') this.floor.color.setRGB(1, 1 - time * 0.0034, 1 - time * 0.0055);
         if (this.dust) this.dust.position.y = Math.sin(time * 0.36) * 1.2;
+        if (mode === 'space') this.asteroids();
         this.vegetation(camera, s);
-        if (this.sky) {
-            const center = mode === 'kingdom' || mode === 'lion' ? 0.8 : mode === 'jeep' ? 0.66 : 0.5;
-            const span = Math.atan(camera.aspect * Math.tan(camera.fov * Math.PI / 360)) * 1.28;
-            this.sky.repeat.set(mode === 'space' ? span * 0.55 : span, mode === 'space' ? 0.83 : 2.72);
-            this.sky.offset.set(center - this.sky.repeat.x / 2 + s.view * 2 / Math.PI, mode === 'space' ? 0.15 : mode === 'eagle' ? -1.34 : -1.5);
-        }
     }
     destroy() {
         this.dead = true;
         this.sun.shadow.dispose();
         this.floor?.map?.dispose();
-        this.sky?.dispose();
+        this.horizon.destroy();
         this.edges?.dispose();
         this.dust?.geometry.dispose();
         this.dust?.material.dispose();
         this.trees.forEach(batch => batch.dispose());
+        this.belt.forEach(batch => batch.dispose());
     }
 }

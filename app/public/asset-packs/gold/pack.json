@@ -976,6 +976,82 @@
       "file": "../adventures/art/edges.webp",
       "note": "Растения, корали и отломки · GPT"
     },
+    "adventures-depth-alpine": {
+      "file": "../adventures/art/depth/alpine.webp",
+      "note": "Заснежени върхове · 3D приключения · GPT"
+    },
+    "adventures-depth-arch": {
+      "file": "../adventures/art/depth/arch.webp",
+      "note": "Скална арка · 3D приключения · GPT"
+    },
+    "adventures-depth-coral": {
+      "file": "../adventures/art/depth/coral.webp",
+      "note": "Цветни корали · 3D приключения · GPT"
+    },
+    "adventures-depth-factory": {
+      "file": "../adventures/art/depth/factory.webp",
+      "note": "Стара фабрика · 3D приключения · GPT"
+    },
+    "adventures-depth-falls": {
+      "file": "../adventures/art/depth/falls.webp",
+      "note": "Горски водопад · 3D приключения · GPT"
+    },
+    "adventures-depth-ferns": {
+      "file": "../adventures/art/depth/ferns.webp",
+      "note": "Папрати и палми · 3D приключения · GPT"
+    },
+    "adventures-depth-grove": {
+      "file": "../adventures/art/depth/grove.webp",
+      "note": "Акации · 3D приключения · GPT"
+    },
+    "adventures-depth-hamlet": {
+      "file": "../adventures/art/depth/hamlet.webp",
+      "note": "Средновековно село · 3D приключения · GPT"
+    },
+    "adventures-depth-karst": {
+      "file": "../adventures/art/depth/karst.webp",
+      "note": "Остров със стръмни скали · 3D приключения · GPT"
+    },
+    "adventures-depth-lake": {
+      "file": "../adventures/art/depth/lake.webp",
+      "note": "Брегът на езерото · 3D приключения · GPT"
+    },
+    "adventures-depth-mesa": {
+      "file": "../adventures/art/depth/mesa.webp",
+      "note": "Пясъчникови скали · 3D приключения · GPT"
+    },
+    "adventures-depth-nebula": {
+      "file": "../adventures/art/depth/nebula.webp",
+      "note": "Звездна мъглявина · 3D приключения · GPT"
+    },
+    "adventures-depth-palace": {
+      "file": "../adventures/art/depth/palace.webp",
+      "note": "Дворец на хълма · 3D приключения · GPT"
+    },
+    "adventures-depth-palms": {
+      "file": "../adventures/art/depth/palms.webp",
+      "note": "Палми на плажа · 3D приключения · GPT"
+    },
+    "adventures-depth-plateau": {
+      "file": "../adventures/art/depth/plateau.webp",
+      "note": "Плато в саваната · 3D приключения · GPT"
+    },
+    "adventures-depth-ruins": {
+      "file": "../adventures/art/depth/ruins.webp",
+      "note": "Градски руини · 3D приключения · GPT"
+    },
+    "adventures-depth-shelf": {
+      "file": "../adventures/art/depth/shelf.webp",
+      "note": "Коралов риф · 3D приключения · GPT"
+    },
+    "adventures-depth-tower": {
+      "file": "../adventures/art/depth/tower.webp",
+      "note": "Крепост в планината · 3D приключения · GPT"
+    },
+    "adventures-depth-volcano": {
+      "file": "../adventures/art/depth/volcano.webp",
+      "note": "Вулкан · 3D приключения · GPT"
+    },
     "pirate-seas-horizon": {
       "file": "games/pirate-seas/horizon.webp",
       "note": "Тропическият хоризонт на 3D маршрута · GPT"

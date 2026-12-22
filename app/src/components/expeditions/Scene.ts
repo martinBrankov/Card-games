@@ -38,7 +38,7 @@ export class Scene {
         this.inset = inset / h;
         this.size = w / h;
         this.camera.aspect = this.size;
-        const d = Math.min(window.devicePixelRatio || 1, 1.65, 1440 / Math.max(w, h));
+        const d = Math.min(window.devicePixelRatio || 1, 2, 1920 / Math.max(w, h));
         this.renderer.setSize(Math.max(1, w * d), Math.max(1, h * d), false);
     }
     private init(s: State) {

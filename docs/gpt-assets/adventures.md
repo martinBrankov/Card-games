@@ -20,13 +20,17 @@
 
 ## Сцени на приключенията
 
-Файловете са в `app/public/asset-packs/adventures/`. В „Асети“ в пакета Gold има преглед на всеки нов модел и на графиките. Пиратският маршрут запазва собствения си пакет.
+Файловете са в `app/public/asset-packs/adventures/`. В „Асети“ в пакета Gold има преглед на всеки нов модел и на графиките. Пиратският маршрут запазва собствената си панорама и използва общите острови на среден и близък план.
 
 | Файлове | Съдържание |
 |---|---|
 | lion, west, space, city, eagle, jeep, kingdom, island, shark, dino, dragon | ✅ 11 герои и превозни средства от Meshy (.glb) и съответните панорами от GPT (art/*.webp) |
 | fort, acacia, cactus, palm, pine | ✅ Крепост и четири вида растителност от Meshy (.glb) |
 | dry, dust, meadow, moss, reef, road, sand, trail | ✅ Осем текстури на терена от GPT (art/*.webp) |
+| art/depth/ · plateau, grove, mesa, arch, ruins, factory | ✅ Шест отделни прозрачни пейзажа за саваната, каньоните и града |
+| art/depth/ · falls, lake, palace, hamlet, alpine, tower | ✅ Шест отделни прозрачни пейзажа за езерото, кралството и дракона |
+| art/depth/ · karst, palms, volcano, ferns, shelf, coral | ✅ Шест отделни прозрачни пейзажа за островите, джунглата и рифа |
+| art/depth/nebula.webp | ✅ Звездна карта за „Космическа одисея“ вместо старата панорама space.webp |
 | art/edges.webp | ✅ Прозрачен атлас с треви, листа, корали, камъни и отломки |
 | art/icons.webp | ✅ Прозрачен атлас с 16 златни икони за целите и действията |
 

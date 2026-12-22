@@ -96,6 +96,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-22 · The 12 expeditions share Horizon.ts. A panoramic world-ray shader handles the wrap. Two curved scenery layers sit outside the playable disc at 103 and 156 m, with art in adventures/art/depth. Space has a new nebula and two instanced belts of non-interactive asteroids. The 3D render target is capped at 2× and 1920 px on its longest side. Check ±π, steep flight angles and lateral motion when changing the horizon or terrain fade.
+
 - 2026-12-22 · The eleven non-pirate expeditions use Landscape, individual horizons, textured terrain, instanced scenery and a shared mission HUD. Meshy GLBs and WebP art live in app/public/asset-packs/adventures. Keep the 12-character SHA-256 prefixes in components/expeditions/assets.json in sync with GLBs. Motion is procedural on unrigged meshes. Pirate-seas still uses VoyageScene and shares the water shader with island and eagle.
 
 - 2026-12-22 · Battleship now offers “Пиратски морета · 3D” during placement. The optional four-chest voyage uses a lazy Three.js scene with five Meshy GLBs, a GPT horizon, animated water and a separate XState machine. Leaving releases the renderer and restores the fleet. Classic turns and the independent pirate-seas entry stay intact. Shared controls now sit above dynamically mounted scenery. See `app/docs/games.md` and `voyage.sim.ts`.
