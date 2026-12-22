@@ -19,6 +19,8 @@ export interface ModalButton {
 export interface ModalConfig {
     texts: { title: string; message: string };
     buttons: ModalButton[];
+    /** A run's progress or final scores. The heading and actions remain visible when these lines scroll. */
+    summary?: { caption?: string; lines: string[]; stars?: number };
     /** Optional local rules page, without closing or restarting the game. */
     rulesText?: string;
     /** Any display object shown under the message (form fields…). */
@@ -147,7 +149,8 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     // ---------------------------------------------------------------- building
 
     private buildDialog(): void {
-        const { content, buttonLayout, texts, textColor } = this.config;
+        const { content, buttonLayout, texts, textColor, summary } = this.config;
+        const adventure = this.uiLook.table?.palette.adventure;
         const rules = this.rulesPage;
         const nav = this.uiLook.table?.navigation;
         // the rules page goes back with the menu's own back button (its label is the game's)
@@ -164,9 +167,11 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 buttons.splice(buttons.findIndex(b => b.value === dismiss), 1);
                 buttons.unshift({ value: dismiss, label: nav.resumeLabel, glyph: 'play' });
             }
-            if (nav.sound) buttons.push({ value: 'table-sound', label: nav.sound.label() });
+            if (nav.sound) buttons.push({ value: 'table-sound', label: nav.sound.label(), glyph: 'sound' });
             if (full) buttons.push({ value: 'table-full', label: full, glyph: document.fullscreenElement ? 'shrink' : 'full' });
-            buttons.push({ value: 'table-home', label: nav.homeLabel });
+            buttons.push({ value: 'table-home', label: nav.homeLabel, glyph: 'home' });
+        } else if (adventure && nav && summary && !dismiss) {
+            buttons.push({ value: 'table-home', label: nav.homeLabel, glyph: 'home', secondary: true });
         }
         const title = rules?.label ?? texts.title;
         const previous = this.scroll?.scrollPosition ?? 0;
@@ -184,8 +189,19 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         let y = PAD;
         if (this.uiLook.table && this.screenH > 300) {
             const mark = new Sprite(this.uiLook.table.mark);
-            mark.setSize(40,40);
-            mark.position.set(W/2-20,26);
+            mark.anchor.set(.5);
+            mark.setSize(adventure ? 46 : 40);
+            mark.position.set(W / 2, 46);
+            if (adventure) {
+                const ornament = new Graphics();
+                const span = Math.min(87, W / 2 - 64);
+                if (span > 38) for (const sign of [-1, 1]) {
+                    const x = W / 2 + sign * 32;
+                    ornament.poly([x, 44, W / 2 + sign * span, 46, x, 48]).fill(0xffcf73);
+                    ornament.circle(x, 46, 2.4).fill(0xffe6a3);
+                }
+                parts.push(ornament);
+            }
             parts.push(mark);
             y = 78;
             const dismiss = rules ? 'back' : this.config.dismissValue ?? buttons.find(b => ['close','back','cancel'].includes(b.value))?.value;
@@ -204,6 +220,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         let bodyH = 0;
         const message = this.readingRules ? this.config.rulesText : this.returnedToMenu ? '' : texts.message;
         if (message) bodyH = this.addText(body, message, 0, Math.max(1, inner - 10), { size: 16, color: textColor ?? 0xc8d3de });
+        if (summary) bodyH = this.addSummary(body, summary, inner);
         if (content) {
             if (bodyH) bodyH += 14;
             content.position.set(PAD, bodyH);
@@ -266,6 +283,41 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         this.dialogH = y;
         this.dialog.hitArea = new Rectangle(0, 0, W, y);
         this.dialog.pivot.set(W / 2, y / 2);
+    }
+
+    private addSummary(parts: Container[], summary: NonNullable<ModalConfig['summary']>, width: number) {
+        const cx = PAD + width / 2;
+        const background = new Graphics();
+        parts.push(background);
+        let y = 12;
+        const line = (text: string, caption = false) => {
+            const label = this.make(Label, {
+                texts: { text }, size: caption ? 17 : 15, weight: '700',
+                color: caption ? 0xffd989 : 0xf2f9ff, font: caption ? 'serif' : 'ui',
+                wrapWidth: Math.max(1, width - 18), align: 'center', anchorX: .5,
+            });
+            label.position.set(cx, y);
+            parts.push(label);
+            y += label.layoutHeight + 5;
+        };
+        if (summary.stars) {
+            const stars = new Graphics();
+            for (let i = 0; i < 3; i++) {
+                const radius = i === 1 ? 17 : 14;
+                stars.star(cx + (i - 1) * 40, y + (i === 1 ? 17 : 21), 5, radius, radius * .5)
+                    .fill(i < summary.stars ? 0xffce65 : 0x29435e)
+                    .stroke({ color: 0xffe6a9, alpha: i < summary.stars ? .95 : .35, width: 1.2 });
+            }
+            parts.push(stars);
+            y += 42;
+        }
+        if (summary.caption) line(summary.caption, true);
+        for (const text of summary.lines) line(text);
+        const height = y + 7;
+        background.roundRect(PAD, 0, width, height, 14)
+            .fill({ color: 0x001222, alpha: this.uiLook.table ? .44 : .78 })
+            .stroke({ color: 0xffda8b, alpha: .32, width: 1 });
+        return height;
     }
 
     private addText(parts: Container[], text: string, y: number, width: number, style: { size: number; weight?: '700'; color?: number }): number {

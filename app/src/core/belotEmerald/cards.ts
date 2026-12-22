@@ -1,4 +1,5 @@
 const icons: Record<string,string> ={
+ home:'M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9',
  menu:'M3 6H21M3 12H21M3 18H21',
  sound:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',
  mute:'M3 9H7L12 5V19L7 15H3ZM16 9L22 15M22 9L16 15',

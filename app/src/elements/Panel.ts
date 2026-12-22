@@ -65,8 +65,9 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
         const fallback = { fill: theme.panel, border: theme.border, borderWidth: 1.5, radius: 14 };
         if (this.uiLook.table && this.config.themed !== false && (!background || this.config.dialog || this.config.control || (background && typeof background !== 'string' && 'texture' in background && background.slice))) {
             const dialog = !!this.config.dialog;
-            this.skin.drawShape({ fill: this.uiLook.table.palette.panel, fillAlpha: dialog ? 1 : .8, border: dialog ? 0xe6d39d : 0x786c54, borderAlpha: dialog ? .33 : 1,
-                borderWidth: 1, radius: dialog ? 26 : 14, shadow: dialog }, width, height, 14, dialog ? this.uiLook.table.dialog : undefined);
+            const adventure = dialog && this.uiLook.table.palette.adventure;
+            this.skin.drawShape({ fill: this.uiLook.table.palette.panel, fillAlpha: dialog ? 1 : .8, border: adventure ? 0xffda88 : dialog ? 0xe6d39d : 0x786c54, borderAlpha: adventure ? .92 : dialog ? .33 : 1,
+                borderWidth: adventure ? 1.5 : 1, radius: dialog ? 26 : 14, shadow: dialog }, width, height, 14, dialog ? this.uiLook.table.dialog : undefined);
         } else if (this.uiLook.glass && (this.config.control || this.config.dialog)) {
             this.skin.visible = false;
             if (!this.pane) {

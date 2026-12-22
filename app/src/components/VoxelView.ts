@@ -1,4 +1,4 @@
-import { styleCaption, glassDialog, glassFace, GlassPanes } from '../elements/base/glass';
+import { styleCaption, GlassPanes } from '../elements/base/glass';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
@@ -11,7 +11,6 @@ export type { VoxelFrame, VoxelInput, VoxelPalette, VoxelBlockLook, VoxelCell, V
 export interface VoxelViewTexts {
     dig: string;
     place: string;
-    again: string;
     /** Under the 3D picture when WebGL is missing. */
     unavailable: string;
 }
@@ -25,10 +24,10 @@ export interface VoxelViewConfig {
 
 type Size = { width: number; height: number; topInset?: number };
 export type VoxelViewCommands = { resize: Size; frame: VoxelFrame; sample: number };
-export type VoxelViewOutput = { controls: VoxelInput; again: void };
+export type VoxelViewOutput = { controls: VoxelInput };
 
 const DEFAULTS: VoxelViewConfig = {
-    texts: { dig: 'Копай', place: 'Сложи', again: 'Нова игра', unavailable: '3D не се поддържа на това устройство' },
+    texts: { dig: 'Копай', place: 'Сложи', unavailable: '3D не се поддържа на това устройство' },
     assets: { atlas: null },
     palette: { columns: 1, rows: 1, blocks: {} },
 };
@@ -45,11 +44,11 @@ type Button = { kind: 'dig' | 'place'; x: number; y: number; r: number };
 /**
  * A third-person world of blocks for phones and keyboards: the 3D picture (`voxel/VoxelScene`, three.js, loaded
  * lazily) under a HUD — crystals and blocks, a sun that moves to sunset, a notice line, a stick on the left half,
- * a drag on the right half that turns the camera, two round buttons (dig, place), the result with „Нова игра“.
+ * a drag on the right half that turns the camera, two round buttons (dig, place).
  * Keyboard: W A S D or the stick keys move, Q E or ← → turn, Space digs, F places.
  *
  * Commands: `resize`, `frame` (what to show), `sample` (once per display frame: sends `controls`).
- * Output: `controls` (the input of that frame), `again` (the result's button).
+ * Output: `controls` (the input of that frame).
  */
 export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, VoxelViewOutput> {
     private readonly picture = new Sprite();
@@ -62,13 +61,11 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
     private readonly panes = new GlassPanes(this.frost);
     private readonly buttons = new Graphics();
     private readonly labels = { dig: new Text({ text: '' }), place: new Text({ text: '' }) };
-    private readonly result = new Container();
     private world?: VoxelScene;
     private frame?: VoxelFrame;
     private size: Size = { width: 1, height: 1 };
     private dt = 0;
     private failed = false;
-    private shownResult: string | null = null;
     private shownNotice: string | null = null;
     // input
     private readonly keys = new Set<string>();
@@ -79,7 +76,6 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
     private dragId: number | null = null;
     private dragX = 0;
     private turn = 0;
-    private againButton: Rectangle | null = null;
     readonly sceneReady: Promise<void>;
 
     constructor(settings?: Settings<VoxelViewConfig>, context?: ComponentContext) {
@@ -91,7 +87,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             text.anchor.set(0.5, 0.5);
             text.text = this.config.texts[kind as 'dig' | 'place'];
         }
-        this.hud.addChild(this.bar, this.crystals, this.blocks, this.stick, this.panes, this.buttons, this.labels.dig, this.labels.place, this.notice, this.result);
+        this.hud.addChild(this.bar, this.crystals, this.blocks, this.stick, this.panes, this.buttons, this.labels.dig, this.labels.place, this.notice);
         this.addChild(this.picture, this.hud);
         this.eventMode = 'static';
         this.onCommand('resize', (size) => {
@@ -140,10 +136,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
 
     private down(e: FederatedPointerEvent) {
         const { x, y } = e.getLocalPosition(this);
-        if (this.frame?.hud.result) {
-            if (this.againButton?.contains(x, y)) this.notify('again');
-            return;
-        }
+        if (this.frame?.hud.result) return;
         const button = this.buttonList().find((b) => Math.hypot(x - b.x, y - b.y) <= b.r + 8);
         if (button) this.held.set(e.pointerId, button.kind);
         else if (x < this.size.width * 0.45 && this.stickId === null) {
@@ -177,7 +170,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
     }
 
     private readonly keyDown = (e: KeyboardEvent) => {
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+        if (this.frame?.hud.result || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
         this.keys.add(e.code);
         if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     };
@@ -216,7 +209,6 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             this.picture.height = h + topInset;
         }
         this.shownNotice = null;
-        this.shownResult = null;
         this.render();
     }
 
@@ -230,7 +222,12 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         this.drawBar(frame);
         this.drawControls();
         this.drawNotice(this.failed ? this.config.texts.unavailable : frame.hud.notice);
-        this.drawResult(frame);
+        if (frame.hud.result) {
+            this.held.clear();
+            this.keys.clear();
+            this.stickId = this.dragId = null;
+            this.turn = 0;
+        }
     }
 
     /** Crystals, blocks and the sun on its way to sunset. */
@@ -333,64 +330,6 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         const box = new Graphics().roundRect(-label.width / 2 - 16, -10, label.width + 32, label.height + 20, 16).fill({ color: NOTICE_FILL, alpha: .89 }).stroke({ color: GOLD, width: 1 });
         this.notice.addChild(box, label);
         this.notice.position.set(w / 2, 79);
-    }
-
-    /** The end of a game: a card with the title, lines, stars and the button for a new game. */
-    private drawResult(frame: VoxelFrame) {
-        const result = frame.hud.result;
-        const key = result ? JSON.stringify(result) : null;
-        if (key === this.shownResult) return;
-        this.shownResult = key;
-        this.result.removeChildren().forEach((child) => child.destroy());
-        this.againButton = null;
-        if (!result) return;
-        this.held.clear();
-        this.stickId = this.dragId = null;
-        const { width: w, height: h } = this.size;
-        const font = this.uiLook.table ? 'EmeraldLora' : this.context.theme.font;
-        const width = Math.min(w - 40, 360);
-        const shade = new Graphics().rect(0, 0, w, h).fill({ color: 0x050a12, alpha: 0.45 });
-        const card = new Container();
-        const title = new Text({ text: result.title, style: { fontFamily: font, fontSize: 26, fontWeight: '800', fill: 0xffe08a, align: 'center', wordWrap: true, wordWrapWidth: width - 40 } });
-        title.anchor.set(0.5, 0);
-        title.position.set(width / 2, 22);
-        let y = title.y + title.height + 12;
-        const stars = new Graphics();
-        if (result.stars > 0) {
-            for (let i = 0; i < 3; i++) {
-                const cx = width / 2 + (i - 1) * 46;
-                const points: number[] = [];
-                for (let k = 0; k < 10; k++) {
-                    const r = k % 2 ? 9 : 20;
-                    const a = -Math.PI / 2 + (k * Math.PI) / 5;
-                    points.push(cx + Math.cos(a) * r, y + 20 + Math.sin(a) * r);
-                }
-                stars.poly(points).fill(i < result.stars ? 0xffd34d : 0x3a4656).stroke({ color: 0xffffff, width: 1.5, alpha: 0.5 });
-            }
-            y += 52;
-        }
-        const lines = new Text({ text: result.lines.join('\n'), style: { fontFamily: font, fontSize: 16, fill: 0xdfe8f0, align: 'center', lineHeight: 24, wordWrap: true, wordWrapWidth: width - 40 } });
-        lines.anchor.set(0.5, 0);
-        lines.position.set(width / 2, y);
-        y += lines.height + 20;
-        const button = new Graphics();
-        if (this.uiLook.glass) glassFace(button, this.frost, width / 2 - 100, y, 200, 50);
-        else button.roundRect(width / 2 - 100, y, 200, 50, 25).fill(0xf0a63a).stroke({ color: 0xffffff, width: 2, alpha: 0.8 });
-        const again = new Text({ text: this.config.texts.again, style: { fontFamily: font, fontSize: 19, fontWeight: '800', fill: this.uiLook.glass ? this.frost.ink : 0x1b1006 } });
-        if (this.uiLook.glass) {
-            styleCaption(again, this.frost.preset);
-            again.alpha = this.frost.preset.textAlpha / 100;
-        }
-        again.anchor.set(0.5, 0.5);
-        again.position.set(width / 2, y + 25);
-        y += 72;
-        const back = new Graphics();
-        if (this.uiLook.glass) glassDialog(back, this.frost, 0, 0, width, y, 'smoke');
-        else back.roundRect(0, 0, width, y, 22).fill({ color: 0x0e1a28, alpha: 0.92 }).stroke({ color: 0xffd34d, width: 2, alpha: 0.7 });
-        card.addChild(back, title, stars, lines, button, again);
-        card.position.set((w - width) / 2, Math.max(70, (h - y) / 2));
-        this.againButton = new Rectangle(card.x + width / 2 - 100, card.y + y - 72, 200, 50);
-        this.result.addChild(shade, card);
     }
 
     override destroy() {

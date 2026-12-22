@@ -12,9 +12,9 @@ export class SkyBridgesFactory extends GameFactory<SkyBridgesConfig, VoxelView, 
     protected readonly optionalAssetRoles = [ATLAS_ROLE];
 
     createComponents(): VoxelView {
-        const { dig, place, again, unavailable } = this.config.texts;
+        const { dig, place, unavailable } = this.config.texts;
         return this.create(VoxelView, {
-            texts: { dig, place, again, unavailable },
+            texts: { dig, place, unavailable },
             assets: { atlas: this.optionalAsset(ATLAS_ROLE) },
             palette: PALETTE,
         });

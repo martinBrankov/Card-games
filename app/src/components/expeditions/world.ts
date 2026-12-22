@@ -14,6 +14,11 @@ export const missions = {
     lion: [5, 140, 11, 0xffda74],
 } as const;
 export type Mode = keyof typeof missions;
+/** The pirate route shows the current leg. Other expeditions count completed objectives. */
+export function missionCount(s: State) {
+    return Math.min(missions[s.mode][0], s.score + Number(s.mode === 'pirate'));
+}
+
 export type Point = { x: number; z: number };
 /** The task on screen and the word of the action button (the game works them out: `game/expeditions/objectives.ts`). */
 export type Objective = readonly [task: string, action: string];

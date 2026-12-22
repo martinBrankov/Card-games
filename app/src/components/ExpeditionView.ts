@@ -1,7 +1,6 @@
 import { GlassPanes } from '../elements/base/glass';
 import { beginGlassFrame } from '../elements/base/glassCanvas';
 import { Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
-import { popupBlur } from './base/popupBlur';
 import { Component, type ComponentContext } from './base/Component';
 import type { Settings } from '../elements';
 import { Interface, type Action, type ExpeditionTexts } from './expeditions/interface';
@@ -36,12 +35,8 @@ const DEFAULTS: Config = {
 
 /** Adapter for the catalog and editor. */
 export class ExpeditionView extends Component<Config, Commands, Output> {
-    private readonly backdrop = { color: 0x061325, alpha: 0x88 / 255 };
-    get controlsShade() {
-        return this.hud.modal ? this.backdrop : null;
-    }
     private readonly panes = new GlassPanes(this.frost);
-    private hud = new Interface((action) => this.notify('action', action), this.context.dialogCrest?.source.resource, this.config.texts, this.uiLook, this.config.models && this.config.models + 'art/', this.config.voyage);
+    private hud = new Interface((action) => this.notify('action', action), this.config.texts, this.uiLook, this.config.models && this.config.models + 'art/', this.config.voyage);
     private scene = new Sprite();
     private layer = new Sprite();
     private world?: Scene | VoyageScene;
@@ -135,7 +130,6 @@ export class ExpeditionView extends Component<Config, Commands, Output> {
             this.scene.texture.source.update();
         }
         this.drawHud();
-        popupBlur(this.scene, !!this.hud.modal);
         if (this.layer.texture !== Texture.EMPTY) this.layer.texture.source.update();
     }
     override destroy() {

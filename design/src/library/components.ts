@@ -69,8 +69,8 @@ export const COMPONENTS: LibraryEntry[] = [
         return [{ caption: 'Стрелки 3D', part: cube }];
     }),
     component('VoxelView', ({ create }) => {
-        const { dig, place, again, unavailable } = DEFAULT_SKY_BRIDGES_CONFIG.texts;
-        const world = create(VoxelView, { texts: { dig, place, again, unavailable }, assets: { atlas: null }, palette: SKY_BRIDGES_PALETTE });
+        const { dig, place, unavailable } = DEFAULT_SKY_BRIDGES_CONFIG.texts;
+        const world = create(VoxelView, { texts: { dig, place, unavailable }, assets: { atlas: null }, palette: SKY_BRIDGES_PALETTE });
         world.commands.emit('resize', { width: 350, height: 680 });
         world.commands.emit('frame', skyBridgesSample());
         return [{ caption: 'Небесни мостове: кубичен свят (цветове без атласа)', part: world }];

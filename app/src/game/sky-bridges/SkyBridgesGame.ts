@@ -1,3 +1,4 @@
+import { AdventureDialog } from '../base/AdventureDialog';
 import { animationFrames } from 'rxjs';
 import type { VoxelView } from '../../components';
 import type { GameSettings } from '../base/GameEntry';
@@ -29,6 +30,7 @@ type Output = {
  */
 export class SkyBridgesGame extends Game<SkyBridgesConfig, { restart: void }, Output> {
     private readonly factory: SkyBridgesFactory;
+    private readonly dialog = new AdventureDialog(this.host);
     private view!: VoxelView;
     private logic!: SkyBridgesLogic;
     private dt = 0;
@@ -46,7 +48,6 @@ export class SkyBridgesGame extends Game<SkyBridgesConfig, { restart: void }, Ou
         this.view = this.factory.createComponents();
         this.logic = this.factory.createLogic();
         this.host.scene.add(this.view);
-        this.listen(this.view.output.on('again'), () => this.restart());
         this.onCommand('restart', () => this.restart());
     }
 
@@ -63,7 +64,16 @@ export class SkyBridgesGame extends Game<SkyBridgesConfig, { restart: void }, Ou
         let playing: boolean | null = null;
         this.listen(this.logic.state$, (snapshot) => {
             const s = snapshot.context;
-            this.view.commands.emit('frame', toFrame(s, this.config.texts));
+            const frame = toFrame(s, this.config.texts);
+            this.view.commands.emit('frame', frame);
+            const result = frame.hud.result;
+            if (result) {
+                this.dialog.show({
+                    title: result.title,
+                    summary: { lines: result.lines, stars: result.stars },
+                    restart: this.config.texts.again,
+                }, () => this.restart());
+            } else this.dialog.clear();
             if (playing !== (s.phase === 'playing')) {
                 playing = s.phase === 'playing';
                 this.notify('playing', playing);
@@ -101,6 +111,7 @@ export class SkyBridgesGame extends Game<SkyBridgesConfig, { restart: void }, Ou
     }
 
     protected teardown() {
+        this.dialog.clear();
         this.logic?.destroy();
         if (this.view) {
             this.host.scene.remove(this.view);

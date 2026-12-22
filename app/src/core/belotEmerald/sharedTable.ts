@@ -94,6 +94,7 @@ async function title(name: string, p: Palette, gameId: string) {
     c.fillStyle = '#fff2ce';
     c.textBaseline = 'middle';
     const words = name.toUpperCase();
+    const badge = p.adventure ? canvas(120, 120) : canvas(100, 100);
     if (p.adventure) {
         const index = adventures.indexOf(gameId);
         const atlas = index < 0 ? undefined : await image('./asset-packs/adventures/art/icons.webp').catch(() => undefined);
@@ -121,43 +122,48 @@ async function title(name: string, p: Palette, gameId: string) {
             c.lineTo(sign * 62, 7);
             c.fill();
         }
-        if (atlas) c.drawImage(atlas, index % 4 * 128, Math.floor(index / 4) * 128, 128, 128, -56, -56, 112, 112);
+        // A separate transparent emblem keeps the title's text and shadow out of the menu.
+        badge.translate(60, 60);
+        badge.fillStyle = badge.strokeStyle = gold;
+        if (atlas) badge.drawImage(atlas, index % 4 * 128, Math.floor(index / 4) * 128, 128, 128, -56, -56, 112, 112);
         else if (gameId === 'pirate-seas') {
-            c.lineWidth = 6;
-            c.lineCap = 'round';
-            c.beginPath();
+            badge.lineWidth = 6;
+            badge.lineCap = 'round';
+            badge.beginPath();
             for (let i = 0; i < 8; i++) {
-                c.rotate(Math.PI / 4);
-                c.moveTo(0, 0);
-                c.lineTo(0, 53);
+                badge.rotate(Math.PI / 4);
+                badge.moveTo(0, 0);
+                badge.lineTo(0, 53);
             }
-            c.moveTo(38, 0);
-            c.arc(0, 0, 38, 0, Math.PI * 2);
-            c.stroke();
-            c.beginPath();
-            c.arc(0, 0, 11, 0, Math.PI * 2);
-            c.fill();
+            badge.moveTo(38, 0);
+            badge.arc(0, 0, 38, 0, Math.PI * 2);
+            badge.stroke();
+            badge.beginPath();
+            badge.arc(0, 0, 11, 0, Math.PI * 2);
+            badge.fill();
         } else {
-            c.beginPath();
-            c.moveTo(0, -46);
-            c.lineTo(38, 0);
-            c.lineTo(0, 46);
-            c.lineTo(-38, 0);
-            c.closePath();
-            c.fill();
+            badge.beginPath();
+            badge.moveTo(0, -46);
+            badge.lineTo(38, 0);
+            badge.lineTo(0, 46);
+            badge.lineTo(-38, 0);
+            badge.closePath();
+            badge.fill();
         }
+        c.drawImage(badge.canvas, -60, -60);
     } else {
         const scale = Math.min(1, 750/(c.measureText(words).width+132));
         c.translate(384,80);
         c.scale(scale,scale);
         c.translate(-(c.measureText(words).width+132)/2,0);
+        badge.drawImage(mark, 0, 0);
         c.drawImage(mark,0,-55,110,110);
         c.fillText(words,132,5);
     }
-    const badge = canvas(100,100);
-    badge.drawImage(mark,0,0);
     const icons = new Map<string, Texture>();
-    await Promise.all(['play','rules','renew','full','shrink'].map(async id => {
+    const ids = ['play','rules','renew','full','shrink'];
+    if (p.adventure) ids.push('home', 'sound');
+    await Promise.all(ids.map(async id => {
         const glyph = canvas(64,64);
         glyph.drawImage(await svg(64,64,icon(id).replace('currentColor','#ffffff'),p),0,0);
         icons.set(id, Texture.from(glyph.canvas, true));

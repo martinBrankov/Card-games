@@ -1,9 +1,8 @@
 import { anchor, bottom, clock, gradient, heading, health, joystick, panel, stickInset, trim } from './instruments';
-import { canvasDialog, canvasGlass, paintCaption, captionInk, glassButton } from '../../elements/base/glassCanvas';
+import { paintCaption, captionInk, glassButton } from '../../elements/base/glassCanvas';
 import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from '../../elements/base/look';
 import { CanvasHint } from '../base/hintTiming';
-import { blurHud } from '../base/blurHud';
-import { bearing, clamp, distance, missions, reach, type ExpeditionFrame, type Mode, type State } from './world';
+import { bearing, clamp, distance, missionCount, missions, reach, type ExpeditionFrame, type Mode, type State } from './world';
 
 /** Every word of an expedition's screen (the game gives them; `{name}` places are filled in). */
 export interface ExpeditionTexts {
@@ -88,7 +87,7 @@ export class Interface {
         return this.uiLook.glass ?? DEFAULT_GLASS;
     }
 
-    constructor(private send: (a: Action) => void, private crest: HTMLCanvasElement | undefined, private readonly texts: ExpeditionTexts, private readonly uiLook: UiLook = CLASSIC_LOOK, private readonly art = '', private readonly voyage = '') {
+    constructor(private send: (a: Action) => void, private readonly texts: ExpeditionTexts, private readonly uiLook: UiLook = CLASSIC_LOOK, private readonly art = '', private readonly voyage = '') {
         window.addEventListener('keydown', this.key);
         window.addEventListener('keyup', this.release);
         window.addEventListener('blur', this.blur);
@@ -162,13 +161,7 @@ export class Interface {
             w = this.w,
             h = this.h;
         this.started = true;
-        if (this.modal) {
-            if (Math.abs(x - w / 2) < 114) {
-                if (Math.abs(y - h / 2 - 29) < 23) this.send('pause');
-                else if (this.state?.phase === 'pause' && Math.abs(y - h / 2 - 79) < 23) this.send('restart');
-            }
-            return;
-        }
+        if (this.modal) return;
         const half = Math.min(390, w - 56) / 2;
         if (!this.uiLook.table?.navigation?.pause && Math.hypot(x - (w / 2 + half - 22), y - 23) < 20) {
             this.pause();
@@ -241,7 +234,7 @@ export class Interface {
             h = this.h,
             m = s.mode,
             [total, limit, , tone] = missions[m],
-            { title, label } = t.missions[m],
+            { label } = t.missions[m],
             color = '#' + tone.toString(16).padStart(6, '0');
         c.clearRect(0, 0, w, h);
         const box = (x: number, y: number, width: number, height: number, r: number, fill = glass, line = '') => {
@@ -289,7 +282,7 @@ export class Interface {
         const marker = (world as VoyageScene | Scene).marker;
         const meters = fill(t.metres, { n: Math.round(dist) });
         const timer = left < 16 ? '#ff785f' : '#ffcf61';
-        const count = Math.min(total, s.score + Number(pirate));
+        const count = missionCount(s);
         const hasPause = !!this.uiLook.table?.navigation?.pause;
         panel(c, l, 6, mw, 76, 18);
         c.save();
@@ -386,27 +379,6 @@ export class Interface {
         if (s.phase === 'ready' && !navigator.maxTouchPoints) {
             const help = t.helpKeys;
             this.help.draw(c, help, r, h - 14, 290, () => text(help, r, h - 14, 12));
-        }
-        if (this.modal) {
-            blurHud(c);
-            box(0, 0, w, h, 0, '#06132588');
-            if (this.uiLook.glass) canvasDialog(c, this.frost, r - 155, h / 2 - 119, 310, 238);
-            else panel(c, r - 155, h / 2 - 119, 310, 238, 24);
-            if (this.crest) c.drawImage(this.crest, r - 91, h / 2 - 148, 182, 44.8);
-            text(title.toUpperCase(), r, h / 2 - 91, 12, color);
-            text(
-                s.phase === 'pause' ? t.pause : s.phase === 'won' ? t.won : s.hp <= 0 ? t.spent : t.timeUp,
-                r,
-                h / 2 - 56,
-                23,
-            );
-            text(fill(t.progress, { label, score: count, total, time: Math.ceil(s.time) }), r, h / 2 - 21, 15);
-            if (this.uiLook.glass) {
-                canvasGlass(c, r - 112, h / 2 + 7, 224, 45, this.frost.preset);
-                if (s.phase === 'pause') canvasGlass(c, r - 112, h / 2 + 60, 224, 38, this.frost.preset);
-            } else box(r - 112, h / 2 + 7, 224, 45, 14, trim);
-            text(s.phase === 'pause' ? t.resume : t.again, r, h / 2 + 29, 16, this.uiLook.glass ? captionInk(this.frost) : ink);
-            if (s.phase === 'pause') text(t.restart, r, h / 2 + 79, 14, this.uiLook.glass ? captionInk(this.frost) : white);
         }
     }
     destroy() {

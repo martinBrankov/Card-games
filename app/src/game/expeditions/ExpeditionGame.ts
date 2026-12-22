@@ -1,8 +1,9 @@
+import { AdventureDialog } from '../base/AdventureDialog';
 import { animationFrames } from 'rxjs';
 import { setup, assign } from 'xstate';
 import { defineGame, type GameSettings } from '../base/GameEntry';
 import { ExpeditionView } from '../../components/ExpeditionView';
-import type { Input, State, Mode } from '../../components/expeditions/world';
+import { missionCount, missions, type Input, type State, type Mode } from '../../components/expeditions/world';
 import { Game } from '../base/Game';
 import { GameLogic } from '../base/GameLogic';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -46,6 +47,7 @@ class ExpeditionFactory extends GameFactory<Config, ExpeditionView, ExpeditionLo
 
 export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mode; healed: void; win: void; lose: void; active: Mode | null }> {
     private factory: ExpeditionFactory;
+    private readonly dialog = new AdventureDialog(this.host);
     private view!: ExpeditionView;
     private logic!: ExpeditionLogic;
     constructor(
@@ -63,7 +65,11 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
         this.view = this.factory.createComponents(this.mode);
         this.logic = this.factory.createLogic();
         this.host.scene.add(this.view);
-        this.listen(this.view.output.on('action'), (type) => { if (!this.host.menuOpen) this.logic.send({ type }); });
+        this.listen(this.view.output.on('action'), (type) => {
+            if (this.host.menuOpen) return;
+            if (this.dialog.open) this.dialog.confirm(this.logic.snapshot!.context.phase === 'pause');
+            else this.logic.send({ type });
+        });
         this.onCommand('restart', () => this.logic.send({ type: 'restart' }));
     }
     protected layout(size: SceneSize) {
@@ -84,6 +90,8 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
         let active = false;
         this.listen(this.logic.state$, (s) => {
             this.view.commands.emit('frame', { ...s.context, objective: objective(s.context) });
+            if (s.context.phase === 'pause' || s.context.phase === 'won' || s.context.phase === 'lost') this.showDialog(s.context);
+            else this.dialog.clear();
             const playing = s.context.phase === 'playing';
             if (active !== playing) {
                 active = playing;
@@ -98,8 +106,25 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
             this.view.commands.emit('sample', this.dt);
         });
     }
+    private showDialog(s: State) {
+        const t = EXPEDITION_TEXTS;
+        const mission = t.missions[s.mode];
+        const total = missions[s.mode][0];
+        const score = missionCount(s);
+        const progress = t.progress.replace('{label}', mission.label).replace('{score}', String(score))
+            .replace('{total}', String(total)).replace('{time}', String(Math.ceil(s.time)));
+        const paused = s.phase === 'pause';
+        this.dialog.show({
+            title: paused ? t.pause : s.phase === 'won' ? t.won : s.hp <= 0 ? t.spent : t.timeUp,
+            summary: { caption: mission.title, lines: [progress] },
+            resume: paused ? t.resume : undefined,
+            restart: paused ? t.restart : t.again,
+        }, action => this.logic.send({ type: action === 'resume' ? 'pause' : 'restart' }));
+    }
+
     private dt = 0;
     protected teardown() {
+        this.dialog.clear();
         this.logic?.destroy();
         if (this.view) {
             this.host.scene.remove(this.view);

@@ -97,6 +97,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-23 · All 13 3D adventures use the page menu's Modal for pause and results. The header and dialogs share the game's gold emblem. AdventureDialog shows the mission count and elapsed time or the Sky Bridges stats and stars. The simulation stays stopped through dismissal. The host manages overlay placement, background blur and input blocking. The game handles replay and resume. Sky Bridges pauses through its existing menu.
+
 - 2026-12-22 · The 13 3D Adventures use floating menu and pause controls with a themed title over the world. The adventure palette moves sound and full screen into the menu. ExpeditionView connects pause to the existing game action. Sky Bridges pauses through the menu and retains its two building actions. The 12 expeditions share a navy and gold mission panel, joystick and action controls in components/expeditions/interface.ts and instruments.ts. Distance follows the projected objective or returns to the panel when off screen.
 
 - 2026-12-22 · The 13 entries in the 3D Adventures lobby use depth-dependent scenery motion. components/parallax.ts projects fixed anchors on the camera right axis. Horizon handles separate landmarks, Landscape groups plants with terrain and batches the asteroid belts, and VoxelScene projects clouds and a distant instanced skyline. Leave targets, pirate shore collisions and buildable voxels in world space.

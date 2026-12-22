@@ -23,8 +23,8 @@ const groups: (Palette & { ids: string[] })[] = [
     { ids: ['flight','roulette','samurai','slots','mines','craps','sic-bo','lotto','wheel-of-fortune','keno','bingo','scratch','plinko'], ownBackground: true, light: '#9a4244', mid: '#6f232f', dark: '#260b18', dialog: [0x63212d, 0x39101f, 0x2b0d1a], panel: 0x411121 },
     // Puzzles („Пъзели“): teal.
     { ids: ['arrow-cube','sudoku','killer-sudoku','kakuro','lights-out','word-search','nonogram','crossword','five-letters','crates','connect-colours','liquid-sort','jigsaw','colour-square','tangram','islands','falling-blocks','block-puzzle','bubbles','minesweeper','jewels','fifteen','slide-merge','pearl-snake','hangman','mahjong'], ownBackground: true, light: '#2a8585', mid: '#145f60', dark: '#052322', dialog: [0x0e4445, 0x082626, 0x061d1e], panel: 0x092d2d },
-    // 3D adventures („3D приключения“): indigo.
-    { ids: ['dragon-rider','dino-valley','reef-hunter','lost-island','pirate-seas','my-kingdom','ridge-rally','eagle-flight','last-light','star-voyage','wild-west','savanna','sky-bridges'], adventure: true, ownBackground: true, light: '#4f5fa8', mid: '#2f3b78', dark: '#0c1233', dialog: [0x222a56, 0x131830, 0x0f1225], panel: 0x161c38 },
+    // 3D adventures („3D приключения“): deep blue and gold.
+    { ids: ['dragon-rider','dino-valley','reef-hunter','lost-island','pirate-seas','my-kingdom','ridge-rally','eagle-flight','last-light','star-voyage','wild-west','savanna','sky-bridges'], adventure: true, ownBackground: true, light: '#305f82', mid: '#133754', dark: '#061527', dialog: [0x123956, 0x09233b, 0x061929], panel: 0x0b263e },
     // Physics and sports („Физика“): brick red.
     { ids: ['billiards','snooker','air-hockey','pinball','mini-golf','merge','slingshot','cannons','snake','bricks','table-tennis','bowling','darts','basketball','penalties','curling','archery','fishing','flappy','space-shooter','forest-sprint','wild','runner'], ownBackground: true, light: '#b4553a', mid: '#873524', dark: '#2e100a', dialog: [0x61261a, 0x36150e, 0x2a100b], panel: 0x3f1911 },
     // Building and machines („Строене“): slate cyan.
