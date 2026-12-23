@@ -13,8 +13,8 @@ export interface PanelConfig {
     blocksInput: boolean;
     /** A panel serving as an interactive control. */
     control?: boolean;
-    /** Smoke keeps illustrated or multicolored content legible. */
-    dialog?: 'auto' | 'smoke';
+    /** Smoke improves contrast on busy content. Illustrated frames the current adventure's panorama. */
+    dialog?: 'auto' | 'smoke' | 'illustrated';
     /**
      * Under the card theme (the Emerald tables) a plate becomes the palette's panel. False: a picture that belongs to
      * a game's board (a framed chart, a tray) and stays as drawn.
@@ -66,8 +66,22 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
         if (this.uiLook.table && this.config.themed !== false && (!background || this.config.dialog || this.config.control || (background && typeof background !== 'string' && 'texture' in background && background.slice))) {
             const dialog = !!this.config.dialog;
             const adventure = dialog && this.uiLook.table.palette.adventure;
-            this.skin.drawShape({ fill: this.uiLook.table.palette.panel, fillAlpha: dialog ? 1 : .8, border: adventure ? 0xffda88 : dialog ? 0xe6d39d : 0x786c54, borderAlpha: adventure ? .92 : dialog ? .33 : 1,
-                borderWidth: adventure ? 1.5 : 1, radius: dialog ? 26 : 14, shadow: dialog }, width, height, 14, dialog ? this.uiLook.table.dialog : undefined);
+            const panorama = this.config.dialog === 'illustrated' && this.uiLook.table.adventure?.panorama;
+            const radius = dialog ? 26 : 14;
+            this.skin.drawShape({
+                fill: this.uiLook.table.palette.panel, fillAlpha: dialog ? 1 : .8,
+                border: adventure ? 0xffda88 : dialog ? 0xe6d39d : 0x786c54,
+                borderAlpha: adventure ? .92 : dialog ? .33 : 1,
+                borderWidth: panorama ? 0 : adventure ? 1.5 : 1, radius, shadow: dialog,
+            }, width, height, 14, dialog ? this.uiLook.table.dialog : undefined);
+            this.pane?.clear();
+            if (panorama) {
+                // Clip in panel coordinates, then outline the art so bright corners cannot hide the gold.
+                const frame = this.pane ??= this.addChild(new Graphics());
+                frame.roundRect(0, 0, width, width / 2, radius).fill({ texture: panorama, textureSpace: 'local' });
+                frame.roundRect(0, 0, width, height, radius).stroke({ width: 4.5, color: 0x060e1a, alpha: .9 });
+                frame.roundRect(0, 0, width, height, radius).stroke({ width: 2, color: 0xffda88 });
+            }
         } else if (this.uiLook.glass && (this.config.control || this.config.dialog)) {
             this.skin.visible = false;
             if (!this.pane) {

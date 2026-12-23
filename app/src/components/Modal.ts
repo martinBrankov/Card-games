@@ -187,12 +187,9 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const parts: Container[] = [];
         const body: Container[] = [];
         let y = PAD;
+        const illustrated = adventure?.panorama && this.screenH > 300;
         if (this.uiLook.table && this.screenH > 300) {
-            if (adventure?.panorama) {
-                const picture = new Sprite(adventure.panorama);
-                picture.position.set(1, 1);
-                picture.setSize(W - 2, (W - 2) / 2);
-                parts.push(picture);
+            if (illustrated) {
                 y = W * .365;
             } else {
                 const mark = new Sprite(this.uiLook.table.mark);
@@ -281,7 +278,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         parts.push(...actions);
         y += footerH + PAD;
 
-        const bg = this.make(Panel, { dialog: content ? 'smoke' : 'auto', width: W, height: y, background: this.config.assets.dialog ?? { fill: this.context.theme.panel, border: this.context.theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
+        const bg = this.make(Panel, { dialog: illustrated ? 'illustrated' : content ? 'smoke' : 'auto', width: W, height: y, background: this.config.assets.dialog ?? { fill: this.context.theme.panel, border: this.context.theme.borderHover, borderWidth: 1.5, radius: 16, shadow: true } });
         this.dialog.addChild(bg, ...parts);
         if (!this.uiLook.table && this.context.dialogCrest && W > 20) {
             const crest = this.dialog.addChild(new Sprite(this.context.dialogCrest));

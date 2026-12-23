@@ -36,9 +36,6 @@ export async function adventureTheme(id: string) {
         canvas.width = 1024;
         canvas.height = 512;
         const c = canvas.getContext('2d')!;
-        c.beginPath();
-        c.roundRect(0, 0, 1024, 512, [68, 68, 0, 0]);
-        c.clip();
         c.drawImage(art, 0, 0, 1024, 512);
         const fade = c.createLinearGradient(0, 0, 0, 512);
         fade.addColorStop(.38, '#fff');
