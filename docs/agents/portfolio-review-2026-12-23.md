@@ -14,7 +14,7 @@ Martin asked: „Направи анализ какви игри са най-и�
 | Настолни | 21 – chess, tabla, draughts, ludo, go, reversi, morris, mancala, domino, xiangqi, shogi, estates, word board, battleship … |
 | Физика / спорт | 23 · 3D приключения 13 · Строене 8 · Деца 9 · Други 2 |
 
-Breadth is unusual for one platform. The gaps are in the **subgenres that grow now**, a few **regional card games**, **instant casino games**, the **web portals' top genres**, and **what keeps players coming back** (multiplayer, daily goals, progression).
+Breadth is unusual for one platform: most of the market's top formats are already here (see „Already covered“). The real gaps are a few **regional card and tile games**, three **growing puzzle subgenres**, **.io multiplayer**, and **what keeps players coming back** (statistics, daily goals, progression, leaderboards).
 
 ## What is played most (market)
 
@@ -24,32 +24,62 @@ Breadth is unusual for one platform. The gaps are in the **subgenres that grow n
 - **Casino:** slots lead everywhere; blackjack leads the tables (US); roulette is widely played. **Crash games** are the growth story (≈ 35 % of mobile casino sessions by one estimate; Aviator holds most of it); **instant games** – Chicken Road (Slot of the Year at the G Gate Awards 2025), Plinko, Mines. Bulgaria: online gambling ≈ €0.56–0.82 bn a year, slots first, live dealer growing, players like **classic slot themes and jackpots**.
 - **Regional cards and boards:** **Durak** tops Eastern European card charts; **Belot** is strong in Bulgaria and Moldova (bridge-belot is a social phenomenon in Bulgaria); **Okey** (tile rummy) leads Turkey; **Ludo** and **chess** top the board charts.
 
-## What we lack, by priority
+## Already covered (checked game by game, 23.12.2026)
 
-Priority = market size × fit with the platform × effort (reuse of what exists).
+Martin, after the first version: „предлагаш игри, които ги имаме“. Every suggestion was checked against the `game.json` and the code of all 140 games. These market formats we **already have**:
+
+| market format | our game |
+|---|---|
+| Block Blast (block puzzle) | Блоков пъзел 10 × 10 |
+| Sort (Magic Sort, water / ball sort) | Сортирай течностите |
+| Match-3 **with levels and goals** | Скъпоценности (a target and 20 moves per level, each level harder) |
+| Merge (Suika) and 2048 | Сливане, Плъзни и слей |
+| Mahjong solitaire | Маджонг |
+| Subway Surfers (three lanes) | Горски спринт 3D |
+| Geometry Dash / one-button runner | Безкрайно бягане, Летящо птиче |
+| Moto X3M / physics driving | Камион с товар (6 roads, stars), Екстремен офроуд 3D |
+| Uno | Макао |
+| Hangman, Wordle | Бесеница, Дума от 5 букви (with a streak) |
+| Crash (Aviator) | Полет (up to three planes, on our server) |
+| Mines, and the **same math as Chicken Road and Tower** (step by step, the multiplier grows, cash out) | Мини |
+| Plinko, Hi-Lo, Keno, Scratch, Wheel | Плинко, По-висока / по-ниска, Кено, Скратч, Колело на късмета |
+| A **classic fruit slot** (cherries, lemons, bells) | Слот (5 reels, 10 lines) |
+| Online party game in rooms | Съзвучия (3–6, code or link) |
+
+**Wrong in the first version:** „Jewels has no levels“ (it has them; it lacks only special gems and obstacles); the instant-casino row (Chicken Road / Tower = Мини, Limbo = Полет, the classic slot = Слот); „a 2D moto racer“ and „a one-button platformer“ (covered by the games above); hexa sort as a top-10 game (the Sort genre is covered; hexa sort is only another variant of it).
+
+## What we really lack, by priority
+
+Priority = market size × fit with the platform × effort (reuse of what exists). None of these is in the catalog (checked by name, rules and code).
 
 | # | game | why | reuse |
 |---|---|---|---|
-| 1 | **Бридж-белот** | Bulgaria's own card game, the social one; our strongest local differentiator | Belot's rules, bot, table, online server |
+| 1 | **Бридж-белот** | Bulgaria's own card game, the social one; our strongest local differentiator. We have Белот (2 × 2, to 151) and contract Бридж, not this | Belot's rules, bot, table, online server |
 | 2 | **Дурак** | #1 card game in Eastern European charts; simple, quick rounds, 2–4 players | Hand, TrickArea, card kit |
-| 3 | **TriPeaks (пасианс „Три върха“)** | the top-grossing solitaire format | SolitaireTable, Pyramid's rules |
-| 4 | **Тройки / tile match** (three alike into a tray of 7) | the strongest mahjong-like trend | TileBoard (mahjong) |
-| 5 | **Винтчета (screw puzzle)** | fastest-growing puzzle subgenre with Sort | new component |
-| 6 | **Шестоъгълно сортиране (hexa sort)** | Sort's leader by mechanics; we have only liquid sort | new board, sort logic |
-| 7 | **Мач-3 с нива** | match-3 is half of puzzle spending; Jewels has no levels, goals, boosters | GemBoard, Jewels |
-| 8 | **Окей (Rummikub)** | Turkey and the Turkish-speaking players in Bulgaria; tile rummy | Rummy rules, a tile rack (Word board's LetterRack) |
-| 9 | **Instant casino**: „пресечи пътя“ (Chicken Road type), Dice / Limbo, Tower; a **classic 3-reel fruit slot with a jackpot** | the growing casino formats; Bulgarians favour classic slots and jackpots | casino-kit bank, Flight's multiplier, SlotReels |
-| 10 | **An .io territory game** (Paper.io type) on our server | .io multiplayer is a third of the web portals' top lists; makes the platform feel alive | server/ (like Flight), PhysicsField |
+| 3 | **TriPeaks (пасианс „Три върха“)** | the top-grossing solitaire format; we have Klondike, Spider, FreeCell, Pyramid, not TriPeaks | SolitaireTable, Pyramid's rules |
+| 4 | **Тройки / tile match** (three alike into a tray of 7) | the strongest mahjong-like trend; our Маджонг takes pairs from a pyramid, not triples into a tray | Mahjong's tiles and board |
+| 5 | **Винтчета (screw puzzle)** | fastest-growing puzzle subgenre beside Sort and Block (the two we have) | new component |
+| 6 | **Окей (Rummikub)** | Turkey and the Turkish-speaking players in Bulgaria; tile rummy (our Руми is gin rummy with cards) | Rummy rules, a tile rack (Word board's LetterRack) |
+| 7 | **An .io territory game** (Paper.io type) on our server | .io multiplayer is a third of the web portals' top lists; our Змия is single-player | server/ (like Flight), PhysicsField |
+| 8 | **Генерал / Yahtzee** | the dice game of the app stores; our dice games are casino (Зарове = craps, Сик бо) | Dice component |
+| 9 | **Викторина на български** („Стани богат“ format) | trivia is a portal category we lack; our word games are puzzles, not questions | Modal, kit buttons; questions as data |
 
-Also worth it, smaller: **Генерал / Yahtzee** (dice; Dice component exists), **a quiz in Bulgarian** (trivia is a portal category we lack; „Стани богат“ format), **a 2D bike / drift racer** (Moto X3M, Drift Boss), **a one-button platformer** (Geometry Dash, Level Devil), **more mahjong layouts**, **dress-up / decorating** (big on Poki; outside our current audience – Martin's call).
+Smaller, Martin's call: **dress-up / decorating** (big on Poki; outside our current audience – the kids' games are colouring, shapes, puzzles), **Stickman Hook**-type swing game, **hexa sort** as a second sort game.
+
+## Improve what we have (not new games)
+
+- **Скъпоценности:** special gems for 4 and 5 in a row (striped, bomb), obstacles (ice, crates) and a level map – what Royal Match has beyond levels.
+- **Маджонг:** only one layout (Пирамида, `mahjong/layouts.ts`); add turtle, fortress, bridge and others.
+- **Слот:** a jackpot (Bulgarian players like jackpots), maybe a 3-reel mode.
+- **Пасианси / Судоку / Дума от 5 букви:** a board of the day, the same for everyone (Wordle effect); Дума от 5 букви already counts a streak, but its word is random.
 
 ## What the winners have and we do not (not games)
 
-1. **Statistics of our own** – an event per game start / finish / time played (server or analytics), so the next review ranks our games, not the market's.
-2. **Multiplayer beyond chess on the site** – Belot.BG's model is people playing people; we have Belot (operators), Santase / Tabla / Bridge-belot not yet online.
-3. **Daily goals** – a daily sudoku / crossword / word of the day / mahjong board with streaks (the Wordle effect).
-4. **Progression** – hundreds of levels with stars in the puzzle games (most of ours are endless or by difficulty).
-5. **Tournaments and leaderboards** – weekly rankings per game, ratings already exist for the bot-players.
+1. **Statistics of our own** – no analytics on the site; only rated online games are logged (`platform.matches`). An event per game start / finish / time played, so the next review ranks our games, not the market's.
+2. **More online games** – online today: Шах and Белот (with bot-players), Съзвучия, Полет. Not yet: Сантасе, Табла, Бридж, Бридж-белот.
+3. **Daily goals** – a daily sudoku / crossword / word / mahjong board with streaks (see above).
+4. **Progression** – the building games (Мостостроител, Рампа, Релси, Земетресение, Верижна машина, Камион с товар), Скъпоценности, Цветен квадрат (120 tasks), Стрелки 3D and Бутни сандъците have levels; the big ones (Блоков пъзел, Сортирай течностите, Балончета, Маджонг, Судоку, Падащи блокчета) are endless or by difficulty. Hundreds of levels with stars is what keeps puzzle players.
+5. **Tournaments and leaderboards** – none yet; records are kept only on the device. Weekly rankings per game; ratings already exist for the online players.
 
 ## Sources
 
