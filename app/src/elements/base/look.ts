@@ -27,6 +27,8 @@ export interface CardTheme {
     mark: Texture;
     icons: Map<string, Texture>;
     dialog: FillGradient;
+    /** Illustration, highlight and button finish for the current 3D world. */
+    adventure?: { panorama?: Texture; accent: number; action: FillGradient };
 }
 
 /** The page's own buttons that left the top bar (full screen, the lobby), offered again in the game's menus. */

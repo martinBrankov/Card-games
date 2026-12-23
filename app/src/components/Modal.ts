@@ -20,7 +20,7 @@ export interface ModalConfig {
     texts: { title: string; message: string };
     buttons: ModalButton[];
     /** A run's progress or final scores. The heading and actions remain visible when these lines scroll. */
-    summary?: { caption?: string; lines: string[]; stars?: number };
+    summary?: { caption?: string; lines: string[]; stars?: number; progress?: { label: string; count: number; total: number; elapsed: number } };
     /** Optional local rules page, without closing or restarting the game. */
     rulesText?: string;
     /** Any display object shown under the message (form fields…). */
@@ -150,7 +150,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
 
     private buildDialog(): void {
         const { content, buttonLayout, texts, textColor, summary } = this.config;
-        const adventure = this.uiLook.table?.palette.adventure;
+        const adventure = this.uiLook.table?.adventure;
         const rules = this.rulesPage;
         const nav = this.uiLook.navigation;
         // the rules page goes back with the menu's own back button (its label is the game's)
@@ -180,7 +180,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         content?.removeFromParent();
         for (const child of this.dialog.removeChildren()) child.destroy({ children: true });
 
-        const W = this.uiLook.table && !content ? Math.min(400, this.screenW * .92, (this.screenH + this.topInset) * .56)
+        const W = this.uiLook.table && !content ? Math.min(400, this.screenW * (adventure ? .86 : .92), (this.screenH + this.topInset) * .56)
             : Math.max(1, Math.min(this.config.width ?? 340, this.screenW - 24));
         const maxHeight = Math.max(1, this.screenH - 24);
         const inner = Math.max(1, W - PAD * 2);
@@ -188,26 +188,23 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const body: Container[] = [];
         let y = PAD;
         if (this.uiLook.table && this.screenH > 300) {
-            const mark = new Sprite(this.uiLook.table.mark);
-            mark.anchor.set(.5);
-            mark.setSize(adventure ? 46 : 40);
-            mark.position.set(W / 2, 46);
-            if (adventure) {
-                const ornament = new Graphics();
-                const span = Math.min(87, W / 2 - 64);
-                if (span > 38) for (const sign of [-1, 1]) {
-                    const x = W / 2 + sign * 32;
-                    ornament.poly([x, 44, W / 2 + sign * span, 46, x, 48]).fill(0xffcf73);
-                    ornament.circle(x, 46, 2.4).fill(0xffe6a3);
-                }
-                parts.push(ornament);
+            if (adventure?.panorama) {
+                const picture = new Sprite(adventure.panorama);
+                picture.position.set(1, 1);
+                picture.setSize(W - 2, (W - 2) / 2);
+                parts.push(picture);
+                y = W * .365;
+            } else {
+                const mark = new Sprite(this.uiLook.table.mark);
+                mark.setSize(40, 40);
+                mark.position.set(W / 2 - 20, 26);
+                parts.push(mark);
+                y = 78;
             }
-            parts.push(mark);
-            y = 78;
             const dismiss = rules ? 'back' : this.config.dismissValue ?? buttons.find(b => ['close','back','cancel'].includes(b.value))?.value;
             if (dismiss != null) {
-                const close = new Graphics().circle(0,0,19).fill({ color:0xffffff, alpha:.045 })
-                    .stroke({ color:0xfff3cc, alpha:.25, width:1 })
+                const close = new Graphics().circle(0,0,19).fill(adventure ? { color:0x061527, alpha:.86 } : { color:0xffffff, alpha:.045 })
+                    .stroke({ color:adventure ? 0xffdf98 : 0xfff3cc, alpha:adventure ? .94 : .25, width:adventure ? 1.4 : 1 })
                     .moveTo(-6,-6).lineTo(6,6).moveTo(6,-6).lineTo(-6,6).stroke({color:0xfffdf3,width:2});
                 close.position.set(W-34,34);
                 close.eventMode = 'static';
@@ -216,7 +213,20 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 parts.push(close);
             }
         }
-        if (title) y = this.addText(parts, title, y, inner, { size: this.uiLook.table ? 26 : 20, weight: '700', color: textColor ?? undefined }) + (this.uiLook.table ? 22 : 10);
+        if (title) {
+            const size = adventure ? (title.length < 12 ? 31 : 23) : this.uiLook.table ? 26 : 20;
+            y = this.addText(parts, title, y, inner, { size, weight: '700', color: textColor ?? undefined });
+            if (adventure) {
+                const rule = new Graphics();
+                const cx = W / 2;
+                for (const sign of [-1, 1]) {
+                    rule.poly([cx + sign * 8, y + 10, cx + sign * inner * .42, y + 11, cx + sign * 8, y + 12]).fill(0xe4b86a);
+                }
+                rule.poly([cx, y + 7, cx + 4, y + 11, cx, y + 15, cx - 4, y + 11]).fill(0xffe6a3);
+                parts.push(rule);
+            }
+            y += this.uiLook.table ? 22 : 10;
+        }
         let bodyH = 0;
         const message = this.readingRules ? this.config.rulesText : this.returnedToMenu ? '' : texts.message;
         if (message) bodyH = this.addText(body, message, 0, Math.max(1, inner - 10), { size: 16, color: textColor ?? 0xc8d3de });
@@ -229,7 +239,9 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         }
 
         const actions: Container[] = [];
-        const actionH = buttons.length ? this.addButtons(actions, 0, inner, buttons) + BUTTON_H : 0;
+        // Fit all six menu actions on a short phone without shrinking their tap targets.
+        const buttonGap = adventure && this.screenH < 560 && buttons.length > 4 ? 6 : BUTTON_GAP;
+        const actionH = buttons.length ? this.addButtons(actions, 0, inner, buttons, buttonGap) + BUTTON_H : 0;
         const space = maxHeight - y - PAD;
         const gap = 14;
         // Keep actions stationary while reading. On short screens scroll long level lists too.
@@ -242,7 +254,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 action.y += bodyH;
                 body.push(action);
             }
-            bodyH += pinBack ? Math.max(0, actionH - BUTTON_H - BUTTON_GAP) : actionH;
+            bodyH += pinBack ? Math.max(0, actionH - BUTTON_H - buttonGap) : actionH;
             if (pinBack) actions[0].y = 0;
         }
         const footerH = actions.length ? actions[actions.length - 1].y + BUTTON_H : 0;
@@ -287,13 +299,14 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
 
     private addSummary(parts: Container[], summary: NonNullable<ModalConfig['summary']>, width: number) {
         const cx = PAD + width / 2;
-        const background = new Graphics();
-        parts.push(background);
-        let y = 12;
+        const world = this.uiLook.table?.adventure;
+        const background = world ? null : new Graphics();
+        if (background) parts.push(background);
+        let y = world ? 2 : 12;
         const line = (text: string, caption = false) => {
             const label = this.make(Label, {
-                texts: { text }, size: caption ? 17 : 15, weight: '700',
-                color: caption ? 0xffd989 : 0xf2f9ff, font: caption ? 'serif' : 'ui',
+                texts: { text }, size: caption ? (world ? 19 : 17) : 15, weight: '700',
+                color: caption ? (world ? 0xffdf9a : 0xffd989) : 0xf2f9ff, font: caption ? 'serif' : 'ui',
                 wrapWidth: Math.max(1, width - 18), align: 'center', anchorX: .5,
             });
             label.position.set(cx, y);
@@ -312,7 +325,39 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
             y += 42;
         }
         if (summary.caption) line(summary.caption, true);
+        const progress = summary.progress;
+        if (world && progress && width >= 200) {
+            const { label, count, total, elapsed } = progress;
+            const x = PAD + 9;
+            const right = x + width - 18;
+            const icon = new Sprite(this.uiLook.table!.mark);
+            icon.setSize(26, 26);
+            icon.position.set(x, y + 3);
+            const score = this.make(Label, {
+                texts: { text: label + '  ' + count + '/' + total }, size: 15, font: 'serif', weight: '700',
+                color: 0xfff8ea, anchorY: .5,
+            });
+            score.scale.set(Math.min(1, (width - 125) / Math.max(1, score.layoutWidth)));
+            score.position.set(x + 32, y + 16);
+            const time = this.make(Label, {
+                texts: { text: Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0') },
+                size: 16, font: 'serif', color: world.accent, weight: '700', anchorX: 1, anchorY: .5,
+            });
+            time.position.set(right, y + 16);
+            const watch = right - time.layoutWidth - 14;
+            const meter = new Graphics().circle(watch, y + 16, 7)
+                .moveTo(watch, y + 12).lineTo(watch, y + 16).lineTo(watch + 3, y + 18)
+                .stroke({ color: world.accent, width: 1.5, cap: 'round' });
+            const step = (right - x + 4) / total;
+            for (let i = 0; i < total; i++) {
+                meter.roundRect(x + i * step, y + 36, step - 4, 5, 2.5)
+                    .fill(i < count ? world.accent : { color: world.accent, alpha: .23 });
+            }
+            parts.push(icon, score, time, meter);
+            return y + 51;
+        }
         for (const text of summary.lines) line(text);
+        if (!background) return y + 3;
         const height = y + 7;
         background.roundRect(PAD, 0, width, height, 14)
             .fill({ color: 0x001222, alpha: this.uiLook.table ? .44 : .78 })
@@ -334,8 +379,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     }
 
     /** Returns the y of the last row of buttons. */
-    private addButtons(parts: Container[], y: number, inner: number, buttons: ModalButton[]): number {
-        const gap = BUTTON_GAP;
+    private addButtons(parts: Container[], y: number, inner: number, buttons: ModalButton[], gap: number): number {
         const columns = this.config.buttonLayout === 'grid' ? 2 : this.config.buttonLayout === 'column' ? 1 : buttons.length;
         const bw = Math.floor((inner - gap * (columns - 1)) / columns);
         buttons.forEach((b, i) => {
@@ -343,6 +387,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 texts: { label: b.label },
                 icon: this.uiLook.table?.icons.get(b.glyph ?? glyphOf(b.value)) ?? null,
                 iconSize: 21,
+                ...(this.uiLook.table?.adventure ? { fontSize: i === 0 ? 19 : 16 } : {}),
                 width: bw,
                 height: BUTTON_H,
                 variant: b.variant ?? 'primary',
@@ -373,7 +418,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
     private place(): void {
         const width = this.screenW;
         const height = this.screenH;
-        this.backdrop.clear().rect(0, -this.topInset, width, height + this.topInset).fill({ color: this.uiLook.table?.palette.dark ?? 0x000000, alpha: this.uiLook.table ? .69 : this.config.assets.dim * (this.uiLook.glass ? 0.72 : 1) });
+        this.backdrop.clear().rect(0, -this.topInset, width, height + this.topInset).fill({ color: this.uiLook.table?.palette.dark ?? 0x000000, alpha: this.uiLook.table?.adventure ? .39 : this.uiLook.table ? .69 : this.config.assets.dim * (this.uiLook.glass ? 0.72 : 1) });
         this.backdrop.hitArea = new Rectangle(0, -this.topInset, width, height + this.topInset);
         const y = this.config.position === 'top' ? Math.min(height / 2, 16 + this.dialogH / 2) : this.uiLook.table ? Math.max(this.dialogH/2, (height - this.topInset)/2) : height / 2;
         this.dialog.position.set(Math.round(width / 2), Math.round(y));

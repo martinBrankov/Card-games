@@ -1,3 +1,4 @@
+import { adventureTheme } from './adventure';
 import { FillGradient, Rectangle, Texture } from 'pixi.js';
 import type { CardTheme, Palette } from '../../elements/base/look';
 import { card, icon, suits } from './cards';
@@ -173,7 +174,11 @@ async function title(name: string, p: Palette, gameId: string) {
 
 /** The Emerald table of a play page: Belot's deck, felt, portraits, crest and icons drawn in `palette`. */
 export async function prepareTable(palette: Palette, name: string, gameId = ''): Promise<CardTheme> {
-    const [surface, cards, faces, logo] = await Promise.all([felt(palette),deck(palette),portraits(),title(name,palette,gameId)]);
+    const [surface, cards, faces, logo, world] = await Promise.all([
+        felt(palette), deck(palette), portraits(), title(name, palette, gameId),
+        palette.adventure ? adventureTheme(gameId) : undefined,
+    ]);
+    if (world) return { palette, felt: surface, deck: cards, portraits: faces, ...world, ...logo };
     const dialog = new FillGradient({
         type: 'linear', textureSpace: 'local', start: { x: .22, y: -.1 }, end: { x: .78, y: 1.1 },
         colorStops: palette.dialog.map((color,i) => ({ color, offset: [0,.62,1][i] })),

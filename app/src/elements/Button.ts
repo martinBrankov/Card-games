@@ -135,6 +135,7 @@ export function variantAssets(theme: Theme, variant: ButtonVariant): ButtonAsset
  */
 export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> {
     private readonly skin: SkinView;
+    private readonly rim = this.uiLook.table?.adventure ? new Graphics() : null;
     private readonly pane = this.uiLook.glass ? new Graphics() : null;
     private suit = '';
 
@@ -159,6 +160,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.content.addChild(this.heading);
         }
         this.addChild(this.skin, this.content);
+        if (this.rim) this.skin.addChild(this.rim);
         if (this.pane) this.addChildAt(this.pane, 0);
 
         this.registerCommands();
@@ -250,7 +252,13 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.suit = c.texts.label ? '' : suits[key.split('/').pop()!] ?? '';
         }
         this.labelText.text = this.suit || c.texts.label;
-        this.labelText.style = { fontFamily: fontFamily(this.context.theme, this.uiLook.table ? 'ui' : c.font), fontSize: this.suit ? c.height * ((!!this.uiLook.glass?.cardTable) ? 1.04 : 0.68) : c.fontSize, fontWeight: c.fontWeight, align: 'center', fill: 0xffffff };
+        const adventure = this.uiLook.table?.adventure && c.dialogAction;
+        this.labelText.style = {
+            fontFamily: fontFamily(this.context.theme, adventure ? 'serif' : this.uiLook.table ? 'ui' : c.font),
+            fontSize: this.suit ? c.height * (this.uiLook.glass?.cardTable ? 1.04 : 0.68) : c.fontSize,
+            fontWeight: c.fontWeight, align: 'center', fill: 0xffffff,
+            padding: adventure ? Math.ceil(c.fontSize * .25) : 0,
+        };
         this.labelText.visible = this.labelText.text.length > 0;
 
         this.iconView?.destroy();
@@ -313,6 +321,28 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             const ink = this.config.assets.active?.normal?.content;
             const darkInk = typeof ink === 'number' && (((ink >> 16) & 255) * 0.299 + ((ink >> 8) & 255) * 0.587 + (ink & 255) * 0.114) / 255 < 0.35;
             const primary = this.config.dialogAction ? this.active : this.active && (key ? key.endsWith('buttonGold') || darkInk : this.config.variant === 'primary');
+            const world = this.config.dialogAction && this.uiLook.table.adventure;
+            if (world && this.rim) {
+                this.skin.y = dy;
+                this.skin.drawShape({
+                    fill: 0x020e1a, fillAlpha: .32, radius: h / 2,
+                    border: primary ? 0xffda83 : 0xe9d5a3, borderWidth: primary ? 1.6 : 1,
+                    borderAlpha: primary ? 1 : .48, shadow: primary,
+                }, w, h, h / 2, primary ? world.action : undefined);
+                this.rim.clear();
+                if (primary) {
+                    this.rim.roundRect(3, 3, w - 6, h - 6, h / 2 - 3).stroke({ color: 0xffedb5, alpha: .46, width: 1 });
+                    for (const x of [18, w - 18]) {
+                        this.rim.poly([x, h/2-4, x+3, h/2, x, h/2+4, x-3, h/2]).fill(0xffdf96);
+                    }
+                }
+                this.skin.tint = this.state === 'pressed' ? 0xb7c5cf : 0xffffff;
+                this.content.position.set(w / 2, h / 2 + dy);
+                this.labelText.tint = 0xfff7df;
+                if (this.iconView) this.iconView.tint = 0xffd579;
+                this.skin.alpha = this.content.alpha = this.state === 'disabled' ? .62 : 1;
+                return;
+            }
             const suit = /^[♣♦♥♠]$/.test(this.labelText.text);
             const fill = suit ? 0xfffcf2 : primary ? 0xffd57f : this.config.variant === 'danger' ? 0x7d2634 : this.uiLook.table.palette.panel;
             const color = suit ? (/[♦♥]/.test(this.labelText.text) ? 0xdc233d : 0x142332) : primary ? 0x322101 : 0xfffdf3;

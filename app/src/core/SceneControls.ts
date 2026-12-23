@@ -94,7 +94,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             shade.alpha = fill.alpha;
         }
         const blurScene = modal || active instanceof Lobby;
-        popupBlur(content, blurScene);
+        popupBlur(content, blurScene, adventure ? 1.7 : 4);
         popupBlur(icons, shade.visible && !blurScene);
         const blocked = modal || shade.visible;
         if (nav.inert === blocked && layer.interactiveChildren === !blocked) return;

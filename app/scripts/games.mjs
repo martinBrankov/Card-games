@@ -79,7 +79,7 @@ export function gamesJson(games = readGames()) {
 }
 
 /** game id → lobby kind, as `withCategories` (shared/flags.ts) computes it; {} without a lobby file. */
-function lobbyCategories(app, ids) {
+export function lobbyCategories(app = APP, ids = []) {
     const file = join(app, '../lobby/data/lobby.json');
     if (!existsSync(file)) return {};
     const lobby = JSON.parse(readFileSync(file, 'utf8'));

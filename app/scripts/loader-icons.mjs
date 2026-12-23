@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readGames } from './games.mjs';
+import { lobbyCategories, readGames } from './games.mjs';
 
 // Keep the initial paint independent of Pixi and the login check. The deployed
 // lobby uses the same URLs, so its cached banners can also serve as icons.
@@ -8,7 +8,14 @@ export function loaderIcons(singleGame) {
     const icons = new Map();
     const files = new Map();
     const games = singleGame ? [singleGame] : readGames();
+    const categories = lobbyCategories();
     for (const { id } of games) {
+        // The adventure dialog uses the same cached panorama in dev, Pages and single-game builds.
+        if (categories[id] === 'adventures') {
+            const url = '/lobby/banners/small/' + id + '-panorama.webp';
+            const path = fileURLToPath(new URL('../..' + url, import.meta.url));
+            if (existsSync(path)) files.set(url, path);
+        }
         for (const suffix of ['small/' + id + '-square', id + '-square', id + '-wide']) {
             const url = 'lobby/banners/' + suffix + '.webp';
             const path = fileURLToPath(new URL('../../' + url, import.meta.url));

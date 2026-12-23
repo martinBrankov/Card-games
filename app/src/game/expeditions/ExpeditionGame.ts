@@ -116,7 +116,10 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
         const paused = s.phase === 'pause';
         this.dialog.show({
             title: paused ? t.pause : s.phase === 'won' ? t.won : s.hp <= 0 ? t.spent : t.timeUp,
-            summary: { caption: mission.title, lines: [progress] },
+            summary: {
+                caption: mission.title, lines: [progress],
+                progress: { label: mission.label, count: score, total, elapsed: Math.ceil(s.time) },
+            },
             resume: paused ? t.resume : undefined,
             restart: paused ? t.restart : t.again,
         }, action => this.logic.send({ type: action === 'resume' ? 'pause' : 'restart' }));

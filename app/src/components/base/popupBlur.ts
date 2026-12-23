@@ -4,11 +4,11 @@ import { BlurFilter, type Container } from 'pixi.js';
  * logical resolution even when the game canvas uses a high device ratio. */
 const filters = new WeakMap<Container, BlurFilter>();
 
-export function popupBlur(target: Container, active: boolean) {
+export function popupBlur(target: Container, active: boolean, strength = 4) {
     if (target.destroyed) return;
     let blur = filters.get(target);
     if (!blur && active) {
-        blur = new BlurFilter({ strength: 4, quality: 2, resolution: 1 });
+        blur = new BlurFilter({ strength, quality: 2, resolution: 1 });
         blur.repeatEdgePixels = true;
         filters.set(target, blur);
         target.once('destroyed', () => blur?.destroy());
