@@ -1,0 +1,63 @@
+# Portfolio review 2026-12-23: what is played most, what we lack
+
+Martin asked: „Направи анализ какви игри са най-играни и какво ни липсва в портфолиото“.
+
+**Our own data:** we cannot rank our own games yet. Only online games with a person are logged (`platform.matches`: chess, Belot through operators); the 140 single-player games send nothing. So „most played“ below is the market, from public reports (sources at the end; figures are estimates by the trackers and do not always agree).
+
+## Our catalog (140 games, lobby kinds)
+
+| kind | games |
+|---|---|
+| Карти | 17 – Belot, Santase, Bridge, 3-5-8, War, Svara, Hearts, Spades, Rummy, Macao, Canasta, Black Peter, Runes; patience: Klondike, Spider, FreeCell, Pyramid |
+| Казино | 21 – Hold'em, Omaha, Poker, Video poker, Caribbean, Baccarat, Blackjack, Roulette, 2 slots, Flight (crash), Mines, Plinko, Hi-Lo, Craps, Sic bo, Lotto 6/49, Keno, Bingo, Scratch, Wheel |
+| Пъзели | 26 – sudoku family, word games, sort / colours / tangram / jigsaw, block puzzle, falling blocks, bubbles, jewels, mahjong, 2048 … |
+| Настолни | 21 – chess, tabla, draughts, ludo, go, reversi, morris, mancala, domino, xiangqi, shogi, estates, word board, battleship … |
+| Физика / спорт | 23 · 3D приключения 13 · Строене 8 · Деца 9 · Други 2 |
+
+Breadth is unusual for one platform. The gaps are in the **subgenres that grow now**, a few **regional card games**, **instant casino games**, the **web portals' top genres**, and **what keeps players coming back** (multiplayer, daily goals, progression).
+
+## What is played most (market)
+
+- **Mobile casual: puzzle is the largest and growing genre.** Block Blast was the most downloaded game of 2025 (≈ 356 M installs). The fastest-growing puzzle subgenres are **Block**, **Sort** (Magic Sort, Hexa Sort; ≈ $280 M, +176 % in 2025) and **Screw** (Screw Jam); **tile / triple match** keeps growing (tile match +28 % downloads, **mahjong solitaire +189 %**). Match-3 is still half of puzzle spending (Royal Match, Royal Kingdom); Merge-2 gave ≈ 60 % of puzzle's revenue growth.
+- **Solitaire: record downloads** (347 M in 2024, best month ever in April 2025); the money is in **TriPeaks** (Disney Solitaire, Tiki Solitaire, Solitaire Grand Harvest); classic Klondike has the downloads.
+- **Web portals (HTML5, our medium).** Poki's popular list: Subway Surfers, Chess, four **.io multiplayer** games in the top 30 (Cryzen.io, Paper.io 2, kingsclash.io, Aquapark.io), dress-up / decorating, Blocky Blast, Snake 2048, Stickman Hook, Level Devil, Solitaire, driving. CrazyGames' headline titles: Shell Shockers, Agar.io, Uno Online, Geometry Dash, Moto X3M, Smash Karts, GeoGuessr, Hangman.
+- **Casino:** slots lead everywhere; blackjack leads the tables (US); roulette is widely played. **Crash games** are the growth story (≈ 35 % of mobile casino sessions by one estimate; Aviator holds most of it); **instant games** – Chicken Road (Slot of the Year at the G Gate Awards 2025), Plinko, Mines. Bulgaria: online gambling ≈ €0.56–0.82 bn a year, slots first, live dealer growing, players like **classic slot themes and jackpots**.
+- **Regional cards and boards:** **Durak** tops Eastern European card charts; **Belot** is strong in Bulgaria and Moldova (bridge-belot is a social phenomenon in Bulgaria); **Okey** (tile rummy) leads Turkey; **Ludo** and **chess** top the board charts.
+
+## What we lack, by priority
+
+Priority = market size × fit with the platform × effort (reuse of what exists).
+
+| # | game | why | reuse |
+|---|---|---|---|
+| 1 | **Бридж-белот** | Bulgaria's own card game, the social one; our strongest local differentiator | Belot's rules, bot, table, online server |
+| 2 | **Дурак** | #1 card game in Eastern European charts; simple, quick rounds, 2–4 players | Hand, TrickArea, card kit |
+| 3 | **TriPeaks (пасианс „Три върха“)** | the top-grossing solitaire format | SolitaireTable, Pyramid's rules |
+| 4 | **Тройки / tile match** (three alike into a tray of 7) | the strongest mahjong-like trend | TileBoard (mahjong) |
+| 5 | **Винтчета (screw puzzle)** | fastest-growing puzzle subgenre with Sort | new component |
+| 6 | **Шестоъгълно сортиране (hexa sort)** | Sort's leader by mechanics; we have only liquid sort | new board, sort logic |
+| 7 | **Мач-3 с нива** | match-3 is half of puzzle spending; Jewels has no levels, goals, boosters | GemBoard, Jewels |
+| 8 | **Окей (Rummikub)** | Turkey and the Turkish-speaking players in Bulgaria; tile rummy | Rummy rules, a tile rack (Word board's LetterRack) |
+| 9 | **Instant casino**: „пресечи пътя“ (Chicken Road type), Dice / Limbo, Tower; a **classic 3-reel fruit slot with a jackpot** | the growing casino formats; Bulgarians favour classic slots and jackpots | casino-kit bank, Flight's multiplier, SlotReels |
+| 10 | **An .io territory game** (Paper.io type) on our server | .io multiplayer is a third of the web portals' top lists; makes the platform feel alive | server/ (like Flight), PhysicsField |
+
+Also worth it, smaller: **Генерал / Yahtzee** (dice; Dice component exists), **a quiz in Bulgarian** (trivia is a portal category we lack; „Стани богат“ format), **a 2D bike / drift racer** (Moto X3M, Drift Boss), **a one-button platformer** (Geometry Dash, Level Devil), **more mahjong layouts**, **dress-up / decorating** (big on Poki; outside our current audience – Martin's call).
+
+## What the winners have and we do not (not games)
+
+1. **Statistics of our own** – an event per game start / finish / time played (server or analytics), so the next review ranks our games, not the market's.
+2. **Multiplayer beyond chess on the site** – Belot.BG's model is people playing people; we have Belot (operators), Santase / Tabla / Bridge-belot not yet online.
+3. **Daily goals** – a daily sudoku / crossword / word of the day / mahjong board with streaks (the Wordle effect).
+4. **Progression** – hundreds of levels with stars in the puzzle games (most of ours are endless or by difficulty).
+5. **Tournaments and leaderboards** – weekly rankings per game, ratings already exist for the bot-players.
+
+## Sources
+
+- PocketGamer.biz, [The most downloaded mobile games of 2025](https://www.pocketgamer.biz/the-most-downloaded-mobile-games-of-2025); [puzzle in 2026](https://www.pocketgamer.biz/the-mobile-games-market-in-2026-why-puzzle-is-growing-while-the-market-declines/); [puzzle 44 % of casual earnings](https://www.pocketgamer.biz/puzzle-accounts-for-44-of-casual-mobile-earnings-in-h1-2026/); [solitaire publishers](https://www.pocketgamer.biz/why-are-the-worlds-top-games-publishers-making-solitaire-games-and-has-playtika-already-won)
+- games.gg, [Top mobile games of 2025 by downloads](https://games.gg/news/top-mobile-games-of-2025-by-downloads/); Mobidictum, [AppMagic casual games report 2025](https://mobidictum.com/appmagic-casual-games-report-2025-summary/)
+- AppMagic, [New Puzzle Order: Sort, Block, Screw](https://appmagic.rocks/blog/new-puzzle-order-sort-block-screw); Naavik, [niche subgenres in puzzle](https://naavik.co/digest/how-niche-subgenres-are-reshaping-the-mobile-puzzle-market/)
+- Sensor Tower, [top solitaire games revenue Q3 2025](https://sensortower.com/blog/2025-q3-unified-top-5-solitaire%20games-revenue-us-600abc3f241bc16eb850508a); Appfigures, [Disney Solitaire vs Candy Crush Solitaire](https://appfigures.com/resources/insights/candy-crush-solitaire-vs-disney-solitaire-mobile-market)
+- [Poki popular games](https://poki.com/en/popular-games) (read 23.12.2026), [CrazyGames](https://www.crazygames.com)
+- Casino: [A Bet A Technology 2025](https://abeta.co.uk/news/most-popular-online-casino-games-2025), [The Plaid Horse: crash and instant games](https://www.theplaidhorse.com/2026/09/18/the-rise-of-crash-and-instant-games-in-online-casinos-2/), [Business of iGaming: US market](https://www.businessofigaming.com/most-popular-games-us-market/), [SiGMA: InOut Games](https://sigma.world/play/games/inout/)
+- Bulgaria: [Capital: Bulgaria's gambling industry](https://www.capital.bg/en/business/2026/11/23/4982172_inside_bulgarias_multibillion-euro_gambling_industry/), [Novinite: online casino market](https://www.novinite.com/articles/232874/Putting+the+Online+Casino+Market+in+Bulgaria+under+a+Microscope), [iGamingToday: Bulgaria report](https://www.igamingtoday.com/bulgaria-igaming-market-research-report/)
+- Cards / boards: [Apple card charts, Moldova](https://apps.apple.com/md/charts/iphone/card-games/7005), [Apple card charts, Turkey](https://apps.apple.com/tr/iphone/charts/7005), [Pagat: card games in Turkey](https://www.pagat.com/national/turkey.html), [Apple board charts, Bulgaria](https://apps.apple.com/bg/charts/iphone/board-games/7004), [Belot.BG](https://apps.apple.com/us/app/-/id961576733)
