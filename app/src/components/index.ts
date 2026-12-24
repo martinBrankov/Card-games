@@ -90,7 +90,7 @@ export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type Lad
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';
 export { TextPlate, type TextPlateConfig, type TextPlateCommands, type TextPlateOutput } from './TextPlate';
 export { CapturedTray, type CapturedTrayConfig, type CapturedTrayCommands, type CapturedTrayOutput, type CapturedEntry } from './CapturedTray';
-export { BackgammonBoard, type BackgammonBoardConfig, type BackgammonBoardCommands, type BackgammonBoardOutput, type BackgammonPosition, type BoardSpot } from './BackgammonBoard';
+export { BackgammonBoard, type BackgammonBoardConfig, type BackgammonBoardCommands, type BackgammonBoardOutput, type BackgammonPosition, type BackgammonReach, type BoardSpot } from './BackgammonBoard';
 export { Dice, type DiceConfig, type DiceCommands, type DiceOutput } from './Dice';
 export { NavalShot } from './NavalShot';
 export { BattleshipBoard, type BattleshipBoardConfig, type BattleshipBoardCommands, type BattleshipBoardOutput, type BoardShip, type BoardShot } from './BattleshipBoard';

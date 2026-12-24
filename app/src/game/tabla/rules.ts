@@ -54,6 +54,12 @@ function target(from: From, die: number, side: Side): number {
     return side === 'w' ? from - die : from + die;
 }
 
+/** Where a checker would land with `die`, legal or not: a point 1 … 24, or 'off' past the board. */
+export function landing(from: From, die: number, side: Side): To {
+    const to = target(from, die, side);
+    return to >= 1 && to <= 24 ? to : 'off';
+}
+
 /** All of `side`'s checkers are in its home board (or off): it may bear off. */
 export function allHome(pos: Position, side: Side): boolean {
     if (pos.bar[side]) return false;
@@ -150,16 +156,45 @@ export function legalPlays(pos: Position, side: Side, dice: readonly number[]): 
     return most === 0 ? [[]] : best;
 }
 
-/** Moves allowed now, after `done` of this turn: the next step of any legal play that starts like `done`. */
+/**
+ * Moves allowed now, after `done` of this turn: every step after which the roll can still be played as far as the
+ * rules ask (as many dice as possible; with only one die, the bigger one when it can). Any order counts: with 3-5
+ * the 5 may go first even where 3 then 5 ends the same (`legalPlays` keeps one play per result).
+ */
 export function nextSteps(pos: Position, side: Side, dice: readonly number[], done: readonly Step[]): Step[] {
-    const same = (a: Step, b: Step) => a.from === b.from && a.to === b.to && a.die === b.die;
+    const plays = legalPlays(pos, side, dice);
+    const most = plays[0].length;
+    if (done.length >= most) return [];
+    let p = pos;
+    const left = [...dice];
+    for (const s of done) {
+        p = applyStep(p, side, s);
+        left.splice(left.indexOf(s.die), 1);
+    }
+    // a single die to play: only the dice the legal plays start with (the bigger one when it can)
+    const allowed = most === 1 ? new Set(plays.map((play) => play[0].die)) : null;
     const out: Step[] = [];
-    for (const play of legalPlays(pos, side, dice)) {
-        if (play.length <= done.length || !done.every((s, i) => same(s, play[i]))) continue;
-        const next = play[done.length];
-        if (!out.some((s) => same(s, next))) out.push(next);
+    for (const die of [...new Set(left)]) {
+        if (allowed && !allowed.has(die)) continue;
+        const rest = [...left];
+        rest.splice(rest.indexOf(die), 1);
+        for (const s of singleMoves(p, side, die)) if (done.length + 1 + depth(applyStep(p, side, s), side, rest) >= most) out.push(s);
     }
     return out;
+}
+
+/** How many of `left` can still be played from `pos` (stops at all of them). */
+function depth(pos: Position, side: Side, left: readonly number[]): number {
+    let best = 0;
+    for (const die of [...new Set(left)]) {
+        const rest = [...left];
+        rest.splice(rest.indexOf(die), 1);
+        for (const s of singleMoves(pos, side, die)) {
+            best = Math.max(best, 1 + depth(applyStep(pos, side, s), side, rest));
+            if (best === left.length) return best;
+        }
+    }
+    return best;
 }
 
 /** Is `done` a whole legal play (the turn can be ended)? */

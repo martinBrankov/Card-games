@@ -6,8 +6,8 @@ import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLa
 import { TablaFactory, type TablaComponents } from './TablaFactory';
 import type { TablaLogic } from './TablaLogic';
 import { DEFAULT_TABLA_CONFIG, type TablaConfig } from './config';
-import { canDouble, movesNow, turnComplete } from './moves';
-import { diceToPlay, type Side } from './rules';
+import { canDouble, movesNow, reachFrom, turnComplete, type Reach } from './moves';
+import { count, diceToPlay, type Side, type Step } from './rules';
 import type { GameResult, TablaEmitted, TablaPhase } from './types';
 
 export interface TablaCommands {
@@ -19,6 +19,8 @@ export interface TablaOutput {
     phase: TablaPhase;
     rolled: Side;
     moved: { side: Side; hit: boolean };
+    /** A red place was tapped: the picked checker may not go there. */
+    blocked: void;
     gameOver: { win: boolean };
     matchOver: { win: boolean };
 }
@@ -30,10 +32,14 @@ const PHASES: TablaPhase[] = ['opening', 'playerRoll', 'playerMove', 'playerAnsw
 /** The screen is laid out on this frame (the GPT design), scaled to fit. */
 const FRAME = { width: 400, height: 830 };
 const FLASH_MS = 1600;
+/** Between the steps of one checker moved with several dice: the slide of the board takes 260 ms. */
+const CHAIN_MS = 320;
 
 /**
  * Tabla (backgammon) against the bot Георги, in the GPT tabla design.
- * Roll with „ХВЪРЛИ“, tap a checker then a gold dot to move it, „↶“ undoes, „ХОД“ ends the turn.
+ * Roll with „ХВЪРЛИ“, tap a checker: where it goes with each die and with the dice together lights up gold (with
+ * the dice beside it), where a die points but it may not go shows red. Tap a gold place to move there (with several
+ * dice the checker moves step by step); „↶“ undoes, „ХОД“ ends the turn.
  * The factory builds the components and the logic; this class connects them:
  * - board taps and buttons → logic events
  * - logic announcements (rolled, moved, doubled, game over…) → board, dice, banner
@@ -44,6 +50,10 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
     private parts!: TablaComponents;
     private logic!: TablaLogic;
     private selected: BoardSpot | null = null;
+    /** The places the picked checker reaches (open) or is shown but may not go to. */
+    private reach: Reach[] = [];
+    /** A checker is moving with several dice: the next step waits for the board (`afterDelay`), taps too. */
+    private stepping = false;
     private bannerTimer: Subscription | null = null;
     private size: SceneSize = { width: FRAME.width, height: FRAME.height };
     private dialog: Modal | null = null;
@@ -86,7 +96,9 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
     }
 
     private restart(): void {
-        if (this.isRunning) this.run();
+        if (!this.isRunning) return;
+        this.stopStepping();
+        this.run();
     }
 
     private sceneOrder() {
@@ -107,6 +119,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
     }
 
     private onAction(id: string): void {
+        this.stopStepping();
         switch (id) {
             case 'ROLL':
             case 'DOUBLE':
@@ -123,29 +136,51 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         }
     }
 
-    /** Tap a checker you can move (its targets light up), then a target; tap it again to drop it. */
+    /**
+     * Tap a checker you can move (where it goes lights up), then a gold place; tap it again to drop it. A red place
+     * cannot be played. A place reached with several dice moves the checker step by step.
+     */
     private onSpot(spot: BoardSpot): void {
         const snapshot = this.logic.snapshot;
-        if (!snapshot?.hasTag('playerMove')) return;
-        const moves = movesNow(snapshot.context);
+        if (!snapshot?.hasTag('playerMove') || this.stepping) return;
         if (this.selected !== null) {
-            const step = moves.find((m) => m.from === this.selected && m.to === spot);
-            if (step) {
-                this.select(null);
-                this.logic.send({ type: 'STEP', from: step.from, to: step.to });
-                return;
-            }
+            const place = this.reach.find((r) => r.to === spot);
+            if (place?.open) return this.play(place.steps);
+            if (place) return this.notify('blocked');
         }
-        const from = moves.some((m) => m.from === spot) ? spot : null;
+        // any own checker can be picked: one that may not move shows where its dice point, in red
+        const ctx = snapshot.context;
+        const own = spot === 'bar' ? ctx.position.bar[ctx.turn] > 0 : spot !== 'off' && count(ctx.position, spot, ctx.turn) > 0;
+        const from = own ? spot : null;
         this.select(from === this.selected ? null : from);
+    }
+
+    /** One checker along `steps`: the first at once, the next ones when the board has slid it. */
+    private play(steps: Step[]): void {
+        this.select(null);
+        const [first, ...rest] = steps;
+        this.logic.send({ type: 'STEP', from: first.from, to: first.to });
+        if (!rest.length) return;
+        this.stepping = true;
+        this.afterDelay(CHAIN_MS, () => {
+            this.stepping = false;
+            if (this.logic.snapshot?.hasTag('playerMove')) this.play(rest);
+        });
+    }
+
+    /** „↶“, another button or a new match: the steps not played yet are off (they would move another checker). */
+    private stopStepping(): void {
+        this.cancelDelays();
+        this.stepping = false;
     }
 
     private select(spot: BoardSpot | null): void {
         this.selected = spot;
         const ctx = this.logic.snapshot?.context;
-        const targets = ctx && spot !== null ? movesNow(ctx).filter((m) => m.from === spot).map((m) => m.to) : [];
+        this.reach = ctx && spot !== null && spot !== 'off' ? reachFrom(ctx, spot) : [];
+        const label = (dice: number[]) => (dice.length > 2 && dice.every((d) => d === dice[0]) ? `${dice.length}×${dice[0]}` : dice.join('+'));
         this.parts.board.commands.emit('setSelected', spot);
-        this.parts.board.commands.emit('setTargets', targets);
+        this.parts.board.commands.emit('setReach', this.reach.map((r) => ({ spot: r.to, label: label(r.dice), open: r.open })));
     }
 
     // ---------------------------------------------------------------- logic → components

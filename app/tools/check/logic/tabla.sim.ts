@@ -1,7 +1,7 @@
 /** Tabla logic: rules checks and whole matches (the player moves at random, takes / drops doubles at random). Run with `node tools/check/logic.mjs tabla`. */
 import { TablaLogic } from '../../../src/game/tabla/TablaLogic';
-import { movesNow } from '../../../src/game/tabla/moves';
-import { applyStep, initialPosition, legalPlays, singleMoves, winKind, type Position, type Side } from '../../../src/game/tabla/rules';
+import { createContext, movesNow, reachFrom, step } from '../../../src/game/tabla/moves';
+import { applyStep, diceToPlay, initialPosition, legalPlays, nextSteps, singleMoves, winKind, type Position, type Side, type Step } from '../../../src/game/tabla/rules';
 import type { TablaEmitted } from '../../../src/game/tabla/types';
 
 let failures = 0;
@@ -45,6 +45,54 @@ check('opening 3-1: 16 plays', legalPlays(initialPosition(), 'w', [3, 1]).length
     p.off.w = 15;
     p.points[22] = -15;
     check('марс ×3 when the loser is still in the winner’s home / on the bar', winKind(p, 'w') === 2 && winKind({ ...p, points: (() => { const q = Array(26).fill(0); q[3] = -15; return q; })() }, 'w') === 3);
+}
+
+// ---- where a picked checker goes (the marks of the board)
+{
+    const at = (dice: [number, number]) => ({ ...createContext({ random: () => 0.5 }), dice });
+    const show = (r: ReturnType<typeof reachFrom>) => r.map((x) => `${x.to}${x.open ? '' : '!'}:${x.dice.join('+')}`).sort().join(' ');
+    const opening = at([3, 5]);
+    check('3-5 from 13: each die and both together', show(reachFrom(opening, 13)) === '10:3 5:3+5 8:5', show(reachFrom(opening, 13)));
+    const back = reachFrom(opening, 24);
+    check('3-5 from 24: 19 is held by 5 black (red, not playable), 21 and on to 16 open', show(back) === '16:3+5 19!:5 21:3', show(back));
+    check('the red place has no steps', back.find((r) => r.to === 19)!.steps.length === 0);
+    const moved = step(opening, 13, 10).context;
+    check('after one die only the other one is shown', show(reachFrom(moved, 8)) === '3:5' && show(reachFrom(moved, 10)) === '5:5', `${show(reachFrom(moved, 8))} | ${show(reachFrom(moved, 10))}`);
+    const doubles = at([2, 2]);
+    check('a double: 2, 2+2, three and four times', show(reachFrom(doubles, 13)) === '11:2 5:2+2+2+2 7:2+2+2 9:2+2', show(reachFrom(doubles, 13)));
+    const both = reachFrom(opening, 13).find((r) => r.to === 5)!;
+    let c = opening;
+    for (const s of both.steps) c = step(c, s.from, s.to).context;
+    check('the steps of 3+5 play the whole roll', c.done.length === 2 && c.position.points[5] === 1 && c.position.points[13] === 4);
+}
+
+// ---- every offered step can be finished, and every legal first step is offered (any order of the dice)
+{
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let stuck = 0, missing = 0, positions = 0;
+    let pos = initialPosition();
+    for (let turn = 0; turn < 400; turn++) {
+        const side: Side = turn % 2 ? 'b' : 'w';
+        const dice = diceToPlay([1 + Math.floor(rnd() * 6), 1 + Math.floor(rnd() * 6)]);
+        const plays = legalPlays(pos, side, dice);
+        const most = plays[0].length;
+        const firsts = nextSteps(pos, side, dice, []);
+        for (const play of plays) if (play.length && !firsts.some((s) => s.from === play[0].from && s.to === play[0].to)) missing++;
+        // walk random offered steps: there is always a next one until the roll is played
+        const done: Step[] = [];
+        let p = pos;
+        while (done.length < most) {
+            const next = nextSteps(pos, side, dice, done);
+            if (!next.length) { stuck++; break; }
+            const s = next[Math.floor(rnd() * next.length)];
+            done.push(s);
+            p = applyStep(p, side, s);
+        }
+        positions++;
+        pos = p.off.w + p.off.b > 20 ? initialPosition() : p;
+    }
+    check(`offered steps always finish the roll and include every legal first step (${positions} rolls)`, stuck === 0 && missing === 0, `stuck ${stuck}, missing ${missing}`);
 }
 
 // ---- whole matches

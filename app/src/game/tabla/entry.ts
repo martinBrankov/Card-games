@@ -7,6 +7,7 @@ export const entry = defineGame({
     sounds(game: TablaGame, play) {
         game.output.on('rolled').subscribe(() => play('deal'));
         game.output.on('moved').subscribe(({ hit }) => play(hit ? 'chip' : 'flip'));
+        game.output.on('blocked').subscribe(() => play('error'));
         game.output.on('gameOver').subscribe(({ win }) => play(win ? 'win' : 'lose'));
     },
 });

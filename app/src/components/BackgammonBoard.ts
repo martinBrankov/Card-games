@@ -1,9 +1,16 @@
-import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
 import { ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 /** Where a checker is: a point 1 … 24, the bar or off the board. */
 export type BoardSpot = number | 'bar' | 'off';
+
+/** A place the picked checker may go (`open`, gold) or may not (red, a cross): with the dice it takes („3“, „3+5“). */
+export interface BackgammonReach {
+    spot: BoardSpot;
+    label: string;
+    open: boolean;
+}
 
 /** The checkers: points 1 … 24 (+ white, − black; index 0 and 25 unused), the bar, off. */
 export interface BackgammonPosition {
@@ -40,8 +47,8 @@ export interface BackgammonBoardCommands {
     move: { side: 'w' | 'b'; from: BoardSpot; to: BoardSpot; position: BackgammonPosition };
     /** The checker picked to move (glows), or none. */
     setSelected: BoardSpot | null;
-    /** Where it may go (marks; „off“ lights the bear-off strip). */
-    setTargets: BoardSpot[];
+    /** Where it may go („off“ lights the bear-off strip) and where it may not, each with its dice. */
+    setReach: BackgammonReach[];
     /** Points / bar the player may move from now (a soft mark). */
     setSources: BoardSpot[];
 }
@@ -52,6 +59,8 @@ export interface BackgammonBoardOutput {
 }
 
 const MOVE_MS = 260;
+/** A place the checker may not go to. */
+const BLOCKED = 0xe5483a;
 
 const DEFAULTS: BackgammonBoardConfig = {
     width: 360,
@@ -74,14 +83,15 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
     private readonly marks = new Graphics();
     private readonly layer = new Container({ label: 'checkers' });
     private readonly over = new Graphics();
+    private readonly labels = new Container({ label: 'reach labels' });
     private checkers: BackgammonPosition = { points: Array(26).fill(0), bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } };
     private selected: BoardSpot | null = null;
-    private targets: BoardSpot[] = [];
+    private reach: BackgammonReach[] = [];
     private sources: BoardSpot[] = [];
 
     constructor(settings?: Settings<BackgammonBoardConfig>, context?: ComponentContext) {
         super('BackgammonBoard', DEFAULTS, settings, context);
-        this.addChild(this.drawn, this.boardSprite, this.rim, this.marks, this.layer, this.over);
+        this.addChild(this.drawn, this.boardSprite, this.rim, this.marks, this.layer, this.over, this.labels);
         this.eventMode = 'static';
         this.on('pointertap', (e: FederatedPointerEvent) => this.onTap(e));
         this.onCommand('setWidth', width => {
@@ -93,7 +103,7 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
         });
         this.onCommand('move', (m) => void this.slide(m.side, m.from, m.to, m.position));
         this.onCommand('setSelected', (s) => this.mark(() => (this.selected = s)));
-        this.onCommand('setTargets', (t) => this.mark(() => (this.targets = [...t])));
+        this.onCommand('setReach', (r) => this.mark(() => (this.reach = [...r])));
         this.onCommand('setSources', (s) => this.mark(() => (this.sources = [...s])));
         this.render();
     }
@@ -234,36 +244,66 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
         this.drawMarks();
     }
 
-    /** Sources: a soft ring on the top checker; selected: a gold ring; targets: gold dots where the checker would land. */
+    /**
+     * Sources: a ring on the top checker; selected: a gold ring; where it may go: a gold glow where it would land;
+     * where it may not: a red ring with a cross over the blocking checkers. Each place has its dice next to it.
+     */
     private drawMarks(): void {
         const { highlight } = this.config.assets;
         const d = this.checkerSize;
         const g = this.over.clear();
+        for (const old of this.labels.removeChildren()) old.destroy();
         const top = (spot: BoardSpot) => this.spotCenter(spot, 'w', this.checkers);
         for (const s of this.sources) {
             if (s === this.selected) continue;
             const c = top(s);
-            g.circle(c.x, c.y, d * 0.55).stroke({ color: highlight, width: 1.5, alpha: 0.55 });
+            g.circle(c.x, c.y, d * 0.55).stroke({ color: highlight, width: 2, alpha: 0.8 });
         }
         if (this.selected !== null) {
             const c = top(this.selected);
             g.circle(c.x, c.y, d * 0.58).stroke({ color: highlight, width: 3 });
         }
-        for (const t of this.targets) {
+        for (const r of this.reach) {
+            const t = r.spot;
             if (t === 'bar') continue;
             if (t === 'off') {
-                const r = this.offRect();
-                g.roundRect(r.x + 1, r.y + 2, r.width - 2, r.height - 4, 4).fill({ color: highlight, alpha: 0.35 }).stroke({ color: highlight, width: 2 });
+                if (!r.open) continue;
+                const box = this.offRect();
+                g.roundRect(box.x + 1, box.y + 2, box.width - 2, box.height - 4, 4).fill({ color: highlight, alpha: 0.35 }).stroke({ color: highlight, width: 2 });
+                this.diceLabel(r, box.x + box.width / 2, box.y + box.height / 2);
                 continue;
             }
             const n = Math.abs(this.checkers.points[t]);
             const mine = this.checkers.points[t] > 0;
-            const c = this.slot(t, mine ? n : 0, mine ? n + 1 : 1);
-            for (let i = 8; i > 0; i--)
-                g.circle(c.x, c.y, d * (0.32 + i * 0.047)).fill({ color: highlight, alpha: 0.085 });
-            g.circle(c.x, c.y, d * 0.42).stroke({ color: 0xfff2ae, width: 2 });
-            g.circle(c.x, c.y, d * 0.17).fill(0xfff8cf);
+            const { top: upper } = this.column(t);
+            if (r.open) {
+                const c = this.slot(t, mine ? n : 0, mine ? n + 1 : 1);
+                for (let i = 8; i > 0; i--) g.circle(c.x, c.y, d * (0.32 + i * 0.047)).fill({ color: highlight, alpha: 0.085 });
+                g.circle(c.x, c.y, d * 0.42).stroke({ color: 0xfff2ae, width: 2 });
+                g.circle(c.x, c.y, d * 0.17).fill(0xfff8cf);
+                this.diceLabel(r, c.x, c.y + (upper ? 1 : -1) * d * 0.78);
+            } else {
+                // over the top checker that blocks the point (or where the checker would land)
+                const c = n ? this.slot(t, n - 1, n) : this.slot(t, 0, 1);
+                const k = d * 0.2;
+                g.circle(c.x, c.y, d * 0.5).fill({ color: BLOCKED, alpha: 0.3 }).stroke({ color: BLOCKED, width: 2.5 });
+                g.moveTo(c.x - k, c.y - k).lineTo(c.x + k, c.y + k).moveTo(c.x + k, c.y - k).lineTo(c.x - k, c.y + k).stroke({ color: 0xffe1dc, width: 3, cap: 'round' });
+                this.diceLabel(r, c.x, c.y + (upper ? 1 : -1) * d * 0.82);
+            }
         }
+    }
+
+    /** The dice of a place, small, beside its mark (towards the middle of the board). */
+    private diceLabel(r: BackgammonReach, x: number, y: number): void {
+        if (!r.label) return;
+        const size = Math.max(12, Math.round(this.checkerSize * 0.42));
+        const text = new Text({
+            text: r.label,
+            style: { fontFamily: this.context.theme.font, fontSize: size, fontWeight: '800', fill: r.open ? 0xfff2ae : 0xffc2ba, stroke: { color: 0x1b0f08, width: 3 } },
+        });
+        text.anchor.set(0.5);
+        text.position.set(x, y);
+        this.labels.addChild(text);
     }
 
     // ---------------------------------------------------------------- input

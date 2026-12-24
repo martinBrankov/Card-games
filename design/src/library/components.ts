@@ -364,9 +364,13 @@ export const COMPONENTS: LibraryEntry[] = [
             assets: { board: 'tabla/tablaBoard', checkers: { w: 'tabla/checkerWhite', b: 'tabla/checkerBlack' } },
         });
         board.commands.emit('setPosition', { points: start, bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } });
-        board.commands.emit('setSelected', 13);
-        board.commands.emit('setTargets', [9, 7]);
-        return [{ caption: 'дъската от дизайна · избран пул и къде може да отиде', part: board }];
+        board.commands.emit('setSelected', 24);
+        board.commands.emit('setReach', [
+            { spot: 18, label: '6', open: true },
+            { spot: 19, label: '5', open: false },
+            { spot: 13, label: '6+5', open: true },
+        ]);
+        return [{ caption: 'дъската от дизайна · избран пул при 6 и 5: къде може да отиде (злато) и къде не (червено)', part: board }];
     }, 340),
     component('Dice', ({ create }) => {
         const faces = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, `tabla/die${n}`]));

@@ -1,5 +1,5 @@
 import { choosePlay, takesDouble, wantsToDouble } from './bot';
-import { applyStep, diceToPlay, initialPosition, nextSteps, other, playComplete, winKind, winner, type Side } from './rules';
+import { applyStep, diceToPlay, initialPosition, landing, nextSteps, other, playComplete, winKind, winner, type Side, type Step, type To } from './rules';
 import type { GameResult, TablaContext, TablaEmitted, TablaRules } from './types';
 
 /**
@@ -65,6 +65,56 @@ export function roll(ctx: TablaContext): Change {
 /** Steps the side to move may take now. */
 export function movesNow(ctx: TablaContext) {
     return ctx.dice ? nextSteps(ctx.turnStart, ctx.turn, diceToPlay(ctx.dice), ctx.done) : [];
+}
+
+/** Where the picked checker goes: with one die or several (the same checker), or a place it cannot go to now. */
+export interface Reach {
+    to: To;
+    /** The dice it takes, in the order they are played. */
+    dice: number[];
+    /** The steps that get it there (empty when it cannot go). */
+    steps: Step[];
+    /** False: the die points there, but the checker may not go (2+ enemy checkers, or the roll could not be played). */
+    open: boolean;
+}
+
+/** The dice of the roll still to play this turn. */
+export function diceLeft(ctx: TablaContext): number[] {
+    if (!ctx.dice) return [];
+    const left = diceToPlay(ctx.dice);
+    for (const s of ctx.done) left.splice(left.indexOf(s.die), 1);
+    return left;
+}
+
+/**
+ * Every place the checker on `from` reaches with the dice left: one die each (open, or closed where it may not
+ * step: the player sees it but cannot play it), and the same checker on with the other dice, every step legal.
+ */
+export function reachFrom(ctx: TablaContext, from: number | 'bar'): Reach[] {
+    if (!ctx.dice) return [];
+    const out: Reach[] = [];
+    const add = (r: Reach) => {
+        const at = out.findIndex((o) => o.to === r.to);
+        if (at === -1) out.push(r);
+        else if (r.open && !out[at].open) out[at] = r;
+    };
+    for (const die of [...new Set(diceLeft(ctx))]) {
+        const s = movesNow(ctx).find((m) => m.from === from && m.die === die);
+        if (s) add({ to: s.to, dice: [die], steps: [s], open: true });
+        else {
+            const to = landing(from, die, ctx.turn);
+            if (to !== 'off') add({ to, dice: [die], steps: [], open: false });
+        }
+    }
+    const walk = (c: TablaContext, at: number | 'bar', steps: Step[]) => {
+        for (const s of movesNow(c).filter((m) => m.from === at)) {
+            const all = [...steps, s];
+            if (all.length >= 2) add({ to: s.to, dice: all.map((d) => d.die), steps: all, open: true });
+            if (s.to !== 'off') walk(step(c, s.from, s.to).context, s.to, all);
+        }
+    };
+    walk(ctx, from, []);
+    return out;
 }
 
 export function canStep(ctx: TablaContext, from: number | 'bar', to: number | 'off'): boolean {
