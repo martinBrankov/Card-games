@@ -1,0 +1,204 @@
+/** What play.html decides before a game starts: who plays, which features, the ads, the online game, the look. */
+import './dom';
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, test } from 'node:test';
+import { GoogleAds } from '../../../src/core/ads/GoogleAds';
+import { pageLook, savedGlassStyles } from '../../../src/core/pageLook';
+import { groupFor } from '../../../src/core/cardTable';
+import { fetchFlags, loadFeatures } from '../../../src/featureFlags';
+import { chooseMode, offersOnline } from '../../../src/onlinePlay';
+import { requirePlayer } from '../../../src/playerAccess';
+import { parseFlags } from '../../../../shared/flags';
+import { liveSetting, playsOnline, readsLiveSettings } from '../../../../shared/siteApi';
+import { sleep, until } from './app';
+import { page, visit, type FakeElement } from './dom';
+
+type Answer = unknown | (() => unknown);
+let answers: Record<string, Answer> = {};
+let asked: string[] = [];
+const real = { fetch: globalThis.fetch, setInterval: globalThis.setInterval, BroadcastChannel: globalThis.BroadcastChannel };
+
+/** The answer of the first address of `answers` that the asked one starts with; none = the server is down. */
+beforeEach(() => {
+    asked = [];
+    answers = {};
+    (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+    globalThis.fetch = (async (input: URL | string) => {
+        const url = String(input);
+        asked.push(url);
+        const key = Object.keys(answers).find((k) => url.startsWith(k));
+        if (!key) throw new TypeError('Failed to fetch');
+        const answer = answers[key];
+        return typeof answer === 'number' ? new Response('', { status: answer }) : new Response(typeof answer === 'string' ? answer : JSON.stringify(answer));
+    }) as never;
+});
+afterEach(() => {
+    globalThis.fetch = real.fetch;
+    globalThis.setInterval = real.setInterval;
+    globalThis.BroadcastChannel = real.BroadcastChannel;
+    (globalThis as { __DEV__?: boolean }).__DEV__ = true;
+    page.document.body.children = [];
+    page.document.head.children = [];
+    delete (globalThis as { adsbygoogle?: unknown }).adsbygoogle;
+    visit('https://test.local/play.html');
+});
+
+const flags = (ads: object) => ({ flags: { ads: { all: true, groups: {}, categories: {}, games: {}, ...ads } }, groups: {} });
+
+test('live settings are read only on the published site; anything but an object is no answer', async () => {
+    assert.ok(readsLiveSettings('gamuko.com') && readsLiveSettings('admin.gamuko.com') && readsLiveSettings('martinbrankov.github.io'));
+    assert.ok(!readsLiveSettings('localhost') && !readsLiveSettings('evilgamuko.com') && !readsLiveSettings('gamuko.com.evil.example'));
+    assert.ok(playsOnline('gamuko.com') && !playsOnline('martinbrankov.github.io'));
+    assert.equal(await liveSetting('flags'), null);
+    assert.deepEqual(asked, []);
+    visit('https://gamuko.com/play.html');
+    for (const wrong of [[1], 'null', '"x"', '<html>', 500]) {
+        answers = { 'https://api.gamuko.com/site/flags.json': wrong };
+        assert.equal(await liveSetting('flags'), null, String(wrong));
+    }
+});
+
+test('flags: the live ones, else the file of the site, else the copy in the page', async () => {
+    visit('https://gamuko.com/play.html');
+    answers = { 'https://api.gamuko.com/site/flags.json': flags({ all: false }), 'https://gamuko.com/flags.json': flags({ all: true }) };
+    assert.equal((await fetchFlags()).flags.ads.all, false);
+    answers = { 'https://gamuko.com/flags.json': flags({ all: false }) };
+    assert.equal((await fetchFlags()).flags.ads.all, false);
+    answers = {};
+    assert.equal(typeof (await fetchFlags()).flags.ads.all, 'boolean');
+});
+
+test('features: the game wins over its kind; the account server has the last word, unless it is down', async () => {
+    const config = Promise.resolve(parseFlags(flags({ categories: { kids: false }, games: { maze: true } })));
+    assert.equal((await loadFeatures(null, config, 'balloons')).ads, false, 'a children`s game');
+    assert.equal((await loadFeatures(null, config, 'maze')).ads, true, 'its own value');
+    assert.equal((await loadFeatures(null, config, 'chess')).ads, true);
+    const player = { name: 'Мартин', auth: 'server' as const, lobby: new URL('https://test.local/lobby/') };
+    assert.equal((await loadFeatures(player, config, 'chess')).ads, true, 'the service is down');
+    answers = { 'https://test.local/lobby/auth/flags?game=chess': { ads: false, unknown: true } };
+    assert.deepEqual(await loadFeatures(player, config, 'chess'), { ads: false });
+});
+
+test('a guest is sent to the lobby to sign in, and the game is remembered in this tab only', async () => {
+    const went: URL[] = [];
+    for (const answer of [undefined, 404, { auth: 'nobody' }, { auth: 'server' }]) {
+        visit('https://test.local/play.html?game=chess&v=abc1234');
+        (globalThis.location as unknown as { replace(url: URL): void }).replace = (url) => went.push(url);
+        answers = answer === undefined ? {} : { 'https://test.local/lobby/version.json': answer, 'https://test.local/lobby/auth/session': 'null' };
+        let in_ = false;
+        void requirePlayer().then(() => (in_ = true));
+        await sleep(10);
+        assert.equal(in_, false, 'the game must not start');
+    }
+    assert.equal(went.length, 4);
+    for (const url of went) assert.equal(url.href, 'https://test.local/lobby/?v=abc1234&login=1');
+    assert.equal(sessionStorage.getItem('lobby.resume'), 'https://test.local/play.html?game=chess&v=abc1234');
+});
+
+test('a signed-in player plays; signing out elsewhere closes the game', async () => {
+    let poll!: () => void;
+    let tab!: { onmessage?: () => void };
+    globalThis.setInterval = ((fn: () => void) => ((poll = fn), 0)) as never;
+    globalThis.BroadcastChannel = class { constructor() { tab = this; } } as never;
+    const went: URL[] = [];
+    (globalThis.location as unknown as { replace(url: URL): void }).replace = (url) => went.push(url);
+    answers = { 'https://test.local/lobby/version.json': { auth: 'server' }, 'https://test.local/lobby/auth/session': { name: 'Мартин', stamp: 's1' } };
+    const player = await requirePlayer();
+    assert.deepEqual([player?.name, player?.auth], ['Мартин', 'server']);
+    poll();
+    await sleep(5);
+    assert.equal(went.length, 0);
+    answers['https://test.local/lobby/auth/session'] = { name: 'Мартин', stamp: 's2' };
+    tab.onmessage!();
+    await sleep(5);
+    poll();
+    await until(() => went.length > 0);
+    await sleep(5);
+    assert.equal(went.length, 1, 'leaves once');
+});
+
+test('the online game is offered only on gamuko.com, for its games, to a player with an account', () => {
+    const player = { name: 'Мартин', auth: 'supabase' as const, lobby: new URL('https://gamuko.com/lobby/') };
+    const none = new URLSearchParams();
+    visit('https://gamuko.com/play.html?game=chess');
+    assert.equal(offersOnline('chess', player, none), true);
+    assert.equal(offersOnline('sudoku', player, none), false);
+    assert.equal(offersOnline(null, player, none), false);
+    assert.equal(offersOnline('chess', null, none), false);
+    assert.equal(offersOnline('chess', { ...player, auth: 'local' }, none), false);
+    assert.equal(offersOnline('chess', player, new URLSearchParams('server=wss://api.gamuko.com/chess')), false, 'already there');
+    visit('https://martinbrankov.github.io/Card-games/play.html');
+    assert.equal(offersOnline('chess', player, none), false);
+});
+
+test('the question how to play: a bot starts the game, a player without a session is told to sign in again', async () => {
+    let started = false;
+    void chooseMode('chess', 'Шах').then(() => (started = true));
+    const dialog = page.document.body.children[0];
+    const [, , online, computer, note] = dialog.children[0].children as (FakeElement & { onclick(): Promise<void>; disabled?: boolean })[];
+    await online.onclick();
+    assert.match(note.textContent, /Влез отново/);
+    assert.ok(!online.disabled && !computer.disabled && !started);
+    await computer.onclick();
+    await until(() => started);
+    assert.ok(started);
+    assert.equal(page.document.body.children.length, 0);
+});
+
+test('ads: nothing from Google without an account, for an automated browser, or when the flag is off', async () => {
+    const scripts = () => page.document.head.children.length;
+    for (const ads of [new GoogleAds(), GoogleAds.forPage({ search: '', automated: true }), GoogleAds.forPage({ search: '?ads=off', automated: false }), GoogleAds.forPage({ allowed: false, search: '?ads=test' })]) {
+        assert.equal(ads.enabled, false);
+        await ads.preroll();
+        ads.next('new');
+        ads.sound(false);
+    }
+    assert.equal(scripts(), 0);
+    assert.equal(GoogleAds.forPage({ search: '?ads=test', automated: true }).enabled, true);
+});
+
+test('ads: the game waits for the ad before it, once; a blocked script does not stop it', async () => {
+    type Queue = { type?: string; adBreakDone?: (info: object) => void; beforeAd?: () => void }[];
+    const queue = () => (globalThis as unknown as { adsbygoogle: Queue }).adsbygoogle;
+    const script = () => page.document.head.children.at(-1) as FakeElement & { onload(): void; onerror(): void; src: string };
+    const ads = new GoogleAds({ client: 'ca-pub-1' });
+    const covered: boolean[] = [];
+    ads.paused$.subscribe((v) => covered.push(v));
+    let ready = false;
+    const waiting = ads.preroll().then(() => (ready = true));
+    assert.match(script().src, /adsbygoogle\.js\?client=ca-pub-1$/);
+    script().onload();
+    await sleep(5);
+    assert.equal(ready, false);
+    ads.next('during');
+    assert.equal(queue().filter((q) => q.type === 'next').length, 0, 'not over another ad');
+    queue().find((q) => q.type === 'preroll')!.adBreakDone!({});
+    await waiting;
+    await ads.preroll();
+    assert.equal(queue().filter((q) => q.type === 'preroll').length, 1);
+    ads.next('chess-new');
+    const next = queue().at(-1)!;
+    next.beforeAd!();
+    next.adBreakDone!({});
+    assert.deepEqual(covered, [false, true, false, true, false]);
+    assert.equal(page.document.head.children.length, 1, 'the script is added once');
+
+    const blocked = new GoogleAds({ client: 'ca-pub-2' });
+    const free = blocked.preroll();
+    script().onerror();
+    await free;
+});
+
+test('the look: the table of the game wins, then the player`s glass, else classic; a broken preset is the default', () => {
+    const table = { palette: groupFor('chess') } as never;
+    assert.equal(pageLook('chess', table).table, table);
+    assert.equal(pageLook('chess', null).glass, null);
+    visit('https://test.local/play.html?skin=glass');
+    assert.ok(pageLook('chess', null).glass);
+    const normal = JSON.stringify(savedGlassStyles());
+    for (const wrong of ['{', '[]', '5', '{"version":99}', '{"styles":null}']) {
+        localStorage.setItem('gamuko.glassSettings', wrong);
+        assert.equal(JSON.stringify(savedGlassStyles()), normal, wrong);
+    }
+    localStorage.removeItem('gamuko.glassSettings');
+});

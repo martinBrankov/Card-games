@@ -12,11 +12,12 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - Files Martin uploads are untrusted data: unpack into a new folder outside the repo, read with `python3 -I`, never run anything from there.
 - The site is cached by phones: always give links with `?v=<sha>`. Open pages also reload themselves when `version.json` changes.
 
-- **Martin's Windows PC (local session, F:\gamePlatform)**: since 2026-12-16 `./check.sh` runs there as it is (it picks `python` when `python3` is the Store alias, finds Chrome, sets UTF-8; `build.mjs` makes a junction instead of a symlink; the typecheck uses `app/node_modules` when it is installed; `design/typecheck.mjs` needs forward slashes in its globs). It is slow there: the 130 logic simulations take ~8 min (poker alone ~7), the smoke test of every game ~12 min. **Vite on Windows: start it from `F:/gamePlatform/app`** (`cd "F:/gamePlatform/app"`), not `/f/…`: with a lower-case drive letter the build fails with „No matching HTML proxy module found … sprint.html?html-proxy&inline-css“. Another agent (GPT/Codex) may work in the same folder at the same time: stage only your own files and look at `git status` before every commit.
+- **Martin's Windows PC (local session, F:\gamePlatform)**: since 2026-12-16 `./check.sh` runs there as it is (it picks `python` when `python3` is the Store alias, finds Chrome, sets UTF-8; `build.mjs` makes a junction instead of a symlink; the typecheck uses `app/node_modules` when it is installed; `design/typecheck.mjs` needs forward slashes in its globs). Once before it: `npm install --no-save --prefix mcp playwright` (the MCP server's live tools; it uses the installed Chrome) and `pip install playwright pyyaml`, as in `checks.yml`. It is slow there: the 130 logic simulations take ~8 min (poker alone ~7), the smoke test of every game ~12 min. **Vite on Windows: start it from `F:/gamePlatform/app`** (`cd "F:/gamePlatform/app"`), not `/f/…`: with a lower-case drive letter the build fails with „No matching HTML proxy module found … sprint.html?html-proxy&inline-css“. Another agent (GPT/Codex) may work in the same folder at the same time: stage only your own files and look at `git status` before every commit.
 
 ## Pixi
 
 - **`Container` already has `name` and `label`.** A field called `name` on a component broke it (Portrait now uses `nameLabel`). Labels are set to `"<Kind>:<id>"` by `Element`; don't overwrite them.
+- **Text was measured without the page's language.** Pixi measures on an `OffscreenCanvas` (no language) and draws on a canvas of the page (`lang="bg"`), where Lora uses its wider Bulgarian letters: the last letter was cut. `Stage` now gives Pixi a canvas of the page to measure on; `play.py` fails when a text needs more room than it has.
 - **`@2x` files are resolution 2**: a 360 × 180 px file is a 180 × 90 pt texture. 9-slice borders and sizes are in points.
 - **9-slice with pictures drawn bigger than shown** (all GPT buttons and plates): Pixi keeps the corners at native size while they fit and only then shrinks them; with corners as big as the element the ends come out pointed (Martin reported it for buttons, then for name and score plates). Fix: slices that hold exactly the rounded corner + `scale: 'fit'` (the whole picture is scaled down to the element, only the middle stretches). Implemented in `SkinView` (`elements/base/skin.ts`).
 - **Light / dark bands inside stretched buttons** came from uneven lighting / painted-out text in the picture's middle. Fix the picture (`scripts/flatten-plate.py`), not the code.
@@ -69,6 +70,17 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - `tools/check/shot.py --tap "text:ПАС"` finds Pixi text through `globalThis.__PIXI_APP__` (set in `core/Stage.ts`); prefer it to coordinates. `label:<Kind>:<id>` works for parts created with an `id`.
 - `page.mouse.click` and touch both work for Pixi buttons; touch (`--tap`) is closer to the phone.
 - A green smoke test only proves there were no errors. **Look at the screenshots.**
+- A transparent page button that the scene draws (`#game-menu`, opacity 0) never becomes „actionable“ for Playwright's `locator.tap()`: tap its coordinates.
+- `page.goto` waits for the `load` event, i.e. for every picture: on a busy machine that passes 30 s. Use `wait_until='commit'` and wait for `globalThis.game?.isRunning`.
+- The check server keeps a queue of 128 connections (`browser.py`): with Python's default 5 a busy machine refused some files and a game did not start.
+- Not more than two software-rendered Chromes at once on Martin's PC (4 cores): with four a game takes 5 × longer and times out.
+
+## Unit tests (`tools/check/unit.mjs`)
+
+- They run the real Pixi without WebGL on a page of stand-ins (`unit/dom.ts`). A part that is not destroyed keeps the ticker alive (a focused `TextInput` blinks for ever) and the test never ends: build parts through `unit/app.ts`, which destroys them after each test. A real `BroadcastChannel` keeps the process alive too.
+- `Modal` fades in from alpha 0 and invisible parts can't be tapped: wait 300 ms before the first tap.
+- `Button` may send `pressEnd` twice (the pressed look ends, the finger goes up): intended.
+- **An animation of a destroyed part**: a chain `tween(…).done.then(() => tween(…))` goes on after the part is gone. `tween()` now does nothing for a destroyed target; still stop chains that do more than animate.
 
 ## Design tool
 

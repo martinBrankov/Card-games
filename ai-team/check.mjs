@@ -25,7 +25,7 @@ const missing = shell.filter((p) => !existsSync(join(HERE, 'web', p)));
 if (missing.length) throw new Error(`sw.js caches missing files: ${missing.join(', ')}`);
 JSON.parse(readFileSync(join(HERE, 'config.json'), 'utf8'));
 JSON.parse(readFileSync(join(HERE, 'web/manifest.webmanifest'), 'utf8'));
-run(process.env.PY ?? 'python3', ['-c', 'import sys, yaml\nfor f in sys.argv[1:]: yaml.safe_load(open(f)); print("  ✓", f)', '.github/workflows/ai-team.yml', '.github/workflows/deploy.yml', '.github/workflows/checks.yml']);
+run(process.env.PY ?? 'python3', ['-c', 'import sys, yaml\nfor f in sys.argv[1:]: yaml.safe_load(open(f)); print("  ✓", f)', '.github/workflows/ai-team.yml', '.github/workflows/deploy.yml', '.github/workflows/checks.yml', '.github/workflows/play.yml']);
 run('bash', ['-n', 'ai-team/scripts/set-status.sh']);
 run('bash', ['-n', 'ai-team/scripts/open-pr.sh']);
 run('bash', ['-n', 'ai-team/scripts/sweep.sh']);

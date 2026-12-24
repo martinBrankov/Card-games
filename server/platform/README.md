@@ -104,6 +104,15 @@ foreach ($game in 'associations','flight','chess','belot') { node app/scripts/st
 python server/platform/test.py --web --casino
 ```
 
+Без база и без компилация (това пуска и `./check.sh`):
+
+```bash
+node --test server/platform/test/{supabase-admin,site-store,personas,players,services,wallet,deploy}.test.mjs
+node app/tools/check/unit.mjs decide      # как мислят ботовете-играчи (шах, Белот)
+```
+
+`services` пуска всяка услуга като отделен процес и играе съседите ѝ (`test/service.mjs`). Тестовете с `todo` показват известни грешки от прегледа на 23.12.2026, които чакат решение.
+
 Всеки игрови сървър има отделен файл в server/platform/.build. Клиентите са в .build/web/<game>/. Тестовете използват отделни тестови схеми и генерирани ключове.
 
 За мобилен проект изпълни `npm.cmd ci --prefix mobile`, след това `node mobile/prepare.mjs belot`. Проектите се създават в mobile/.build/belot/{android,ios}. Генерираните идентификатори са за разработка. Преди първата компилация за магазин задай MOBILE_APP_ID. На Windows се подготвят ресурсите на iOS. На macOS повтори командата за SwiftPM. За подписване и публикация са нужни нативните SDK, акаунти и сертификати на издателя.

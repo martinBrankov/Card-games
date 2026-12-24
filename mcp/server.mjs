@@ -87,7 +87,7 @@ function loadPlaywright() {
             /* next */
         }
     }
-    throw new Error('Playwright (Node) is not installed: live tools are not available.');
+    throw new Error('Playwright (Node) is not installed: live tools are not available. Once: npm install --no-save --prefix mcp playwright');
 }
 
 /** The design tool open in headless Chrome, with `globalThis.design` (design/src/automation.ts). */
@@ -96,7 +96,7 @@ async function page() {
     if (!existsSync(join(SITE, 'index.html')) || process.env.CARD_GAMES_REBUILD) execFileSync(process.execPath, [join(ROOT, 'design/build.mjs')], { stdio: 'ignore' });
     const port = await serveSite();
     const { chromium } = loadPlaywright();
-    const chrome = ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p) && statSync(p).isFile());
+    const chrome = [process.env.CHROME, '/usr/bin/google-chrome', '/opt/pw-browsers/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((p) => p && existsSync(p) && statSync(p).isFile());
     const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
     browserPage = await context.newPage();

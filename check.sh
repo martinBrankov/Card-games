@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Every check of the repo, in order; stops at the first failure. CI runs the same script (.github/workflows/checks.yml).
+# Not here because it is long: app/tools/check/play.py plays the games in a browser. After a change in a game run
+# `play.py <id>`; CI plays all of them (.github/workflows/play.yml).
 #   ./check.sh          (once before: app/tools/check/setup.sh, or `npm ci` in app/)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -24,7 +26,9 @@ node lobby/check.mjs
 "$PY" lobby/test_remember.py
 "$PY" backoffice/test.py
 node --test server/lobby-auth/test.mjs
-node --test server/platform/test/supabase-admin.test.mjs server/platform/test/site-store.test.mjs server/platform/test/personas.test.mjs
+# (finance.test.mjs needs two PostgreSQL clusters: `npm run db:start` in server/platform)
+node --test --test-timeout=120000 server/platform/test/{supabase-admin,site-store,personas,players,services,wallet,deploy}.test.mjs
+node --test tools/meshy/test.mjs
 node mcp/check.mjs
 node ai-team/check.mjs
 node server/associations/test.mjs

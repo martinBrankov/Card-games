@@ -77,6 +77,8 @@ design/
 ## Проверки
 
 ```bash
+node app/tools/check/unit.mjs library   # всяка част от библиотеката: строи се, докосва се, пренастройва се, унищожава се
+node app/tools/check/unit.mjs store     # записът и сливането на design.json (design/tests/)
 node design/typecheck.mjs        # типове (тул + кода на app, който ползва)
 node design/build.mjs            # bundle в design/.site (CI: node design/build.mjs app/dist/design)
 python3 design/shot.py --name x --js "workspace.focusFrame(workspace.frame('games/belot'))" --tap 195,420

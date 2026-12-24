@@ -13,7 +13,7 @@ app/                                    THE GAME (its own project; paths in the 
   src/                                  the code (packages below)
   public/asset-packs/                   asset packs (index.json + one folder per pack)
   scripts/                              check-architecture.mjs, docs-model.mjs, build-gold-deck.py, flatten-plate.py
-  tools/check/                          offline checks (no npm): setup, typecheck, logic sims, bundle, smoke, shot (CHECK_SITE=<dist> serves another build)
+  tools/check/                          offline checks (no npm): setup, typecheck, logic sims, unit tests (unit.mjs, unit/), bundle, smoke, play (every game with taps), shot (CHECK_SITE=<dist> serves another build)
   docs/                                 human docs (Bulgarian; shown on the site under #/guide)
 design/                                 THE DESIGN TOOL (own project, see the last section)
 lobby/                                  THE LOBBY (own project: every game as banners by kind; see its section)
@@ -26,6 +26,7 @@ AGENTS.md, CLAUDE.md, README.md         entry points
 check.sh                                every check of both projects
 .github/workflows/deploy.yml            on push to main: build app (npm ci) + design tool + lobby + AI Team panel → one GitHub Pages site
 .github/workflows/checks.yml            on push / PR: ./check.sh + the sign-in gate and feature flags of the built site (beside the deploy, never delays it)
+.github/workflows/play.yml              on push / PR: play.py plays every game in a browser, on six machines (apart from checks.yml, which the game servers wait for)
 ai-team/scripts/archive-gpt-originals.sh  GPT's imported originals → branch gpt-originals (--restore <folder> for a re-import)
 ```
 

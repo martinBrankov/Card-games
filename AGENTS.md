@@ -101,7 +101,7 @@ Follow [Publication](#publication) and the [release checklist](docs/agents/recip
 ## Definition of done
 
 1. The change follows the architecture rules below.
-2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, bundle, browser smoke test of every game; design: typecheck, build, smoke; lobby: tests, account tests, typecheck, build, smoke; backoffice; servers). CI runs the same script on every push (`.github/workflows/checks.yml`, beside the deploy); a red run after your push is yours to fix.
+2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, unit tests, bundle, browser smoke test of every game; design: typecheck, build, smoke; lobby: tests, account tests, typecheck, build, smoke; backoffice; servers). CI runs the same script on every push (`.github/workflows/checks.yml`, beside the deploy) and plays every game in a browser (`play.yml`); a red run after your push is yours to fix. New behaviour comes with its test and a fixed bug with the test that shows it (which kind goes where: `app/tools/check/README.md`); after a change in a game also run `python3 app/tools/check/play.py <id>`.
 3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
 4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. All changes for the task are on `main`. The `build` and `deploy` jobs for the published SHA succeeded as described in [Publication](#publication).

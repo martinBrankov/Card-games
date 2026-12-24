@@ -9,6 +9,7 @@ import functools
 import http.server
 import os
 import shutil
+import sys
 import threading
 from pathlib import Path
 
@@ -24,11 +25,20 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class _Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128  # a game asks for many files at once; with the default 5 a busy machine refuses some
+
+    def handle_error(self, request, client_address):
+        """The browser drops a download when the page is left: nothing to report."""
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
+
+
 def serve(port: int = 0) -> str:
     """Serves .site in the background; returns its base URL."""
     if not (SITE / 'index.html').exists():
         raise SystemExit('No site: run `node tools/check/build.mjs` first.')
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(_Quiet, directory=str(SITE)))
+    server = _Server(('127.0.0.1', port), functools.partial(_Quiet, directory=str(SITE)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return f'http://127.0.0.1:{server.server_address[1]}/'
 

@@ -1,0 +1,70 @@
+name: Play
+
+# Plays every game of the catalog in a browser (app/tools/check/play.py), a sixth of them on each of six machines.
+# Apart from checks.yml: the game servers take only a commit whose „Checks“ are green (server/deploy/update.sh), and a
+# game that was slow once must not hold them back. A red run here is still yours to look at: the annotations name the game.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-${{ github.ref }}
+  # As in checks.yml: a running check on main finishes, only a queued one is replaced by a newer push.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Playwright (the installed Chrome is used, no browser download)
+        run: pip install playwright
+
+      - name: Build the pages
+        working-directory: app
+        run: |
+          npm ci --no-audit --no-fund
+          tools/check/setup.sh
+          node tools/check/build.mjs
+
+      - name: Play
+        run: |
+          set -o pipefail
+          python3 app/tools/check/play.py --shard ${{ matrix.shard }}/6 2>&1 | tee play.log
+
+      - name: Failed games as annotations
+        if: failure()
+        run: |
+          grep '✗' play.log | tail -15 | while IFS= read -r line; do
+            echo "::error title=play.py::${line//%/%25}"
+          done
+
+      - name: Screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-${{ matrix.shard }}
+          path: app/tools/check/.shots
+          if-no-files-found: ignore

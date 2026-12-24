@@ -1,5 +1,5 @@
 /**
- * Typecheck the design tool (and the app code it imports) without node_modules, like
+ * Typecheck the design tool (and the app code it imports) and the unit tests of both, without node_modules, like
  * app/tools/check/typecheck.mjs: the libraries come from their sources in app/tools/check/.vendor.
  *
  *   node design/typecheck.mjs
@@ -22,6 +22,7 @@ const tsconfig = {
         noEmit: true,
         paths: {
             '@app/*': [join(APP, 'src/*')],
+            '@unit/*': [join(APP, 'tools/check/unit/*')],
             'pixi.js': [SOURCES['pixi.js']],
             rxjs: [SOURCES.rxjs],
             xstate: [SOURCES.xstate],
@@ -30,7 +31,7 @@ const tsconfig = {
         },
     },
     // forward slashes: a Windows path with backslashes does not match as a glob (pixi's mixin .d.ts went missing)
-    include: [join(DESIGN, 'src'), join(APP, 'src/env.d.ts'), join(VENDOR, 'pixijs/src/**/*.d.ts'), join(SHIMS, 'vite-env.d.ts')].map((path) => path.replaceAll('\\', '/')),
+    include: [join(DESIGN, 'src'), join(DESIGN, 'tests'), join(APP, 'tools/check/unit'), join(APP, 'src/env.d.ts'), join(VENDOR, 'pixijs/src/**/*.d.ts'), join(SHIMS, 'vite-env.d.ts')].map((path) => path.replaceAll('\\', '/')),
 };
 const file = join(CACHE, 'tsconfig.design.json');
 writeFileSync(file, JSON.stringify(tsconfig, null, 2));
@@ -39,7 +40,7 @@ const result = spawnSync(process.execPath, [requireTool(TSC, 'TypeScript'), '--n
 const ours = (result.stdout + result.stderr).split('\n').filter((line) => !line.includes('.vendor') && /error TS/.test(line));
 if (ours.length) {
     console.error(ours.join('\n'));
-    console.error(`✗ design typecheck: ${ours.length} error(s)`);
+    console.error(`✗ design + unit tests typecheck: ${ours.length} error(s)`);
     process.exit(1);
 }
-console.log('✓ design typecheck');
+console.log('✓ design + unit tests typecheck');

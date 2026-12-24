@@ -69,7 +69,7 @@ Follow `docs/games.md` → „Нова игра“. In short:
 1. `src/game/<id>/`: `types.ts`, `rules.ts`, `moves.ts` (pure → `Step`), `bot.ts`, `<Game>Logic.ts`, `config.ts` (`assetPack: 'gold'`), `<Game>Factory.ts` (gold skin when `hasSkin(GOLD, GoldSkin.roles)`), `<Game>Game.ts` (FRAME layout), `index.ts` (rename type names that would clash with other games – every folder is re-exported from the package).
 2. **Register it in its own folder only** – never in a shared list (there is none any more; parallel agents used to conflict there): `game.json` (catalog data: `id`, `order`, texts in Bulgarian, `defaultPack`, `deck`) and `entry.ts` (`export const entry = defineGame({ create, sounds })`). `app/scripts/games.mjs` generates the registry; catalog, `launchGame`, `src/game/index.ts`, the design tool, the smoke test and the AI Team panel pick the game up by themselves.
 3. Simulation `tools/check/logic/<id>.sim.ts` (scripted scenarios + many bot games; print `✓`/`✗`, exit 1 on failure; extend `components-stub.ts` if the logic imports more from components).
-4. Nothing to add for the smoke test, the design tool or the lobby (all read the game folders / catalog; the lobby shows a new game under „Други“ until you give it a kind and a shape in `lobby/data/lobby.json`). Look at your own screenshots: `python3 tools/check/shot.py "play.html?game=<id>" --name <id>`.
+4. Nothing to add for the smoke test, the unit tests of all games, `play.py`, the design tool or the lobby (all read the game folders / catalog; run `node tools/check/unit.mjs games` and `python3 tools/check/play.py <id>`; the lobby shows a new game under „Други“ until you give it a kind and a shape in `lobby/data/lobby.json`). Look at your own screenshots: `python3 tools/check/shot.py "play.html?game=<id>" --name <id>`.
 5. Docs: `docs/games.md` (rules + files), `docs/agents/status.md`.
 6. **List its pictures for GPT**: a section in `docs/gpt-assets/<group>.md` (what it takes from a pack ✅, what the code draws ❌ with codes and prompts) + a row in the README summary.
 7. **AI Team task for GPT's design** (Martin expects it for every new game, like #6 / #7 / #11): an issue with labels `ai-task`, `prio:normal`, `agent:gpt`, `status:assigned`, body in the `<!-- ai-team:task v1 -->` format (Описание with the live link and the exact pictures / sizes needed, Критерии за приемане, Засегнати файлове = the pack folder). Copy the shape of issue #11.
@@ -101,7 +101,7 @@ Follow `docs/games.md` → „Нова игра“. In short:
 
 ## Add an element, component or game to the design tool
 
-After adding it to the app: an entry in `design/src/library/elements.ts`, `components.ts` (samples: plain look, and the gold skin with `gold.create` / `gold.skin` / `gold.cards` when it has one; animated or centered parts in `fixed(part, w, h, originX, originY)`) or `games.ts` (games come from the catalog automatically). Check with `design/shot.py --js "workspace.focusFrame(workspace.frame('<level>/<name>'))"`.
+After adding it to the app: an entry in `design/src/library/elements.ts`, `components.ts` (samples: plain look, and the gold skin with `gold.create` / `gold.skin` / `gold.cards` when it has one; animated or centered parts in `fixed(part, w, h, originX, originY)`) or `games.ts` (games come from the catalog automatically). `design/tests/library.test.ts` builds, taps, configures and destroys every sample, and fails for a class without an entry: `node app/tools/check/unit.mjs library`. Check with `design/shot.py --js "workspace.focusFrame(workspace.frame('<level>/<name>'))"`.
 
 ## Release
 

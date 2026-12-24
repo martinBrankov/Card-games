@@ -1,9 +1,10 @@
 name: Checks
 
-# Every check of the repo – exactly ./check.sh (app: boundaries, typecheck, logic simulations, bundle, browser smoke test;
-# design tool; lobby with its account tests; backoffice; MCP; AI Team; game and lobby servers) – plus the sign-in gate,
-# the admin lock of the docs and the backoffice, and the feature flags of the built site. Separate from deploy.yml so a slow check never delays the published site: a red run here means
-# main is broken and the agent who pushed it fixes it first.
+# Every check of the repo – exactly ./check.sh (app: boundaries, typecheck, logic simulations, unit tests, bundle, browser
+# smoke test; design tool; lobby with its account tests; backoffice; MCP; AI Team; game and lobby servers) – plus the
+# sign-in gate, the admin lock of the docs and the backoffice, and the feature flags of the built site.
+# Separate from deploy.yml so a slow check never delays the published site: a red run here means main is broken and the
+# agent who pushed it fixes it first (the game servers take only a green main: server/deploy/update.sh).
 
 on:
   push:

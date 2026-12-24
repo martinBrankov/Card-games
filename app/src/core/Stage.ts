@@ -1,4 +1,4 @@
-import { Application, BitmapText, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, type ColorSource, type Ticker } from 'pixi.js';
+import { Application, BitmapText, CanvasTextMetrics, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, type ColorSource, type Ticker } from 'pixi.js';
 
 export interface StageOptions {
     background?: ColorSource;
@@ -20,6 +20,17 @@ export type ResizeListener = (width: number, height: number) => void;
  * Referencing the classes here loads them with core, before `Application.init`.
  */
 const RENDERABLES = [Graphics, Text, BitmapText, HTMLText, Mesh, NineSliceSprite, TilingSprite, ParticleContainer];
+
+/**
+ * Pixi draws a text on a canvas of the page but measures it on an `OffscreenCanvas`, which has no language. In a page
+ * with `lang="bg"` Lora uses its Bulgarian letters, which are wider: the text was measured too narrow and its last letter
+ * was cut („приклякан(“). Measuring on a canvas of the page gives the width that is drawn.
+ */
+function measureInPageLanguage(): void {
+    const metrics = CanvasTextMetrics as unknown as { __canvas?: HTMLCanvasElement; __context?: unknown };
+    metrics.__canvas = document.createElement('canvas');
+    metrics.__context = undefined; // made again from the canvas above
+}
 
 /**
  * Owns the Pixi Application and its <canvas>.
@@ -54,6 +65,7 @@ export class Stage {
     private async init(host: HTMLElement, options: StageOptions): Promise<void> {
         this.wantsBackdrops = Boolean(options.backdrops);
         if (RENDERABLES.some((type) => typeof type !== 'function')) throw new Error('Pixi renderables are missing');
+        measureInPageLanguage();
         const resolution = Math.min(window.devicePixelRatio || 1, options.maxResolution ?? 2);
 
         await this.app.init({

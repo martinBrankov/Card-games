@@ -8,9 +8,9 @@ import type { BuildContext, LibraryEntry } from './types';
 
 type Samples = (ctx: BuildContext) => Sample[];
 
-/** An element entry: its samples laid out in a column. */
-function element(name: string, samples: Samples, minWidth?: number): LibraryEntry {
-    return { id: `elements/${name.toLowerCase()}`, level: 'elements', name, file: `app/src/elements/${name}.ts`, build: (ctx) => column(samples(ctx), minWidth) };
+/** An element entry: its samples laid out in a column (`file` where the class lives in a file of another name). */
+function element(name: string, samples: Samples, minWidth?: number, file = name): LibraryEntry {
+    return { id: `elements/${name.toLowerCase()}`, level: 'elements', name, file: `app/src/elements/${file}.ts`, build: (ctx) => column(samples(ctx), minWidth) };
 }
 
 /**
@@ -54,7 +54,7 @@ export const ELEMENTS: LibraryEntry[] = [
     element('ProgressBar', ({ create }) => [
         { caption: '35 %', part: create(ProgressBar, { width: 260, value: 0.35, showLabel: true }) },
         { caption: 'Spinner', part: row([create(Spinner, { size: 28 }), create(Spinner, { size: 40 })], 20) },
-    ]),
+    ], undefined, 'Progress'),
     element('BuildPad', ({ create }) => [
         { caption: 'free · open · taken · blocked', part: row((['free', 'open', 'taken', 'blocked'] as const).map((status) => create(BuildPad, { size: 64, hitSize: 56, status })), 16) },
     ]),

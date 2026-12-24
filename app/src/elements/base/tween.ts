@@ -37,6 +37,8 @@ export function tween<T extends object>(
     /** Called after every frame's update. */
     onUpdate?: () => void,
 ): TweenHandle {
+    // Nothing to move: a chain of animations went on after its part was destroyed.
+    if (!target || (target as { destroyed?: boolean }).destroyed) return { done: Promise.resolve(), stop() {} };
     const keys = Object.keys(to) as NumericKeys<T>[];
     const from = keys.map((k) => target[k] as number);
     let elapsed = 0;

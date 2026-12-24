@@ -17,7 +17,7 @@ npm run preview    # пуска dist/
 
 ## Публикуване
 
-Всеки push в `main` минава през GitHub Actions (`.github/workflows/deploy.yml`): `npm ci` → `npm run build` → GitHub Pages. Отнема около минута. Паралелно `.github/workflows/checks.yml` пуска всички проверки (`./check.sh`); червен резултат там значи, че `main` е счупен.
+Всеки push в `main` минава през GitHub Actions (`.github/workflows/deploy.yml`): `npm ci` → `npm run build` → GitHub Pages. Отнема около минута. Паралелно `.github/workflows/checks.yml` пуска всички проверки (`./check.sh`), а `play.yml` изиграва всяка игра в браузъра на шест машини (`play.py`); червен резултат там значи, че `main` е счупен.
 
 Същият сайт се публикува и на **gamuko.com** във **Vercel**. Vercel следи `main` като производствен клон и при всеки push сам компилира `vercel-build.sh` със същите стъпки като GitHub Pages. Настройките са във `vercel.json`. Други клонове не се компилират. Всяка част има свой поддомейн:
 
@@ -61,6 +61,8 @@ node tools/check/build.mjs           # bundle на play / docs / showcase в too
 python3 tools/check/smoke.py         # отваря всяка игра, документацията и showcase; грешки + снимки
 python3 tools/check/shot.py "play.html?game=blackjack" --tap "text:Раздай"   # снимки след докосване на бутон по текста му
 node tools/check/logic.mjs           # симулации: стотици раздавания на всяка игра с ботове (паралелно)
+node tools/check/unit.mjs            # unit тестове: ядро, елементи, компоненти, пакети, дизайн тул, всяка игра без браузър
+python3 tools/check/play.py chess    # играе играта в браузъра с истински докосвания (без име: всички игри)
 ```
 
 `./check.sh` в корена работи и на Windows (намира `python` и Chrome сам).
@@ -68,6 +70,17 @@ node tools/check/logic.mjs           # симулации: стотици раз
 Снимките отиват в `tools/check/.shots/` (телефон 390 × 844, мащаб 2). `.vendor`, `.site` и `.shots` не влизат в git. Подробности в `tools/check/README.md`.
 
 С npm (на компютър) същото се проверява с `npm run build` и `npm run dev`.
+
+## Тестове
+
+| ниво | какво пази | команда |
+|---|---|---|
+| Правила | симулации на логиката на всяка игра | `node tools/check/logic.mjs [игра]` |
+| Unit | ядро, мрежа, елементи, компоненти, пакети с асети, дизайн тул; всяка игра се пуска, мести, докосва и затваря без браузър | `node tools/check/unit.mjs [име]` |
+| Сървър | услугите на платформата, билети, портфейл, играчи, настройки | `node --test server/platform/test/<име>.test.mjs` |
+| Браузър | всяка страница се отваря без грешка (`smoke.py`); всяка игра се играе (`play.py`); лоби, вход, бекофис, флагове, онлайн игра (`lobby/test_*.py`, `backoffice/test.py`, `server/platform/test.py`) | вижте `./check.sh` |
+
+Всичко без `play.py` върви с `./check.sh`. Новите игри, компоненти и пакети влизат в тестовете сами; кой тест къде се пише е описано в `tools/check/README.md`. Известните грешки, които чакат решение, са тестове с `todo`: показват се, но не спират проверката.
 
 ## Правила за кода
 
