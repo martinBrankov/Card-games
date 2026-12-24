@@ -79,6 +79,7 @@ async function rejects(run: () => Promise<unknown>, code: string, message: strin
 export const TESTS: [string, () => Promise<void>][] = [
     ['supabase: a name is one e-mail, whatever the case and outer spaces', async () => {
         const email = await emailFor('Мартин_1');
+        assert(email === 'p9ab3c6966acd07d7ae265c9a0a77fb06@players.gamuko.com', 'the server makes the same (server/platform/account-email.mjs)');
         assert(/^p[0-9a-f]{32}@players\.gamuko\.com$/.test(email), 'format ' + email);
         assert(await emailFor(' мартин_1 ') === email, 'case and spaces');
         assert(await emailFor('martin') !== email, 'other names differ');

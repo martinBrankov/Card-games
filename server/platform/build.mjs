@@ -10,6 +10,8 @@ const { build } = await import(pathToFileURL(esbuild).href);
 // --no-site: only the game servers and the bots (a server whose backoffice lives on the site's own domain).
 const site = !process.argv.includes('--no-site');
 const args = process.argv.slice(2).filter((arg) => arg !== '--no-site');
+/** Where the bundles go; tests build into a folder of their own (BUILD_OUT). */
+const out = process.env.BUILD_OUT || '.build';
 const selected = args.length ? args : Object.keys(engines);
 if (selected.some((game) => ['belot', 'chess', 'associations'].includes(game))) selected.push('bots');
 for (const id of selected) {
@@ -50,7 +52,7 @@ for (const id of selected) {
         bundle: true,
         format: 'esm',
         target: 'node24',
-        outfile: '.build/' + id + '.mjs',
+        outfile: out + '/' + id + '.mjs',
     });
 }
 

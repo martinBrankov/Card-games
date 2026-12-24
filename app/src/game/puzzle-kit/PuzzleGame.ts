@@ -90,6 +90,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
     /** Off while the first state is set up: what is hidden at the start is simply not there. */
     private animate = false;
     private settleTimer: ReturnType<typeof setTimeout> | null = null;
+    private bannerTimer: ReturnType<typeof setTimeout> | null = null;
 
     protected constructor(kind: string, defaults: C, settings: Settings<C> | undefined, host: GameHost) {
         super(kind, defaults, settings, host);
@@ -148,6 +149,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
     protected teardown(): void {
         if (this.timer) clearInterval(this.timer);
         if (this.settleTimer) clearTimeout(this.settleTimer);
+        this.keepBanner();
         this.motion.dispose();
         this.closeDialog();
         this.stopLogic();
@@ -165,12 +167,22 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
 
     // ---------------------------------------------------------------- banner and dialogs
 
-    protected showBanner(message: BannerMessage): void {
+    /** Shows a banner; with `ms` it goes by itself after that long, unless another one has taken its place. */
+    protected showBanner(message: BannerMessage, ms = 0): void {
+        this.keepBanner();
         this.parts.banner.commands.emit('show', message);
+        if (ms > 0) this.bannerTimer = setTimeout(() => this.hideBanner(), ms);
     }
 
     protected hideBanner(): void {
+        this.keepBanner();
         this.parts.banner.commands.emit('hide');
+    }
+
+    /** Forgets the end of the banner on the screen: it was for that one only. */
+    private keepBanner(): void {
+        if (this.bannerTimer) clearTimeout(this.bannerTimer);
+        this.bannerTimer = null;
     }
 
     /** The menu: a new game of each level (or one „Нова игра“), the rules, back. */

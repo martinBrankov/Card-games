@@ -1,11 +1,11 @@
 // The players of the online games (players-store.mjs, in memory) and what happens when the database cannot be reached.
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { playersStore } from '../players-store.mjs';
 import { GLOBAL, siteStore } from '../site-store.mjs';
-import { folder } from './service.mjs';
+import { bundle, folder, freePort, key, service } from './service.mjs';
 
 const person = (id, name, more = {}) => ({ id, operator: 'gamuko', external: 'x' + id, name, nameKey: name.toLowerCase(), bot: false, ...more });
 
@@ -64,16 +64,64 @@ test('without the database the site still has its lobby, and says it is not conn
     await assert.rejects(store.connect('another-password'), { status: 502 });
 });
 
-// Known bugs of docs/agents/review-2026-12-23.md that wait for Martin's decision: shown, not counted as failures.
-test('A1: after a start without the database the settings store tries again', { todo: 'review A1' }, async (t) => {
+test('after a start without the database the settings store tries again', async (t) => {
     const down = unreachable(t);
     const store = siteStore(down);
     await store.start(['gamuko']);
+    assert.equal(store.waiting(), true);
     const before = down.tries;
-    await store.refresh();
+    await Promise.all([store.refresh(['gamuko']), store.refresh(['gamuko'])]);
     assert.ok(down.tries > before, 'refresh() did not try to connect');
 });
 
-test('A2: the bots` service does not start a second crowd in SQLite when the database is down', { todo: 'review A2' }, async (t) => {
-    await assert.rejects(playersStore(unreachable(t)));
+test('while the database is away the settings it gave last stay in force', async (t) => {
+    const down = unreachable(t);
+    const snapshot = join(folder(t), 'settings.json');
+    const fresh = siteStore({ ...down, snapshot });
+    await fresh.start(['gamuko']);
+    assert.equal(fresh.known(), false, 'the limits are not known yet: no tickets');
+    const lobby = fresh.read(GLOBAL, 'lobby').value;
+
+    const before = siteStore({ sqlite: ':memory:', snapshot }); // the database, while it answered
+    await before.start(['gamuko']);
+    await before.save(GLOBAL, 'rules', { games: { chess: { all: false } } }, 1, 'admin');
+    await before.save('gamuko', 'lobby', { ...lobby, categories: lobby.categories.slice(0, 1) }, 1, 'admin');
+    await before.addAdmin('gamuko', 'p1@players.gamuko.com', 'go_admin', 'admin');
+
+    const after = siteStore({ ...down, snapshot });
+    await after.start(['gamuko']);
+    assert.deepEqual([after.connected(), after.known(), after.waiting()], [false, true, true]);
+    assert.equal(after.read(GLOBAL, 'rules').value.games.chess.all, false);
+    assert.equal(after.read('gamuko', 'lobby').value.categories.length, 1);
+    assert.equal(after.read('gamuko', 'lobby').version, 2);
+    assert.equal(after.admins()[0].name, 'go_admin', 'the operators` admins still sign in');
+    await assert.rejects(after.save(GLOBAL, 'rules', {}, 2, 'x'), { status: 503 }, 'read-only');
+    writeFileSync(snapshot, '{broken');
+    const broken = siteStore({ ...down, snapshot });
+    await broken.start(['gamuko']);
+    assert.equal(broken.known(), false);
+});
+
+test('a database that does not answer is never replaced by the SQLite file', async (t) => {
+    const down = unreachable(t);
+    const file = join(folder(t), 'players.sqlite');
+    await assert.rejects(playersStore({ ...down, sqlite: file }));
+    assert.equal(existsSync(file), false);
+});
+
+test('the bots` service answers while the database is away: plain bots, no bot-players, no ratings', async (t) => {
+    const down = unreachable(t);
+    const port = await freePort();
+    const [admin, bots] = [key('a'), key('b')];
+    const ask = await service(t, bundle(t, 'bots'), port, {
+        BOT_PORT: port, BOT_ADMIN: admin, BOT_KEY: bots, OPERATORS: '["X"]', BOT_DB: join(folder(t), 'bots.sqlite'), SITE_DATABASE: down.file,
+        SITE_PG: JSON.stringify({ host: '127.0.0.1', port: 1, user: 'x', database: 'x' }), PERSONAS: '5',
+    });
+    const { settings } = (await ask('/settings', admin, { operator: 'X' })).body;
+    assert.equal((await ask('/settings', admin, { operator: 'X', game: 'chess', enabled: true, delay: 5, version: settings[0].version })).status, 200);
+    const admit = await ask('/admit', bots, { game: 'chess', members: ['X'] });
+    assert.deepEqual([admit.body.enabled, admit.body.persona], [true, false]);
+    for (const [path, body] of [['/seat', { game: 'chess', count: 1 }], ['/player', { game: 'chess', operator: 'X', player: 'p' }]])
+        assert.equal((await ask(path, bots, body)).status, 503, path);
+    assert.equal((await ask('/roster', admin, {})).status, 503);
 });

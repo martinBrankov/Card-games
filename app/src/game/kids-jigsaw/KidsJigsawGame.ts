@@ -104,7 +104,7 @@ export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawComma
             this.missedUntil = Date.now() + MISSED_MS;
             this.showState();
             this.notify('missed');
-            setTimeout(() => this.showState(), MISSED_MS + 20);
+            this.afterDelay(MISSED_MS + 20, () => this.showState());
         });
         on('done', (e) => {
             p.table.commands.emit('setGhost', false);

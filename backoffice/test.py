@@ -68,7 +68,7 @@ with sync_playwright() as pw:
         'lobby': {'value': json.loads((lobby / 'data/lobby.json').read_text(encoding='utf-8')), 'version': 1},
         'flags': {'value': json.loads((root / 'shared/flags.json').read_text(encoding='utf-8')), 'version': 1},
     }
-    database = {'connected': False, 'tries': []}
+    database = {'connected': False, 'waiting': True, 'tries': []}
     calls = []
     networks = {'operatorNames': {'gamuko': 'Gamuko'}, 'version': 1, 'rows': [], 'blocks': [], 'operators': ['gamuko'],
                 'games': [{'id': 'belot', 'name': 'Белот', 'category': 'cards', 'label': 'Карти', 'hidden': False, 'online': True}],
@@ -90,7 +90,7 @@ with sync_playwright() as pw:
         if name == 'networks':
             return route.fulfill(json=networks)
         if name == 'site/gamuko' and request.method == 'GET':
-            return route.fulfill(json={'connected': database['connected'], **{k: dict(v, updatedAt=None, updatedBy='seed') for k, v in remote.items()}})
+            return route.fulfill(json={'connected': database['connected'], 'waiting': database['waiting'], **{k: dict(v, updatedAt=None, updatedBy='seed') for k, v in remote.items()}})
         if name == 'database':
             database['tries'].append(body['password'])
             if body['password'] != 'right password':
@@ -130,6 +130,8 @@ with sync_playwright() as pw:
     assert ('GET', 'site/gamuko', 'Bearer ' + 'k' * 64) in calls, calls
     page.screenshot(path=lobby / '.cache/office.png')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    hidden = page.evaluate("[...document.querySelectorAll('nav [data-go]')].filter(b => b.hidden).map(b => b.dataset.go)")
+    assert hidden == ['wallet', 'history'], hidden  # this server runs no wallet
     game = page.locator('#list .item').first
     game.locator('.info').click()
     page.locator('dialog input[type=text], dialog input:not([type])').fill('Тест')
@@ -149,6 +151,10 @@ with sync_playwright() as pw:
     frame.get_by_text('В момента няма налични игри.').wait_for()
     page.click('dialog button')
     page.click('#undo')
+    # A database that is there but does not answer: nobody is asked for its password.
+    publish('Базата не отговаря в момента.')
+    assert page.locator('dialog[open]').count() == 0 and page.locator('#publish').is_enabled()
+    database['waiting'] = False
     # The first save asks for the database's password (a wrong one is refused), then saves.
     page.click('#publish')
     page.locator('dialog .primary').click()
@@ -228,6 +234,10 @@ with sync_playwright() as pw:
     page.get_by_text('Изтрий', exact=True).click()
     assert page.locator('[data-group]').count() == 0
     assert 'група Без реклами' not in page.locator('[data-flag=ads]').inner_text()
+    menu(page, '#global-nav [data-go=operators]')
+    page.locator('[data-stop=gamuko]').wait_for()
+    page.screenshot(path=lobby / '.cache/operators-list.png', full_page=True)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     browser.close()
     print('Backoffice smoke passed')

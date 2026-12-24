@@ -3,18 +3,12 @@
 // servers seat it). So a persona's name is taken exactly like a person's (the lobby answers „заето“), and its id is an
 // account id like everyone's. Supabase limits sign-ups per address, so they go one at a time; a refusal for too many
 // waits and tries again. Used only where PERSONA_ACCOUNTS=supabase (serve.mjs on the real server).
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { emailFor } from '../account-email.mjs';
 import { repoFile } from '../files.mjs';
 
 const PROJECT = JSON.parse(readFileSync(repoFile('shared/supabase.json'), 'utf8'));
-const EMAIL_DOMAIN = 'players.gamuko.com';
-
-/** The account e-mail of a username (as the lobby makes it). */
-export function emailFor(name) {
-    const key = name.trim().normalize('NFC').toLowerCase();
-    return 'p' + createHash('sha256').update(key, 'utf8').digest('hex').slice(0, 32) + '@' + EMAIL_DOMAIN;
-}
 
 /** Thrown when Supabase wants us to wait (too many sign-ups): `wait` ms. */
 export class SlowDown extends Error {

@@ -348,7 +348,24 @@ def operator_check(ui):
     ui.locator('#save').click()
     ui.get_by_text('Запазено за оператор test-77.').wait_for(timeout=5000)
     assert call(auth+'/v1/launch',token,payload)['ticket']
-    print('OK complete catalog, search, operator creation, credential, isolated permissions')
+    # Another key (the old one stops at once), then the operator stopped and going on again.
+    go(ui, 'operators')
+    line=ui.locator('[data-operator="test-77"]')
+    assert ui.locator('[data-operator="X"] [data-renew]').count()==0, 'the demo operators have their keys in a file'
+    ui.once('dialog', lambda d: d.accept())
+    line.get_by_text('Нов ключ').click()
+    ui.get_by_text('Нов ключ за Тестов партньор').wait_for(timeout=5000)
+    renewed=ui.get_by_label('API ключ',exact=True).input_value()
+    assert len(renewed)==64 and renewed!=token
+    ui.screenshot(path=str(root/'.build/operators.png'),full_page=True)
+    call(auth+'/v1/launch',token,payload,401)
+    assert call(auth+'/v1/launch',renewed,payload)['ticket']
+    for button,tag,status in [('Спри оператора','Спрян',401),('Пусни оператора','Работи',200)]:
+        ui.once('dialog', lambda d: d.accept())
+        line.get_by_text(button).click()
+        line.locator('.tag').get_by_text(tag).wait_for(timeout=5000)
+        call(auth+'/v1/launch',renewed,payload,status)
+    print('OK complete catalog, search, operator creation, credential, isolated permissions, a new key, stopping')
 
 
 def site_check(ui):

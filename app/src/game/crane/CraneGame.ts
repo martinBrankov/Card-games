@@ -119,8 +119,7 @@ export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutp
         on('start', () => this.openSite());
         on('landed', (e) => {
             if (e.perfect && e.combo > 0) {
-                this.showBanner({ title: this.config.texts.perfect.replace('{combo}', String(e.combo)), tone: 'success' });
-                setTimeout(() => this.phase !== 'over' && this.hideBanner(), 700);
+                this.showBanner({ title: this.config.texts.perfect.replace('{combo}', String(e.combo)), tone: 'success' }, 700);
             }
             this.notify('landed', { perfect: e.perfect });
         });

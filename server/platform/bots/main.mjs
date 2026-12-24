@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { chooseMove, acceptsDraw } from '../../../app/src/game/chess/bot.ts';
 import { chooseCall, chooseCard } from '../../../app/src/game/belot/bot.ts';
 import { listen, matches, secret, requireThat } from '../http.mjs';
+import { savedLogin, wrongPassword } from '../platform-database.mjs';
 import { playersStore } from '../players-store.mjs';
 import { Roster } from './roster.mjs';
 import { createAccount } from './accounts.mjs';
@@ -33,21 +34,70 @@ for (const op of operators) for (const game of games) create.run(op, game);
 const update = db.prepare('UPDATE settings SET enabled=?, delay=?, persona=?, version=version+1 WHERE operator=? AND game=? AND version=?');
 
 // The personas: PERSONAS of them (0: none), at least PERSONA_FLOOR online at any moment; their accounts in Supabase
-// where PERSONA_ACCOUNTS=supabase; players and ratings in the Supabase database (SITE_DATABASE keeps its password) or
+// where PERSONA_ACCOUNTS=supabase; players and ratings in the Supabase database (SITE_DATABASE keeps its login) or
 // PLAYERS_DB (SQLite).
-const store = await playersStore({ file: process.env.SITE_DATABASE, sqlite: process.env.PLAYERS_DB || ':memory:' });
-const roster = new Roster({
-    store,
-    seed: process.env.PERSONA_SEED || 'gamuko',
-    count: Number(process.env.PERSONAS ?? 0),
-    floor: Number(process.env.PERSONA_FLOOR ?? 40),
-    live: (process.env.LIVE_GAMES || 'chess,belot').split(',').filter((g) => RATED.includes(g)),
-    operator: process.env.SITE_OPERATOR || 'gamuko',
-    accounts: process.env.PERSONA_ACCOUNTS === 'supabase' ? createAccount : null,
-});
-await roster.start();
-roster.tick();
-setInterval(() => roster.tick(), 5000).unref();
+/** Who is online and everyone's ratings; null while the database does not answer: no bot-players and unrated games till then. */
+let roster = null;
+let store;
+
+let refused = null; // the login the database refused
+
+async function open() {
+    store = await playersStore({ file: process.env.SITE_DATABASE, sqlite: process.env.PLAYERS_DB || ':memory:' });
+    const crowd = new Roster({
+        store,
+        seed: process.env.PERSONA_SEED || 'gamuko',
+        count: Number(process.env.PERSONAS ?? 0),
+        floor: Number(process.env.PERSONA_FLOOR ?? 40),
+        live: (process.env.LIVE_GAMES || 'chess,belot').split(',').filter((g) => RATED.includes(g)),
+        operator: process.env.SITE_OPERATOR || 'gamuko',
+        accounts: process.env.PERSONA_ACCOUNTS === 'supabase' ? createAccount : null,
+    });
+    await crowd.start();
+    crowd.tick();
+    setInterval(() => crowd.tick(), 5000).unref();
+    roster = crowd;
+}
+
+/** One attempt; true once the players are open. A refused password is not tried again until it changes. */
+async function tryToOpen() {
+    const login = JSON.stringify(savedLogin(process.env.SITE_DATABASE));
+    if (login === refused) return false;
+    try {
+        await open();
+        return true;
+    } catch (error) {
+        if (wrongPassword(error)) refused = login;
+        console.error('players database', error.code || error.message, '– trying again');
+        await store?.close().catch(() => undefined);
+        store = undefined;
+        return false;
+    }
+}
+
+const RETRY_MS = Number(process.env.DATABASE_RETRY_MS || 30_000);
+const keepTrying = () => setTimeout(async () => (await tryToOpen()) || keepTrying(), RETRY_MS);
+// The first attempt ends before the service answers, so that it normally starts whole.
+if (!(await tryToOpen())) keepTrying();
+
+// The operators' settings are in a file of this server: a copy of them goes to the database with the players, and comes
+// back on a server that starts from nothing (nobody has changed anything there: version 1 everywhere).
+const all = db.prepare('SELECT operator, game, enabled, delay, persona, version FROM settings ORDER BY operator, game');
+const restore = db.prepare('INSERT OR REPLACE INTO settings(operator, game, enabled, delay, persona, version) VALUES (?,?,?,?,?,?)');
+let copied = null;
+async function copySettings() {
+    if (!store) return;
+    if (copied === null && all.all().every((r) => r.version === 1)) {
+        for (const r of (await store.lastCopy('bots')) ?? []) restore.run(r.operator, r.game, r.enabled, r.delay, r.persona, r.version);
+    }
+    const rows = all.all();
+    const text = new Date().toISOString().slice(0, 10) + JSON.stringify(rows);
+    if (text !== copied && rows.length) await store.copy('bots', rows);
+    copied = text;
+}
+const copyNow = () => copySettings().catch((error) => console.error('copy of the bot settings', error.code || error.message));
+await copyNow();
+setInterval(copyNow, 60_000).unref();
 
 function decide(game, view) {
     if (game === 'chess') {
@@ -86,6 +136,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
             );
             const persona = body.persona ?? !!read.get(operator, game)?.persona;
             requireThat(update.run(Number(enabled), delay, Number(persona), operator, game, version).changes === 1, 409);
+            void copyNow();
         }
         return { settings: games.map((g) => read.get(operator, g)), personas: RATED };
     }
@@ -94,9 +145,12 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
         requireThat(matches(auth, 'Bearer ' + admin), 401);
         const { filter = 'all', query = '', page = 0 } = body;
         requireThat(['all', 'bots', 'people', 'online'].includes(filter) && text(query, 40) && Number.isInteger(page) && page >= 0 && page < 10000);
+        requireThat(roster, 503);
         return roster.list({ filter, query, page });
     }
     requireThat(matches(auth, 'Bearer ' + service), 401);
+    // No roster: no persona sits anywhere, so there is nothing to release and nobody to seat (503 below).
+    requireThat(roster || ['POST /admit', 'POST /move'].includes(route), 503);
     if (route === 'POST /release' || route === 'POST /touch' || route === 'POST /rematch') {
         requireThat(text(body.id, 64));
         if (route === 'POST /release') roster.release(body.id);
@@ -113,7 +167,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
         return {
             enabled: true,
             delay: Math.max(...settings.map((r) => r.delay)),
-            persona: RATED.includes(game) && settings.every((r) => r.persona),
+            persona: roster !== null && RATED.includes(game) && settings.every((r) => r.persona),
             names: [0, 1, 2].map((i) => names[(start + i) % names.length]),
         };
     }
@@ -137,7 +191,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
     // A persona: its own choice and thinking time; the plain bots answer at once (the seat waits a fixed while).
     if (body.persona !== undefined) {
         requireThat(text(body.persona, 64));
-        const persona = roster.persona(body.persona);
+        const persona = roster?.persona(body.persona);
         requireThat(persona, 404);
         roster.touch(body.persona, game);
         return game === 'chess' ? chessTurn(body.view, persona) : belotTurn(body.view, persona);

@@ -22,6 +22,10 @@ if ! as_games git -C "$DIR" merge-base --is-ancestor "$cur" "$sha"; then
     echo "skip $sha: not newer than $cur"
     exit 0
 fi
+# What the platform runs from: its bundles, its scripts (they run as they are) and the files those read at the start.
+# Asked before the new files come and after the build: a service whose files did not change goes on.
+platform() { (cd "$DIR" && cat server/platform/.build/*.mjs server/platform/*.mjs server/platform/bots/*.mjs server/platform/package-lock.json server/platform/supabase-ca.crt app/scripts/games.mjs app/src/game/*/game.json shared/supabase.json shared/flags.ts shared/siteRules.ts 2>/dev/null) | sha256sum | cut -d' ' -f1; }
+platform_before=$(platform)
 deploy_changed=$(as_games git -C "$DIR" diff --name-only "$cur" "$sha" -- server/deploy)
 packages_changed=$(as_games git -C "$DIR" diff --name-only "$cur" "$sha" -- server/platform/package-lock.json)
 as_games git -C "$DIR" reset -q --hard "$sha"
@@ -48,10 +52,8 @@ done
 if [ -n "$packages_changed" ] || [ ! -d server/platform/node_modules/pg ]; then
     as_games npm ci --prefix server/platform --omit=dev --no-audit --no-fund --update-notifier=false --loglevel=error >/dev/null
 fi
-platform() { cat server/platform/.build/*.mjs server/platform/*.mjs server/platform/bots/*.mjs server/platform/package-lock.json shared/supabase.json shared/flags.ts 2>/dev/null | sha256sum | cut -d' ' -f1; }
-before=$(platform)
 as_games node server/platform/build.mjs --no-site
-if [ "$before" != "$(platform)" ]; then
+if [ "$platform_before" != "$(platform)" ]; then
     echo "restart platform"
     systemctl restart card-platform
 fi

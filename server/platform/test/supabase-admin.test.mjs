@@ -61,6 +61,15 @@ test('an unknown key id asks Supabase again, at most once a minute', async () =>
     assert.deepEqual(await check(token(admin())), ADMIN, 'the known key still works');
 });
 
+test('everybody who signs in while the keys are on their way waits for them', async () => {
+    let answer;
+    const check = supabaseAccounts({ url: URL_, key: 'k', fetchKeys: () => new Promise((done) => (answer = done)) });
+    const both = Promise.all([check(token(admin())), check(token(admin()))]);
+    await new Promise((done) => setTimeout(done, 10));
+    answer({ keys: [jwk] });
+    assert.deepEqual(await both, [ADMIN, ADMIN]);
+});
+
 test('without a project nothing is accepted', async () => {
     const check = supabaseAccounts({ url: '', fetchKeys: async () => ({ keys: [jwk] }) });
     assert.equal(await check(token(admin())), null);

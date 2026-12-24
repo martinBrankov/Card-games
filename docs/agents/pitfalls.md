@@ -200,7 +200,19 @@ A Vercel `rewrites` rule with `"has": [{ "type": "host", "value": "admin.gamuko.
 
 ## `new URL('../../x', import.meta.url)` breaks in a bundled server module
 
-`server/platform/build.mjs` bundles `bots/main.mjs` and the game servers into `server/platform/.build/*.mjs`; esbuild keeps `import.meta.url` of the bundle, so a path relative to the source file points one folder off (`site-store.mjs` read `server/shared/supabase.json` once the bots' service imported it: the service died at start). Find repo files with `repoFile('shared/supabase.json')` (`server/platform/files.mjs`, walks up from wherever it runs). Also keep `pg` external in that build (it exists only where `npm ci --prefix server/platform` ran; CI has no such install).
+`server/platform/build.mjs` bundles `bots/main.mjs` and the game servers into `server/platform/.build/*.mjs`; esbuild keeps `import.meta.url` of the bundle, so a path relative to the source file points one folder off (`site-store.mjs` read `server/shared/supabase.json` once the bots' service imported it: the service died at start). Find repo files with `repoFile('shared/supabase.json')` (`server/platform/files.mjs`, walks up from wherever it runs). Also keep `pg` external in that build (it exists only where `npm ci --prefix server/platform` ran).
+
+## A deploy script must take its „before“ before it changes the files
+
+`server/deploy/update.sh` hashed the platform's files after `git reset --hard`: „before“ and „after“ were always equal, so a change in `policy.mjs` alone never restarted the service, and nothing looked wrong. `server/platform/test/deploy.test.mjs` runs the script on a small repository; a new file that a service reads once at its start goes into the hash there.
+
+## The platform's database: what cost time
+
+- **A fallback store is a second truth.** The bots' service used SQLite when PostgreSQL did not answer, found it empty and signed up a new crowd. A service that has a login waits and retries.
+- **Never retry a refused password.** Supabase bans the server's address after a few. `wrongPassword(error)` (code 28P01) stops until an admin enters another one.
+- On Supabase `postgres` is not a superuser: to give a schema to a role it must be a member of that role, and `auth.users` needs its own `security definer` function (`platform.mark_bot`). `test/database.test.mjs` uses an owner with the same rights.
+- `serve.mjs` on a developer's PC makes **real** Supabase accounts by default: run it with `PERSONA_ACCOUNTS=none` and `SITE_PG`.
+- Test files run side by side: each builds the bundles it runs into its own folder (`bundle()` in `test/service.mjs`), or one deletes the file another is starting.
 
 ## The page's look and the browser come through DI and the host, never globals
 Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part reads `this.uiLook` (`glass`, `table`, `tableLayout`, `navigation`) and draws glass with `this.frost`; a class that is not an element gets the view's `uiLook` in its constructor; a game reads `host.look`, `host.storage`, `host.page`, `host.packUrl(pack)`. `check-architecture.mjs` refuses `shared/` in elements / components / game, page globals in game and `asset-packs/` paths outside core. Geometry that the Emerald table and glass share goes on `tableLayout`, material on `table` / `glass`.

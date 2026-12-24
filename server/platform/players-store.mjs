@@ -5,30 +5,12 @@
 // `matches` (the rated games people played). The site's players keep the id of their account (Supabase); players of
 // other operators get a new one; bots get the id of the account made for them (bots/accounts.mjs) or a new one.
 //
-// Where: the Supabase database once its password is on the server ($PLATFORM_STATE/database.json, written by the
-// backoffice – site-store.mjs), schema `platform`; else (the demo, the checks) a SQLite file. Only the bots' service
-// (bots/main.mjs) writes here.
-import { existsSync, readFileSync } from 'node:fs';
-import { supabaseDatabase } from './site-store.mjs';
-
-const POSTGRES_SCHEMA = `
-create schema if not exists platform;
-create table if not exists platform.players (
-    id uuid primary key, operator text not null, external text not null, name text, name_key text unique,
-    bot boolean not null default false, profile json, created_at timestamptz not null default now(), last_seen timestamptz,
-    unique (operator, external)
-);
-comment on column platform.players.bot is 'A bot that passes for a player (server/platform/bots). Only the main admins see it.';
-create table if not exists platform.ratings (
-    player uuid not null references platform.players(id) on delete cascade, game text not null, rating integer not null,
-    games integer not null default 0, wins integer not null default 0, draws integer not null default 0,
-    losses integer not null default 0, updated_at timestamptz not null default now(), primary key (player, game)
-);
-create table if not exists platform.matches (
-    id bigserial primary key, game text not null, played_at timestamptz not null default now(), players json not null,
-    result json not null
-);
-create index if not exists players_bot on platform.players (bot, name_key);`;
+// Where: the Supabase database (platform-database.mjs) once its login is on the server ($PLATFORM_STATE/database.json,
+// written by policy.mjs); without one (the demo, the checks, a server before its first connection) a SQLite file, whose
+// players move into the database when it comes. A database that does not answer is never replaced by the file: the
+// crowd would be made a second time and the ratings would split. Only the bots' service (bots/main.mjs) writes here.
+import { existsSync, renameSync } from 'node:fs';
+import { copies, databaseSettings, openDatabase, savedLogin } from './platform-database.mjs';
 
 const SQLITE_SCHEMA = `PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, operator TEXT NOT NULL, external TEXT NOT NULL, name TEXT,
@@ -65,10 +47,7 @@ function shape(row, ratings = []) {
 const clash = (error) => error?.code === '23505' || /UNIQUE constraint/.test(error?.message ?? '');
 
 async function postgres(settings) {
-    const { default: pg } = await import('pg'); // only to connect: the demo and the checks need no packages
-    const pool = new pg.Pool({ ...settings, max: 3, connectionTimeoutMillis: 6000, statement_timeout: 8000 });
-    pool.on('error', (error) => console.error('players database', error.code || error.message));
-    await pool.query(POSTGRES_SCHEMA);
+    const pool = await openDatabase(settings, 'players database');
     const q = async (sql, args = []) => (await pool.query(sql, args)).rows;
     const ratingsOf = (ids) => (ids.length ? q('select * from platform.ratings where player = any($1::uuid[])', [ids]) : []);
     return {
@@ -109,10 +88,39 @@ async function postgres(settings) {
             const rows = await q(`select ${COLUMNS} from platform.players where ${where.join(' and ')} order by last_seen desc nulls last, name_key limit $4 offset $5`, [...args, limit, offset]);
             return { total, rows: rows.map((row) => shape(row, [])), ratings: await ratingsOf(rows.map((r) => r.id)) };
         },
-        /** Marks the bot's account in Supabase Auth too (app_metadata.bot), where the project's admins see users. */
-        async markAccount(id) {
-            await pool.query(`update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"bot": true}'::jsonb where id = $1`, [id])
-                .catch((error) => console.error('mark bot account', error.code || error.message));
+        /** Marks the bots' accounts in Supabase Auth too (app_metadata.bot), where the project's admins see users. */
+        async markAccounts(ids) {
+            await pool.query('select platform.mark_bot(id) from unnest($1::uuid[]) as id', [ids])
+                .catch((error) => console.error('mark bot accounts', error.code || error.message));
+        },
+        ...copies(pool),
+        /**
+         * Takes over what a SQLite file kept (all or nothing): players, ratings of games they are not rated in here yet,
+         * matches. A name somebody has here already is kept without its key.
+         */
+        async takeOver({ players, ratings, matches }) {
+            const client = await pool.connect();
+            const add = (withKey) => client.query(`insert into platform.players (id, operator, external, name, name_key, bot, profile, created_at, last_seen)
+                select id, operator, external, name, ${withKey ? 'name_key' : 'null'}, bot, profile, created_at, last_seen
+                from json_to_recordset($1::json) as r(id uuid, operator text, external text, name text, name_key text, bot boolean, profile json, created_at timestamptz, last_seen timestamptz)
+                on conflict do nothing`, [JSON.stringify(players)]);
+            try {
+                await client.query('begin');
+                await add(true);
+                await add(false);
+                await client.query(`insert into platform.ratings (player, game, rating, games, wins, draws, losses)
+                    select p.id, r.game, r.rating, r.games, r.wins, r.draws, r.losses
+                    from json_to_recordset($1::json) as r(operator text, external text, game text, rating int, games int, wins int, draws int, losses int)
+                    join platform.players p using (operator, external) on conflict do nothing`, [JSON.stringify(ratings)]);
+                await client.query(`insert into platform.matches (game, played_at, players, result) select game, played_at, players, result
+                    from json_to_recordset($1::json) as r(game text, played_at timestamptz, players json, result json)`, [JSON.stringify(matches)]);
+                await client.query('commit');
+            } catch (error) {
+                await client.query('rollback').catch(() => undefined);
+                throw error;
+            } finally {
+                client.release();
+            }
         },
         close: () => pool.end(),
     };
@@ -162,25 +170,65 @@ async function sqlite(file) {
                 .all(...args, limit, offset);
             return { total, rows: rows.map((row) => shape(row, [])), ratings: ratingsOf(rows.map((r) => r.id)) };
         },
-        async markAccount() {},
+        async markAccounts() {},
+        async copy() {},
+        lastCopy: async () => null,
+        /** Everything, for `takeOver` of the database. */
+        everything() {
+            // SQLite's own times are UTC without saying so
+            const time = (v) => (v && !v.includes('T') ? v.replace(' ', 'T') + 'Z' : v);
+            return {
+                players: db.prepare('SELECT * FROM players').all().map((p) => ({ ...p, bot: Boolean(p.bot), profile: p.profile && JSON.parse(p.profile),
+                    created_at: time(p.created_at), last_seen: time(p.last_seen) })),
+                ratings: db.prepare('SELECT p.operator, p.external, r.* FROM ratings r JOIN players p ON p.id = r.player').all(),
+                matches: db.prepare('SELECT * FROM matches').all().map((m) => ({ ...m, played_at: time(m.played_at), players: JSON.parse(m.players), result: JSON.parse(m.result) })),
+            };
+        },
         close: async () => db.close(),
     };
 }
 
 /**
- * The store: PostgreSQL (Supabase) when `file` (the database password kept by the backoffice) exists, else SQLite at
- * `sqlite` (':memory:' works). `connection(password)` gives the pg settings (tests point it at their own database).
+ * Moves the players of the SQLite file `file` into the database `to`, once; the file stays beside, as `….moved`. The
+ * bots come with the accounts that were made for them, except those whose persona the database has already: a second
+ * crowd, from the time when a database that did not answer was replaced by the file.
  */
-export async function playersStore({ file, sqlite: sqliteFile, connection = supabaseDatabase } = {}) {
+async function moveIn(file, to) {
+    const from = await sqlite(file);
+    const { players, ratings, matches } = from.everything();
+    const have = new Set((await to.bots()).map((bot) => bot.profile.key));
+    const twice = new Set(players.filter((p) => p.bot && have.has(p.profile.key)).map((p) => p.external));
+    const come = players.filter((p) => !twice.has(p.external));
+    await to.takeOver({ players: come, ratings: ratings.filter((r) => !twice.has(r.external)), matches });
+    await to.markAccounts(come.filter((p) => p.bot).map((p) => p.id));
+    await from.close();
+    renameSync(file, file + '.moved');
+    console.log('players: ' + come.length + ' moved from ' + file + ' into the database'
+        + (twice.size ? '; bots of a second crowd left out, their accounts stay in Supabase: ' + twice.size : ''));
+}
+
+/**
+ * The store: PostgreSQL (Supabase) when `file` (the login kept by policy.mjs) exists – rejects while it does not answer
+ * –, else SQLite at `sqlite` (':memory:' works). `connection(password, user)` gives the pg settings (tests point it at
+ * their own database).
+ */
+export async function playersStore({ file, sqlite: sqliteFile = ':memory:', connection = databaseSettings } = {}) {
+    const login = savedLogin(file);
     let backend;
-    if (file && existsSync(file)) {
+    if (login) {
+        // An admin may enter the database password again: the login then has a new one, which new connections take.
+        const password = () => {
+            const now = savedLogin(file);
+            return now?.user === login.user ? now.password : login.password;
+        };
+        backend = await postgres({ ...connection(login.password, login.user), password });
         try {
-            backend = await postgres(connection(JSON.parse(readFileSync(file, 'utf8')).password));
+            if (existsSync(sqliteFile)) await moveIn(sqliteFile, backend);
         } catch (error) {
-            console.error('players database', error.code || error.message, '– using SQLite');
+            await backend.close().catch(() => undefined);
+            throw error;
         }
-    }
-    backend ??= await sqlite(sqliteFile || ':memory:');
+    } else backend = await sqlite(sqliteFile);
     return {
         ...backend,
         /** Adds a player; a name someone else has already (a unique key) is kept without its key. */

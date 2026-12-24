@@ -12,7 +12,7 @@ import { addToLevel, memoryStorage, readJson, readLevels, readNumber, remembered
 import { START_BALANCE, chips, loadBank, loadPicks, saveBank, savePicks, startBalance, stepBet, times } from '../../../src/game/casino-kit/bank';
 import { browserPage, browserStorage } from '../../../src/core/game/browserPage';
 import { page, visit } from './dom';
-import { sleep } from './app';
+import { sleep, startGame } from './app';
 
 /** A game that only writes down what happens to it. */
 class Probe extends Game<{ texts: { title: string; note: string } }, { menu: void; go: number }, { done: number }> {
@@ -217,4 +217,22 @@ test('the layout: a frame stays whole and centered, a board never leaves the scr
     assert.equal(placeInTopRow(size(390, 796), title), false);
     assert.ok(placeInTopRow(size(390, 796, 48), title));
     assert.ok(title.at.y < 0 && title.at.x > 40 && title.at.x + 300 * title.at.s < 350);
+});
+
+test('PuzzleGame: a banner goes after its time, but never takes the next one with it', async () => {
+    const { game } = await startGame('reversi');
+    const puzzle = game as unknown as { showBanner(message: { title: string }, ms?: number): void; parts: { banner: { commands: { on(type: string): { subscribe(f: () => void): unknown } } } } };
+    let hidden = 0;
+    puzzle.parts.banner.commands.on('hide').subscribe(() => hidden++);
+    puzzle.showBanner({ title: 'a' }, 20);
+    await sleep(60);
+    assert.equal(hidden, 1);
+    puzzle.showBanner({ title: 'a' }, 20);
+    puzzle.showBanner({ title: 'the end' });
+    await sleep(60);
+    assert.equal(hidden, 1, 'the old one`s time hid the new one');
+    puzzle.showBanner({ title: 'a' }, 20);
+    game.destroy();
+    await sleep(60);
+    assert.equal(hidden, 1, 'nothing after the game is closed');
 });

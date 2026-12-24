@@ -4,32 +4,27 @@
 // saves them through the platform's API (policy.mjs); the lobby and the game pages read an operator's lobby and flags
 // from /site/…. Every save checks the version it was based on and keeps the value it replaced in settings_history.
 //
-// Where: Supabase Postgres (production; schema `platform`, which the project's public Data API does not expose; values
-// are `json`, not `jsonb`, so they keep the order of their keys, which the backoffice compares as text). The server
-// reaches it with the database password that an admin enters once in the backoffice (POST /v1/database), kept in
-// $PLATFORM_STATE/database.json (0600) and never sent back. The local demo and the checks use a SQLite file instead
-// (SITE_SQLITE). Until one of them is there, the files of the deployed code are served, read-only.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+// Where: Supabase Postgres (production; platform-database.mjs; values are `json`, not `jsonb`, so they keep the order of
+// their keys, which the backoffice compares as text). An admin enters the database password once in the backoffice
+// (POST /v1/database). The local demo and the checks use a SQLite file instead (SITE_SQLITE). Until one of them is
+// there, the files of the deployed code are served, read-only.
+//
+// When the database does not answer: the settings it gave last ($PLATFORM_STATE/settings.json) stay in force,
+// read-only, and every refresh tries to connect again.
+import { existsSync, readFileSync } from 'node:fs';
 import { parseFlags } from '../../shared/flags.ts';
 import { parseRules } from '../../shared/siteRules.ts';
 import { repoFile } from './files.mjs';
+import {
+    copies, databaseSettings, LOGIN, makeLogin, openDatabase, savedLogin, saveLogin, writeWhole, wrongPassword,
+} from './platform-database.mjs';
 
 export const GLOBAL = 'global';
 /** The documents of each scope. */
 export const NAMES = { global: ['lobby', 'rules', 'flags'], operator: ['lobby', 'flags'] };
-// Found from the repository's root, so the bots' bundle (players-store.mjs) can use this module too.
 const FILES = { lobby: 'lobby/data/lobby.json', flags: 'shared/flags.json' };
-const PROJECT = JSON.parse(readFileSync(repoFile('shared/supabase.json'), 'utf8'));
-// Supabase's own root certificate (public; Database settings → SSL): the connection is checked against it.
-const CA = readFileSync(repoFile('server/platform/supabase-ca.crt'), 'utf8');
 const MAX_BYTES = 60000;
 const SCOPE = /^[a-z0-9][a-z0-9_-]{0,47}$/i;
-
-/** The connection to the database of the project in shared/supabase.json (direct, IPv6, TLS checked). */
-export function supabaseDatabase(password, url = PROJECT.url) {
-    const host = 'db.' + new URL(url).hostname.split('.')[0] + '.supabase.co';
-    return { host, port: 5432, user: 'postgres', database: 'postgres', password, ssl: { ca: CA, servername: host } };
-}
 
 /** Refuses with HTTP `status` (the platform's services answer it). */
 function refuse(status = 400) {
@@ -56,38 +51,8 @@ export function checkValue(name, value) {
 
 // ---- backends: the same few statements for PostgreSQL and SQLite -------------------------------------------------
 
-const POSTGRES_SCHEMA = `
-create schema if not exists platform;
-create table if not exists platform.settings (
-    scope text not null, name text not null, value json not null, version bigint not null default 1,
-    updated_at timestamptz not null default now(), updated_by text not null default 'seed', primary key (scope, name)
-);
-create table if not exists platform.settings_history (
-    id bigserial primary key, scope text not null, name text not null, value json not null, version bigint not null,
-    replaced_at timestamptz not null default now(), replaced_by text not null
-);
-create table if not exists platform.operator_admins (
-    operator text not null, email text not null, name text not null, added_at timestamptz not null default now(),
-    added_by text not null, primary key (operator, email)
-);
-do $$ begin
-    -- The first version kept one lobby and one set of flags for the site: they became the operator gamuko's.
-    if to_regclass('platform.site_config') is not null then
-        insert into platform.settings(scope, name, value, version, updated_at, updated_by)
-        select 'gamuko', name, value, version, updated_at, updated_by from platform.site_config on conflict do nothing;
-    end if;
-end $$;`;
-
 async function postgres(settings) {
-    const { default: pg } = await import('pg'); // only to connect: the demo and the checks need no packages
-    const pool = new pg.Pool({ ...settings, max: 3, connectionTimeoutMillis: 6000, statement_timeout: 8000 });
-    pool.on('error', (error) => console.error('site database', error.code || error.message));
-    try {
-        await pool.query(POSTGRES_SCHEMA);
-    } catch (error) {
-        await pool.end().catch(() => undefined);
-        throw error;
-    }
+    const pool = await openDatabase(settings, 'site database');
     return {
         async all() {
             return (await pool.query('select scope, name, value, version, updated_at, updated_by from platform.settings')).rows;
@@ -124,6 +89,7 @@ async function postgres(settings) {
         async removeAdmin(operator, email) {
             await pool.query('delete from platform.operator_admins where operator = $1 and email = $2', [operator, email]);
         },
+        ...copies(pool),
         close: () => pool.end(),
     };
 }
@@ -137,7 +103,8 @@ async function sqlite(file) {
         CREATE TABLE IF NOT EXISTS settings_history (id INTEGER PRIMARY KEY, scope TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL,
             version INTEGER NOT NULL, replaced_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, replaced_by TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS operator_admins (operator TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL,
-            added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, added_by TEXT NOT NULL, PRIMARY KEY (operator, email));`);
+            added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, added_by TEXT NOT NULL, PRIMARY KEY (operator, email));
+        CREATE TABLE IF NOT EXISTS copies (name TEXT PRIMARY KEY, value TEXT NOT NULL);`);
     return {
         async all() {
             return db.prepare('SELECT scope, name, value, version, updated_at, updated_by FROM settings').all()
@@ -172,6 +139,13 @@ async function sqlite(file) {
         async removeAdmin(operator, email) {
             db.prepare('DELETE FROM operator_admins WHERE operator = ? AND email = ?').run(operator, email);
         },
+        async copy(name, value) {
+            db.prepare('INSERT INTO copies(name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value').run(name, JSON.stringify(value));
+        },
+        async lastCopy(name) {
+            const row = db.prepare('SELECT value FROM copies WHERE name = ?').get(name);
+            return row ? JSON.parse(row.value) : null;
+        },
         close: async () => db.close(),
     };
 }
@@ -179,13 +153,23 @@ async function sqlite(file) {
 // ---- the store -----------------------------------------------------------------------------------------------------
 
 /**
- * The store. `file`: where the database password is kept; `connection(password)`: the pg settings (tests point it at
- * their own database); `sqlite`: a SQLite file instead of PostgreSQL (the demo, the checks; ':memory:' works).
+ * The store. `file`: where the database login is kept; `snapshot`: the file with the settings the database gave last;
+ * `connection(password, user)`: the pg settings (tests point it at their own database); `sqlite`: a SQLite file instead
+ * of PostgreSQL (the demo, the checks; ':memory:' works).
  */
-export function siteStore({ file, connection = supabaseDatabase, sqlite: sqliteFile } = {}) {
+export function siteStore({ file, snapshot, connection = databaseSettings, sqlite: sqliteFile } = {}) {
     let backend = null;
     let rows = new Map(); // 'scope/name' → { value, version, updatedAt, updatedBy }
     let admins = [];
+    /** The settings came from the database: now, or the last time it answered (`snapshot`). */
+    let loaded = false;
+    let kept = ''; // the snapshot as it was written last
+    let refused = null; // the password the database refused
+    let opening = null; // the attempt to connect under way
+    let writes = 0; // saves so far: a load that a save overtook is read again
+
+    /** There is a database to use: until it has answered once, the files are not the settings. */
+    const configured = () => Boolean(sqliteFile || (file && existsSync(file)));
 
     function fromFiles(scope, name) {
         if (name === 'rules') return { games: {}, categories: {} };
@@ -198,59 +182,137 @@ export function siteStore({ file, connection = supabaseDatabase, sqlite: sqliteF
         return rows.get(scope + '/' + name) ?? { value: fromFiles(scope, name), version: 0, updatedAt: null, updatedBy: 'files' };
     }
 
-    async function load() {
-        const next = new Map();
-        for (const row of await backend.all()) {
-            next.set(row.scope + '/' + row.name, { value: row.value, version: Number(row.version), updatedAt: row.updated_at, updatedBy: row.updated_by });
+    /** Keeps the settings as they are now for a start without the database. */
+    function remember() {
+        loaded = true;
+        if (!snapshot) return;
+        const text = JSON.stringify({ rows: [...rows], admins });
+        if (text === kept) return;
+        try {
+            writeWhole(snapshot, text);
+            kept = text;
+        } catch (error) {
+            console.error('site snapshot', error.message);
         }
-        rows = next;
-        admins = await backend.admins();
     }
 
-    /** The documents of `scope` that the database does not have yet, from the files (global) or the template (operator). */
-    async function seed(scope) {
-        for (const name of names(scope)) {
-            if (!rows.has(scope + '/' + name)) await backend.seed(scope, name, checkValue(name, fromFiles(scope, name)));
+    /** The settings the database gave last, until it answers. */
+    function recall() {
+        if (!snapshot || !existsSync(snapshot)) return;
+        try {
+            const last = JSON.parse(readFileSync(snapshot, 'utf8'));
+            rows = new Map(last.rows);
+            admins = last.admins;
+            loaded = true;
+        } catch (error) {
+            console.error('site snapshot', error.message);
         }
+    }
+
+    async function load(from) {
+        const before = writes;
+        const next = new Map();
+        for (const row of await from.all()) {
+            next.set(row.scope + '/' + row.name, { value: row.value, version: Number(row.version), updatedAt: row.updated_at, updatedBy: row.updated_by });
+        }
+        const people = await from.admins();
+        if (before !== writes) return load(from);
+        rows = next;
+        admins = people;
+    }
+
+    /** The documents the database does not have yet, from the files (global) or the template (operators); true if any. */
+    async function seed(into, operators) {
+        let added = false;
+        for (const scope of [GLOBAL, ...operators]) {
+            for (const name of names(scope)) {
+                if (rows.has(scope + '/' + name)) continue;
+                await into.seed(scope, name, checkValue(name, fromFiles(scope, name)));
+                added = true;
+            }
+        }
+        return added;
+    }
+
+    async function sync(from, operators) {
+        await load(from);
+        if (await seed(from, operators)) await load(from);
+        remember();
     }
 
     async function use(next, operators) {
+        try {
+            await sync(next, operators);
+        } catch (error) {
+            await next.close().catch(() => undefined);
+            throw error;
+        }
         const old = backend;
         backend = next;
-        await load();
-        await seed(GLOBAL);
-        for (const operator of operators) await seed(operator);
-        await load();
         await old?.close().catch(() => undefined);
     }
 
+    /** The server's own login instead of the project's password; if the database would not have it, the password stays. */
+    async function narrow(login) {
+        if (login.user === LOGIN) return login;
+        try {
+            const own = await makeLogin(connection(login.password, login.user));
+            if (file) saveLogin(file, own);
+            return own;
+        } catch (error) {
+            if (wrongPassword(error)) throw error;
+            console.error('site database: no login of its own', error.code || error.message);
+            return login;
+        }
+    }
+
+    /** Opens SQLite, or PostgreSQL with the kept login, if there is one; after a failure the next refresh tries again. */
+    async function open(operators) {
+        let login = null;
+        try {
+            if (sqliteFile) return await use(await sqlite(sqliteFile), operators);
+            login = savedLogin(file);
+            if (!login || login.password === refused) return;
+            login = await narrow(login);
+            await use(await postgres(connection(login.password, login.user)), operators);
+            console.log('site database: connected as ' + login.user);
+        } catch (error) {
+            if (wrongPassword(error)) refused = login.password;
+            console.error('site database', error.code || error.message);
+        }
+    }
+
+    /** One attempt at a time. */
+    const reopen = (operators) => (opening ??= open(operators).finally(() => (opening = null)));
+
     return {
-        /** Opens SQLite, or PostgreSQL with the kept password, if there is one; a failure leaves the files in charge. */
         async start(operators = []) {
-            try {
-                if (sqliteFile) await use(await sqlite(sqliteFile), operators);
-                else if (file && existsSync(file)) await use(await postgres(connection(JSON.parse(readFileSync(file, 'utf8')).password)), operators);
-            } catch (error) {
-                console.error('site database', error.code || error.message);
-            }
+            if (configured()) recall();
+            await reopen(operators);
         },
-        /** Connects with a new password (from the backoffice) and keeps it once the database answered. */
+        /** Connects with the project's password (from the backoffice); the login made with it is kept. */
         async connect(password, operators = []) {
             if (typeof password !== 'string' || password.length < 8 || password.length > 200) refuse();
+            await opening;
             try {
-                await use(await postgres(connection(password)), operators);
+                const { user } = connection(password);
+                const login = await narrow({ user, password });
+                await use(await postgres(connection(login.password, login.user)), operators);
+                if (file && login.user !== LOGIN) saveLogin(file, login);
+                refused = null;
             } catch (error) {
                 console.error('site database', error.code || error.message);
-                refuse(error.code === '28P01' ? 403 : 502);
+                refuse(wrongPassword(error) ? 403 : 502);
             }
-            if (file) writeFileSync(file, JSON.stringify({ password }), { mode: 0o600 });
         },
         connected: () => backend !== null,
-        /** The documents of a new operator (from the template); nothing without a database. */
+        /** The database is there but does not answer now; the server goes on trying by itself, nobody has to do anything. */
+        waiting: () => backend === null && configured() && refused === null,
+        /** False while there is a database that has not answered yet: then nobody knows what is switched off. */
+        known: () => loaded || !configured(),
+        /** The documents of a new operator (from the template); without a database the next refresh makes them. */
         async addOperator(operator) {
-            if (!backend) return;
-            await seed(operator);
-            await load();
+            if (backend) await sync(backend, [operator]);
         },
         /** The current value of a document with its version (0 = the files of the code / the template, not saved yet). */
         read,
@@ -260,7 +322,9 @@ export function siteStore({ file, connection = supabaseDatabase, sqlite: sqliteF
             if (typeof scope !== 'string' || !SCOPE.test(scope) || !names(scope).includes(name) || !Number.isInteger(version)) refuse();
             const checked = checkValue(name, value);
             const { version: next, updatedAt } = await backend.save(scope, name, checked, version, by);
+            writes++;
             rows.set(scope + '/' + name, { value: checked, version: next, updatedAt, updatedBy: by });
+            remember();
             return next;
         },
         /** The operators' own admins: `{ operator, email, name }`. */
@@ -268,16 +332,33 @@ export function siteStore({ file, connection = supabaseDatabase, sqlite: sqliteF
         async addAdmin(operator, email, name, by) {
             if (!backend) refuse(503);
             await backend.addAdmin(operator, email, name, by);
+            writes++;
             admins = await backend.admins();
+            remember();
         },
         async removeAdmin(operator, email) {
             if (!backend) refuse(503);
             await backend.removeAdmin(operator, email);
+            writes++;
             admins = await backend.admins();
+            remember();
         },
-        /** Reads everything again (another server process may have saved). */
-        async refresh() {
-            if (backend) await load().catch((error) => console.error('site database', error.code || error.message));
+        /** Reads everything again (another server process may have saved), or connects if there is no connection yet. */
+        async refresh(operators = []) {
+            if (!backend) return reopen(operators);
+            await sync(backend, operators).catch((error) => console.error('site database', error.code || error.message));
+        },
+        /** Keeps today's copy of `value`, something only the server has, in the database (false: not connected). */
+        async copy(name, value) {
+            if (!backend) return false;
+            await backend.copy(name, value);
+            return true;
+        },
+        /** The newest copy of `name`, or null. */
+        lastCopy: async (name) => (backend ? backend.lastCopy(name) : null),
+        async close() {
+            await backend?.close();
+            backend = null;
         },
     };
 }

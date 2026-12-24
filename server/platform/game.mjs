@@ -12,6 +12,8 @@ const port = Number(process.env.GAME_PORT);
 const service = secret('SERVICE_KEY');
 const auth = (action, token) => post(address(process.env.AUTH_PORT) + '/' + action, service, { game, token });
 const client = new URL('play.html', process.env.CLIENT_URL);
+/** Behind https (the real server) the session's cookie never travels without it; the local demo has only http. */
+const secure = process.env.PUBLIC_URL?.startsWith('https:') ? '; Secure' : '';
 client.searchParams.set('game', game);
 client.searchParams.set('server', socketUrl(port, game));
 const pools = new Map();
@@ -38,7 +40,7 @@ const server = listen(port, async (route, authorization, body, res) => {
     requireThat(route === 'POST ' + path, 404);
     requireThat(/^Bearer [\w-]{43}$/.test(authorization), 401);
     const { token } = await auth('redeem', authorization.slice(7));
-    res.setHeader('Set-Cookie', 'session=' + token + '; HttpOnly; SameSite=Strict; Max-Age=3600; Path=' + path);
+    res.setHeader('Set-Cookie', 'session=' + token + '; HttpOnly; SameSite=Strict; Max-Age=3600; Path=' + path + secure);
     return { url: client.href };
 });
 

@@ -127,6 +127,64 @@ function otherGames(list: Json[]) {
     );
 }
 
+/** An operator in the list of „Оператори“; those of the registry can get another key and be stopped. */
+function operatorLine(id: string): string {
+    const stopped = data.stopped?.includes(id);
+    const own = Object.hasOwn(data.operatorNames, id);
+    return `<div class="line" data-operator="${esc(id)}"><div><b>${esc(display(id))}</b><small>Код · ${esc(id)}</small></div><div>${tag(stopped ? 'Спрян' : 'Работи', stopped ? 'warn' : 'good')}</div>
+<div class="row"><button data-open="${esc(id)}">Управлявай →</button>${own ? `<button data-renew="${esc(id)}">Нов ключ</button><button data-stop="${esc(id)}">${stopped ? 'Пусни оператора' : 'Спри оператора'}</button>` : ''}</div></div>`;
+}
+
+/** The API key of an operator, shown once: the server keeps only its hash. */
+function showKey(title: string, key: string) {
+    const box = element('div', '');
+    box.className = 'card stack';
+    box.innerHTML = `<h2>${esc(title)}</h2><p>Запази API ключа на сигурно място. Показва се само веднъж. Използвай го само от сървъра на оператора.</p><input aria-label="API ключ" readonly><div class="row"><button id="copyKey">Копирай ключа</button><button id="dismiss">Запазих ключа</button></div>`;
+    main.prepend(box);
+    window.scrollTo(0, 0);
+    const field = box.querySelector('input')!;
+    field.value = key;
+    $('#copyKey').onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(field.value);
+            notify('Ключът е копиран.');
+        } catch {
+            field.select();
+            notify('Използвай Ctrl+C.');
+        }
+    };
+    $('#dismiss').onclick = () => box.remove();
+}
+
+/** „Нов ключ“ and „Спри оператора“ of the list. */
+function operatorActions() {
+    /** Asks, does it with the page locked, and shows the list again. */
+    const act = async (question: string, work: () => Promise<Json>, done: (answer: Json) => void) => {
+        if (!confirm(question)) return;
+        $('#shell').inert = true;
+        try {
+            const answer = await work();
+            await navigate('operators');
+            done(answer);
+        } catch (error) {
+            notify((error as Error).message);
+        } finally {
+            $('#shell').inert = false;
+        }
+    };
+    for (const b of main.querySelectorAll<HTMLElement>('[data-renew]')) {
+        const id = b.dataset.renew!;
+        b.onclick = () => act(`Нов API ключ за ${display(id)}? Старият спира веднага и сървърът на оператора няма да пуска играчи, докато не получи новия.`,
+            () => api('operators/key', { operator: id }), (answer) => showKey('Нов ключ за ' + display(id), answer.key));
+    }
+    for (const b of main.querySelectorAll<HTMLElement>('[data-stop]')) {
+        const id = b.dataset.stop!;
+        const stopped = !data.stopped?.includes(id);
+        b.onclick = () => act(stopped ? `Да спра ли ${display(id)}? Започнатите онлайн игри на играчите му прекъсват и нови не започват.` : `Да пусна ли отново ${display(id)}?`,
+            () => api('operators/stop', { operator: id, stopped }), () => notify(display(id) + (stopped ? ' е спрян.' : ' работи.')));
+    }
+}
+
 function operatorsView() {
     main.insertAdjacentHTML(
         'beforeend',
@@ -135,12 +193,13 @@ function operatorsView() {
       <div class="row"><label>Име<input name="name" required maxlength="64" placeholder="Име на платформата"></label>
       <label>Код<input name="code" placeholder="Автоматичен" maxlength="48" pattern="[a-zA-Z0-9][a-zA-Z0-9_\\-]*"></label>
       <button class="primary">Създай оператор</button></div><small>За код използвай латиница, цифри, тире или долна черта.</small></form>
-      <div class="card stack"><h2>Оператори · ${data.operators.length}</h2>${data.operators.map((id: string) => `<div class="line"><b>${esc(display(id))}</b><small>Код · ${esc(id)}</small><button data-open="${esc(id)}">Управлявай →</button></div>`).join('')}</div>
+      <div class="card stack"><h2>Оператори · ${data.operators.length}</h2>${data.operators.map(operatorLine).join('')}</div>
       <div class="card stack" id="admins"><h2>Админи на оператори</h2><p>Админът на оператор влиза в бекофиса с профила си от лобито и вижда само своя оператор. Главните админи виждат всички.</p><div id="adminList"><p>Зареждане…</p></div>
       <form id="newAdmin" class="row"><label>Оператор<select name="operator">${data.operators.map((id: string) => `<option value="${esc(id)}">${esc(display(id))}</option>`).join('')}</select></label>
       <label>Потребителско име<input name="name" required maxlength="24" minlength="3" placeholder="от лобито"></label><button class="primary">Добави админ</button></form></div>`,
     );
     for (const b of main.querySelectorAll<HTMLElement>('[data-open]')) b.onclick = () => openOperator(b.dataset.open!);
+    operatorActions();
     void adminsList();
     const adminForm = $<HTMLFormElement>('#newAdmin');
     adminForm.onsubmit = async (e) => {
@@ -163,22 +222,7 @@ function operatorsView() {
             const values = new FormData(form);
             const created = await api('operators', { name: String(values.get('name')).trim(), id: String(values.get('code')).trim() });
             await navigate('operators', created.id);
-            const box = element('div', '');
-            box.className = 'card stack';
-            box.innerHTML = '<h2>Операторът е създаден</h2><p>Запази API ключа на сигурно място. Показва се само веднъж. Използвай го само от сървъра на оператора.</p><input aria-label="API ключ" readonly><div class="row"><button id="copyKey">Копирай ключа</button><button id="dismiss">Запазих ключа</button></div>';
-            main.prepend(box);
-            const field = box.querySelector('input')!;
-            field.value = created.key;
-            $('#copyKey').onclick = async () => {
-                try {
-                    await navigator.clipboard.writeText(field.value);
-                    notify('Ключът е копиран.');
-                } catch {
-                    field.select();
-                    notify('Използвай Ctrl+C.');
-                }
-            };
-            $('#dismiss').onclick = () => box.remove();
+            showKey('Операторът е създаден', created.key);
         } catch (e) {
             notify((e as Error).message);
         } finally {
@@ -214,7 +258,7 @@ async function home(id: number) {
         const open = online.filter((g) => !reason(g, op)).length;
         const off = data.banned?.[op]?.length ?? 0;
         const who = admins.filter((a) => a.operator === op).map((a) => a.name).join(', ');
-        return `<div class="line" data-operator="${esc(op)}"><div><b>${esc(display(op))}</b><small>Код · ${esc(op)}</small></div><div>${tag(open + ' / ' + online.length + ' онлайн игри', open ? 'good' : '')}${off ? ' ' + tag(off + ' спрени глобално', 'warn') : ''}</div><small>${esc(who ? 'Админи: ' + who : 'Без свои админи')}</small><button data-open="${esc(op)}">Отвори →</button></div>`;
+        return `<div class="line" data-operator="${esc(op)}"><div><b>${esc(display(op))}</b><small>Код · ${esc(op)}</small></div><div>${tag(open + ' / ' + online.length + ' онлайн игри', open ? 'good' : '')}${off ? ' ' + tag(off + ' спрени глобално', 'warn') : ''}${data.stopped?.includes(op) ? ' ' + tag('Спрян', 'warn') : ''}</div><small>${esc(who ? 'Админи: ' + who : 'Без свои админи')}</small><button data-open="${esc(op)}">Отвори →</button></div>`;
     }).join('');
     main.insertAdjacentHTML('beforeend', stats + `<div class="card stack"><h2>Оператори</h2>${rows || '<p>Още няма оператори.</p>'}</div>`);
     for (const b of main.querySelectorAll<HTMLElement>('[data-open]')) b.onclick = () => openOperator(b.dataset.open!);
@@ -337,7 +381,7 @@ function providers() {
     main.insertAdjacentHTML(
         'beforeend',
         `<div class="card stack"><h2>Платформа на оператор ${esc(op)}</h2><p>Вход за играчи през POST /v1/launch с ключа на ${esc(op)}. Ключът се пази на сървъра на оператора.</p>
-<div class="between"><b>Разплащания · ${w ? walletName(w) : 'Няма данни'}</b><button data-go="wallet">Настройки на уолета</button></div></div>
+${data.finance ? `<div class="between"><b>Разплащания · ${w ? walletName(w) : 'Няма данни'}</b><button data-go="wallet">Настройки на уолета</button></div>` : ''}</div>
 <div class="card"><div class="between"><h2>Доставчици на игри</h2><button data-go="games">Промени достъпа</button></div>
 ${games().map((g) => `<div class="line">${gameTitle(g)}<div>${vendor[g.id] ? vendor[g.id] + ' · тестов адаптер' : 'Собствен сървър'}</div><div>${tag(reason(g) || 'Разрешена', reason(g) ? '' : 'good')}</div></div>`).join('')}</div>`,
     );
@@ -509,15 +553,15 @@ async function players(id: number) {
         'beforeend',
         `<div class="card stack"><div class="between"><h2>Валидни сесии</h2><button data-go="test">Тестова сесия</button></div><p>Играчът може да е затворил играта преди изтичането на сесията.</p>
 ${sessions ? sessions.map((x) => `<div class="line"><b>${esc(x.player)}</b><span>${esc(names[x.game])}</span><small>До ${new Date(x.expires).toLocaleTimeString('bg')}</small></div>`).join('') || 'Няма валидни сесии.' : data.sessions ? 'Няма връзка със сесиите.' : 'За списъка с играчи рестартирай локалното демо.'}</div>
-<div class="card stack"><h2>Играчи със залози</h2><p>Показан е балансът само на вътрешната сметка в тестови чипове.</p>
+${data.finance ? `<div class="card stack"><h2>Играчи със залози</h2><p>Показан е балансът само на вътрешната сметка в тестови чипове.</p>
 ${list
             ? list.slice(0, 20).map((x) => `<div class="line"><div><b>${esc(x.player)}</b><small>${x.attempts} заявки за залог</small></div><span>Баланс · ${x.balance == null ? '—' : number(x.balance)}</span><button data-player="${esc(x.player)}">Виж транзакциите</button></div>`).join('') || 'Няма играчи със залози.'
-            : 'Списъкът е недостъпен.'}</div>`,
+            : 'Списъкът е недостъпен.'}</div>` : ''}`,
     );
     if (list) pager(list.length > 20);
 }
 
-const EVENT_LABELS: Record<string, string> = { requested: 'Заявен залог', open: 'Приет залог', rejected: 'Отказан залог', result: 'Резултат', closed: 'Приключен' };
+const EVENT_LABELS: Record<string, string> = { requested: 'Заявен залог', open: 'Приет залог', rejected: 'Отказан залог', result: 'Резултат', closed: 'Приключен', cancelled: 'Отказан от играта' };
 
 async function replay(id: string) {
     const token = ++playId;
@@ -627,6 +671,8 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
         if (id !== serial) return;
         data = cfg;
         for (const g of data.games) names[g.id] = g.name || names[g.id] || g.id;
+        // The real server runs no wallet yet: its sections come with it.
+        for (const btn of document.querySelectorAll<HTMLElement>('nav [data-go]')) btn.hidden = !data.finance && MONEY_VIEWS.includes(btn.dataset.go as PlatformView);
         if (!op) op = data.operators[0];
         if (!data.operators.includes(op)) throw Error('Операторът не е наличен.');
         select.replaceChildren(...data.operators.map((x: string) => new Option(display(x), x)));
@@ -646,7 +692,7 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
             }
         }
         main.innerHTML = `<div class="between"><h1>${TITLES[view]}</h1>${GLOBAL_VIEWS.includes(view) ? tag('Всички оператори', 'good') : tag(display(op))}</div>`;
-        if (!reportData && ['wallet', 'history', 'providers'].includes(view)) main.insertAdjacentHTML('beforeend', '<p>Финансовите данни са недостъпни.</p>');
+        if (!reportData && (MONEY_VIEWS.includes(view) || (data.finance && view === 'providers'))) main.insertAdjacentHTML('beforeend', '<p>Финансовите данни са недостъпни.</p>');
         window.scrollTo(0, 0);
         switch (view) {
             case 'home':
@@ -689,6 +735,8 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
 
 /** The platform sections of the global settings; the others belong to the selected operator. */
 export const GLOBAL_VIEWS: PlatformView[] = ['home', 'operators', 'roster'];
+/** The sections that need the wallet (`finance` of GET /v1/networks). */
+const MONEY_VIEWS: PlatformView[] = ['wallet', 'history'];
 export const OPERATOR_VIEWS: PlatformView[] = ['games', 'bots', 'players', 'wallet', 'history', 'providers', 'test'];
 
 /** Menu buttons of platform sections (`data-go`). */

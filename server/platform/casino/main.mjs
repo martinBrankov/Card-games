@@ -23,7 +23,8 @@ async function reserve(body) {
     requireThat(Number.isSafeInteger(stake) && stake > 0 && stake <= 100000);
     await transaction(db, async (c) => {
         await lock(c, id);
-        const old = await first(c, 'SELECT stake FROM rounds WHERE id=$1', [id]);
+        const old = await first(c, 'SELECT stake,status FROM rounds WHERE id=$1', [id]);
+        if (old?.status === 'cancelled') return; // given up before it came
         if (old) {
             const original = await first(c, 'SELECT details FROM events WHERE round_id=$1 ORDER BY seq LIMIT 1', [id]);
             requireThat(Number(old.stake) === stake && isDeepStrictEqual(original.details.metadata, metadata), 409);
@@ -47,9 +48,18 @@ async function finish(body) {
     await transaction(db, async (c) => {
         await lock(c, id);
         const current = await first(c, 'SELECT * FROM rounds WHERE id=$1', [id]);
-        requireThat(current, 404);
-        requireThat(action !== 'refund' || Number(current.stake) === paid);
+        requireThat(current || action === 'refund', 404);
         const intent = { id, action, paid };
+        if (!current) return giveUp(c, id, body, intent);
+        requireThat(action !== 'refund' || Number(current.stake) === paid);
+        if (action === 'refund' && ['rejected', 'cancelled'].includes(current.status)) return; // no stake was taken
+        if (action === 'refund' && current.status === 'pending') {
+            // Whether the stake is taken is not known yet: dispatch() gives it back when it is.
+            if (current.cancelled) return;
+            await c.query('UPDATE rounds SET cancelled=true WHERE id=$1', [id]);
+            await event(c, id, 'cancelled', { detail });
+            return;
+        }
         if (current.status !== 'open') {
             requireThat(isDeepStrictEqual(current.intent, intent), 409);
             return;
@@ -60,20 +70,36 @@ async function finish(body) {
     return dispatch(id);
 }
 
+/** A refund of a bet that never came: the round is closed for it, in case it is still on its way. */
+async function giveUp(c, id, { operator, player, game, reference, detail = {} }, intent) {
+    requireThat(intent.paid > 0 && intent.paid <= 100000);
+    await c.query(
+        `INSERT INTO rounds(id,operator,player,game,reference,stake,status,intent,cancelled)
+        VALUES($1,$2,$3,$4,$5,$6,'cancelled',$7,true)`,
+        [id, operator, player, game, reference, intent.paid, intent]
+    );
+    await event(c, id, 'cancelled', { detail });
+}
+
 // Retry the exact persisted command after a timeout or crash, never a new reference.
 async function dispatch(id) {
     const row = await first(db, 'SELECT status,intent,provider FROM rounds WHERE id=$1', [id]);
     if (!['pending', 'closing'].includes(row.status)) return { id, status: row.status, provider: row.provider };
     const receipt = await move('/move', row.intent);
-    return transaction(db, async (c) => {
+    const done = await transaction(db, async (c) => {
         await lock(c, id);
-        const current = await first(c, 'SELECT status,provider FROM rounds WHERE id=$1', [id]);
+        const { cancelled, stake, ...current } = await first(c, 'SELECT status,provider,cancelled,stake FROM rounds WHERE id=$1', [id]);
         if (current.status !== row.status) return { id, ...current };
         const status = row.status === 'closing' ? 'closed' : receipt.accepted ? 'open' : 'rejected';
         await c.query('UPDATE rounds SET status=$2,provider=$3 WHERE id=$1', [id, status, receipt.provider]);
         await event(c, id, status, receipt);
-        return { id, status, provider: receipt.provider };
+        if (status !== 'open' || !cancelled) return { id, status, provider: receipt.provider };
+        const refund = { id, action: 'refund', paid: Number(stake) };
+        await c.query("UPDATE rounds SET intent=$2,status='closing' WHERE id=$1", [id, refund]);
+        await event(c, id, 'result', { action: 'refund', paid: refund.paid, detail: { reason: 'cancelled' } });
+        return { id, status: 'closing', refund: true };
     });
+    return done.refund ? dispatch(id) : done;
 }
 
 let scanning = false;

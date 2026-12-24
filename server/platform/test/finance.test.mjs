@@ -96,6 +96,27 @@ test('Postgres clusters: concurrent stakes, replay, provider rotation, crash ret
     assert.equal((await bet(request('timeout', 50))).status, 'open');
     assert.equal((await balance()).balance, 950);
     assert.equal((await read('report', {})).wagers.filter((w) => w.unknown).length, 0);
+    // A bet the game gave up: before the casino heard of it, and while the wallet did not say whether it took the stake.
+    const refund = (body) => gameCall('/close', { ...body, action: 'refund', paid: body.stake });
+    const never = request('never', 40);
+    assert.equal((await refund(never)).status, 'cancelled');
+    assert.equal((await bet(never)).status, 'cancelled', 'and it comes too late');
+    assert.equal((await refund(never)).status, 'cancelled');
+    assert.equal((await balance()).balance, 950);
+    await assert.rejects(gameCall('/close', { ...request('unheard', 40), action: 'settle', paid: 40 }), { status: 404 });
+    processes['finance/simulator.mjs'].child.kill();
+    await once(processes['finance/simulator.mjs'].child, 'exit');
+    const unsure = request('unsure', 60);
+    await assert.rejects(bet(unsure));
+    await assert.rejects(refund(unsure));
+    run('finance/simulator.mjs', sim.env);
+    await processes['finance/simulator.mjs'].ready;
+    const row = async () => (await read('report', { operator: 'X' })).wagers.find((w) => w.stake === '60');
+    const returned = Date.now() + 15000;
+    while ((await row()).status !== 'refund' && Date.now() < returned) await sleep(200);
+    assert.equal((await row()).status, 'refund', 'taken and given back, without the game');
+    assert.equal((await refund(unsure)).status, 'closed');
+    assert.equal((await balance()).balance, 950);
     const delayed = request('delayed', 25);
     const accepted = await bet(delayed);
     const path = temp + '/outbox.sqlite';

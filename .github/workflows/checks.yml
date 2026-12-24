@@ -48,6 +48,14 @@ jobs:
         working-directory: app
         run: npm ci --no-audit --no-fund
 
+      # The platform's database and wallet are checked on a PostgreSQL of the runner's own (server/platform/postgres.mjs).
+      - name: PostgreSQL for the platform's checks
+        run: |
+          npm ci --no-audit --no-fund --prefix server/platform
+          bin=$(ls -d /usr/lib/postgresql/*/bin | tail -1)
+          test -x "$bin/initdb"
+          echo "PG_BIN=$bin" >> "$GITHUB_ENV"
+
       - name: Library sources for the offline checks
         run: app/tools/check/setup.sh
 

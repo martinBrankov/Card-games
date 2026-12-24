@@ -123,10 +123,7 @@ export class DrawPathGame extends PhysicsGame<DrawPathConfig, DrawPathCommands, 
         this.listen(p.tools.output.on('action'), (id) => this.tool(id));
         const on = <T extends BuildEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('level', (e) => this.openPage(e.level));
-        on('refused', () => {
-            this.showBanner({ title: this.config.texts.empty, tone: 'warning' });
-            setTimeout(() => this.phase === 'building' && this.hideBanner(), 1500);
-        });
+        on('refused', () => this.showBanner({ title: this.config.texts.empty, tone: 'warning' }, 1500));
         on('testing', () => this.letGo());
         on('won', (e) => {
             const t = this.config.texts;

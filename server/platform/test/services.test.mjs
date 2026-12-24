@@ -9,7 +9,7 @@ import { repoFile } from '../files.mjs';
 import { engineRegistry, launchUrl, socketUrl } from '../games.mjs';
 import { address, listen, matches, post, requireThat, secret } from '../http.mjs';
 import { adapters } from '../providers/adapters.mjs';
-import { fake, folder, freePort, key, service } from './service.mjs';
+import { bundle, fake, folder, freePort, key, service } from './service.mjs';
 
 test('http: only this computer, objects up to 64 KB, a refusal never tells why', async (t) => {
     const port = await freePort();
@@ -95,6 +95,17 @@ test('tickets: one use, for one game, only while the operator may still have it'
     pool = null; // the game was switched off
     assert.equal((await ask('/inspect', internal, { token, game: 'chess' })).status, 403);
     assert.equal((await launch(demo, { player: 'p1', game: 'chess' })).status, 403);
+});
+
+test('the session`s cookie: only for the game`s address, not for scripts, and behind https never without it', async (t) => {
+    const flight = bundle(t, 'flight');
+    const auth = await fake(t, () => ({ token: 'S'.repeat(43) }));
+    for (const [address, secure] of [['https://api.gamuko.com/', '; Secure'], ['', '']]) {
+        const port = await freePort();
+        await service(t, flight, port, { GAME_PORT: port, AUTH_PORT: auth.port, SERVICE_KEY: key('s'), CLIENT_URL: 'https://gamuko.com/', PUBLIC_URL: address });
+        const res = await fetch('http://127.0.0.1:' + port + '/games/flight', { method: 'POST', headers: { authorization: 'Bearer ' + 'T'.repeat(43) } });
+        assert.equal(res.headers.get('set-cookie'), 'session=' + 'S'.repeat(43) + '; HttpOnly; SameSite=Strict; Max-Age=3600; Path=/games/flight' + secure);
+    }
 });
 
 test('the providers` words are translated; anything else is refused', () => {

@@ -1,15 +1,18 @@
-import { engineRegistry, launchUrl } from './games.mjs';
-import { readFileSync, statSync } from 'node:fs';
-import { extname, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { randomBytes, createHash } from 'node:crypto';
+// The platform's policy: which operator has which game (the game servers and the tickets ask here), the settings of the
+// lobbies and the flags, and the API of the backoffice (/v1/…) with its page. The registry of the operators is in
+// operators.mjs, their games and shared tables in networks.mjs, the settings in site-store.mjs.
+import { randomBytes } from 'node:crypto';
 import { readGames } from '../../app/scripts/games.mjs';
-import { DatabaseSync } from 'node:sqlite';
-import { post, address, listen, matches, requireThat, secret } from './http.mjs';
-import { supabaseAccounts } from './supabase-admin.mjs';
-import { GLOBAL, NAMES, siteStore } from './site-store.mjs';
 import { forOperator, parseFlags, withCategories } from '../../shared/flags.ts';
 import { bannedGames, categoryAllowed, categoryMap, gameAllowed, operatorView, parseRules } from '../../shared/siteRules.ts';
+import { emailFor } from './account-email.mjs';
+import { serveBackoffice } from './backoffice-files.mjs';
+import { engineRegistry, launchUrl } from './games.mjs';
+import { post, address, listen, matches, requireThat, secret } from './http.mjs';
+import { networkStore } from './networks.mjs';
+import { operatorRegistry } from './operators.mjs';
+import { GLOBAL, NAMES, siteStore } from './site-store.mjs';
+import { supabaseAccounts } from './supabase-admin.mjs';
 
 const admin = secret('ADMIN_KEY'),
     service = secret('SERVICE_KEY');
@@ -31,40 +34,61 @@ function allowSite(req, res) {
     res.setHeader('Access-Control-Allow-Methods', 'POST');
     res.setHeader('Access-Control-Max-Age', '600');
 }
-const initial = JSON.parse(process.env.OPERATORS);
-const registry = new DatabaseSync(process.env.OPERATOR_DB || process.env.POLICY_DB + '.operators');
-registry.exec(`PRAGMA busy_timeout=3000;
-    PRAGMA journal_mode=WAL;
-    CREATE TABLE IF NOT EXISTS operators (
-        id TEXT PRIMARY KEY COLLATE NOCASE, name TEXT NOT NULL, normalized TEXT UNIQUE, digest TEXT UNIQUE NOT NULL
-    )`);
-const directory = registry.prepare('SELECT id,name FROM operators ORDER BY rowid');
-const hash = (value) => createHash('sha256').update(value).digest('hex');
-const lookup = registry.prepare('SELECT id FROM operators WHERE digest=?');
-const insert = registry.prepare('INSERT OR IGNORE INTO operators VALUES(?,?,?,?)');
-const list = () => [...initial, ...directory.all().map((r) => r.id)];
+const registry = operatorRegistry(process.env.OPERATOR_DB || process.env.POLICY_DB + '.operators', JSON.parse(process.env.OPERATORS));
+const networks = networkStore(process.env.POLICY_DB);
+const list = registry.ids;
 const enabled = new Set(process.env.GAMES.split(','));
 const CATALOG = readGames();
 const CATALOG_IDS = CATALOG.map((g) => g.id);
 const NAMES_OF = new Map(CATALOG.map((g) => [g.id, g.name]));
 // The platform's settings (site-store.mjs): the global ones and each operator's. SITE_SQLITE (the demo, the checks)
-// or the Supabase database whose password SITE_DATABASE keeps (serve.mjs); SITE_PG (tests): another PostgreSQL.
-const sitePg = process.env.SITE_PG ? JSON.parse(process.env.SITE_PG) : null;
+// or the Supabase database whose login SITE_DATABASE keeps (serve.mjs), with the settings it gave last in SITE_SNAPSHOT.
 const site = siteStore({
     file: process.env.SITE_DATABASE,
+    snapshot: process.env.SITE_SNAPSHOT,
     sqlite: process.env.SITE_SQLITE,
-    ...(sitePg ? { connection: (password) => ({ ...sitePg, password }) } : {}),
 });
+
+/** What only this server has: a copy goes to the database, every day and after a change. */
+const OWN = { operators: registry, networks };
+const copied = {};
+/** Keeps the copies; on a server that starts from nothing they come back first. */
+async function keepCopies() {
+    if (!site.connected()) return;
+    try {
+        for (const [name, store] of Object.entries(OWN)) {
+            if (!(name in copied) && store.untouched()) {
+                const last = await site.lastCopy(name);
+                if (last && store.untouched()) store.restore(last);
+            }
+            const value = store.copy();
+            const text = new Date().toISOString().slice(0, 10) + JSON.stringify(value);
+            if (text !== copied[name] && !store.untouched()) await site.copy(name, value);
+            copied[name] = text;
+        }
+    } catch (error) {
+        console.error('copies in the database', error.code || error.message);
+    }
+}
+
+/** Everything from the database again; without a connection, one more attempt. */
+async function refreshAll() {
+    await site.refresh(list());
+    await keepCopies();
+    games = loadCatalog();
+}
 await site.start(list());
-setInterval(() => void site.refresh(), 60000).unref();
+await keepCopies();
+setInterval(() => void refreshAll(), Number(process.env.REFRESH_MS || 60000)).unref();
 
 /** The global limits and the categories of the games in the template lobby (shared/siteRules.ts). */
 function limits() {
     return { rules: parseRules(site.read(GLOBAL, 'rules').value), categoryOf: categoryMap(site.read(GLOBAL, 'lobby').value, CATALOG_IDS) };
 }
 
-/** True if the global limits let `operator` have `game`. */
+/** True if the global limits let `operator` have `game`; without known limits (no answer from the database yet) none has. */
 function allowed(operator, game) {
+    if (!site.known()) return false;
     const { rules, categoryOf } = limits();
     return gameAllowed(rules, operator, game, categoryOf);
 }
@@ -80,12 +104,6 @@ function operatorFlags(operator) {
     const own = withCategories(parseFlags(site.read(operator, 'flags').value), operatorLobby(operator), CATALOG_IDS);
     const global = { ...forOperator(parseFlags(site.read(GLOBAL, 'flags').value), operator), categoryOf: limits().categoryOf };
     return { ...own, extra: [global] };
-}
-
-/** The account e-mail of a lobby username, as shared/supabaseAuth.ts `emailFor` makes it. */
-function emailFor(name) {
-    const key = name.trim().normalize('NFC').toLowerCase();
-    return 'p' + createHash('sha256').update(key, 'utf8').digest('hex').slice(0, 32) + '@players.gamuko.com';
 }
 
 /**
@@ -117,47 +135,6 @@ function loadCatalog() {
     );
 }
 let games = loadCatalog();
-const db = new DatabaseSync(process.env.POLICY_DB);
-db.exec(`PRAGMA journal_mode=WAL;
-    CREATE TABLE IF NOT EXISTS revisions (
-        version INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP, config TEXT NOT NULL
-    )`);
-const current = db.prepare('SELECT version, config FROM revisions ORDER BY version DESC LIMIT 1');
-const save = db.prepare('INSERT INTO revisions(config) VALUES (?)');
-if (!current.get()) save.run('[]');
-
-// The backoffice and the lobby of its preview (server/platform/build.mjs), pictures straight from lobby/banners/.
-const SITE = fileURLToPath(new URL('.build/lobby/', import.meta.url));
-const BANNERS = fileURLToPath(new URL('../../lobby/banners/', import.meta.url));
-const TYPES = {
-    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-    '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-    '.avif': 'image/avif', '.svg': 'image/svg+xml',
-};
-// Scripts and styles only from the page's own files; Supabase for the admin's sign-in (the settings go through /v1/).
-const BACKOFFICE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-    "connect-src 'self' https://*.supabase.co; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
-
-/** A file of the built lobby under /lobby/. The backoffice gets the platform's API in its <meta name="platform">. */
-function serveSite(url, res) {
-    let path;
-    try {
-        path = decodeURIComponent(new URL(url, 'http://local').pathname).slice('/lobby/'.length);
-    } catch {
-        requireThat(false, 404);
-    }
-    if (path === '' || path.endsWith('/')) path += 'index.html';
-    const [root, rest] = path.startsWith('banners/') ? [BANNERS, path.slice('banners/'.length)] : [SITE, path];
-    const file = resolve(root, rest);
-    requireThat(file.startsWith(resolve(root) + sep) && statSync(file, { throwIfNoEntry: false })?.isFile(), 404);
-    res.setHeader('Content-Type', TYPES[extname(file).toLowerCase()] || 'application/octet-stream');
-    if (path === 'backoffice/index.html') {
-        res.setHeader('Content-Security-Policy', BACKOFFICE_CSP);
-        return res.end(readFileSync(file, 'utf8').replace('<meta name="platform" content="">', '<meta name="platform" content="/v1/">'));
-    }
-    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
-    return res.end(readFileSync(file));
-}
 
 function validId(id) {
     return typeof id === 'string' && /^[a-z0-9_-]{1,48}$/i.test(id);
@@ -183,7 +160,7 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         res.writeHead(302, { Location: '/lobby/backoffice/' });
         return res.end();
     }
-    if (route.startsWith('GET /lobby/')) return serveSite(route.slice(4), res);
+    if (route.startsWith('GET /lobby/')) return serveBackoffice(route.slice(4), res);
     // An operator's lobby and flags for its pages (no sign-in: they are public); without an operator, the site's own.
     const setting = /^GET \/site\/(?:([\w-]+)\/)?(lobby|flags)\.json$/.exec(route);
     if (setting) {
@@ -193,22 +170,20 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         res.setHeader('Cache-Control', 'public, max-age=15');
         return setting[2] === 'lobby' ? operatorLobby(operator) : operatorFlags(operator);
     }
-    const { version, config } = current.get();
-    const saved = JSON.parse(config);
-    const operators = list();
-    const rows = (Array.isArray(saved) ? saved : saved.rows).filter((r) => operators.includes(r.operator));
     if (route === 'POST /identify') {
         requireThat(matches(auth, 'Bearer ' + service), 401);
         requireThat(typeof body.key === 'string' && body.key.length === 64, 401);
-        const operator = lookup.get(hash(body.key))?.id;
+        const operator = registry.identify(body.key);
         requireThat(operator, 401);
         return { operator };
     }
     if (route === 'POST /resolve') {
         requireThat(matches(auth, 'Bearer ' + service), 401);
+        const { version, rows } = networks.read();
         const game = games.find((g) => g.id === body.game);
         const row = rows.find((r) => r.operator === body.operator && r.game === body.game);
-        requireThat(game?.online && row && operators.includes(body.operator) && allowed(body.operator, body.game), 403);
+        const running = list().includes(body.operator) && !registry.stopped(body.operator);
+        requireThat(game?.online && row && running && allowed(body.operator, body.game), 403);
         return { version, pool: row.pool ? 'shared:' + row.pool : 'private:' + body.operator };
     }
     // A signed-in player of the site (any Supabase account) gets a one-time ticket for an online game of the site's
@@ -232,6 +207,10 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
     }
     const who = await access(auth);
     requireThat(who, 401);
+    // Read after the sign-in, which may take a while: a save compares its version with the newest one.
+    const operators = list();
+    const { version, rows: allRows } = networks.read();
+    const rows = allRows.filter((r) => operators.includes(r.operator));
     const mine = (operator) => typeof operator === 'string' && who.operators.includes(operator);
     const main = () => requireThat(who.global, 403);
     if (route === 'GET /v1/me') return { global: who.global, operators: who.operators };
@@ -248,15 +227,16 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
             if (scope === GLOBAL && body.name === 'lobby') games = loadCatalog();
             return { version: next };
         }
-        await site.refresh();
+        await refreshAll();
+        const connection = { connected: site.connected(), waiting: site.waiting() };
         const documents = Object.fromEntries((scope === GLOBAL ? NAMES.global : NAMES.operator).map((name) => [name, site.read(scope, name)]));
         if (scope === GLOBAL) {
-            return { connected: site.connected(), ...documents, operators: operators.map((id) => ({ id, name: directory.all().find((r) => r.id === id)?.name ?? id })) };
+            return { ...connection, ...documents, operators: list().map((id) => ({ id, name: registry.names().get(id) ?? id })) };
         }
         const { rules, categoryOf } = limits();
         const template = site.read(GLOBAL, 'lobby').value;
         return {
-            connected: site.connected(),
+            ...connection,
             ...documents,
             // What the global settings switch off for this operator: the backoffice hides it from its lists.
             limits: {
@@ -270,7 +250,7 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
     if (route === 'POST /v1/database') {
         main();
         await site.connect(body.password, operators);
-        games = loadCatalog();
+        await refreshAll();
         return { connected: true };
     }
     // The operators' own admins, by lobby username (main admins only).
@@ -297,19 +277,34 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         requireThat(name.length >= 1 && name.length <= 64 && !/[\x00-\x1f<>]/.test(name));
         const id = body.id || 'op-' + randomBytes(5).toString('hex');
         requireThat(validId(id) && /^[a-z0-9]/i.test(id) && id !== GLOBAL);
-        const normalized = name.toLowerCase();
         const taken = [...operators, 'Z', 'N'].map((x) => x.toLowerCase());
-        requireThat(!taken.includes(id.toLowerCase()) && !taken.includes(normalized), 409);
-        const key = randomBytes(32).toString('hex');
-        requireThat(insert.run(id, name, normalized, hash(key)).changes === 1, 409);
-        await site.addOperator(id);
+        requireThat(!taken.includes(id.toLowerCase()) && !taken.includes(name.toLowerCase()), 409);
+        const key = registry.add(id, name);
+        requireThat(key, 409);
+        // The key is shown only now: a database that does not answer must not swallow it. refreshAll() adds the settings later.
+        await site.addOperator(id).catch((error) => console.error('settings of ' + id, error.code || error.message));
+        void keepCopies();
         return { id, name, key };
+    }
+    // Another key (the old one stops working at once), stopping an operator and letting it go on.
+    if (route === 'POST /v1/operators/key' || route === 'POST /v1/operators/stop') {
+        main();
+        requireThat(typeof body.operator === 'string');
+        let key;
+        if (route === 'POST /v1/operators/key') requireThat((key = registry.renewKey(body.operator)), 404);
+        else {
+            requireThat(typeof body.stopped === 'boolean');
+            requireThat(registry.stop(body.operator, body.stopped), 404);
+        }
+        void keepCopies();
+        return { id: body.operator, ...(key ? { key } : { stopped: body.stopped }) };
     }
     if (route === 'GET /v1/networks') {
         games = loadCatalog();
         const { rules, categoryOf } = limits();
         return {
-            operatorNames: Object.fromEntries(directory.all().filter((r) => mine(r.id)).map((r) => [r.id, r.name])),
+            operatorNames: Object.fromEntries([...registry.names()].filter(([id]) => mine(id))),
+            stopped: who.operators.filter((id) => registry.stopped(id)),
             version,
             rows: rows.filter((r) => mine(r.operator)),
             blocks: [],
@@ -359,7 +354,7 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         // An operator's admin changes only its own rows; the others stay as they are.
         const own = validate(body.rows).filter((r) => mine(r.operator));
         const next = [...rows.filter((r) => !mine(r.operator)), ...own];
-        return { version: save.run(JSON.stringify({ rows: next, blocks: [] })).lastInsertRowid };
+        return { version: networks.save(next) };
     }
     requireThat(false, 404);
 });

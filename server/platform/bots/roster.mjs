@@ -82,7 +82,7 @@ export class Roster {
                 }
                 await this.store.insert({ id, operator: this.operator, external: id, name, nameKey: nameKey(name), bot: true, profile: persona,
                     createdAt: new Date(this.now() - persona.age * 86_400_000).toISOString() });
-                if (this.accounts) await this.store.markAccount(id);
+                if (this.accounts) await this.store.markAccounts([id]);
                 const ratings = Object.fromEntries(persona.games.map((g) => [g.id, this.history(g)]));
                 await this.store.saveRatings(Object.entries(ratings).map(([game, r]) => ({ player: id, game, ...r })));
                 this.add({ id, name, profile: persona, ratings });

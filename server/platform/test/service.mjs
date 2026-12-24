@@ -1,6 +1,6 @@
 // Helpers of the tests: a real service of the platform started as its own process on a free port, and a pretended one
 // for the services it calls.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,17 +17,27 @@ export async function until(ready, ms = 10_000) {
     while (!ready() && Date.now() < end) await sleep(10);
 }
 
+function remove(dir) {
+    try {
+        rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    } catch {
+        // Windows may still hold a database file: the system empties its own temporary folder
+    }
+}
+
 /** A folder that is gone after the test. */
 export function folder(t) {
     const dir = mkdtempSync(join(tmpdir(), 'platform-test-'));
-    t.after(() => {
-        try {
-            rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
-        } catch {
-            // Windows may still hold a database file: the system empties its own temporary folder
-        }
-    });
+    t.after(() => remove(dir));
     return dir;
+}
+
+/** The bundle of a game server or of the bots (they come with chess), built from the code as it is now; for `service`. */
+export function bundle(t, id) {
+    const out = '.build/test-' + process.pid; // the test files run side by side
+    execFileSync(process.execPath, ['build.mjs', '--no-site', id === 'bots' ? 'chess' : id], { cwd: PLATFORM, env: { ...process.env, BUILD_OUT: out } });
+    t.after(() => remove(join(PLATFORM, out)));
+    return out + '/' + id + '.mjs';
 }
 
 /** A free port of this computer. */
@@ -69,12 +79,12 @@ export async function service(t, file, port, env) {
         child.stdout.on('data', (chunk) => String(chunk).includes('Ready') && ready());
         child.once('exit', (code) => failed(Error(file + ' ended with ' + code + ': ' + errors)));
     });
-    /** POST `path`: `{ status, body }`. */
-    return async (path, auth, body) => {
+    /** POST (or `method`) `path`: `{ status, body }`. */
+    return async (path, auth, body, method = 'POST') => {
         const res = await fetch('http://127.0.0.1:' + port + path, {
-            method: 'POST',
+            method,
             headers: { ...(auth ? { authorization: 'Bearer ' + auth } : {}), 'content-type': 'application/json' },
-            body: JSON.stringify(body ?? {}),
+            ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
         });
         return { status: res.status, body: await res.json().catch(() => null) };
     };

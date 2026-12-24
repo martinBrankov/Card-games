@@ -131,11 +131,21 @@ test('money goes back: the game refused, the round closed meanwhile, the bet was
     assert.deepEqual(closed().sort(), [['refund', 100], ['refund', 20], ['refund', 50]]);
 });
 
-// A known bug of docs/agents/review-2026-12-23.md, to be fixed before real money: shown, not counted as a failure.
-test('A5: a bet the casino answered too late gives the money back', { todo: 'review A5' }, async (t) => {
+test('a bet the casino answers too late, or not at all, gives the money back; a refused one has nothing to give', async (t) => {
     casino = withRounds(2300);
-    const p = player(t, 'p7');
-    assert.equal(await p.bet({ amount: 100 }), false);
-    await sleep(600);
+    assert.equal(await player(t, 'p7').bet({ amount: 100 }), false);
+    await until(() => closed().length > 0);
     assert.deepEqual(closed(), [['refund', 100]]);
+    const [bet, refund] = ['/bet', '/close'].map((path) => calls.find((c) => c.path === path).reference);
+    assert.equal(refund, bet, 'for the same bet');
+    calls.splice(0);
+    casino = (path) => (path === '/bet' ? { id: 'w', status: 'pending' } : {});
+    assert.equal(await player(t, 'p8').bet({ amount: 50 }), false);
+    await until(() => closed().length > 0);
+    assert.deepEqual(closed(), [['refund', 50]]);
+    calls.splice(0);
+    casino = (path) => (path === '/bet' ? { id: 'w', status: 'rejected' } : {});
+    assert.equal(await player(t, 'p9').bet({ amount: 50 }), false);
+    await sleep(100);
+    assert.deepEqual(closed(), []);
 });

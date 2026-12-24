@@ -8,7 +8,8 @@ import { belotThink, chessComplexity, chessThink, chooseLikePerson } from '../bo
 import { expected, rate } from '../bots/rating.mjs';
 import { Roster } from '../bots/roster.mjs';
 import { playersStore } from '../players-store.mjs';
-import { SlowDown, createAccount, emailFor } from '../bots/accounts.mjs';
+import { emailFor } from '../account-email.mjs';
+import { SlowDown, createAccount } from '../bots/accounts.mjs';
 
 const crowd = (n, seed = 'test') => Array.from({ length: n }, (_, i) => makePersona(seed, i));
 

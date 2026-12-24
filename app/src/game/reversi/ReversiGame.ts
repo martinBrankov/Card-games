@@ -81,9 +81,8 @@ export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, Reve
         });
         on('played', (e) => this.notify('played', { player: e.player }));
         on('passed', (e) => {
-            this.showBanner({ title: t.passed.replace('{who}', e.player === 1 ? t.you : t.bot), tone: 'info' });
+            this.showBanner({ title: t.passed.replace('{who}', e.player === 1 ? t.you : t.bot), tone: 'info' }, 1600);
             this.notify('passed');
-            setTimeout(() => this.phase() !== 'over' && this.hideBanner(), 1600);
         });
         on('over', (e) => {
             const title = e.result === 'won' ? t.won : e.result === 'lost' ? t.lost : t.draw;

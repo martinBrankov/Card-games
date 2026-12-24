@@ -10,8 +10,8 @@
 //   GAMES           game servers to run (default all of games.mjs)
 // Admins sign in to the operator API with a Supabase admin account (supabase-admin.mjs) or the admin key in
 // $PLATFORM_STATE/keys.json, which is made on the first start and never leaves the server. The site's settings
-// (site-store.mjs) live in the project's database once an admin gave its password in the backoffice
-// ($PLATFORM_STATE/database.json).
+// (site-store.mjs) live in the project's database once an admin gave its password in the backoffice (the login made with
+// it: $PLATFORM_STATE/database.json; the settings the database gave last: settings.json).
 import { engineRegistry } from './games.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -55,8 +55,8 @@ const control = bots.BOT_PORT ? { BOT_ADMIN: key(), BOT_PORT: bots.BOT_PORT } : 
 // Operators live in the registry (operators.sqlite); none is fixed in the environment.
 const operators = JSON.stringify([]);
 // Bot-players (bots/roster.mjs): PERSONAS of them with accounts in Supabase (PERSONA_ACCOUNTS=supabase, one sign-up at a
-// time), at least PERSONA_FLOOR online at any moment; players and ratings in the database once it is connected (its
-// password in database.json), else players.sqlite.
+// time), at least PERSONA_FLOOR online at any moment; players and ratings in the database once its login is in
+// database.json, before that in players.sqlite, which moves into the database at the next start.
 if (bots.BOT_PORT)
     run('.build/bots.mjs', {
         ...bots,
@@ -76,6 +76,7 @@ run('policy.mjs', {
     ...preview,
     SUPABASE_ADMINS: '1',
     SITE_DATABASE: join(state, 'database.json'),
+    SITE_SNAPSHOT: join(state, 'settings.json'),
     GAMES: games.join(','),
     OPERATOR_DB: join(state, 'operators.sqlite'),
     POLICY_DB: join(state, 'networks.sqlite'),

@@ -9,6 +9,8 @@ import { readFileSync } from 'node:fs';
 const project = JSON.parse(readFileSync(new URL('../../shared/supabase.json', import.meta.url), 'utf8'));
 /** Wait this long before asking Supabase for its keys again after an unknown key id. */
 const REFETCH_MS = 60000;
+/** The same after an attempt that failed. */
+const RETRY_MS = 5000;
 
 /**
  * A checker of admin tokens for the Supabase project `url` (default: shared/supabase.json). `fetchKeys` returns the
@@ -23,17 +25,23 @@ export function supabaseAccounts({ url = process.env.SUPABASE_URL || project.url
     });
     let keys = new Map();
     let fetched = 0;
+    let loading = null; // the request for the keys under way: everybody who signs in meanwhile waits for it
+
+    async function fetchKeysNow() {
+        fetched = Date.now();
+        try {
+            const { keys: list } = await load();
+            keys = new Map(list.filter((k) => k.kty === 'EC' && k.crv === 'P-256').map((k) => [k.kid, createPublicKey({ key: k, format: 'jwk' })]));
+        } catch (error) {
+            console.error('Supabase keys', error.message);
+            fetched -= REFETCH_MS - RETRY_MS;
+        }
+        loading = null;
+    }
 
     async function publicKey(kid) {
-        if (!keys.has(kid) && Date.now() - fetched > REFETCH_MS) {
-            fetched = Date.now();
-            try {
-                const { keys: list } = await load();
-                keys = new Map(list.filter((k) => k.kty === 'EC' && k.crv === 'P-256').map((k) => [k.kid, createPublicKey({ key: k, format: 'jwk' })]));
-            } catch (error) {
-                console.error('Supabase keys', error.message);
-            }
-        }
+        if (!keys.has(kid) && !loading && Date.now() - fetched > REFETCH_MS) loading = fetchKeysNow();
+        if (!keys.has(kid)) await loading;
         return keys.get(kid);
     }
 

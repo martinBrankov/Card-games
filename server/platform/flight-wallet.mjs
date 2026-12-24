@@ -110,6 +110,8 @@ export function flightWallet(identity, send) {
         exposures.add(exposure);
         setTimeout(() => exposures.delete(exposure), 120000).unref();
         const round = view.round;
+        // The game refuses the bet without knowing whether the stake was taken: the casino gives it back, or never takes it.
+        const giveUp = () => settle({ id: reference, reference }, 'refund', payload.amount, { reason: 'no answer in time' });
         try {
             const receipt = await call('/bet', {
                 reference,
@@ -122,7 +124,10 @@ export function flightWallet(identity, send) {
                     version: 2,
                 },
             });
-            if (receipt.status !== 'open') return reject();
+            if (receipt.status !== 'open') {
+                if (receipt.status !== 'rejected') giveUp();
+                return reject();
+            }
             pending = { id: receipt.id, exposure, reference, request: id, amount: payload.amount, round, room: view.room, slot };
             if (detached || view.round !== round || view.phase !== 'betting') {
                 settle(pending, 'refund', pending.amount, { reason: 'window closed' });
@@ -131,6 +136,7 @@ export function flightWallet(identity, send) {
             }
             return true;
         } catch {
+            giveUp();
             return reject();
         }
     }

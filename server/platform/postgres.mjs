@@ -28,7 +28,9 @@ for (const [name, port] of [
         if (existsSync(join(dir, 'postmaster.pid'))) ctl('stop', '-m', 'fast', '-w');
         continue;
     }
-    if (!existsSync(join(dir, 'postmaster.pid'))) ctl('start', '-l', dir + '.log', '-o', '-h 127.0.0.1 -p ' + port, '-w');
+    // Only the port: the folder of the system's sockets (Linux) belongs to its own PostgreSQL.
+    const socket = process.platform === 'win32' ? '' : " -k ''";
+    if (!existsSync(join(dir, 'postmaster.pid'))) ctl('start', '-l', dir + '.log', '-o', '-h 127.0.0.1 -p ' + port + socket, '-w');
     const config = { host: '127.0.0.1', port, user: 'owner', password: readFileSync(pw, 'utf8').trim(), database: 'postgres' };
     writeFileSync(dir + '.json', JSON.stringify(config), { mode: 0o600 });
 }

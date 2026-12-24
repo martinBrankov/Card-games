@@ -26,12 +26,23 @@ node lobby/check.mjs
 "$PY" lobby/test_remember.py
 "$PY" backoffice/test.py
 node --test server/lobby-auth/test.mjs
-# (finance.test.mjs needs two PostgreSQL clusters: `npm run db:start` in server/platform)
-node --test --test-timeout=120000 server/platform/test/{supabase-admin,site-store,personas,players,services,wallet,deploy}.test.mjs
+# The platform's database and wallet need PostgreSQL's programs (PG_BIN, on Windows the usual folder) and the package pg
+# (`npm ci --prefix server/platform`): CI has both. Without them those tests are left out, and the last lines say so.
+if [ -z "${PG_BIN:-}" ] && [ -x "/c/Program Files/PostgreSQL/17/bin/initdb.exe" ]; then PG_BIN="C:/Program Files/PostgreSQL/17/bin"; fi
+[ -z "${PG_BIN:-}" ] || [ ! -d server/platform/node_modules/pg ] || POSTGRES=1
+if [ -n "${POSTGRES:-}" ]; then
+    export PG_BIN
+    trap 'node server/platform/postgres.mjs stop >/dev/null' EXIT
+    node server/platform/postgres.mjs start >/dev/null
+    node --test --test-timeout=120000 server/platform/test/*.test.mjs
+else
+    node --test --test-timeout=120000 server/platform/test/{supabase-admin,site-store,personas,players,policy,services,wallet,deploy}.test.mjs
+fi
 node --test tools/meshy/test.mjs
 node mcp/check.mjs
 node ai-team/check.mjs
 node server/associations/test.mjs
 node server/flight/test.mjs
-"$PY" server/platform/test.py
+"$PY" server/platform/test.py ${POSTGRES:+--casino}
+[ -n "${POSTGRES:-}" ] || echo "– left out: the platform's database and wallet (no PostgreSQL or no server/platform/node_modules)"
 echo "✓ app + design + lobby + backoffice + ai-team + servers: all checks passed – look at app/tools/check/.shots, design/.shots, lobby/.shots and ai-team/tests/.shots"

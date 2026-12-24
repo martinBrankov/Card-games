@@ -1,0 +1,115 @@
+// The policy service as its own process: the operators and their keys, saves that meet each other, what happens to the
+// limits while the database is away, and the copies of this server's own files.
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { emailFor } from '../account-email.mjs';
+import { GLOBAL, siteStore } from '../site-store.mjs';
+import { fake, folder, freePort, key, service, sleep, until } from './service.mjs';
+
+const [ADMIN, SERVICE] = [key('a'), key('s')];
+
+/** A policy service with its files in `dir`; `api(method, path, body)` as the main admin, `inner(path, body)` as a game server. */
+async function policy(t, dir, env = {}) {
+    const port = await freePort();
+    const ask = await service(t, 'policy.mjs', port, {
+        POLICY_PORT: port, POLICY_DB: join(dir, 'networks.sqlite'), OPERATOR_DB: join(dir, 'operators.sqlite'), SITE_SQLITE: join(dir, 'site.sqlite'),
+        ADMIN_KEY: ADMIN, SERVICE_KEY: SERVICE, OPERATORS: '[]', GAMES: 'chess,belot', ...env,
+    });
+    return {
+        ask,
+        api: (method, path, body) => ask('/v1/' + path, ADMIN, body, method),
+        inner: (path, body) => ask(path, SERVICE, body),
+    };
+}
+
+/** Allows chess for `operator` (its own tables). */
+async function allowChess({ api }, operator) {
+    const { version, rows } = (await api('GET', 'networks')).body;
+    assert.equal((await api('PUT', 'networks', { version, rows: [...rows, { operator, game: 'chess', pool: '' }] })).status, 200);
+}
+
+test('an operator`s key can be replaced, and the operator stopped', async (t) => {
+    const p = await policy(t, folder(t));
+    const { key: first } = (await p.api('POST', 'operators', { name: 'Партньор', id: 'partner' })).body;
+    await allowChess(p, 'partner');
+    const identify = async (value) => (await p.inner('/identify', { key: value })).status;
+    const resolve = async () => (await p.inner('/resolve', { operator: 'partner', game: 'chess' })).status;
+    assert.deepEqual([first.length, await identify(first), await resolve()], [64, 200, 200]);
+
+    const { key: second } = (await p.api('POST', 'operators/key', { operator: 'partner' })).body;
+    assert.notEqual(second, first);
+    assert.deepEqual([await identify(first), await identify(second), await resolve()], [401, 200, 200], 'the old key stops at once');
+
+    assert.equal((await p.api('POST', 'operators/stop', { operator: 'partner', stopped: true })).status, 200);
+    assert.deepEqual([await identify(second), await resolve()], [401, 403]);
+    assert.deepEqual((await p.api('GET', 'networks')).body.stopped, ['partner']);
+    await p.api('POST', 'operators/stop', { operator: 'partner', stopped: false });
+    assert.deepEqual([await identify(second), await resolve()], [200, 200]);
+
+    for (const [path, body, status] of [['key', { operator: 'nobody' }, 404], ['stop', { operator: 'nobody', stopped: true }, 404], ['stop', { operator: 'partner' }, 400], ['key', {}, 400]])
+        assert.equal((await p.api('POST', 'operators/' + path, body)).status, status, path + JSON.stringify(body));
+    assert.equal((await p.ask('/v1/operators/key', second, { operator: 'partner' })).status, 401, 'only the main admins');
+});
+
+test('a save that waited for its sign-in does not overwrite a newer one', async (t) => {
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' };
+    const supabase = await fake(t, async () => (await sleep(1500), { keys: [jwk] }));
+    const url = 'http://127.0.0.1:' + supabase.port;
+    const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const head = part({ alg: 'ES256', kid: 'k1' }) + '.' + part({ iss: url + '/auth/v1', aud: 'authenticated', role: 'authenticated', sub: 'u1', exp: Date.now() / 1000 + 600, app_metadata: { admin: true } });
+    const token = head + '.' + sign('sha256', Buffer.from(head), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+
+    const p = await policy(t, folder(t), { SUPABASE_ADMINS: '1', SUPABASE_URL: url });
+    await p.api('POST', 'operators', { name: 'A', id: 'a1' });
+    const { version } = (await p.api('GET', 'networks')).body;
+    const slow = p.ask('/v1/networks', token, { version, rows: [] }, 'PUT');
+    await until(() => supabase.asked.length > 0);
+    await allowChess(p, 'a1');
+    assert.equal((await slow).status, 409);
+    assert.equal((await p.api('GET', 'networks')).body.rows.length, 1);
+    assert.equal((await p.ask('/v1/me', token, null, 'GET')).status, 200, 'the sign-in itself was fine');
+});
+
+test('while the database has never answered there are no tickets; with the settings it gave last there are', async (t) => {
+    const dir = folder(t);
+    const first = await policy(t, dir);
+    await first.api('POST', 'operators', { name: 'A', id: 'a1' });
+    await allowChess(first, 'a1');
+
+    const login = join(dir, 'database.json');
+    writeFileSync(login, JSON.stringify({ password: 'long-enough' }));
+    const away = { SITE_SQLITE: '', SITE_DATABASE: login, SITE_SNAPSHOT: join(dir, 'settings.json'), SITE_PG: JSON.stringify({ host: '127.0.0.1', port: 1, user: 'x', database: 'x' }) };
+    const resolve = async (p) => (await p.inner('/resolve', { operator: 'a1', game: 'chess' })).status;
+    const unknown = await policy(t, dir, away);
+    assert.equal(await resolve(unknown), 403);
+    const { connected, waiting } = (await unknown.api('GET', 'site/global')).body;
+    assert.deepEqual([connected, waiting], [false, true]);
+    assert.equal((await unknown.api('POST', 'operators', { name: 'B', id: 'b1' })).body.key.length, 64, 'the key is shown all the same');
+
+    const store = siteStore({ sqlite: ':memory:', snapshot: away.SITE_SNAPSHOT }); // the database, while it answered
+    await store.start(['a1']);
+    assert.equal(await resolve(await policy(t, dir, away)), 200);
+    await store.save(GLOBAL, 'rules', { games: { chess: { all: false } } }, 1, 'admin');
+    assert.equal(await resolve(await policy(t, dir, away)), 403, 'and what was switched off stays off');
+});
+
+test('a server that starts from nothing gets its operators and their games back from the database', async (t) => {
+    const dir = folder(t);
+    const before = await policy(t, dir);
+    const { key: value } = (await before.api('POST', 'operators', { name: 'Партньор', id: 'partner' })).body;
+    await allowChess(before, 'partner');
+    await before.api('GET', 'site/global'); // copies now instead of within a minute
+    const empty = join(folder(t), 'x');
+    const after = await policy(t, dir, { POLICY_DB: empty + '.networks', OPERATOR_DB: empty + '.operators' });
+    assert.equal((await after.inner('/identify', { key: value })).body.operator, 'partner', 'with the same key');
+    assert.equal((await after.inner('/resolve', { operator: 'partner', game: 'chess' })).status, 200);
+    assert.equal((await after.api('GET', 'networks')).body.operatorNames.partner, 'Партньор');
+});
+
+test('the account e-mail of a name is the one the lobby makes (lobby/tests/supabase.test.ts has the same)', () => {
+    assert.equal(emailFor(' Мартин_1 '), 'p9ab3c6966acd07d7ae265c9a0a77fb06@players.gamuko.com');
+});

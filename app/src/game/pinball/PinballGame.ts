@@ -149,14 +149,12 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         on('scored', (e) => {
             e.lit.forEach((on, i) => this.restyle(this.table.targets[i], this.targetLook(on)));
             if (e.bonus) {
-                this.showBanner({ title: this.config.texts.bonus, tone: 'success' });
-                setTimeout(() => !this.destroyed && this.phase === 'playing' && this.hideBanner(), 1200);
+                this.showBanner({ title: this.config.texts.bonus, tone: 'success' }, 1200);
                 this.notify('bonus');
             }
         });
         on('drained', (e) => {
-            if (!e.last) this.showBanner({ title: this.config.texts.lost, tone: 'info' });
-            setTimeout(() => !this.destroyed && this.phase === 'ready' && this.hideBanner(), 1000);
+            if (!e.last) this.showBanner({ title: this.config.texts.lost, tone: 'info' }, 1000);
             this.notify('drained', { last: e.last });
         });
         on('over', (e) => {

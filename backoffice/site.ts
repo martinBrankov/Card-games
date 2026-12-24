@@ -82,6 +82,8 @@ let notice = '';
 let versions = { lobby: 0, flags: 0, rules: 0 };
 /** Whether our server reaches the database; null until asked. */
 let connected: boolean | null = null;
+/** The server has a database, but it does not answer now; the server goes on trying by itself. */
+let waiting = false;
 /** With the platform: false until the saved settings are loaded (the draft is not touched before). */
 let ready = !live;
 let loading: Promise<void> | null = null;
@@ -192,6 +194,7 @@ function loadSaved(): Promise<void> {
         try {
             const saved = await apiRequest('GET', 'site/' + target);
             connected = saved.connected;
+            waiting = saved.waiting === true;
             if (target === GLOBAL) operators = saved.operators;
             inScope(target, () => {
                 versions = { lobby: saved.lobby.version, flags: saved.flags.version, rules: saved.rules?.version ?? 0 };
@@ -605,6 +608,15 @@ function preview() {
 
 /** Saves the changed parts into the database through our server; each only if nobody saved a newer version meanwhile. */
 async function save() {
+    if (!connected && waiting) {
+        ({ connected, waiting } = await apiRequest('GET', 'site/' + scope).catch(() => ({ connected, waiting })));
+        if (!connected && waiting) {
+            notice = 'Базата не отговаря в момента. Сървърът опитва сам всяка минута. Черновата е запазена, опитай по-късно.';
+            refresh();
+            view?.status.scrollIntoView({ block: 'center' });
+            return;
+        }
+    }
     if (!connected) {
         // After the publish dialog's own `close` event, which would clear the new password field.
         setTimeout(databaseDialog);
@@ -636,7 +648,7 @@ async function save() {
         notice = scope === GLOBAL ? 'Записано. Важи за операторите до минута.' : 'Записано. Лобито и игрите го виждат до минута.';
     } catch (error) {
         const status = error instanceof ApiError ? error.status : 0;
-        if (status === 503) connected = false;
+        if (status === 503) connected = false, waiting = true;
         notice = status === 409 ? 'Някой е записал по-нова версия. Няма презапис. Отвори бекофиса в нов раздел и сравни.' :
             status === 503 ? 'Сървърът няма връзка с базата.' : 'Неуспешен запис. Опитай пак.';
     } finally {
