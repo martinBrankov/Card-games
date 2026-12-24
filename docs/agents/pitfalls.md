@@ -75,6 +75,8 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - The check server keeps a queue of 128 connections (`browser.py`): with Python's default 5 a busy machine refused some files and a game did not start.
 - Not more than two software-rendered Chromes at once on Martin's PC (4 cores): with four a game takes 5 × longer and times out.
 
+- Waiting for GitHub Actions without `gh`: the public API gives 60 requests an hour per address, so ask once a minute at most, or read the run's page (`https://github.com/martinBrankov/Card-games/actions/runs/<id>`: „currently running“ / „completed successfully“). „Checks“ take ~35 min, „Play“ ~17.
+
 ## Unit tests (`tools/check/unit.mjs`)
 
 - They run the real Pixi without WebGL on a page of stand-ins (`unit/dom.ts`). A part that is not destroyed keeps the ticker alive (a focused `TextInput` blinks for ever) and the test never ends: build parts through `unit/app.ts`, which destroys them after each test. A real `BroadcastChannel` keeps the process alive too.
