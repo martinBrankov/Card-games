@@ -38,6 +38,14 @@ main{width:min(100%,151dvh,1600px);flex:1;align-self:center;position:relative;co
 .seat.active .portrait:after{content:'';position:absolute;inset:-6px;border:2px solid #ffe199;border-radius:50%;box-shadow:0 0 22px #ffc05185,inset 0 0 10px #ffcd5255}
 .dealer{position:absolute;top:-3%;right:-10%;width:34%;aspect-ratio:1;display:grid;place-items:center;color:#312306;background:linear-gradient(#fff0b0,#e5af53);border-radius:50%;font-size:calc(var(--size)*.2);border:1px solid #ffeaab;box-shadow:0 1px 6px #0005}
 .name{margin-top:7px;line-height:1.25;font-size:clamp(14px,2.25cqh,21px);text-shadow:0 2px 6px #001c16;white-space:nowrap}
+.name small{display:block;font-size:clamp(11px,2.9cqw,15px);color:#a9cfc2;overflow:hidden;text-overflow:ellipsis}
+.seat.empty .face{filter:grayscale(1) brightness(.55)}
+.clock{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg);overflow:visible}
+.portrait:has(.clock):after{border-color:transparent}
+.clock circle{fill:none;stroke:#ff9d5c;stroke-width:5;stroke-linecap:round;stroke-dasharray:100;animation:time-ring linear both}
+@keyframes time-ring{from{stroke-dashoffset:0;stroke:#ffe199}65%{stroke:#ffe199}to{stroke-dashoffset:100;stroke:#ff6b5c}}
+.time{display:block;width:min(60%,260px);height:4px;margin:7px auto 0;border-radius:2px;background:#ffda8b;transform-origin:left;animation:time-bar linear both}
+@keyframes time-bar{from{transform:none}65%{background:#ffda8b}to{transform:scaleX(0);background:#ff6b5c}}
 .fan{position:relative;width:100%;height:calc(var(--size)*.36)}
 .fan svg{position:absolute;width:58%;left:21%;top:0;transform-origin:50% 116%;filter:drop-shadow(-1px 1px 1px #0006)}
 #status{position:absolute;left:50%;top:96.5%;transform:translate(-50%,-50%);color:var(--gold);font-size:clamp(14px,2.25cqh,22px);white-space:nowrap;display:flex;align-items:center;gap:10px;text-shadow:0 1px 4px #062d27}
@@ -119,7 +127,7 @@ h1{font-size:min(6cqw,24px);gap:1.6cqw}
 .fan svg{width:54%;left:23%}
 @container (max-width:315px){h1{left:43%}}
 @media(max-height:650px){.name{margin-top:4px}.seat{top:12%}.p1,.p3{top:42%}.p0{top:88%}#hand{--w:min(15cqh,20cqw);top:68%}#bids div{margin-top:5px}.bidding #hand{top:58%}#score,#contract{top:3%;padding:5px 8px}#status{top:96.5%}.bidding .crest{width:34cqh}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(.clock circle):not(.time){animation:none!important;transition:none!important}}
 .mine{left:0;top:0;opacity:1}
 .mine .front{width:100%}
 [hidden]{display:none!important}
@@ -135,7 +143,9 @@ main.bidding.counter #notice{top:31%}
 #panel{overflow-wrap:anywhere}
 #panel button.close{z-index:2}
 #game{min-height:0;overflow:clip}
-.name{max-width:20cqw;flex-shrink:0}
+.name{max-width:20.5cqw;flex-shrink:0;text-align:center}
+.p2 .name{max-width:42cqw}
+.p1 .name.long,.p3 .name.long{font-size:clamp(11px,3cqw,16px)}
 #hand{--step:min(9.4cqh,10.05cqw)}
 #contract{padding-inline:2px}
 @container (max-width:350px){

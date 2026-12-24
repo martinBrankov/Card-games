@@ -122,6 +122,7 @@ test('the online game is offered only on gamuko.com, for its games, to a player 
     const none = new URLSearchParams();
     visit('https://gamuko.com/play.html?game=chess');
     assert.equal(offersOnline('chess', player, none), true);
+    assert.equal(offersOnline('belot', player, none), true);
     assert.equal(offersOnline('sudoku', player, none), false);
     assert.equal(offersOnline(null, player, none), false);
     assert.equal(offersOnline('chess', null, none), false);

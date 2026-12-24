@@ -21,8 +21,8 @@ const ACTIVE_MS = 10 * 60_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE = 50;
 
-/** Free personas kept for people in a game with a server: three or a third of those online in it. */
-const spare = (online) => Math.max(3, Math.ceil(online * 0.3));
+/** Free personas kept for people in a game with a server: enough for two people alone at a table, or a third of those online in it. */
+const spare = (game, online) => Math.max(TABLE[game] === 4 ? 6 : 3, Math.ceil(online * 0.3));
 
 /** A rating row from scratch. */
 const fresh = (rating = START) => ({ rating, games: 0, wins: 0, draws: 0, losses: 0 });
@@ -171,7 +171,7 @@ export class Roster {
             byGame.set(bot.game, entry);
         }
         for (const [game, { online, free }] of byGame) {
-            const keep = this.live.includes(game) ? spare(online) : 0;
+            const keep = this.live.includes(game) ? spare(game, online) : 0;
             const size = TABLE[game] ?? 2;
             const players = free
                 .map((bot) => ({ bot, order: bot.ratings[game]?.rating + normal(this.random, 0, 120) }))

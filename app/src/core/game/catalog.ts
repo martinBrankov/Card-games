@@ -23,8 +23,8 @@ export interface GameInfo {
     deck: 'full' | '7-A' | '9-A' | null;
     /** The game's own page when the shared player cannot start it (no WebGL): `sprint.html`, `wolf.html?lite=1`. */
     fallbackPage?: string;
-    /** Played against people through our server too (play.html offers the choice on gamuko.com). */
-    online?: boolean;
+    /** Played against people through our server too (play.html offers the choice on gamuko.com): how many sit at a table. */
+    online?: number;
     /** Folder in the game package. */
     folder: string;
     /** The game's class file, from `src/` (`game/poker/PokerGame.ts`). */

@@ -1,6 +1,7 @@
 import type { AnyGame } from '../game/launch';
 import type { Stage } from '../Stage';
 import type { BelotGame, BelotTable } from '../../game/belot/BelotGame';
+import type { BelotQuestion } from '../../game/belot/BelotOnline';
 import type { Seat, Call } from '../../game/belot/rules';
 import { cardCode } from '../../components';
 import { card, icon, label, rank, ranks, suit, suits, suitNames, symbol } from './cards';
@@ -20,6 +21,10 @@ type Action = [string, () => void, string?];
 const tab = (title: string, values: (string | number)[]) =>
     '<div class="tab"><span>' + title + '</span><span>' + values[0] + '</span><span>' + values[1] + '</span></div>';
 const teams = tab('Отбор', ['Ние', 'Те']);
+/** The time of a turn as a ring round the portrait or a bar over the bids: it runs from what is left of it now. */
+const running = ({ left, total }: { left: number; total: number }) => 'style="animation-duration:' + total + 'ms;animation-delay:' + (left - total) + 'ms"';
+const ring = (clock: BelotTable['clock']) => clock ?
+    '<svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" pathLength="100" ' + running(clock) + '/></svg>' : '';
 
 export function mountEmerald(instance: AnyGame, stage: Stage) {
     const game = instance as BelotGame;
@@ -41,19 +46,31 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
     let state: BelotTable | undefined;
     let rounds: number[][] = [];
     let noticeTimer = 0;
+    /** The notice on the table stays until the next table. */
+    let held = false;
     let pendingResults = false;
+    /** The online side's question is open: closing it is an answer too. */
+    let asking = false;
     const name = (seat: Seat) => seat === 'south' ? 'Ти' : escape(state?.names[seat] ?? '');
     const contractName = () => {
         const c = state?.contract;
         return c ? callName(c.bid) + (c.multiplier > 1 ? ' ×' + c.multiplier : '') : 'Обявяване';
     };
 
-    function notice(message: string) {
+    /** A short line over the table; `stay`: until the next table. */
+    function notice(message: string, stay = false) {
         clearTimeout(noticeTimer);
         $('#notice').textContent = message;
-        noticeTimer = window.setTimeout(() => $('#notice').textContent = '', 1650);
+        held = stay;
+        if (!stay) noticeTimer = window.setTimeout(() => $('#notice').textContent = '', 1650);
+    }
+    function answer(value: string) {
+        asking = false;
+        modal.close();
+        game.commands.emit('answer', value);
     }
     function close() {
+        if (asking) return answer('back');
         modal.close();
         if (pendingResults) results();
     }
@@ -91,6 +108,11 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
             state = undefined;
             game.commands.emit('restart');
         }, 'renew']);
+        else if (state) items.push(['Напусни масата', () => {
+            pendingResults = false;
+            modal.close();
+            game.commands.emit('leave');
+        }]);
         items.push(['Правила', rules, 'rules']);
         if (!full.hidden) items.push([full.title, () => { close(); fullscreen(); }, document.fullscreenElement ? 'shrink' : 'full']);
         items.push(['Към лобито', () => back.click()]);
@@ -104,7 +126,8 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         const rows = s ? tab('От карти', pair(s.cards)) + tab('Анонси', pair(s.declarations)) +
             tab('Белот', pair(s.belot)) + tab('Точки', pair(s.gamePoints)) : '';
         show(end ? (state.points.us > state.points.them ? 'Победа' : 'Загуба') : 'Край на раздаването',
-            teams + rows + tab('Общо', pair(state.points)), [
+            teams + rows + tab('Общо', pair(state.points)) +
+            (state.online && !end ? '<p>Раздаваме, когато всички са готови, най-късно след ' + Math.round((state.clock?.total ?? 20000) / 1000) + ' секунди.</p>' : ''), [
             [end ? 'Нова игра' : 'Следващо раздаване', () => {
                 modal.close();
                 if (end) rounds = [];
@@ -127,7 +150,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         if (!state) return;
         if (done()) return results();
         show('Резултат', teams + rounds.map((r,i) => tab('Игра ' + (i+1), r)).join('') +
-            tab('Общо', pair(state.points)) + '<p>Игра до 151 точки.</p>', [['Взятки', tricks, 'history']]);
+            tab('Общо', pair(state.points)) + '<p>Игра до 151 точки.' + (state.notes.south ? ' Твоят рейтинг: ' + escape(state.notes.south) + '.' : '') + '</p>', [['Взятки', tricks, 'history']]);
     };
     $('#contract').onclick = () => {
         if (!state?.contract) return rules();
@@ -172,15 +195,47 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         const extra = t.bids.filter(id => id === 'DOUBLE' || id === 'REDOUBLE');
         $('main').classList.toggle('counter', !!extra.length);
         const title = t.bids.length ? 'Твоята обява' : t.turn ? name(t.turn) + ' обявява' : 'Раздаване…';
-        $('#bids').innerHTML = '<strong>' + title + '</strong><div>' +
+        const time = t.bids.length && t.clock ? '<i class="time" ' + running(t.clock) + '></i>' : '';
+        $('#bids').innerHTML = '<strong>' + title + '</strong>' + time + '<div>' +
             suits.map(s => bid(s as Call, 'suit', symbol(s))).join('') + '</div><div>' +
             bid('PASS') + bid('NT') + bid('AT', 'primary') + '</div>' +
             (extra.length ? '<div class="extra">' + extra.map(c => bid(c)).join('') + '</div>' : '');
+    }
+    /** The question of the online side (bots in the free seats, back after the time ran out); null closes it. */
+    function ask(question: BelotQuestion | null) {
+        if (question) {
+            show(escape(question.title), '<p>' + escape(question.message) + '</p>', question.buttons.map((b): Action => [escape(b.label), () => answer(b.value)]));
+            asking = true;
+        } else if (asking) {
+            asking = false;
+            modal.close();
+        }
+    }
+    /** Online without a table (`clear`): four empty seats and what we wait for; else a line over the table that stays. */
+    function standby({ text, clear }: { text: string; clear: boolean }) {
+        if (!clear && state) return notice(text, true);
+        state = undefined;
+        rounds = [];
+        if (modal.open && !asking) modal.close();
+        notice('');
+        $('main').classList.remove('bidding', 'counter');
+        $('#bids').hidden = true;
+        $('#score').innerHTML = '<span>Ние<b>0</b></span><span>Те<b>0</b></span>';
+        $('#contract').innerHTML = '<b>Онлайн</b><small>4 играчи</small>';
+        $('#seats').innerHTML = positions.map((_,p) => '<div class="seat empty p' + p + '"><div class="portrait"><div class="face"></div></div></div>').join('');
+        $('#center').innerHTML = $('#hand').innerHTML = '';
+        $('#status').textContent = text;
     }
     function draw(t: BelotTable) {
         const prev = state;
         const wasDone = done();
         state = t;
+        if (held) notice('');
+        // Online the next deal comes by itself: the score goes away with it.
+        if (t.online && wasDone && !done() && !asking) {
+            pendingResults = false;
+            modal.close();
+        }
         const bidding = t.phase === 'bidding' || (t.phase === 'dealing' && !t.contract);
         $('main').classList.toggle('bidding', bidding);
         $('#bids').hidden = !bidding;
@@ -194,8 +249,8 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
             const fan = p ? '<div class="fan">' + Array.from({length: count}, (_,i) =>
                 '<svg viewBox="0 0 100 144" style="transform:rotate(' + ((i-(count-1)/2)*8) + 'deg)"><use href="#back"/></svg>').join('') + '</div>' : '';
             return '<div class="seat p' + p + (t.turn === seat ? ' active' : '') + '">' + fan +
-                '<div class="portrait"><div class="face"></div>' + (t.dealer === seat ? '<span class="dealer" title="Раздава">Р</span>' : '') +
-                '</div>' + (p ? '<div class="name">' + name(seat) + '</div>' : '') + '</div>';
+                '<div class="portrait"><div class="face"></div>' + (t.turn === seat ? ring(t.clock) : '') + (t.dealer === seat ? '<span class="dealer" title="Раздава">Р</span>' : '') +
+                '</div>' + (p ? '<div class="name' + (t.names[seat].length > 9 ? ' long' : '') + '">' + name(seat) + (t.notes[seat] ? '<small>' + escape(t.notes[seat]) + '</small>' : '') + '</div>' : '') + '</div>';
         }).join('');
         const collecting = t.collecting;
         // the trick that just left the table flies to whoever took it (the game worked it out: `taken`)
@@ -238,7 +293,6 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
             t.turn === 'south' ? 'Твой ред' : t.turn ? t.names[t.turn] + ' е на ход' : 'Раздаване…';
         $('#hint').innerHTML = icon(done() ? 'renew' : 'hint');
         $('#hint').setAttribute('aria-label', done() ? 'Резултати' : 'Подсказка');
-        if (t.online && t.lastCall) notice(t.names[t.lastCall.seat] + ' · ' + callName(t.lastCall.call));
         if (done() && !wasDone) {
             if (t.score) rounds.push(pair(t.score.gamePoints));
             else rounds.push(pair(t.points).map((v,i) => v - (prev ? pair(prev.points)[i] : 0)));
@@ -269,7 +323,6 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         menu();
     }, {signal: signal.signal});
     play.append(host);
-    $('#status').textContent = 'Търсене на играчи…';
     // The game sends the table and short notices; its output ends with the game, and so does this table.
     game.output.on('table').subscribe({ next: draw, complete() {
         clearTimeout(noticeTimer);
@@ -279,7 +332,9 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         stage.root.renderable = true;
         play.classList.remove('emerald-active');
     }});
-    game.output.on('notice').subscribe(notice);
+    game.output.on('notice').subscribe(text => notice(text));
+    game.output.on('standby').subscribe(standby);
+    game.output.on('question').subscribe(ask);
     game.commands.emit('present');
     stage.root.renderable = false;
     play.classList.add('emerald-active');

@@ -33,8 +33,29 @@ export interface BelotConfig {
         matchLost: string;
         menu: { title: string; newGame: string; rules: string; back: string };
         rules: string;
-        /** Waiting for the other players of an online table. */
-        searching: string;
+        online: {
+            /** Waiting for a table, and how many wait so far (`{n}`). */
+            searching: string;
+            found: string;
+            reconnecting: string;
+            offline: string;
+            /** The server refused a call or a card (it came too late). */
+            refused: string;
+            /** Little time left (`{n}` seconds). */
+            hurry: string;
+            /** The player has read the score, others still read. */
+            others: string;
+            /** Names of players who have none; `bot`: a plain bot (`{name}`). */
+            names: Record<Seat, string>;
+            bot: string;
+            /** Under the name of a player for whom the server plays. */
+            away: string;
+            leave: string;
+            /** Bots in the free seats; the player's time ran out. */
+            questions: Record<'bots' | 'away', { title: string; message: string; yes: string; no?: string }>;
+            /** Added to the rules. */
+            rules: string;
+        };
     };
     /** Colors of the drawn card faces. */
     cards: { paper: number; border: number; court: number; red: number; black: number };
@@ -45,7 +66,24 @@ export const DEFAULT_BELOT_CONFIG: BelotConfig = {
     assetPack: 'gold',
     names: { south: 'Вие', north: 'Иван', west: 'Георги', east: 'Елена' },
     texts: {
-        searching: 'Търсене на играчи…',
+        online: {
+            searching: 'Търсене на играчи',
+            found: '{n} от 4',
+            reconnecting: 'Възстановяване на връзката…',
+            offline: 'Няма връзка',
+            refused: 'Действието не е прието',
+            hurry: 'Остават ти {n} секунди',
+            others: 'Чакаме другите играчи…',
+            names: { south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' },
+            bot: 'Бот {name}',
+            away: 'играе бот',
+            leave: 'Напусни масата',
+            questions: {
+                bots: { title: 'Няма достатъчно играчи', message: 'Да играеш ли с ботове, вместо да чакаш?', yes: 'Игра с ботове', no: 'Чакай играчи' },
+                away: { title: 'Времето ти изтече', message: 'Играем вместо теб, докато се върнеш.', yes: 'Продължи играта' },
+            },
+            rules: 'Онлайн: за всеки ход имаш 30 секунди. Изтекат ли или напуснеш масата, вместо теб играе бот. Партия, която си напуснал, не ти се брои за победа.',
+        },
         us: 'Ние',
         them: 'Те',
         calls: { C: '♣', D: '♦', H: '♥', S: '♠', NT: 'Без коз', AT: 'Всичко коз', PASS: 'Пас', DOUBLE: 'Контра!', REDOUBLE: 'Ре-контра!' },

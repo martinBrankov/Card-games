@@ -5,14 +5,14 @@ import { GAMES } from './core/game/catalog';
 
 /**
  * Online games against other players on the site's own domain (gamuko.com): before such a game starts, the page asks
- * how to play (Martin: „една игра шах с 2 опции игра с друг играч или игра с бот“). „Игра с друг играч“ asks our server for a one-time ticket of the site's operator for this player (POST
- * /platform/v1/play with the player's Supabase token; the operator's key never reaches the browser) and opens the
- * game's server with it (`api.gamuko.com/games/<game>/enter#ticket`), which leaves its session cookie and comes back to
- * `play.html?game=<game>&server=wss://…`. The game finds an opponent there (server/platform, ChessServer).
+ * how to play (Martin: „една игра шах с 2 опции игра с друг играч или игра с бот“). „Игра с друг играч“ asks our
+ * server for a one-time ticket of the site's operator for this player (POST /platform/v1/play with the player's
+ * Supabase token; the operator's key never reaches the browser) and opens the game's server with it
+ * (`api.gamuko.com/games/<game>/enter#ticket`), which leaves its session cookie and comes back to
+ * `play.html?game=<game>&server=wss://…`. The game finds its opponents there (server/platform: ChessServer, BelotServer).
  */
 
-/** The games whose online version our server runs for the site's players. */
-/** The games with an online version (`online: true` in their game.json). */
+/** The games with an online version our server runs (`online` in their game.json: how many sit at a table). */
 export const ONLINE_GAMES: readonly string[] = GAMES.filter((g) => g.online).map((g) => g.id);
 
 const TIMEOUT_MS = 12000;
@@ -47,10 +47,10 @@ function button(text: string, primary: boolean): HTMLButtonElement {
 }
 
 /**
- * Asks how to play `name` and, for „Игра с друг играч“, leaves for the game's server (the promise then never resolves).
+ * Asks how to play `name` (a table for `seats`) and, for „Игра с друг играч“, leaves for the game's server (the promise then never resolves).
  * Resolves when the player chose „Игра с бот“ (the game's own computer opponent).
  */
-export function chooseMode(game: string, name: string): Promise<void> {
+export function chooseMode(game: string, name: string, seats = 2): Promise<void> {
     const dialog = document.createElement('div');
     dialog.className = 'mode-dialog';
     dialog.setAttribute('role', 'dialog');
@@ -62,8 +62,8 @@ export function chooseMode(game: string, name: string): Promise<void> {
     title.textContent = name;
     const text = document.createElement('p');
     text.textContent = 'Как ще играеш?';
-    const online = button('Игра с друг играч', true);
-    const computer = button('Игра с бот', false);
+    const online = button(seats > 2 ? 'Игра с други играчи' : 'Игра с друг играч', true);
+    const computer = button(seats > 2 ? 'Игра с ботове' : 'Игра с бот', false);
     const note = document.createElement('p');
     note.className = 'mode-note';
     note.setAttribute('role', 'status');

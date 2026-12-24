@@ -43,7 +43,7 @@ document.title = `${info?.name ?? 'Игра'} · Card Games`;
 // On gamuko.com a game with an online version asks first: against a player through our server, or the computer.
 if (!standalone && info && offersOnline(info.id, player, params)) {
     revealGame();
-    await chooseMode(info.id, info.name);
+    await chooseMode(info.id, info.name, info.online);
 }
 
 // AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.

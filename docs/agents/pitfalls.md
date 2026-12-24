@@ -214,5 +214,9 @@ A Vercel `rewrites` rule with `"has": [{ "type": "host", "value": "admin.gamuko.
 - `serve.mjs` on a developer's PC makes **real** Supabase accounts by default: run it with `PERSONA_ACCOUNTS=none` and `SITE_PG`.
 - Test files run side by side: each builds the bundles it runs into its own folder (`bundle()` in `test/service.mjs`), or one deletes the file another is starting.
 
+## The page is live an hour before the game server
+
+GitHub Pages and Vercel publish a commit in minutes; the server at api.gamuko.com takes it only after green „Checks“ (35 min) and its own 10-minute timer. Until then the new page talks to the **old** server. New fields of a server's view are optional in the client (`TableView.names?`, `clock?`), and a new command must not be needed to finish a game. Check it: build the server of the last commit (`git show HEAD:app/src/game/<game>/server/index.ts`, `BUILD_OUT=.build-old node server/platform/build.mjs --no-site <game>`) and play a whole match with the new page.
+
 ## The page's look and the browser come through DI and the host, never globals
 Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part reads `this.uiLook` (`glass`, `table`, `tableLayout`, `navigation`) and draws glass with `this.frost`; a class that is not an element gets the view's `uiLook` in its constructor; a game reads `host.look`, `host.storage`, `host.page`, `host.packUrl(pack)`. `check-architecture.mjs` refuses `shared/` in elements / components / game, page globals in game and `asset-packs/` paths outside core. Geometry that the Emerald table and glass share goes on `tableLayout`, material on `table` / `glass`.

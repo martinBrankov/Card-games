@@ -2,15 +2,16 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { fadeShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { WIDE_FRAME, isWide, placeInTopRow } from '../base/FrameLayout';
+import { isWide, placeInTopRow } from '../base/FrameLayout';
 import type { TableView } from './server';
-import { nextTable, suggestCard, type BelotTable, type BelotTableBase } from './tableView';
-import type { GameNetwork } from '../base/GameNetwork';
+import { nextTable, onlineBase, suggestCard, type BelotTable, type BelotTableBase } from './tableView';
+import { BelotOnline, type BelotQuestion } from './BelotOnline';
 import type { BelotLogic } from './BelotLogic';
 import { BelotFactory, type BelotComponents } from './BelotFactory';
 import { DEFAULT_BELOT_CONFIG, type BelotConfig } from './config';
+import { GLASS_TALL, TALL, WIDE, type Spot } from './tableLayout';
 import { legalCalls, playableCards } from './moves';
-import { BELOT_RANKS, SEATS, teamOf, trickPoints, winningPlay, type Call, type Contract, type Seat, type Team } from './rules';
+import { BELOT_RANKS, SEATS, sameCard, teamOf, trickPoints, winningPlay, type Call, type Contract, type Seat, type Team } from './rules';
 import { toGamePoints, type HandScore } from './scoring';
 import type { BelotEmitted, BelotPhase } from './types';
 
@@ -25,6 +26,10 @@ export interface BelotCommands {
     act: Call | 'NEW_MATCH' | 'NEXT_HAND';
     /** The view asks for a hint: answered with `suggestion`. */
     suggest: void;
+    /** The view's player answers a `question` (the value of the button). */
+    answer: string;
+    /** Online: leave the table and look for another one. */
+    leave: void;
 }
 
 export interface BelotOutput {
@@ -39,6 +44,10 @@ export interface BelotOutput {
     table: BelotTable;
     /** A short line for the HTML view (a call, a banner's text). */
     notice: string;
+    /** Online, for the HTML view: a line that stays until the next table; `clear`: there is no table any more. */
+    standby: { text: string; clear: boolean };
+    /** Online, for the HTML view: ask the player this (answered with `answer`); null: no more need to. */
+    question: BelotQuestion | null;
     /** The card the bot would play for south (answer to `suggest`), or null. */
     suggestion: CardData | null;
 }
@@ -52,70 +61,12 @@ const SUIT_CALLS = ['C', 'D', 'H', 'S'] as const;
 const OTHER_CALLS = ['PASS', 'NT', 'AT', 'DOUBLE', 'REDOUBLE'] as const;
 const PHASES: BelotPhase[] = ['dealing', 'bidding', 'playing', 'handOver', 'matchOver'];
 
-/** Where the parts sit on a design frame that is scaled to fit the scene (points of the frame). */
-interface TableLayout {
-    frame: { width: number; height: number };
-    menu: Spot;
-    title: Spot;
-    /** Top right corner of the score plate. */
-    score: Spot;
-    trick: Spot;
-    portraits: Record<Seat, Spot>;
-    speech: Record<Seat, Spot>;
-    /** Top centers of the hand and the two button rows. */
-    hand: Spot;
-    suits: Spot;
-    calls: Spot;
-}
-interface Spot {
-    x: number;
-    y: number;
-}
-
-/** Phone (portrait): the GPT design. */
-const TALL: TableLayout = {
-    frame: { width: 400, height: 750 },
-    menu: { x: 10, y: 8 },
-    title: { x: 200, y: 30 },
-    score: { x: 394, y: 6 },
-    trick: { x: 200, y: 335 },
-    portraits: { north: { x: 200, y: 126 }, west: { x: 56, y: 336 }, east: { x: 344, y: 336 }, south: { x: 200, y: 594 } },
-    speech: { north: { x: 200, y: 227 }, west: { x: 89, y: 265 }, east: { x: 311, y: 265 }, south: { x: 200, y: 400 } },
-    hand: { x: 200, y: 432 },
-    suits: { x: 200, y: 644 },
-    calls: { x: 200, y: 698 },
-};
-
-// Fit the taller controls below the unchanged hand and player portrait.
-const GLASS_TALL: TableLayout = {
-    ...TALL,
-    suits: { x: 200, y: 630 },
-    calls: { x: 200, y: 696 },
-};
-
-/**
- * Desktop (landscape): the table turned on its side (board-wide@2x, same 16 : 9 shape as the frame, so the
- * frame and the picture cover the same area); menu and score in the corners outside the oval,
- * players around the felt, your hand and the buttons along the bottom.
- */
-const WIDE: TableLayout = {
-    frame: WIDE_FRAME,
-    menu: { x: 18, y: 14 },
-    title: { x: 600, y: 34 },
-    score: { x: 1184, y: 12 },
-    trick: { x: 600, y: 252 },
-    portraits: { north: { x: 600, y: 104 }, west: { x: 240, y: 270 }, east: { x: 960, y: 270 }, south: { x: 330, y: 462 } },
-    speech: { north: { x: 600, y: 205 }, west: { x: 360, y: 260 }, east: { x: 840, y: 260 }, south: { x: 330, y: 397 } },
-    hand: { x: 600, y: 350 },
-    suits: { x: 600, y: 506 },
-    calls: { x: 600, y: 560 },
-};
-
 const FLASH_MS = 1300;
 const MATCH_BANNER_DELAY_MS = 2200;
 
 /** Hand order: suits alternate colours, ranks in natural order. */
 const SUIT_ORDER = ['S', 'H', 'C', 'D'];
+const handOrder = (card: CardData) => SUIT_ORDER.indexOf(card.suit) * 10 + BELOT_RANKS.indexOf(card.rank);
 
 /**
  * Belot for four: you and a bot partner against two bots, in the GPT design.
@@ -126,8 +77,10 @@ const SUIT_ORDER = ['S', 'H', 'C', 'D'];
  */
 export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private readonly factory: BelotFactory;
-    private network: GameNetwork | null = null;
-    private table: TableView | null = null;
+    /** Played through our server (null: against the bots of this page). */
+    private online: BelotOnline | null = null;
+    /** Who sits where: the names of the config, or of the online table. */
+    private names: Record<Seat, string>;
 
     /** An HTML view gets the table (`present`). */
     private presenting = false;
@@ -138,9 +91,11 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private present(): void {
         if (this.presenting) return;
         this.presenting = true;
-        if (this.network) {
-            if (this.table) this.presentOnline(this.table);
-            else this.notify('notice', this.config.texts.searching);
+        if (this.online) {
+            const { table, status, question } = this.online;
+            if (table) this.presentOnline(table);
+            else this.notify('standby', { text: status, clear: true });
+            if (question) this.ask(question);
         } else this.listen(this.logic.state$, snapshot => {
             const c = snapshot.context;
             const phase = phaseOf(snapshot);
@@ -150,7 +105,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
             for (const step of c.dealQueue) counts[step.to]--;
             const myTurn = snapshot.matches({ hand: 'playerMove' });
             this.show({
-                phase, dealer: c.dealer, names: this.config.names, counts,
+                phase, dealer: c.dealer, names: this.names, notes: {}, counts,
                 hand: c.hands.south.slice(0, counts.south), played: [...c.won.us, ...c.won.them],
                 turn: (phase === 'playing' || phase === 'bidding') && c.trick.length < 4 ? c.turn : null,
                 playable: myTurn ? playableCards(c, 'south') : [],
@@ -163,73 +118,65 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
     /** Send the view the next table (with the tricks taken and who collects, worked out here). */
     private show(base: BelotTableBase): void {
-        this.shown = nextTable(this.shown, base, { rules: this.config.texts.rules, online: !!this.network });
+        const { rules, online } = this.config.texts;
+        this.shown = nextTable(this.shown, base, { rules: this.online ? rules + '\n' + online.rules : rules, online: !!this.online });
         this.notify('table', this.shown);
     }
 
-    private presentOnline(table: TableView) {
-        if (!this.presenting) return;
-        const names = { ...this.config.names };
-        const counts = { south: 0, north: 0, east: 0, west: 0 };
-        const before = table.hand.length + Number(table.trick.some(p => p.seat === 'south'));
-        for (const seat of SEATS) {
-            counts[seat] = before - Number(table.trick.some(p => p.seat === seat));
-            names[seat] = table.bots[seat] ?? ({ south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' })[seat];
-        }
-        this.show({ ...table, counts, names, score: null });
+    private presentOnline(view: TableView): void {
+        if (this.presenting) this.show(onlineBase(view, this.config.texts.online));
     }
 
     private playFromTable(card: CardData) {
-        if (this.network) return this.remote('play', { card });
+        if (this.online) return this.online.send('play', { card });
         this.logic.send({ type: 'PLAY', card });
     }
 
-    private onlineJoin(): void {
-        this.table = null;
+    // ---------------------------------------------------------------- online (server → components)
+
+    /** A game through our server: what it tells goes to the table here and to the HTML view. */
+    private connectOnline(url: string): void {
+        const online = this.online = new BelotOnline(this.host.network!({ url }), this.config.texts.online, {
+            table: (view, previous) => this.onlineView(view, previous),
+            standby: (text, clear) => {
+                if (clear) this.clearOnline();
+                if (this.presenting) this.notify('standby', { text, clear });
+                this.showBanner({ title: text }, false);
+            },
+            question: (question) => this.ask(question),
+            notice: (title) => this.flash({ title }),
+        });
+        online.start();
+    }
+
+    private clearOnline(): void {
+        this.shown = null;
         this.clearTable();
         this.showBars([], []);
-        this.showBanner({ title: this.config.texts.searching });
-        void this.network?.request('belot:join').catch(() => this.showBanner({ title: 'Няма връзка' }));
+        this.showTurn(null);
     }
 
-    private remote(action: string, payload: Record<string, unknown> = {}): void {
-        if (!this.table) return;
-        void this.network
-            ?.request('belot:' + action, { ...payload, revision: this.table.revision })
-            .catch(() => this.flash({ title: 'Действието не е прието' }));
-    }
-
-    private onlineView(view: TableView): void {
-        const previous = this.table;
-        this.table = view;
-        this.presentOnline(view);
+    private onlineView(view: TableView, previous: TableView | null): void {
+        const { texts } = this.config;
+        const { names, notes } = onlineBase(view, texts.online);
         const p = this.parts;
+        /** The same moment sent again (somebody left or came back): nothing new to say. */
+        const news = previous?.revision !== view.revision;
+        this.names = names;
+        this.presentOnline(view);
         this.armedCard = null;
         this.hideBanner();
-        const key = (c: CardData) => SUIT_ORDER.indexOf(c.suit) * 10 + BELOT_RANKS.indexOf(c.rank);
-        // Keep cards already on the table when a new server revision arrives.
-        const continuing = previous && previous.trick.every((play, i) => {
-            const next = view.trick[i];
-            return next && next.seat === play.seat && key(next.card) === key(play.card);
-        });
-        if (!continuing) {
-            if (previous?.contract && previous.trick.length === 4) {
-                const winner = winningPlay(previous.trick, previous.contract).seat;
-                p.trick.commands.emit('collect', { to: this.portraitPoint(winner) });
-            } else p.trick.commands.emit('clear');
-        }
-        for (const { seat, card } of view.trick.slice(continuing && previous ? previous.trick.length : 0)) {
-            const from = seat === 'south' ? p.hand.cardPoint(card) : this.portraitPoint(seat);
-            p.trick.commands.emit('place', { slot: seat, card, from, flip: seat !== 'south' });
-        }
-        p.hand.commands.emit('sync', { cards: [...view.hand].sort((a, b) => key(a) - key(b)), from: p.trick.getGlobalPosition() });
+        this.placeOnlineTrick(view, previous);
+        p.hand.commands.emit('sync', { cards: [...view.hand].sort((a, b) => handOrder(a) - handOrder(b)), from: p.trick.getGlobalPosition() });
         p.hand.commands.emit('setDisabled', !view.playable.length);
         p.hand.commands.emit('setPlayable', view.playable.map(cardCode));
         for (const seat of SEATS) {
-            if (seat !== 'south') p.portraits[seat].commands.emit('setBacks', Math.max(0, view.hand.length
+            const portrait = p.portraits[seat].commands;
+            if (seat !== 'south') portrait.emit('setBacks', Math.max(0, view.hand.length
                 + Number(view.trick.some(p => p.seat === 'south')) - Number(view.trick.some(p => p.seat === seat))));
-            p.portraits[seat].commands.emit('setMark', seat === view.dealer ? this.config.texts.dealer : null);
-            p.portraits[seat].commands.emit('setName', view.bots?.[seat] ? 'Бот ' + view.bots[seat] : { south: 'Ти', north: 'Партньор', west: 'Играч 4', east: 'Играч 2' }[seat]);
+            portrait.emit('setMark', seat === view.dealer ? texts.dealer : null);
+            portrait.emit('setName', names[seat]);
+            if (view.away?.includes(seat) && !previous?.away?.includes(seat)) this.say(seat, notes[seat] ?? '');
         }
         this.showTurn(view.turn);
         const next = view.phase === 'matchOver' ? 'NEW_MATCH' : view.phase === 'handOver' ? 'NEXT_HAND' : null;
@@ -239,19 +186,59 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
             next ? [next] : bids ? OTHER_CALLS.filter((c) => (c !== 'DOUBLE' && c !== 'REDOUBLE') || view.bids.includes(c)) : []
         );
         this.enableCalls(next ? [next] : view.bids);
-        if (view.lastCall) this.onCalled({ type: 'called', ...view.lastCall });
-        if (view.trick.length && view.trick.length !== (previous?.trick.length ?? 0))
-            this.notify('cardPlayed', view.trick[view.trick.length - 1].seat);
-        const { us, them } = view.points;
-        p.score.commands.emit('setRoundsTotal', { left: us, right: them });
+        if (!view.points.us && !view.points.them) p.score.commands.emit('clearRounds'); // a new match
+        p.score.commands.emit('setRoundsTotal', { left: view.points.us, right: view.points.them });
         p.score.commands.emit('setDetail', view.contract ? this.contractText(view.contract) : '');
-        if (next)
-            this.showBanner({
-                title: view.phase === 'matchOver' ? (us > them ? 'Победа' : 'Загуба') : 'Край на раздаването',
-                subtitle: us + ' : ' + them,
-            });
+        if (news) this.announceOnline(view, previous);
         this.notify('phase', view.phase);
     }
+
+    /** Keeps the cards already on the table, adds the new ones; a trick that left goes to its winner. */
+    private placeOnlineTrick(view: TableView, previous: TableView | null): void {
+        const p = this.parts;
+        const continuing = previous && previous.trick.every((play, i) => {
+            const next = view.trick[i];
+            return next && next.seat === play.seat && sameCard(next.card, play.card);
+        });
+        if (!continuing) {
+            if (previous?.contract && previous.trick.length === 4) this.onTrickTaken(winningPlay(previous.trick, previous.contract).seat);
+            else p.trick.commands.emit('clear');
+        }
+        for (const { seat, card } of view.trick.slice(continuing ? previous.trick.length : 0)) {
+            const from = seat === 'south' ? p.hand.cardPoint(card) : this.portraitPoint(seat);
+            p.trick.commands.emit('place', { slot: seat, card, from, flip: seat !== 'south' });
+        }
+    }
+
+    /** What has just been said or happened at the online table, as the local game announces it. */
+    private announceOnline(view: TableView, previous: TableView | null): void {
+        const { texts } = this.config;
+        if (previous?.phase === 'bidding' && view.phase === 'bidding' && previous.dealer !== view.dealer) this.flash({ title: texts.allPassed });
+        if (previous?.phase === 'bidding' && view.phase === 'playing' && view.contract) this.onContractSet(view.contract);
+        if (view.lastCall) this.onCalled(view.lastCall);
+        if (view.trick.length && view.trick.length !== (previous?.trick.length ?? 0)) this.notify('cardPlayed', view.trick[view.trick.length - 1].seat);
+        if (view.said) {
+            const said = [...view.said.declarations.map((kind) => texts.declarations[kind]), ...(view.said.belot ? [texts.belot] : [])];
+            this.say(view.said.seat, said.join(' · '));
+        }
+        const { us, them } = view.points;
+        if (view.phase === 'handOver' && !view.score) this.showBanner({ title: 'Край на раздаването', subtitle: us + ' : ' + them });
+        if ((view.phase === 'handOver' || view.phase === 'matchOver') && view.score) this.onHandEnded(view.score);
+        if (view.phase === 'matchOver') {
+            this.showBanner({ title: us > them ? texts.matchWon : texts.matchLost, subtitle: us + ' : ' + them, tone: us > them ? 'success' : 'danger' });
+            this.notify('matchEnd', { win: us > them });
+        }
+    }
+
+    /** The online side asks: the HTML view shows it, else a dialog of the game. */
+    private ask(question: BelotQuestion | null): void {
+        this.closeDialog(this.question);
+        if (this.presenting) return this.notify('question', question);
+        if (!question) return;
+        this.closeDialog(this.menu);
+        this.question = this.openDialog(question, (value) => this.online?.answer(value));
+    }
+
     private parts!: BelotComponents;
     private logic!: BelotLogic;
     private armedCard: string | null = null;
@@ -260,16 +247,21 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     /** Whole games (to the target score) won by each team since the page opened. */
     private readonly gamesWon: Record<Team, number> = { us: 0, them: 0 };
     private menu: Modal | null = null;
+    /** The open question of the online side. */
+    private question: Modal | null = null;
     /** „Правила“ was chosen: show the rules when the menu is gone. */
     private rulesNext = false;
 
     constructor(settings: Settings<BelotConfig> | undefined, host: GameHost) {
         super('Belot', DEFAULT_BELOT_CONFIG, settings, host);
         this.factory = new BelotFactory(host, this.config);
+        this.names = this.config.names;
         this.onCommand('restart', () => this.restart());
         this.onCommand('present', () => this.present());
         this.onCommand('play', (card) => this.playFromTable(card));
         this.onCommand('act', (action) => this.onAction(action));
+        this.onCommand('answer', (value) => this.online?.answer(value));
+        this.onCommand('leave', () => this.online?.leave());
         this.onCommand('suggest', () => this.notify('suggestion', this.shown ? suggestCard(this.shown) : null));
     }
 
@@ -292,27 +284,16 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     protected run(): void {
         const url = this.host.page.param('server');
         if (url && /^wss?:\/\//.test(url) && this.host.network) {
-            if (this.network) return this.onlineJoin();
-            const net = (this.network = this.host.network({ url }));
-            this.listen(net.messages<TableView>('belot:view'), (view) => this.onlineView(view));
-            this.listen(net.messages<{ count: number }>('belot:waiting'), (v) =>
-                this.showBanner({ title: 'Търсене на играчи', subtitle: v.count + ' от 4' })
-            );
-            this.listen(net.messages('belot:expired'), () => this.onlineJoin());
-            this.listen(net.state$, (state) => {
-                if (state === 'open') this.onlineJoin();
-                if (state === 'reconnecting') this.showBanner({ title: 'Възстановяване на връзката…' });
-            });
-            void net.connect().catch(() => this.showBanner({ title: 'Няма връзка' }));
-            return;
+            if (this.online) return this.online.join();
+            return this.connectOnline(url);
         }
         this.logic.start({ rules: this.config.rules });
     }
 
     protected teardown(): void {
         this.bannerTimer?.unsubscribe();
-        this.closeMenu();
-        this.network?.destroy();
+        for (const dialog of [this.menu, this.question]) this.closeDialog(dialog);
+        this.online?.destroy();
         this.logic?.destroy();
         if (!this.parts) return;
         const parts = this.sceneOrder();
@@ -322,7 +303,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
     private restart(): void {
         if (!this.isRunning) return;
-        this.clearTable();
+        if (!this.online) this.clearTable();
         this.run();
     }
 
@@ -356,9 +337,9 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private onAction(id: string): void {
-        if (this.network) {
-            if (id === 'NEW_MATCH') return this.onlineJoin();
-            return id === 'NEXT_HAND' ? this.remote('next') : this.remote('bid', { call: id });
+        if (this.online) {
+            if (id === 'NEW_MATCH') return this.online.join();
+            return id === 'NEXT_HAND' ? this.online.send('next') : this.online.send('bid', { call: id });
         }
         if (id === 'NEXT_HAND' || id === 'NEW_MATCH') return this.logic.send({ type: id });
         this.logic.send({ type: 'BID', call: id as Call });
@@ -388,7 +369,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private highlightWinner(): void {
-        const ctx = this.table ?? this.logic.snapshot?.context;
+        const ctx = this.online ? this.online.table : this.logic.snapshot?.context;
         if (!ctx?.contract || !ctx.trick.length) return;
         this.parts.trick.commands.emit('highlight', winningPlay(ctx.trick, ctx.contract).seat);
     }
@@ -402,11 +383,11 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         on('cardDealt', (e) => this.onCardDealt(e));
         on('called', (e) => this.onCalled(e));
         on('allPassed', () => this.flash({ title: this.config.texts.allPassed }));
-        on('contractSet', (e) => this.flash({ title: this.contractText(e.contract), subtitle: this.config.names[e.contract.bidder] }));
+        on('contractSet', (e) => this.onContractSet(e.contract));
         on('declared', (e) => this.say(e.seat, e.declarations.map((d) => this.config.texts.declarations[d.kind]).join(' · ')));
         on('belot', (e) => this.say(e.seat, this.config.texts.belot));
         on('cardPlayed', (e) => this.onCardPlayed(e));
-        on('trickTaken', (e) => this.onTrickTaken(e));
+        on('trickTaken', (e) => this.onTrickTaken(e.winner));
         on('handEnded', (e) => this.onHandEnded(e.score));
         on('matchEnded', (e) => this.onMatchEnded(e.winner));
         on('tableCleared', () => this.clearTable());
@@ -423,13 +404,16 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private sortedIndex(card: CardData): number {
-        const key = (c: CardData) => SUIT_ORDER.indexOf(c.suit) * 10 + BELOT_RANKS.indexOf(c.rank);
         const cards = this.parts.hand.cardData;
-        const i = cards.findIndex((c) => key(c) > key(card));
+        const i = cards.findIndex((c) => handOrder(c) > handOrder(card));
         return i === -1 ? cards.length : i;
     }
 
-    private onCalled({ seat, call }: Emitted<'called'>): void {
+    private onContractSet(contract: Contract): void {
+        this.flash({ title: this.contractText(contract), subtitle: this.names[contract.bidder] });
+    }
+
+    private onCalled({ seat, call }: { seat: Seat; call: Call }): void {
         this.say(seat, this.config.texts.calls[call]);
         this.notify('called', { seat, call });
     }
@@ -442,9 +426,9 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         this.notify('cardPlayed', seat);
     }
 
-    private onTrickTaken({ winner, team }: Emitted<'trickTaken'>): void {
+    private onTrickTaken(winner: Seat): void {
         this.parts.trick.commands.emit('collect', { to: this.portraitPoint(winner) });
-        this.notify('trickTaken', team);
+        this.notify('trickTaken', teamOf(winner));
     }
 
     private onHandEnded(score: HandScore): void {
@@ -473,7 +457,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private say(seat: Seat, text: string): void {
-        if (!this.network && this.presenting) this.notify('notice', (seat === 'south' ? 'Ти' : this.config.names[seat]) + ' · ' + text);
+        if (this.presenting) this.notify('notice', (seat === 'south' ? 'Ти' : this.names[seat]) + ' · ' + text);
         this.parts.portraits[seat].commands.emit('say', { text });
     }
 
@@ -500,8 +484,9 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         this.bannerTimer = timer(FLASH_MS).subscribe(() => this.hideBanner());
     }
 
-    private showBanner(message: BannerMessage): void {
-        if (this.presenting) this.notify('notice', [message.title, message.subtitle].filter(Boolean).join(' · '));
+    /** `notice`: the HTML view shows it too, for a moment. */
+    private showBanner(message: BannerMessage, notice = true): void {
+        if (this.presenting && notice) this.notify('notice', [message.title, message.subtitle].filter(Boolean).join(' · '));
         this.bannerTimer?.unsubscribe();
         this.bannerTimer = null;
         this.parts.banner.commands.emit('show', message);
@@ -515,15 +500,24 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
 
     private openMenu(message = ''): void {
         if (this.menu) return;
-        const m = this.config.texts.menu;
-        const look = this.factory.menuLook;
-        const menu = this.host.create(Modal, {
-            texts: { title: m.title, message },
+        const { menu: m, online } = this.config.texts;
+        this.menu = this.openDialog({
+            title: m.title,
+            message,
             buttons: [
-                { label: m.newGame, value: 'new', assets: look.gold },
-                { label: m.rules, value: 'rules', assets: look.dark },
-                { label: m.back, value: 'back', assets: look.dark },
+                this.online ? { label: online.leave, value: 'leave' } : { label: m.newGame, value: 'new', gold: true },
+                { label: m.rules, value: 'rules' },
+                { label: m.back, value: 'back' },
             ],
+        }, (value) => this.onMenuChoice(value));
+    }
+
+    /** A dialog in the design's look; it is gone when it has faded out. */
+    private openDialog({ title, message, buttons }: BelotQuestion, onChoice: (value: string) => void): Modal {
+        const look = this.factory.menuLook;
+        const dialog = this.host.create(Modal, {
+            texts: { title, message },
+            buttons: buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
             buttonLayout: 'column',
             font: 'serif',
             textColor: look.text,
@@ -531,18 +525,19 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
             width: 320,
             assets: { dialog: look.dialog, dim: 0.6 },
         });
-        this.menu = menu;
-        this.host.scene.add(menu);
-        menu.commands.emit('setScreen', this.size);
-        menu.output.on('close').subscribe((value) => this.onMenuChoice(value));
-        menu.output.on('closed').subscribe(() => {
-            this.closeMenu(menu);
+        this.host.scene.add(dialog);
+        dialog.commands.emit('setScreen', this.size);
+        dialog.output.on('close').subscribe(onChoice);
+        dialog.output.on('closed').subscribe(() => {
+            this.closeDialog(dialog);
             this.openRulesIfAsked();
         });
+        return dialog;
     }
 
     private onMenuChoice(value: string): void {
         if (value === 'new') this.restart();
+        if (value === 'leave') this.online?.leave();
         if (value === 'rules') this.rulesNext = true;
     }
 
@@ -550,14 +545,15 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private openRulesIfAsked(): void {
         if (!this.rulesNext) return;
         this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
+        this.openMenu(this.config.texts.rules + (this.online ? '\n' + this.config.texts.online.rules : ''));
     }
 
-    private closeMenu(menu: Modal | null = this.menu): void {
-        if (!menu) return;
-        if (this.menu === menu) this.menu = null;
-        this.host.scene.remove(menu);
-        menu.destroy({ children: true });
+    private closeDialog(dialog: Modal | null): void {
+        if (!dialog || dialog.destroyed) return;
+        if (this.menu === dialog) this.menu = null;
+        if (this.question === dialog) this.question = null;
+        this.host.scene.remove(dialog);
+        dialog.destroy({ children: true });
     }
 
     // ---------------------------------------------------------------- logic state → components
@@ -690,7 +686,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.menu?.commands.emit('setScreen', size);
+        for (const dialog of [this.menu, this.question]) dialog?.commands.emit('setScreen', size);
 
         const L = isWide(size) ? WIDE : this.host.look.glass ? GLASS_TALL : TALL;
         const { frame } = L;

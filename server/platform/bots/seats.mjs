@@ -185,7 +185,7 @@ export function matchmaker(game, pools, resolve) {
             const members = [...new Set(ids.map((id) => JSON.parse(id)[0]))];
             const policy = await allowed(game, members);
             if (!policy.enabled) return;
-            // The delay counts from the last „keep waiting“ too (chess asks the player first).
+            // The delay counts from the last „keep waiting“ too (the players are asked first).
             const since = Math.max(group.since, group.engine.waitingSince ?? 0);
             const stillHere = async () => {
                 const current = await Promise.all(members.map((operator) => resolve(operator)));
@@ -205,13 +205,15 @@ export function matchmaker(game, pools, resolve) {
                 for (const persona of personas) call('/release', { id: persona.id }).catch(() => undefined);
             }
             if (Date.now() - since < policy.delay * 1000) return;
-            // Chess: only a player who agreed gets a bot (ChessServer.offerBot → chess:bot).
+            // Only players who agreed get bots (offerBot → chess:bot, belot:bot).
             if (group.engine.offerBot && !group.engine.botWanted) {
                 group.engine.offerBot();
                 return;
             }
             if (!(await stillHere())) return;
-            for (let i = 0; i < size - ids.length; i++) seat(group.engine, game, policy.names[i]);
+            // Belot: beside those who agreed; who would rather wait for people goes on waiting.
+            const free = group.engine.botSeats ?? size - ids.length;
+            for (let i = 0; i < free; i++) seat(group.engine, game, policy.names[i]);
             group.queue = null;
         } finally {
             group.checking = false;

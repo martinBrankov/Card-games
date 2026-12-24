@@ -95,7 +95,7 @@ def check_client(browser, game):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.on('websocket', lambda ws: ws.on('framereceived', lambda f: replies.append(json.loads(f))))
-    ticket = launch('X', game, player='seat0' if game=='belot' else 'same-id')['ticket']
+    ticket = launch('X', game, player='seat2' if game=='belot' else 'same-id')['ticket']
     if game=='chess':
         rival=connect(browser,'Z','chess','rival')
         send(rival,'chess:join')
@@ -212,9 +212,21 @@ def belot_check(browser):
     assert all(v['phase']=='handOver' and not v['hand'] for v in final)
     assert final[0]['points']==final[2]['points']
     assert final[0]['points']['us']==final[1]['points']['them']
-    assert 'error' not in send(pages[1],'belot:next',revision=rev)
+    assert final[0]['score']['gamePoints']['us']==final[1]['score']['gamePoints']['them']==final[0]['points']['us']
+    # The names from the tickets, seen from every seat, and a clock on every turn.
+    assert hands and final[0]['names']=={'east':'Z_seat1','north':'X_seat2','west':'Z_seat3'}, final[0]['names']
+    assert view(pages[2],1)['clock']['total']==30000
+    # The next deal comes when all four have read the score.
+    for page in pages:
+        assert not page.evaluate("n=>framesReceived.some(f=>f.payload?.revision===n)",rev+1)
+        assert 'error' not in send(page,'belot:next',revision=rev)
     assert len(view(pages[3],rev+1)['hand'])==5
-    print('OK Belot 4 seats, private hands, 32 legal plays, team scores, next deal')
+    # One leaves: looks for another table, and the server plays for them at the old one.
+    assert 'error' not in send(pages[0],'belot:leave')
+    pages[0].wait_for_function("framesReceived.filter(f=>f.type==='belot:waiting').at(-1)?.payload.count===1",timeout=3000)
+    pages[0].close()
+    pages[1].wait_for_function("framesReceived.some(f=>f.payload?.away?.includes('west'))",timeout=3000)
+    print('OK Belot 4 seats, private hands, 32 legal plays, team scores, next deal, names, leaving the table')
 
 
 def roster(filter='all', name=None):
@@ -288,7 +300,15 @@ def bot_check(ui,browser,nch):
     lobby.wait_for_function("framesReceived.some(f=>f.payload?.players?.filter(p=>p.bot).length>=2)",timeout=7000)
     assert 'error' not in send(lobby,'room:start')
     lobby.close()
-    call(endpoint,admin,config('belot',persona=False))
+    # Belot: three bot-players sit with a person alone, like people.
+    call(endpoint,admin,config('belot'))
+    alone=connect(browser,'N','belot','alone')
+    send(alone,'belot:join')
+    v=alone.wait_for_function("framesReceived.find(f=>f.type==='belot:view')?.payload",timeout=12000).json_value()
+    assert v['bots']=={} and len(v['names'])==3 and len(v['ratings'])==4 and v['ratings']['south']==1200, v
+    assert not alone.evaluate("framesReceived.some(f=>f.type==='belot:botOffer')")
+    alone.close()
+    call(endpoint,admin,config('belot',2,persona=False))
     ui.locator('#refresh').click()
     ui.locator('[data-bot="belot"]').get_by_text('Спри ботовете').wait_for()
     ui.set_viewport_size({'width':1360,'height':940})
@@ -297,6 +317,10 @@ def bot_check(ui,browser,nch):
     ui.screenshot(path=str(root/'.build/bots.png'),full_page=True)
     solo=connect(browser,'N','belot','solo')
     send(solo,'belot:join')
+    # Plain bots only after the player agreed.
+    solo.wait_for_function("framesReceived.some(f=>f.type==='belot:botOffer')",timeout=7000)
+    assert not solo.evaluate("framesReceived.some(f=>f.type==='belot:view')")
+    assert 'error' not in send(solo,'belot:bot')
     rev=0
     for _ in range(60):
         v=solo.wait_for_function("""rev=>framesReceived.find(f=>f.type==='belot:view'&&f.payload.revision>rev)?.payload""",
@@ -536,7 +560,7 @@ if __name__ == '__main__':
                         PROVIDER_DB=str(Path(temp)/'provider.sqlite'),GAME_KEY=casino)
                 options['REPORT_KEY']=report
             service('.build/bots.mjs',BOT_DB=str(Path(temp)/'bots.db'),BOT_ADMIN=bot_admin,OPERATORS=json.dumps(list(keys)),
-                    PLAYERS_DB=str(Path(temp)/'players.db'),PERSONAS='200',PERSONA_FLOOR='20')
+                    PLAYERS_DB=str(Path(temp)/'players.db'),PERSONAS='200',PERSONA_FLOOR='40')
             service('policy.mjs', OPERATORS=json.dumps(list(keys)),**options)
             service('auth.mjs')
             for i, game in [(2,'associations'),(3,'flight'),(9,'chess'),(11,'belot')]:

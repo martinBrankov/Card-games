@@ -1,6 +1,7 @@
 import type { CardData } from '../../components';
 import { chooseCard } from './bot';
 import { teamOf, trickPoints, winningPlay, SEATS, type Play, type Seat, type Team } from './rules';
+import type { BelotConfig } from './config';
 import type { TableView } from './server';
 import type { HandScore } from './scoring';
 
@@ -17,10 +18,12 @@ export interface TakenTrick {
  * everything the view would otherwise have to work out from the rules – who takes the trick on the table,
  * the tricks taken with their points, each seat's team. Built by the game for the local and the online table.
  */
-export type BelotTable = Omit<TableView, 'revision' | 'bots'> & {
+export type BelotTable = Omit<TableView, 'revision' | 'bots' | 'ratings' | 'away' | 'said'> & {
     counts: Record<Seat, number>;
     score: HandScore | null;
     names: Record<Seat, string>;
+    /** A short line under a name: the player's rating, or that a bot plays for them (online). */
+    notes: Partial<Record<Seat, string>>;
     /** Who takes the full trick on the table, or null. */
     collecting: Seat | null;
     /** The tricks taken this hand, oldest first. */
@@ -34,6 +37,25 @@ export type BelotTable = Omit<TableView, 'revision' | 'bots'> & {
 
 /** The table without the derived parts (what the game reads from its logic or the server). */
 export type BelotTableBase = Omit<BelotTable, 'collecting' | 'taken' | 'team' | 'rules' | 'online'>;
+
+/**
+ * The server's table as the views show it: names (a plain bot says it is one), a note under each name and how many
+ * cards everybody holds.
+ */
+export function onlineBase(view: TableView, texts: BelotConfig['texts']['online']): BelotTableBase {
+    const played = (seat: Seat) => Number(view.trick.some((p) => p.seat === seat));
+    const cards = view.hand.length + played('south');
+    const bySeat = <T>(read: (seat: Seat) => T) => Object.fromEntries(SEATS.map((seat) => [seat, read(seat)])) as Record<Seat, T>;
+    const name = (seat: Seat) => {
+        const bot = view.bots[seat];
+        return bot ? texts.bot.replace('{name}', bot) : (view.names?.[seat] ?? texts.names[seat]);
+    };
+    const note = (seat: Seat) => {
+        const rating = view.ratings?.[seat];
+        return view.away?.includes(seat) ? texts.away : rating === undefined ? '' : String(Math.round(rating));
+    };
+    return { ...view, score: view.score ?? null, names: bySeat(name), notes: bySeat(note), counts: bySeat((seat) => cards - played(seat)) };
+}
 
 const TEAMS = Object.fromEntries(SEATS.map((seat) => [seat, teamOf(seat)])) as Record<Seat, Team>;
 
