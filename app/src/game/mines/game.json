@@ -11,5 +11,6 @@
         "Отвориш ли всички чисти плочки, печалбата се прибира сама."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/minesweeper/"],
     "deck": null
 }

@@ -1,10 +1,11 @@
 /** Single-game web distribution, without rewriting the platform registry. */
 import { loaderIcons } from './loader-icons.mjs';
 import { build } from 'vite';
-import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { cpSync, copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gamesJson, readGames } from './games.mjs';
+import { packFiles } from './pack-files.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const game = readGames(root).find(g => g.id === process.argv[2]);
@@ -35,24 +36,16 @@ await build({
     }],
     build: { target: 'es2022', outDir, emptyOutDir: true, rollupOptions: { input: join(root, 'play.html') } }
 });
-cpSync(join(root, 'public/asset-packs/sfx'), join(outDir, 'asset-packs/sfx'), { recursive: true });
-const pack = game.defaultPack;
-const source = join(root, 'public/asset-packs', pack);
-const target = join(outDir, 'asset-packs', pack);
-const manifest = JSON.parse(readFileSync(join(source, 'pack.json')));
-mkdirSync(target, { recursive: true });
-for (const [role, file] of Object.entries(manifest.assets)) {
-    if (file.startsWith('games/') && !file.startsWith('games/' + game.id + '/')) {
-        delete manifest.assets[role];
-        continue;
-    }
-    const dest = resolve(target, file);
-    if (!dest.startsWith(target + sep)) throw Error('Invalid asset ' + file);
-    mkdirSync(dirname(dest), { recursive: true });
-    copyFileSync(resolve(source, file), dest);
+const packs = join(root, 'public/asset-packs');
+const { files, manifests } = packFiles(game, packs);
+for (const file of files) {
+    const target = join(outDir, 'asset-packs', file);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(packs, file), target);
 }
-delete manifest.extras;
-writeFileSync(join(target, 'pack.json'), JSON.stringify(manifest));
+for (const [pack, manifest] of Object.entries(manifests)) writeFileSync(join(outDir, 'asset-packs', pack, 'pack.json'), JSON.stringify(manifest));
+// The licences of the table's fonts go with them.
+cpSync(join(root, 'public/licenses'), join(outDir, 'licenses'), { recursive: true });
 writeFileSync(join(outDir, 'version.json'), JSON.stringify({ version }));
 writeFileSync(join(outDir, 'games.json'), catalog);
 copyFileSync(join(outDir, 'play.html'), join(outDir, 'index.html'));

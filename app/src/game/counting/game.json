@@ -10,5 +10,6 @@
         "Малки (3+): 1–5; средни (4+): 3–10; големи (5+): само вида горе вдясно."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/kids/", "gold/games/pairs/animal-", "gold/games/balloons/", "gold/games/shapes/"],
     "deck": null
 }

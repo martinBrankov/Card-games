@@ -10,5 +10,6 @@
         "Победа: всички двойки свързани и всяко поле запълнено."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/bubbles/orb"],
     "deck": null
 }

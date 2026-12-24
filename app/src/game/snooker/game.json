@@ -13,5 +13,6 @@
         "Всеки фрейм започва с 15 червени топки. Нивото определя точността на Георги."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/billiards/ball-cue", "gold/games/billiards/cue"],
     "deck": null
 }

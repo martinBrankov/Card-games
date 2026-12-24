@@ -10,5 +10,6 @@
         "Край: нито едно от останалите парчета не влиза."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/falling-blocks/gem"],
     "deck": null
 }

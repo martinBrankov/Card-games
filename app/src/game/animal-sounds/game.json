@@ -10,5 +10,6 @@
         "Малки (3+): 2 животни; средни (4+): 3; големи (5+): 4."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/kids/", "gold/games/pairs/animal-"],
     "deck": null
 }

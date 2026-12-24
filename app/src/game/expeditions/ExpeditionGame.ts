@@ -37,7 +37,7 @@ class ExpeditionFactory extends GameFactory<Config, ExpeditionView, ExpeditionLo
             pirate: mode === 'pirate',
             texts: EXPEDITION_TEXTS,
             models: this.host.packUrl('adventures'),
-            voyage: this.host.packUrl('gold') + 'games/pirate-seas/',
+            voyage: mode === 'pirate' ? this.host.packUrl('gold') + 'games/pirate-seas/' : '',
         });
     }
     createLogic() {

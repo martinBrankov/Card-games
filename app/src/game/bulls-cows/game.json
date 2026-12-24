@@ -10,5 +10,6 @@
         "Опитите са 10 (12 при 5 цифри); най-добрият ти резултат за всяко ниво се пази."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/sudoku/board"],
     "deck": null
 }

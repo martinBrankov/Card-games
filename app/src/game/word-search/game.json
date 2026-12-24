@@ -10,5 +10,6 @@
         "„Подсказка“ показва първата буква на ненамерена дума."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/sudoku/"],
     "deck": null
 }

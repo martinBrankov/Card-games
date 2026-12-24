@@ -10,5 +10,6 @@
         "Малки (3+): същата буква; средни (4+): липсващата буква; големи (5+): първата буква по картинката."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/kids/", "gold/games/pairs/animal-"],
     "deck": null
 }

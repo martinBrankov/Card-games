@@ -113,7 +113,7 @@ node app/tools/check/unit.mjs decide      # как мислят ботовете
 
 `policy`, `players` и `services` пускат всяка услуга като отделен процес и играят съседите ѝ (`test/service.mjs`). `database` (собственият вход, преместването от SQLite, връщането на базата) и `finance` искат двата клъстера от `postgres.mjs start`. `./check.sh` сам ги пуска и спира, ако намери PostgreSQL (`PG_BIN`) и `server/platform/node_modules`. Иначе ги пропуска и го казва. В GitHub се изпълнява всичко.
 
-Всеки игрови сървър има отделен файл в server/platform/.build. Клиентите са в .build/web/<game>/. Тестовете използват отделни тестови схеми и генерирани ключове.
+Всеки игрови сървър има отделен файл в server/platform/.build. Клиентите са в .build/web/<game>/, всеки само с файловете на своята игра (`app/scripts/pack-files.mjs`). `./check.sh` ги компилира и отваря сам, ако в `app/` е минал `npm ci`. Тестовете използват отделни тестови схеми и генерирани ключове.
 
 За мобилен проект изпълни `npm.cmd ci --prefix mobile`, след това `node mobile/prepare.mjs belot`. Проектите се създават в mobile/.build/belot/{android,ios}. Генерираните идентификатори са за разработка. Преди първата компилация за магазин задай MOBILE_APP_ID. На Windows се подготвят ресурсите на iOS. На macOS повтори командата за SwiftPM. За подписване и публикация са нужни нативните SDK, акаунти и сертификати на издателя.
 

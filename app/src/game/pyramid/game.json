@@ -12,5 +12,6 @@
         "Тестето обикаля без край, три пъти или веднъж – според нивото."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/solitaire/"],
     "deck": "full"
 }

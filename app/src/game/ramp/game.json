@@ -11,5 +11,6 @@
         "Под 85 % от бюджета – две звезди, под 70 % – три. Нивата (6) се избират от менюто."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/build/"],
     "deck": null
 }

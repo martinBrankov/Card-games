@@ -9,6 +9,8 @@ import { DEFAULT_THEME, SignalBus, pixiAssets } from '../../../src/elements';
 import { Injector } from '../../../src/core/di/Injector';
 import { APP_BUS, ASSETS, OVERLAY, SCREEN, SOUND, THEME } from '../../../src/core/di/tokens';
 import type { GameId } from '../../../src/core/game/catalog';
+import { loadPackManifest } from '../../../src/core/game/assetPacks';
+import { ContainerGameHost } from '../../../src/core/game/ContainerGameHost';
 import { launchGame, type LaunchedGame, type LaunchOptions } from '../../../src/core/game/launch';
 
 declare const __REPO__: string;
@@ -31,6 +33,22 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 export function blankTexture(label: string, size = 128): Texture {
     return new Texture({ source: new TextureSource({ width: size, height: size, label }), label });
 }
+
+/** What the games took from the packs: the pictures and the folders (`…/`) whose files a part reads by name. */
+export const taken: string[] = [];
+const inPacks = (url: string) => url.replace(/^.*asset-packs\//, '');
+const { loadPack, packUrl } = ContainerGameHost.prototype;
+ContainerGameHost.prototype.loadPack = async function (request) {
+    const loaded = await loadPack.call(this, request);
+    const { urls } = await loadPackManifest(request.pack);
+    taken.push(...[...loaded.roles].map((role) => inPacks(urls[role])));
+    return loaded;
+};
+ContainerGameHost.prototype.packUrl = function (pack) {
+    const folder = packUrl.call(this, pack);
+    taken.push(inPacks(folder));
+    return folder;
+};
 
 Assets.load = (async (wanted: unknown) => {
     const list = (Array.isArray(wanted) ? wanted : [wanted]) as (string | { alias: string; src: string })[];

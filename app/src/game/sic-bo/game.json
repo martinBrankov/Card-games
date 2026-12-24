@@ -11,5 +11,6 @@
         "Всеки залог е колкото „Залог“ и се плаща при всяко хвърляне."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/ladders/die-"],
     "deck": null
 }

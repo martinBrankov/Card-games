@@ -12,5 +12,6 @@
         "Една боя е най-лесно, четири – най-трудно."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/solitaire/"],
     "deck": "full"
 }

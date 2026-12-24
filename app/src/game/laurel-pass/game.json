@@ -24,5 +24,6 @@
         "Клавиши: 1 / 2 – кула, стрелки – площадка, Enter / Space – строеж, меню на кулата или вълна, R / F / U / Delete – войска, ремонт, ниво, събори, P – пауза, S – скорост, Escape – отказ."
     ],
     "defaultPack": "laurel-pass",
+    "packFiles": ["laurel-pass/"],
     "deck": null
 }

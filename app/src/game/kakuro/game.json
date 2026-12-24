@@ -10,5 +10,6 @@
         "Започни от сериите с една възможност (3 в 2 полета = 1 + 2, 17 в 2 = 8 + 9)."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/sudoku/"],
     "deck": null
 }

@@ -101,7 +101,7 @@ def check_client(browser, game):
         send(rival,'chess:join')
     page.goto(f'http://127.0.0.1:{port}/enter#{ticket}')
     page.wait_for_url('**/play.html?**')
-    page.wait_for_selector('canvas', timeout=10000)
+    page.wait_for_selector('canvas', state='attached', timeout=10000)  # Belot's own table covers it
     for _ in range(60):
         if any(f.get('replyTo') and not f.get('error') for f in replies):
             break

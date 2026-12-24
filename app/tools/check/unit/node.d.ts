@@ -39,6 +39,9 @@ declare module 'node:fs' {
 declare module 'node:fs/promises' {
     export function readFile(file: string): Promise<Uint8Array<ArrayBuffer>>;
 }
+declare module '*/pack-files.mjs' {
+    export function packFiles(game: { id: string; defaultPack: string; packFiles?: string[] }, packs: string): { files: string[]; manifests: Record<string, { assets: Record<string, string> }> };
+}
 declare module 'node:path' {
     export function join(...parts: string[]): string;
     export function normalize(path: string): string;

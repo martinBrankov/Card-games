@@ -12,5 +12,6 @@
         "Сигурните карти се качват горе сами; „Отначало“ започва същата игра пак."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/solitaire/"],
     "deck": "full"
 }

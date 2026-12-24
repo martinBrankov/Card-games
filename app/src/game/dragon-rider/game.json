@@ -10,5 +10,6 @@
         "Пауза с P или с бутона горе вдясно."
     ],
     "defaultPack": "gold",
+    "packFiles": ["adventures/"],
     "deck": null
 }

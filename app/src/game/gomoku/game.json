@@ -10,5 +10,6 @@
         "Пълна дъска без петица е равенство."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/go/stone-"],
     "deck": null
 }

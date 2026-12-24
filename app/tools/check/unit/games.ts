@@ -1,17 +1,20 @@
 /**
  * What every game of the catalog must do, whatever its rules (the rules have the simulations of tools/check/logic):
- * start from its own pack, lay itself out on every screen, open its menu once, start again, survive wild tapping and
+ * start from its own pack, take only files that a build of this game alone has, lay itself out on every screen, open its menu once, start again, survive wild tapping and
  * damaged saved data, and leave nothing running when it is closed. A new game is tested by itself.
  *
  * games-1 … games-4.test.ts run a quarter of the catalog each, side by side.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import type { Container } from 'pixi.js';
 import { Modal } from '../../../src/components';
+import { packFiles } from '../../../scripts/pack-files.mjs';
 import { GAMES } from '../../../src/core/game/catalog';
 import type { AnyGame, LaunchedGame } from '../../../src/core/game/launch';
-import { PHONE, running, sleep, startGame } from './app';
+import { PHONE, REPO, running, sleep, startGame, taken } from './app';
 import { fastClock, page } from './dom';
 import { boxOf, byText, seeded, tap, tapAt, tappable } from './tap';
 
@@ -67,6 +70,12 @@ function stateOf(game: AnyGame): string {
     }
 }
 
+/** The files (or folders) the played game took that its own build would not have (scripts/pack-files.mjs). */
+function missingAlone(folder: string): string[] {
+    const { files } = packFiles(JSON.parse(readFileSync(join(REPO, 'app/src', folder, 'game.json'), 'utf8')), join(REPO, 'app/public/asset-packs'));
+    return [...new Set(taken)].filter((path) => !files.some((file) => (path.endsWith('/') ? file.startsWith(path) : file === path)));
+}
+
 export function everyGame(part: number, parts: number): void {
     const games = GAMES.filter((_, i) => i % parts === part - 1);
     /** Errors a game printed: the machine's own errors go to the console, not to the caller. */
@@ -86,9 +95,10 @@ export function everyGame(part: number, parts: number): void {
 
     describe(`games ${part}/${parts}`, () => {
         let played = 0;
-        for (const { id, name } of games) {
+        for (const { id, name, folder } of games) {
             test(`${name} (${id})`, async () => {
                 printed = [];
+                taken.length = 0;
                 page.storage.clear();
                 const idle = running();
                 const launched = await startGame(id);
@@ -150,6 +160,7 @@ export function everyGame(part: number, parts: number): void {
                 assert.ok(left.timers <= limit.timers, `${left.timers - limit.timers} timer(s) still run after the game was closed`);
                 assert.ok(left.ticker <= limit.ticker, `${left.ticker - limit.ticker} animation(s) still run after the game was closed`);
                 assert.deepEqual(errors(), [], 'nothing was printed as an error');
+                assert.deepEqual(missingAlone(folder), [], 'files a build of this game alone would not have: add them to packFiles in game.json');
             });
         }
         // Chess needs an exact move and a 3D scene needs WebGL, but most games must react to a finger.

@@ -10,5 +10,6 @@
         "Малки (3+): 4 × 5; средни (4+): 6 × 7; големи (5+): 8 × 10."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/kids/", "gold/games/pairs/animal-"],
     "deck": null
 }

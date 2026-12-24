@@ -12,7 +12,8 @@ app/                                    THE GAME (its own project; paths in the 
   vite.config.ts, package.json          pages, version.json, virtual:docs-model / virtual:docs-guide
   src/                                  the code (packages below)
   public/asset-packs/                   asset packs (index.json + one folder per pack)
-  scripts/                              check-architecture.mjs, docs-model.mjs, build-gold-deck.py, flatten-plate.py
+  scripts/                              games.mjs (registry), standalone.mjs (build of one game: operators, mobile/), pack-files.mjs (its files),
+                                        check-architecture.mjs, docs-model.mjs, build-gold-deck.py, flatten-plate.py
   tools/check/                          offline checks (no npm): setup, typecheck, logic sims, unit tests (unit.mjs, unit/), bundle, smoke, play (every game with taps), shot (CHECK_SITE=<dist> serves another build)
   docs/                                 human docs (Bulgarian; shown on the site under #/guide)
 design/                                 THE DESIGN TOOL (own project, see the last section)

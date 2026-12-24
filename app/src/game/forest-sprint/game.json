@@ -10,6 +10,7 @@
         "Всеки жълъд носи 5 точки. Скоростта расте с разстоянието."
     ],
     "defaultPack": "gold",
+    "packFiles": ["forest-sprint/", "gold/games/runner/acorn"],
     "deck": null,
     "fallbackPage": "sprint.html"
 }

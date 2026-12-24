@@ -12,5 +12,6 @@
         "След „Браво!“ идват нови карти сами."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/kids/"],
     "deck": null
 }

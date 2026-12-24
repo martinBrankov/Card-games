@@ -655,7 +655,7 @@ Id `kids-jigsaw`, пакет `gold` (шест оригинални картин�
 3. Скин: добави `...GoldSkin.roles` в незадължителните роли и строй частите от `GoldSkin`, когато `hasSkin(GOLD, GoldSkin.roles)`.
 4. Липсва част на сцената? Направи компонент.
 5. **Регистрация – само в папката на играта, нищо общо не се пипа:**
-   - `game.json` – данните за каталога: `id`, `order` (място в менюто; 10, 20… – нова игра без `order` отива накрая), `name`, `tagline`, `description`, `rules`, `defaultPack`, `deck` (`full` / `7-A` / `9-A` / `null`);
+   - `game.json` – данните за каталога: `id`, `order` (място в менюто; 10, 20… – нова игра без `order` отива накрая), `name`, `tagline`, `description`, `rules`, `defaultPack`, `deck` (`full` / `7-A` / `9-A` / `null`); `packFiles` – ако играта ползва файлове от друг пакет или от папката на друга игра (`"gold/games/sudoku/"`), или 3D модели по име (`"wild/"`): начала на пътища в `public/asset-packs`. Сайтът има всичко, но [отделната версия](architecture.md) на играта взема само своето и описаното тук. Забравиш ли нещо, тестът на играта казва кой файл липсва;
    - `entry.ts` – `export const entry = defineGame({ create: (settings, host) => new <Игра>Game(settings, host), sounds(game, play) { … } })`.
    `app/scripts/games.mjs` чете папките и генерира регистъра (`core/game/games.generated.ts`, `entries.generated.ts`, `game/games.generated.ts` – не се commit-ват). Пуска се сам от `npm run build` / `dev`, от проверките и от design tool-а. Затова двама агенти, които правят две игри едновременно, не се застъпват във файловете.
 6. Сайтът (`#/games`), showcase, design tool-ът, димният тест и панелът на AI Team (`games.json` на сайта) я показват сами.

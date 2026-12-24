@@ -10,5 +10,6 @@
         "„Буква“ дава една вярна буква, „Провери“ оцветява грешните."
     ],
     "defaultPack": "gold",
+    "packFiles": ["gold/games/sudoku/", "gold/games/hangman/key"],
     "deck": null
 }

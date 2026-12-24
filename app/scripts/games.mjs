@@ -48,6 +48,7 @@ export function readGames(app = APP) {
         need('deck', (v) => DECKS.includes(v));
         need('order', (v) => v === undefined || typeof v === 'number');
         need('fallbackPage', (v) => v === undefined || (typeof v === 'string' && /^[a-z-]+\.html(\?[\w=&-]*)?$/.test(v)));
+        need('packFiles', (v) => v === undefined || (Array.isArray(v) && v.length > 0 && v.every((path) => /^[\w-]+\/[\w@./-]*$/.test(path) && !path.includes('..'))));
         need('online', (v) => v === undefined || (Number.isInteger(v) && v >= 2));
         if (!existsSync(join(dir, 'entry.ts'))) throw new Error(`src/game/${folder}/entry.ts is missing (export const entry: GameEntry)`);
         const gameFile = readdirSync(dir).find((f) => /^[A-Z]\w*Game\.ts$/.test(f));
@@ -65,6 +66,7 @@ export function readGames(app = APP) {
             deck: data.deck,
             ...(data.fallbackPage ? { fallbackPage: data.fallbackPage } : {}),
             ...(data.online ? { online: data.online } : {}),
+            ...(data.packFiles ? { packFiles: data.packFiles } : {}),
             folder: `game/${folder}`,
             file: `game/${folder}/${gameFile}`,
             dir: folder,
@@ -73,9 +75,12 @@ export function readGames(app = APP) {
     return games.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
+/** What a page needs to know of a game: without what only the build scripts use. */
+const catalogData = ({ dir: _dir, order: _order, packFiles: _packFiles, ...info }) => info;
+
 /** The catalog as the site publishes it (`games.json`): what the AI Team panel and other tools read. */
 export function gamesJson(games = readGames()) {
-    return JSON.stringify(games.map(({ dir: _dir, order: _order, ...info }) => info), null, 2);
+    return JSON.stringify(games.map(catalogData), null, 2);
 }
 
 /** game id → lobby kind, as `withCategories` (shared/flags.ts) computes it; {} without a lobby file. */
@@ -94,7 +99,7 @@ export function lobbyCategories(app = APP, ids = []) {
 export function writeGameRegistry(app = APP) {
     const games = readGames(app);
     const ids = games.map((g) => JSON.stringify(g.id));
-    const data = games.map(({ dir: _dir, order: _order, ...info }) => info);
+    const data = games.map(catalogData);
     const files = {
         'src/core/game/games.generated.ts':
             HEADER +

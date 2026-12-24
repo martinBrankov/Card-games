@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { test } from 'node:test';
+import { packFiles } from '../../../scripts/pack-files.mjs';
 import { GAMES, gameInfo } from '../../../src/core/game/catalog';
 import { GAME_ENTRIES } from '../../../src/core/game/entries.generated';
 import { deckFaces, describeRole, faceOfRole, faceOrder, loadPackIndex, loadPackManifest, packTheme, type AssetPackManifest } from '../../../src/core/game/assetPacks';
@@ -69,6 +70,20 @@ test('every game: its own id, a pack that exists, a deck its pack can draw, text
     assert.equal(gameInfo('chess')?.name, 'Шах');
     assert.equal(gameInfo('no-such-game'), null);
     assert.ok(ONLINE_GAMES.includes('chess'));
+});
+
+test('the build of one game takes its own files, the page`s and what game.json borrows, and nothing of the other games', () => {
+    const { files, manifests } = packFiles({ id: 'kakuro', defaultPack: 'gold', packFiles: ['gold/games/sudoku/board'] }, PACKS);
+    for (const file of ['emerald/players.png', 'emerald/fonts/Lora_700Bold.woff', 'gold/games/sudoku/board@2x.webp']) assert.ok(files.includes(file), file);
+    assert.ok(files.some((file) => file.startsWith('sfx/')));
+    assert.deepEqual(files.filter((file) => /^gold\/games\/(?!kakuro\/|sudoku\/board)/.test(file)), []);
+    assert.deepEqual(Object.keys(manifests).sort(), ['emerald', 'gold']);
+    // its pack.json names exactly the pictures that are there, so a part never asks for one that is not
+    const named = Object.entries(manifests).flatMap(([pack, { assets }]) => Object.values(assets).map((file) => `${pack}/${file}`));
+    assert.deepEqual(named.filter((file) => !files.includes(file)), []);
+    assert.ok(named.includes('gold/games/sudoku/board@2x.webp'));
+    assert.throws(() => packFiles({ id: 'x', defaultPack: 'gold', packFiles: ['gold/games/sudoko/'] }, PACKS), /sudoko/);
+    for (const { folder } of GAMES) packFiles(JSON.parse(readFileSync(join(REPO, 'app/src', folder, 'game.json'), 'utf8')), PACKS);
 });
 
 test('the lobby and the flags name only games and kinds that exist', () => {
