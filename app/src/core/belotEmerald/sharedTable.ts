@@ -1,6 +1,6 @@
 import { adventureTheme } from './adventure';
 import { FillGradient, Rectangle, Texture } from 'pixi.js';
-import type { CardTheme, Palette } from '../../elements/base/look';
+import type { CardTheme, Colours, Palette } from '../../elements/base/look';
 import { card, icon, suits } from './cards';
 import template from './table.html?raw';
 import { emeraldPortraits, loadEmeraldFonts } from '../emeraldPack';
@@ -20,11 +20,14 @@ async function image(url: string) {
     return img;
 }
 
+/** The table's SVG symbols (card back, crest) in the colours of the table. */
+export const inColours = (markup: string, p: Colours) =>
+    markup.replaceAll('#092f31', p.dark).replaceAll('#0c3738', p.mid).replaceAll('#0b332d', p.dark);
+
 // Rasterise the same suit paths, portrait cards and watermark as Belot once per page.
 const defs = template.slice(template.indexOf('<defs>'), template.indexOf('</defs>') + 7);
 async function svg(w: number, h: number, body: string, p: Palette) {
-    const symbols = defs.replaceAll('#092f31', p.dark).replaceAll('#0c3738', p.mid).replaceAll('#0b332d', p.dark);
-    const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${symbols}${body}</svg>`;
+    const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${inColours(defs, p)}${body}</svg>`;
     return image('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml));
 }
 
@@ -71,7 +74,7 @@ async function felt(p: Palette) {
     }
     const crest = template.split('class="crest">')[1].split('</div>')[0];
     c.globalAlpha = .18;
-    c.drawImage(await svg(400,400,crest.replaceAll('currentColor','#dbdd9b'),p),160,475,480,480);
+    c.drawImage(await svg(400,400,crest.replaceAll('currentColor','#e6cf94'),p),160,475,480,480);
     return Texture.from(c.canvas, true);
 }
 
@@ -176,7 +179,7 @@ async function title(name: string, p: Palette, gameId: string) {
 export async function prepareTable(palette: Palette, name: string, gameId = ''): Promise<CardTheme> {
     const [surface, cards, faces, logo, world] = await Promise.all([
         felt(palette), deck(palette), portraits(), title(name, palette, gameId),
-        palette.adventure ? adventureTheme(gameId) : undefined,
+        palette.adventure ? adventureTheme(gameId, palette.world) : undefined,
     ]);
     if (world) return { palette, felt: surface, deck: cards, portraits: faces, ...world, ...logo };
     const dialog = new FillGradient({

@@ -34,7 +34,7 @@ const DEFAULTS: VoxelViewConfig = {
 const STICK = 56;
 const TURN_PER_PIXEL = 0.0088;
 const KEY_TURN = 2.4;
-const NOTICE_FILL = 0x071f34;
+const NOTICE_FILL = 0x151418;
 const GOLD = 0xffd583;
 const CRYSTAL = 0x6ff2ff;
 const BLOCK = 0xc98a4b;
@@ -83,7 +83,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
         const font = this.uiLook.table ? 'EmeraldLora' : this.context.theme.font;
         for (const text of [this.crystals, this.blocks]) text.style = { fontFamily: font, fontSize: 17, fontWeight: '800', fill: 0xffffff };
         for (const [kind, text] of Object.entries(this.labels)) {
-            text.style = { fontFamily: font, fontSize: 15, fontWeight: '800', fill: 0xffffff, stroke: { color: 0x10202a, width: 3 } };
+            text.style = { fontFamily: font, fontSize: 15, fontWeight: '800', fill: 0xffffff, stroke: { color: 0x0d0d10, width: 3 } };
             text.anchor.set(0.5, 0.5);
             text.text = this.config.texts[kind as 'dig' | 'place'];
         }
@@ -284,7 +284,7 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
             s.circle(x + sign * radius, y, 2.5).fill(GOLD);
             s.circle(x, y + sign * radius, 2.5).fill(GOLD);
         }
-        s.circle(x + dx * k, y + dy * k, radius * .43).fill({ color: 0x68dcd6, alpha: .87 }).stroke({ color: 0xe7fff9, width: 1.5 });
+        s.circle(x + dx * k, y + dy * k, radius * .43).fill({ color: 0xebbf66, alpha: .87 }).stroke({ color: 0xfff6dd, width: 1.5 });
         const b = this.buttons.clear();
         for (const button of this.buttonList()) {
             const ready = button.kind === 'dig' ? !!frame.dig : !!frame.place;
@@ -295,14 +295,14 @@ export class VoxelView extends Component<VoxelViewConfig, VoxelViewCommands, Vox
                 const { x, y, r } = button;
                 this.panes.show(x - r, y - r, r * 2, r * 2, !ready ? 'disabled' : pressed ? 'pressed' : 'normal');
             } else {
-                b.circle(x, button.y, r).fill({ color: pressed && ready ? 0x106560 : NOTICE_FILL, alpha: ready ? .92 : .66 })
+                b.circle(x, button.y, r).fill({ color: pressed && ready ? 0x6b5426 : NOTICE_FILL, alpha: ready ? .92 : .66 })
                     .stroke({ color: GOLD, width: 2, alpha: ready ? 1 : .55 });
                 b.circle(x, button.y, r - 4).stroke({ color: GOLD, width: 1, alpha: ready ? .8 : .4 });
             }
             if (button.kind === 'dig') {
                 // a pick
-                b.moveTo(x - 12, y + 13).lineTo(x + 8, y - 9).stroke({ color: 0xf7b44e, width: 5, cap: 'round' });
-                b.moveTo(x - 4, y - 15).quadraticCurveTo(x + 10, y - 13, x + 16, y + 1).stroke({ color: 0xffe6aa, width: 5, cap: 'round' });
+                b.moveTo(x - 12, y + 13).lineTo(x + 8, y - 9).stroke({ color: 0xe4e3e8, width: 5, cap: 'round' });
+                b.moveTo(x - 4, y - 15).quadraticCurveTo(x + 10, y - 13, x + 16, y + 1).stroke({ color: 0xffffff, width: 5, cap: 'round' });
             } else {
                 // a block
                 b.poly([x, y - 16, x + 13, y - 9, x, y - 2, x - 13, y - 9]).fill(0x7fc15a);

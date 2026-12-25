@@ -1,4 +1,13 @@
-import type { Palette } from '../elements/base/look';
+import type { Colours, Palette } from '../elements/base/look';
+
+/** „Оникс“: black with gold (Martin, 25.12.2026: one black colour for absolutely all games). */
+const ONYX: Colours = {
+    light: '#3b3a40', mid: '#1f1e23', dark: '#070709', dialog: [0x2b2a30, 0x151418, 0x0d0d10], panel: 0x19181c,
+    world: [0x151418, 0xffda8b, 0x47444c, 0x1c1b20],
+};
+
+/** The colour of every game, Belot's own table too. null = each group in its own colours below, Belot in Santase's. */
+const ALL_GAMES: Colours | null = ONYX;
 
 /**
  * The Emerald table's palette per game: one per group of the lobby (Martin, 20.–21.12.2026). Core decides it for
@@ -36,4 +45,10 @@ const groups: (Palette & { ids: string[] })[] = [
 ];
 
 /** The palette of a game, or undefined (a game without the Emerald table). */
-export const groupFor = (id: string): Palette | undefined => groups.find(g => g.ids.includes(id));
+export const groupFor = (id: string): Palette | undefined => {
+    const group = groups.find(g => g.ids.includes(id));
+    return group && { ...group, ...ALL_GAMES };
+};
+
+/** The colours of Belot's own HTML table (core/belotEmerald). */
+export const belotColours = (): Colours => ALL_GAMES ?? groups[0];

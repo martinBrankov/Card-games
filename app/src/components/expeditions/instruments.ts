@@ -13,17 +13,30 @@ export function panel(c: Context, x: number, y: number, w: number, h: number, ra
     c.save();
     c.beginPath();
     c.roundRect(x, y, w, h, radius);
-    c.shadowColor = '#00152980';
+    c.shadowColor = '#00000080';
     c.shadowBlur = 9;
     c.shadowOffsetY = 3;
-    c.fillStyle = active ? gradient(c, y, h, '#137d78', '#063540')
-        : gradient(c, y, h, '#0f3351eb', '#051b2eea', '#0b293be8');
+    c.fillStyle = active ? gradient(c, y, h, '#6b5426', '#2c220f')
+        : gradient(c, y, h, '#2e2d33eb', '#111014ea', '#1c1b20e8');
     c.fill();
     c.shadowColor = 'transparent';
     c.strokeStyle = gradient(c, y, h, '#ffefbc', '#efbb5f', '#b57a32', '#ffdd91');
     c.lineWidth = radius > 40 ? 2 : 1.2;
     c.stroke();
     c.restore();
+}
+
+/** What `draw` paints around (0, 0), `size` wide, as a white icon: the picture keeps only a trace of its shading. */
+export function whitened(size: number, draw: (c: Context) => void): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size * 3;
+    const c = canvas.getContext('2d')!;
+    c.setTransform(3, 0, 0, 3, canvas.width / 2, canvas.height / 2);
+    draw(c);
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = '#ffffffd9';
+    c.fillRect(-size, -size, size * 2, size * 2);
+    return canvas;
 }
 
 export function heading(c: Context, x: number, y: number, angle: number) {
@@ -63,7 +76,7 @@ export function health(c: Context, left: number, y: number, width: number, fract
     c.save();
     c.lineWidth = 6;
     c.lineCap = 'round';
-    c.strokeStyle = '#c9e5ff38';
+    c.strokeStyle = '#ffffff38';
     c.beginPath();
     c.moveTo(left, y);
     c.lineTo(left + width, y);
@@ -90,7 +103,7 @@ export function joystick(c: Context, y: number, dx: number, dy: number) {
     c.translate(stickInset, y);
     c.beginPath();
     c.arc(0, 0, 49, 0, Math.PI * 2);
-    c.fillStyle = gradient(c, -49, 98, '#061e34a8', '#0e38518a');
+    c.fillStyle = gradient(c, -49, 98, '#0d0d10a8', '#2b2a308a');
     c.fill();
     c.strokeStyle = '#fff6dbcd';
     c.lineWidth = 1.3;
@@ -113,26 +126,26 @@ export function joystick(c: Context, y: number, dx: number, dy: number) {
     }
     c.translate(dx * 31, -dy * 31);
     const knob = c.createRadialGradient(0, 2, 7, 0, 0, 21);
-    knob.addColorStop(0, '#5cbdbecf');
-    knob.addColorStop(.85, '#72dad6e6');
-    knob.addColorStop(1, '#aaffef');
+    knob.addColorStop(0, '#b98a3ccf');
+    knob.addColorStop(.85, '#ebbf66e6');
+    knob.addColorStop(1, '#fff0bd');
     c.beginPath();
     c.arc(0, 0, 21, 0, Math.PI * 2);
-    c.shadowColor = '#001822a0';
+    c.shadowColor = '#000000a0';
     c.shadowBlur = 7;
     c.fillStyle = knob;
     c.fill();
-    c.strokeStyle = '#defff6';
+    c.strokeStyle = '#fff6dd';
     c.lineWidth = 1;
     c.stroke();
     c.restore();
 }
 
-export function anchor(c: Context, x: number, y: number, scale = 1) {
+export function anchor(c: Context, x: number, y: number, scale = 1, color?: string) {
     c.save();
     c.translate(x, y);
     c.scale(scale, scale);
-    c.strokeStyle = c.fillStyle = gradient(c, -18, 38, '#fff3a9', '#ffc24c', '#ce7b22');
+    c.strokeStyle = c.fillStyle = color ?? gradient(c, -18, 38, '#fff3a9', '#ffc24c', '#ce7b22');
     c.lineWidth = 2.7;
     c.lineCap = 'round';
     c.beginPath();

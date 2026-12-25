@@ -133,7 +133,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
             graphic.scale.set(stage.width / canvas.width / unit);
             graphic.hitArea = new Rectangle(0, 0, side, side);
             graphic.clear();
-            let color = cardTheme ? 0xffda8b : 0xfafbfc;
+            let color = cardTheme ? 0xffffff : 0xfafbfc; // white icons in gold rims
             if (pane) {
                 pane.position.copyFrom(graphic.position);
                 pane.scale.set(box.width * stage.width / canvas.width / paneSide);
@@ -146,9 +146,9 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
                 glassIcon(graphic, face);
                 graphic.alpha = face.opacity / 100;
             } else if (adventure) {
-                color = 0xfff5dc;
+                color = 0xffffff;
                 graphic.circle(side / 2, side / 2, side * .43)
-                    .fill({ color: 0x071e31, alpha: .91 })
+                    .fill({ color: cardTheme!.palette.dark, alpha: .91 })
                     .stroke({ color: element.matches(':focus-visible') ? 0xffffff : 0xeec26b, width: 1.3 * unit });
             } else if (cardTheme) {
                 graphic.circle(side/2,side/2,side/2-unit).fill({ color: 0xffffff, alpha: .045 })

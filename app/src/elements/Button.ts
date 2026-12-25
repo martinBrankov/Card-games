@@ -325,8 +325,8 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             if (world && this.rim) {
                 this.skin.y = dy;
                 this.skin.drawShape({
-                    fill: 0x020e1a, fillAlpha: .32, radius: h / 2,
-                    border: primary ? 0xffda83 : 0xe9d5a3, borderWidth: primary ? 1.6 : 1,
+                    fill: this.uiLook.table.palette.panel, fillAlpha: .32, radius: h / 2,
+                    border: primary ? 0xffda83 : 0xffda8b, borderWidth: primary ? 1.6 : 1,
                     borderAlpha: primary ? 1 : .48, shadow: primary,
                 }, w, h, h / 2, primary ? world.action : undefined);
                 this.rim.clear();
@@ -339,7 +339,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
                 this.skin.tint = this.state === 'pressed' ? 0xb7c5cf : 0xffffff;
                 this.content.position.set(w / 2, h / 2 + dy);
                 this.labelText.tint = 0xfff7df;
-                if (this.iconView) this.iconView.tint = 0xffd579;
+                if (this.iconView) this.iconView.tint = 0xffffff;
                 this.skin.alpha = this.content.alpha = this.state === 'disabled' ? .62 : 1;
                 return;
             }
@@ -349,7 +349,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             this.skin.y = dy;
             this.skin.drawShape({ fill: this.config.dialogAction && !primary ? 0xffffff : fill,
                 fillAlpha: primary || suit ? 1 : this.config.dialogAction ? .045 : .9,
-                border: primary ? 0xffe6ae : 0xfff3cc, borderAlpha: primary ? 1 : .24,
+                border: primary ? 0xffe6ae : 0xffda8b, borderAlpha: primary ? 1 : .5,
                 borderWidth: 1, radius: 14, shadow: primary }, w, h, 14, primary && !suit ? goldGradient() : undefined);
             this.skin.tint = this.state === 'pressed' ? 0xd7c7b1 : 0xffffff;
             this.content.position.set(w/2, h/2+dy);

@@ -8,6 +8,8 @@ import { card, icon, label, rank, ranks, suit, suits, suitNames, symbol } from '
 import template from './table.html?raw';
 import css from './table.css?inline';
 import './fonts.css';
+import { belotColours } from '../cardTable';
+import { inColours } from './sharedTable';
 import { emeraldPortraits, loadEmeraldFonts } from '../emeraldPack';
 
 const positions: Seat[] = ['south', 'west', 'north', 'east'];
@@ -31,7 +33,12 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
     const play = document.getElementById('play')!;
     const host = document.createElement('div');
     const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<style>' + css + '</style>' + template;
+    const colours = belotColours();
+    const hex = (color: number) => '#' + color.toString(16).padStart(6, '0');
+    const [top, middle, bottom] = colours.dialog.map(hex);
+    const vars = { light: colours.light, mid: colours.mid, dark: colours.dark, panel: hex(colours.panel), dialog: `${top},${middle} 62%,${bottom}` };
+    for (const [key, value] of Object.entries(vars)) host.style.setProperty('--' + key, value);
+    root.innerHTML = '<style>' + css + '</style>' + inColours(template, colours);
     // the portraits and fonts come from the emerald asset pack
     void loadEmeraldFonts();
     void emeraldPortraits().then(url => host.style.setProperty('--portraits', 'url("' + url + '")'));

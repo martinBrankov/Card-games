@@ -79,7 +79,7 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
                 // Clip in panel coordinates, then outline the art so bright corners cannot hide the gold.
                 const frame = this.pane ??= this.addChild(new Graphics());
                 frame.roundRect(0, 0, width, width / 2, radius).fill({ texture: panorama, textureSpace: 'local' });
-                frame.roundRect(0, 0, width, height, radius).stroke({ width: 4.5, color: 0x060e1a, alpha: .9 });
+                frame.roundRect(0, 0, width, height, radius).stroke({ width: 4.5, color: this.uiLook.table.palette.dark, alpha: .9 });
                 frame.roundRect(0, 0, width, height, radius).stroke({ width: 2, color: 0xffda88 });
             }
         } else if (this.uiLook.glass && (this.config.control || this.config.dialog)) {

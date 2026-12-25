@@ -62,10 +62,10 @@ export interface UserGroup {
 }
 
 /**
- * The skins of the games: the Emerald table (every game's default), glass controls, the classic gold ones.
+ * The skins of the games: the Emerald table in black and gold (every game's default; its id is the old name), glass controls, the classic gold ones.
  * Chosen in the backoffice („Скинове“), for all games, a lobby category or a single game.
  */
-export const SKINS = { emerald: 'Изумруд', glass: 'Стъкло', classic: 'Класически' } as const;
+export const SKINS = { emerald: 'Оникс', glass: 'Стъкло', classic: 'Класически' } as const;
 export type Skin = keyof typeof SKINS;
 export const DEFAULT_SKIN: Skin = 'emerald';
 

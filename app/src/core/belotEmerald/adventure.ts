@@ -1,4 +1,5 @@
 import { FillGradient, Texture } from 'pixi.js';
+import type { Colours } from '../../elements/base/look';
 
 // Night sky, reflected light and the two ends of the enamel button gradient.
 const tones: Record<string, [number, number, number, number]> = {
@@ -26,8 +27,8 @@ function gradient(colors: number[]) {
 }
 
 /** Prepare just this game's 2:1 banner once. Its lower edge fades into the panel behind the heading. */
-export async function adventureTheme(id: string) {
-    const [night, accent, light, dark] = tones[id] ?? tones['pirate-seas'];
+export async function adventureTheme(id: string, world?: Colours['world']) {
+    const [night, accent, light, dark] = world ?? tones[id] ?? tones['pirate-seas'];
     const art = new Image();
     art.src = './lobby/banners/small/' + id + '-panorama.webp';
     const loaded = await art.decode().then(() => true, () => false);
@@ -50,7 +51,7 @@ export async function adventureTheme(id: string) {
         panorama.source.autoGenerateMipmaps = true;
     }
     return {
-        dialog: gradient([dark, night, 0x060e1a]),
+        dialog: gradient([dark, night, world ? 0x0a0a0c : 0x060e1a]),
         adventure: { panorama, accent, action: gradient([light, dark]) },
     };
 }

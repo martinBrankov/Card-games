@@ -1,14 +1,20 @@
 import type { FillGradient, Texture } from 'pixi.js';
 import { dialogWhiteOf, makeStyles, presetOf, type Look, type Styles } from './glassStyles';
 
-/** The colours of an Emerald table (one per group of games). */
-export interface Palette {
+/** The colours of an Emerald table. */
+export interface Colours {
     light: string;
     mid: string;
     dark: string;
     /** The dialog's gradient stops, top to bottom. */
     dialog: readonly number[];
     panel: number;
+    /** The 3D adventures' menus in this colour (night, accent, button light, button dark) instead of each world's own. */
+    world?: readonly [number, number, number, number];
+}
+
+/** The colours of a game and what of the table it takes. */
+export interface Palette extends Colours {
     /** The game keeps its own background pictures; the table gives the interface only (board games). */
     ownBackground?: boolean;
     adventure?: boolean;

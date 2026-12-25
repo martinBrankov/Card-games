@@ -90,7 +90,7 @@ const FLAT: Record<Art, number> = {
     forest: 0x98dfed, ground: 0x6d8f3a, ledge: 0x7c9b45, tree: 0x3f7d53, bush: 0x4d8f4f, carrot: 0xff8a2a, gem: 0x49d6ff, heart: 0xff4b56, ogre: 0x7a3f9b, bat: 0xb3283a, gate: 0x8a5a33,
 };
 const SPARK = { carrot: 0xffcb32, gem: 0x71ffff, heart: 0xff7a86 };
-const FACE = 0x0b263e;
+const FACE = 0x19181c;
 const GOLD = 0xffd98a;
 /** The ground stands this far down the screen. */
 const GROUND_AT = 0.76;
@@ -547,14 +547,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         });
         const way = width - (this.pauseAt ? 78 : 40);
         const done = clamp(run.x / this.config.end, 0, 1);
-        g.roundRect(left + 20, top + 41, way, 7, 3.5).fill({ color: 0x000d18, alpha: 0.6 });
+        g.roundRect(left + 20, top + 41, way, 7, 3.5).fill({ color: 0x000000, alpha: 0.6 });
         g.roundRect(left + 20, top + 41, Math.max(7, way * done), 7, 3.5).fill(0x8fe04a);
         g.circle(left + 20 + Math.max(3.5, way * done), top + 44.5, 5).fill(0xffffff);
 
         const ink = glass ? this.frost.ink : 0xffffff;
         if (this.pauseAt) {
             const { x, y } = this.pauseAt;
-            if (!glass) g.circle(x, y, 16).fill(0x061527).stroke({ color: GOLD, width: 1.4 });
+            if (!glass) g.circle(x, y, 16).fill(0x0d0d10).stroke({ color: GOLD, width: 1.4 });
             for (const dx of [-6, 2]) g.roundRect(x + dx, y - 7, 4, 14, 1.5).fill(ink);
         }
         for (const pad of this.pads) this.drawPad(g, pad, ink);

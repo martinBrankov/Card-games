@@ -19,7 +19,7 @@ export interface SkinsTab {
     filtered: boolean;
 }
 
-/** „Скинове · За всички: Изумруд · Карти: Стъкло“ for the publish dialog. */
+/** „Скинове · За всички: Оникс · Карти: Стъкло“ for the publish dialog. */
 export function skinLine(flags: FlagsConfig, categories: Named[], games: Named[]): string {
     const { skins } = flags;
     const own = (values: Record<string, Skin> = {}, list: Named[]) =>

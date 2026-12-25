@@ -200,8 +200,8 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
             }
             const dismiss = rules ? 'back' : this.config.dismissValue ?? buttons.find(b => ['close','back','cancel'].includes(b.value))?.value;
             if (dismiss != null) {
-                const close = new Graphics().circle(0,0,19).fill(adventure ? { color:0x061527, alpha:.86 } : { color:0xffffff, alpha:.045 })
-                    .stroke({ color:adventure ? 0xffdf98 : 0xfff3cc, alpha:adventure ? .94 : .25, width:adventure ? 1.4 : 1 })
+                const close = new Graphics().circle(0,0,19).fill(adventure ? { color:this.uiLook.table!.palette.dark, alpha:.86 } : { color:0xffffff, alpha:.045 })
+                    .stroke({ color:adventure ? 0xffdf98 : 0xffda8b, alpha:adventure ? .94 : .6, width:adventure ? 1.4 : 1 })
                     .moveTo(-6,-6).lineTo(6,6).moveTo(6,-6).lineTo(-6,6).stroke({color:0xfffdf3,width:2});
                 close.position.set(W-34,34);
                 close.eventMode = 'static';

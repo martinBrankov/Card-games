@@ -1,4 +1,4 @@
-import { anchor, bottom, clock, gradient, heading, health, joystick, panel, stickInset, trim } from './instruments';
+import { anchor, bottom, clock, gradient, heading, health, joystick, panel, stickInset, trim, whitened } from './instruments';
 import { paintCaption, captionInk, glassButton } from '../../elements/base/glassCanvas';
 import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from '../../elements/base/look';
 import { CanvasHint } from '../base/hintTiming';
@@ -40,7 +40,7 @@ const goals: Record<string, number> = { fort: 11, gazelle: 12, mustang: 13, fish
 export type Action = 'pause' | 'restart';
 const ink = '#0b1727',
     white = '#fffcf3',
-    glass = 'rgba(8,19,32,.82)';
+    glass = 'rgba(17,16,20,.82)';
 const liftable = (m: string) => ['space', 'shark', 'dragon'].includes(m);
 export class Interface {
     canvas = document.createElement('canvas');
@@ -62,20 +62,32 @@ export class Interface {
     private chest?: HTMLImageElement;
     private artReady = false;
     /** Share one small atlas between the mission, objective and action controls. */
-    private icon(index: number, x: number, y: number, size: number) {
-        const c = this.c;
+    private icon(index: number, x: number, y: number, size: number, c = this.c) {
         const key = index < 0 ? 'chest' : 'icons';
         if (!this[key]) {
             const folder = index < 0 ? this.voyage : this.art;
-            if (!folder) return;
+            if (!folder) return false;
             const img = this[key] = new Image();
             img.onload = () => { this.artReady = true; };
             img.src = folder + (index < 0 ? 'chest.webp' : 'icons.webp');
         }
         const img = this[key];
-        if (!img.complete || !img.naturalWidth) return;
+        if (!img.complete || !img.naturalWidth) return false;
         if (index < 0) c.drawImage(img, x - size / 2, y - size * .39, size, size * .78);
         else c.drawImage(img, index % 4 * 128, Math.floor(index / 4) * 128, 128, 128, x - size / 2, y - size / 2, size, size);
+        return true;
+    }
+    private readonly whiteIcons = new Map<number, HTMLCanvasElement>();
+    /** The action button's icon: white on the black button (Martin, 25.12.2026), painted once. */
+    private whiteIcon(index: number, x: number, y: number, size: number) {
+        let picture = this.whiteIcons.get(index);
+        if (!picture) {
+            let ready = false;
+            picture = whitened(size, (c) => { ready = this.icon(index, 0, 0, size, c); });
+            if (!ready) return;
+            this.whiteIcons.set(index, picture);
+        }
+        this.c.drawImage(picture, x - size / 2, y - size / 2, size, size);
     }
     private readonly tip = new CanvasHint();
     private readonly help = new CanvasHint();
@@ -341,7 +353,7 @@ export class Interface {
             box(-12, -12, 24, 24, 1.5, '#3a200df2', '#ffda73');
             c.restore();
             goal(x, y, 19);
-            box(x - 19, y + 22, 38, 14, 3, '#041722ea', '#efd090aa');
+            box(x - 19, y + 22, 38, 14, 3, '#111014ea', '#efd090aa');
             text(meters, x, y + 29, 10, white, 'center', 34);
         }
 
@@ -359,8 +371,8 @@ export class Interface {
         c.strokeStyle = '#ffcd73d4';
         c.lineWidth = 1;
         c.stroke();
-        if (pirate) anchor(c, ax, ay - 14);
-        else this.icon(icon, ax, ay - 15, 41);
+        if (pirate) anchor(c, ax, ay - 14, 1, white);
+        else this.whiteIcon(icon, ax, ay - 15, 41);
         text(act, ax, ay + 17, 17, white, 'center', 80);
         const ring = s.charge || (s.cooldown > 0 ? 1 - s.cooldown / 3 : s.stamina < 100 ? s.stamina / 100 : 0);
         if (ring) {
@@ -374,7 +386,7 @@ export class Interface {
             for (const d of [-1, 1]) {
                 if (this.uiLook.glass) glassButton(c, this.frost, w - 56, h - 212 + d * 24, 40, 40);
                 else panel(c, w - 56, h - 212 + d * 24, 40, 40, 20, [...this.touches.values()].includes(d < 0 ? 'up' : 'down'));
-                text(d < 0 ? '+' : '−', w - 36, h - 192 + d * 24, 22, this.uiLook.glass ? captionInk(this.frost) : trim);
+                text(d < 0 ? '+' : '−', w - 36, h - 192 + d * 24, 22, this.uiLook.glass ? captionInk(this.frost) : white);
             }
         if (s.phase === 'ready' && !navigator.maxTouchPoints) {
             const help = t.helpKeys;

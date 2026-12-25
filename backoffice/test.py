@@ -237,14 +237,14 @@ with sync_playwright() as pw:
     belot = page.locator('#list [data-game=belot]')
     assert 'Класически' in belot.locator('small').inner_text(), belot.inner_text()
     belot.locator('select').select_option('emerald')
-    assert 'Изумруд' in belot.locator('small').inner_text()
+    assert 'Оникс' in belot.locator('small').inner_text()
     assert page.locator('[data-category]').count() == 0
     page.locator('#query').fill('')
     page.locator('[data-skin=all]').wait_for()
     page.screenshot(path=lobby / '.cache/skins.png')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.click('#publish')
-    page.get_by_text('Скинове · За всички: Стъкло · Карти: Класически · Белот: Изумруд.').wait_for()
+    page.get_by_text('Скинове · За всички: Стъкло · Карти: Класически · Белот: Оникс.').wait_for()
     page.locator('dialog .primary').click()
     page.get_by_text('Записано. Лобито и игрите го виждат до минута.').wait_for()
     assert writes[-1][0] == 'flags' and writes[-1][1]['skins'] == {'all': 'glass', 'categories': {'cards': 'classic'}, 'games': {'belot': 'emerald'}}, writes[-1]
