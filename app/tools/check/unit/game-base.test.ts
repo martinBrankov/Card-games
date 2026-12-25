@@ -6,6 +6,7 @@ import { BehaviorSubject } from 'rxjs';
 import { assign, emit, setup } from 'xstate';
 import { Game } from '../../../src/game/base/Game';
 import { GameLogic } from '../../../src/game/base/GameLogic';
+import { Mask } from '../../../src/game/online/hiding';
 import type { GameHost, SceneSize } from '../../../src/game/base/GameHost';
 import { WIDE_FRAME, fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../../../src/game/base/FrameLayout';
 import { addToLevel, memoryStorage, readJson, readLevels, readNumber, rememberedServer, writeJson, writeLevel } from '../../../src/game/base/GameStorage';
@@ -249,4 +250,16 @@ test('PuzzleGame: a banner goes after its time, but never takes the next one wit
     game.destroy();
     await sleep(60);
     assert.equal(hidden, 1, 'nothing after the game is closed');
+});
+
+test('Mask: a suit and rank that were only asked for (Macao) are no card: shown as they are, and the real card stays hidden', () => {
+    let turn = 1;
+    const mask = new Mask({ seen: (context, events) => [context.mine, events], named: ['choice'] }, () => (turn = 1 - turn) / 2);
+    const card = (rank: string, suit: string) => ({ rank, suit });
+    const view = mask.apply({
+        context: { mine: [card('5', 'D')], theirs: [card('8', 'S'), card('K', 'H')] },
+        events: [{ type: 'played', card: card('J', 'C'), choice: { suit: 'S', rank: '8' } }],
+    });
+    assert.deepEqual(view.events[0], { type: 'played', card: card('J', 'C'), choice: { suit: 'S', rank: '8' } });
+    assert.deepEqual(view.context, { mine: [card('5', 'D')], theirs: [card('K', 'H'), card('8', 'S')] });
 });

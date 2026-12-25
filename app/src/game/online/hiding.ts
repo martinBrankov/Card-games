@@ -8,6 +8,8 @@ export interface Hiding {
     key?(value: any): string | null;
     /** The cards this player sees now: any values that contain them (their hand, the trick, shown hands …). */
     seen(context: any, events: any[]): unknown[];
+    /** Fields that look like a card but only name one (the suit and rank asked for): everybody sees them as they are. */
+    named?: readonly string[];
 }
 
 export const cardKey = (value: any): string | null =>
@@ -54,7 +56,7 @@ export class Mask {
         if (!value || typeof value !== 'object') return;
         const key = Array.isArray(value) ? null : this.key(value);
         if (key !== null) into.set(key, value);
-        else for (const inner of Object.values(value)) this.collect(inner, into);
+        else for (const [name, inner] of Object.entries(value)) if (!this.hiding.named?.includes(name)) this.collect(inner, into);
     }
 
     private cover(value: any): any {
@@ -62,6 +64,6 @@ export class Mask {
         if (Array.isArray(value)) return value.map((v) => this.cover(v));
         const key = this.key(value);
         if (key !== null) return this.faces.get(key) ?? value;
-        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.cover(v)]));
+        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.hiding.named?.includes(k) ? v : this.cover(v)]));
     }
 }

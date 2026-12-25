@@ -15,5 +15,5 @@ export const online = machineTable({
     turns: [{ mine: 'playerTurn', theirs: 'botTurn' }],
     onTurn: (context) => SEATS.indexOf(context.table.turn),
     over: ['roundOver'],
-    hide: { seen: (context, events) => [context.table.hands.south, context.table.pile, events] },
+    hide: { seen: (context, events) => [context.table.hands.south, context.table.pile, events], named: ['choice'] },
 });
