@@ -46,6 +46,15 @@
 
 Атласът е записан без загуби в `gold/games/sky-bridges/blocks.webp` (64 × 64 px, филтър NEAREST в играта).
 
+## Супер Заек (super-rabbit)
+
+Картинките на играта са готови и са в `gold/games/super-rabbit/`; 3D заекът е в `super-rabbit/hero.glb`. Липсват само банерите.
+
+| Код | Роля | Форма | Фон | Описание за GPT |
+|---|---|---|---|---|
+| super-rabbit/forest, ground, ledge, tree, bush, carrot, gem, heart, ogre, bat, gate | ✅ `rabbitForest` … `rabbitGate` | различни | forest плътен, другите прозрачни | Слънчева гора, земя, платформа, дърво, храст, морков, кристал, сърце, двама врагове и портата. |
+| super-rabbit (банери) | ❌ лоби (сега временни) | wide, panorama, square, tall, tower | Плътен | Виж `lobby/banners/PROMPT.md`, № 124. |
+
 ## Пиратски морета · 3D сцена
 
 Файловете за самата игра са в `app/public/asset-packs/gold/games/pirate-seas/`. Панорамата е от GPT. За петте модела от Meshy има WebP миниатюри в „Асети“ на пакет „Злато“. Пристанището ползва съществуващия `adventures/dock.glb`.

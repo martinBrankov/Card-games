@@ -15,7 +15,7 @@ import { Look } from './fx/look';
 import { watchScrolling } from './fx/scrolling';
 import { pictureUrl } from './model/banners';
 import { headerScenes } from './model/header';
-import { buildLobby, LOBBY_ART_ID, type LobbyConfig } from './model/lobby';
+import { buildLobby, LOBBY_ART_ID, withNewGames, type LobbyConfig } from './model/lobby';
 import { mountAccount } from './view/Account';
 import { LobbyPage } from './view/LobbyPage';
 
@@ -23,7 +23,7 @@ import { LobbyPage } from './view/LobbyPage';
 const preview = new URLSearchParams(location.search).get('preview');
 const draft = preview && window.parent !== window ? sessionStorage.getItem('lobby.preview.' + preview) : null;
 const live = draft ? null : await liveSetting('lobby') as LobbyConfig | null;
-const config: LobbyConfig = draft ? JSON.parse(draft) : Array.isArray(live?.categories) ? live : configJson;
+const config: LobbyConfig = draft ? JSON.parse(draft) : Array.isArray(live?.categories) ? withNewGames(live, configJson) : configJson;
 const version = new URLSearchParams(location.search).get('v');
 const categories = buildLobby(GAMES, config, __BANNERS__);
 const root = document.getElementById('lobby');

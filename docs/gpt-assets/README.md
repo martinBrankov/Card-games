@@ -35,6 +35,7 @@
 | игра | id | пакет | ✅ GPT | 🟡 плоско | ❌ липсва |
 |---|---|---|---|---|---|
 | [3D приключения](adventures.md) | 12 игри | 3D | – | 12 илюстрации в 5 формата и панорама | – |
+| [Супер Заек](adventures.md#супер-заек-super-rabbit) | `super-rabbit` | gold | 11 картинки, 3D модел | – | пет банера (сега временни) |
 | [Небесни мостове](adventures.md#небесни-мостове-sky-bridges) | `sky-bridges` | gold | атлас, пет банера и лого | – | – |
 | [Дивият зов](wild.md) | wild | 3D | – | илюстрация в 5 формата | – |
 | Белот | `belot` | gold | всичко на масата | – | 41 лица на карти (общи), балон за обява, знак „Р“, празни места |
@@ -173,6 +174,14 @@
 1. Файловете отиват в `ai-team/data/assets/gpt/<игра>/<име>.png`, плюс `README.md` със списък (код, размер, какво е). След импорта агентът ги премества в клона `gpt-originals` (`ai-team/scripts/archive-gpt-originals.sh`); в `main` остават само README.md списъците.
 2. При интеграция добави и файловете в `app/public/asset-packs/<пакет>/` и отбележи доставката тук. Комитни промените в `main`, изчакай успешния автоматичен билд и публикуването, после дай [актуалните линкове](../../AGENTS.md#publication).
 3. Рисувай **истински картини** (генерирани изображения), а не фигури с код: файловете 🟡 бяха направени с Python и изглеждат плоско до картините ✅.
+
+## Поръчка за Codex: Супер Заек (25.12.2026) – ❌ чака
+
+Петте банера за лобито на „Супер Заек“. Мартин дава този текст на Codex:
+
+```
+Нарисувай банерите super-rabbit-wide, super-rabbit-panorama, super-rabbit-square, super-rabbit-tall и super-rabbit-tower по № 124 в lobby/banners/PROMPT.md (размерите и стилът са в същия файл). Героят да прилича на заека от играта: виж app/public/asset-packs/gold/games/super-rabbit/ и https://martinbrankov.github.io/Card-games/play.html?game=super-rabbit. Без текст и без рамка. Запиши ги в ai-team/data/assets/gpt/lobby/ и ги вкарай с lobby/scripts/import_art.py и lobby/scripts/small.py върху временните със същите имена.
+```
 
 ## Поръчка за Codex: Небесни мостове (19.12.2026) – ✅ вкарано
 

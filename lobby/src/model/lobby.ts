@@ -101,6 +101,21 @@ export const LOBBY_ART_ID = 'lobby';
 /** A kind's section background in `lobby/banners/` is `section-<kind id>-panorama.webp`. */
 export const SECTION_ART_PREFIX = 'section-';
 
+/**
+ * The saved lobby (the database's) with the games it does not know yet, each where the built `first` (lobby.json) puts
+ * it: a new game appears in its own kind, not under `rest`. What the saved lobby lists stays as it is.
+ */
+export function withNewGames(config: LobbyConfig, first: LobbyConfig): LobbyConfig {
+    const listed = new Set(config.categories.flatMap((c) => c.games.map((g) => g.id)));
+    return {
+        ...config,
+        categories: config.categories.map((category) => {
+            const added = first.categories.find((c) => c.id === category.id)?.games.filter((g) => !listed.has(g.id)) ?? [];
+            return added.length ? { ...category, games: [...category.games, ...added] } : category;
+        }),
+    };
+}
+
 /** The kinds with their games, in the order of lobby.json; empty kinds are left out. */
 export function buildLobby(catalog: readonly CatalogGame[], config: LobbyConfig, banners: BannerManifest = {}): LobbyCategory[] {
     const byId = new Map(catalog.map((g) => [g.id, g]));

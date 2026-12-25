@@ -1,0 +1,600 @@
+import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
+import type { Settings } from '../elements';
+import { GlassPanes, styleCaption } from '../elements/base/glass';
+import { Component, type ComponentContext } from './base/Component';
+import { fontFamily } from '../elements/base/theme';
+import { fadeHint, shadeHint } from './base/hint';
+import type { RabbitHero } from './RabbitHero';
+
+export interface RabbitPad {
+    x: number;
+    h: number;
+    w: number;
+}
+export interface RabbitItem {
+    kind: 'carrot' | 'gem' | 'heart';
+    x: number;
+    h: number;
+    taken: boolean;
+}
+export interface RabbitFoe {
+    x: number;
+    h: number;
+    fly: boolean;
+    /** It walks to the left. */
+    left: boolean;
+    beaten: boolean;
+}
+/** One frame of the run. Lengths in world points, heights above the ground. */
+export interface RabbitRun {
+    phase: 'playing' | 'pause' | 'won' | 'lost';
+    time: number;
+    x: number;
+    h: number;
+    vx: number;
+    vy: number;
+    facing: number;
+    standing: number | null;
+    hearts: number;
+    carrots: number;
+    gems: number;
+    kills: number;
+    /** Seconds left: it cannot be hurt; its hit is still going. */
+    safe: number;
+    hit: number;
+    items: RabbitItem[];
+    foes: RabbitFoe[];
+}
+export interface RabbitTexts {
+    /** The keyboard's keys, shown for a while on a computer. */
+    keys: string;
+}
+
+const ART = ['forest', 'ground', 'ledge', 'tree', 'bush', 'carrot', 'gem', 'heart', 'ogre', 'bat', 'gate'] as const;
+type Art = (typeof ART)[number];
+
+export interface RabbitViewConfig {
+    texts: RabbitTexts;
+    /** The address of the 3D rabbit's files (`host.packUrl`); '' = the drawn one. */
+    models: string;
+    /** Where the gate stands. */
+    end: number;
+    pads: RabbitPad[];
+    /** Most hearts. */
+    hearts: number;
+    assets: Record<Art, string | null>;
+}
+export interface RabbitViewCommands {
+    resize: { width: number; height: number; topInset?: number };
+    frame: RabbitRun;
+}
+export interface RabbitViewOutput {
+    /** What is held now: the direction (-1, 0, 1) and the hit button. */
+    hold: { dir: number; hit: boolean };
+    press: 'jump' | 'drop' | 'hit';
+    /** The pause button or key; also the keyboard's answer to an open dialog. */
+    pause: void;
+}
+
+const DEFAULTS: RabbitViewConfig = {
+    texts: { keys: '' },
+    models: '',
+    end: 1000,
+    pads: [],
+    hearts: 3,
+    assets: Object.fromEntries(ART.map((name) => [name, null])) as Record<Art, null>,
+};
+
+/** Flat colours in place of missing pictures. */
+const FLAT: Record<Art, number> = {
+    forest: 0x98dfed, ground: 0x6d8f3a, ledge: 0x7c9b45, tree: 0x3f7d53, bush: 0x4d8f4f, carrot: 0xff8a2a, gem: 0x49d6ff, heart: 0xff4b56, ogre: 0x7a3f9b, bat: 0xb3283a, gate: 0x8a5a33,
+};
+const SPARK = { carrot: 0xffcb32, gem: 0x71ffff, heart: 0xff7a86 };
+const FACE = 0x0b263e;
+const GOLD = 0xffd98a;
+/** The ground stands this far down the screen. */
+const GROUND_AT = 0.76;
+const PANEL_W = 336;
+const PANEL_H = 58;
+
+type Key = 'left' | 'right' | 'drop' | 'hit' | 'jump';
+interface Pad {
+    key: Key;
+    x: number;
+    y: number;
+    r: number;
+}
+interface Spark {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    life: number;
+    colour: number;
+}
+const KEYS: Record<string, Key> = {
+    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
+    ArrowDown: 'drop', KeyS: 'drop', KeyX: 'hit', KeyF: 'hit',
+};
+const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+
+/**
+ * „Супер Заек“ on the screen: a sunny forest in layers that drift at their own speeds, ledges, carrots, crystals,
+ * enemies and a 3D rabbit between them; above, a plate with the hearts and the way to the gate; below, the buttons for
+ * the fingers (they answer to a mouse too). It draws the run it is given and says what is held and pressed; the rules are the game's.
+ */
+export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, RabbitViewOutput> {
+    declare readonly sceneReady?: Promise<void>;
+    private readonly scenery = this.addChild(new Container());
+    private readonly far = this.scenery.addChild(new Container());
+    private readonly trees = this.scenery.addChild(new Container());
+    private readonly world = this.scenery.addChild(new Container());
+    private readonly near = this.scenery.addChild(new Container());
+    private readonly motes = this.scenery.addChild(new Graphics());
+    private readonly sky: Sprite;
+    private readonly itemsLayer: Container;
+    private readonly foesLayer: Container;
+    private readonly shadow: Graphics;
+    private readonly actor: Container;
+    private readonly standIn: Graphics;
+    private readonly blows: Graphics;
+    private readonly panes = this.addChild(new GlassPanes(this.frost));
+    private readonly hud = this.addChild(new Graphics());
+    private readonly hearts: Sprite[] = [];
+    private readonly carrots: Text;
+    private readonly gems: Text;
+    private readonly marks: Sprite[];
+    private readonly help = this.addChild(new Container());
+    private hero?: RabbitHero;
+    private run?: RabbitRun;
+    private readonly sparks: Spark[] = [];
+    private readonly keys = new Set<Key>();
+    private readonly fingers = new Map<number, Key>();
+    private touch = false;
+    private readonly keysWidth: number;
+    private pads: Pad[] = [];
+    private pauseAt: { x: number; y: number } | null = null;
+    private camera = 0;
+    private lift = 0;
+    private w = 1;
+    private h = 1;
+    private topInset = 0;
+
+    constructor(settings?: Settings<RabbitViewConfig>, context?: ComponentContext) {
+        super('RabbitView', DEFAULTS, settings, context);
+        this.sky = this.picture(this.far, 'forest', 0, 0, 1);
+        this.plant();
+        this.pave();
+        this.itemsLayer = this.world.addChild(new Container());
+        this.foesLayer = this.world.addChild(new Container());
+        this.shadow = this.world.addChild(new Graphics().ellipse(0, 0, 44, 9).fill({ color: 0x312016, alpha: 0.4 }));
+        this.actor = this.world.addChild(new Container());
+        this.standIn = this.actor.addChild(drawnRabbit());
+        this.blows = this.world.addChild(new Graphics());
+
+        for (let i = 0; i < this.config.hearts; i++) this.hearts.push(this.picture(this, 'heart', 0, 0, 24));
+        this.marks = [this.picture(this, 'carrot', 0, 0, 22), this.picture(this, 'gem', 0, 0, 24)];
+        const count = () => {
+            const text = this.addChild(new Text({ style: { fontFamily: fontFamily(this.context.theme, 'ui'), fontSize: 17, fontWeight: '900', fill: 0xffffff } }));
+            text.anchor.set(0, 0.5);
+            return text;
+        };
+        this.carrots = count();
+        this.gems = count();
+        const shade = this.help.addChild(new Graphics());
+        const keys = this.help.addChild(new Text({ text: this.config.texts.keys, style: { fontFamily: fontFamily(this.context.theme, 'ui'), fontSize: 15, fontWeight: '900', fill: 0xffffff } }));
+        keys.anchor.set(0.5);
+        shadeHint(shade, 0, 0, keys.width, keys.height);
+        this.keysWidth = keys.width;
+        this.help.visible = false;
+
+        this.eventMode = 'static';
+        this.touch = !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+        this.onCommand('resize', ({ width, height, topInset = 0 }) => {
+            this.w = width;
+            this.h = height;
+            this.topInset = topInset;
+            this.hitArea = new Rectangle(0, 0, width, height);
+            this.scenery.y = -topInset;
+            this.placeControls();
+            this.camera = this.cameraGoal();
+            this.render();
+        });
+        this.onCommand('frame', (run) => this.follow(run));
+        this.listenToFingers();
+        this.listenToKeys();
+        this.takePagePause();
+        if (this.config.models) this.sceneReady = this.loadHero().then(() => this.showKeys());
+    }
+
+    /** The keys, for a while, where there is a mouse and no finger. */
+    private showKeys(): void {
+        if (this.destroyed || this.touch) return;
+        this.help.visible = true;
+        fadeHint(this.help, 7000);
+    }
+
+    // ---------------------------------------------------------------- the forest
+
+    private picture(parent: Container, name: Art, x: number, y: number, width: number, height = 0): Sprite {
+        const texture = this.loadedTexture(this.config.assets[name]);
+        const sprite = parent.addChild(new Sprite(texture ?? Texture.WHITE));
+        if (!texture) sprite.tint = FLAT[name];
+        sprite.anchor.set(0.5, 1);
+        sprite.position.set(x, y);
+        sprite.setSize(width, height || (width * sprite.texture.height) / sprite.texture.width);
+        return sprite;
+    }
+
+    /** The trees behind the path and the dark bushes in front of the camera. */
+    private plant(): void {
+        for (let i = 0; i * 789 < this.config.end * 0.62 + 2400; i++) {
+            const x = i * 789 - 48;
+            const tree = this.picture(this.trees, 'tree', x, 48, 402 + ((i * 91) % 130));
+            tree.tint = 0x91c9bc;
+            tree.alpha = 0.83;
+            if (i % 2) tree.scale.x *= -1;
+            this.picture(this.trees, 'bush', x + 155, 24, 164 + (i % 3) * 52);
+        }
+        for (let i = 0; i * 425 < this.config.end * 1.24 + 2600; i++) {
+            const bush = this.picture(this.near, 'bush', i * 425 + 30, 213 + (i % 3) * 20, 315 + ((i * 71) % 106));
+            bush.tint = 0x589795;
+            if (i % 2) bush.scale.x *= -1;
+        }
+    }
+
+    /** The ground, the ledges and the gate. */
+    private pave(): void {
+        const { end, pads } = this.config;
+        this.world.addChild(new Graphics().rect(-1500, 170, end + 5600, 1500).fill(0x302021));
+        for (let i = -1; i * 1040 < end + 2400; i++) {
+            const strip = this.picture(this.world, 'ground', i * 1040 + 520, 255, 1042, 344);
+            if (i % 2) strip.scale.x *= -1;
+        }
+        for (const pad of pads) this.picture(this.world, 'ledge', pad.x, 75 - pad.h, pad.w, 90);
+        this.picture(this.world, 'gate', end, 5, 220);
+    }
+
+    /** The 3D rabbit takes the place of the drawn one; a device that cannot draw it keeps the drawn one. */
+    private async loadHero(): Promise<void> {
+        try {
+            const { RabbitHero } = await import('./RabbitHero');
+            const hero = await RabbitHero.load(this.config.models, () => {
+                this.standIn.visible = true;
+            });
+            if (this.destroyed) {
+                hero.destroy();
+                return;
+            }
+            this.hero = hero;
+            this.actor.addChild(hero.view);
+            this.standIn.visible = false;
+            this.render();
+        } catch (error) {
+            if (!this.destroyed) console.warn('RabbitView: no WebGL rabbit, the drawn one stays', error);
+        }
+    }
+
+    // ---------------------------------------------------------------- input
+
+    /** The Emerald header has a pause button of its own. */
+    private takePagePause(): void {
+        const nav = this.uiLook.navigation;
+        if (!nav || !this.uiLook.table?.palette.adventure) return;
+        const pause = () => this.notify('pause');
+        nav.pause = pause;
+        this.once('destroyed', () => {
+            if (nav.pause === pause) delete nav.pause;
+        });
+    }
+
+    private listenToFingers(): void {
+        this.on('pointerdown', (e: FederatedPointerEvent) => {
+            const { x, y } = e.getLocalPosition(this);
+            if (this.pauseAt && Math.hypot(x - this.pauseAt.x, y - this.pauseAt.y) < 24) {
+                this.notify('pause');
+                return;
+            }
+            if (e.pointerType !== 'mouse' && !this.touch) {
+                this.touch = true;
+                this.placeControls();
+            }
+            const key = this.keyAt(x, y);
+            if (!key) return;
+            this.fingers.set(e.pointerId, key);
+            this.pressed(key);
+        });
+        this.on('globalpointermove', (e: FederatedPointerEvent) => {
+            // A thumb slides between the two arrows without leaving the glass.
+            const held = this.fingers.get(e.pointerId);
+            if (held !== 'left' && held !== 'right') return;
+            const { x, y } = e.getLocalPosition(this);
+            const key = this.keyAt(x, y);
+            if (key === held || (key !== 'left' && key !== 'right')) return;
+            this.fingers.set(e.pointerId, key);
+            this.tellHeld();
+        });
+        for (const type of ['pointerup', 'pointercancel', 'pointerupoutside'] as const) {
+            this.on(type, (e: FederatedPointerEvent) => {
+                if (this.fingers.delete(e.pointerId)) this.tellHeld();
+            });
+        }
+    }
+
+    private listenToKeys(): void {
+        const down = (e: KeyboardEvent) => {
+            if (e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.('button,input,textarea,select')) return;
+            const over = this.run?.phase !== 'playing';
+            if (e.code === 'Escape' || e.code === 'KeyP' || (over && e.code === 'Enter')) {
+                e.preventDefault();
+                if (!e.repeat) this.notify('pause');
+                return;
+            }
+            const key = KEYS[e.code];
+            if (!key) return;
+            e.preventDefault();
+            if (e.repeat || over) return;
+            this.keys.add(key);
+            this.pressed(key);
+        };
+        const up = (e: KeyboardEvent) => {
+            if (this.keys.delete(KEYS[e.code])) this.tellHeld();
+        };
+        const blur = () => this.letGo();
+        window.addEventListener('keydown', down);
+        window.addEventListener('keyup', up);
+        window.addEventListener('blur', blur);
+        this.addSubscription(() => {
+            window.removeEventListener('keydown', down);
+            window.removeEventListener('keyup', up);
+            window.removeEventListener('blur', blur);
+        });
+    }
+
+    /** The button under a finger; near is enough. */
+    private keyAt(x: number, y: number): Key | null {
+        let best: Key | null = null;
+        let nearest = 1.3;
+        for (const pad of this.pads) {
+            const d = Math.hypot(x - pad.x, y - pad.y) / pad.r;
+            if (d < nearest) [best, nearest] = [pad.key, d];
+        }
+        return best;
+    }
+
+    private pressed(key: Key): void {
+        this.tellHeld();
+        if (key === 'jump' || key === 'drop' || key === 'hit') this.notify('press', key);
+    }
+
+    private isHeld(key: Key): boolean {
+        return this.keys.has(key) || [...this.fingers.values()].includes(key);
+    }
+
+    private tellHeld(): void {
+        this.notify('hold', { dir: Number(this.isHeld('right')) - Number(this.isHeld('left')), hit: this.isHeld('hit') });
+    }
+
+    private letGo(): void {
+        if (!this.keys.size && !this.fingers.size) return;
+        this.keys.clear();
+        this.fingers.clear();
+        this.tellHeld();
+    }
+
+    // ---------------------------------------------------------------- a frame
+
+    /** The next frame: sparks where something changed, the camera a little closer to the rabbit. */
+    private follow(run: RabbitRun): void {
+        const before = this.run;
+        const dt = before ? run.time - before.time : 0;
+        this.run = run;
+        if (!before || dt < 0) {
+            this.sparks.length = 0;
+            this.fillLayers(run);
+            this.camera = this.cameraGoal();
+            this.lift = 0;
+        } else {
+            run.items.forEach((item, i) => {
+                if (item.taken && !before.items[i].taken) this.burst(item.x, -item.h, SPARK[item.kind]);
+            });
+            run.foes.forEach((foe, i) => {
+                if (foe.beaten && !before.foes[i].beaten) this.burst(foe.x, -36 - foe.h, 0xffca4e);
+            });
+            if (run.hearts < before.hearts) this.burst(run.x, -run.h - 55, 0xff4b41);
+            this.camera += (this.cameraGoal() - this.camera) * Math.min(1, dt * 8);
+            this.lift += (Math.max(0, run.h - 225) - this.lift) * Math.min(1, dt * 6);
+            this.fly(dt);
+        }
+        if (run.phase !== 'playing') this.letGo();
+        this.hero?.pose({ facing: run.facing, vx: run.vx, vy: run.vy, hitting: run.hit > 0, grounded: run.standing !== null, time: run.time, dt: Math.max(0, dt) });
+        this.render();
+    }
+
+    private fillLayers(run: RabbitRun): void {
+        for (const layer of [this.itemsLayer, this.foesLayer]) for (const child of layer.removeChildren()) child.destroy();
+        for (const item of run.items) this.picture(this.itemsLayer, item.kind, item.x, -item.h, item.kind === 'carrot' ? 38 : 49);
+        for (const foe of run.foes) this.picture(this.foesLayer, foe.fly ? 'bat' : 'ogre', foe.x, -foe.h, foe.fly ? 94 : 77);
+    }
+
+    private burst(x: number, y: number, colour: number): void {
+        for (let i = 0; i < 13; i++) {
+            this.sparks.push({ x, y, vx: Math.random() * 340 - 170, vy: -Math.random() * 330, life: 0.25 + Math.random() * 0.25, colour });
+        }
+    }
+
+    private fly(dt: number): void {
+        for (let i = this.sparks.length - 1; i >= 0; i--) {
+            const s = this.sparks[i];
+            s.life -= dt;
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.vy += 890 * dt;
+            if (s.life <= 0) this.sparks.splice(i, 1);
+        }
+    }
+
+    /** Screen points per world point: a phone held upright sees about 540 of the path, a wide screen its height. */
+    private get zoom(): number {
+        const height = this.h + this.topInset;
+        return Math.min(height / 720, Math.max(this.w / 540, height / 1350));
+    }
+
+    private cameraGoal(): number {
+        const width = this.w / this.zoom;
+        return clamp((this.run?.x ?? 0) - width * 0.32, 0, Math.max(0, this.config.end + 175 - width));
+    }
+
+    protected render(): void {
+        const run = this.run;
+        if (!run) return;
+        this.drawWorld(run);
+        this.drawHud(run);
+    }
+
+    private drawWorld(run: RabbitRun): void {
+        const zoom = this.zoom,
+            width = this.w / zoom,
+            height = (this.h + this.topInset) / zoom,
+            base = height * GROUND_AT;
+        const { camera, lift, sky } = this;
+        this.scenery.scale.set(zoom);
+        const wide = Math.max(width + 430, height * 2);
+        sky.setSize(wide, wide / 2);
+        sky.position.set(wide / 2 - (wide - width) * (0.25 + (0.55 * camera) / this.config.end), height + (wide / 2 - height) * 0.42 + lift * 0.08);
+        this.trees.position.set(-camera * 0.62, base + lift * 0.65);
+        this.world.position.set(-camera, base + lift);
+        this.near.position.set(-camera * 1.24, base + lift * 1.15);
+
+        run.items.forEach((item, i) => {
+            const sprite = this.itemsLayer.children[i];
+            sprite.visible = !item.taken;
+            sprite.y = 18 - item.h + Math.sin(run.time * 3 + item.x) * 5;
+        });
+        run.foes.forEach((foe, i) => {
+            const sprite = this.foesLayer.children[i];
+            sprite.visible = !foe.beaten;
+            sprite.position.set(foe.x, -foe.h - Math.abs(Math.sin((run.time * 1.6 + i * 3) * 4)) * 5);
+            sprite.scale.x = Math.abs(sprite.scale.x) * (foe.left ? 1 : -1); // the pictures look to the left
+        });
+        this.actor.position.set(run.x, 14 - run.h);
+        this.actor.visible = run.safe <= 0 || run.phase !== 'playing' || Math.floor(run.time * 12) % 3 !== 0;
+        this.standIn.scale.x = run.facing;
+        let floor = 0;
+        for (const pad of this.config.pads) if (Math.abs(run.x - pad.x) < pad.w * 0.47 && run.h >= pad.h) floor = Math.max(floor, pad.h);
+        this.shadow.position.set(run.x, -floor);
+        this.shadow.alpha = 1 / (1 + (run.h - floor) * 0.018);
+
+        const g = this.blows.clear();
+        if (run.hit > 0) {
+            const angle = run.facing > 0 ? 0 : Math.PI;
+            for (const [r, stroke] of [[96, { color: 0xffae19, width: 19, alpha: 0.7 }], [98, { color: 0xfffadc, width: 7 }]] as const) {
+                g.moveTo(run.x + r * Math.cos(angle - 1), -run.h - 54 + r * Math.sin(angle - 1)).arc(run.x, -run.h - 54, r, angle - 1, angle + 1).stroke(stroke);
+            }
+        }
+        for (const s of this.sparks) g.circle(s.x, s.y, Math.min(5, s.life * 21)).fill(s.colour);
+        const m = this.motes.clear();
+        for (let i = 0; i < 42; i++) {
+            const x = (((i * 193 - camera * 0.8 + run.time * 15) % width) + width) % width;
+            m.circle(x, ((i * 111) % base) + Math.sin(run.time + i) * 20, 1 + (i % 3)).fill({ color: 0xffffb1, alpha: 0.4 + 0.35 * Math.sin(run.time * 2 + i) });
+        }
+    }
+
+    // ---------------------------------------------------------------- the plate and the buttons
+
+    /** Two arrows under the left thumb; drop, hit and the big jump under the right one. */
+    private placeControls(): void {
+        const { w, h } = this;
+        this.pauseAt = this.uiLook.navigation?.pause ? null : { x: w / 2 + Math.min(PANEL_W, w - 24) / 2 - 24, y: 8 + PANEL_H / 2 };
+        const s = clamp(Math.min(w / 390, h / 330), 0.62, 1.25);
+        const y = h - 74 * s;
+        this.pads = [
+            { key: 'left', x: 52 * s, y, r: 36 * s },
+            { key: 'right', x: 136 * s, y, r: 36 * s },
+            { key: 'jump', x: w - 54 * s, y: y - 10 * s, r: 42 * s },
+            { key: 'hit', x: w - 140 * s, y: y + 14 * s, r: 34 * s },
+            { key: 'drop', x: w - 130 * s, y: y - 70 * s, r: 27 * s },
+        ];
+        if (this.touch) this.help.visible = false;
+        this.help.scale.set(Math.min(1, (w - 24) / Math.max(1, this.keysWidth)));
+        this.help.position.set(w / 2, 8 + PANEL_H + 26);
+    }
+
+    private drawHud(run: RabbitRun): void {
+        const glass = this.uiLook.glass;
+        const g = this.hud.clear();
+        this.panes.reset();
+        const width = Math.min(PANEL_W, this.w - 24),
+            left = (this.w - width) / 2,
+            top = 8;
+        if (glass) this.panes.show(left, top, width, PANEL_H);
+        else g.roundRect(left, top, width, PANEL_H, 18).fill({ color: FACE, alpha: 0.9 }).stroke({ color: GOLD, width: 1.6 });
+        const row = top + 21;
+        const tight = Math.min(1, width / 300); // a phone held sideways has a narrow plate
+        this.hearts.forEach((heart, i) => {
+            heart.setSize(24 * tight, (24 * tight * heart.texture.height) / heart.texture.width);
+            heart.position.set(left + 14 + (14 + i * 26) * tight, row + 11 * tight);
+            heart.alpha = i < run.hearts ? 1 : 0.22;
+        });
+        const room = width - 14 - 98 * tight - (this.pauseAt ? 38 : 0);
+        [this.carrots, this.gems].forEach((text, i) => {
+            const x = left + 14 + 104 * tight + (i * room) / 2;
+            this.marks[i].position.set(x, row + 12);
+            text.scale.set(tight);
+            text.position.set(x + 15, row);
+            text.text = i ? `${run.gems}/${run.items.filter((item) => item.kind === 'gem').length}` : String(run.carrots);
+            if (glass) styleCaption(text, glass.preset);
+        });
+        const way = width - (this.pauseAt ? 78 : 40);
+        const done = clamp(run.x / this.config.end, 0, 1);
+        g.roundRect(left + 20, top + 41, way, 7, 3.5).fill({ color: 0x000d18, alpha: 0.6 });
+        g.roundRect(left + 20, top + 41, Math.max(7, way * done), 7, 3.5).fill(0x8fe04a);
+        g.circle(left + 20 + Math.max(3.5, way * done), top + 44.5, 5).fill(0xffffff);
+
+        const ink = glass ? this.frost.ink : 0xffffff;
+        if (this.pauseAt) {
+            const { x, y } = this.pauseAt;
+            if (!glass) g.circle(x, y, 16).fill(0x061527).stroke({ color: GOLD, width: 1.4 });
+            for (const dx of [-6, 2]) g.roundRect(x + dx, y - 7, 4, 14, 1.5).fill(ink);
+        }
+        for (const pad of this.pads) this.drawPad(g, pad, ink);
+    }
+
+    private drawPad(g: Graphics, { key, x, y, r }: Pad, ink: number): void {
+        const held = this.isHeld(key);
+        const main = key === 'jump';
+        if (this.uiLook.glass) this.panes.show(x - r, y - r, r * 2, r * 2, held ? 'pressed' : 'normal');
+        else {
+            g.circle(x, y, r).fill({ color: main ? 0xf09a1a : FACE, alpha: held ? 1 : 0.86 }).stroke({ color: held ? 0xffffff : GOLD, width: 2.4 });
+            g.circle(x, y, r - 5).stroke({ color: GOLD, width: 1, alpha: 0.55 });
+        }
+        const s = r * 0.36;
+        const shape: Record<Key, number[]> = {
+            left: [-1.1, 0, 0.7, -1.05, 0.7, 1.05],
+            right: [1.1, 0, -0.7, -1.05, -0.7, 1.05],
+            jump: [0, -1.1, 1.05, 0.7, -1.05, 0.7],
+            drop: [0, 1.1, 1.05, -0.7, -1.05, -0.7],
+            hit: [0.35, -1.45, -0.95, 0.25, -0.1, 0.25, -0.35, 1.45, 0.95, -0.3, 0.1, -0.3],
+        };
+        g.poly(shape[key].map((n, i) => (i % 2 ? y : x) + n * s)).fill(ink);
+    }
+
+    override destroy(): void {
+        if (this.destroyed) return;
+        this.hero?.destroy();
+        this.hero = undefined;
+        super.destroy({ children: true });
+    }
+}
+
+/** A simple rabbit in a cape, facing right; its feet are at the origin, like the 3D one's. */
+function drawnRabbit(): Graphics {
+    const g = new Graphics();
+    g.poly([-8, -78, -52, -22, -14, -26]).fill(0xd3303a);
+    for (const x of [-10, 9]) g.ellipse(x, -128, 7, 24).fill(0xf3e4d2).ellipse(x, -126, 3, 16).fill(0xf0a9a0);
+    g.ellipse(0, -50, 21, 27).fill(0x2b2f38);
+    g.ellipse(-10, -18, 12, 7).ellipse(12, -18, 12, 7).fill(0xf3e4d2);
+    g.circle(2, -92, 22).fill(0xf3e4d2);
+    g.circle(9, -95, 3.4).fill(0x1c1a1f).circle(21, -88, 3).fill(0xe2757b);
+    return g;
+}

@@ -9,7 +9,7 @@
  */
 import { GAMES } from '@app/core/game/catalog';
 import initial from '../lobby/data/lobby.json';
-import { buildLobby, type LobbyCategoryConfig as Category, type LobbyGameConfig as Game, type LobbyConfig } from '../lobby/src/model/lobby';
+import { buildLobby, withNewGames, type LobbyCategoryConfig as Category, type LobbyGameConfig as Game, type LobbyConfig } from '../lobby/src/model/lobby';
 import { SHAPES } from '../lobby/src/model/shapes';
 import initialFlags from '../shared/flags.json';
 import { FEATURE_IDS, FEATURES, gameValue, parseFlags, withCategories, type FlagsConfig } from '../shared/flags';
@@ -99,7 +99,7 @@ let operators: Named[] = [];
 
 /** Expose automatic catalog entries too, without changing their category on hide. */
 function editable(source: LobbyConfig) {
-    const data = structuredClone(source);
+    const data = structuredClone(withNewGames(source, initial));
     data.spotlight ??= { games: [] };
     const rest = data.categories.find(c => c.rest) ?? data.categories.at(-1)!;
     const listed = new Set(data.categories.flatMap(c => c.games.map(g => g.id)));

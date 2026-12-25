@@ -118,7 +118,7 @@ docs        → core data modules only         npm: virtual:docs-model, virtual:
 pages       → core (+ page helpers, shared)  npm: none   (src/*.ts: play.ts, showcase.ts …; STANDALONE prototypes listed in the script)
 ```
 
-The script checks static and dynamic (`import('…')`) imports. A page that builds its own scene (`carrot.ts`, `sprint.ts`, `wolf.ts`, `samurai-stage.ts`) is a known exception in `STANDALONE`; don't add another one – make it a catalog game.
+The script checks static and dynamic (`import('…')`) imports. A page that builds its own scene (`sprint.ts`, `wolf.ts`, `samurai-stage.ts`) is a known exception in `STANDALONE`; don't add another one – make it a catalog game.
 
 - Every element / component / game has three layers: input `config` (with `texts`, `assets`), communication `commands`, `output` – typed RxJS `SignalBus`es. Parts never hold references to each other's internals; they talk through signals, wired by the level above.
 - A game = **Factory** (asset roles, builds configured components and the logic) + **Logic** (XState machine; rules are pure functions returning `Step { context, events }`) + **Game** (wiring + layout). Games put **only components** on the scene; if something new must appear, write a component first.
@@ -138,7 +138,7 @@ The script checks static and dynamic (`import('…')`) imports. A page that buil
 ## The lobby (`lobby/`)
 
 - A consumer of the app like the design tool, but Pixi-free: it imports only `@app/core/game/catalog`. A new game appears by itself (in the kind marked `rest`); to place it, add `{ "id", "shape", "mark" }` to a kind in `lobby/data/lobby.json`.
-- **The live lobby and flags are in the database** (Martin, 19.12.2026: „Всичко трябва да минава през базата и през сървъра ни“): the backoffice saves them through our server (`server/platform/site-store.mjs`), the published lobby and `play.html` read `https://api.gamuko.com/site/<lobby|flags>.json`. Once the database is connected, `lobby/data/lobby.json` and `shared/flags.json` are only the first value and the fallback: a change there does not reach the live site. Placements and flags change in the backoffice on admin.gamuko.com (tell Martin what to set); never write to GitHub from the backoffice again.
+- **The live lobby and flags are in the database** (Martin, 19.12.2026: „Всичко трябва да минава през базата и през сървъра ни“): the backoffice saves them through our server (`server/platform/site-store.mjs`), the published lobby and `play.html` read `https://api.gamuko.com/site/<lobby|flags>.json`. Once the database is connected, `lobby/data/lobby.json` and `shared/flags.json` are only the first value and the fallback: a change there does not reach the live site – except for a game the saved lobby does not list yet: it goes to the kind, shape and badge `lobby.json` gives it (`withNewGames`), so place every new game there. Placements and flags change in the backoffice on admin.gamuko.com (tell Martin what to set); never write to GitHub from the backoffice again.
 - Banner shapes (`hero`, `landscape`, `wide`, `tower`, `tall`, `slim`, `square`, `small` or `"WxH"` cells) are packed without holes by the pure `lobby/src/model/packer.ts` (tested in `lobby/tests`); pictures `lobby/banners/<id>-wide|tall|square.webp` are found by name at build time. Human guide: `app/docs/lobby.md`.
 
 ## Conventions

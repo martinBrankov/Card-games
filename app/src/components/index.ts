@@ -113,6 +113,7 @@ export { FlightSky, type FlightSkyConfig, type FlightSkyCommands, type FlightSky
 export { RosterPanel, type RosterPanelConfig, type RosterPanelCommands, type RosterPanelOutput, type RosterRow } from './RosterPanel';
 
 export { ColourSquareBoard } from './ColourSquareBoard';
+export { RabbitView, type RabbitViewConfig, type RabbitViewCommands, type RabbitViewOutput, type RabbitTexts, type RabbitRun, type RabbitPad, type RabbitItem, type RabbitFoe } from './RabbitView';
 export { SprintView, type SprintTexts, type SprintViewConfig } from './SprintView';
 
 export { SamuraiView, type SamuraiTexts, type SamuraiViewConfig } from './SamuraiView';

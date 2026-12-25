@@ -26,7 +26,7 @@ async def check(base):
             await dialog.get_by_role('button', name='Затвори').click()
             await expect(dialog).to_be_hidden()
             await expect(page).to_have_url(lobby)
-            for path in ('sprint.html', 'carrot.html', 'wolf.html', 'showcase.html', 'play.html?game=belot&v=test'):
+            for path in ('sprint.html', 'wolf.html', 'showcase.html', 'play.html?game=belot&v=test'):
                 await page.goto(base + path, wait_until='commit')
                 await page.wait_for_url(lobby + '**')
                 await expect(dialog).to_be_visible()

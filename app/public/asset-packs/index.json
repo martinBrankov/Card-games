@@ -351,6 +351,17 @@
     "contraption<Част>": "Верижна машина: contraptionBall, contraptionBasket, contraptionBasketFront (предната стена на кошницата – пред топчето), contraptionPipe (тръбата), contraptionWall, частите contraptionPlank / Spring / Fan, contraptionTray (кутията с частите), contraptionTrayTop (предният ръб на тезгяха)",
     "rails<Част>": "Релси: плочките railsStraight / Curve / Cross / Grass / Rock (гледани отгоре, завоят свързва север и изток; с прозрачна земя – поляната на фона се вижда), railsBolt, railsTrain (влакът отгоре, надясно), railsStation, railsFrame (рамката около плочка с релси: орех и злато, прозрачна отвътре)",
     "emeraldPortraits": "Портретите на четиримата играчи на Изумрудената маса (един лист 2 × 2, по един във всеки ъгъл)",
+    "rabbitForest": "Супер Заек: гората зад пътеката",
+    "rabbitGround": "Супер Заек: земята",
+    "rabbitLedge": "Супер Заек: висока платформа",
+    "rabbitTree": "Супер Заек: дърво",
+    "rabbitBush": "Супер Заек: храст",
+    "rabbitCarrot": "Супер Заек: морков",
+    "rabbitGem": "Супер Заек: кристал",
+    "rabbitHeart": "Супер Заек: сърце",
+    "rabbitOgre": "Супер Заек: пазач на гората",
+    "rabbitBat": "Супер Заек: прилеп",
+    "rabbitGate": "Супер Заек: портата на финала",
     "headerTitlePlate": "Табелата зад името на играта в горната лента (класическият вид)"
   },
   "packs": [

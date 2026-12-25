@@ -6,7 +6,7 @@ import { GAMES } from '@app/core/game/catalog';
 import configJson from '../data/lobby.json';
 import { pickBanner, pictureUrl } from '../src/model/banners';
 import { HEADER_TRANSITIONS, headerScenes, sceneForKind } from '../src/model/header';
-import { buildLobby, gameUrl, spotlightGames, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
+import { buildLobby, gameUrl, spotlightGames, withNewGames, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
 import { pack, type PackItem, type Packed } from '../src/model/packer';
 import { candidates, parseShape, SHAPES, type Shape } from '../src/model/shapes';
 
@@ -245,6 +245,17 @@ export const TESTS: [string, () => void][] = [
             const unlisted = GAMES.filter((g) => !listed.has(g.id)).map((g) => g.id);
             if (unlisted.length) console.log(`  note: not in lobby/data/lobby.json yet (shown under the rest kind): ${unlisted.join(', ')}`);
             for (const c of config.categories) for (const g of c.games) assert(parseShape(g.shape ?? config.defaultShape), `${g.id}: shape "${g.shape}"`);
+        },
+    ],
+    [
+        'lobby: a new game goes to its own kind in a saved lobby that does not know it',
+        () => {
+            const kind = (id: string, games: LobbyConfig['categories'][number]['games'], rest = false) => ({ id, name: id, color: '', rest, games });
+            const first = { ...config, categories: [kind('cards', [{ id: 'belot' }, { id: 'war', shape: 'wide' }]), kind('gone', [{ id: 'chess' }]), kind('more', [], true)] };
+            const saved = { ...config, categories: [kind('cards', []), kind('more', [{ id: 'belot', hidden: true }], true)] };
+            const merged = withNewGames(saved, first);
+            equal(merged.categories, [kind('cards', [{ id: 'war', shape: 'wide' }]), kind('more', [{ id: 'belot', hidden: true }], true)], 'new game added, moved and hidden ones kept');
+            equal(saved.categories[0].games, [], 'the saved lobby is not changed');
         },
     ],
     [

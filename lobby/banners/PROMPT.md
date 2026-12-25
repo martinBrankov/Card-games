@@ -7,6 +7,8 @@
 3. Запази всяка картинка с името на кода: `belot-wide.png`, `belot-tall.png`… и ми ги върни (папка или zip). Ако имената са други, пак става – ще ги разпозная.
 4. Минимумът е по един `-wide` за игра; `-tall` прави вертикалните банери по-хубави (иначе лобито реже хоризонталната картинка).
 
+**Нови (25.12.2026):** игра 124 – „Супер Заек“ (`super-rabbit`, секция „3D приключения“) – 5 вида банери (`-wide`, `-panorama`, `-square`, `-tall`, `-tower`). ❌ Сега са временни, от сцената на самата игра.
+
 **Нови (8.12.2026, нощта):** игрите 56–58 – за малки деца (Двойки, Форми, Балони) в новата секция „Деца“ – по 5 вида банери + лого; фонът на секцията `section-kids-panorama` (2048 × 1024, тъмно вечерно небе, без текст, украса само в горните ъгли – балони и животни) и сцената на шапката `header-kids` (два слоя, „Шапката на лобито – поръчка“). Банерите на тези три са **светли и детски** (виж описанията). ✅ Вкарани на 8.12.2026.
 
 **Нови (8.12.2026, късно):** игра 55 – „Плъзни и слей“ (пъзел, в секция „Пъзели“) – 5 вида банери + лого. ✅ Вкарани на 8.12.2026.
@@ -185,6 +187,7 @@ THE BANNERS (code = <game>-wide, -panorama, -square, -tall or -tower)
 121. kids-jigsaw - A jigsaw for small children (bright and cute): four big chunky puzzle pieces with round tabs coming together on a light table into a picture of a smiling sun over a red barn and a green meadow, one piece hovering just above its place with a sparkle; soft light; no text. Accent: sunny yellow + sky blue + gold.
 122. snooker - Snooker: a full-size snooker table from a low dramatic angle under a long lamp canopy, the cue ball rolling towards a tight triangle of red balls with the pink and the black just behind it, the other colours on their spots in soft focus, a slim cue in the foreground, a dark championship hall around. Accent: bright snooker green + mahogany + warm lamp light.
 123. sky-bridges - Sky Bridges: floating islands made of cubes above a sea of soft clouds at golden hour, moss on top and stone underneath, a small explorer built of blocks (goggles, teal jacket, orange scarf, a pick in hand) laying a plank bridge from one island to the next, glowing cyan crystals on the islands, a golden beacon glowing on the farthest island; an original blocky world, no characters, blocks or logos of any existing game. Accent: sky blue + moss green + warm gold.
+124. super-rabbit - Super Rabbit: a cream-coloured cartoon rabbit superhero in a black eye mask, a black suit with a gold belt and a short black cape, leaping over a grassy floating ledge in a sunny forest with a waterfall and blue mountains, a sparkling blue crystal just above his paw, bright carrots around, a grumpy purple horned forest ogre below; an original character, not resembling any existing game or brand. Accent: leaf green + sky blue + carrot orange.
 
 Reply to each code with the image only.
 ```

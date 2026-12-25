@@ -1,0 +1,25 @@
+import { assign, setup } from 'xstate';
+import { GameLogic } from '../base/GameLogic';
+import { fresh, hold, pause, press, tick, type Held, type Press, type Run } from './moves';
+
+const machine = setup({
+    types: {
+        context: {} as Run,
+        events: {} as { type: 'hold'; held: Held } | { type: 'press'; key: Press } | { type: 'frame'; dt: number } | { type: 'pause' } | { type: 'restart' },
+    },
+}).createMachine({
+    id: 'super-rabbit',
+    context: () => fresh(),
+    on: {
+        hold: { actions: assign(({ context, event }) => hold(context, event.held)) },
+        press: { actions: assign(({ context, event }) => press(context, event.key)) },
+        frame: { actions: assign(({ context, event }) => tick(context, event.dt)) },
+        pause: { actions: assign(({ context }) => pause(context)) },
+        restart: { actions: assign(() => fresh()) },
+    },
+});
+
+/** The run through the forest as a state machine; the rules are in moves.ts. */
+export class RabbitLogic extends GameLogic<typeof machine> {
+    protected readonly machine = machine;
+}

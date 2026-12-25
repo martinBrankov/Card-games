@@ -1,5 +1,5 @@
 import {
-    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RabbitView, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -29,6 +29,7 @@ export const RUNE_SAMPLE_ROLES = RUNE_SAMPLE_FACES.map((f) => runeFaceRole(f.col
 const KID_SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'hexagon'];
 const KID_BALLOONS = ['red', 'yellow', 'green', 'blue', 'purple', 'orange'];
 export const GOLD_BOARD_SAMPLE_ROLES = [
+    'rabbitForest', 'rabbitGround', 'rabbitLedge', 'rabbitTree', 'rabbitBush', 'rabbitCarrot', 'rabbitGem', 'rabbitHeart', 'rabbitOgre', 'rabbitBat', 'rabbitGate',
     'sudokuBoard', 'minesTray', 'minesTile', 'minesTileOpen', 'minesFlag', 'minesMine',
     'jewelsTray', 'jewelRuby', 'jewelEmerald', 'jewelSapphire', 'jewelTopaz', 'jewelAmethyst', 'jewelStar', 'jewelsSelected',
     'fifteenTray', 'fifteenTile', 'fifteenTileHome', 'hangmanKey', 'hangmanKeyHit', 'hangmanKeyMiss', 'hangmanStage3', 'hangmanWon',
@@ -933,6 +934,25 @@ export const COMPONENTS: LibraryEntry[] = [
             over: false,
         });
         return [{ caption: 'космос · корабът с двойно оръдие и щит, кристални сонди, метеор с пукнатина, стражът с лентата на живота, изстрели и награда', part: space }];
+    }),
+    component('RabbitView', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const art = (name: string) => (gold ? `gold/rabbit${name}` : null);
+        const view = make(RabbitView, {
+            end: 1400,
+            pads: [{ x: 415, h: 135, w: 234 }],
+            assets: {
+                forest: art('Forest'), ground: art('Ground'), ledge: art('Ledge'), tree: art('Tree'), bush: art('Bush'),
+                carrot: art('Carrot'), gem: art('Gem'), heart: art('Heart'), ogre: art('Ogre'), bat: art('Bat'), gate: art('Gate'),
+            },
+        });
+        view.commands.emit('resize', { width: 340, height: 560 });
+        view.commands.emit('frame', {
+            phase: 'playing', time: 1, x: 250, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 2, carrots: 4, gems: 0, kills: 0, safe: 0, hit: 0.2,
+            items: [{ kind: 'gem', x: 415, h: 200, taken: false }, { kind: 'carrot', x: 150, h: 56, taken: false }],
+            foes: [{ x: 360, h: 0, fly: false, left: true, beaten: false }],
+        });
+        return [{ caption: 'гората на „Супер Заек“ · платформа, кристал, враг, удар, табелата и бутоните (заекът тук е рисуваният заместник на 3D модела)', part: view }];
     }),
     component('RunnerTrack', ({ create }) => {
         const track = create(RunnerTrack, { width: 340, height: 300, ground: 240, runnerX: 50 });

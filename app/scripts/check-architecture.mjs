@@ -46,7 +46,6 @@ const PAGE_GLOBALS = /(?:(?<![.\w$])|(?<=globalThis\.))(localStorage|sessionStor
 
 /** Pages that build their own scene instead of starting core (why each one exists). */
 const STANDALONE = {
-    'carrot.ts': 'Super Rabbit prototype, Pixi + Three in one file; not in the catalog yet',
     'samurai-stage.ts': 'rig / animation test stage for the Samurai model',
     'sprint.ts': 'Forest Sprint without the platform renderer, for embedded browsers',
     'wolf.ts': 'Дивият зов on its own page, with a Canvas fallback',

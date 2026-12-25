@@ -10,7 +10,7 @@ export type Session = { name: string; stamp: string } | null;
 export type AuthMode = 'local' | 'server' | 'supabase';
 export const AUTH_MODES: readonly string[] = ['local', 'server', 'supabase'];
 export const SESSION_CHANNEL = 'card-games.lobby.session';
-export const PLAYER_PAGES = ['play.html', 'sprint.html', 'wolf.html', 'carrot.html', 'showcase.html'];
+export const PLAYER_PAGES = ['play.html', 'sprint.html', 'wolf.html', 'showcase.html'];
 
 export const STORE = 'profiles';
 export const ACTIVE = '$active';

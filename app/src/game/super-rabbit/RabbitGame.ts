@@ -1,0 +1,135 @@
+import { animationFrames } from 'rxjs';
+import { RabbitView, type Settings } from '../../components';
+import { AdventureDialog } from '../base/AdventureDialog';
+import { Game } from '../base/Game';
+import { GameFactory } from '../base/GameFactory';
+import type { GameHost, SceneSize } from '../base/GameHost';
+import { RABBIT_TEXTS } from './config';
+import { COURSE, GEMS, PADS } from './level';
+import { HEARTS, type Run } from './moves';
+import { RabbitLogic } from './RabbitLogic';
+
+type Config = { assetPack: string };
+
+const fill = (text: string, values: Record<string, number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+
+class RabbitFactory extends GameFactory<Config, RabbitView, RabbitLogic> {
+    protected readonly assetRoles = [];
+    protected readonly optionalAssetRoles = ['Forest', 'Ground', 'Ledge', 'Tree', 'Bush', 'Carrot', 'Gem', 'Heart', 'Ogre', 'Bat', 'Gate'].map((name) => 'rabbit' + name);
+    createComponents() {
+        const art = (name: string) => this.optionalAsset('rabbit' + name);
+        return this.create(RabbitView, {
+            texts: RABBIT_TEXTS,
+            models: this.host.packUrl('super-rabbit'),
+            end: COURSE.end,
+            pads: PADS,
+            hearts: HEARTS,
+            assets: {
+                forest: art('Forest'), ground: art('Ground'), ledge: art('Ledge'), tree: art('Tree'), bush: art('Bush'),
+                carrot: art('Carrot'), gem: art('Gem'), heart: art('Heart'), ogre: art('Ogre'), bat: art('Bat'), gate: art('Gate'),
+            },
+        });
+    }
+    createLogic() {
+        return new RabbitLogic();
+    }
+}
+
+/** „Супер Заек“: a side-scrolling platformer with a 3D hero. */
+export class RabbitGame extends Game<Config, { restart: void }, { jump: void; swing: void; carrot: void; gem: void; heal: void; beat: void; hurt: void; win: void; lose: void }> {
+    private readonly factory: RabbitFactory;
+    private readonly dialog = new AdventureDialog(this.host);
+    private view!: RabbitView;
+    private logic!: RabbitLogic;
+
+    constructor(settings: Settings<Config>, host: GameHost) {
+        super('SuperRabbit', { assetPack: 'gold' }, settings, host);
+        this.factory = new RabbitFactory(host, this.config);
+    }
+
+    protected get assetPack() {
+        return this.factory.assetPack;
+    }
+
+    protected build() {
+        this.view = this.factory.createComponents();
+        this.logic = this.factory.createLogic();
+        this.host.scene.add(this.view);
+        this.listen(this.view.output.on('hold'), (held) => this.logic.send({ type: 'hold', held }));
+        this.listen(this.view.output.on('press'), (key) => {
+            if (!this.host.menuOpen) this.logic.send({ type: 'press', key });
+        });
+        this.listen(this.view.output.on('pause'), () => {
+            if (this.host.menuOpen) return;
+            if (this.dialog.open) this.dialog.confirm(this.current.phase === 'pause');
+            else this.logic.send({ type: 'pause' });
+        });
+        this.listen(this.host.page.hidden$, (hidden) => {
+            if (hidden && this.logic.snapshot?.context.phase === 'playing') this.logic.send({ type: 'pause' });
+        });
+        this.onCommand('restart', () => this.logic.send({ type: 'restart' }));
+    }
+
+    protected layout(size: SceneSize) {
+        this.view.commands.emit('resize', size);
+    }
+
+    protected run() {
+        this.logic.start(undefined);
+        let previous = this.current;
+        this.listen(this.logic.state$, ({ context }) => {
+            this.view.commands.emit('frame', context);
+            this.announce(previous, context);
+            previous = context;
+            if (context.phase === 'playing') this.dialog.clear();
+            else this.showDialog(context);
+        });
+        let last = 0;
+        this.listen(animationFrames(), ({ timestamp }) => {
+            const dt = last ? Math.min(0.09, (timestamp - last) / 1000) : 0;
+            last = timestamp;
+            if (!this.host.menuOpen && this.current.phase === 'playing') this.logic.send({ type: 'frame', dt });
+        });
+    }
+
+    private get current(): Run {
+        return this.logic.snapshot!.context;
+    }
+
+    private announce(before: Run, now: Run) {
+        if (now.time < before.time) return; // a new run
+        if (now.jumps > before.jumps) this.notify('jump');
+        if (now.swings > before.swings) this.notify('swing');
+        if (now.kills > before.kills) this.notify('beat');
+        if (now.gems > before.gems) this.notify('gem');
+        else if (now.carrots > before.carrots) this.notify('carrot');
+        if (now.hearts > before.hearts) this.notify('heal');
+        else if (now.hearts < before.hearts) this.notify('hurt');
+        if (now.phase !== before.phase && now.phase === 'won') this.notify('win');
+        if (now.phase !== before.phase && now.phase === 'lost') this.notify('lose');
+    }
+
+    private showDialog(s: Run) {
+        const t = RABBIT_TEXTS;
+        const paused = s.phase === 'pause';
+        this.dialog.show({
+            title: paused ? t.pause : s.phase === 'won' ? t.won : t.lost,
+            summary: {
+                caption: t.place,
+                lines: [fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: s.foes.length })],
+                progress: { label: t.gems, count: s.gems, total: GEMS, elapsed: Math.floor(s.time) },
+            },
+            resume: paused ? t.resume : undefined,
+            restart: paused ? t.restart : t.again,
+        }, (action) => this.logic.send({ type: action === 'resume' ? 'pause' : 'restart' }));
+    }
+
+    protected teardown() {
+        this.dialog.clear();
+        this.logic?.destroy();
+        if (this.view) {
+            this.host.scene.remove(this.view);
+            this.view.destroy();
+        }
+    }
+}
