@@ -336,3 +336,8 @@ PNG асети за интеграция в проекта.
 | `lobby/sky-bridges-panorama` | 1774 × 887 | Небесни мостове / panorama |
 | `lobby/sky-bridges-tower` | 887 × 1774 | Небесни мостове / tower |
 | `lobby/sky-bridges-logo` | 1536 × 1024 | Небесни мостове / logo |
+| `lobby/super-rabbit-wide` | 1536 × 1024 | Супер Заек / wide |
+| `lobby/super-rabbit-panorama` | 2048 × 1024 | Супер Заек / panorama |
+| `lobby/super-rabbit-tall` | 1024 × 1536 | Супер Заек / tall |
+| `lobby/super-rabbit-square` | 1024 × 1024 | Супер Заек / square |
+| `lobby/super-rabbit-tower` | 1024 × 2048 | Супер Заек / tower |

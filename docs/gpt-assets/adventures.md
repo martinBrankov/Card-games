@@ -48,12 +48,12 @@
 
 ## Супер Заек (super-rabbit)
 
-Картинките на играта са готови и са в `gold/games/super-rabbit/`; 3D заекът е в `super-rabbit/hero.glb`. Липсват само банерите.
+Картинките на играта са готови и са в `gold/games/super-rabbit/`; 3D заекът е в `super-rabbit/hero.glb`. Петте банера са в лобито.
 
 | Код | Роля | Форма | Фон | Описание за GPT |
 |---|---|---|---|---|
 | super-rabbit/forest, ground, ledge, tree, bush, carrot, gem, heart, ogre, bat, gate | ✅ `rabbitForest` … `rabbitGate` | различни | forest плътен, другите прозрачни | Слънчева гора, земя, платформа, дърво, храст, морков, кристал, сърце, двама врагове и портата. |
-| super-rabbit (банери) | ❌ лоби (сега временни) | wide, panorama, square, tall, tower | Плътен | Виж `lobby/banners/PROMPT.md`, № 124. |
+| super-rabbit (банери) | ✅ лоби | wide, panorama, square, tall, tower | Плътен | Виж `lobby/banners/PROMPT.md`, № 124. |
 
 ## Пиратски морета · 3D сцена
 
