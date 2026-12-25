@@ -77,7 +77,9 @@ test('one colour for every game: „Оникс“ in the table, the menus and Be
     for (const p of colours) assert.deepEqual([p.light, p.mid, p.dark, p.panel], [belotColours().light, belotColours().mid, belotColours().dark, belotColours().panel]);
     assert.equal(groupFor('chess')?.ownBackground, true);
     assert.equal(groupFor('santase')?.ownBackground, undefined);
-    assert.equal(groupFor('savanna')?.adventure, true);
+    assert.ok(colours.every((p) => p.adventure)); // the look of the 3D adventures everywhere
+    assert.equal(groupFor('savanna')?.pauses, true);
+    assert.equal(groupFor('chess')?.pauses, undefined);
 });
 
 test('the build of one game takes its own files, the page`s and what game.json borrows, and nothing of the other games', () => {

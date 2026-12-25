@@ -27,10 +27,13 @@ function gradient(colors: number[]) {
 }
 
 /** Prepare just this game's 2:1 banner once. Its lower edge fades into the panel behind the heading. */
+/** The wide picture of a game for its menu (also Belot's own HTML one). */
+export const panoramaOf = (id: string) => './lobby/banners/small/' + id + '-panorama.webp';
+
 export async function adventureTheme(id: string, world?: Colours['world']) {
     const [night, accent, light, dark] = world ?? tones[id] ?? tones['pirate-seas'];
     const art = new Image();
-    art.src = './lobby/banners/small/' + id + '-panorama.webp';
+    art.src = panoramaOf(id);
     const loaded = await art.decode().then(() => true, () => false);
     let panorama: Texture | undefined;
     if (loaded) {

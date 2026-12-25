@@ -187,7 +187,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
         const parts: Container[] = [];
         const body: Container[] = [];
         let y = PAD;
-        const illustrated = adventure?.panorama && this.screenH > 300;
+        const illustrated = adventure?.panorama && !content && this.screenH > 300;
         if (this.uiLook.table && this.screenH > 300) {
             if (illustrated) {
                 y = W * .365;

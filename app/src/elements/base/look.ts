@@ -17,7 +17,10 @@ export interface Colours {
 export interface Palette extends Colours {
     /** The game keeps its own background pictures; the table gives the interface only (board games). */
     ownBackground?: boolean;
+    /** The look of the 3D adventures: a floating title, pictures in the menus, round buttons in gold rims. */
     adventure?: boolean;
+    /** A pause button in the top right corner (the 3D adventures); the other games have the sound there. */
+    pauses?: boolean;
 }
 
 /** The games of this palette keep their own background pictures under the theme (the board games). */

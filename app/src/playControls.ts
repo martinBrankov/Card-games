@@ -136,6 +136,9 @@ export function playControls(standalone = false, look: UiLook) {
         <div id="play-tip" role="status"></div>`;
     if (look.table?.palette.adventure) {
         controls.classList.add('adventure');
+    }
+    if (look.table?.palette.adventure && look.table.palette.pauses) {
+        controls.classList.add('pauses');
         const pause = document.createElement('button');
         pause.id = 'adventure-pause';
         pause.className = 'play-control';
@@ -164,7 +167,7 @@ export function playControls(standalone = false, look: UiLook) {
     if (look.tableLayout) look.navigation = {
         fullscreenLabel: () => full.hidden ? '' : full.title,
         fullscreen: () => full.click(),
-        sound: look.table?.palette.adventure ? {
+        sound: look.table?.palette.pauses ? {
             label: () => byId('mute').title,
             toggle: () => byId('mute').click(),
         } : undefined,

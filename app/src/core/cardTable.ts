@@ -9,6 +9,9 @@ const ONYX: Colours = {
 /** The colour of every game, Belot's own table too. null = each group in its own colours below, Belot in Santase's. */
 const ALL_GAMES: Colours | null = ONYX;
 
+/** The look of the 3D adventures (Martin, 25.12.2026: „всички игри да получат скин като на 3D игрите“) for every game. */
+const ADVENTURE_LOOK = true;
+
 /**
  * The Emerald table's palette per game: one per group of the lobby (Martin, 20.–21.12.2026). Core decides it for
  * a play page (`pageLook`); the parts only see the palette in `theme.look.table`.
@@ -33,7 +36,7 @@ const groups: (Palette & { ids: string[] })[] = [
     // Puzzles („Пъзели“): teal.
     { ids: ['arrow-cube','sudoku','killer-sudoku','kakuro','lights-out','word-search','nonogram','crossword','five-letters','crates','connect-colours','liquid-sort','jigsaw','colour-square','tangram','islands','falling-blocks','block-puzzle','bubbles','minesweeper','jewels','fifteen','slide-merge','pearl-snake','hangman','mahjong'], ownBackground: true, light: '#2a8585', mid: '#145f60', dark: '#052322', dialog: [0x0e4445, 0x082626, 0x061d1e], panel: 0x092d2d },
     // 3D adventures („3D приключения“): deep blue and gold.
-    { ids: ['dragon-rider','dino-valley','reef-hunter','lost-island','pirate-seas','my-kingdom','ridge-rally','eagle-flight','last-light','star-voyage','wild-west','savanna','sky-bridges','super-rabbit'], adventure: true, ownBackground: true, light: '#305f82', mid: '#133754', dark: '#061527', dialog: [0x123956, 0x09233b, 0x061929], panel: 0x0b263e },
+    { ids: ['dragon-rider','dino-valley','reef-hunter','lost-island','pirate-seas','my-kingdom','ridge-rally','eagle-flight','last-light','star-voyage','wild-west','savanna','sky-bridges','super-rabbit'], pauses: true, ownBackground: true, light: '#305f82', mid: '#133754', dark: '#061527', dialog: [0x123956, 0x09233b, 0x061929], panel: 0x0b263e },
     // Physics and sports („Физика“): brick red.
     { ids: ['billiards','snooker','air-hockey','pinball','mini-golf','merge','slingshot','cannons','snake','bricks','table-tennis','bowling','darts','basketball','penalties','curling','archery','fishing','flappy','space-shooter','forest-sprint','wild','runner'], ownBackground: true, light: '#b4553a', mid: '#873524', dark: '#2e100a', dialog: [0x61261a, 0x36150e, 0x2a100b], panel: 0x3f1911 },
     // Building and machines („Строене“): slate cyan.
@@ -47,7 +50,7 @@ const groups: (Palette & { ids: string[] })[] = [
 /** The palette of a game, or undefined (a game without the Emerald table). */
 export const groupFor = (id: string): Palette | undefined => {
     const group = groups.find(g => g.ids.includes(id));
-    return group && { ...group, ...ALL_GAMES };
+    return group && { ...group, ...ALL_GAMES, adventure: ADVENTURE_LOOK || !!group.pauses };
 };
 
 /** The colours of Belot's own HTML table (core/belotEmerald). */

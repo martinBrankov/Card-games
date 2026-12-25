@@ -9,6 +9,7 @@ import template from './table.html?raw';
 import css from './table.css?inline';
 import './fonts.css';
 import { belotColours } from '../cardTable';
+import { panoramaOf } from './adventure';
 import { inColours } from './sharedTable';
 import { emeraldPortraits, loadEmeraldFonts } from '../emeraldPack';
 
@@ -42,6 +43,13 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
     // the portraits and fonts come from the emerald asset pack
     void loadEmeraldFonts();
     void emeraldPortraits().then(url => host.style.setProperty('--portraits', 'url("' + url + '")'));
+    // the menu's picture, as in the other games' dialogs; without it the spade stays
+    const art = new Image();
+    art.onload = () => {
+        host.style.setProperty('--panorama', 'url("' + new URL(art.src, location.href).href + '")');
+        root.querySelector('#modal')!.classList.add('illustrated');
+    };
+    art.src = panoramaOf('belot');
     const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
     const modal = $('#modal') as HTMLDialogElement;
     const panel = $('#panel');
@@ -122,7 +130,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         }]);
         items.push(['Правила', rules, 'rules']);
         if (!full.hidden) items.push([full.title, () => { close(); fullscreen(); }, document.fullscreenElement ? 'shrink' : 'full']);
-        items.push(['Към лобито', () => back.click()]);
+        items.push(['Към лобито', () => back.click(), 'home']);
         show('Белот', '', items);
     }
     function results() {

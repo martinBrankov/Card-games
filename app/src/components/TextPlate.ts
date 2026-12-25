@@ -134,7 +134,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             const w = Math.min(this.config.width, caption.width + prefix + 24);
             const x = Math.max(0, Math.min(this.config.width - w, caption.x - (prefix + w) / 2));
             this.shade.clear().roundRect(x, 0, w, this.config.height, 14)
-                .fill({ color: this.uiLook.table.palette.panel, alpha: .86 }).stroke({ color: 0xffda8b, alpha: .3, width: 1 });
+                .fill({ color: this.uiLook.table.palette.panel, alpha: .86 }).stroke({ color: 0xefbb5f, alpha: this.uiLook.table.adventure ? .85 : .3, width: 1.2 });
         } else shadeHint(this.shade, caption.x - prefix / 2, this.config.height / 2, caption.width + prefix, caption.height);
         if (this.lastHint === text) return;
         this.lastHint = text;

@@ -108,9 +108,17 @@ async function title(name: string, p: Palette, gameId: string) {
         c.shadowOffsetY = 6;
         c.textAlign = 'center';
         c.font = '700 83px EmeraldLora, serif';
-        c.strokeStyle = '#041728a6';
-        c.lineWidth = 6;
         c.lineJoin = 'round';
+        if (!p.pauses) {
+            // many of these games are bright (children's, paper): a dark halo keeps the title readable there
+            c.strokeStyle = '#0a0a0c99';
+            c.lineWidth = 16;
+            c.shadowColor = '#000';
+            c.shadowBlur = 22;
+            c.strokeText(words, 0, 94, 924);
+        }
+        c.strokeStyle = p.pauses ? '#041728a6' : '#0a0a0c';
+        c.lineWidth = 6;
         c.strokeText(words, 0, 94, 924);
         c.fillText(words, 0, 94, 924);
         const gold = c.createLinearGradient(0, -44, 0, 50);
@@ -145,7 +153,8 @@ async function title(name: string, p: Palette, gameId: string) {
             badge.beginPath();
             badge.arc(0, 0, 11, 0, Math.PI * 2);
             badge.fill();
-        } else {
+        } else if (!p.pauses) badge.drawImage(mark, -46, -52, 92, 92);
+        else {
             badge.beginPath();
             badge.moveTo(0, -46);
             badge.lineTo(38, 0);

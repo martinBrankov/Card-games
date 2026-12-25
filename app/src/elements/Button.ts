@@ -346,11 +346,12 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             const suit = /^[♣♦♥♠]$/.test(this.labelText.text);
             const fill = suit ? 0xfffcf2 : primary ? 0xffd57f : this.config.variant === 'danger' ? 0x7d2634 : this.uiLook.table.palette.panel;
             const color = suit ? (/[♦♥]/.test(this.labelText.text) ? 0xdc233d : 0x142332) : primary ? 0x322101 : 0xfffdf3;
+            const round = this.uiLook.table.adventure && !suit ? h / 2 : 14;
             this.skin.y = dy;
             this.skin.drawShape({ fill: this.config.dialogAction && !primary ? 0xffffff : fill,
                 fillAlpha: primary || suit ? 1 : this.config.dialogAction ? .045 : .9,
-                border: primary ? 0xffe6ae : 0xffda8b, borderAlpha: primary ? 1 : .5,
-                borderWidth: 1, radius: 14, shadow: primary }, w, h, 14, primary && !suit ? goldGradient() : undefined);
+                border: primary ? 0xffe6ae : 0xffda8b, borderAlpha: primary ? 1 : this.uiLook.table.adventure ? .85 : .5,
+                borderWidth: this.uiLook.table.adventure ? 1.3 : 1, radius: round, shadow: primary }, w, h, round, primary && !suit ? goldGradient() : undefined);
             this.skin.tint = this.state === 'pressed' ? 0xd7c7b1 : 0xffffff;
             this.content.position.set(w/2, h/2+dy);
             this.labelText.tint = color;

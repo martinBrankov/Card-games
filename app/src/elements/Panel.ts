@@ -70,8 +70,8 @@ export class Panel extends Element<PanelConfig, PanelCommands, PanelOutput> {
             const radius = dialog ? 26 : 14;
             this.skin.drawShape({
                 fill: this.uiLook.table.palette.panel, fillAlpha: dialog ? 1 : .8,
-                border: adventure ? 0xffda88 : dialog ? 0xe6d39d : 0x786c54,
-                borderAlpha: adventure ? .92 : dialog ? .33 : 1,
+                border: adventure ? 0xffda88 : dialog ? 0xe6d39d : this.uiLook.table.adventure ? 0xefbb5f : 0x786c54,
+                borderAlpha: adventure ? .92 : dialog ? .33 : this.uiLook.table.adventure ? .85 : 1,
                 borderWidth: panorama ? 0 : adventure ? 1.5 : 1, radius, shadow: dialog,
             }, width, height, 14, dialog ? this.uiLook.table.dialog : undefined);
             this.pane?.clear();

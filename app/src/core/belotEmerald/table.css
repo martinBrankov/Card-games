@@ -164,3 +164,34 @@ dialog{overscroll-behavior:contain}
     #bids:not([hidden]),#bids .extra,.p0,.tool,#status {animation:row-in .3s ease-out}
     @keyframes row-in {from {opacity:0;translate:0 14px}}
 }
+
+/* The look of the 3D adventures (Martin, 25.12.2026): a floating title under its emblem, black round buttons in gold
+   rims, menus under the game's picture. Sound stays in the corner, full screen is in the menu. */
+header{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+header button{background:color-mix(in srgb,var(--dark) 91%,transparent);border:1.4px solid #eec26b;width:clamp(36px,10.4cqw,46px)}
+#full{display:none}
+h1{flex-direction:column;gap:0;font-size:min(6.2cqw,26px);letter-spacing:.03em;line-height:1;text-shadow:0 3px 8px #000c}
+h1 svg{width:min(6.4cqw,27px);filter:drop-shadow(0 2px 4px #0009)}
+h1:before,h1:after{content:'';position:absolute;top:min(3.2cqw,13px);width:min(12cqw,50px);height:2px;background:linear-gradient(90deg,transparent,#ffd677)}
+h1:before{right:calc(50% + min(4.4cqw,18px))}
+h1:after{left:calc(50% + min(4.4cqw,18px));transform:rotate(180deg)}
+#score,#contract{border:1.2px solid #efbb5fd9}
+.tool{background:color-mix(in srgb,var(--dark) 91%,transparent);border:1.4px solid #eec26b}
+#bids button:not(.suit),#panel button:not(.close){border-radius:99px;border:1.3px solid #ffda8bd9}
+#panel{border:2px solid #ffda88}
+header svg,.tool svg{stroke-width:2.6}
+#panel .primary{background:linear-gradient(#47444c,#1c1b20);color:#fff7df;font:700 19px EmeraldLora,serif;border:1.6px solid #ffda83;outline:0;box-shadow:0 3px 14px #0005;position:relative}
+#panel .primary:after{content:'';position:absolute;inset:3px;border:1px solid #ffedb575;border-radius:99px}
+#panel button:not(.close):not(.primary){background:color-mix(in srgb,var(--panel) 32%,transparent);font:700 16px EmeraldLora,serif}
+#panel h2{position:relative;padding-bottom:16px}
+#panel h2:before,#panel h2:after{content:'';position:absolute;bottom:0;left:50%}
+#panel h2:before{width:84%;height:1.5px;bottom:4px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#e4b86a 46%,transparent 46% 54%,#e4b86a 54%,transparent)}
+#panel h2:after{width:7px;height:7px;bottom:1px;transform:translateX(-50%) rotate(45deg);background:#ffe6a3}
+.close{background:color-mix(in srgb,var(--dark) 86%,transparent);border-color:#ffdf98}
+.illustrated #panel{padding-top:36%}
+.illustrated #panel:before{content:'';position:absolute;inset:0 0 auto;aspect-ratio:2;border-radius:24px 24px 0 0;background:var(--panorama) 50%/cover;-webkit-mask:linear-gradient(#000 38%,#000c 55%,#0002 78%,transparent);mask:linear-gradient(#000 38%,#000c 55%,#0002 78%,transparent)}
+.illustrated #panel>svg{display:none}
+.illustrated #panel>*{position:relative}
+.illustrated #panel>.close{position:absolute}
+.illustrated h2{margin-top:0;text-shadow:0 2px 8px #000}
+@container (max-width:315px){h1{left:50%}}

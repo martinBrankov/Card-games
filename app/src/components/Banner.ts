@@ -189,7 +189,7 @@ export class Banner extends Component<BannerConfig, BannerCommands, BannerOutput
             const h = hasSubtitle ? 78 : this.title.height + 14;
             if (this.uiLook.table) {
                 this.shade.clear().roundRect(-w/2,-h/2,w,h,14).fill({ color: this.uiLook.table.palette.panel, alpha: .86 })
-                    .stroke({ color: 0xffda8b, alpha: .3, width: 1 });
+                    .stroke({ color: 0xefbb5f, alpha: this.uiLook.table.adventure ? .85 : .3, width: 1.2 });
             } else glassFace(this.shade.clear(), this.frost, -w / 2, -h / 2, w, h);
         } else if (this.shade.visible) shadeHint(this.shade, 0, 0, Math.max(this.title.width, this.subtitle.width), hasSubtitle ? 62 : this.title.height);
     }
