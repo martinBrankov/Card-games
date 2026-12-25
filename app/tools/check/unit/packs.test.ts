@@ -9,6 +9,7 @@ import { GAMES, gameInfo } from '../../../src/core/game/catalog';
 import { GAME_ENTRIES } from '../../../src/core/game/entries.generated';
 import { deckFaces, describeRole, faceOfRole, faceOrder, loadPackIndex, loadPackManifest, packTheme, type AssetPackManifest } from '../../../src/core/game/assetPacks';
 import { belotColours, groupFor } from '../../../src/core/cardTable';
+import { NO_PANORAMA } from '../../../src/core/belotEmerald/adventure';
 import { ONLINE_GAMES } from '../../../src/onlinePlay';
 import { REPO, requested } from './app';
 
@@ -129,4 +130,9 @@ test('a pack is asked for once, its old name works, one that failed is asked for
     await assert.rejects(loadPackManifest('no-such-pack'), /404/);
     await assert.rejects(loadPackManifest('no-such-pack'), /404/);
     assert.equal(asked('no-such-pack'), 2);
+});
+
+test('the menu of every game has its picture (small panorama), or the game is listed as one without', () => {
+    const missing = GAMES.filter((g) => !NO_PANORAMA.includes(g.id) && !existsSync(join(REPO, `lobby/banners/small/${g.id}-panorama.webp`)));
+    assert.deepEqual(missing.map((g) => g.id), []);
 });

@@ -26,15 +26,19 @@ function gradient(colors: number[]) {
     });
 }
 
-/** Prepare just this game's 2:1 banner once. Its lower edge fades into the panel behind the heading. */
+/** Games without a 2:1 panorama yet (samurai's is 8:3): their dialogs have no picture, and none is asked for (a 404). */
+export const NO_PANORAMA: readonly string[] = ['arrow-cube', 'samurai'];
+
 /** The wide picture of a game for its menu (also Belot's own HTML one). */
 export const panoramaOf = (id: string) => './lobby/banners/small/' + id + '-panorama.webp';
 
+/** Prepare just this game's 2:1 banner once. Its lower edge fades into the panel behind the heading. */
 export async function adventureTheme(id: string, world?: Colours['world']) {
     const [night, accent, light, dark] = world ?? tones[id] ?? tones['pirate-seas'];
     const art = new Image();
-    art.src = panoramaOf(id);
-    const loaded = await art.decode().then(() => true, () => false);
+    const has = !NO_PANORAMA.includes(id);
+    if (has) art.src = panoramaOf(id);
+    const loaded = has && (await art.decode().then(() => true, () => false));
     let panorama: Texture | undefined;
     if (loaded) {
         const canvas = document.createElement('canvas');
