@@ -1,4 +1,4 @@
-import { readSkin } from '../../../shared/gameSkin';
+import type { Skin } from '../../../shared/flags';
 import { glassStylesValue, makeStyles, parseGlassStyles, type Styles } from '../elements/base/glassStyles';
 import { CLASSIC_LOOK, glassLook, type CardTheme, type UiLook } from '../elements/base/look';
 
@@ -30,12 +30,12 @@ export function saveGlassStyles(styles: Styles): void {
 
 /**
  * The UI material of a play page – decided once, before the game is made, and given to every part
- * through the theme (`theme.look`) and to the game as `host.look`. The Emerald table wins; otherwise
- * glass when the player chose it in the lobby (`?skin=` previews it), else the classic look.
+ * through the theme (`theme.look`) and to the game as `host.look`. `skin` is the backoffice's choice for the game
+ * (`?skin=` previews another); `table` is the loaded Emerald table, null with another skin or if it could not load.
  */
-export function pageLook(gameId: string | null | undefined, table: CardTheme | null): UiLook {
+export function pageLook(gameId: string | null | undefined, table: CardTheme | null, skin: Skin | null = null): UiLook {
     if (table) return { glass: null, table, tableLayout: true };
-    if (readSkin() !== 'glass') return { ...CLASSIC_LOOK };
+    if (skin !== 'glass') return { ...CLASSIC_LOOK };
     return { glass: glassLook(savedGlassStyles(), GLASS_CARD_TABLES.includes(gameId ?? '')), table: null, tableLayout: true };
 }
 

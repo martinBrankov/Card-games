@@ -61,12 +61,29 @@ export interface UserGroup {
     members: string[];
 }
 
+/**
+ * The skins of the games: the Emerald table (every game's default), glass controls, the classic gold ones.
+ * Chosen in the backoffice („Скинове“), for all games, a lobby category or a single game.
+ */
+export const SKINS = { emerald: 'Изумруд', glass: 'Стъкло', classic: 'Класически' } as const;
+export type Skin = keyof typeof SKINS;
+export const DEFAULT_SKIN: Skin = 'emerald';
+
+/** The skin of all games, with a category's and a game's own instead of it. */
+export interface SkinRule {
+    all: Skin;
+    categories: Record<string, Skin>;
+    games: Record<string, Skin>;
+}
+
 /** `shared/flags.json`. */
 export interface FlagsConfig {
     /** Flag id → its rule. Ids not in FEATURES are kept (a newer file) but not evaluated. */
     flags: Record<string, FlagRule>;
     /** Group id → group. */
     groups: Record<string, UserGroup>;
+    /** The skins of the games; none = the default skin everywhere. An operator's own: the global flags have none. */
+    skins?: SkinRule;
     /**
      * Game id → its lobby category, for the category rules. Not edited: added from lobby/data/lobby.json by whoever
      * serves the flags (`withCategories`: the published flags.json, the pages, the servers).
@@ -102,6 +119,29 @@ function switches(input: unknown, keep: (id: string) => boolean = () => true, pa
     if (!isObject(input)) return out;
     for (const [id, on] of Object.entries(input)) if (pattern.test(id) && keep(id) && typeof on === 'boolean') out[id] = on;
     return out;
+}
+
+export function isSkin(value: unknown): value is Skin {
+    return typeof value === 'string' && Object.hasOwn(SKINS, value);
+}
+
+/** The skins of untrusted JSON: unknown skins and bad ids are dropped; undefined when only the default is left. */
+export function parseSkins(input: unknown): SkinRule | undefined {
+    if (!isObject(input)) return undefined;
+    const own = (values: unknown) => Object.fromEntries(Object.entries(isObject(values) ? values : {})
+        .filter((entry): entry is [string, Skin] => ID_PATTERN.test(entry[0]) && isSkin(entry[1])));
+    const rule = { all: isSkin(input.all) ? input.all : DEFAULT_SKIN, categories: own(input.categories), games: own(input.games) };
+    const plain = rule.all === DEFAULT_SKIN && !Object.keys(rule.categories).length && !Object.keys(rule.games).length;
+    return plain ? undefined : rule;
+}
+
+/** The skin of a game: its own, else its category's, else the one for all. */
+export function skinFor(config: FlagsConfig, game?: string | null): Skin {
+    const { skins, categoryOf } = config;
+    if (!skins) return DEFAULT_SKIN;
+    if (game && Object.hasOwn(skins.games, game)) return skins.games[game];
+    const category = game && categoryOf && Object.hasOwn(categoryOf, game) ? categoryOf[game] : undefined;
+    return category !== undefined && Object.hasOwn(skins.categories, category) ? skins.categories[category] : skins.all;
 }
 
 /** A username as the lobby keeps it: trimmed, NFC. */
@@ -157,6 +197,8 @@ export function parseFlags(input: unknown, depth = 0): FlagsConfig {
         const operators = switches(rule.operators, () => true, OPERATOR_PATTERN);
         if (Object.keys(operators).length) config.flags[id].operators = operators;
     }
+    const skins = parseSkins(source.skins);
+    if (skins) config.skins = skins;
     if (depth === 0 && Array.isArray(source.extra)) config.extra = source.extra.slice(0, 4).map((layer) => parseFlags(layer, 1));
     if (isObject(source.categoryOf)) {
         const map: Record<string, string> = {};

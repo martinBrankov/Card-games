@@ -10,12 +10,13 @@ import { ASSET_PACKS_URL } from './core/game/assetPacks';
 
 import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
 import { pageLook } from './core/pageLook';
+import { previewSkin } from '../../shared/gameSkin';
 import { Sound } from './core/Sound';
 await requirePlayer();
 
 const sound = new Sound();
 sound.autoUnlock();
-const look = pageLook('wild', null);
+const look = pageLook('wild', null, previewSkin());
 const topInset = playControls(false, look);
 const nav = document.getElementById('play-controls')!;
 linkSound(sound);

@@ -5,7 +5,7 @@
 import published from '../../shared/flags.json';
 import lobby from '../data/lobby.json';
 import { GAMES } from '@app/core/game/catalog';
-import { FEATURE_IDS, FEATURES, featuresFor, groupsOf, isOn, parseFlags, pickFeatures, withCategories, type FlagsConfig } from '../../shared/flags';
+import { FEATURE_IDS, FEATURES, featuresFor, groupsOf, isOn, parseFlags, pickFeatures, skinFor, withCategories, type FlagsConfig } from '../../shared/flags';
 
 function assert(ok: unknown, message: string): asserts ok {
     if (!ok) throw new Error(message);
@@ -89,6 +89,19 @@ export const TESTS: [string, () => void][] = [
         for (const game of GAMES) assert(map[game.id], `${game.id} has a category`);
         const kids = lobby.categories.find((c) => c.id === 'kids')!.games.map((g) => g.id);
         for (const id of kids) assert(!featuresFor(withCategories(parseFlags(published), lobby), 'anyone', id).ads, `no ads in ${id} (published flags)`);
+    }],
+    ['skins: the game`s own, else its category`s, else the one for all; Emerald without a choice', () => {
+        const read = (skins: unknown) => withCategories(parseFlags({ skins }), lobby);
+        for (const wrong of [undefined, null, [], 'glass', { all: 'gold' }, { games: { belot: 'toString' } }]) {
+            equal(parseFlags({ skins: wrong }).skins, undefined, 'nothing usable: ' + JSON.stringify(wrong));
+            equal(skinFor(read(wrong), 'belot'), 'emerald', 'the default');
+        }
+        const config = read({ all: 'glass', categories: { cards: 'classic' }, games: { belot: 'emerald', 'Bad Id': 'glass' } });
+        equal(skinFor(config, 'belot'), 'emerald', 'its own');
+        equal(skinFor(config, 'santase'), 'classic', 'its category');
+        equal(skinFor(config, 'chess'), 'glass', 'all');
+        equal(skinFor(config, null), 'glass', 'no game');
+        equal(parseFlags(JSON.parse(JSON.stringify(config))).skins, { all: 'glass', categories: { cards: 'classic' }, games: { belot: 'emerald' } }, 'survives JSON');
     }],
     ['flags: a server answer keeps only known flags with true / false', () => {
         equal(pickFeatures({ ads: false, other: true }), { ads: false }, 'known flag');

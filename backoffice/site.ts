@@ -15,6 +15,7 @@ import initialFlags from '../shared/flags.json';
 import { FEATURE_IDS, FEATURES, gameValue, parseFlags, withCategories, type FlagsConfig } from '../shared/flags';
 import { emptyRules, parseRules, type Availability, type SiteRules } from '../shared/siteRules';
 import { choice, flagLines, renderFlags, store, withEveryFlag, type Named, type Names } from './flags';
+import { renderSkins, skinLine } from './skins';
 import { button, el, field, form, modal } from './ui';
 import { ApiError, apiRequest, hasApi, signedIn } from './api';
 
@@ -24,6 +25,7 @@ export const SITE_TITLES = {
     games: 'Глобални игри',
     categories: 'Категории',
     spotlight: 'Препоръчани',
+    skins: 'Скинове',
     flags: 'Флагове',
 } as const;
 export type SiteSection = keyof typeof SITE_TITLES;
@@ -31,13 +33,14 @@ export type SiteSection = keyof typeof SITE_TITLES;
 export const GLOBAL = 'global';
 /** The sections of the global settings and of an operator's. */
 export const GLOBAL_SECTIONS: SiteSection[] = ['games', 'categories', 'spotlight', 'flags'];
-export const OPERATOR_SECTIONS: SiteSection[] = ['lobby', 'categories', 'spotlight', 'flags'];
+export const OPERATOR_SECTIONS: SiteSection[] = ['lobby', 'categories', 'spotlight', 'skins', 'flags'];
 /** Menu icons of the site sections (24 × 24 paths). */
 export const SITE_ICONS: Record<SiteSection, string> = {
     lobby: 'M3 4h8v7H3z M13 4h8v4h-8z M13 10h8v10h-8z M3 13h8v7H3z',
     games: 'M3 4h8v7H3z M13 4h8v4h-8z M13 10h8v10h-8z M3 13h8v7H3z',
     categories: 'M4 6h16 M4 12h16 M4 18h10',
     spotlight: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+    skins: 'M12 3a9 9 0 1 0 0 18c2 0 1-3 2-4s7 1 7-5a9 9 0 0 0-9-9z M7.5 12h.01 M10 7.5h.01 M15 8h.01',
     flags: 'M5 21V4 M5 4h11l-2 4 2 4H5',
 };
 export const SITE_HEADINGS: Record<SiteSection, string> = {
@@ -45,6 +48,7 @@ export const SITE_HEADINGS: Record<SiteSection, string> = {
     games: 'Игри',
     categories: 'Категории',
     spotlight: 'Препоръчани',
+    skins: 'Скинове на игрите',
     flags: 'Флагове',
 };
 
@@ -285,7 +289,8 @@ export function openSite(main: HTMLElement, section: SiteSection, target = scope
     state.setAttribute('aria-label', 'Видимост');
     for (const [value, label] of [['', 'Всички статуси'], ['on', 'Видими'], ['off', 'Скрити'], ['star', 'Препоръчани']]) state.add(new Option(label, value));
     filters.append(query, category, state);
-    filters.hidden = section !== 'lobby' && section !== 'games';
+    filters.hidden = !['lobby', 'games', 'skins'].includes(section);
+    if (section === 'skins') state.remove(); // a skin has no on / off
     if (section === 'games') state.replaceChildren(...[['', 'Всички статуси'], ['on', 'Включени за всички'], ['off', 'Спрени за всички'], ['some', 'С изключения']].map(([v, l]) => new Option(l, v)));
     query.oninput = category.onchange = state.onchange = rows;
     const list = el('section', '', 'card list');
@@ -365,6 +370,21 @@ function rows() {
     list.replaceChildren();
     if (section === 'flags') {
         return renderFlags(list, { flags, change, ...names(), ...(scope === GLOBAL ? { operators } : {}), ...(limits ? { limit: limits.flags } : {}) });
+    }
+    if (section === 'skins') {
+        const text = query.value.trim().toLowerCase();
+        return renderSkins(list, {
+            flags: withCategories(flags, data),
+            save: skins => change(() => {
+                if (skins) flags.skins = skins;
+                else delete flags.skins;
+            }),
+            categories: data.categories.filter(c => !limitedCategory(c.id)),
+            games: data.categories.filter(c => !limitedCategory(c.id) && (!category.value || c.id === category.value)).flatMap(c => c.games
+                .filter(g => byId.has(g.id) && !limitedGame(g.id) && (byId.get(g.id) + ' ' + g.id).toLowerCase().includes(text))
+                .map(g => ({ id: g.id, name: byId.get(g.id)!, category: c.name }))),
+            filtered: !!text || !!category.value,
+        });
     }
     if (scope === GLOBAL && (section === 'games' || section === 'categories')) return renderRules(section);
     const featured = data.spotlight!.games;
@@ -701,7 +721,8 @@ function publishDialog() {
     const count = buildLobby(GAMES, data).flatMap(c => c.games).length;
     const summary = [];
     if (lobbyDirty()) summary.push(el('p', count ? 'В лобито ще се виждат ' + count + ' игри.' : 'Внимание! Лобито ще остане без игри.'));
-    if (flagsDirty()) summary.push(...flagLines(flags, { ...names(), operators }).map(line => el('p', line)));
+    if (flagsDirty()) summary.push(...flagLines(flags, { ...names(), operators }).map(line => el('p', line)),
+        ...(scope === GLOBAL ? [] : [el('p', skinLine(flags, data.categories, GAME_NAMES))]));
     if (rulesDirty()) summary.push(el('p', 'Ограничения: ' + Object.keys(rules.games).length + ' игри, ' + Object.keys(rules.categories).length + ' категории.'));
     form('Публикуване', [
         ...summary,

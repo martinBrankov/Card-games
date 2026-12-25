@@ -6,6 +6,7 @@ import { requirePlayer } from './playerAccess';
 // are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
 import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
 import { pageLook } from './core/pageLook';
+import { previewSkin } from '../../shared/gameSkin';
 import { Sound } from './core/Sound';
 import { ASSET_PACKS_URL } from './core/game/assetPacks';
 import { SprintCanvas } from './components/SprintCanvas';
@@ -15,7 +16,7 @@ await requirePlayer();
 
 const sound = new Sound();
 sound.autoUnlock();
-const look = pageLook('forest-sprint', null);
+const look = pageLook('forest-sprint', null, previewSkin());
 playControls(false, look);
 linkSound(sound);
 document.getElementById('panel')!.append(dialogCrest());

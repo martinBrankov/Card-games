@@ -15,7 +15,6 @@
  * as they come into view (`Reveal` – also when a page slides in), opening a game bursts into gold
  * (`leave.ts`).
  */
-import { gameSkinPicker } from './GameSkinPicker';
 import { leaveOnClick } from '../fx/leave';
 import { clamp, reducedMotion } from '../fx/motion';
 import { Reveal } from '../fx/reveal';
@@ -106,7 +105,6 @@ export class LobbyPage {
             onSwipe: (step) => this.pages[Math.max(0, this.current)].spotlight.next(step),
         });
         root.replaceChildren(this.header.element, this.bar, this.pager);
-        this.bar.before(gameSkinPicker(root));
         leaveOnClick(root);
         this.listen();
         window.addEventListener('hashchange', () => this.go(this.indexOf(this.fromHash())));

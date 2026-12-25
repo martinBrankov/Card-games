@@ -5,7 +5,8 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { GoogleAds } from '../../../src/core/ads/GoogleAds';
 import { pageLook, savedGlassStyles } from '../../../src/core/pageLook';
 import { groupFor } from '../../../src/core/cardTable';
-import { fetchFlags, loadFeatures } from '../../../src/featureFlags';
+import { previewSkin } from '../../../../shared/gameSkin';
+import { fetchFlags, loadFeatures, loadSkin } from '../../../src/featureFlags';
 import { chooseMode, offersOnline } from '../../../src/onlinePlay';
 import { requirePlayer } from '../../../src/playerAccess';
 import { parseFlags } from '../../../../shared/flags';
@@ -190,12 +191,21 @@ test('ads: the game waits for the ad before it, once; a blocked script does not 
     await free;
 });
 
-test('the look: the table of the game wins, then the player`s glass, else classic; a broken preset is the default', () => {
+test('the skin: the backoffice`s choice for the game or its kind; the address previews another', async () => {
+    const config = Promise.resolve(parseFlags({ skins: { all: 'classic', categories: { kids: 'glass' }, games: { chess: 'emerald' } } }));
+    assert.deepEqual(await Promise.all(['chess', 'maze', 'belot'].map((id) => loadSkin(config, id))), ['emerald', 'glass', 'classic']);
+    const asks = (query: string) => previewSkin(new URLSearchParams(query));
+    assert.deepEqual(['', 'skin=gold', 'skin=glass', 'table=original', 'table=original&skin=glass'].map(asks), [null, null, 'glass', 'classic', 'glass']);
+});
+
+test('the look: the table of the game wins, then glass where it is the skin, else classic; a broken preset is the default', () => {
     const table = { palette: groupFor('chess') } as never;
     assert.equal(pageLook('chess', table).table, table);
     assert.equal(pageLook('chess', null).glass, null);
-    visit('https://test.local/play.html?skin=glass');
-    assert.ok(pageLook('chess', null).glass);
+    localStorage.setItem('gamuko.gameSkin', 'glass'); // the lobby's old choice counts no more
+    assert.equal(pageLook('chess', null, 'classic').glass, null);
+    localStorage.removeItem('gamuko.gameSkin');
+    assert.ok(pageLook('chess', null, 'glass').glass);
     const normal = JSON.stringify(savedGlassStyles());
     for (const wrong of ['{', '[]', '5', '{"version":99}', '{"styles":null}']) {
         localStorage.setItem('gamuko.glassSettings', wrong);

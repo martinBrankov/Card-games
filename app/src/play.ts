@@ -7,7 +7,9 @@ import { gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
 import { GoogleAds } from './core/ads/GoogleAds';
 import { byId, linkMenu, linkSound, playControls, revealGame } from './playControls';
-import { fetchFlags, loadFeatures } from './featureFlags';
+import { fetchFlags, loadFeatures, loadSkin } from './featureFlags';
+import { previewSkin } from '../../shared/gameSkin';
+import { DEFAULT_SKIN } from '../../shared/flags';
 import { chooseMode, offersOnline } from './onlinePlay';
 
 const params = new URLSearchParams(location.search);
@@ -21,9 +23,11 @@ const features = flags ? await loadFeatures(player, flags, gameInfo(gameId ?? ''
 
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
+// The skin: the backoffice's choice for this game (Скинове), or the one asked for in the address.
+const skin = previewSkin(params) ?? (flags ? await loadSkin(flags, info?.id ?? null) : DEFAULT_SKIN);
 const palette = groupFor(gameId ?? '');
 let table: CardTheme | null = null;
-if (palette && info && params.get('table') !== 'original') {
+if (palette && info && skin === 'emerald') {
     try {
         const { prepareTable } = await import('./core/belotEmerald/sharedTable');
         table = await prepareTable(palette, info.name, info.id);
@@ -32,9 +36,9 @@ if (palette && info && params.get('table') !== 'original') {
     }
 }
 // The page's UI material, decided once; every part gets it through the theme.
-const look = pageLook(gameId, table);
+const look = pageLook(gameId, table, skin);
 const topInset = playControls(Boolean(standalone), look);
-const emerald = gameId === 'belot' && params.get('table') !== 'original'
+const emerald = gameId === 'belot' && skin === 'emerald'
     ? import('./core/belotEmerald').catch(error => {
         console.error('Belot table could not load', error);
         return null;
@@ -61,6 +65,7 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         if (info?.fallbackPage && !standalone) {
             const fallback = new URL('./' + info.fallbackPage, location.href);
             for (const [key, value] of params) if (!fallback.searchParams.has(key)) fallback.searchParams.set(key, value);
+            fallback.searchParams.set('skin', skin);
             location.replace(fallback);
             return;
         }

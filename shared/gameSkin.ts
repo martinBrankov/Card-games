@@ -1,15 +1,11 @@
-/** UI material is independent of the game's asset pack. */
-export type GameSkin = 'classic' | 'glass';
-const key = 'gamuko.gameSkin';
-export function readSkin(): GameSkin {
-    const preview = new URLSearchParams(location.search).get('skin');
-    if (preview === 'classic' || preview === 'glass') return preview;
-    try { return localStorage.getItem(key) === 'glass' ? 'glass' : 'classic'; }
-    catch { return 'classic'; }
-}
-export function saveSkin(value: GameSkin) {
-    try { localStorage.setItem(key, value); } catch { /* Links also carry the choice. */ }
-}
+import { isSkin, type Skin } from './flags';
 
-// What a play page makes of the choice (glass, the Emerald table, classic) is core's `pageLook`:
-// the parts get it through the theme, never from a global here.
+/**
+ * The skin asked for in the address, to look at one without changing the backoffice's choice: `?skin=emerald|glass|classic`
+ * (`?table=original`: the classic one). Null = the skin of the backoffice.
+ */
+export function previewSkin(params = new URLSearchParams(location.search)): Skin | null {
+    const skin = params.get('skin');
+    if (isSkin(skin)) return skin;
+    return params.get('table') === 'original' ? 'classic' : null;
+}

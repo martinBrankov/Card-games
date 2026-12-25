@@ -68,6 +68,9 @@ output:empty{display:none}
 .item{display:flex;align-items:center;gap:14px;padding:12px 18px}
 .item+.item{border-top:1px solid #e8edf3}
 .item:hover{background:#f7fafc}
+.item.skin>span{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.item.skin small{display:block;font-weight:400}
+.item.skin select{width:210px;max-width:52%;flex:none}
 .item.head{background:#f4f7fb;justify-content:space-between}
 .item.head:hover{background:#f4f7fb}
 .info{flex:1;display:flex;align-items:center;gap:14px;text-align:left;background:none;border:0;padding:0;font-weight:400;justify-content:flex-start;overflow-wrap:anywhere}

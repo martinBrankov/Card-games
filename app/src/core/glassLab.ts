@@ -1,7 +1,6 @@
 import { interactions, legacyEffects, effectColors, cssEffects, makeStyles, modes, paneAlpha, validLook,
     type Interaction, type Look, type Mode } from '../elements/base/glassStyles';
 import { savedGlassStyles, saveGlassStyles } from './pageLook';
-import { saveSkin } from '../../../shared/gameSkin';
 import { Application, Sprite, Texture } from 'pixi.js';
 import { neutralGlass } from '../elements/base/neutralGlass';
 
@@ -112,8 +111,7 @@ document.querySelector<HTMLButtonElement>('#apply')!.onclick = () => {
     draft[mode][state] = readLook();
     try {
         saveGlassStyles(draft);
-        saveSkin('glass');
-        status.textContent = 'Запазено за „Стъкло“ в този браузър. Отвори игра от лобито.';
+        status.textContent = 'Запазено в този браузър за игрите със скин „Стъкло“.';
     } catch { status.textContent = 'Браузърът не позволява запазване. Копирай линка към теста.'; }
     clearTimeout(timeout);
     timeout = window.setTimeout(() => status.textContent = '', 3500);

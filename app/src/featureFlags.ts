@@ -1,5 +1,5 @@
 import bundled from '../../shared/flags.json';
-import { featuresFor, parseFlags, pickFeatures, type Features, type FlagsConfig } from '../../shared/flags';
+import { featuresFor, parseFlags, pickFeatures, skinFor, type Features, type FlagsConfig, type Skin } from '../../shared/flags';
 import { GAME_CATEGORIES } from './core/game/categories.generated';
 import type { Player } from './playerAccess';
 import { liveSetting } from '../../shared/siteApi';
@@ -26,6 +26,14 @@ export async function fetchFlags(): Promise<FlagsConfig> {
     }
 }
 
+/** With the lobby category of every game: the published flags.json carries the deployed lobby's; the copy in the page uses the lobby it was built with. */
+const categorise = (config: FlagsConfig): FlagsConfig => (config.categoryOf ? config : { ...config, categoryOf: GAME_CATEGORIES });
+
+/** The skin the backoffice chose for `game`. */
+export async function loadSkin(file: Promise<FlagsConfig>, game: string | null): Promise<Skin> {
+    return skinFor(categorise(await file), game);
+}
+
 /**
  * The features of the player of this page in `game` (`shared/flags.ts`): with the account server (LOBBY_AUTH=server)
  * the backend decides from the signed-in account (`lobby/auth/flags?game=`); with the browser's own profiles and with
@@ -33,10 +41,7 @@ export async function fetchFlags(): Promise<FlagsConfig> {
  * Start `file` early (`fetchFlags()`) so it loads while the sign-in is checked.
  */
 export async function loadFeatures(player: Player | null, file: Promise<FlagsConfig> = fetchFlags(), game: string | null = null): Promise<Features> {
-    const config = await file;
-    // The published flags.json carries the categories of the deployed lobby; the copy in the page uses the lobby it was built with.
-    const categorised = config.categoryOf ? config : { ...config, categoryOf: GAME_CATEGORIES };
-    const local = featuresFor(categorised, player?.name, game);
+    const local = featuresFor(categorise(await file), player?.name, game);
     if (!player || player.auth !== 'server') return local;
     try {
         const url = new URL('auth/flags', player.lobby);

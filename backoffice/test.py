@@ -229,6 +229,26 @@ with sync_playwright() as pw:
                           'games': {'chess': False, 'roulette': True}}},
         'groups': {'bez-reklami': {'name': 'Без реклами', 'members': ['Martin', 'иван_2']}},
     }, writes[1]
+    # Skins: for all games, a category and a game; the search shows only games; saved with the flags.
+    menu(page, '#operator-nav [data-site=skins]')
+    page.locator('[data-skin=all] select').select_option('glass')
+    page.locator('[data-category=cards] select').select_option('classic')
+    page.locator('#query').fill('белот')
+    belot = page.locator('#list [data-game=belot]')
+    assert 'Класически' in belot.locator('small').inner_text(), belot.inner_text()
+    belot.locator('select').select_option('emerald')
+    assert 'Изумруд' in belot.locator('small').inner_text()
+    assert page.locator('[data-category]').count() == 0
+    page.locator('#query').fill('')
+    page.locator('[data-skin=all]').wait_for()
+    page.screenshot(path=lobby / '.cache/skins.png')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.click('#publish')
+    page.get_by_text('Скинове · За всички: Стъкло · Карти: Класически · Белот: Изумруд.').wait_for()
+    page.locator('dialog .primary').click()
+    page.get_by_text('Записано. Лобито и игрите го виждат до минута.').wait_for()
+    assert writes[-1][0] == 'flags' and writes[-1][1]['skins'] == {'all': 'glass', 'categories': {'cards': 'classic'}, 'games': {'belot': 'emerald'}}, writes[-1]
+    menu(page, '#operator-nav [data-site=flags]')
     group.locator('.info').click()
     page.once('dialog', lambda d: d.accept())
     page.get_by_text('Изтрий', exact=True).click()
