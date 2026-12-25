@@ -218,12 +218,13 @@ test('the platform`s database', { skip, concurrency: false }, async (all) => {
         // a new server: the bots are the same, and the operators' settings come back from their copy
         let copy = [];
         const watch = setInterval(async () => (copy = await db.sql("select value from platform.copies where name = 'bots'")), 100);
-        await until(() => copy[0]?.value.some((r) => r.enabled));
+        await until(() => copy[0]?.value.some((r) => r.game === 'chess' && r.enabled));
         clearInterval(watch);
         const other = await freePort();
         const again = await service(t, bots, other, { ...env, BOT_PORT: other, BOT_DB: join(dir, 'new.sqlite') });
         const { settings } = (await again('/settings', adminKey, { operator: 'X' })).body;
-        assert.deepEqual([settings[0].game, settings[0].enabled, settings[0].delay], ['chess', 1, 7]);
+        const chess = settings.find((r) => r.game === 'chess');
+        assert.deepEqual([chess.enabled, chess.delay], [1, 7]);
         assert.equal((await again('/roster', adminKey, {})).body.stats.bots, 12);
     });
 });

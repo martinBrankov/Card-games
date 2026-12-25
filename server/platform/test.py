@@ -282,7 +282,7 @@ def bot_check(ui,browser,nch):
     assert 'error' not in send(nch,'chess:move',**{'from':12,'to':28,'revision':0})
     nch.wait_for_function("framesReceived.some(f=>f.payload?.revision===2)",timeout=8000)
     assert 'error' not in send(nch,'chess:resign',revision=2)
-    rated('N_same-id', lambda r: r['rating']<1200)
+    rated('N_same-id', lambda r: r['losses']==1 and r['rating']<=1200)
     # After the game it leaves the table or asks for another game, like a person.
     nch.wait_for_function("framesReceived.some(f=>f.payload?.opponentLeft || f.payload?.rematch==='b')",timeout=8000)
     # With bot-players switched off (or none free), the player is asked first, and gets a „Бот“.
