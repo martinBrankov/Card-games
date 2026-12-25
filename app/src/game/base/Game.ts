@@ -1,8 +1,24 @@
 import { Subscription, filter, type Observable } from 'rxjs';
 import { SignalBus, mergeConfig, type PayloadArgs, type Settings, type SignalMap } from '../../components';
+import { GameLogic } from './GameLogic';
+import type { GameTable } from './GameTable';
 import type { AnyComponent, AssetPackRequest, GameHost, SceneSize } from './GameHost';
 
 let nextNumber = 1;
+
+/** Puts the players' names (also written in capitals) in the game's texts, in place: the factory and the parts read the same object. */
+function renameIn(value: object, names: ReadonlyMap<string, string>, seen = new Set<object>()): void {
+    if (!names.size || seen.has(value)) return;
+    seen.add(value);
+    const pattern = new RegExp([...names.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+    const fields = value as Record<string, unknown>;
+    for (const [key, inner] of Object.entries(fields)) {
+        if (typeof inner === 'string') {
+            const text = inner.replace(pattern, (name) => names.get(name)!);
+            if (text !== inner) fields[key] = text;
+        } else if (inner && typeof inner === 'object' && (Array.isArray(inner) || Object.getPrototypeOf(inner) === Object.prototype)) renameIn(inner, names, seen);
+    }
+}
 
 /**
  * A game. It decides which components are on the scene (through its factory), runs the
@@ -61,11 +77,27 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
         this.state = 'loading';
         await this.host.loadPack(this.assetPack);
         if (this.destroyed) return;
+        // A game at a table of the server first finds its players; their names take the places of the computer's.
+        const table = await this.host.joinTable?.();
+        if (this.destroyed) return;
+        if (table) renameIn(this.config, new Map(table.names.flatMap(([from, to]) => [[from, to], [from.toUpperCase(), to.toUpperCase()]])));
         this.build();
+        this.onlineTable = table ?? null;
+        if (table) this.sitAt(table);
         const visibleSize$ = this.host.scene.size$.pipe(filter((size) => size.width > 0 && size.height > 0));
         this.listen(visibleSize$, (size) => this.layout(size));
         this.state = 'running';
         this.run();
+    }
+
+    /** The game is played with other people at a table of the server. */
+    protected onlineTable: GameTable | null = null;
+
+    /** Play at a table of the server: the logic's machine runs there. A game with other rules than a `GameLogic` overrides this. */
+    protected sitAt(table: GameTable): void {
+        const { logic } = this as unknown as { logic?: unknown };
+        if (!(logic instanceof GameLogic)) throw new Error(`${this.kind}: no table for this game`);
+        logic.joinTable(table);
     }
 
     /** Join a shared bus: its signals with `target: id` become commands, output goes out with `source: id`. */

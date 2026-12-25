@@ -51,6 +51,9 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
     private sweeping = false;
     private wait: ReturnType<typeof setTimeout> | null = null;
     private note = '';
+    /** Frames since the stone left the hand; the other player's sweeping still to come (at a table of the server). */
+    private frames = 0;
+    private sweeps: { on: boolean; frame: number }[] = [];
 
     constructor(settings: Settings<CurlingConfig> | undefined, host: GameHost) {
         super('Curling', DEFAULT_CURLING_CONFIG, settings, host);
@@ -191,10 +194,27 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
 
     private throwStone(team: Team, t: Throw): void {
         this.p.field.commands.emit('removeBody', GHOST_ID);
-        this.moving = deliver(this.sheet, team, t, () => this.sweeping && team === 'player');
+        this.moving = deliver(this.sheet, team, t, () => this.sweeping && (team === 'player' || this.onlineTable !== null));
         this.show(this.moving, { ...COLOURS[team], picture: this.factory.picture(team === 'player' ? 'red' : 'yellow'), layer: 2 });
         this.time = 0;
+        this.frames = 0;
+        this.sweeps = [];
         this.notify('thrown');
+    }
+
+    protected override advance(dt: number): void {
+        while (this.moving && this.sweeps.length && this.sweeps[0].frame <= this.frames) {
+            this.sweeping = this.sweeps.shift()!.on;
+            this.drawGuides();
+        }
+        super.advance(dt);
+        this.frames++;
+    }
+
+    /** The player sweeps or stops; the other screen and the server hear at which frame. */
+    private sweep(on: boolean): void {
+        this.sweeping = on;
+        if (this.onlineTable) this.logic.send({ type: 'SWEEP', on, frame: this.frames });
     }
 
     protected afterStep(events: StepEvents, dt: number): void {
@@ -221,7 +241,7 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
             if (this.moving) {
                 // a finger on the ice while the player's stone runs: sweeping
                 if (this.moving.tag === 'player') {
-                    this.sweeping = true;
+                    this.sweep(true);
                     this.note = t.sweeping;
                     this.showState();
                 }
@@ -236,8 +256,8 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
             this.drawGuides();
         });
         this.listen(p.field.output.on('release'), () => {
-            if (this.sweeping) {
-                this.sweeping = false;
+            if (this.sweeping && this.moving?.tag !== 'bot') {
+                this.sweep(false);
                 this.note = '';
                 this.showState();
                 this.drawGuides();
@@ -248,7 +268,9 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
             const th = this.throwFromPull();
             this.pull = null;
             this.drawGuides();
-            if (len >= PULL.min) this.throwStone('player', th);
+            if (len < PULL.min) return;
+            this.throwStone('player', th);
+            if (this.onlineTable) this.logic.send({ type: 'THROW', throw: th });
         });
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'TURN') {
@@ -263,6 +285,15 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
             this.hideBanner();
             this.note = '';
             this.setUp();
+        });
+        on('thrown', (e) => {
+            if (e.team === 'player') return; // already on its way here
+            this.clearWait();
+            this.note = t.botThrows;
+            this.throwStone('bot', e.throw);
+        });
+        on('sweep', (e) => {
+            if (this.moving?.tag === 'bot') this.sweeps.push({ on: e.on, frame: e.frame });
         });
         on('end', (e) => {
             this.note = e.team === 'player' ? t.endYou.replace('{points}', String(e.points)) : e.team === 'bot' ? t.endBot.replace('{points}', String(e.points)) : t.blank;

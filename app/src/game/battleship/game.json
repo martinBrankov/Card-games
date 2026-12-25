@@ -13,5 +13,6 @@
         "Печели този, който пръв потопи всички кораби на другия."
     ],
     "defaultPack": "battleship",
-    "deck": null
+    "deck": null,
+    "online": 2
 }

@@ -1,4 +1,4 @@
-import { engineRegistry as engines } from './games.mjs';
+import { engineRegistry as engines, processes, withBots } from './games.mjs';
 import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -13,9 +13,26 @@ const args = process.argv.slice(2).filter((arg) => arg !== '--no-site');
 /** Where the bundles go; tests build into a folder of their own (BUILD_OUT). */
 const out = process.env.BUILD_OUT || '.build';
 const selected = args.length ? args : Object.keys(engines);
-if (selected.some((game) => ['belot', 'chess', 'associations'].includes(game))) selected.push('bots');
-for (const id of selected) {
-    if (id !== 'bots' && !Object.hasOwn(engines, id)) throw Error('Unsupported game ' + id);
+/** One bundle per process: its games by id. */
+const bundles = processes(selected);
+if (withBots(selected)) bundles.push({ name: 'bots', games: [] });
+/** What `selected-engine` gives game.mjs: how to make the engine of each game of the process. */
+const enginesOf = (games) =>
+    games
+        .map((game, i) => {
+            const { engine, folder } = engines[game];
+            return engine
+                ? `import { ${engine} } from '../../app/src/game/${game}/server';`
+                : `import { online as game${i} } from '../../app/src/game/${folder}/online';`;
+        })
+        .join('\n') +
+    (games.some((game) => !engines[game].engine) ? "\nimport { TableServer } from '../../app/src/game/online/TableServer';" : '') +
+    `\nexport const engines = {${games
+        .map((game, i) => `${JSON.stringify(game)}: (options) => new ${engines[game].engine ? engines[game].engine + '(options)' : `TableServer(game${i}, options)`}`)
+        .join(', ')}};`;
+/** What the rules take from the components: the cards and their suits, nothing that draws. */
+const CARDS = ['components/base/decks', 'elements/base/suits'].map((file) => `export * from '../../app/src/${file}';`).join('\n');
+for (const { name: id, games } of bundles) {
     await build({
         absWorkingDir: root,
         stdin: {
@@ -28,9 +45,7 @@ for (const id of selected) {
                 setup(builder) {
                     // The card rules use only pure deck helpers. Keep browser/Pixi initialization out of Node.
                     builder.onResolve({ filter: /^\.\.\/\.\.\/components$/ }, ({ importer }) => {
-                        if (importer.replaceAll('\\', '/').endsWith('/game/belot/rules.ts')) {
-                            return { path: fileURLToPath(new URL('../../app/src/components/base/decks.ts', import.meta.url)) };
-                        }
+                        if (/\/app\/src\/game\//.test(importer.replaceAll('\\', '/'))) return { path: 'cards', namespace: 'engine' };
                     });
                     builder.onResolve({ filter: /^\.\.\/\.\.\/elements$/ }, ({ importer }) => {
                         if (importer.replaceAll('\\', '/').endsWith('/components/base/decks.ts')) {
@@ -38,14 +53,16 @@ for (const id of selected) {
                         }
                     });
                     builder.onResolve({ filter: /^selected-engine$/ }, () => ({ path: id, namespace: 'engine' }));
-                    builder.onLoad({ filter: /.*/, namespace: 'engine' }, () => ({
-                        contents: `export { ${engines[id].engine} as Engine } from '../../app/src/game/${id}/server';`,
+                    builder.onLoad({ filter: /.*/, namespace: 'engine' }, ({ path }) => ({
+                        contents: path === 'cards' ? CARDS : enginesOf(games),
+                        loader: 'ts',
                         resolveDir: root,
                     }));
                 },
             },
         ],
-        define: { GAME_ID: JSON.stringify(id) },
+        // The rules of the tables are XState machines: from the app's npm install, else from the platform's own.
+        nodePaths: [root + 'node_modules'],
         platform: 'node',
         // pg is installed on the server only (npm ci --prefix server/platform) and loaded only to connect.
         external: ['pg'],

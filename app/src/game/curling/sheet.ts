@@ -32,6 +32,13 @@ export interface Throw {
     turn: number;
 }
 
+/** A stone on its way at a table of the server: when it left the hand (ms) and at which frames the sweeping began and stopped. */
+export interface Moving {
+    throw: Throw;
+    sweeps: { on: boolean; frame: number }[];
+    at: number;
+}
+
 export interface SheetBodies {
     world: World;
     /** The stones in play (the thrown one last). */
@@ -115,3 +122,24 @@ export const glide = (speed: number): number => (speed * speed) / (2 * DRAG);
 
 /** The speed that stops a stone `distance` px up the ice. */
 export const speedFor = (distance: number): number => Math.sqrt(2 * DRAG * distance);
+
+/** The frames a stone is played in at a table of the server: the same on every screen and there. */
+export const SHEET_FRAMES = 60;
+const LONGEST_S = 25;
+
+/** Plays a throw to its end with its sweeping: the stones after it and how long it takes, s. */
+export function runThrow(stones: Stone[], team: Team, moving: Pick<Moving, 'throw' | 'sweeps'>): { stones: Stone[]; seconds: number } {
+    const sheet = buildSheet(stones);
+    const sweeps = [...moving.sweeps];
+    let sweeping = false;
+    deliver(sheet, team, moving.throw, () => sweeping);
+    let frame = 0;
+    for (; frame < SHEET_FRAMES * LONGEST_S; frame++) {
+        while (sweeps.length && sweeps[0].frame <= frame) sweeping = sweeps.shift()!.on;
+        sheet.world.run(sheet.world.hz / SHEET_FRAMES);
+        sweepOut(sheet, false);
+        if ((frame + 1) / SHEET_FRAMES > 0.4 && still(sheet)) break;
+    }
+    sweepOut(sheet, true);
+    return { stones: sheet.stones.map((s) => ({ x: s.body.x, y: s.body.y, team: s.team })), seconds: (frame + 1) / SHEET_FRAMES };
+}

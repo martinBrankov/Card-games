@@ -267,7 +267,9 @@ def bot_check(ui,browser,nch):
     chess.locator('.toggle').click()
     chess.get_by_text('Спри ботовете').wait_for(timeout=5000)
     call(endpoint,admin,config('chess'),409)
-    assert not any(rule['enabled'] for rule in call(endpoint,admin,{'operator':'X'})['settings'])
+    rules={r['game']:r['enabled'] for r in call(endpoint,admin,{'operator':'X'})['settings']}
+    # off until the operator allows them; at the common tables on from the start (the player is asked first)
+    assert not any(rules[g] for g in ['chess','belot','associations']) and rules['santase'] and rules['billiards'], rules
     # A bot-player sits down like a person: a name and a rating, no „Бот“, no question first.
     nch.wait_for_function("framesReceived.some(f=>f.type==='chess:view' && f.payload.opponentName)",timeout=9000)
     v=nch.evaluate("framesReceived.find(f=>f.type==='chess:view').payload")
@@ -361,7 +363,7 @@ def operator_check(ui):
     call(host+'/v1/operators',keys['X'],{'name':'Other'},401)
     payload={'game':'chess','operator':'X','player':'new'}
     call(auth+'/v1/launch',token,payload,403)
-    assert not any(rule['enabled'] for rule in call(host+'/v1/bots',admin,{'operator':'test-77'})['settings'])
+    assert not any(rule['enabled'] for rule in call(host+'/v1/bots',admin,{'operator':'test-77'})['settings'] if rule['game'] in ['chess','belot','associations'])
     if '--casino' in sys.argv:
         assert not call(host+'/v1/report',admin,{'operator':'test-77'})['routes'][0]['enabled']
     go(ui, 'games')

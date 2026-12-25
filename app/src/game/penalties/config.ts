@@ -8,6 +8,8 @@ export interface PenaltiesConfig extends PuzzleConfig {
         newGame: string;
         shoot: string;
         keep: string;
+        /** The other player has the ball (at a table of the server). */
+        wait: string;
         goal: string;
         saved: string;
         wide: string;
@@ -43,6 +45,7 @@ export const DEFAULT_PENALTIES_CONFIG: PenaltiesConfig = {
         newGame: 'Нова серия',
         shoot: 'Плъзни от топката към вратата',
         keep: 'Пазиш: докосни вратата там, където да скочиш',
+        wait: 'Ники се прицелва…',
         goal: 'ГОЛ!',
         saved: 'Спасено от вратаря',
         wide: 'Покрай вратата',

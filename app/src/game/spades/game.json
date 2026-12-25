@@ -12,5 +12,6 @@
         "Печели отборът до 300 точки; пада този на −200."
     ],
     "defaultPack": "gold",
-    "deck": "full"
+    "deck": "full",
+    "online": 4
 }

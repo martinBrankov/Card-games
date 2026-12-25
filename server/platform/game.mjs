@@ -1,27 +1,66 @@
 import { matchmaker, allowed, fillLobby, ratings } from './bots/seats.mjs';
 import { flightWallet } from './flight-wallet.mjs';
-import { createHmac, randomInt } from 'node:crypto';
+import { createHmac, randomFillSync, randomInt } from 'node:crypto';
 import { acceptUpgrade } from '../associations/ws.ts';
-import { Engine } from 'selected-engine';
+import { engines } from 'selected-engine';
 import { address, listen, matches, post, requireThat, secret } from './http.mjs';
-import { socketUrl } from './games.mjs';
+import { TABLE_GAMES, processOf, socketUrl } from './games.mjs';
 
-const game = GAME_ID; // compile-time constant, one engine per artifact
-const path = '/games/' + game;
+// The games of this process (build.mjs): one with a server of its own, or many at the common tables.
+const GAMES = Object.keys(engines);
+/** The common tables (app/src/game/online): their messages are not signed one by one, and a moving game sends many. */
+const tables = TABLE_GAMES.includes(GAMES[0]);
+const LIMIT = !tables ? { messages: 40, pending: 16 } : processOf(GAMES[0]) === 'arcade' ? { messages: 700, pending: 80 } : { messages: 150, pending: 30 };
+/** At the tables a session is asked about at most this often, ms; the other games ask with every message. */
+const TRUST_MS = tables ? 2000 : 0;
+/** The bots of a pool's tables: asked again this often, ms. */
+const BOTS_MS = 10000;
+if (tables) {
+    // Shuffles and dice of every game, also where its rules take the default: from the system's random source.
+    const numbers = new Uint32Array(2048);
+    let next = numbers.length;
+    Math.random = () => {
+        if (next === numbers.length) {
+            randomFillSync(numbers);
+            next = 0;
+        }
+        return numbers[next++] / 2 ** 32;
+    };
+}
+const pathOf = (game) => '/games/' + game;
 const port = Number(process.env.GAME_PORT);
 const service = secret('SERVICE_KEY');
-const auth = (action, token) => post(address(process.env.AUTH_PORT) + '/' + action, service, { game, token });
+const auth = (action, token, game) => post(address(process.env.AUTH_PORT) + '/' + action, service, { game, token });
 const client = new URL('play.html', process.env.CLIENT_URL);
 /** Behind https (the real server) the session's cookie never travels without it; the local demo has only http. */
 const secure = process.env.PUBLIC_URL?.startsWith('https:') ? '; Secure' : '';
-client.searchParams.set('game', game);
-client.searchParams.set('server', socketUrl(port, game));
-const pools = new Map();
-const rated = ratings(game);
-matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator }));
+/** Per game: its pools, its ratings, the page that plays it. */
+const played = new Map(
+    GAMES.map((game) => {
+        const url = new URL(client);
+        url.searchParams.set('game', game);
+        url.searchParams.set('server', socketUrl(port, game));
+        const pools = new Map();
+        matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator }));
+        return [game, { game, pools, rated: ratings(game), url: url.href }];
+    }),
+);
+
+/** Which bots the operators of a pool allow at its tables. */
+async function refreshBots(game, group) {
+    const members = [...new Set(group.members.values())];
+    if (members.length) group.bots = await allowed(game, members);
+}
+if (tables)
+    setInterval(() => {
+        for (const { game, pools } of played.values()) for (const group of pools.values()) void refreshBots(game, group);
+    }, BOTS_MS).unref();
 
 const server = listen(port, async (route, authorization, body, res) => {
-    if (route === 'GET /enter') {
+    // the proxy sends /games/<game>/enter to /enter of a process with one game
+    const enter = /^GET \/games\/([\w-]+)\/enter$/.exec(route)?.[1] ?? (route === 'GET /enter' ? GAMES[0] : undefined);
+    if (enter) {
+        requireThat(played.has(enter), 404);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Referrer-Policy', 'no-referrer');
         res.setHeader(
@@ -32,34 +71,43 @@ const server = listen(port, async (route, authorization, body, res) => {
         <script>
         const ticket = location.hash.slice(1);
         history.replaceState(null, '', location.pathname);
-        fetch('${path}', {method:'POST', headers:{authorization:'Bearer '+ticket}})
+        fetch('${pathOf(enter)}', {method:'POST', headers:{authorization:'Bearer '+ticket}})
           .then(async r => {if (!r.ok) throw Error(); location.replace((await r.json()).url)})
           .catch(() => document.body.textContent='Невалиден или изтекъл билет.');
         </script>`);
     }
-    requireThat(route === 'POST ' + path, 404);
+    const game = /^POST \/games\/([\w-]+)$/.exec(route)?.[1];
+    requireThat(played.has(game), 404);
     requireThat(/^Bearer [\w-]{43}$/.test(authorization), 401);
-    const { token } = await auth('redeem', authorization.slice(7));
-    res.setHeader('Set-Cookie', 'session=' + token + '; HttpOnly; SameSite=Strict; Max-Age=3600; Path=' + path + secure);
-    return { url: client.href };
+    const { token } = await auth('redeem', authorization.slice(7), game);
+    res.setHeader('Set-Cookie', 'session=' + token + '; HttpOnly; SameSite=Strict; Max-Age=3600; Path=' + pathOf(game) + secure);
+    return { url: played.get(game).url };
 });
 
 // Bind a resume token to the authenticated player even within the same pool.
-function seatSignature(identity, token) {
+function seatSignature(game, identity, token) {
     return createHmac('sha256', service)
         .update(JSON.stringify([game, identity.pool, identity.operator, identity.player, token]))
         .digest('base64url');
 }
 
-function attach(ws, identity, token) {
-    if (!pools.has(identity.pool))
-        pools.set(identity.pool, { engine: new Engine({ random: () => randomInt(2 ** 40) / 2 ** 40 }), connections: 0 });
+let sockets = 0;
+function attach(ws, identity, token, { game, pools, rated }) {
+    if (!pools.has(identity.pool)) {
+        const group = { connections: 0, members: new Map(), bots: { enabled: false, delay: 10 } };
+        group.engine = engines[game]({ random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
+        pools.set(identity.pool, group);
+    }
     const group = pools.get(identity.pool);
+    const socket = ++sockets;
+    group.members.set(socket, identity.operator);
+    if (tables) void refreshBots(game, group);
     rated.watch(group.engine);
     group.connections++;
     let closed = false,
         queue = Promise.resolve(),
-        pending = 0;
+        pending = 0,
+        trusted = Date.now();
     let windowStart = Date.now(),
         messages = 0;
     const wallet =
@@ -74,7 +122,7 @@ function attach(ws, identity, token) {
                     fillLobby(group.engine.room(code), player, identity.operator, () => !closed);
                 }
                 const seat = frame.payload?.token;
-                if (seat) frame = { ...frame, payload: { ...frame.payload, token: seat + '.' + seatSignature(identity, seat) } };
+                if (seat) frame = { ...frame, payload: { ...frame.payload, token: seat + '.' + seatSignature(game, identity, seat) } };
                 ws.send(JSON.stringify(frame));
             },
         },
@@ -85,24 +133,28 @@ function attach(ws, identity, token) {
         closed = true;
         clearInterval(timer);
         group.connections--;
+        group.members.delete(socket);
         if (wallet) wallet.disconnect(() => session.close());
         else session.close();
         ws.close(1008, 'Session closed');
     }
     function enqueue(text) {
         if (closed) return;
-        if (++pending > 16) return stop();
+        if (++pending > LIMIT.pending) return stop();
         queue = queue
             .then(async () => {
                 if (closed) return;
-                await auth('inspect', token);
+                if (!text || Date.now() - trusted >= TRUST_MS) {
+                    await auth('inspect', token, game);
+                    trusted = Date.now();
+                }
                 if (closed || !text) return;
                 const { type, payload, id } = JSON.parse(text);
                 requireThat(typeof type === 'string' && type.length <= 40);
                 requireThat(id === undefined || (typeof id === 'string' && id.length <= 40));
                 if (type === 'room:resume') {
                     const [seat, signature, extra] = String(payload?.token).split('.');
-                    if (extra !== undefined || !matches(signature, seatSignature(identity, seat))) {
+                    if (extra !== undefined || !matches(signature, seatSignature(game, identity, seat))) {
                         return ws.send(JSON.stringify({ type, replyTo: id, error: 'expired', ts: Date.now() }));
                     }
                     payload.token = seat;
@@ -127,7 +179,7 @@ function attach(ws, identity, token) {
             messages = 0;
             windowStart = Date.now();
         }
-        if (++messages > 40) return stop();
+        if (++messages > LIMIT.messages) return stop();
         enqueue(text);
     });
     ws.onClose(stop);
@@ -136,26 +188,28 @@ function attach(ws, identity, token) {
 server.on('upgrade', async (req, socket, head) => {
     socket.on('error', () => socket.destroy());
     try {
-        requireThat(req.headers.host === '127.0.0.1:' + port && req.url === path && !head.length);
+        const place = played.get(/^\/games\/([\w-]+)$/.exec(req.url)?.[1]);
+        requireThat(req.headers.host === '127.0.0.1:' + port && place && !head.length);
         requireThat(!req.headers.origin || req.headers.origin === client.origin);
         const token = /(?:^|; *)session=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
         requireThat(token);
-        const identity = await auth('inspect', token);
+        const identity = await auth('inspect', token, place.game);
         // The player's rating at this game (chess, Belot): the opponent sees it, the matchmaker seats bots near it.
-        const rating = await rated.of(identity);
+        const rating = await place.rated.of(identity);
         if (socket.destroyed) return;
         const ws = acceptUpgrade(req, socket, { maxMessage: 16384, heartbeat: 25000 });
-        if (ws) attach(ws, rating === undefined ? identity : { ...identity, rating }, token);
+        if (ws) attach(ws, rating === undefined ? identity : { ...identity, rating }, token, place);
     } catch {
         socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     }
 });
 
 setInterval(() => {
-    for (const [pool, group] of pools) {
-        if (!group.connections && !group.engine.roomCount) {
-            group.engine.dispose();
-            pools.delete(pool);
+    for (const { pools } of played.values())
+        for (const [pool, group] of pools) {
+            if (!group.connections && !group.engine.roomCount) {
+                group.engine.dispose();
+                pools.delete(pool);
+            }
         }
-    }
 }, 30000).unref();

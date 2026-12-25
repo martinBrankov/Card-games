@@ -10,5 +10,6 @@
         "По пет удара; при равенство – по един до разлика."
     ],
     "defaultPack": "gold",
-    "deck": null
+    "deck": null,
+    "online": 2
 }

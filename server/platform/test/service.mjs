@@ -32,10 +32,10 @@ export function folder(t) {
     return dir;
 }
 
-/** The bundle of a game server or of the bots (they come with chess), built from the code as it is now; for `service`. */
-export function bundle(t, id) {
+/** The bundle of a game server or of the bots (they come with chess), built from the code as it is now; for `service`. `games`: of a process with many. */
+export function bundle(t, id, games = [id === 'bots' ? 'chess' : id]) {
     const out = '.build/test-' + process.pid; // the test files run side by side
-    execFileSync(process.execPath, ['build.mjs', '--no-site', id === 'bots' ? 'chess' : id], { cwd: PLATFORM, env: { ...process.env, BUILD_OUT: out } });
+    execFileSync(process.execPath, ['build.mjs', '--no-site', ...games], { cwd: PLATFORM, env: { ...process.env, BUILD_OUT: out } });
     t.after(() => remove(join(PLATFORM, out)));
     return out + '/' + id + '.mjs';
 }

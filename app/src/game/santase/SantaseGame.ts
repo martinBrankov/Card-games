@@ -225,6 +225,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         const t = this.config.texts;
         const win = result.winner === 'player';
         const score = `${result.points.player} : ${result.points.bot}`;
+        this.parts.botHand.commands.emit('setFaces', this.logic.snapshot?.context.hands.bot ?? []);
         this.parts.botHand.commands.emit('reveal');
         this.parts.playerHand.commands.emit('setPlayable', null);
         this.showBanner({

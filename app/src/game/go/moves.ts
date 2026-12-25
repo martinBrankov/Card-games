@@ -19,6 +19,7 @@ export function createContext(input: GoInput = {}): GoContext {
         level: input.level ?? 'medium',
         board: input.board ? [...input.board] : emptyBoard(),
         turn: 1,
+        first: 1,
         ko: null,
         last: null,
         passed: null,
@@ -58,10 +59,11 @@ export function pass(ctx: GoContext): Step {
     const events: GoEmitted[] = [{ type: 'passed', player }];
     if (ctx.passed === other(player)) {
         const s = score(ctx.board);
-        const white = s.white + KOMI;
-        const result = s.black > white ? 'won' : 'lost';
-        events.push({ type: 'over', result, black: s.black, white });
-        return { context: { ...ctx, passed: player, result, owner: s.owner, final: { black: s.black, white } }, events };
+        const black = s.black + (ctx.first === 2 ? KOMI : 0);
+        const white = s.white + (ctx.first === 1 ? KOMI : 0);
+        const result = black > white ? 'won' : 'lost';
+        events.push({ type: 'over', result, black, white });
+        return { context: { ...ctx, passed: player, result, owner: s.owner, final: { black, white } }, events };
     }
     return { context: { ...ctx, passed: player, turn: other(player), ko: null }, events };
 }

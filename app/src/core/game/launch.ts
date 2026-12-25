@@ -16,6 +16,9 @@ export interface LaunchedGame {
     pack: string;
 }
 
+/** Online games with a protocol of their own (`<game>/server`); the others sit at the tables of `game/online`. */
+const OWN_TABLES: ReadonlySet<string> = new Set(['belot', 'chess']);
+
 export interface LaunchOptions {
     /** Asset pack; default: the game's own. */
     pack?: string | null;
@@ -37,6 +40,13 @@ export async function launchGame(id: GameId, injector: Injector, options: Launch
     const pack = RENAMED_PACKS[asked] ?? asked;
     const host = new ContainerGameHost(injector, info.rules.join('\n\n'));
     host.pageMenu = Boolean(options.pageMenu);
+    const server = host.page.param('server');
+    if (info.online && server && /^wss?:\/\//.test(server) && !OWN_TABLES.has(id)) {
+        host.findTable = async () => {
+            const { joinTable } = await import('../net/joinTable');
+            return joinTable(host, server, info.online!);
+        };
+    }
     const sound = injector.get(SOUND);
     const game = entry.create({ id, assetPack: pack }, host);
     // Games only announce what happened; core plays the sound their entry asks for.

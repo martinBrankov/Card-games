@@ -6,9 +6,9 @@ import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { AirHockeyFactory, type AirHockeyComponents } from './AirHockeyFactory';
 import type { AirHockeyLogic } from './AirHockeyLogic';
 import { DEFAULT_AIR_HOCKEY_CONFIG, type AirHockeyConfig } from './config';
-import { BOT_LEVELS, HOME, ICE, MID_Y, RINK, botTarget, buildRink, capPuck, clampToHalf, driveMallet, goalOf, servePuck, type RinkBodies } from './rink';
+import { BOT_LEVELS, HOME, ICE, MID_Y, RINK, botTarget, buildRink, capPuck, clampToHalf, driveMallet, goalOf, strayed, servePuck, type RinkBodies } from './rink';
 import type { Side } from './rules';
-import type { AirHockeyEmitted, AirHockeyPhase } from './types';
+import type { AirHockeyEmitted, AirHockeyPhase, Ice } from './types';
 
 export interface AirHockeyCommands {
     restart: void;
@@ -27,6 +27,11 @@ type Emitted<T extends AirHockeyEmitted['type']> = Extract<AirHockeyEmitted, { t
 const HIT_MS = 90;
 /** How often Георги's aim changes its little error, s. */
 const WOBBLE_S = 0.4;
+/** At a table of the server: a puck this far from the server's jumps there, px; a nearer one comes closer by this part. */
+const FAR = 60;
+const CLOSER = 0.4;
+/** The own stroke is shown so long before the server's answer to it, ms. */
+const OWN_MS = 160;
 
 /**
  * „Аерохокей“ against Георги: your mallet follows your finger in the lower half, his defends on the line
@@ -43,6 +48,9 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
     private wobble = 0.5;
     private wobbleTime = 0;
     private lastHit = 0;
+    /** At a table of the server: its last picture of the ice, and until when the own stroke is shown before its answer. */
+    private ice: Ice | undefined;
+    private ownUntil = 0;
 
     constructor(settings: Settings<AirHockeyConfig> | undefined, host: GameHost) {
         super('AirHockey', DEFAULT_AIR_HOCKEY_CONFIG, settings, host);
@@ -109,7 +117,10 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
         this.show(this.rink.mallets.bot, { picture: art('malletBot'), pictureScale: 1.05, color: 0x2350b8, edge: 0x102a60, layer: 2 });
 
         this.world.beforeStep = (h) => this.drive(h);
-        const aim = (pt: { x: number; y: number }) => (this.target = clampToHalf('player', pt));
+        const aim = (pt: { x: number; y: number }) => {
+            this.target = clampToHalf('player', pt);
+            if (this.onlineTable) this.logic.send({ type: 'AIM', ...this.target });
+        };
         this.listen(p.field.output.on('press'), aim);
         this.listen(p.field.output.on('drag'), aim);
 
@@ -123,6 +134,7 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
             const cx = RINK.width / 2;
             this.field.commands.emit('burst', { x: cx, y: e.scorer === 'player' ? ICE.top : ICE.bottom, color: e.scorer === 'player' ? 0xf6dc95 : 0x6a8acc, count: 18, size: 3.5 });
             if (!this.logic.snapshot?.context.winner) this.showBanner({ title: e.scorer === 'player' ? t.goal : t.goalAgainst, subtitle: t.final.replace('{player}', String(e.score.player)).replace('{bot}', String(e.score.bot)), tone: e.scorer === 'player' ? 'success' : 'info' });
+            if (this.onlineTable) return this.notify('goal', { scorer: e.scorer }); // the server puts the puck back
             this.pause = this.config.goalPauseMs / 1000;
             this.serveAfter = e.serve;
             this.notify('goal', { scorer: e.scorer });
@@ -133,7 +145,10 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
             this.showBanner({ title: win ? t.won : t.lost, subtitle: t.final.replace('{player}', String(e.score.player)).replace('{bot}', String(e.score.bot)), tone: win ? 'success' : 'danger' });
             this.notify('over', { win });
         });
-        this.listen(this.logic.state$, () => this.showState());
+        this.listen(this.logic.state$, () => {
+            this.syncIce();
+            this.showState();
+        });
     }
 
     private serveAfter: Side | null = null;
@@ -166,10 +181,35 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
         this.target = HOME.player;
     }
 
+    /** At a table of the server: the puck and the other mallet as they are there, without a jump. */
+    private syncIce(): void {
+        const ice = this.logic.snapshot?.context.ice;
+        if (!this.onlineTable || !ice || ice === this.ice) return;
+        const { puck, mallets } = this.rink;
+        if (ice.paused !== (this.ice?.paused ?? false)) {
+            if (!ice.paused && this.playing) this.hideBanner();
+            if (!ice.paused) this.ownUntil = 0;
+        }
+        this.ice = ice;
+        const [x, y, vx, vy] = ice.puck;
+        const [bx, by] = ice.bot;
+        if (Math.hypot(bx - mallets.bot.x, by - mallets.bot.y) > FAR) ({ x: mallets.bot.x, y: mallets.bot.y } = { x: bx, y: by });
+        if (performance.now() < this.ownUntil) return;
+        const far = Math.hypot(x - puck.x, y - puck.y) > FAR;
+        puck.x = far ? x : puck.x + (x - puck.x) * CLOSER;
+        puck.y = far ? y : puck.y + (y - puck.y) * CLOSER;
+        puck.setVelocity(vx, vy, 0);
+    }
+
     /** Every physics step: the player's mallet to the finger, Георги's to his target, the puck's speed cap. */
     private drive(h: number): void {
         const { puck, mallets } = this.rink;
-        if (this.pause > 0 || !this.playing) {
+        if (this.onlineTable && this.ice && !this.ice.paused && this.playing) {
+            driveMallet(mallets.player, this.target, this.config.playerSpeed, h);
+            driveMallet(mallets.bot, { x: this.ice.bot[0], y: this.ice.bot[1] }, this.config.playerSpeed, h);
+            return capPuck(puck);
+        }
+        if (this.onlineTable || this.pause > 0 || !this.playing) {
             mallets.player.setVelocity(0, 0, 0);
             mallets.bot.setVelocity(0, 0, 0);
             return;
@@ -188,10 +228,12 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
             this.wobble = Math.random();
         }
         const now = performance.now();
+        if (this.onlineTable && events.began.some((c) => (c.a === puck && c.b === this.rink.mallets.player) || (c.b === puck && c.a === this.rink.mallets.player))) this.ownUntil = now + OWN_MS;
         if (now - this.lastHit > HIT_MS && events.began.some((c) => (c.a === puck || c.b === puck) && c.speed > 90)) {
             this.lastHit = now;
             this.notify('hit');
         }
+        if (this.onlineTable) return; // the goals are counted there
         if (this.pause > 0) {
             this.pause -= dt;
             if (this.pause <= 0 && this.serveAfter && this.playing) {
@@ -202,6 +244,7 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
             return;
         }
         if (!this.playing) return;
+        if (strayed(puck)) servePuck(puck, puck.y > RINK.height / 2 ? 'player' : 'bot');
         const scorer = goalOf(puck);
         if (scorer) {
             puck.setVelocity(0, 0, 0);

@@ -1,4 +1,5 @@
 /** „Снукър“ rules as pure steps: a shot settled → points or a foul, what goes back on the spots, whose turn, the ball on, the end. */
+import type { BallPlace, CueShot } from '../cue-kit/online';
 import { COLOUR_ID, colourOf, isRed, judge, levelOf, lowestColour, other, redIds, type On, type Player, type ShotResult } from './rules';
 import type { SnookerContext, SnookerEmitted } from './types';
 
@@ -9,6 +10,7 @@ export interface Step {
 
 export interface SnookerInput {
     level?: string;
+    balls?: BallPlace[];
 }
 
 export function createContext(input: SnookerInput = {}): SnookerContext {
@@ -27,6 +29,7 @@ export function createContext(input: SnookerInput = {}): SnookerContext {
         winner: null,
         shots: 0,
         lastFoul: null,
+        ...(input.balls ? { balls: input.balls } : {}),
     };
 }
 
@@ -35,8 +38,9 @@ export function onForNewVisit(onTable: readonly number[]): On {
     return onTable.some(isRed) ? 'red' : (lowestColour(onTable) ?? 'black');
 }
 
-export function shoot(ctx: SnookerContext): Step {
-    return { context: { ...ctx, shots: ctx.shots + 1, ballInHand: false }, events: [{ type: 'shot', by: ctx.turn }] };
+export function shoot(ctx: SnookerContext, shot?: CueShot): Step {
+    const online = shot ? { shot } : {};
+    return { context: { ...ctx, ...online, shots: ctx.shots + 1, ballInHand: false }, events: [{ type: 'shot', by: ctx.turn, ...online }] };
 }
 
 /** A shot has ended: what it means. */

@@ -28,6 +28,8 @@ export interface ThreeFiveEightRules {
     dealDelay: number;
     botDelay: number;
     trickDelay: number;
+    /** People at every seat: each swap waits for CONFIRM, not only the player's own. */
+    everybodyConfirms?: boolean;
 }
 
 export const DEFAULT_RULES: ThreeFiveEightRules = { quotas: [8, 5, 3], kitty: 4, rounds: 9, dealDelay: 35, botDelay: 700, trickDelay: 900 };

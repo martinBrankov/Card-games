@@ -58,6 +58,20 @@ test('Game: load, build, layout, run – once; nothing is laid out at size 0', a
     assert.ok(!game.canRestartFromMenu);
 });
 
+test('Game: at a table of the server the players` names take the places of the computer`s, in capitals too', async () => {
+    const views$ = new BehaviorSubject({});
+    let sat = 0;
+    class Table extends Probe {
+        protected override sitAt() { sat++; }
+    }
+    const game = new Table(undefined, { joinTable: async () => ({ names: [['Георги', 'Ани'], ['Мария', 'Георги']], views$ }) });
+    game.settings.texts.note = 'ТИ 0 : 0 ГЕОРГИ · Георги и Мария';
+    await game.start();
+    assert.equal(game.settings.texts.note, 'ТИ 0 : 0 АНИ · Ани и Георги');
+    assert.equal(sat, 1);
+    game.destroy();
+});
+
 test('Game: closed while its pictures load → never built', async () => {
     let loaded!: () => void;
     const game = new Probe(() => new Promise<void>((done) => (loaded = done)));

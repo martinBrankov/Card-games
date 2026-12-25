@@ -11,5 +11,6 @@
         "Печели този с повече пулове."
     ],
     "defaultPack": "gold",
-    "deck": null
+    "deck": null,
+    "online": 2
 }

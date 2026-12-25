@@ -12,5 +12,6 @@
     ],
     "defaultPack": "gold",
     "packFiles": ["black-peter/"],
-    "deck": "9-A"
+    "deck": "9-A",
+    "online": 4
 }

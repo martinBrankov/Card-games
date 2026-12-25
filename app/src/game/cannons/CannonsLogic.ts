@@ -61,4 +61,11 @@ const machine = setup({
  */
 export class CannonsLogic extends GameLogic<typeof machine> {
     protected readonly machine = machine;
+    protected override readonly atOnce = { AIM: 250 };
+
+    /** The barrel stays under the finger while an older aim comes back from the server. */
+    protected override keep(own: CannonsContext | null, next: CannonsContext): CannonsContext {
+        const same = own?.turn === 0 && next.turn === 0 && own.shots === next.shots && own.ground.top.length === next.ground.top.length;
+        return same ? { ...next, aims: [own.aims[0], next.aims[1]] } : next;
+    }
 }

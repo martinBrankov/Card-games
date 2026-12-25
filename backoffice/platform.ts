@@ -85,7 +85,7 @@ const api = (name: string, body: unknown) => request('POST', body, name);
 const games = (): Json[] => data.games.filter((g: Json) => g.online);
 const display = (id: string) => (Object.hasOwn(data.operatorNames || {}, id) ? data.operatorNames[id] : 'Оператор ' + id);
 const catalog = (): Json[] => [...data.games].sort((a: Json, b: Json) => Number(b.online) - Number(a.online));
-const supported = (g: Json) => ['chess', 'belot', 'associations'].includes(g.id);
+const supported = (g: Json) => !!g.bots;
 
 function element<K extends keyof HTMLElementTagNameMap>(type: K, text: string) {
     const el = document.createElement(type);
@@ -417,7 +417,7 @@ async function botSettings(id: number) {
         card.dataset.bot = g.id;
         card.dataset.entry = g.id;
         card.innerHTML = `<div class="between">${gameTitle(g)}${tag(reason(g) || (rule.enabled ? 'Включени' : 'Изключени'), reason(g) ? 'warn' : rule.enabled ? 'good' : '')}</div>
-        <p>${BOT_HINTS[g.id]}</p>
+        <p>${BOT_HINTS[g.id] ?? 'Заемат празните места, ако играчът се съгласи да не чака хора.'}</p>
         ${PERSONA_GAMES.includes(g.id) ? `<label class="row"><input class="bot-persona" type="checkbox" ${rule.persona ? 'checked' : ''}> Ботове-играчи: име и рейтинг като човек, без „Бот“</label>` : ''}
         <div class="between"><label>Изчакване в секунди <input class="bot-wait" type="number" min="1" max="60" required value="${rule.delay}"></label>
         <div class="row"><button class="delay" disabled>Запази</button><button class="toggle ${rule.enabled ? '' : 'primary'}" ${reason(g) && !rule.enabled ? 'disabled' : ''}>${rule.enabled ? 'Спри' : 'Пусни'} ботовете</button></div></div>

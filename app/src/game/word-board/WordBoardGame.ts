@@ -112,7 +112,7 @@ export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands
         on('passed', (e) => e.side === 'bot' && (this.message = t.botPassed));
         on('denied', (e) => {
             this.notify('denied');
-            if (e.fault === 'unknown') return this.askUnknown(e.unknown);
+            if (e.fault === 'unknown' && !this.onlineTable) return this.askUnknown(e.unknown);
             this.message = t.faults[e.fault] ?? '';
             this.showState();
         });

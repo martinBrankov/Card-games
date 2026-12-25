@@ -14,5 +14,6 @@
         "Първият с празна ръка печели рунда."
     ],
     "defaultPack": "runes",
-    "deck": null
+    "deck": null,
+    "online": 4
 }

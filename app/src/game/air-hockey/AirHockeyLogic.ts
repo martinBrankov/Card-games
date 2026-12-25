@@ -50,4 +50,6 @@ const machine = setup({
  */
 export class AirHockeyLogic extends GameLogic<typeof machine> {
     protected readonly machine = machine;
+    /** Only the newest place of the finger goes to the server. */
+    protected override readonly atOnce = { AIM: 33 };
 }

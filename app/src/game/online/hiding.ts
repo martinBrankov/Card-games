@@ -1,0 +1,67 @@
+/**
+ * Hidden cards. A player gets the whole data of the game with every card they may not see replaced by another hidden
+ * one: each hand and the deck keep their size, but not what is in them. The replacement (a permutation of the hidden
+ * cards) stays the same from view to view, so a face-down card keeps its made-up face until it is really turned.
+ */
+export interface Hiding {
+    /** The key of a card (the default knows `{ rank, suit }` and cards with an `id`), null for anything else. */
+    key?(value: any): string | null;
+    /** The cards this player sees now: any values that contain them (their hand, the trick, shown hands …). */
+    seen(context: any, events: any[]): unknown[];
+}
+
+export const cardKey = (value: any): string | null =>
+    typeof value.suit === 'string' && typeof value.rank === 'string' ? (typeof value.id === 'string' ? value.id : value.rank + value.suit) : null;
+
+export class Mask {
+    private readonly faces = new Map<string, any>();
+    private readonly key: (value: any) => string | null;
+
+    constructor(private readonly hiding: Hiding, private readonly random: () => number) {
+        this.key = hiding.key ?? cardKey;
+    }
+
+    /** The context and the events without what this player may not know. */
+    apply<T extends { context: any; events: any[] }>(view: T): T {
+        const all = new Map<string, any>();
+        this.collect([view.context, view.events], all);
+        const seen = new Map<string, any>();
+        this.collect(this.hiding.seen(view.context, view.events), seen);
+        for (const [key, card] of all) if (!this.faces.has(key)) this.faces.set(key, card);
+        // what is seen shows its own face; whoever wore that face gets the one it had
+        const hidden = [...this.faces.keys()].filter((key) => !seen.has(key));
+        for (const [key, card] of seen) {
+            const wears = this.faces.get(key);
+            if (this.key(wears) === key) continue;
+            for (const [other, face] of this.faces) if (this.key(face) === key) this.faces.set(other, wears);
+            this.faces.set(key, card);
+        }
+        // a hidden card with its own face (new here, or turned face down again) swaps with another hidden one
+        if (hidden.length > 1) {
+            for (const key of hidden) {
+                const face = this.faces.get(key);
+                if (this.key(face) !== key) continue;
+                let other = key;
+                while (other === key) other = hidden[Math.floor(this.random() * hidden.length)];
+                this.faces.set(key, this.faces.get(other));
+                this.faces.set(other, face);
+            }
+        }
+        return { ...view, context: this.cover(view.context), events: this.cover(view.events) };
+    }
+
+    private collect(value: any, into: Map<string, any>): void {
+        if (!value || typeof value !== 'object') return;
+        const key = Array.isArray(value) ? null : this.key(value);
+        if (key !== null) into.set(key, value);
+        else for (const inner of Object.values(value)) this.collect(inner, into);
+    }
+
+    private cover(value: any): any {
+        if (!value || typeof value !== 'object') return value;
+        if (Array.isArray(value)) return value.map((v) => this.cover(v));
+        const key = this.key(value);
+        if (key !== null) return this.faces.get(key) ?? value;
+        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.cover(v)]));
+    }
+}

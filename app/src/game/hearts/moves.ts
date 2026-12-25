@@ -69,7 +69,7 @@ export function pass(ctx: HeartsContext, cards: readonly CardData[]): Step | nul
     for (const seat of SEATS) hands[seat] = sortHand(hands[seat]);
     const from = SEATS.find((s) => passTarget(s, ctx.direction) === 'south')!;
     const next: HeartsContext = { ...ctx, hands, passing: record(() => null), turn: firstLeader(hands) };
-    return { context: next, events: [{ type: 'passed', given: [...cards], received: [...passing[from]!], hands }] };
+    return { context: next, events: [{ type: 'passed', given: [...cards], received: [...passing[from]!], hands, all: passing as Record<Seat, CardData[]> }] };
 }
 
 /** The cards the seat on turn may play now. */

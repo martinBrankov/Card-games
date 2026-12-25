@@ -279,6 +279,7 @@ export function settle(context: OmahaContext): Step {
 
 /** The game is over when the player is broke or every bot is. */
 export function gameResult(c: OmahaContext): 'won' | 'lost' | null {
+    if (c.rules.lastOneWins && c.stacks.filter((s) => s > 0).length > 1) return null;
     if (c.stacks[0] <= 0) return 'lost';
     if (c.stacks.slice(1).every((s) => s <= 0)) return 'won';
     return null;

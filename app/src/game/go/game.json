@@ -12,5 +12,6 @@
         "Мъртвите камъни трябва да се вземат преди паса."
     ],
     "defaultPack": "gold",
-    "deck": null
+    "deck": null,
+    "online": 2
 }

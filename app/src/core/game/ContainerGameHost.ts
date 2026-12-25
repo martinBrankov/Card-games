@@ -5,6 +5,7 @@ import type { Theme } from '../../elements';
 // game/base directly, not the `game` barrel: the barrel re-exports every game and would put them all in this chunk.
 import { packAsset, type AnyComponent, type AssetPackRequest, type ComponentClass, type GameHost, type GameScene, type LoadedPack, type SceneSize } from '../../game/base/GameHost';
 import type { GameNetwork, GameNetworkOptions } from '../../game/base/GameNetwork';
+import type { GameTable } from '../../game/base/GameTable';
 import type { GamePage, GameStorage } from '../../game/base/GameStorage';
 import { browserPage, browserStorage } from './browserPage';
 import { GameNetworkClient } from '../net/GameNetworkClient';
@@ -35,6 +36,9 @@ export class ContainerGameHost implements GameHost {
     menuOpen = false;
     /** The page has its own menu button (set by `launchGame`). */
     pageMenu = false;
+    /** Finds the game's table on the server (set by `launchGame` when the page asks for one). */
+    findTable: (() => Promise<GameTable & { destroy(): void }>) | null = null;
+    private table: { destroy(): void } | null = null;
 
     /**
      * @param storage where the game keeps its data (the browser's storage by default)
@@ -105,6 +109,14 @@ export class ContainerGameHost implements GameHost {
         return network;
     }
 
+    async joinTable(): Promise<GameTable | null> {
+        if (!this.findTable) return null;
+        const table = await this.findTable();
+        this.table = table;
+        if (this.view.destroyed) table.destroy();
+        return table;
+    }
+
     /** Resolves when every part on the scene is drawn (3D views load their scene later: `Component.sceneReady`). */
     async sceneReady(): Promise<void> {
         await Promise.all(this.content.children.map((part) => (part instanceof Component ? part.sceneReady : undefined)));
@@ -133,6 +145,7 @@ export class ContainerGameHost implements GameHost {
     }
 
     dispose(): void {
+        this.table?.destroy();
         for (const network of this.networks) network.destroy();
         this.networks.clear();
         this.size.complete();

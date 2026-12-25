@@ -33,6 +33,7 @@ export function createContext(input: EstatesInput = {}): EstatesContext {
         owners: SPACES.map(() => null),
         houses: SPACES.map(() => 0),
         turn: 'player',
+        first: 'player',
         phase: 'roll',
         dice: null,
         pot: 0,
@@ -65,7 +66,7 @@ function finish(ctx: EstatesContext, reason: 'bankrupt' | 'rounds', loser: Side 
 function endTurn(ctx: EstatesContext, events: EstatesEmitted[]): Step {
     if (ctx.result) return { context: ctx, events };
     const turn = otherSide(ctx.turn);
-    const round = turn === 'player' ? ctx.round + 1 : ctx.round;
+    const round = turn === ctx.first ? ctx.round + 1 : ctx.round;
     const next = { ...ctx, turn, round, phase: 'roll' as const };
     events.push({ type: 'turnOver', side: ctx.turn, round });
     if (round > ROUNDS) {

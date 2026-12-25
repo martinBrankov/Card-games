@@ -84,7 +84,26 @@ export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands
         this.waiting = null;
     }
 
+    /** At a table of the server the other player's kick comes later: what this one does now, once per kick. */
+    private newKick(): void {
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx || ctx.shown || ctx.winner) return;
+        const kick = `${ctx.turn} ${ctx.player.length} ${ctx.bot.length}`;
+        if (kick === this.kick) return;
+        this.kick = kick;
+        if (ctx.turn === 'shoot') return this.shootTurn();
+        const pitch = this.p.pitch;
+        pitch.commands.emit('setMode', 'keep');
+        pitch.commands.emit('reset');
+        pitch.commands.emit('setInteractive', false);
+        this.note = this.config.texts.wait;
+        this.showState();
+    }
+
+    private kick = '';
+
     private shootTurn(): void {
+        if (this.onlineTable && this.logic.snapshot?.context.turn !== 'shoot') return;
         const pitch = this.p.pitch;
         pitch.commands.emit('setMode', 'shoot');
         pitch.commands.emit('reset');
@@ -114,6 +133,7 @@ export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands
         const on = <T extends PenaltiesEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => {
             this.hideBanner();
+            this.kick = '';
             this.shootTurn();
         });
         on('kick', (e) => {
@@ -146,7 +166,10 @@ export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands
                 this.showState();
             }, 900);
         });
-        this.listen(this.logic.state$, () => this.showState());
+        this.listen(this.logic.state$, () => {
+            if (this.onlineTable) this.newKick();
+            this.showState();
+        });
     }
 
     private pending: Outcome | null = null;
@@ -188,7 +211,7 @@ export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands
         this.waiting = setTimeout(() => {
             this.waiting = null;
             this.logic.send({ type: 'NEXT' });
-            if (this.logic.snapshot!.context.turn === 'shoot') this.shootTurn();
+            if (!this.onlineTable && this.logic.snapshot!.context.turn === 'shoot') this.shootTurn();
         }, RESULT_MS);
     }
 

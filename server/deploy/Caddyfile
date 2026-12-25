@@ -20,6 +20,15 @@
 	}
 }
 
+# A process with many games (server/platform/games.mjs: the common tables): it gets the whole path.
+(platform-table) {
+	handle /games/{args[0]}* {
+		reverse_proxy 127.0.0.1:{args[1]} {
+			header_up Host 127.0.0.1:{args[1]}
+		}
+	}
+}
+
 api.gamuko.com {
 	handle_path /associations* {
 		reverse_proxy 127.0.0.1:8787
@@ -48,6 +57,18 @@ api.gamuko.com {
 	import platform-game flight 9123
 	import platform-game chess 9129
 	import platform-game belot 9130
+	import platform-table billiards 9134
+	import platform-table snooker 9134
+	import platform-table cannons 9134
+	import platform-table curling 9134
+	import platform-table penalties 9134
+	import platform-table air-hockey 9134
+	import platform-table table-tennis 9134
+	handle /games/* {
+		reverse_proxy 127.0.0.1:9133 {
+			header_up Host 127.0.0.1:9133
+		}
+	}
 	handle /health {
 		respond "ok"
 	}

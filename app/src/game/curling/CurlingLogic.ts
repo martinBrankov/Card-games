@@ -1,6 +1,6 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, newGame, thrown, type CurlingInput, type Step } from './moves';
+import { createContext, newGame, sweep, throwStone, thrown, type CurlingInput, type Step } from './moves';
 import type { CurlingContext, CurlingEmitted, CurlingEvent, CurlingPhase } from './types';
 
 interface Enqueue {
@@ -19,6 +19,8 @@ const machine = setup({
     actions: {
         started: enqueueActions(({ context, enqueue }) => enqueue.emit({ type: 'started', level: context.level })),
         newGame: enqueueActions(({ context, enqueue }, p: { level: string }) => commit(enqueue, newGame(context, p.level))),
+        throwStone: enqueueActions(({ context, event, enqueue }) => event.type === 'THROW' && commit(enqueue, throwStone(context, event.throw, event.at))),
+        sweep: enqueueActions(({ context, event, enqueue }) => event.type === 'SWEEP' && commit(enqueue, sweep(context, event.on, event.frame))),
         thrown: enqueueActions(({ context, event, enqueue }) => event.type === 'THROWN' && commit(enqueue, thrown(context, event.stones))),
     },
 }).createMachine({
@@ -34,7 +36,7 @@ const machine = setup({
                 { guard: 'won', target: 'won' },
                 { guard: 'lost', target: 'lost' },
             ],
-            on: { THROWN: { actions: 'thrown' } },
+            on: { THROWN: { actions: 'thrown' }, THROW: { actions: 'throwStone' }, SWEEP: { actions: 'sweep' } },
         },
         won: { tags: 'won' },
         lost: { tags: 'lost' },

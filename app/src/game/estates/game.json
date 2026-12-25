@@ -11,5 +11,6 @@
     ],
     "defaultPack": "gold",
     "packFiles": ["gold/games/ladders/die-"],
-    "deck": null
+    "deck": null,
+    "online": 2
 }

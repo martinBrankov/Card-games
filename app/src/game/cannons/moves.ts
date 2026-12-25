@@ -62,7 +62,7 @@ export function fire(ctx: CannonsContext): Step {
     const shot = ctx.aims[ctx.turn];
     const aims = [...ctx.aims] as CannonsContext['aims'];
     aims[ctx.turn] = shaken(shot, seeded((ctx.seed ^ Math.imul(ctx.shots + 7, 0x85ebca6b)) >>> 0));
-    const context = { ...ctx, aims, shots: ctx.shots + 1, botShots: ctx.botShots + (ctx.mode !== 'two' && ctx.turn === 1 ? 1 : 0) };
+    const context = { ...ctx, aims, fired: shot, shots: ctx.shots + 1, botShots: ctx.botShots + (ctx.mode !== 'two' && ctx.turn === 1 ? 1 : 0) };
     return { context, events: [{ type: 'fired', turn: ctx.turn, shot }] };
 }
 

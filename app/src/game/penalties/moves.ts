@@ -26,16 +26,20 @@ export function newGame(_ctx: PenaltiesContext, level: string, seed?: number): S
     return { context: createContext({ level, seed }), events: [{ type: 'started', level }] };
 }
 
+/** Where a kick really goes (the harder, the less exactly) and how long it flies; `a`, `b`: random. */
+export function struck(x: number, y: number, power: number, a: number, b: number): { ball: Point; flight: number } {
+    const spread = spreadOf(power) * Math.sqrt(a);
+    const angle = b * Math.PI * 2;
+    return { ball: { x: x + Math.cos(angle) * spread, y: Math.max(0.05, y + Math.sin(angle) * spread * 0.7) }, flight: flightOf(power) };
+}
+
 /** The player kicks at (x, y) with `power`: where it really goes, where the bot keeper gets, the outcome. */
 export function shoot(ctx: PenaltiesContext, x: number, y: number, power: number): Step {
     if (ctx.winner || ctx.turn !== 'shoot' || ctx.shown) return same(ctx);
     const lv = LEVELS[ctx.level] ?? LEVELS.easy;
     const r = randoms(ctx.seed, 6);
     const [a, b, read, side, dx, dy] = r.values;
-    const spread = spreadOf(power) * Math.sqrt(a);
-    const angle = b * Math.PI * 2;
-    const ball = { x: x + Math.cos(angle) * spread, y: Math.max(0.05, y + Math.sin(angle) * spread * 0.7) };
-    const flight = flightOf(power);
+    const { ball, flight } = struck(x, y, power, a, b);
     // the keeper: reads the side (and dives near the ball) or guesses a side / stays
     let dive: Point | null;
     if (read < lv.reads) dive = { x: ball.x + (dx - 0.5) * 0.8, y: ball.y + (dy - 0.5) * 0.6 };
@@ -49,7 +53,7 @@ export function shoot(ctx: PenaltiesContext, x: number, y: number, power: number
 }
 
 /** The bot's next kick: a side, how high, how far into the corner (by level), sometimes off target. */
-function plan(ctx: PenaltiesContext): { plan: Plan; seed: number } {
+export function plan(ctx: PenaltiesContext): { plan: Plan; seed: number } {
     const lv = LEVELS[ctx.level] ?? LEVELS.easy;
     const r = randoms(ctx.seed, 5);
     const [side, deep, high, miss, honest] = r.values;

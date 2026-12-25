@@ -10,6 +10,7 @@ import { DEFAULT_BILLIARDS_CONFIG, type BilliardsConfig } from './config';
 import { left } from './moves';
 import { colorOf, groupOf, type BallGroup, type Player } from './rules';
 import { CLOTH, FOOT_SPOT, HEAD_SPOT, POCKETS, ShotTracker, TABLE, addBall, aimLine, buildTable, freeSpot, numberOf, rack } from './table';
+import type { BallPlace } from '../cue-kit/online';
 import type { BilliardsEmitted, BilliardsPhase } from './types';
 
 export interface BilliardsCommands {
@@ -68,6 +69,8 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     /** Where the finger pressed (the pull is measured from there); null = no pull. */
     private pullStart: { x: number; y: number } | null = null;
     private lastClack = 0;
+    /** The balls of the server that are on the table now (at a table of the server). */
+    private lying: BallPlace[] | undefined;
 
     constructor(settings: Settings<BilliardsConfig> | undefined, host: GameHost) {
         super('Billiards', DEFAULT_BILLIARDS_CONFIG, settings, host);
@@ -168,7 +171,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
             diamonds.forEach((d, i) => p.field.commands.emit('addBody', { id: DIAMOND_VIEW + i, shape: { type: 'circle', radius: 2.2 }, x: d.x, y: d.y, color: 0xf2ece0, edge: 0xb9aa86, layer: 0 }));
         }
         this.listen(p.field.output.on('press'), (pt) => {
-            if (this.phase === 'player' && this.cue) this.pullStart = pt;
+            if (this.phase === 'player' && this.cue && !this.tracker) this.pullStart = pt;
         });
         this.listen(p.field.output.on('drag'), (pt) => this.pull(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));
@@ -185,10 +188,12 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
             this.showPower();
         });
         on('turn', (e) => this.onTurn(e.turn));
+        on('shot', (e) => this.onlineTable && this.showShot(e));
         on('settled', (e) => {
             const t = this.config.texts;
+            this.syncBalls();
             if (!this.cue) this.placeBall(0, freeSpot(this.world, HEAD_SPOT));
-            if (e.respot8) this.placeBall(8, freeSpot(this.world, FOOT_SPOT));
+            if (e.respot8 && !this.onlineTable) this.placeBall(8, freeSpot(this.world, FOOT_SPOT));
             if (e.foul) {
                 this.flash(t.fouls[e.foul]);
                 this.notify('foul');
@@ -209,8 +214,47 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     private rackBalls(): void {
         for (const b of this.world.bodies.filter((body) => body.tag === 'ball')) this.forget(b);
         this.tracker = null;
+        if (this.onlineTable) return this.syncBalls();
         for (const ball of rack(this.world, Math.random)) this.showBall(ball);
         this.placeBall(0, HEAD_SPOT);
+    }
+
+    /** At a table of the server: the balls as they lie there. */
+    private syncBalls(): void {
+        const balls = this.logic.snapshot?.context.balls;
+        if (!this.onlineTable || !balls || balls === this.lying) return;
+        this.lying = balls;
+        this.tracker = null;
+        const places = new Map(balls.map((b) => [b.n, b]));
+        for (const body of this.world.bodies.filter((b) => b.tag === 'ball')) {
+            const place = places.get(numberOf(body));
+            if (!place) {
+                this.forget(body);
+                continue;
+            }
+            body.x = place.x;
+            body.y = place.y;
+            body.setVelocity(0, 0, 0);
+            places.delete(place.n);
+        }
+        for (const { n, x, y } of places.values()) this.placeBall(n, { x, y });
+    }
+
+    /** The other player's shot, or a bot's: the stick turns to it, then the same balls roll here. */
+    private showShot(e: Emitted<'shot'>): void {
+        // the data of this change has the same balls again: they are already here
+        this.lying = this.logic.snapshot?.context.balls;
+        if (!e.shot || this.tracker || e.by === 'player') return;
+        const { angle, speed } = e.shot;
+        this.angle = angle;
+        this.power = this.powerOf(speed);
+        this.showPower();
+        this.showAim(true);
+        this.afterDelay(this.config.botAimMs * 0.6, () => {
+            this.power = 0;
+            this.showPower();
+            this.roll(angle, speed);
+        });
     }
 
     private placeBall(n: number, at: { x: number; y: number }): void {
@@ -305,15 +349,22 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     }
 
     private shoot(angle: number, speed: number): void {
-        const cue = this.cue;
-        if (!cue) return;
-        cue.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
-        this.tracker = new ShotTracker();
-        this.logic.send({ type: 'SHOOT' });
+        if (!this.roll(angle, speed)) return;
+        this.logic.send(this.onlineTable ? { type: 'SHOOT', shot: { angle, speed } } : { type: 'SHOOT' });
         this.showAim(false);
     }
 
+    private roll(angle: number, speed: number): boolean {
+        const cue = this.cue;
+        if (!cue) return false;
+        cue.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+        this.tracker = new ShotTracker();
+        this.showAim(false);
+        return true;
+    }
+
     private onTurn(turn: Player): void {
+        this.syncBalls();
         if (turn === 'player') {
             this.pullStart = null;
             this.power = 0;
@@ -322,6 +373,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
             return;
         }
         this.showAim(false);
+        if (this.onlineTable) return;
         this.afterDelay(this.config.botAimMs * 0.5, () => {
             const ctx = this.logic.snapshot?.context;
             if (!ctx || this.phase !== 'bot') return;
@@ -376,6 +428,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     private showState(): void {
         const s = this.logic.snapshot;
         if (!s) return;
+        if (this.phase !== 'rolling') this.syncBalls();
         const t = this.config.texts;
         const phase = this.phase;
         this.notify('phase', phase);

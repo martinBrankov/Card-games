@@ -9,7 +9,7 @@ import { DEFAULT_BATTLESHIP_CONFIG, type BattleshipConfig } from './config';
 import { canMove, fleetReady } from './moves';
 import { camera, duration, flight, focusProgress, HOME, impact, launch, returnProgress, returnStart, smooth, type Move } from './BattleCamera';
 import { FLEET, SIZE, firingShip, shipCells, sunkShips, type Placement } from './rules';
-import type { BattleshipEmitted, BattleshipPhase } from './types';
+import type { BattleshipContext, BattleshipEmitted, BattleshipPhase } from './types';
 
 export interface BattleshipCommands {
     /** Start a new game. */
@@ -125,6 +125,11 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.hideBanner();
         this.move = { kind, slot: source?.slot ?? null, from: source && kind === 'out' ? this.point(source.cell, true) : null, to: this.point(cell, false), time: 0, hit: false, landed: false };
         this.showState();
+        this.run$();
+    }
+
+    /** Plays the camera's move frame by frame. */
+    private run$(): void {
         this.frames?.unsubscribe();
         let last = 0;
         this.frames = animationFrames().subscribe(({ elapsed }) => {
@@ -132,6 +137,15 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
             last = elapsed;
             if (!this.dialog && !this.host.page.hidden) this.advance(dt);
         });
+    }
+
+    /** A shell from the other fleet is on its way. */
+    private incoming(ctx: BattleshipContext): void {
+        const source = firingShip(ctx.botShips, ctx.shotsAtBot, ctx.shotsAtPlayer.filter(Boolean).length);
+        this.move = { kind: 'in', from: null, to: this.point(ctx.incoming!, true), slot: source?.slot ?? null, time: 0, hit: false, landed: false };
+        this.showBanner({ title: this.config.texts.incoming, tone: 'warning' });
+        this.run$();
+        this.showState();
     }
 
     private stopCamera(): void {
@@ -301,6 +315,8 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const ctx = s.context;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        // at a table of the server the other player may fire first, or while this one looks at the sea
+        if (this.onlineTable && !this.move && ctx.incoming !== null) return this.incoming(ctx);
         const busy = this.move !== null;
         const aiming = !busy && phase === 'playerTurn';
 

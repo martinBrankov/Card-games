@@ -20,6 +20,8 @@ export interface CannonsContext {
     shots: number;
     botShots: number;
     winner: Player | 'draw' | null;
+    /** The shot in the air (the aim is already shaken by the recoil). */
+    fired?: Shot;
 }
 
 export type CannonsEvent =

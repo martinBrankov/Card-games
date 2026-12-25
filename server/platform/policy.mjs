@@ -7,7 +7,7 @@ import { forOperator, parseFlags, withCategories } from '../../shared/flags.ts';
 import { bannedGames, categoryAllowed, categoryMap, gameAllowed, operatorView, parseRules } from '../../shared/siteRules.ts';
 import { emailFor } from './account-email.mjs';
 import { serveBackoffice } from './backoffice-files.mjs';
-import { engineRegistry, launchUrl } from './games.mjs';
+import { TABLE_GAMES, engineRegistry, launchUrl } from './games.mjs';
 import { post, address, listen, matches, requireThat, secret } from './http.mjs';
 import { networkStore } from './networks.mjs';
 import { operatorRegistry } from './operators.mjs';
@@ -75,10 +75,16 @@ async function keepCopies() {
 async function refreshAll() {
     await site.refresh(list());
     await keepCopies();
+    offerTables();
     games = loadCatalog();
+}
+/** The site plays every game of the common tables, also one that came after its settings were saved. */
+function offerTables() {
+    if (list().includes(SITE_OPERATOR) && !networks.untouched()) networks.offer(SITE_OPERATOR, TABLE_GAMES.filter((g) => enabled.has(g)));
 }
 await site.start(list());
 await keepCopies();
+offerTables();
 setInterval(() => void refreshAll(), Number(process.env.REFRESH_MS || 60000)).unref();
 
 /** The global limits and the categories of the games in the template lobby (shared/siteRules.ts). */
@@ -131,6 +137,7 @@ function loadCatalog() {
             label: c.name,
             hidden: false,
             online: enabled.has(g.id),
+            bots: enabled.has(g.id) && !!engineRegistry[g.id]?.bots,
         })),
     );
 }

@@ -1,4 +1,5 @@
 import type { Observable } from 'rxjs';
+import type { GameTable } from './GameTable';
 import type { GameNetwork, GameNetworkOptions } from './GameNetwork';
 import type { GamePage, GameStorage } from './GameStorage';
 import { cardCode, type CardData, type Component } from '../../components';
@@ -98,4 +99,9 @@ export interface GameHost {
      * `localServer` inside the page. Closed with the game. Hosts without a network leave it out.
      */
     network?(options: GameNetworkOptions): GameNetwork;
+    /**
+     * A table of the server with other people, when the page asks for one: resolves when everybody has a seat.
+     * null: the player plays against the computer.
+     */
+    joinTable?(): Promise<GameTable | null>;
 }

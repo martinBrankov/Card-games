@@ -29,8 +29,8 @@ const machine = setup({
     actions: {
         started: enqueueActions(({ context, enqueue }) => enqueue.emit({ type: 'started', level: context.level, reds: levelOf(context.level).reds })),
         turn: enqueueActions(({ context, enqueue }) => enqueue.emit({ type: 'turn', turn: context.turn, on: context.on, ballInHand: context.ballInHand })),
-        shoot: enqueueActions(({ context, enqueue }) => commit(enqueue, shoot(context))),
-        settle: enqueueActions(({ context, event, enqueue }) => event.type === 'SETTLED' && commit(enqueue, settle(context, event.result))),
+        shoot: enqueueActions(({ context, event, enqueue }) => event.type === 'SHOOT' && commit(enqueue, shoot(context, event.shot))),
+        settle: enqueueActions(({ context, event, enqueue }) => event.type === 'SETTLED' && commit(enqueue, settle(event.balls ? { ...context, balls: event.balls } : context, event.result))),
         newGame: enqueueActions(({ event, enqueue }) => event.type === 'NEW_GAME' && commit(enqueue, newGame(event.level))),
     },
 }).createMachine({

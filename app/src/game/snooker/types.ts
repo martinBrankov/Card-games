@@ -1,3 +1,4 @@
+import type { BallPlace, CueShot } from '../cue-kit/online';
 import type { FoulReason, On, Player, ShotResult } from './rules';
 
 export interface SnookerContext {
@@ -19,14 +20,17 @@ export interface SnookerContext {
     winner: Player | null;
     shots: number;
     lastFoul: FoulReason | null;
+    /** At a table of the server: where the balls lie, and the shot that is rolling (offline the game's own world knows). */
+    balls?: BallPlace[];
+    shot?: CueShot;
 }
 
-export type SnookerEvent = { type: 'SHOOT' } | { type: 'SETTLED'; result: ShotResult } | { type: 'NEW_GAME'; level: string };
+export type SnookerEvent = { type: 'SHOOT'; shot?: CueShot } | { type: 'SETTLED'; result: ShotResult; balls?: BallPlace[] } | { type: 'NEW_GAME'; level: string };
 
 export type SnookerEmitted =
     | { type: 'started'; level: string; reds: number }
     | { type: 'turn'; turn: Player; on: On; ballInHand: boolean }
-    | { type: 'shot'; by: Player }
+    | { type: 'shot'; by: Player; shot?: CueShot }
     | {
           type: 'settled';
           by: Player;

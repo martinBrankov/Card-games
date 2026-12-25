@@ -5,7 +5,7 @@
  */
 import { botThrow } from './bot';
 import { ENDS, STONES, scoreEnd } from './rules';
-import type { Stone, Team } from './sheet';
+import type { Stone, Team, Throw } from './sheet';
 import type { CurlingContext, CurlingEmitted } from './types';
 
 export interface Step {
@@ -43,8 +43,24 @@ export function newGame(_ctx: CurlingContext, level: string, seed?: number): Ste
 const totals = (ends: [number, number][]) => ends.reduce((t, e) => [t[0] + e[0], t[1] + e[1]] as [number, number], [0, 0] as [number, number]);
 
 /** A throw is over: the stones in play now. */
+/** At a table of the server: a stone leaves the hand; where it stops comes with `thrown`. */
+export function throwStone(ctx: CurlingContext, t: Throw, at = 0): Step {
+    if (ctx.winner || ctx.moving) return same(ctx);
+    return { context: { ...ctx, moving: { throw: t, sweeps: [], at } }, events: [{ type: 'thrown', team: ctx.turn, throw: t }] };
+}
+
+export function sweep(ctx: CurlingContext, on: boolean, frame: number): Step {
+    const { moving } = ctx;
+    if (!moving) return same(ctx);
+    const last = moving.sweeps.at(-1);
+    if (moving.sweeps.length >= 40 || (last?.on ?? false) === on || frame < (last?.frame ?? 0)) return same(ctx);
+    return { context: { ...ctx, moving: { ...moving, sweeps: [...moving.sweeps, { on, frame }] } }, events: [{ type: 'sweep', on, frame }] };
+}
+
+/** A throw is over: the stones in play now. */
 export function thrown(ctx: CurlingContext, stones: Stone[], noBot = false): Step {
     if (ctx.winner) return same(ctx);
+    ctx = ctx.moving ? { ...ctx, moving: null } : ctx;
     const count = { ...ctx.thrown, [ctx.turn]: ctx.thrown[ctx.turn] + 1 };
     const events: CurlingEmitted[] = [];
     if (count.player < STONES || count.bot < STONES) {

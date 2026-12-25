@@ -6,6 +6,8 @@ export interface GoContext {
     level: string;
     board: Board;
     turn: 1 | 2;
+    /** Who began (the black stones): the other side gets the komi. */
+    first: 1 | 2;
     /** The position before the other's last move (a move may not bring it back: ko). */
     ko: Board | null;
     last: number | null;

@@ -14,5 +14,6 @@
     ],
     "defaultPack": "gold",
     "packFiles": ["gold/games/billiards/ball-cue", "gold/games/billiards/cue"],
-    "deck": null
+    "deck": null,
+    "online": 2
 }

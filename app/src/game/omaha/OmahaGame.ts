@@ -200,7 +200,11 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
     }
 
     private onShowdown(seats: number[]): void {
-        for (const seat of seats) if (seat !== 0) this.parts.holes[seat].commands.emit('reveal');
+        for (const seat of seats) {
+            if (seat === 0) continue;
+            this.parts.holes[seat].commands.emit('setFaces', this.logic.snapshot?.context.hole[seat] ?? []);
+            this.parts.holes[seat].commands.emit('reveal');
+        }
         this.parts.street.commands.emit('setText', this.config.texts.streets.showdown);
         this.notify('cardRevealed');
     }

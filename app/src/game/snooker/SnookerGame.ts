@@ -10,6 +10,7 @@ import type { SnookerLogic } from './SnookerLogic';
 import { DEFAULT_SNOOKER_CONFIG, type SnookerConfig } from './config';
 import { COLOUR_ID, colourOf, levelOf, remaining, type On, type Player } from './rules';
 import { BAULK_Y, CLOTH, D_RADIUS, POCKETS, SPEC, SPOTS, ShotTracker, TABLE, addBall, aimLine, buildTable, colourSpot, cueSpot, numberOf, rack } from './table';
+import type { BallPlace } from '../cue-kit/online';
 import type { SnookerEmitted, SnookerPhase } from './types';
 
 export interface SnookerCommands {
@@ -82,6 +83,8 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
     /** The spin of the shot that rolls now. */
     private spinning: SpinTracker | null = null;
     private lastClack = 0;
+    /** The balls of the server that are on the table now (at a table of the server). */
+    private lying: BallPlace[] | undefined;
 
     constructor(settings: Settings<SnookerConfig> | undefined, host: GameHost) {
         super('Snooker', DEFAULT_SNOOKER_CONFIG, settings, host);
@@ -214,6 +217,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             this.showPower();
         });
         on('turn', (e) => this.onTurn(e.turn, e.on));
+        on('shot', (e) => this.onlineTable && this.showShot(e));
         on('settled', (e) => this.onSettled(e));
         on('over', (e) => {
             const t = this.config.texts;
@@ -231,7 +235,47 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
     private rackBalls(reds: number): void {
         for (const b of this.world.bodies.filter((body) => body.tag === 'ball')) this.forget(b);
         this.tracker = null;
+        if (this.onlineTable) return this.syncBalls();
         for (const ball of rack(this.world, reds)) this.showBall(ball);
+    }
+
+    /** At a table of the server: the balls as they lie there. */
+    private syncBalls(): void {
+        const balls = this.logic.snapshot?.context.balls;
+        if (!this.onlineTable || !balls || balls === this.lying) return;
+        this.lying = balls;
+        this.tracker = null;
+        this.spinning = null;
+        const places = new Map(balls.map((b) => [b.n, b]));
+        for (const body of this.world.bodies.filter((b) => b.tag === 'ball')) {
+            const place = places.get(numberOf(body));
+            if (!place) {
+                this.forget(body);
+                continue;
+            }
+            body.x = place.x;
+            body.y = place.y;
+            body.setVelocity(0, 0, 0);
+            places.delete(place.n);
+        }
+        for (const { n, x, y } of places.values()) this.placeBall(n, { x, y });
+    }
+
+    /** The other player's shot, or a bot's: the stick turns to it, then the same balls roll here. */
+    private showShot(e: Emitted<'shot'>): void {
+        // the data of this change has the same balls again: they are already here
+        this.lying = this.logic.snapshot?.context.balls;
+        if (!e.shot || this.tracker || e.by === 'player') return;
+        const { angle, speed, spin } = e.shot;
+        this.angle = angle;
+        this.power = this.powerOf(speed);
+        this.showPower();
+        this.showAim(true);
+        this.afterDelay(this.config.botAimMs * 0.6, () => {
+            this.power = 0;
+            this.showPower();
+            this.roll(angle, speed, spin);
+        });
     }
 
     private placeBall(n: number, at: { x: number; y: number }): void {
@@ -246,6 +290,8 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
     /** After a shot: the colours back on their spots, the cue ball in the D after an in-off, a foul called. */
     private onSettled(e: Emitted<'settled'>): void {
         const t = this.config.texts;
+        this.syncBalls();
+        if (e.respottedBlack && this.onlineTable) return this.flash(t.respotted);
         if (e.respottedBlack) {
             // a tie after the black: the black back on its spot, the cue ball in hand
             for (const b of this.world.bodies.filter((body) => numberOf(body) === 0 || numberOf(body) === COLOUR_ID.black)) this.forget(b);
@@ -254,7 +300,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             this.flash(t.respotted);
             return;
         }
-        for (const ball of e.respot) {
+        for (const ball of this.onlineTable ? [] : e.respot) {
             const colour = colourOf(ball);
             if (colour) this.placeBall(ball, colourSpot(this.world, colour));
         }
@@ -278,7 +324,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
 
     /** A finger on the table: in the aim step it starts turning the cue, in the power step it starts the pull. */
     private press(pt: { x: number; y: number }): void {
-        if (this.phase !== 'player' || !this.cue) return;
+        if (this.phase !== 'player' || !this.cue || this.tracker) return;
         if (this.step === 'aim') this.turning = { start: pt, last: pt, moved: false };
         else if (this.step === 'power') this.pullStart = pt;
     }
@@ -409,18 +455,25 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
     }
 
     private shoot(angle: number, speed: number, spin: Spin = NO_SPIN): void {
-        const cue = this.cue;
-        if (!cue) return;
-        cue.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
-        this.tracker = new ShotTracker();
-        this.spinning = new SpinTracker(spin);
+        if (!this.roll(angle, speed, spin)) return;
         for (const id of STEPS) this.p.steps.commands.emit('setEnabled', { id, enabled: false });
         this.p.spin.commands.emit('setInteractive', false);
-        this.logic.send({ type: 'SHOOT' });
+        this.logic.send(this.onlineTable ? { type: 'SHOOT', shot: { angle, speed, spin } } : { type: 'SHOOT' });
         this.showAim(false);
     }
 
+    private roll(angle: number, speed: number, spin: Spin = NO_SPIN): boolean {
+        const cue = this.cue;
+        if (!cue) return false;
+        cue.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+        this.tracker = new ShotTracker();
+        this.spinning = new SpinTracker(spin);
+        this.showAim(false);
+        return true;
+    }
+
     private onTurn(turn: Player, on: On): void {
+        this.syncBalls();
         if (turn === 'player') {
             this.spin = NO_SPIN;
             this.p.spin.commands.emit('setSpin', NO_SPIN);
@@ -432,6 +485,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         this.p.spin.commands.emit('setInteractive', false);
         this.p.spin.commands.emit('setSpin', NO_SPIN);
         this.showAim(false);
+        if (this.onlineTable) return;
         this.afterDelay(this.config.botAimMs * 0.5, () => {
             const ctx = this.logic.snapshot?.context;
             if (!ctx || this.phase !== 'bot') return;
@@ -450,9 +504,9 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
     }
 
     /** The spin needs the cue ball's speed before each step. */
-    protected override frame(dt: number): void {
+    protected override advance(dt: number): void {
         this.spinning?.before(this.world);
-        super.frame(dt);
+        super.advance(dt);
     }
 
     protected afterStep(events: StepEvents, dt: number): void {
@@ -493,6 +547,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
     private showState(): void {
         const s = this.logic.snapshot;
         if (!s) return;
+        if (this.phase !== 'rolling') this.syncBalls();
         const t = this.config.texts;
         const phase = this.phase;
         this.notify('phase', phase);

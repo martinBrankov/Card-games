@@ -67,6 +67,10 @@ function hit(ctx: TableTennisContext, side: Side): TableTennisContext {
     if (side === 'player') {
         land = playerTarget(ctx.ball, ctx.player);
         time = playerFlight(ctx.rally);
+    } else if (ctx.rival) {
+        // another person: their own stroke, seen from this side
+        land = facing(playerTarget(facing(ctx.ball), { ...facing(ctx.bot), vx: -ctx.bot.vx, vy: -ctx.bot.vy }));
+        time = playerFlight(ctx.rally);
     } else {
         const lv = LEVELS[ctx.level] ?? LEVELS.easy;
         const a = nextRandom(seed);
@@ -89,6 +93,31 @@ export function serve(ctx: TableTennisContext): Step {
     return { context: hit(ctx, 'player'), events: [{ type: 'hit', by: 'player' }] };
 }
 
+/** The other person serves (at a table of the server). */
+export function rivalServes(ctx: TableTennisContext): Step {
+    if (ctx.winner || !ctx.rival || !ctx.waiting || ctx.server !== 'bot') return same(ctx);
+    return { context: hit(ctx, 'bot'), events: [{ type: 'hit', by: 'bot' }] };
+}
+
+/** The same rally from the other end of the table. */
+export function turned(ctx: TableTennisContext): TableTennisContext {
+    const side = <T extends Side | null>(s: T): T => (s === null ? s : other(s as Side)) as T;
+    const paddle = (p: Paddle): Paddle => ({ ...facing(p), vx: -p.vx, vy: -p.vy });
+    return {
+        ...ctx,
+        ball: { ...facing(ctx.ball), vx: -ctx.ball.vx, vy: -ctx.ball.vy },
+        server: side(ctx.server),
+        first: side(ctx.first),
+        hitBy: side(ctx.hitBy),
+        winner: side(ctx.winner),
+        player: paddle(ctx.bot),
+        bot: paddle(ctx.player),
+        target: facing(ctx.rival ?? ctx.bot),
+        rival: ctx.rival && facing(ctx.target),
+        score: [ctx.score[1], ctx.score[0]],
+    };
+}
+
 /** A point to `to`: the score, the next server, the ball back to him. */
 function point(ctx: TableTennisContext, to: Side, reason: PointReason, events: TableTennisEmitted[]): TableTennisContext {
     const score: [number, number] = to === 'player' ? [ctx.score[0] + 1, ctx.score[1]] : [ctx.score[0], ctx.score[1] + 1];
@@ -96,14 +125,29 @@ function point(ctx: TableTennisContext, to: Side, reason: PointReason, events: T
     const winner = winnerOf(score);
     const server = serverAfter(score[0] + score[1], ctx.first, score);
     const player = { ...ctx.player, vx: 0, vy: 0 };
-    const bot = paddleAt('bot');
+    const bot = ctx.rival ? { ...ctx.bot, vx: 0, vy: 0 } : paddleAt('bot');
     const next: TableTennisContext = { ...ctx, score, winner, server, hitBy: null, bounces: 0, rally: 0, waiting: true, pause: server === 'bot' ? PAUSE_S : 0, player, bot, ball: restingBall(server, server === 'player' ? player : bot) };
     if (winner) events.push({ type: 'over', winner, score });
     return next;
 }
 
+/** A bat follows its finger. */
+function moved(from: Paddle, to: { x: number; y: number }, dt: number): Paddle {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const d = Math.hypot(dx, dy);
+    const step = Math.min(d, PLAYER_SPEED * dt);
+    const x = d > 0 ? from.x + (dx / d) * step : from.x;
+    const y = d > 0 ? from.y + (dy / d) * step : from.y;
+    return { x, y, vx: (x - from.x) / dt, vy: (y - from.y) / dt };
+}
+
+/** A place on the table as the other side sees it. */
+export const facing = <T extends { x: number; y: number }>(p: T): T => ({ ...p, x: FIELD.width - p.x, y: FIELD.height - p.y });
+
 /** The opponent's paddle: goes where the ball will be when it comes to his end (or home), at his speed. */
 function moveBot(ctx: TableTennisContext, dt: number): Paddle {
+    if (ctx.rival) return moved(ctx.bot, ctx.rival, dt);
     const lv = LEVELS[ctx.level] ?? LEVELS.easy;
     const b = ctx.ball;
     let goal = HOME.bot;
@@ -128,18 +172,13 @@ export function advance(ctx: TableTennisContext, dt: number): Step {
     const events: TableTennisEmitted[] = [];
     let c: TableTennisContext = { ...ctx };
     // the player's paddle follows the finger
-    const dx = c.target.x - c.player.x;
-    const dy = c.target.y - c.player.y;
-    const d = Math.hypot(dx, dy);
-    const step = Math.min(d, PLAYER_SPEED * dt);
-    const px = d > 0 ? c.player.x + (dx / d) * step : c.player.x;
-    const py = d > 0 ? c.player.y + (dy / d) * step : c.player.y;
-    c.player = { x: px, y: py, vx: (px - c.player.x) / dt, vy: (py - c.player.y) / dt };
+    c.player = moved(c.player, c.target, dt);
     c.bot = moveBot(c, dt);
     if (c.waiting) {
         if (c.server === 'player') c.ball = restingBall('player', c.player);
         else {
             c.ball = restingBall('bot', c.bot);
+            if (c.rival) return { context: c, events };
             c.pause = Math.max(0, c.pause - dt);
             if (c.pause === 0) {
                 c = hit(c, 'bot');

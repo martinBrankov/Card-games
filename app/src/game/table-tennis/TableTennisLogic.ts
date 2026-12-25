@@ -49,4 +49,11 @@ const machine = setup({
  */
 export class TableTennisLogic extends GameLogic<typeof machine> {
     protected readonly machine = machine;
+    /** Between the server's pictures the rally goes on here by the same rules. */
+    protected override readonly atOnce = { AIM: 33, TICK: false } as const;
+
+    /** The own bat is where the finger is, not where the server last saw it. */
+    protected override keep(own: TableTennisContext | null, next: TableTennisContext): TableTennisContext {
+        return own && !own.winner && !next.winner ? { ...next, player: own.player, target: own.target } : next;
+    }
 }

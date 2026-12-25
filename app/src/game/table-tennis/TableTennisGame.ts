@@ -44,7 +44,7 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
     private loop: Subscription | null = null;
     private note = '';
     private noteAt = 0;
-    private shown = { you: '', them: '', status: '', buttons: '', phase: '' };
+    private shown = { you: '', them: '', status: '', buttons: '?', phase: '' };
 
     constructor(settings: Settings<TableTennisConfig> | undefined, host: GameHost) {
         super('TableTennis', DEFAULT_TABLE_TENNIS_CONFIG, settings, host);

@@ -1,4 +1,4 @@
-import { engineRegistry } from './games.mjs';
+import { engineRegistry, processes, withBots } from './games.mjs';
 import { casinoStack } from './stack.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const cwd = fileURLToPath(new URL('.', import.meta.url));
 process.chdir(cwd);
 const practice = process.argv.includes('--practice');
-const games = practice ? ['associations', 'chess', 'belot'] : (process.env.GAMES || Object.keys(engineRegistry).join(',')).split(',');
+const games = practice ? Object.keys(engineRegistry).filter((g) => g !== 'flight') : (process.env.GAMES || Object.keys(engineRegistry).join(',')).split(',');
 const demo = process.argv.includes('--demo');
 const base = Number(process.env.BASE_PORT || (practice ? 9140 : 9120));
 const key = () => randomBytes(32).toString('hex');
@@ -84,7 +84,7 @@ if (stack) {
         PROVIDER_KEYS: readFileSync(file, 'utf8'),
     });
 }
-const bots = games.some((id) => ['chess', 'belot', 'associations'].includes(id)) ? { BOT_PORT: base + 12, BOT_KEY: key() } : {};
+const bots = withBots(games) ? { BOT_PORT: base + 12, BOT_KEY: key() } : {};
 const control = bots.BOT_PORT ? { BOT_ADMIN: key(), BOT_PORT: bots.BOT_PORT } : {};
 if (bots.BOT_PORT)
     run('.build/bots.mjs', {
@@ -112,12 +112,12 @@ run('policy.mjs', {
     OPERATORS: JSON.stringify(Object.keys(operators)),
 });
 run('auth.mjs', { ...common, ...sandbox, GAMES: enabled.join(','), OPERATOR_KEYS: JSON.stringify(operators) });
-for (const game of games)
-    run('.build/' + game + '.mjs', {
-        ...(game === 'flight' ? {} : bots),
+for (const { name, port } of processes(games))
+    run('.build/' + name + '.mjs', {
+        ...(name === 'flight' ? {} : bots),
         ...common,
-        ...(game === 'flight' ? stack?.game : {}),
-        GAME_PORT: base + engineRegistry[game].port,
+        ...(name === 'flight' ? stack?.game : {}),
+        GAME_PORT: base + port,
         CLIENT_URL: demo || practice ? 'http://127.0.0.1:' + (base + 11) + '/' : process.env.CLIENT_URL || 'http://127.0.0.1:5173/',
     });
 console.log('Backoffice http://127.0.0.1:' + base + '/ · keys in server/platform/.local/keys.json');

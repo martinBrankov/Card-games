@@ -198,7 +198,11 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
     }
 
     private onShowdown(seats: number[]): void {
-        for (const seat of seats) if (seat !== 0) this.parts.holes[seat].commands.emit('reveal');
+        for (const seat of seats) {
+            if (seat === 0) continue;
+            this.parts.holes[seat].commands.emit('setFaces', this.logic.snapshot?.context.hole[seat] ?? []);
+            this.parts.holes[seat].commands.emit('reveal');
+        }
         this.notify('cardRevealed');
     }
 

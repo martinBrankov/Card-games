@@ -12,5 +12,6 @@
         "Губи този, който остане с 2 пула или няма ход."
     ],
     "defaultPack": "morris",
-    "deck": null
+    "deck": null,
+    "online": 2
 }

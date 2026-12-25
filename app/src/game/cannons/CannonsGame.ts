@@ -202,7 +202,7 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
             this.waitMs -= dt * 1000;
             if (this.waitMs <= 0) this.logic.send({ type: 'READY' });
         }
-        if (phase === 'aiming' && isBot(ctx)) this.botAims(ctx, dt);
+        if (phase === 'aiming' && isBot(ctx) && !this.onlineTable) this.botAims(ctx, dt);
         this.roll(ctx, dt);
     }
 

@@ -57,6 +57,11 @@ export interface HandCommands {
     playSelected: void;
     /** Take every card out and send `play` for each (clearing the table). */
     playAll: void;
+    /**
+     * The real faces of the face-down cards, in their order: at a table with other people the page learns them only
+     * when they are shown.
+     */
+    setFaces: readonly CardData[];
     /** Turn every face-down card over. */
     reveal: void;
     /** Only these cards (codes) can be tapped; the others are dimmed. null = all. */
@@ -153,11 +158,12 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.onCommand('transfer', (move) => this.transfer(move));
         this.onCommand('setCards', (cards) => this.setCards(cards));
         this.onCommand('play', (code) => {
-            const card = this.cards.find((c) => c.code === code);
+            const card = this.cards.find((c) => c.code === code) ?? this.unknown(code);
             if (card) this.playCard(card);
         });
         this.onCommand('playSelected', () => [...this.selected].forEach((c) => this.playCard(c)));
         this.onCommand('playAll', () => [...this.cards].forEach((c) => this.playCard(c)));
+        this.onCommand('setFaces', (cards) => this.setFaces(cards));
         this.onCommand('reveal', () => this.revealAll());
         this.onCommand('setPlayable', (codes) => this.setPlayable(codes));
         this.onCommand('clearSelection', () => this.clearSelection());
@@ -270,6 +276,20 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         card.destroy({ children: true });
         this.arrange(true);
         this.notify('play', out);
+    }
+
+    /** A card played from a face-down hand whose cards are not known here: one of them becomes it. */
+    private unknown(code: string): PlayingCard | undefined {
+        const card = this.config.faceUp ? undefined : [...this.cards].reverse().find((c) => !c.isFaceUp);
+        const suit = code.slice(-1) as CardData['suit'];
+        if (card) this.tell(card, 'setCard', { rank: code.slice(0, -1) as CardData['rank'], suit });
+        return card;
+    }
+
+    private setFaces(cards: readonly CardData[]): void {
+        const open = new Set(this.cards.filter((c) => c.isFaceUp).map((c) => c.code));
+        const faces = cards.filter((c) => !open.has(cardCode(c)));
+        this.cards.filter((c) => !c.isFaceUp).forEach((card, i) => faces[i] && this.tell(card, 'setCard', faces[i]));
     }
 
     private revealAll(): void {

@@ -9,6 +9,8 @@ export interface EstatesContext {
     owners: (Side | null)[];
     houses: number[];
     turn: Side;
+    /** Who began: a round ends when the turn comes back to them. */
+    first: Side;
     /** roll: before the dice; buy: on a free town, deciding. */
     phase: 'roll' | 'buy';
     dice: [number, number] | null;

@@ -1,4 +1,5 @@
 /** „Билярд“ rules as pure steps: a shot settled → fouls, groups, whose turn, the end. */
+import type { BallPlace, CueShot } from '../cue-kit/online';
 import { BALLS, foulOf, groupOf, other, otherGroup, type BallGroup, type Player, type ShotResult } from './rules';
 import type { BilliardsContext, BilliardsEmitted } from './types';
 
@@ -9,10 +10,11 @@ export interface Step {
 
 export interface BilliardsInput {
     level?: string;
+    balls?: BallPlace[];
 }
 
 export function createContext(input: BilliardsInput = {}): BilliardsContext {
-    return { level: input.level ?? 'medium', turn: 'player', groups: { player: null, bot: null }, onTable: [...BALLS], breakShot: true, ballInHand: false, winner: null, reason: null, shots: 0, lastFoul: null };
+    return { level: input.level ?? 'medium', turn: 'player', groups: { player: null, bot: null }, onTable: [...BALLS], breakShot: true, ballInHand: false, winner: null, reason: null, shots: 0, lastFoul: null, ...(input.balls ? { balls: input.balls } : {}) };
 }
 
 /** Balls of `group` still on the table. */
@@ -20,8 +22,9 @@ export function left(ctx: BilliardsContext, group: BallGroup | null): number {
     return group ? ctx.onTable.filter((n) => groupOf(n) === group).length : ctx.onTable.filter((n) => n !== 8).length;
 }
 
-export function shoot(ctx: BilliardsContext): Step {
-    return { context: { ...ctx, shots: ctx.shots + 1, ballInHand: false }, events: [{ type: 'shot', by: ctx.turn }] };
+export function shoot(ctx: BilliardsContext, shot?: CueShot): Step {
+    const online = shot ? { shot } : {};
+    return { context: { ...ctx, ...online, shots: ctx.shots + 1, ballInHand: false }, events: [{ type: 'shot', by: ctx.turn, ...online }] };
 }
 
 /** A shot has ended: what it means. */

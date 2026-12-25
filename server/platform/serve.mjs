@@ -12,7 +12,7 @@
 // $PLATFORM_STATE/keys.json, which is made on the first start and never leaves the server. The site's settings
 // (site-store.mjs) live in the project's database once an admin gave its password in the backoffice (the login made with
 // it: $PLATFORM_STATE/database.json; the settings the database gave last: settings.json).
-import { engineRegistry } from './games.mjs';
+import { engineRegistry, processes, withBots } from './games.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -50,7 +50,7 @@ process.on('SIGINT', () => shutdown(0));
 const common = { SERVICE_KEY: key(), AUTH_PORT: base + 1, POLICY_PORT: base };
 // Test sessions of the backoffice (only admins reach them).
 const preview = { PREVIEW_KEY: key() };
-const bots = games.some((id) => ['chess', 'belot', 'associations'].includes(id)) ? { BOT_PORT: base + 12, BOT_KEY: key() } : {};
+const bots = withBots(games) ? { BOT_PORT: base + 12, BOT_KEY: key() } : {};
 const control = bots.BOT_PORT ? { BOT_ADMIN: key(), BOT_PORT: bots.BOT_PORT } : {};
 // Operators live in the registry (operators.sqlite); none is fixed in the environment.
 const operators = JSON.stringify([]);
@@ -84,6 +84,5 @@ run('policy.mjs', {
     OPERATORS: operators,
 });
 run('auth.mjs', { ...common, ...preview, GAMES: games.join(','), OPERATOR_KEYS: '{}' });
-for (const game of games)
-    run('.build/' + game + '.mjs', { ...(game === 'flight' ? {} : bots), ...common, GAME_PORT: base + engineRegistry[game].port });
+for (const { name, port } of processes(games)) run('.build/' + name + '.mjs', { ...(name === 'flight' ? {} : bots), ...common, GAME_PORT: base + port });
 console.log('Platform on 127.0.0.1:' + base + ' · public ' + process.env.PUBLIC_URL + ' · state ' + state);

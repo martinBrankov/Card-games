@@ -220,3 +220,11 @@ GitHub Pages and Vercel publish a commit in minutes; the server at api.gamuko.co
 
 ## The page's look and the browser come through DI and the host, never globals
 Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part reads `this.uiLook` (`glass`, `table`, `tableLayout`, `navigation`) and draws glass with `this.frost`; a class that is not an element gets the view's `uiLook` in its constructor; a game reads `host.look`, `host.storage`, `host.page`, `host.packUrl(pack)`. `check-architecture.mjs` refuses `shared/` in elements / components / game, page globals in game and `asset-packs/` paths outside core. Geometry that the Emerald table and glass share goes on `tableLayout`, material on `table` / `glass`.
+
+## Games at the common tables (`app/src/game/online`)
+
+- **A game's rules know only „you“ and the others.** The server's machine always stands on the side of whoever is on turn; every other view is the same data turned. A new field that holds a seat, a side or a board direction must be turned in `<game>/online.ts`, or one player sees the other's side. `online.sim.ts` finds most of these.
+- **`app/src` in Node must stay free of Pixi**: `build.mjs` swaps `../../components` for the pure decks and suits. A rule that imports anything else from the components breaks the server's build, not the page.
+- **Object keys that look like numbers come first**: `Object.keys(engineRegistry)` starts with `358`. Never rely on the order of the registry.
+- **Testing two pages at once needs the video card.** With SwiftShader two physics games starve the computer: the services time out, sessions close with 403 and pages crash. Start one Chrome with `--use-angle=d3d11`, one game after the other.
+- `showOnly` keeps showing every button until it is called once: a game that starts with none must call it with `[]`.

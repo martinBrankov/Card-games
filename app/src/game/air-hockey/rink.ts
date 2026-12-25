@@ -79,6 +79,9 @@ export function goalOf(puck: Body): Side | null {
 }
 
 /** Keeps a point in a mallet's half, on the ice. */
+/** A puck squeezed between a mallet and a corner can jump over the wall: then it is nowhere on the ice. */
+export const strayed = (puck: Body): boolean => puck.x < 0 || puck.x > RINK.width || puck.y < -40 || puck.y > RINK.height + 40;
+
 export function clampToHalf(side: Side, p: { x: number; y: number }): { x: number; y: number } {
     const r = RINK.mallet;
     const top = side === 'player' ? MID_Y + r : T + r;

@@ -117,3 +117,44 @@ body {
     font-size: 14px;
     color: #f0b8a8;
 }
+
+/* A game at a table of the server (core/net/TablePanel.ts): looking for players, one-line notes over the game */
+.table-spinner {
+    justify-self: center;
+    width: 34px;
+    height: 34px;
+    margin: 4px 0 8px;
+    border-radius: 50%;
+    border: 3px solid rgba(226, 184, 90, 0.25);
+    border-top-color: #f3d48a;
+    animation: table-spin 1s linear infinite;
+}
+
+@keyframes table-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.table-notes {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 58px);
+    left: 50%;
+    z-index: 15;
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    width: min(360px, calc(100% - 32px));
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.table-notes > div {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(226, 184, 90, 0.5);
+    background: rgba(17, 16, 12, 0.9);
+    color: #f3e2b4;
+    font: 600 14px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    text-align: center;
+}

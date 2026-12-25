@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { repoFile } from '../files.mjs';
-import { engineRegistry, launchUrl, socketUrl } from '../games.mjs';
+import { engineRegistry, launchUrl, processes, socketUrl } from '../games.mjs';
 import { address, listen, matches, post, requireThat, secret } from '../http.mjs';
 import { adapters } from '../providers/adapters.mjs';
 import { bundle, fake, folder, freePort, key, service } from './service.mjs';
@@ -54,7 +54,11 @@ test('files and addresses of the games', () => {
     assert.throws(() => launchUrl(9120, 'constructor', 't1'), /Unsupported/);
     assert.equal(socketUrl(9129, 'chess', ''), 'ws://127.0.0.1:9129/games/chess');
     assert.equal(socketUrl(9129, 'chess', 'https://api.gamuko.com/'), 'wss://api.gamuko.com/games/chess');
-    const ports = Object.values(engineRegistry).map((e) => e.port);
+    assert.equal(launchUrl(9120, 'santase', 't1', ''), 'http://127.0.0.1:9133/games/santase/enter#t1');
+    // every process has a port of its own; the games of the common tables share theirs
+    const running = processes(Object.keys(engineRegistry));
+    const ports = running.map((e) => e.port);
+    assert.deepEqual(running.map((e) => e.name).sort(), ['arcade', 'associations', 'belot', 'chess', 'flight', 'tables']);
     assert.equal(new Set(ports).size, ports.length);
 });
 

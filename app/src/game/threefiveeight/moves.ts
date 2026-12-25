@@ -104,7 +104,7 @@ export function give(ctx: ThreeFiveEightContext, card: CardData): Step {
         [exchange.to]: without(takerHand, returned),
     };
     const swap = { from: exchange.from, to: exchange.to, given: card, returned };
-    const awaitingConfirm = swap.from === 'south' || swap.to === 'south';
+    const awaitingConfirm = Boolean(ctx.rules.everybodyConfirms) || swap.from === 'south' || swap.to === 'south';
     return { context: { ...ctx, hands, exchanges: rest, lastSwap: swap, awaitingConfirm }, events: [{ type: 'swapped', swap }] };
 }
 

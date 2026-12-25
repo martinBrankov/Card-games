@@ -107,7 +107,7 @@ python server/platform/test.py --web --casino
 Без база и без компилация:
 
 ```bash
-node --test server/platform/test/{supabase-admin,site-store,personas,players,policy,services,wallet,deploy}.test.mjs
+node --test server/platform/test/{supabase-admin,site-store,personas,players,policy,services,tables,wallet,deploy}.test.mjs
 node app/tools/check/unit.mjs decide      # как мислят ботовете-играчи (шах, Белот)
 ```
 

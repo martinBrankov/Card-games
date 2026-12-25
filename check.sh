@@ -36,7 +36,7 @@ if [ -n "${POSTGRES:-}" ]; then
     node server/platform/postgres.mjs start >/dev/null
     node --test --test-timeout=120000 server/platform/test/*.test.mjs
 else
-    node --test --test-timeout=120000 server/platform/test/{supabase-admin,site-store,personas,players,policy,services,wallet,deploy}.test.mjs
+    node --test --test-timeout=120000 server/platform/test/{supabase-admin,site-store,personas,players,policy,services,tables,wallet,deploy}.test.mjs
 fi
 node --test tools/meshy/test.mjs
 node mcp/check.mjs

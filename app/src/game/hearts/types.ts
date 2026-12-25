@@ -31,7 +31,8 @@ export type HeartsEvent = { type: 'PASS'; cards: CardData[] } | { type: 'PLAY'; 
 export type HeartsEmitted =
     | { type: 'dealt'; hands: Record<Seat, CardData[]>; direction: PassDirection; handNumber: number }
     /** The cards changed hands: what you gave and got. */
-    | { type: 'passed'; given: CardData[]; received: CardData[]; hands: Record<Seat, CardData[]> }
+    /** `all`: what every seat gave (at a table of people each sees their own `given` and `received`). */
+    | { type: 'passed'; given: CardData[]; received: CardData[]; hands: Record<Seat, CardData[]>; all: Record<Seat, CardData[]> }
     | { type: 'played'; seat: Seat; card: CardData; broke: boolean }
     | { type: 'trickTaken'; winner: Seat; points: number; trick: Play[] }
     | { type: 'handScored'; points: Record<Seat, number>; moon: Seat | null; totals: Record<Seat, number> }

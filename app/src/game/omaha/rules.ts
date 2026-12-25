@@ -19,6 +19,8 @@ export interface OmahaRules {
     botDelay: number;
     streetDelay: number;
     dealPause: number;
+    /** People at every seat: the game goes on until one seat has all the chips, not until the player is out. */
+    lastOneWins?: boolean;
 }
 
 export const DEFAULT_RULES: OmahaRules = {

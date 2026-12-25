@@ -1,0 +1,82 @@
+// The common tables (app/src/game/online) behind the real gateway: many games in one process, people and bots at them.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { bundle, fake, freePort, key, service, until } from './service.mjs';
+
+/** Starts the process of these games. `bots`: what the operators allow. */
+async function tables(t, name, games, bots) {
+    const people = new Map();
+    const auth = await fake(t, (path, { token, game }) => {
+        const [player, only] = people.get(token) ?? [];
+        if (!player || only !== game) return { status: 403 };
+        return { token, operator: 'X', player, pool: 'p', name: player };
+    });
+    const policy = await fake(t, () => ({ pool: 'p' }));
+    const seats = await fake(t, () => bots);
+    const port = await freePort();
+    await service(t, bundle(t, name, games), port, {
+        GAME_PORT: port, AUTH_PORT: auth.port, POLICY_PORT: policy.port, BOT_PORT: seats.port,
+        SERVICE_KEY: key('s'), BOT_KEY: key('b'), CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
+    });
+    /** Redeems a ticket and opens the socket of a player; `frames`: what came. */
+    return async (player, game, target = game) => {
+        const token = Buffer.from(player + '/' + game).toString('base64url').padEnd(43, '0').slice(0, 43);
+        people.set(token, [player, game]);
+        const res = await fetch(`http://127.0.0.1:${port}/games/${game}`, { method: 'POST', headers: { authorization: 'Bearer ' + token } });
+        assert.equal(res.status, 200);
+        assert.match((await res.json()).url, new RegExp(`game=${game}&server=ws.*games%2F${game}$`));
+        const cookie = res.headers.get('set-cookie').split(';')[0];
+        const frames = [];
+        const socket = new WebSocket(`ws://127.0.0.1:${port}/games/${target}`, { headers: { cookie } });
+        socket.onmessage = (e) => frames.push(JSON.parse(e.data));
+        let state = '';
+        socket.onopen = () => (state = 'open');
+        socket.onclose = () => (state = 'closed');
+        socket.onerror = () => {};
+        await until(() => state);
+        t.after(() => socket.close());
+        return {
+            frames,
+            state: () => state,
+            last: (type) => frames.filter((f) => f.type === type).at(-1)?.payload,
+            send: (type, payload = {}) => socket.send(JSON.stringify({ type, payload })),
+            close: () => socket.close(),
+        };
+    };
+}
+
+test('two people meet at a table, each game apart, and the game goes on after a lost connection', async (t) => {
+    const sit = await tables(t, 'tables', ['tic-tac-toe', 'santase'], { enabled: false, delay: 10 });
+    const [ann, bob] = [await sit('ann', 'tic-tac-toe'), await sit('bob', 'santase')];
+    ann.send('table:join');
+    bob.send('table:join');
+    await until(() => ann.last('table:waiting') && bob.last('table:waiting'));
+    assert.equal(ann.last('table:start'), undefined, 'the waiting ones of another game are not opponents');
+    const eve = await sit('eve', 'tic-tac-toe');
+    eve.send('table:join');
+    await until(() => ann.last('table:view') && eve.last('table:view'));
+    assert.ok(ann.last('table:view') && eve.last('table:view'));
+    assert.deepEqual([ann, eve].map((p) => p.last('table:start').names.map((pair) => pair.at(-1))), [['eve'], ['ann']]); // what each one's page calls the other
+    const seen = ann.frames.filter((f) => f.payload?.n !== undefined).at(-1).payload.n;
+    ann.close();
+    await until(() => ann.state() === 'closed');
+    const back = await sit('ann', 'tic-tac-toe');
+    back.send('table:join', { resume: seen - 1 });
+    await until(() => back.frames.some((f) => f.payload?.n === seen));
+    assert.ok(back.frames.some((f) => f.payload?.n === seen), 'what was missed comes again');
+    assert.equal(back.last('table:waiting'), undefined, 'the seat was kept');
+    assert.equal(back.last('table:closed'), undefined);
+    // a session of one game opens no table of another
+    assert.equal((await sit('ann', 'tic-tac-toe', 'santase')).state(), 'closed');
+});
+
+test('bots sit down where the operator allows them and the player says yes', async (t) => {
+    const sit = await tables(t, 'arcade', ['air-hockey'], { enabled: true, delay: 0 });
+    const ann = await sit('ann', 'air-hockey');
+    ann.send('table:join');
+    await until(() => ann.last('table:botOffer'));
+    assert.equal(ann.last('table:view'), undefined, 'never without asking');
+    ann.send('table:bots', { yes: true });
+    await until(() => ann.frames.filter((f) => f.type === 'table:view').length > 20);
+    assert.ok(ann.frames.filter((f) => f.type === 'table:view').length > 20, 'the server moves the puck');
+});

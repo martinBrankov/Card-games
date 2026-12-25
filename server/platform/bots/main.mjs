@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomInt } from 'node:crypto';
 import { chooseMove, acceptsDraw } from '../../../app/src/game/chess/bot.ts';
 import { chooseCall, chooseCard } from '../../../app/src/game/belot/bot.ts';
+import { TABLE_GAMES, engineRegistry } from '../games.mjs';
 import { listen, matches, secret, requireThat } from '../http.mjs';
 import { savedLogin, wrongPassword } from '../platform-database.mjs';
 import { playersStore } from '../players-store.mjs';
@@ -16,7 +17,7 @@ import { belotTurn, chessTurn } from './decide.mjs';
 const admin = secret('BOT_ADMIN'),
     service = secret('BOT_KEY');
 const operators = JSON.parse(process.env.OPERATORS);
-const games = ['chess', 'belot', 'associations'];
+const games = Object.keys(engineRegistry).filter((id) => engineRegistry[id].bots);
 /** Games with personas and ratings. */
 const RATED = ['chess', 'belot'];
 const names = ['Алекс', 'Крис', 'Сами', 'Дани', 'Мики', 'Саши', 'Ники', 'Вики'];
@@ -29,8 +30,10 @@ db.exec(`PRAGMA journal_mode=WAL;
 if (!db.prepare('PRAGMA table_info(settings)').all().some((c) => c.name === 'persona'))
     db.exec('ALTER TABLE settings ADD COLUMN persona INTEGER NOT NULL DEFAULT 1');
 const read = db.prepare('SELECT * FROM settings WHERE operator=? AND game=?');
-const create = db.prepare('INSERT OR IGNORE INTO settings(operator, game, enabled, delay, version) VALUES (?,?,0,5,1)');
-for (const op of operators) for (const game of games) create.run(op, game);
+const insert = db.prepare('INSERT OR IGNORE INTO settings(operator, game, enabled, delay, version) VALUES (?,?,?,?,1)');
+/** Bots at the common tables are on from the start (Martin, 24.12.2026: every game for more than one player has them); the first three games wait for the operator. */
+const create = (operator, game) => (TABLE_GAMES.includes(game) ? insert.run(operator, game, 1, 10) : insert.run(operator, game, 0, 5));
+for (const op of operators) for (const game of games) create(op, game);
 const update = db.prepare('UPDATE settings SET enabled=?, delay=?, persona=?, version=version+1 WHERE operator=? AND game=? AND version=?');
 
 // The personas: PERSONAS of them (0: none), at least PERSONA_FLOOR online at any moment; their accounts in Supabase
@@ -123,7 +126,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
     if (route === 'POST /settings') {
         requireThat(matches(auth, 'Bearer ' + admin), 401);
         requireThat(typeof operator === 'string' && /^[\w-]{1,48}$/.test(operator));
-        for (const id of games) create.run(operator, id);
+        for (const id of games) create(operator, id);
         if (game !== undefined) {
             requireThat(
                 games.includes(game) &&
@@ -161,7 +164,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
     if (route === 'POST /admit') {
         const { members } = body;
         requireThat(Array.isArray(members) && members.length > 0 && members.every((op) => typeof op === 'string'));
-        const settings = members.map((op) => read.get(op, game));
+        const settings = members.map((op) => (create(op, game), read.get(op, game)));
         if (settings.some((r) => !r?.enabled)) return { enabled: false };
         const start = randomInt(names.length);
         return {

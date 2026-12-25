@@ -31,6 +31,8 @@ export interface TableTennisContext {
     score: [number, number];
     seed: number;
     winner: Side | null;
+    /** At a table of the server: where the other person's bat goes (without it the bot plays that side). */
+    rival?: { x: number; y: number } | null;
 }
 
 export type TableTennisEvent =

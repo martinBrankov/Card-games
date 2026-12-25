@@ -96,4 +96,10 @@ const machine = setup({
  */
 export class DamaLogic extends GameLogic<typeof machine> {
     protected readonly machine = machine;
+
+    /** The server's clock is not this device's: the turn began as long ago as the server says. */
+    protected override keep(_own: DamaContext | null, next: DamaContext & { now?: number }): DamaContext {
+        const { now, ...context } = next;
+        return now === undefined ? next : { ...context, turnStartedAt: Date.now() - (now - next.turnStartedAt) };
+    }
 }

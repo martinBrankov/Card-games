@@ -50,6 +50,9 @@ if (!standalone && info && offersOnline(info.id, player, params)) {
     await chooseMode(info.id, info.name, info.online);
 }
 
+// At a table of our server the page first looks for players: that is shown over the empty scene.
+if (!standalone && info?.online && params.get('server')) revealGame();
+
 // AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.
 const ads = features ? GoogleAds.forPage({ allowed: features.ads }) : undefined;
