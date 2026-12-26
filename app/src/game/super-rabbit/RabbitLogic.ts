@@ -5,7 +5,7 @@ import { fresh, hold, pause, press, tick, type Held, type Press, type Run } from
 const machine = setup({
     types: {
         context: {} as Run,
-        events: {} as { type: 'hold'; held: Held } | { type: 'press'; key: Press } | { type: 'frame'; dt: number } | { type: 'pause' } | { type: 'restart' },
+        events: {} as { type: 'hold'; held: Held } | { type: 'press'; key: Press } | { type: 'frame'; dt: number } | { type: 'pause' } | { type: 'restart' } | { type: 'next' },
     },
 }).createMachine({
     id: 'super-rabbit',
@@ -15,7 +15,8 @@ const machine = setup({
         press: { actions: assign(({ context, event }) => press(context, event.key)) },
         frame: { actions: assign(({ context, event }) => tick(context, event.dt)) },
         pause: { actions: assign(({ context }) => pause(context)) },
-        restart: { actions: assign(() => fresh()) },
+        restart: { actions: assign(({ context }) => fresh(context.level)) },
+        next: { guard: ({ context }) => context.phase === 'won', actions: assign(({ context }) => fresh(context.level + 1)) },
     },
 });
 

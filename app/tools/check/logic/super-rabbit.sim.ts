@@ -1,4 +1,4 @@
-import { COURSE, GEMS, PADS } from '../../../src/game/super-rabbit/level';
+import { COURSE, GEMS, PADS, LENGTH, route } from '../../../src/game/super-rabbit/level';
 import { fresh, hold, pause, press, tick, type Run } from '../../../src/game/super-rabbit/moves';
 import { RabbitLogic } from '../../../src/game/super-rabbit/RabbitLogic';
 
@@ -46,24 +46,54 @@ const paused = pause(walked);
 check(tick(paused, 1) === paused && press(paused, 'jump') === paused && pause(paused).phase === 'playing' && !paused.held.dir, 'pause');
 
 // Every ledge can be reached from the ground or another one: a jump rises 186 points and carries about 340.
-const reached = new Set<number>();
-for (let grew = true; grew; ) {
-    grew = false;
-    PADS.forEach((p, i) => {
-        if (reached.has(i)) return;
-        const near = p.h < 175 || PADS.some((q, j) => reached.has(j) && p.h - q.h < 175 && Math.abs(p.x - q.x) - (p.w + q.w) * 0.47 < 180);
-        if (near) grew = !!reached.add(i);
-    });
+function checkClimbs(pads: typeof PADS) {
+    const reached = new Set<number>();
+    for (let grew = true; grew; ) {
+        grew = false;
+        pads.forEach((p, i) => {
+            if (reached.has(i)) return;
+            const near = p.h < 175 || pads.some((q, j) => reached.has(j) && p.h - q.h < 175 && Math.abs(p.x - q.x) - (p.w + q.w) * 0.47 < 180);
+            if (near) grew = !!reached.add(i);
+        });
+    }
+    check(reached.size === pads.length, 'ledges out of reach: ' + pads.map((_, i) => i).filter((i) => !reached.has(i)));
 }
-check(reached.size === PADS.length, 'ledges out of reach: ' + PADS.map((_, i) => i).filter((i) => !reached.has(i)));
-check(fresh().items.filter((i) => i.kind === 'gem').length === GEMS, 'crystals');
+
+for (let level = 1; level <= 10; level++) {
+    for (let room = -1; room < 5; room++) checkClimbs(route(level, room).pads);
+}
+const allRoutes = [-1, 0, 1, 2, 3, 4].map(room => route(1, room));
+check(allRoutes.flatMap(r => r.items).filter(i => i.kind === 'gem').length === GEMS, 'crystals');
+check(COURSE.end === 21600 && LENGTH === 5400, 'course lengths');
+check(tick(hold(fresh(), { ...still, down: true }), 0.1).crouching, 'duck');
+check(tick({ ...fresh(), x: COURSE.end }, 0.02).phase === 'playing', 'gate locked');
+
 
 /** Runs to the gate at 60, 20 and 11 frames a second, hitting all the way. */
 for (const fps of [60, 20, 11.2]) {
     let s = hold(fresh(), { dir: 1, hit: true });
-    for (let t = 0; t < 60 && s.phase === 'playing'; t += 1 / fps) s = tick(s, 1 / fps);
+    for (let t = 0; t < 170 && s.phase === 'playing'; t += 1 / fps) {
+        if (s.room < 0 && Math.abs(s.x - s.doors[s.relics.length]) <= 70) {
+            const old = s;
+            s = press(s, 'drop');
+            check(s.end === LENGTH && s.room === old.relics.length, 'enter secret route');
+        }
+        s = tick(s, 1 / fps);
+    }
+    check(s.relics.length === 5 && new Set(s.relics).size === 5 && s.coins > 100, 'five treasures and coins at ' + s.x + ' room ' + s.room + ' phase ' + s.phase);
     check(s.phase === 'won' && s.x >= COURSE.end - 18, `the gate at ${fps} fps: ${s.phase} at ${Math.round(s.x)}`);
 }
+const forest = fresh();
+forest.x = forest.doors[2];
+forest.items[0].taken = true;
+forest.foes[0].beaten = true;
+const branch = press(forest, 'drop');
+check(branch.room === 2 && branch.items.some(i => i.kind === 'feather'), 'take doors in any order');
+const returned = tick({ ...branch, x: LENGTH - 65 }, 0.02);
+check(returned.room === -1 && returned.x === forest.x && returned.relics[0] === 2, 'return to entrance');
+check(returned.items[0].taken && returned.foes[0].beaten, 'forest progress survives');
+check(press(returned, 'drop').room === -1, 'no repeat reward');
+check(tick({ ...returned, x: COURSE.end, relics: [0, 1, 2, 3] }, 0.1).phase === 'playing', 'four is not enough');
 const game = new RabbitLogic();
 game.start(undefined);
 game.send({ type: 'hold', held: right });
@@ -71,5 +101,16 @@ game.send({ type: 'frame', dt: 0.5 });
 check(game.snapshot!.context.x > COURSE.start + 100, 'the machine runs');
 game.send({ type: 'restart' });
 check(game.snapshot!.context.x === COURSE.start && game.snapshot!.context.items.every((i) => !i.taken), 'restart');
+game.send({ type: 'next' });
+check(game.snapshot!.context.level === 1, 'no skipping a level');
+for (let frame = 0; frame < 3400 && game.snapshot!.context.phase === 'playing'; frame++) {
+    const s = game.snapshot!.context;
+    if (s.room < 0 && Math.abs(s.x - s.doors[s.relics.length]) <= 70) game.send({ type: 'press', key: 'drop' });
+    game.send({ type: 'hold', held: { dir: 1, hit: true } });
+    game.send({ type: 'frame', dt: 0.05 });
+}
+game.send({ type: 'next' });
+const next = game.snapshot!.context;
+check(next.level === 2 && next.room === -1 && next.relics.length === 0 && next.coins === 0 && next.forest === undefined, 'new level');
 game.destroy();
 console.log('✓ walk, jump, ledges, enemies, hearts, pause, every ledge in reach, the gate at three frame rates');

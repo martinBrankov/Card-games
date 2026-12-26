@@ -1,16 +1,19 @@
 import type { RabbitRun } from '../../components';
-import { COURSE, PADS, POSTS, foes, items } from './level';
+import { COURSE, doors, route, RELICS } from './level';
 
 export type Press = 'jump' | 'drop' | 'hit';
 /** What is held down: the direction and the hit button. */
 export interface Held {
     dir: number;
     hit: boolean;
+    down?: boolean;
 }
 
 /** One run through the forest: what the view draws, and what only the rules need. */
 export interface Run extends RabbitRun {
     held: Held;
+    posts: ReturnType<typeof route>['posts'];
+    forest?: ReturnType<typeof route>;
     vy: number;
     /** The height of what it stands on, null in the air. */
     standing: number | null;
@@ -35,11 +38,12 @@ const COOL_S = 0.35;
 const SAFE_S = 1.6;
 const BODY = 106;
 
-export function fresh(): Run {
+export function fresh(level = 1): Run {
     return {
         phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: HEARTS,
-        carrots: 0, gems: 0, kills: 0, safe: 0, hit: 0, cool: 0, grace: 0, jumpWish: 0, hitWish: 0, jumps: 0, swings: 0,
-        held: { dir: 0, hit: false }, items: items(), foes: foes(),
+        carrots: 0, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0, cool: 0, grace: 0, jumpWish: 0, hitWish: 0, jumps: 0, swings: 0,
+        held: { dir: 0, hit: false }, level, coins: 0, relics: [], doors: doors(level), crouching: false,
+        forest: undefined, ...route(level, -1),
     };
 }
 
@@ -56,6 +60,14 @@ export function press(s: Run, key: Press): Run {
     if (s.phase !== 'playing') return s;
     if (key === 'jump') return { ...s, jumpWish: 0.15 };
     if (key === 'hit') return { ...s, hitWish: 0.12 };
+    if (s.standing === 0 && s.room < 0) {
+        const room = s.doors.findIndex((x, i) => !s.relics.includes(i) && Math.abs(x - s.x) <= 95);
+        if (room >= 0) {
+            const { end, pads, posts, foes, items } = s;
+            return { ...s, ...route(s.level, room), forest: { room: -1, end, pads, posts, foes, items },
+                x: COURSE.start, vx: 0, safe: 1, hit: 0, jumpWish: 0, hitWish: 0 };
+        }
+    }
     // Down: through the ledge, or faster to the ground.
     return s.h > 0 ? { ...s, standing: null, grace: 0, h: Math.max(0, s.h - 2), vy: -500 } : s;
 }
@@ -70,20 +82,31 @@ export function tick(before: Run, dt: number): Run {
 
 function step(s: Run, dt: number): void {
     s.time += dt;
-    for (const key of ['safe', 'hit', 'cool'] as const) s[key] = Math.max(0, s[key] - dt);
+    for (const key of ['safe', 'hurt', 'hit', 'cool'] as const) s[key] = Math.max(0, s[key] - dt);
     const from = s.h;
     walk(s, dt);
     fall(s, dt);
     collect(s);
     fight(s, from);
-    if (s.phase === 'playing' && s.x >= COURSE.end - 18) s.phase = 'won';
+    if (s.phase !== 'playing') return;
+    if (s.room >= 0 && s.relics.includes(s.room) && s.forest) {
+        const x = s.doors[s.room];
+        Object.assign(s, s.forest, {
+            items: s.forest.items.map(item => ({ ...item })),
+            foes: s.forest.foes.map(foe => ({ ...foe })),
+            forest: undefined, x, h: 0, vx: 0, vy: 0, standing: 0, safe: SAFE_S, hit: 0,
+        });
+    } else if (s.room < 0 && s.relics.length === RELICS.length && s.x >= s.end - 18 && s.h < 140) {
+        s.phase = 'won';
+    }
 }
 
 function walk(s: Run, dt: number): void {
-    const { dir } = s.held;
+    s.crouching = !!s.held.down && s.standing === 0 && s.jumpWish <= 0;
+    const dir = s.crouching ? 0 : s.held.dir;
     if (dir) s.facing = Math.sign(dir);
     s.vx += (dir * SPEED - s.vx) * Math.min(1, dt * 19);
-    s.x = Math.max(42, Math.min(COURSE.end, s.x + s.vx * dt));
+    s.x = Math.max(42, Math.min(s.end, s.x + s.vx * dt));
     s.jumpWish -= dt;
     s.hitWish -= dt;
     s.grace = s.standing !== null ? 0.09 : s.grace - dt;
@@ -107,7 +130,7 @@ function fall(s: Run, dt: number): void {
     s.h += s.vy * dt;
     s.standing = null;
     if (s.vy > 0) return;
-    const pad = PADS.find((p) => Math.abs(s.x - p.x) < p.w * 0.47 && from >= p.h && s.h <= p.h);
+    const pad = s.pads.find((p) => Math.abs(s.x - p.x) < p.w * 0.47 && from >= p.h && s.h <= p.h);
     const floor = pad ? pad.h : s.h <= 0 ? 0 : null;
     if (floor === null) return;
     s.standing = s.h = floor;
@@ -121,15 +144,17 @@ function collect(s: Run): void {
         item.taken = true;
         if (item.kind === 'heart') s.hearts++;
         else if (item.kind === 'gem') s.gems++;
-        else s.carrots++;
+        else if (item.kind === 'coin') s.coins++;
+        else if (item.kind === 'carrot') s.carrots++;
+        else s.relics = [...s.relics, s.room];
     }
 }
 
 function fight(s: Run, from: number): void {
     for (const [i, foe] of s.foes.entries()) {
         if (foe.beaten) continue;
-        const post = POSTS[i];
-        const t = s.time * 1.6 + i * 3;
+        const post = s.posts[i];
+        const t = s.time * (1.6 + Math.min(1, (s.level - 1) * 0.12)) + i * 3;
         foe.x = post.x + Math.sin(t) * (post.h ? 53 : 91);
         foe.h = post.h + (post.fly ? Math.sin(t * 2) * 31 : 0);
         foe.left = Math.cos(t) < 0;
@@ -140,9 +165,11 @@ function fight(s: Run, from: number): void {
         if (stomp || (s.hit > 0 && ahead >= -30 && ahead < 131 && dy < 70 && dy > -108)) {
             if (stomp) s.vy = BOUNCE;
             foe.beaten = true;
+            foe.defeatedAt = s.time;
             s.kills++;
-        } else if (!s.safe && Math.abs(dx) < 46 && dy < 57 && dy > -90) {
+        } else if (!s.safe && Math.abs(dx) < 46 && dy < 57 && dy > (s.crouching ? -48 : -90)) {
             s.hearts--;
+            s.hurt = 0.44;
             s.safe = SAFE_S;
             s.vy = 385;
             s.vx = -(Math.sign(dx) || s.facing) * 550;

@@ -5,7 +5,7 @@ import { Game } from '../base/Game';
 import { GameFactory } from '../base/GameFactory';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { RABBIT_TEXTS } from './config';
-import { COURSE, GEMS, PADS } from './level';
+import { COURSE, GEMS, PADS, ENEMIES } from './level';
 import { HEARTS, type Run } from './moves';
 import { RabbitLogic } from './RabbitLogic';
 
@@ -15,7 +15,7 @@ const fill = (text: string, values: Record<string, number>) => text.replace(/\{(
 
 class RabbitFactory extends GameFactory<Config, RabbitView, RabbitLogic> {
     protected readonly assetRoles = [];
-    protected readonly optionalAssetRoles = ['Forest', 'Ground', 'Ledge', 'Tree', 'Bush', 'Carrot', 'Gem', 'Heart', 'Ogre', 'Bat', 'Gate'].map((name) => 'rabbit' + name);
+    protected readonly optionalAssetRoles = ['Forest', 'Ground', 'Ledge', 'Tree', 'Bush', 'Carrot', 'Gem', 'Heart', 'Ogre', 'Bat', 'Gate', 'Door', 'Coin', 'Key', 'Acorn', 'Feather', 'Moon', 'Sun'].map((name) => 'rabbit' + name);
     createComponents() {
         const art = (name: string) => this.optionalAsset('rabbit' + name);
         return this.create(RabbitView, {
@@ -26,7 +26,8 @@ class RabbitFactory extends GameFactory<Config, RabbitView, RabbitLogic> {
             hearts: HEARTS,
             assets: {
                 forest: art('Forest'), ground: art('Ground'), ledge: art('Ledge'), tree: art('Tree'), bush: art('Bush'),
-                carrot: art('Carrot'), gem: art('Gem'), heart: art('Heart'), ogre: art('Ogre'), bat: art('Bat'), gate: art('Gate'),
+                carrot: art('Carrot'), gem: art('Gem'), heart: art('Heart'), ogre: art('Ogre'), bat: art('Bat'), gate: art('Gate'), door: art('Door'),
+                coin: art('Coin'), key: art('Key'), acorn: art('Acorn'), feather: art('Feather'), moon: art('Moon'), sun: art('Sun'),
             },
         });
     }
@@ -101,8 +102,8 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         if (now.jumps > before.jumps) this.notify('jump');
         if (now.swings > before.swings) this.notify('swing');
         if (now.kills > before.kills) this.notify('beat');
-        if (now.gems > before.gems) this.notify('gem');
-        else if (now.carrots > before.carrots) this.notify('carrot');
+        if (now.gems > before.gems || now.relics.length > before.relics.length) this.notify('gem');
+        else if (now.carrots > before.carrots || now.coins > before.coins) this.notify('carrot');
         if (now.hearts > before.hearts) this.notify('heal');
         else if (now.hearts < before.hearts) this.notify('hurt');
         if (now.phase !== before.phase && now.phase === 'won') this.notify('win');
@@ -116,12 +117,12 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
             title: paused ? t.pause : s.phase === 'won' ? t.won : t.lost,
             summary: {
                 caption: t.place,
-                lines: [fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: s.foes.length })],
+                lines: [fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: ENEMIES, coins: s.coins, relics: s.relics.length })],
                 progress: { label: t.gems, count: s.gems, total: GEMS, elapsed: Math.floor(s.time) },
             },
             resume: paused ? t.resume : undefined,
-            restart: paused ? t.restart : t.again,
-        }, (action) => this.logic.send({ type: action === 'resume' ? 'pause' : 'restart' }));
+            restart: paused ? t.restart : s.phase === 'won' ? t.next : t.again,
+        }, (action) => this.logic.send({ type: action === 'resume' ? 'pause' : s.phase === 'won' ? 'next' : 'restart' }));
     }
 
     protected teardown() {
