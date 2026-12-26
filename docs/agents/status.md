@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — prepared lazy GLB loading for the eight regional patrols. The existing guardians remain active until Meshy exports are available. Tested the slots with local bat and ogre fixtures only.
+
 - **Супер Заек** — isolated in-memory test mode via rabbitTest=1. The top bar visits entrances and exits trails. New portrait backgrounds for stages 2–5 and their trails, wider framing and higher resolution landscape trail art.
 - **Супер Заек** — the game menu returns to the oak with per-level in-memory resume. Levels 2–5 have 20 regional relic trails, four equipment routes and their own scenery. Eight enemy concepts prepared. Meshy balance 0, current Three.js enemies retained.
 - **Супер Заек** — increased contrast behind the map title and menu. Removed the separate pause button. Opening the menu freezes gameplay.
