@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
+import { Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import type { Settings } from '../elements';
 import { GlassPanes, styleCaption } from '../elements/base/glass';
 import { Component, type ComponentContext } from './base/Component';
@@ -164,6 +164,17 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly itemsLayer: Container;
     private readonly foesLayer: Container;
     private readonly shadow: Graphics;
+    private readonly shade = new FillGradient({
+        type: 'radial', textureSpace: 'local',
+        center: { x: 0.5, y: 0.5 }, outerCenter: { x: 0.5, y: 0.5 },
+        innerRadius: 0, outerRadius: 0.5,
+        colorStops: [
+            { offset: 0, color: 'rgba(32, 19, 28, 0.33)' },
+            { offset: 0.32, color: 'rgba(32, 19, 28, 0.23)' },
+            { offset: 0.66, color: 'rgba(32, 19, 28, 0.065)' },
+            { offset: 1, color: 'rgba(32, 19, 28, 0)' },
+        ],
+    });
     private readonly actor: Container;
     private readonly standIn: Graphics;
     private readonly blows: Graphics;
@@ -206,7 +217,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.terrain = this.world.addChild(new Container());
         this.itemsLayer = this.world.addChild(new Container());
         this.foesLayer = this.world.addChild(new Container());
-        this.shadow = this.world.addChild(new Graphics().ellipse(0, 0, 44, 9).fill({ color: 0x312016, alpha: 0.4 }));
+        this.shadow = this.world.addChild(new Graphics().ellipse(0, 0, 59, 15).fill(this.shade));
         this.actor = this.world.addChild(new Container());
         this.standIn = this.actor.addChild(drawnRabbit());
         this.spell = this.picture(this.world, 'magic', 0, 0, 140);
@@ -569,7 +580,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         let floor = 0;
         for (const pad of run.pads) if (Math.abs(run.x - pad.x) < pad.w * 0.47 && run.h >= pad.h) floor = Math.max(floor, pad.h);
         this.shadow.position.set(run.x, -floor);
-        this.shadow.alpha = 1 / (1 + (run.h - floor) * 0.018);
+        this.shadow.alpha = 1 / (1 + Math.max(0, run.h - floor) * 0.018);
+        this.shadow.scale.set(1 + (1 - this.shadow.alpha) * 0.32);
 
         const g = this.blows.clear();
         for (const door of this.doors) {
@@ -594,21 +606,42 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.spell.scale.x = run.facing * Math.abs(this.spell.scale.x);
             this.spell.rotation = run.facing * (progress - 0.5) * 0.45;
             this.spell.alpha = Math.min(1, progress * 12, (1 - progress) * 6);
-            const c = Math.cos(this.spell.rotation), s = Math.sin(this.spell.rotation);
-            // Sparks run along the crescent in local coordinates, even when facing left.
-            for (let i = 0; i < 10; i++) {
-                const t = ((progress + i / 10) % 1 - 0.5) * 1.8;
-                const dx = run.facing * reach * (0.85 - t * t + 0.1 * Math.sin(i * 5));
-                const dy = span * t * 0.5;
-                g.circle(this.spell.x + dx * c - dy * s, y + dx * s + dy * c, 1 + (i % 3))
-                    .fill({ color: i % 2 ? 0x6dffff : 0xffffff, alpha: this.spell.alpha });
-            }
+            this.drawCurrent(g, progress, reach, span, run.facing);
         }
         for (const s of this.sparks) g.circle(s.x, s.y, Math.min(5, s.life * 21)).fill(s.colour);
         const m = this.motes.clear();
         for (let i = 0; i < 42; i++) {
             const x = (((i * 193 - camera * 0.8 + run.time * 15) % width) + width) % width;
             m.circle(x, ((i * 111) % base) + Math.sin(run.time + i) * 20, 1 + (i % 3)).fill({ color: TRAILS[run.room]?.light ?? 0xffffb1, alpha: 0.4 + 0.35 * Math.sin(run.time * 2 + i) });
+        }
+    }
+
+    /** Trace both edges of the crescent. Cast time also freezes the discharge on pause. */
+    private drawCurrent(g: Graphics, progress: number, reach: number, span: number, facing: number): void {
+        const { x, y, rotation, alpha } = this.spell;
+        const c = Math.cos(rotation), s = Math.sin(rotation);
+        for (const side of [-1, 1]) {
+            const head = side * (progress * 2 - 1);
+            const path: number[] = [];
+            for (let i = 0; i <= 32; i++) {
+                const t = i / 16 - 1;
+                const edge = 1 - t * t;
+                const phase = i * 2.4 - side * progress * 48;
+                const jitter = 5 * Math.sin(phase) + 3 * Math.sin(phase * 2.7);
+                const bolt = (side * 12 + jitter) * edge;
+                const dx = facing * (reach * (0.05 + edge * (0.78 + 0.24 * t * t)) + bolt);
+                const dy = span * t * 0.45;
+                const px = x + dx * c - dy * s, py = y + dx * s + dy * c;
+                path.push(px, py);
+                const power = 1 - Math.abs(t - head) * 5;
+                if (power > 0) {
+                    g.circle(px, py, 10 * power).fill({ color: 0x18efff, alpha: alpha * 0.32 });
+                    g.circle(px, py, 4 * power).fill({ color: 0xffffff, alpha });
+                }
+            }
+            g.poly(path, false).stroke({ width: 7, color: 0x106aff, alpha: alpha * 0.4, join: 'round' });
+            g.poly(path, false).stroke({ width: 3.4, color: 0x27eaff, alpha: alpha * 0.9 });
+            g.poly(path, false).stroke({ width: 1.6, color: 0xffffff, alpha });
         }
     }
 
@@ -723,6 +756,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.hero?.destroy();
         this.hero = undefined;
         super.destroy({ children: true });
+        this.shade.destroy();
     }
 }
 
