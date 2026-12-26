@@ -26,7 +26,7 @@ const GROUND_CARROTS = [
 ];
 
 function rewards(pads: RabbitPad[], secret: boolean, shift: (x: number) => number): RabbitItem[] {
-    const all: RabbitItem[] = GROUND_CARROTS.map(x => ({ kind: secret ? 'coin' : 'carrot', x: shift(x), h: 56, taken: false }));
+    const all: RabbitItem[] = GROUND_CARROTS.map(x => ({ kind: secret ? 'gem' : 'carrot', x: shift(x), h: 56, taken: false }));
     pads.forEach(({ x, h }, i) => {
         if (GEM_PADS.includes(i)) all.push({ kind: 'gem', x, h: h + 65, taken: false });
         else if (HEART_PADS.includes(i)) all.push({ kind: 'heart', x, h: h + 62, taken: false });
@@ -118,7 +118,7 @@ export function route(level: number, room: number) {
 }
 
 export const PADS = route(1, -1).pads;
-export const GEMS = 12 + 4 * GEM_PADS.length + RELICS.length * (BASE.length - HEART_PADS.length);
+export const GEMS = 12 + 4 * GEM_PADS.length + RELICS.length * (GROUND_CARROTS.length + BASE.length - HEART_PADS.length);
 export const ENEMIES = (4 + RELICS.length) * POSTS.length;
 export function doors(pads: RabbitPad[]) {
     const ordered = [...pads].sort((a, b) => a.x - b.x);

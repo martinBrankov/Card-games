@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — 3D glider, Meshy crouch adaptation and crawl, one starting heart (two max), timed traversal, bag inventory, gem trails, oak and shore rendering. Old saves convert coins to gems.
 - **Супер Заек** — four traversal clips in hero.glb. Meshy Swim Forward retargeted to the rabbit, three adaptations of existing Meshy motions. Ladder height and vine angle drive animation time, hand positions guide the equipment.
 - **Супер Заек** — forest lakes with diving, flexible vines, hollow logs, rope ladders, glider crossing and new woodland gear. Crossing tests in super-rabbit.sim.ts.
 - **Супер Заек** — six doors, local entry/exit checkpoints, scuba cave, double jump, glider, vines, ladders, tunnels and arsenal. See RabbitKit, traversal.ts, checkpoint.ts and arsenal.ts.

@@ -58,7 +58,7 @@ export class RabbitRewards extends Container {
             const { icon, target, colour } = f;
             const elapsed = time - f.start;
             const t = unit(elapsed / f.duration);
-            const endY = target.y - target.height / 2;
+            const endY = target.y - target.height * target.anchor.y;
             icon.visible = t < 1;
             if (!icon.visible) {
                 const pulse = unit((elapsed - f.duration) / 0.2);

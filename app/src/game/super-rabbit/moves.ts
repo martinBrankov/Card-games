@@ -31,7 +31,7 @@ export interface Run extends RabbitRun {
     swings: number;
 }
 
-export const HEARTS = 3;
+export const HEARTS = 2;
 const STEP_S = 1 / 120;
 const SPEED = 374;
 const GRAVITY = 1770;
@@ -47,7 +47,7 @@ export function fresh(level = 1): Run {
     return {
         passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
         takeoff: 0, airJump: false, swimming: false, gliding: false, climbing: false,
-        phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: HEARTS,
+        phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 1, charge: { glide: 10, climb: 10, swing: 10, dive: 10 },
         carrots: 0, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0, cool: 0, grace: 0, jumpWish: 0, hitWish: 0, jumps: 0, swings: 0,
         held: { dir: 0, hit: false }, level, coins: 0, relics: [], ...doors(start.pads), crouching: false,
         forest: undefined, ...start,
@@ -81,7 +81,7 @@ export function press(s: Run, key: Press): Run {
 /** Short steps, so a slow frame cannot skip a ledge or an enemy. */
 export function tick(before: Run, dt: number): Run {
     if (before.phase !== 'playing' || before.bagOpen || dt <= 0) return before;
-    const s: Run = { ...before, shots: before.shots.map(o => ({ ...o })), items: before.items.map((i) => ({ ...i })), foes: before.foes.map((f) => ({ ...f })) };
+    const s: Run = { ...before, charge: { ...before.charge }, shots: before.shots.map(o => ({ ...o })), items: before.items.map((i) => ({ ...i })), foes: before.foes.map((f) => ({ ...f })) };
     for (let left = dt; left > 1e-9 && s.phase === 'playing'; left -= STEP_S) step(s, Math.min(left, STEP_S));
     s.entrance = entrance(s);
     return s;
@@ -123,6 +123,21 @@ function step(s: Run, dt: number): void {
         walk(s, dt);
         if (!swim(s, dt)) fall(s, dt);
     }
+    for (const skill of ['glide', 'climb', 'swing', 'dive'] as const) {
+        const left = s.charge[skill];
+        if (left < 0) {
+            s.charge[skill] = left + dt >= -1e-8 ? 10 : left + dt;
+            continue;
+        }
+        const active = skill === 'glide' ? s.gliding : skill === 'climb' ? s.climbing
+            : skill === 'swing' ? !!s.swing : s.scuba && s.swimming && s.h < -80;
+        if (!active) continue;
+        if ((s.charge[skill] -= dt) > 1e-8) continue;
+        s.charge[skill] = -60;
+        if (skill === 'swing') s.swing = undefined;
+        if (skill === 'climb') s.climbing = false;
+        if (skill === 'glide') s.gliding = false;
+    }
     projectiles(s, dt);
     if (s.phase !== 'playing') return;
     collect(s);
@@ -142,7 +157,7 @@ function walk(s: Run, dt: number): void {
     s.crouching = inside || (!!s.held.down && s.standing === 0 && s.jumpWish <= 0);
     const dir = s.held.dir;
     if (dir) s.facing = Math.sign(dir);
-    s.gliding = s.h >= 0 && !!s.held.up && s.airJump && s.vy < 0 && !s.held.down && !s.swimming;
+    s.gliding = s.charge.glide > 0 && s.h >= 0 && !!s.held.up && s.airJump && s.vy < 0 && !s.held.down && !s.swimming;
     s.boost = Math.max(0, s.boost - dt);
     const speed = s.crouching ? 135 : s.swimming ? 210 : s.gliding ? 485 : SPEED;
     if (!s.boost) s.vx += ((s.gliding ? dir || s.facing : dir) * speed - s.vx) * Math.min(1, dt * 19);

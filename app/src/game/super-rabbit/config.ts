@@ -11,7 +11,7 @@ export const RABBIT_TEXTS: RabbitTexts & { place: string; gems: string; result: 
     next: 'Следващо ниво',
     place: 'Слънчевата гора',
     gems: 'Кристали',
-    result: 'Реликви {relics}/5  •  Монети {coins}  •  Врагове {kills}/{foes}',
+    result: 'Реликви {relics}/5  •  Диаманти {gems}  •  Врагове {kills}/{foes}',
     pause: 'Пауза',
     won: 'Гората е спасена!',
     lost: 'Опитай пак!',

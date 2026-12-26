@@ -16,7 +16,7 @@ export function grip(s: Run): Run | undefined {
     const z = s.zones.find(zone => Math.abs(zone.x - s.x) < 60 && (
         (zone.kind === 'ladder' && s.h < zone.h - 10) ||
         (zone.kind === 'vine' && Math.abs(zone.h - 235 - s.h - 95) < 96)));
-    if (!z) return;
+    if (!z || s.charge[z.kind === 'vine' ? 'swing' : 'climb'] < 0) return;
     return { ...s, x: z.x, airJump: false, swimming: false, gliding: false, crouching: false, climbing: z.kind === 'ladder', standing: null, vx: 0, vy: 0, jumpWish: 0,
         swing: z.kind === 'vine' ? { pivot: z.x, angle: 0, speed: s.facing * 1.95 } : undefined };
 }
@@ -54,7 +54,7 @@ export function swim(s: Run, dt: number) {
     const surface = (pool.h - 55) * shore;
     const bed = surface - 124 * Math.min(1, distance / 175);
     if (entering || !s.scuba) s.h = surface;
-    else s.h = Math.max(bed, Math.min(surface, s.h + (s.held.down ? -200 : 165) * dt));
+    else s.h = Math.max(bed, Math.min(surface, s.h + (s.held.down && s.charge.dive > 0 ? -200 : 165) * dt));
     s.standing = null;
     s.airJump = false;
     s.vy = 0;

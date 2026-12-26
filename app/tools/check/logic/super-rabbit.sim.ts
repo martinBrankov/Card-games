@@ -42,16 +42,22 @@ check(tick(lake, 1).h === -80 && tick(lake, 1).gems === 0, 'surface without tank
 const dive = tick({ ...lake, scuba: true }, 1);
 check(dive.swimming && dive.h === -204 && dive.gems === 1, 'underwater gem');
 check(tick(hold(dive, still), 1).h === -80, 'resurface');
+check(fresh().hearts === 1, 'one starting heart');
+const spent = tick({ ...dive, charge: { ...dive.charge, dive: 0.1 } }, 1);
+check(spent.charge.dive < -59 && spent.h === -80 && spent.charge.glide === 10, 'spent tank forces surfacing');
+check(tick(spent, 60).charge.dive > 0, 'dive recharged');
+const folded = tick({ ...flying, charge: { ...flying.charge, glide: 0.02 } }, 0.1);
+check(!folded.gliding && folded.charge.glide < 0, 'glider times out');
 const approach = hold({ ...alone(fresh()), x: LENGTH - 102, vx: 374 }, right);
 const miss = tick(approach, 1);
-check(miss.hearts === 2 && miss.x < LENGTH, 'fall returns to the takeoff bank');
+check(miss.hearts === 0 && miss.x < LENGTH, 'fall returns to the takeoff bank');
 for (const dir of [-1, 1]) {
     const launch = { ...approach, x: GAP.x - dir * (GAP.radius + 102), facing: dir, vx: dir * 374, held: { dir, hit: false } };
     const ascent = tick(press(launch, 'jump'), 0.41);
     const second = press(ascent, 'jump');
-    check(tick(second, 2).hearts < 3, 'two jumps alone cannot clear the canyon');
+    check(tick(second, 2).hearts === 0, 'two jumps alone cannot clear the canyon');
     const over = tick(hold(second, { dir, up: true, hit: false }), 3.32);
-    check((over.x - GAP.x) * dir > GAP.radius && over.hearts === 3, 'glider clears both ways');
+    check((over.x - GAP.x) * dir > GAP.radius && over.hearts === 1, 'glider clears both ways');
 }
 for (const weapon of ['bomb', 'grenade', 'blaster', 'sling'] as const) {
     const bag = press(fresh(), 'bag');
@@ -72,18 +78,18 @@ check(run(press(up, 'drop'), 1).standing === 0, 'drops through the ledge');
 check(tick({ ...up, h: 400, standing: null }, 0.09).h < 400 && run({ ...up, h: 400, vy: -3000, standing: null }, 0.5).standing === PADS[0].h, 'a fast fall does not skip the ledge');
 
 const meet = (s: Run, change: Partial<Run> = {}) => ({ ...s, x: 640, ...change });
-const hurt = tick(meet(fresh()), 0.02);
-check(hurt.hearts === 2 && hurt.safe > 1, 'an enemy hurts');
-check(run(hurt, 0.5).hearts === 2, 'once, then it is safe for a while');
+const hurt = tick(meet(fresh(), { hearts: 2 }), 0.02);
+check(hurt.hearts === 1 && hurt.safe > 1, 'an enemy hurts');
+check(run(hurt, 0.5).hearts === 1, 'once, then it is safe for a while');
 check(tick(meet(fresh(), { hearts: 1 }), 0.02).phase === 'lost', 'the last heart ends the run');
 const struck = tick(press(meet(fresh()), 'hit'), 0.02);
-check(struck.kills === 1 && struck.hearts === 3, 'a hit beats an enemy');
+check(struck.kills === 1 && struck.hearts === 1, 'a hit beats an enemy');
 const stomped = run(meet(fresh(), { h: 130, vy: -100, standing: null }), 0.25);
-check(stomped.kills === 1 && stomped.hearts === 3 && stomped.vy > 0, 'a jump on its head too');
+check(stomped.kills === 1 && stomped.hearts === 1 && stomped.vy > 0, 'a jump on its head too');
 
 const heart = fresh().items.find((i) => i.kind === 'heart')!;
-const at = { ...alone(fresh()), x: heart.x, h: heart.h - 40, standing: null };
-check(tick(at, 0.01).hearts === 3 && !tick(at, 0.01).items.find((i) => i.kind === 'heart')!.taken, 'a heart waits while all three are full');
+const at = { ...alone(fresh()), hearts: 2, x: heart.x, h: heart.h - 40, standing: null };
+check(tick(at, 0.01).hearts === 2 && !tick(at, 0.01).items.find((i) => i.kind === 'heart')!.taken, 'a heart waits while both are full');
 check(tick({ ...at, hearts: 1 }, 0.01).hearts === 2, 'a heart heals');
 
 const paused = pause(walked);
@@ -131,7 +137,7 @@ for (const fps of [60, 20, 11.2]) {
         }
         s = tick(s, 1 / fps);
     }
-    check(s.relics.length === 5 && new Set(s.relics).size === 5 && s.coins > 100, 'five treasures and coins at ' + s.x + ' room ' + s.room + ' phase ' + s.phase);
+    check(s.relics.length === 5 && new Set(s.relics).size === 5 && s.coins === 0 && s.gems > 100, 'five treasures and gems at ' + s.x + ' room ' + s.room + ' phase ' + s.phase);
     check(s.phase === 'won' && s.x >= COURSE.end - 18, `the gate at ${fps} fps: ${s.phase} at ${Math.round(s.x)}`);
 }
 const forest = fresh();
@@ -152,6 +158,15 @@ check(covered.room === -1 && covered.passage!.progress >= 0.5, 'switch under whi
 const returned = tick(covered, 0.5);
 const saved = restore(save(returned));
 check(saved?.room === -1 && saved.h === returned.h && saved.relics[0] === 2 && saved.foes[0].beaten, 'exit checkpoint');
+const legacy = { ...JSON.parse(save(returned)), coins: 7, gems: 2, charge: undefined, hearts: undefined };
+const upgraded = restore(JSON.stringify(legacy));
+check(upgraded?.gems === 9 && upgraded.hearts === 1 && upgraded.charge.swing === 10, 'older save upgrades');
+const tired = restore(save({ ...returned, hearts: 2, charge: { ...returned.charge, climb: -32 } }));
+check(tired?.charge.climb === -32 && tired.hearts === 2, 'hearts and charge survive doors');
+const tiredClimb = press({ ...alone(fresh()), x: 1950, charge: { ...fresh().charge, climb: -12 } }, 'jump');
+check(!tiredClimb.climbing, 'locked ladder');
+const released = tick({ ...vine, charge: { ...vine.charge, swing: 0.01 } }, 0.1);
+check(!released.swing && released.charge.swing < 0, 'vine releases');
 check(!restore('invalid'), 'bad save');
 const final = tick({ ...returned, h: 0, standing: 0, x: COURSE.end, relics: [0, 1, 2, 3, 4] }, 0.4);
 check(final.phase === 'playing' && final.passage?.to === 'finish' && tick(final, 0.6).phase === 'won', 'flash before victory');

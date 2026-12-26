@@ -8,7 +8,7 @@ const progress = (area: Pick<Run, 'foes' | 'items'>) => ({
 /** Only save progress. Rebuild geometry, timers, controls and actors from this version of the level. */
 export function save(s: Run) {
     return JSON.stringify({ level: s.level, room: s.room, entrance: s.room < 0 ? s.doors.indexOf(s.checkpoint?.x ?? s.x) : s.room,
-        relics: s.relics, weapon: s.weapon, scuba: s.scuba, carrots: s.carrots, gems: s.gems, coins: s.coins, kills: s.kills,
+        charge: s.charge, hearts: s.hearts, relics: s.relics, weapon: s.weapon, scuba: s.scuba, carrots: s.carrots, gems: s.gems, coins: s.coins, kills: s.kills,
         forest: progress(s.forest ?? s), trail: s.forest && progress(s) });
 }
 
@@ -23,6 +23,11 @@ export function restore(raw: string | null): Run | undefined {
             !relics.every((i: number) => Number.isInteger(i) && i >= 0 && i < 5)) return;
         const s = fresh(level);
         if (['bolt', 'sling', 'blaster', 'bomb', 'grenade'].includes(data.weapon)) s.weapon = data.weapon;
+        if (data.hearts === 2) s.hearts = 2;
+        for (const key of ['glide', 'climb', 'swing', 'dive'] as const) {
+            const n = data.charge?.[key];
+            if (Number.isFinite(n) && n !== 0 && n >= -60 && n <= 10) s.charge[key] = n;
+        }
         const load = (index: number, flags: ReturnType<typeof progress>) => {
             const area = route(level, index);
             if (area.items.length !== flags.taken.length || area.foes.length !== flags.beaten.length) throw Error('layout changed');
@@ -37,6 +42,6 @@ export function restore(raw: string | null): Run | undefined {
             s.x = s.doors[entrance];
             s.h = s.standing = s.doorHeights[entrance];
         }
-        return { ...s, relics, scuba, carrots, gems, coins, kills, safe: 1.6, checkpoint: { x: s.x, h: s.h, time: 0 } };
+        return { ...s, relics, scuba, carrots, gems: gems + coins, coins: 0, kills, safe: 1.6, checkpoint: { x: s.x, h: s.h, time: 0 } };
     } catch { return; }
 }

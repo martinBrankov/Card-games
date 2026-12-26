@@ -149,7 +149,7 @@ test('the 3D files of Super Rabbit: the addresses carry their real versions, eve
         const file = readFileSync(join(folder, name));
         return JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12))).animations.map((clip: { name: string }) => clip.name);
     };
-    assert.deepEqual(clips('hero.glb').sort(), ['Running', 'climb', 'crouch', 'glide', 'hurt', 'idle', 'jump', 'punch', 'swim', 'swing']);
+    assert.deepEqual(clips('hero.glb').sort(), ['Running', 'climb', 'crawl', 'crouch', 'glide', 'hurt', 'idle', 'jump', 'punch', 'swim', 'swing']);
     for (const id of ['ember', 'moss', 'frost', 'shade', 'scarab']) {
         assert.deepEqual(clips(id + '.glb'), ['Patrol', 'Strike', 'Hover']);
         for (const suffix of ['', '-ledge', '-guard']) assert.ok(existsSync(join(PACKS, 'gold/games/super-rabbit', id + suffix + '.webp')));

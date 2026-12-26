@@ -52,7 +52,7 @@
 
 | Код | Роля | Форма | Фон | Описание за GPT |
 |---|---|---|---|---|
-| super-rabbit/hero.glb | ✅ 3D заек | 10 клипа | GLB | Плуването е пренесено от Meshy Swim Forward (569). За climb, swing и glide са адаптирани съответно ходене, скок и покой от Meshy с допълнителни пози на гръбнака, лапите и краката. |
+| super-rabbit/hero.glb | ✅ 3D заек | 11 клипа | GLB | Клякането и пълзенето са адаптирани от запазения клип за клякане от Meshy. Крилото е част от модела в Three.js. Плуването е пренесено от Meshy Swim Forward (569). За climb, swing и glide са адаптирани съответно ходене, скок и покой от Meshy с допълнителни пози на гръбнака, лапите и краката. |
 | super-rabbit/forest, ground, ledge, tree, bush, carrot, gem, heart, ogre, bat, gate | ✅ `rabbitForest` … `rabbitGate` | различни | forest плътен, другите прозрачни | Слънчева гора, земя, платформа, дърво, храст, морков, кристал, сърце, двама врагове и портата. |
 | super-rabbit/door, coin, key, acorn, feather, moon, sun | ✅ тайни пътеки | квадрат | прозрачен | Врата, монета и петте реликви. |
 | super-rabbit/ember, moss, frost, shade, scarab | ✅ пет свята | 2:1 | плътен | Всеки има и платформа (`-ledge`) и архивна картинка на предишния пазител (`-guard`). |
@@ -60,7 +60,7 @@
 | super-rabbit/lavaDoor, groveDoor, iceDoor, moonDoor, sunDoor, reefDoor | ✅ входове | квадрат | прозрачен | Пет тематични портала и коралова пещера. |
 | super-rabbit/wood-{bag,bomb,grenade,sling,blaster,glider}, bolt | ✅ арсенал | квадрат | прозрачен | Горска екипировка и делтапланер. |
 | super-rabbit/chest, flag, wings, mask, tank | ✅ терен и екипировка | различни | прозрачен | Катерене, плуване, летене, запазване. |
-| super-rabbit/lake, bough, log, sprig, cliff | ✅ гора | различни | прозрачен | Езеро с брегове, клон за лианата, кух дънер, листа и скала. Стъблото и стълбите се рисуват в RabbitKit. |
+| super-rabbit/lake, oak, log, sprig, cliff | ✅ гора | различни | прозрачен | Езеро с брегове, клон за лианата, кух дънер, листа и скала. Стъблото и стълбите се рисуват в RabbitKit. |
 | super-rabbit/gorge, grotto | ✅ пейзажи | широк | плътен | Пропаст с водопади и пещера с акваланг. |
 | super-rabbit (банери) | ✅ лоби | wide, panorama, square, tall, tower | Плътен | Виж `lobby/banners/PROMPT.md`, № 124. |
 

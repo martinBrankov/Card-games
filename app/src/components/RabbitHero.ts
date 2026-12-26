@@ -1,3 +1,4 @@
+import { rabbitGlider } from './RabbitGlider';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RenderContainer } from 'pixi.js';
@@ -27,6 +28,7 @@ const SIZE = 180;
 export class RabbitHero {
     readonly view: RenderContainer;
     private readonly scene = new T.Scene();
+    private readonly wing = rabbitGlider();
     private readonly camera = new T.OrthographicCamera(-1.3, 1.3, 2.4, -0.2, 0.1, 15);
     private readonly pass = new SharedThreePass(this.scene, this.camera);
     private readonly actions = new Map<string, T.AnimationAction>();
@@ -59,6 +61,7 @@ export class RabbitHero {
         const rim = new T.DirectionalLight(0xfff4b0, 2.6);
         rim.position.set(-3, 4, -3);
         this.scene.add(model, new T.HemisphereLight(0xffffff, 0xffdbcb, 1.85), key, rim);
+        model.add(this.wing);
         this.mixer = new T.AnimationMixer(model);
         for (const clip of clips) {
             if (clip.name !== 'punch') {
@@ -76,7 +79,7 @@ export class RabbitHero {
         }
         let broken = false;
         this.view = new RenderContainer((renderer) => {
-            if (broken || this.pass.render(renderer, this.view.worldTransform, SIZE, SIZE, 0.5)) return;
+            if (broken || this.pass.render(renderer, this.view.worldTransform, this.wing.visible ? SIZE * 2 : SIZE, this.wing.visible ? SIZE * 2 : SIZE, 0.5)) return;
             broken = true;
             failed();
         });
@@ -84,7 +87,7 @@ export class RabbitHero {
 
     pose({ facing, vx, vy, hurt, crouching, cast, grounded, climbPhase, swimming, swingAngle, gliding, dt }: HeroPose): void {
         const travel = swingAngle !== undefined ? 'swing' : climbPhase !== undefined ? 'climb' : swimming ? 'swim' : gliding ? 'glide' : undefined;
-        const name = hurt ? 'hurt' : travel ?? (!grounded ? 'jump' : crouching && Math.abs(vx) <= 20 ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle');
+        const name = hurt ? 'hurt' : travel ?? (!grounded ? 'jump' : crouching ? (Math.abs(vx) <= 20 ? 'crouch' : 'crawl') : Math.abs(vx) > 20 ? 'Running' : 'idle');
         // A model without this move keeps its run: an error here would stop the whole frame, enemies and camera too.
         const action = this.actions.get(name) ?? this.actions.get('Running');
         if (!action) return;
@@ -110,7 +113,7 @@ export class RabbitHero {
         // Match the hands and feet to the terrain even when reversing or stopping.
         if (name === 'climb') action.time = action.getClip().duration * (climbPhase! % 1);
         if (name === 'swing') action.time = action.getClip().duration * (0.5 + swingAngle! * this.swingFacing * 0.398);
-        action.timeScale = name === 'Running' ? Math.abs(vx) / 335
+        action.timeScale = name === 'crawl' ? Math.abs(vx) / 115 : name === 'Running' ? Math.abs(vx) / 335
             : name === 'jump' || name === 'climb' || name === 'swing' ? 0
             : name === 'swim' ? 0.62 + Math.min(1, Math.abs(vx) / 210) * 0.65
             : name === 'hurt' ? 3.2 : 1;
@@ -119,6 +122,12 @@ export class RabbitHero {
         for (const arm of this.arms) arm.base.copy(arm.bone.quaternion);
         this.model.rotation.y = name === 'climb' ? Math.PI : name === 'swing' ? this.swingFacing * 1.24
             : facing * (name === 'idle' ? 0.6 : name === 'swim' ? 1.32 : 1.15);
+        if (this.wing.visible !== (name === 'glide')) {
+            this.wing.visible = name === 'glide';
+            const span = this.wing.visible ? 2.6 : 1.3;
+            Object.assign(this.camera, { left: -span, right: span, top: span * 2 - 0.2 });
+            this.camera.updateProjectionMatrix();
+        }
         const gripping = name === 'swing' || name === 'glide' || name === 'climb';
         if (cast > 0 && !hurt && !gripping && this.hands.length) {
             const progress = 1 - cast;
@@ -131,6 +140,11 @@ export class RabbitHero {
         if ((cast > 0 || gripping) && this.hands.length) {
             this.palms.set(0, 0, 0);
             for (const hand of this.hands) this.palms.add(hand.getWorldPosition(this.point));
+            if (this.wing.visible) {
+                this.model.worldToLocal(this.wing.position.copy(this.palms).divideScalar(this.hands.length));
+                this.wing.rotation.x = 0.06 * Math.sin(action.time * Math.PI * 2 / action.getClip().duration);
+                this.wing.rotation.z = 0.26 + 0.05 * Math.sin(action.time * Math.PI * 2 / action.getClip().duration);
+            }
             this.palms.multiplyScalar(SIZE / 2.6 / this.hands.length);
             this.palms.y += SIZE * 0.2 / 2.6;
         }
