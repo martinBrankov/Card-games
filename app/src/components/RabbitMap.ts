@@ -24,6 +24,7 @@ export class RabbitMap extends Container {
     private readonly branches: RabbitOak[];
     private stage = 1;
     private readonly title = caption(21);
+    private readonly preview = new Sprite();
     private time = 0;
     private centre = 0;
     private pan = 0;
@@ -53,7 +54,7 @@ export class RabbitMap extends Container {
     private readonly number = this.pin.addChild(caption(26, 0xfff4d0));
     private readonly button = new Graphics();
 
-    constructor(map: Texture, foliage: Texture, relics: Texture[], private readonly names: string[]) {
+    constructor(map: Texture, foliage: Texture, relics: Texture[], private readonly names: string[], private readonly landscapes: Texture[]) {
         super();
         this.art.texture = map;
         const shade = new FillGradient({
@@ -67,6 +68,14 @@ export class RabbitMap extends Container {
         this.visible = false;
         const g = this.panel.addChildAt(new Graphics(), 0);
         g.roundRect(-174, -222, 348, 222, 24).fill({ color: 0x0b201f, alpha: 0.96 }).stroke({ color: gold, width: 2 });
+        // Preview the selected region under the heading while keeping the oak and route visible.
+        this.panel.addChildAt(this.preview, 1);
+        this.preview.anchor.set(.5);
+        this.preview.position.set(0, -160);
+        const previewMask = this.panel.addChild(new Graphics());
+        previewMask.roundRect(-172, -220, 344, 98, 21).fill(0xffffff);
+        this.preview.mask = previewMask;
+        this.preview.alpha = .32;
         const title = this.panel.addChild(this.title);
         title.text = 'Слънчевата гора';
         title.y = -193;
@@ -119,6 +128,12 @@ export class RabbitMap extends Container {
         this.art.scale.set(ratio);
         this.art.position.set(width / 2, (height + inset) * 0.44 - inset);
         this.stage = run.level;
+        this.preview.visible = run.level > 1;
+        if (this.preview.visible) {
+            this.preview.texture = this.landscapes[run.level - 2];
+            this.preview.setSize(344, 344);
+        }
+        this.title.tint = [0xffffff, 0xffe6be, 0xacfaff, 0xffdbcd, 0xedbfff][run.level - 1];
         const celebrating = run.phase === 'won';
         this.branches.forEach((branch,i) => {
             branch.position.set(width/2 - 512*ratio, this.art.y - 1536*.44*ratio);
@@ -160,14 +175,15 @@ export class RabbitMap extends Container {
         });
         this.panel.scale.set(scale);
         this.panel.position.set(width / 2, height - 19 * scale);
-        const done = run.level <= run.completed && !run.checkpoint;
+        const resume = !!run.checkpoint || run.time > 0;
+        const done = run.level <= run.completed && !resume;
         this.firstCheck.visible = run.completed > 0;
         this.number.text = '1';
         this.title.text = this.names[run.level-1] ?? 'Слънчевата гора';
         this.story.text = run.completed === 5 && done ? 'Златният дъб отново е жив!\nИзбери ниво за ново приключение.'
             : 'Ниво ' + run.level + '   •   Съживени клони ' + run.completed + ' / 5\n' +
                 ['Събери петте реликви на гората.', 'Премини по кехлибарените скали.', 'Прекоси ледника сред снежинките.', 'Открий тайните на кораловите острови.', 'Разсей бурята над крепостта.'][run.level-1];
-        this.play.text = run.checkpoint ? 'Продължи' : done ? 'Играй отново' : 'Започни';
+        this.play.text = resume ? 'Продължи' : done ? 'Играй отново' : 'Започни';
         this.objects.forEach((icon, i) => icon.alpha = done || run.relics.includes(i) ? 1 : 0.44);
     }
 }

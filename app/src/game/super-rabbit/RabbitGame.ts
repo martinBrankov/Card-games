@@ -56,6 +56,12 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
     private view!: RabbitView;
     private logic!: RabbitLogic;
     private checkpoint?: string;
+    private readonly suspended = new Map<number, Run>();
+
+    // On the oak map the same button opens the platform's rules, sound and lobby menu.
+    override get hasMenu() {
+        return super.hasMenu && !this.logic.snapshot?.context.mapOpen;
+    }
 
     constructor(settings: Settings<Config>, host: GameHost) {
         super('SuperRabbit', { assetPack: 'gold' }, settings, host);
@@ -85,6 +91,13 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         this.listen(this.host.page.hidden$, (hidden) => {
             if (hidden && this.logic.snapshot?.context.phase === 'playing' && !this.current.mapOpen) this.logic.send({ type: 'pause' });
         });
+        this.useMenu(null, () => {
+            const run = this.current;
+            if (run.phase !== 'playing' || run.mapOpen) return;
+            const paused: Run = { ...run, mapOpen: true, bagOpen: false, held: { dir: 0, hit: false }, jumpWish: 0, hitWish: 0 };
+            this.suspended.set(run.level, paused);
+            this.logic.send({ type: 'restore', run: paused });
+        });
         this.onCommand('restart', () => this.restart());
     }
 
@@ -101,7 +114,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         let revival = 0;
         let previous = this.current;
         this.listen(this.logic.state$, ({ context }) => {
-            if (context.checkpoint && context.checkpoint !== previous.checkpoint && context.time > 0) {
+            if (!context.mapOpen && context.checkpoint && context.checkpoint !== previous.checkpoint && context.time > 0) {
                 this.checkpoint = save(context);
                 this.host.storage.set(slot(context.level), this.checkpoint);
             }
@@ -130,7 +143,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
     }
 
     private announce(before: Run, now: Run) {
-        if (now.time < before.time) return; // a new run
+        if (now.mapOpen || now.time < before.time) return; // a new run
         if (now.jumps > before.jumps) this.notify('jump');
         if (now.swings > before.swings) this.notify('swing');
         if (now.kills > before.kills) this.notify('beat');
@@ -139,6 +152,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         if (now.hearts > before.hearts) this.notify('heal');
         else if (now.hearts < before.hearts) this.notify('hurt');
         if (now.phase !== before.phase && now.phase === 'won') {
+            this.suspended.delete(now.level);
             this.host.storage.set(WON, String(Math.max(now.completed, now.level)));
             this.host.storage.set('super-rabbit.selected', String(Math.min(5, now.level+1)));
             this.host.storage.set(slot(now.level), null);
@@ -153,10 +167,11 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         const run = restore(saved);
         this.checkpoint = run?.level === level && saved ? saved : undefined;
         this.host.storage.set('super-rabbit.selected', String(level));
-        this.logic.send({type:'restore',run:{ ...(this.checkpoint && run ? run : fresh(level)), mapOpen:true, completed }});
+        this.logic.send({type:'restore',run:{ ...(this.suspended.get(level) ?? (this.checkpoint && run ? run : fresh(level))), mapOpen:true, completed }});
     }
 
     private restart(next = false) {
+        this.suspended.delete(this.current.level);
         this.checkpoint = undefined;
         this.host.storage.set(slot(this.current.level), null);
         if (next) this.select(Math.min(this.current.level+1,5), Math.max(this.current.level,this.current.completed));

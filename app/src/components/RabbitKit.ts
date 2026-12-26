@@ -1,8 +1,9 @@
+import { REGIONAL_ART, WORLDS } from './RabbitRegions';
 import { RabbitBag, WEAPONS } from './RabbitBag';
 import { MeshRope, Point, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { RabbitRun, RabbitItem } from './RabbitView';
 
-export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'passage', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map', 'shield', 'openChest', 'dormant', 'goldenLeaves', 'amber', 'amberShelf', 'glacier', 'glacierShelf', 'lagoon', 'lagoonShelf', 'tempest', 'tempestShelf'] as const;
+export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'passage', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map', 'shield', 'openChest', 'dormant', 'goldenLeaves', 'amber', 'amberShelf', 'glacier', 'glacierShelf', 'lagoon', 'lagoonShelf', 'tempest', 'tempestShelf', ...REGIONAL_ART] as const;
 export const PORTALS = RABBIT_KIT.slice(16, 22);
 export { WEAPONS };
 export type RabbitWeapon = typeof WEAPONS[number];
@@ -107,7 +108,7 @@ export class RabbitKit {
         sprite.visible = !item.taken || age < 1.5;
         if (!sprite.visible) return;
         const x = item.x, phase = s.time*2.7+x;
-        const y = (gear ? -6 : 18-item.h) + Math.sin(phase)*7;
+        const y = (gear ? 59-item.h : 18-item.h) + Math.sin(phase)*7;
         sprite.y = y;
         const open = item.taken && age >= .12;
         sprite.texture = this.texture(open ? 'openChest' : 'chest');
@@ -162,12 +163,14 @@ export class RabbitKit {
         state.y += (dy - state.y) * follow;
         state.bend += (bend - state.bend) * (1 - Math.exp(-dt * 8));
         state.time = s.time;
-        let rope = this.vines.get(z.x);
+        const world = WORLDS[s.level - 2];
+        const id = s.level * 100000 + z.x;
+        let rope = this.vines.get(id);
         if (!rope) {
             const points = Array.from({ length: 25 }, () => new Point());
-            const mesh = this.rigging.addChild(new MeshRope({ texture: this.texture('vineStrip'), width: 107, points }));
+            const mesh = this.rigging.addChild(new MeshRope({ texture: this.texture(world?.chain ?? 'vineStrip'), width: world ? 29 : 107, points }));
             rope = { mesh, points };
-            this.vines.set(z.x, rope);
+            this.vines.set(id, rope);
         }
         rope.mesh.visible = true;
         rope.points.forEach((point, i) => {
@@ -192,7 +195,7 @@ export class RabbitKit {
                     for (let i = 0; i < 6; i++) {
                         const y = -110 + Math.sin(s.time * 6 - i * 0.8) * i * 1.1;
                         g.moveTo(x - sign * i * 13, y).lineTo(x - sign * (i + 1) * 13, y + 1)
-                            .stroke({ width: 32 - i * 3, color: i % 2 ? 0xfff6cd : 0xe04715 });
+                            .stroke({ width: 32 - i * 3, color: i % 2 ? 0xfff6cd : [0xe04715, 0xb14d14, 0x209feb, 0xff4664, 0x982fde][s.level - 1] });
                     }
                 }
                 for (let i = 0; i < 16; i++) {
@@ -309,13 +312,14 @@ export class RabbitKit {
             : zone?.kind === 'ladder' ? 'climb' : zone?.kind === 'vine' ? 'swing' : zone?.kind === 'gap' ? 'glide' : undefined;
         this.ability.visible = !!skill && skill !== 'dive';
         this.down.visible = skill === 'dive' || zone?.kind === 'tunnel' || s.swimming;
-        this.down.texture = this.texture(s.swimming ? 'mask' : 'tunnel');
+        const region = WORLDS[s.level - 2];
+        this.down.texture = this.texture(s.swimming ? 'mask' : region?.arch ?? 'tunnel');
         this.down.position.set(drop.x, drop.y);
         this.down.setSize(drop.r * 1.42, drop.r * 1.3);
         this.timer.visible = false;
         if (skill) {
             const pad = skill === 'dive' ? drop : jump;
-            this.ability.texture = this.texture(skill === 'climb' ? 'ladder' : skill === 'swing' ? 'vine' : 'glider');
+            this.ability.texture = this.texture(skill === 'climb' ? region?.rungs ?? 'ladder' : skill === 'swing' ? region?.pillar ?? 'vine' : 'glider');
             this.ability.position.set(jump.x, jump.y);
             this.ability.setSize(jump.r * 1.42, jump.r * 1.35);
             const left = s.charge[skill];
@@ -329,7 +333,7 @@ export class RabbitKit {
             if (this.timer.visible) ring.roundRect(this.timer.x - 16, this.timer.y - 9, 32, 18, 8).fill(0x111114);
         }
         this.action.visible = true;
-        this.action.texture = this.texture(PORTALS[s.entrance] ?? (s.weapon === 'bolt' ? 'shield' : s.weapon));
+        this.action.texture = this.texture((s.entrance >= 0 ? region?.door ?? PORTALS[s.entrance] : undefined) ?? (s.weapon === 'bolt' ? 'shield' : s.weapon));
         this.action.position.set(attack.x, attack.y);
         this.action.setSize(attack.r * 1.45, attack.r * 1.45);
         this.rounds.visible = s.weapon !== 'bolt' && s.entrance < 0;

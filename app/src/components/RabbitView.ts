@@ -1,3 +1,4 @@
+import { WORLDS } from './RabbitRegions';
 import { reef } from './RabbitReef';
 import { RabbitMap } from './RabbitMap';
 import { atmosphere } from './RabbitAtmosphere';
@@ -213,7 +214,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private enemies?: RabbitEnemies;
     private readonly terrain: Container;
     private coralChest?: Sprite;
-    private readonly doors: Sprite[] = [];
+    private readonly doors: Container[] = [];
     private readonly kit: RabbitKit;
     private readonly mapView: RabbitMap;
     private readonly rewards: RabbitRewards;
@@ -275,7 +276,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.kit = new RabbitKit(this.world, rigging, this, key => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE);
         this.rewards = this.addChild(new RabbitRewards());
         const art = (key: Art) => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE;
-        this.mapView = this.addChild(new RabbitMap(art('dormant'), art('goldenLeaves'), TREASURES.map(art), this.config.texts.stages));
+        this.mapView = this.addChild(new RabbitMap(art('dormant'), art('goldenLeaves'), TREASURES.map(art), this.config.texts.stages, REGIONS.map(r => art(r.sky))));
         this.rewards.eventMode = 'none';
         const shade = this.help.addChild(new Graphics());
         const keys = this.help.addChild(new Text({ text: this.config.texts.keys, style: { fontFamily: fontFamily(this.context.theme, 'ui'), fontSize: 15, fontWeight: '900', fill: 0xffffff } }));
@@ -365,10 +366,28 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         sprite.texture = texture;
     }
 
-    private lake(x: number) {
+    private lake(x: number, level: number) {
+        const art = WORLDS[level - 2];
         const layer = this.terrain;
         layer.addChild(new Graphics().rect(x - 370, 220, 740, 360).fill(0x082432)
             .rect(x - 1480, 579, 2960, 2300).fill(0x082432));
+        if (art) {
+            const region = REGIONS[level - 2];
+            // Keep the channel open under the rock ceiling and the dry shelf at the far end.
+            this.blend(this.picture(layer, art.depth, x, 808, 766, 786), .07, 0, .13);
+            this.blend(this.picture(layer, art.depth, x, 1550, 770, 864), .08, .08, .09);
+            // The painted waterline sits 60% down the cavern, at the inner pool surface.
+            this.blend(this.picture(layer, art.pool, x + 578, 2046, 1536, 1400), .04, .17, .08);
+            this.picture(layer, art.crag, x + 363, 1705, 635, 565);
+            this.picture(layer, art.crag, x + 1170, 1890, 628, 460);
+            this.picture(layer, region.ledge, x + 1170, 1588, 663, 145);
+            this.picture(layer, art.cluster, x + 1280, 1473, 144);
+            for (const side of [-1, 1]) {
+                this.picture(layer, art.crag, x + side * 541, 390, 416, 405);
+                this.picture(layer, art.cluster, x + side * 410, 8, 98);
+            }
+            return;
+        }
         this.blend(this.picture(layer, 'lake', x, 337, 980, 542), 0.122, 0, 0.16);
         this.blend(this.picture(layer, 'passage', x + 578, 2124, 1536, 1024), 0.05, 0.13, 0.1);
         this.blend(this.picture(layer, 'shaft', x, 1280, 620, 1240), 0.19, 0.10, 0.12);
@@ -381,6 +400,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
 
     private forestFloor(run: RabbitRun): void {
         const region = REGIONS[run.level-2];
+        const art = WORLDS[run.level - 2];
         const bank = (start: number, end: number) => {
             if (region) {
                 const count = Math.ceil((end-start)/740), width=(end-start)/count;
@@ -420,12 +440,12 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
         bank(start, run.end + 1300);
         for (const z of zones) {
-            if (z.kind === 'lake') this.lake(z.x);
+            if (z.kind === 'lake') this.lake(z.x, run.level);
             if (z.kind === 'gap') for (const side of [-1, 1]) {
                 const lip = z.x + side * z.radius;
-                const cliff = this.picture(this.terrain, 'stones', lip + side * 201, 446, 442, 490);
+                const cliff = this.picture(this.terrain, art?.crag ?? 'stones', lip + side * 201, 446, 442, 490);
                 cliff.scale.x *= -side;
-                this.picture(this.terrain, 'meadow', lip + side * 215, 8, 177).scale.x *= side;
+                this.picture(this.terrain, art?.cluster ?? 'meadow', lip + side * 215, 8, 177).scale.x *= side;
             }
         }
     }
@@ -438,13 +458,18 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     /** The ground, the ledges and the gate. */
     private pave(run: RabbitRun): void {
         const { end, pads } = run;
-        for (const child of this.terrain.removeChildren()) child.destroy();
+        for (const child of this.terrain.removeChildren()) child.destroy({ children: true });
         for (const child of this.oaks.removeChildren()) child.destroy();
         this.doors.length = 0;
-        const region = run.room < 0 ? REGIONS[run.level-2] : undefined;
-        const trail = TRAILS[run.room === 5 ? 1 : run.room];
+        const region = REGIONS[run.level - 2];
+        const art = WORLDS[run.level - 2];
+        const trail = art && run.room >= 0 ? {
+            sky: art.paths[run.room] ?? (run.room === 4 ? art.pool : art.depth),
+            ledge: art.steps[run.room] ?? (run.room === 4 ? region.ledge : art.crag),
+            rock: region.rock, rim: run.room < 4 ? 12 : region.rim,
+        } : TRAILS[run.room === 5 ? 1 : run.room];
         this.trees.visible = this.near.visible = !trail;
-        this.sky.texture = this.loadedTexture(this.config.assets[run.room === 5 ? 'grotto' : trail?.sky ?? region?.sky ?? 'forest'] ?? null) ?? Texture.WHITE;
+        this.sky.texture = this.loadedTexture(this.config.assets[run.room === 5 && !art ? 'grotto' : trail?.sky ?? region?.sky ?? 'forest'] ?? null) ?? Texture.WHITE;
         const rock = trail?.rock ?? 0x302021;
         if (trail) {
             this.terrain.addChild(new Graphics().rect(-1500, 39, end + 5600, 1500).fill(rock));
@@ -454,8 +479,15 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             }
         } else this.forestFloor(run);
         for (const z of run.zones) {
-            if (trail && z.kind === 'lake') this.lake(z.x);
-            if (z.kind === 'ladder') this.ladder(z.x, z.h);
+            if (trail && z.kind === 'lake') this.lake(z.x, run.level);
+            if (art && z.kind === 'ladder') {
+                this.picture(this.terrain, art.rungs, z.x, 8, Math.min(115, z.h * .57), z.h + 12);
+                this.picture(this.terrain, art.cluster, z.x - 53, 12, 73);
+            } else if (z.kind === 'ladder') this.ladder(z.x, z.h);
+            if (art && z.kind === 'tunnel') {
+                this.picture(this.terrain, art.arch, z.x, 12, 401, 188);
+                continue;
+            }
             if (z.kind === 'tunnel') {
                 this.terrain.addChild(new Graphics().roundRect(z.x - 104, -103, 208, 102, 42).fill(0x382316));
                 this.picture(this.terrain, 'log', z.x, 8, 416, 217);
@@ -463,26 +495,39 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             }
             if (z.kind === 'vine') {
                 const side = z.x % 1000 < 500 ? 1 : -1;
+                if (art) {
+                    const pillar = this.picture(this.oaks, art.pillar, z.x - side * 175, 20, 470, z.h + 79);
+                    pillar.scale.x *= side;
+                    this.picture(this.oaks, art.cluster, z.x - side * 325, 10, 178);
+                    continue;
+                }
                 const branch = this.picture(this.oaks, 'bough', z.x - side * 251, 25, 784, (z.h + 25) / 0.58);
-                if (region) branch.tint = region.tint;
+
                 branch.scale.x *= side;
                 this.picture(this.oaks, 'vineCrown', z.x, -z.h + 4, 176, 65).scale.x *= side;
             }
         }
         if (run.room === 5) {
-            for (let i = 0; i < 5; i++) this.picture(this.terrain, 'bush', 74 + i * 211, 24, 134);
-            this.coralChest = this.picture(this.terrain, 'chest', 770, 5, 112);
+            for (let i = 0; i < 5; i++) this.picture(this.terrain, art?.cluster ?? 'bush', 74 + i * 211, 24, 134);
+            this.coralChest = this.picture(this.terrain, 'chest', run.items[0].x, 5, 112);
         }
         if (run.room < 0) run.doors.forEach((x, i) => {
             const h = run.doorHeights[i], size = i === 5 ? 81 : 162;
-            this.doors.push(this.picture(this.terrain, PORTALS[i], x, 6 - h, size, size));
+            const door = this.terrain.addChild(new Container());
+            door.position.set(x, 6 - h);
+            this.picture(door, art?.door ?? PORTALS[i], 0, 0, size, size);
+            if (art) {
+                const seal = this.picture(door, TREASURES[i] ?? 'mask', 0, -size * .32, size * .33);
+                seal.anchor.set(.5);
+            }
+            this.doors.push(door);
             for (const side of [-1, 1]) {
-                const leaves = this.picture(this.terrain, 'meadow', x + side * size * 0.44, 9 - h, size * 0.53);
+                const leaves = this.picture(this.terrain, art?.cluster ?? 'meadow', x + side * size * 0.44, 9 - h, size * 0.53);
                 leaves.scale.x *= side;
             }
         });
         for (const pad of pads) this.picture(this.terrain, trail?.ledge ?? region?.ledge ?? 'ledge', pad.x, 90 - (trail?.rim ?? region?.rim ?? 15) - pad.h, pad.w, 90);
-        this.gate = this.picture(this.terrain, 'gate', end, 5, 220);
+        this.gate = this.picture(this.terrain, art?.exit ?? 'gate', end, 5, 220);
     }
 
     private async loadEnemies() {
@@ -679,7 +724,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.lift += (this.cameraLift(run) - this.lift) * Math.min(1, dt * 6);
             this.fly(dt);
         }
-        if (run.phase !== 'playing') this.letGo();
+        if (run.mapOpen || run.phase !== 'playing') this.letGo();
         const ladder = run.climbing && run.zones.find(z => z.kind === 'ladder' && z.x === run.x);
         this.hero?.pose({
             facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching,
@@ -769,8 +814,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             base = height * GROUND_AT;
         const { camera, lift, sky } = this;
         this.scenery.scale.set(zoom);
-        const region = run.room < 0 ? REGIONS[run.level-2] : undefined;
-        const scale = Math.min(region ? 4 : 1, Math.max((width + 90) / sky.texture.width, height / sky.texture.height));
+        const region = REGIONS[run.level - 2];
+        const scale = Math.min(region ? Infinity : 1, Math.max((width + 90) / sky.texture.width, height / sky.texture.height));
         const skyWidth = sky.texture.width * scale, skyHeight = sky.texture.height * scale;
         sky.setSize(skyWidth, skyHeight);
         sky.position.set(skyWidth / 2 - (skyWidth - width) * (0.18 + (0.69 * camera) / run.end),
@@ -886,6 +931,17 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.trees.children.forEach((tree, i) => tree.rotation = 0.013 * Math.sin(run.time * 1.3 + i));
         const m = this.motes.clear();
         if (region && run.h > -100) {
+            if (run.room >= 0) {
+                const glow = [0xffaa43, 0xaeebff, 0x8affef, 0xef9fff][run.level - 2];
+                for (let i = 0; i < 22; i++) {
+                    const t = run.time * (.25 + run.room * .07) + i * 1.77;
+                    const x = (i * 197 + width + Math.sin(t) * 55) % width;
+                    const y = height * (1 - (t * .13) % 1);
+                    const r = 2 + i % 5;
+                    if (run.room >= 4 || run.level === 4) m.circle(x, y, r).stroke({color: glow, alpha: .5, width: 1.4});
+                    else m.star(x, y, 4, r, 1.3, t).fill({color: glow, alpha: .55 + .4 * Math.sin(t)});
+                }
+            }
             for (let i=0; i<72; i++) {
                 const x = (i*251+width+40+Math.sin(i+run.time)*19)%(width+40);
                 const y = (i*187+run.time*(run.level===5?480:56+i%45))%height;
@@ -896,7 +952,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
         for (let i = 0; i < 42; i++) {
             const x = (((i * 193 - camera * 0.8 + run.time * 15) % width) + width) % width;
-            m.circle(x, ((i * 111) % base) + Math.sin(run.time + i) * 20, 1 + (i % 3)).fill({ color: TRAILS[run.room]?.light ?? 0xffffb1, alpha: 0.4 + 0.35 * Math.sin(run.time * 2 + i) });
+            m.circle(x, ((i * 111) % base) + Math.sin(run.time + i) * 20, 1 + (i % 3)).fill({ color: region?.tint ?? TRAILS[run.room]?.light ?? 0xffffb1, alpha: 0.4 + 0.35 * Math.sin(run.time * 2 + i) });
         }
     }
 
@@ -966,11 +1022,11 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         });
         const t = this.config.texts;
         const y = top + PANEL_H;
-        this.goal.text = run.room < 0 ? t.level + ' ' + run.level : t.rooms[run.room];
+        this.goal.text = run.room < 0 ? t.level + ' ' + run.level : WORLDS[run.level - 2]?.names[run.room] ?? t.rooms[run.room];
         this.goal.position.set(left + 86 * tight, row);
         this.goal.scale.set(1);
         this.goal.scale.set(Math.min(0.94, (width - 86 * tight - 52) / Math.max(1, this.goal.width)));
-        this.hint.text = run.room < 0 && !run.scuba && Math.abs(run.x - run.doors[4]) < 136 ? 'Вземи акваланга от първата хралупа' : run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
+        this.hint.text = run.room < 0 && !run.scuba && Math.abs(run.x - run.doors[4]) < 136 ? 'Вземи акваланга от първия тунел' : run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
         this.hint.visible = !!this.hint.text;
         if (this.hint.visible) {
             this.help.visible = false;

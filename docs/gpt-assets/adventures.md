@@ -55,6 +55,8 @@
 | super-rabbit/hero.glb | ✅ 3D заек | 11 клипа | GLB | Клякането и пълзенето са адаптирани от запазения клип за клякане от Meshy. Крилото е част от модела в Three.js. Плуването е пренесено от Meshy Swim Forward (569). За climb, swing и glide са адаптирани съответно ходене, скок и покой от Meshy с допълнителни пози на гръбнака, лапите и краката. |
 | super-rabbit/shield, open-chest | ✅ `rabbitShield`, `rabbitOpenChest` | до 256×256 | прозрачни | Щитът в раницата и на бутона, отворен магически сандък. |
 | super-rabbit/dormant, goldenLeaves | ✅ `rabbitDormant`, `rabbitGoldenLeaves` | 1024×1536, ширина 512 | плътен фон и прозрачна шума | Изсъхналият Златен дъб и листата на първия съживен клон. |
+| super-rabbit/{amber,glacier,lagoon,tempest}Path0–3, Pool, Depth | ✅ | различни | плътен | Тайни пътеки, басейни и дълбочини за нива 2–5. |
+| super-rabbit/{amber,glacier,lagoon,tempest}Step0–3, Door, Exit, Cluster, Crag, Rungs, Arch, Pillar, Chain | ✅ | различни | прозрачен | Собствен терен, декор, портали и препятствия за всеки свят. |
 | super-rabbit/amber, glacier, lagoon, tempest | ✅ | 623×623 | плътен | Панорами за кехлибарената гора, ледника, кораловите острови и крепостта. |
 | super-rabbit/amberShelf, glacierShelf, lagoonShelf, tempestShelf | ✅ | 1254×232–256 | прозрачен | Платформи и скални пластове за нива 2–5. |
 | super-rabbit/map | ✅ `rabbitMap` | 1024×1536 | плътен | Карта на Слънчевата гора с древния дъб и настъпващата сянка. |

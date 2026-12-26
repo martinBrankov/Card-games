@@ -131,6 +131,15 @@ function checkClimbs(pads: typeof PADS) {
 for (let level = 1; level <= 10; level++) {
     for (let room = -1; room < 5; room++) checkClimbs(route(level, room).pads);
 }
+const secretLayouts = new Set<string>();
+for (const level of [2,3,4,5]) {
+    for (let room = 0; room <= 5; room++) {
+        const path = route(level, room);
+        checkClimbs(path.pads);
+        secretLayouts.add(JSON.stringify(path.pads));
+    }
+}
+check(secretLayouts.size === 24, 'distinct relic and tank routes across regions');
 const allRoutes = [-1, 0, 1, 2, 3, 4].map(room => route(1, room));
 check(allRoutes.flatMap(r => r.items).filter(i => i.kind === 'gem').length === GEMS, 'crystals');
 check(allRoutes.flatMap(r => r.items).filter(i => i.kind === 'carrot').length === fresh().totals.carrots, 'carrot total in bag');

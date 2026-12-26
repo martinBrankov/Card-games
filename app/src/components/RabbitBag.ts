@@ -1,3 +1,4 @@
+import { WORLDS } from './RabbitRegions';
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import type { RabbitRun } from './RabbitView';
 import type { RabbitWeapon, KitArt } from './RabbitKit';
@@ -55,7 +56,10 @@ export class RabbitBag extends Container {
         this.slots.length = 0;
         for (const child of this.page.removeChildren()) child.destroy();
         const g = this.page.addChild(new Graphics());
-        g.roundRect(0,0,368,458,22).fill(0x121825).stroke({color:gold,width:2});
+        const region = WORLDS[s.level - 2];
+        const panel = [0x121825, 0x321f18, 0x0b2540, 0x092e33, 0x231433][s.level - 1];
+        g.roundRect(0,0,368,458,22).fill(panel).stroke({color:gold,width:2});
+        if (region) this.icon(region.cluster, 35, 28, 38);
         this.icon('bag',125,28,34);
         this.caption('Раница',193,28,22,gold);
         g.circle(340,27,15).fill(0x263344).stroke({color:0x88754e,width:1});
@@ -162,7 +166,7 @@ export class RabbitBag extends Container {
         g.circle(pos.x,pos.y,7).fill(0x172b32).stroke({color:ivory,width:2});
         g.circle(pos.x,pos.y,4).fill(aqua);
         if (!forest) {
-            this.caption(['Лавова кула','Гъбена гора','Леден връх','Лунни руини','Храм на Ра','Коралова пещера'][s.room],184,172,18,gold);
+            this.caption(WORLDS[s.level - 2]?.names[s.room] ?? ['Лавова кула','Гъбена гора','Леден връх','Лунни руини','Храм на Ра','Коралова пещера'][s.room],184,172,18,gold);
             this.icon(relics[s.room] ?? 'tank',184,295,58);
             this.caption(returning ? 'Плувай наляво и изплувай в езерото' : s.room===4 ? 'Слънцето е след подводния тунел' : 'Наградата е в края на пътеката',184,351,15);
         }

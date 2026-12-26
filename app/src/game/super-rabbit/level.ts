@@ -58,12 +58,19 @@ function stretch(seed: number, offset: number, secret: boolean, level: number) {
     ];
     const tiers = trails[seed % trails.length];
     const varied = level > 1 && !secret;
+    // Distinct spacing and heights for each relic trail, keeping reward indices stable.
+    const variant = secret && level > 1 ? (level - 2) * 5 + seed - (level - 1) * 3 : 0;
+    const drift = (i: number) => variant ? Math.round(25 * Math.sin(i * 1.8 + variant * 2.4)) : 0;
     const pads = BASE.map((p, i) => ({
-        x: shift(p.x), h: rise(secret || varied ? tiers[i] * 126 : p.h), w: secret || varied ? Math.max(260, p.w) : p.w + 8 * (seed % 3),
+        x: shift(p.x + drift(i)), h: rise(secret || varied ? tiers[i] * (126 - variant % 9) : p.h), w: secret || varied ? Math.max(260, p.w) + Math.abs(drift(i)) : p.w + 8 * (seed % 3),
     }));
     const posts = POSTS.map(p => ({ ...p, x: shift(p.x), h: rise(p.h) }));
     for (const post of posts) {
-        if (post.h && !post.fly) post.h = pads.find(p => Math.abs(post.x - p.x) < 40)!.h;
+        if (post.h && !post.fly) {
+            const pad = pads.find(p => Math.abs(post.x - p.x) < 65)!;
+            post.h = pad.h;
+            if (variant) post.x = pad.x;
+        }
     }
     const items = rewards(pads, secret, shift);
     return { pads, posts, items };
@@ -72,8 +79,11 @@ function stretch(seed: number, offset: number, secret: boolean, level: number) {
 export function route(level: number, room: number) {
     const zones: RabbitZone[] = [];
     if (room === 5) {
-        const items: RabbitItem[] = [{ kind: 'tank', x: 770, h: 65, taken: false }];
-        return { room, end: 880, pads: [] as RabbitPad[], posts: [] as typeof POSTS, foes: [] as RabbitFoe[], items, zones };
+        const steps = [[], [123, 236], [118, 249, 128], [112, 196, 290], [148, 278, 158, 264]][level - 1];
+        const pads = steps.map((h, i) => ({ x: 380 + 263 * i, h, w: 230 }));
+        const top = pads.at(-1);
+        const items: RabbitItem[] = [{ kind: 'tank', x: top?.x ?? 770, h: (top?.h ?? 0) + 65, taken: false }];
+        return { room, end: level === 1 ? 880 : items[0].x + 140, pads, posts: [] as typeof POSTS, foes: [] as RabbitFoe[], items, zones };
     }
     const secret = room >= 0;
     const sections = Array.from({ length: secret ? 1 : 4 }, (_, i) =>
@@ -88,6 +98,14 @@ export function route(level: number, room: number) {
     });
     const items = sections.flatMap(s => s.items);
     const lake = (x: number) => ({ kind: 'lake' as const, x, h: -25, radius: 350, floor: -1464 });
+    if (secret && level > 1) {
+        const path = [...pads].sort((a,b) => a.x - b.x);
+        const climb = path.filter(p => p.h > 165 && p.x < 4070);
+        const top = climb[(room + level) % climb.length];
+        if (top) zones.push({ kind: 'ladder', x: top.x, h: top.h });
+        const anchor = path[2 + (room * 3 + level) % 10];
+        zones.push({ kind: 'vine', x: anchor.x + 105, h: Math.max(405, anchor.h + 250) });
+    }
     if (room === 4) zones.push(lake(LENGTH - 515));
     if (!secret) {
         zones.push(canyon(level));
