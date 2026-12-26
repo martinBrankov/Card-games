@@ -78,7 +78,7 @@ export function route(level: number, room: number) {
     const pads = sections.flatMap(s => s.pads);
     const posts = sections.flatMap(s => s.posts);
     const items = sections.flatMap(s => s.items);
-    const lake = (x: number) => ({ kind: 'lake' as const, x, h: -25, radius: 350, floor: -1740 });
+    const lake = (x: number) => ({ kind: 'lake' as const, x, h: -25, radius: 350, floor: -1464 });
     if (room === 4) zones.push(lake(LENGTH - 515));
     if (!secret) {
         zones.push(GAP);
@@ -122,7 +122,7 @@ export function route(level: number, room: number) {
     const foes: RabbitFoe[] = posts.map(post => ({ ...post, left: false, beaten: false }));
     const end = secret ? LENGTH : COURSE.end;
     for (const z of zones) if (z.kind === 'lake') {
-        items.push({ kind: secret ? 'sun' : 'gem', x: z.x + 385, h: z.floor + 60, taken: false });
+        items.push({ kind: secret ? 'sun' : 'gem', x: z.x + 1130, h: z.floor + 60, taken: false });
         for (let i = 1; i <= 5; i++) items.push({ kind: 'gem', x: z.x, h: -215 - i * 233, underwater: true, taken: false });
     }
     if (secret && room !== 4) items.push({ kind: RELICS[room], x: end - 65, h: 60, taken: false });
@@ -132,7 +132,7 @@ export function route(level: number, room: number) {
         items.push({ kind: 'chest', x: p.x - p.w * 0.34, h: p.h + 118, taken: false });
     }
     for (const z of zones) if (z.kind === 'lake') {
-        items.push({ kind: 'chest', x: z.x + 242, h: z.floor + 52, taken: false });
+        items.push({ kind: 'chest', x: z.x + 984, h: z.floor + 52, taken: false });
     }
     return { room, end, pads, posts, items, foes, zones };
 }

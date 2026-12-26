@@ -1,7 +1,7 @@
 import { MeshRope, Point, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { RabbitRun } from './RabbitView';
 
-export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map'] as const;
+export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'passage', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map'] as const;
 export const PORTALS = RABBIT_KIT.slice(16, 22);
 export const WEAPONS = ['bolt', 'sling', 'blaster', 'bomb', 'grenade'] as const;
 export type RabbitWeapon = typeof WEAPONS[number];
@@ -153,7 +153,7 @@ export class RabbitKit {
         for (const vine of this.vines.values()) vine.mesh.visible = false;
         const g = this.effects.clear(), water = this.water.clear();
         for (const z of s.zones) {
-            if (z.x < left - 1200 || z.x > left + width + 1200) continue;
+            if (z.x < left - 1450 || z.x > left + width + 1200) continue;
             if (z.kind === 'vine') this.vine(s, z, grip);
             if (z.kind === 'gap') {
                 for (const sign of [-1, 1]) {
@@ -177,10 +177,10 @@ export class RabbitKit {
             if (z.kind === 'lake') {
                 const y = -z.h;
                 // A moving light trail points down the shaft, then toward the dry shelf.
-                const inward = s.items.some(item => !item.taken && Math.abs(item.x - z.x - 385) < 1 && item.h === z.floor + 60);
-                if (s.scuba && Math.abs(s.x - z.x) < 510) {
-                    const x = z.x + (inward ? 197 : 79);
-                    const bottom = -z.floor - 39;
+                const inward = s.items.some(item => !item.taken && Math.abs(item.x - z.x - 1130) < 1 && item.h === z.floor + 60);
+                if (s.scuba && Math.abs(s.x - z.x) < 1220) {
+                    const x = z.x + (inward ? 88 : 710);
+                    const bottom = 1750;
                     for (let i = 0; i < 3; i++) {
                         const t = (s.time * 0.85 + i / 3) % 1;
                         const a = 0.88 * Math.sin(Math.PI * t);
@@ -208,13 +208,19 @@ export class RabbitKit {
                     water.circle(z.x + (i * 181 % 570) - 285 + Math.sin(t * 12) * 5, y + 155 * (1 - t), 2 + i % 4)
                         .stroke({ color: 0xc5ffff, width: 1.4, alpha: 0.55 * Math.sin(t * Math.PI) });
                 }
-                if (s.swimming && Math.abs(s.x - z.x) < z.radius) {
-                    const depth = -s.h - y;
+                const surface = s.h < -225 && s.x > z.x + 660 ? 1486 : y;
+                if (s.h < -950) for (let i = 0; i < 17; i++) {
+                    const x = z.x + 631 + i * 16;
+                    const wave = 1486 + 3 * Math.sin(s.time * 2.7 + i * .8);
+                    water.moveTo(x, wave).lineTo(x + 16, wave - 2).stroke({ color: 0xcaffff, width: 3, alpha: .58 });
+                }
+                if (s.swimming && Math.abs(s.x - z.x) < 940) {
+                    const depth = -s.h - surface;
 
                     if (depth < 77) {
                         for (let i = 0; i < 3; i++) {
                             const t = (s.time * 1.8 + i / 3) % 1;
-                            water.ellipse(s.x - s.vx * t * 0.22, y + t * 6, 19 + t * 55, 3 + t * 7)
+                            water.ellipse(s.x - s.vx * t * 0.22, surface + t * 6, 19 + t * 55, 3 + t * 7)
                                 .stroke({ width: 3, color: 0xe2ffff, alpha: 1 - t });
                         }
                     } else for (let i = 0; i < 5; i++) {
@@ -232,8 +238,8 @@ export class RabbitKit {
             this.put('tank', x - facing * 15, -h - 69, 38, 64, facing).rotation = facing * 0.94;
             this.put('mask', x + facing * 33, -h - 78, 54, 45, facing);
         }
-        if (s.airJump && s.vy > 0) this.put('wings', x, -h + 8, 104, 51).alpha = Math.min(1, s.vy / 380);
-        if (s.weapon !== 'bolt' && !s.swimming && !s.swing && !s.climbing && !s.gliding) {
+        if (!grip && s.airJump && s.vy > 0) this.put('wings', x, -h + 8, 104, 51).alpha = Math.min(1, s.vy / 380);
+        if (!grip && s.weapon !== 'bolt' && !s.swimming && !s.swing && !s.climbing && !s.gliding) {
             const recoil = s.hit * 28;
             const gun = this.put(s.weapon, x + facing * (35 - recoil), -h - (s.crouching ? 32 : 58), 50, 42, facing);
             gun.rotation = -facing * recoil * 0.045;

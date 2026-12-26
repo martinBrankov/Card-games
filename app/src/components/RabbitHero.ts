@@ -1,3 +1,5 @@
+import { rabbitEquipment } from './RabbitEquipment';
+import type { RabbitWeapon } from './RabbitKit';
 import { rabbitScuba } from './RabbitScuba';
 import { rabbitGlider } from './RabbitGlider';
 import * as T from 'three';
@@ -16,6 +18,8 @@ export interface HeroPose {
     climbPhase?: number;
     swimming?: boolean;
     scuba?: boolean;
+    weapon: RabbitWeapon;
+    airJump: boolean;
     swingAngle?: number;
     gliding?: boolean;
     cast: number;
@@ -49,6 +53,7 @@ export class RabbitHero {
         return new RabbitHero(model.scene, model.animations, coat, sail, failed);
     }
 
+    private readonly equip: ReturnType<typeof rabbitEquipment>;
     private readonly scuba: ReturnType<typeof rabbitScuba>;
     private constructor(private readonly model: T.Group, clips: T.AnimationClip[], private readonly coat: T.Texture, sail: HTMLImageElement, failed: () => void) {
         this.camera.position.z = 5;
@@ -67,6 +72,7 @@ export class RabbitHero {
         this.wing = rabbitGlider(sail);
         model.add(this.wing);
         this.scuba = rabbitScuba(model);
+        this.equip = rabbitEquipment(model);
         this.mixer = new T.AnimationMixer(model);
         for (const clip of clips) {
             if (clip.name !== 'punch') {
@@ -90,7 +96,7 @@ export class RabbitHero {
         });
     }
 
-    pose({ facing, vx, vy, hurt, crouching, cast, grounded, climbPhase, swimming, scuba, swingAngle, gliding, dt }: HeroPose): void {
+    pose({ facing, vx, vy, hurt, crouching, cast, grounded, climbPhase, swimming, scuba, weapon, airJump, swingAngle, gliding, dt }: HeroPose): void {
         this.scuba.mask.visible = this.scuba.tank.visible = !!(scuba && swimming);
         const travel = swingAngle !== undefined ? 'swing' : climbPhase !== undefined ? 'climb' : swimming ? 'swim' : gliding ? 'glide' : undefined;
         const name = hurt ? 'hurt' : travel ?? (!grounded ? 'jump' : crouching ? (Math.abs(vx) <= 20 ? 'crouch' : 'crawl') : Math.abs(vx) > 20 ? 'Running' : 'idle');
@@ -127,7 +133,7 @@ export class RabbitHero {
         this.mixer.update(dt);
         for (const arm of this.arms) arm.base.copy(arm.bone.quaternion);
         this.model.rotation.y = name === 'climb' ? Math.PI : name === 'swing' ? this.swingFacing * 1.24
-            : facing * (name === 'idle' ? 0.6 : name === 'swim' ? 1.32 : 1.15);
+            : facing * (name === 'idle' && weapon === 'bolt' ? 0.6 : name === 'swim' ? 1.32 : 1.15);
         if (this.wing.visible !== (name === 'glide')) {
             this.wing.visible = name === 'glide';
             const span = this.wing.visible ? 2.6 : 1.3;
@@ -135,14 +141,16 @@ export class RabbitHero {
             this.camera.updateProjectionMatrix();
         }
         const gripping = name === 'swing' || name === 'glide' || name === 'climb';
-        if (cast > 0 && !hurt && !gripping && this.hands.length) {
-            const progress = 1 - cast;
-            const weight = Math.min(1, progress * 6, cast * 5);
+        const armed = weapon !== 'bolt' && !travel && !hurt && !crouching;
+        if ((cast > 0 || armed) && !hurt && !travel && this.hands.length) {
+            const progress = cast ? 1 - cast : .46;
+            const weight = armed ? .82 : Math.min(1, progress * 6, cast * 5);
             for (const { bone, sample } of this.arms) {
                 this.target.fromArray(sample.evaluate(1.47 + progress * 0.64));
                 bone.quaternion.slerp(this.target, weight);
             }
         }
+        this.equip(weapon, facing, !!travel || hurt || crouching, !!swimming, airJump && vy > 0, cast);
         if ((cast > 0 || gripping) && this.hands.length) {
             this.palms.set(0, 0, 0);
             for (const hand of this.hands) this.palms.add(hand.getWorldPosition(this.point));

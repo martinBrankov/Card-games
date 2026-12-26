@@ -44,8 +44,26 @@ export function attached(s: Run, dt: number) {
     return true;
 }
 
+// Distances from the centre of the descent, in the coordinates of passage.webp.
+// The roof separates the shafts. A swimmer must clear its crystals in either direction.
+const LEFT = 43, RIGHT = 682, WALL = 858, BANK = 928, ROOF = -1778, BED = -1848;
+function lakeAt(s: Run) {
+    return s.zones.find(z => z.kind === 'lake' && (s.h < -225
+        ? s.x >= z.x - 125 && s.x <= z.x + 1210 : Math.abs(z.x - s.x) < z.radius));
+}
+
+export function swimLimit(s: Run, next: number) {
+    const pool = lakeAt(s);
+    if (pool?.kind !== 'lake' || s.h >= -225) return Math.max(42, Math.min(s.end, next));
+    const dx = s.x - pool.x;
+    const min = s.h > ROOF && dx >= RIGHT ? RIGHT : s.h < -1140 ? -42 : -119;
+    const max = s.h > -1140 ? 119 : s.h > ROOF && dx <= LEFT ? LEFT
+        : s.h < pool.floor - 94 ? WALL : 1210;
+    return pool.x + Math.max(min, Math.min(max, next - pool.x));
+}
+
 export function swim(s: Run, dt: number) {
-    const pool = s.zones.find(z => z.kind === 'lake' && Math.abs(z.x - s.x) < (s.h < -225 ? 510 : z.radius));
+    const pool = lakeAt(s);
     const entering = !s.swimming;
     s.swimming = false;
     if (pool?.kind !== 'lake' || s.h > 0 || s.vy > 0) return false;
@@ -53,9 +71,11 @@ export function swim(s: Run, dt: number) {
     const shore = pool.radius - Math.abs(dx);
     s.gliding = s.airJump = false;
     s.vy = 0;
-    // The dry shelf is accessible only at the bottom of the shaft.
-    if (s.h <= pool.floor && dx > 133) {
-        s.h = s.standing = pool.floor;
+    if (s.h < -225 && dx > WALL) {
+        const rise = Math.min(1, (dx - WALL) / (BANK - WALL));
+        s.h = pool.floor - 94 * (1 - rise);
+        s.swimming = rise < 0.45;
+        s.standing = s.swimming ? null : s.h;
         return true;
     }
     if (s.h > -225 && shore < 36) {
@@ -64,9 +84,15 @@ export function swim(s: Run, dt: number) {
     }
     s.swimming = true;
     s.standing = null;
-    const depth = Math.abs(dx) <= 120 || s.h <= pool.floor ? pool.floor - 94 : -204;
+    const channel = dx > LEFT && dx < RIGHT && s.h <= ROOF;
+    const inner = dx >= RIGHT;
+    const depth = Math.abs(dx) <= 120 || inner || channel ? BED : -204;
+    const surface = channel ? ROOF : inner ? pool.floor - 94 : -94;
+    // Holding toward the submerged passage also dives at the return wall.
+    const returning = inner && dx <= RIGHT + 90 && s.held.dir < 0;
+    const through = s.h <= ROOF && dx <= LEFT && s.held.dir > 0;
+    const descend = (s.held.down || returning || through) && s.charge.dive > 0;
     if ((entering && s.h > -225) || !s.scuba) s.h = -94;
-    else if (s.h <= pool.floor && (dx > 119 || s.held.dir > 0)) s.h = pool.floor - 94;
-    else s.h = Math.max(depth, Math.min(-94, s.h + (s.held.down && s.charge.dive > 0 ? -218 : 208) * dt));
+    else s.h = Math.max(depth, Math.min(surface, s.h + (descend ? -218 : 208) * dt));
     return true;
 }

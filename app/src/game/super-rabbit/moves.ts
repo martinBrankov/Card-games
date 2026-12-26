@@ -1,4 +1,4 @@
-import { attached, entrance, grip, swim } from './traversal';
+import { attached, entrance, grip, swim, swimLimit } from './traversal';
 import { fire, projectiles } from './arsenal';
 import type { RabbitRun, RabbitWeapon } from '../../components';
 import { COURSE, GAP, doors, route, RELICS } from './level';
@@ -124,6 +124,7 @@ function step(s: Run, dt: number): void {
         walk(s, dt);
         if (!swim(s, dt)) fall(s, dt);
     }
+    const atAir = s.h < -225 && s.zones.some(z => z.kind === 'lake' && s.x > z.x + 650 && s.x <= z.x + 1210 && s.h >= z.floor - 94);
     for (const skill of ['glide', 'climb', 'swing', 'dive'] as const) {
         const left = s.charge[skill];
         if (left < 0) {
@@ -131,10 +132,10 @@ function step(s: Run, dt: number): void {
             continue;
         }
         const active = skill === 'glide' ? s.gliding : skill === 'climb' ? s.climbing
-            : skill === 'swing' ? !!s.swing : s.scuba && s.swimming && s.h < -100;
+            : skill === 'swing' ? !!s.swing : s.scuba && s.swimming && s.h < -100 && !atAir;
         if (!active) {
             // Breathe at the surface between dives. A completely empty tank still has its cooldown.
-            if (skill === 'dive' && s.scuba && s.h >= -100) s.charge.dive = Math.min(36, left + dt);
+            if (skill === 'dive' && s.scuba && (s.h >= -100 || atAir)) s.charge.dive = Math.min(36, left + dt);
             continue;
         }
         if ((s.charge[skill] -= dt) > 1e-8) continue;
@@ -169,16 +170,11 @@ function walk(s: Run, dt: number): void {
     s.boost = Math.max(0, s.boost - dt);
     const speed = s.crouching ? 135 : s.swimming ? 210 : s.gliding ? 485 : SPEED;
     if (!s.boost) s.vx += ((s.gliding ? dir || s.facing : dir) * speed - s.vx) * Math.min(1, dt * 19);
-    const lake = s.zones.find(z => z.kind === 'lake' && Math.abs(z.x - s.x) < 510);
-    let next = Math.max(42, Math.min(s.end, s.x + s.vx * dt));
-    if (lake?.kind === 'lake' && s.h < -225) {
-        const right = s.h <= lake.floor ? 472 : 119;
-        next = Math.max(lake.x - 119, Math.min(lake.x + right, next));
-    }
+    const next = swimLimit(s, s.x + s.vx * dt);
     if (s.room < 0 && Math.abs(next - GAP.x) < GAP.radius && Math.abs(s.x - GAP.x) >= GAP.radius) {
         s.takeoff = Math.sign(s.x - GAP.x);
     }
-    if (s.h < 78 && !s.crouching && s.zones.some(z => z.kind === 'tunnel' && Math.abs(next - z.x) < 147)) s.vx = 0;
+    if (s.h >= 0 && s.h < 78 && !s.crouching && s.zones.some(z => z.kind === 'tunnel' && Math.abs(next - z.x) < 147)) s.vx = 0;
     else if (s.room < 0 && s.h < 0 && Math.abs(s.x - GAP.x) < GAP.radius) {
         s.x = Math.max(GAP.x - GAP.radius + 1, Math.min(GAP.x + GAP.radius - 1, next));
     } else s.x = next;

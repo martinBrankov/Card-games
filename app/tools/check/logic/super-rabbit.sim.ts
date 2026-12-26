@@ -51,11 +51,16 @@ const folded = tick({ ...flying, charge: { ...flying.charge, glide: 0.02 } }, 0.
 check(!folded.gliding && folded.charge.glide < 0, 'glider times out');
 const bottom = tick(dive, 7.5);
 check(bottom.h < -1800 && bottom.swimming, 'deep shaft');
-const shelf = tick(hold(bottom, right), 1.7);
-check(shelf.standing === -1740 && !shelf.swimming && shelf.gems === 7, 'dry cave treasure');
-const back = tick(hold(shelf, { ...still, dir: -1 }), 1.45);
+const tunnel = tick(hold(bottom, right), 1.7);
+check(tunnel.swimming && tunnel.h <= -1778 && tick(hold(tunnel, still), 1).h <= -1778, 'rock ceiling');
+const pool = tick(hold(tunnel, right), 2.38);
+check(pool.swimming && pool.h > -1778 && pool.h < -1464, 'rise into inner pool');
+const shelf = tick(hold(pool, right), 1.75);
+check(shelf.standing === -1464 && !shelf.swimming && shelf.gems === 7, 'dry cave treasure');
+const back = tick(hold(shelf, { ...still, dir: -1 }), 6.7);
+check(back.swimming && back.x < 2850, 'return through tunnel');
 const air = tick(hold(back, still), 10);
-check(air.h === -94 && air.charge.dive > 12, 'round trip on one tank');
+check(air.h === -94 && air.charge.dive > 3, 'round trip on one tank');
 const approach = hold({ ...alone(fresh()), x: LENGTH - 102, vx: 374 }, right);
 const miss = tick(approach, 1);
 check(miss.hearts === 0 && miss.x < LENGTH, 'fall returns to the takeoff bank');
@@ -143,9 +148,9 @@ for (const fps of [60, 20, 11.2]) {
         s = hold(s, { ...right, hit: true, down: crawl, up: canyon });
         if (s.room === 4 && s.x > LENGTH - 580) {
             const out = s.relics.includes(4);
-            const deep = s.h <= -1740;
+            const deep = s.h <= -1778 || s.x > LENGTH - 480;
             const returning = out && s.x > LENGTH - 485;
-            s = hold(s, { ...still, down: !out, dir: returning ? -1 : !out && deep ? 1 : 0 });
+            s = hold(s, { ...still, down: !out && !deep, dir: returning ? -1 : !out && deep ? 1 : 0 });
         }
         if (canyon && (s.standing !== null || (!s.airJump && s.vy < 160))) s = press(s, 'jump');
         if (!s.passage && s.room < 0 && i < 5 && Math.abs(s.x - s.doors[i]) <= 52) {

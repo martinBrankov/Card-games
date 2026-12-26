@@ -1,3 +1,4 @@
+import { reef } from './RabbitReef';
 import { RabbitMap } from './RabbitMap';
 import { atmosphere } from './RabbitAtmosphere';
 import { Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
@@ -215,6 +216,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly keysWidth: number;
     private pads: Pad[] = [];
     private pauseAt: { x: number; y: number } | null = null;
+    private readonly aquatic = new Graphics();
     private camera = 0;
     private lift = 0;
     private w = 1;
@@ -237,6 +239,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.leaves.push(leaf);
         }
         this.terrain = this.world.addChild(new Container());
+        this.world.addChild(this.aquatic);
         this.itemsLayer = this.world.addChild(new Container());
         this.foesLayer = this.world.addChild(new Container());
         this.shadow = this.world.addChild(new Graphics().ellipse(0, 0, 59, 15).fill(this.shade));
@@ -350,15 +353,13 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         sprite.texture = texture;
     }
 
-    private lake(x: number, floor: number) {
+    private lake(x: number) {
         const layer = this.terrain;
         layer.addChild(new Graphics().rect(x - 370, 220, 740, 360).fill(0x082432)
             .rect(x - 1480, 579, 2960, 2300).fill(0x082432));
         this.blend(this.picture(layer, 'lake', x, 337, 980, 542), 0.122, 0, 0.16);
-        // The shelf in the illustration starts at (450, 965) of 1024 × 1536.
-        this.blend(this.picture(layer, 'deepbank', x + 185, -floor + 490, 880, 1320), 0.09, 0.3, 0.12);
-        // Keep the water column in front of the arch until it opens onto the shelf.
-        this.blend(this.picture(layer, 'shaft', x, 1630, 760, 1520), 0.19, 0.09, 0.10);
+        this.blend(this.picture(layer, 'passage', x + 578, 2124, 1536, 1024), 0.05, 0.13, 0.1);
+        this.blend(this.picture(layer, 'shaft', x, 1280, 620, 1240), 0.19, 0.10, 0.12);
         for (const side of [-1, 1]) {
             const bank = this.picture(layer, 'stones', x + side * 511, 314, 336, 351);
             bank.scale.x *= -side;
@@ -386,7 +387,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
         bank(start, run.end + 1300);
         for (const z of zones) {
-            if (z.kind === 'lake') this.lake(z.x, z.floor);
+            if (z.kind === 'lake') this.lake(z.x);
             if (z.kind === 'gap') for (const side of [-1, 1]) {
                 const lip = z.x + side * z.radius;
                 const cliff = this.picture(this.terrain, 'stones', lip + side * 201, 446, 442, 490);
@@ -419,7 +420,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             }
         } else this.forestFloor(run);
         for (const z of run.zones) {
-            if (trail && z.kind === 'lake') this.lake(z.x, z.floor);
+            if (trail && z.kind === 'lake') this.lake(z.x);
             if (z.kind === 'ladder') this.ladder(z.x, z.h);
             if (z.kind === 'tunnel') {
                 this.terrain.addChild(new Graphics().roundRect(z.x - 104, -103, 208, 102, 42).fill(0x382316));
@@ -658,7 +659,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching,
             cast: run.hit / this.config.castSeconds, grounded: run.standing !== null,
             climbPhase: ladder ? run.h * 8 / (2 * ladder.h) : undefined,
-            swingAngle: run.swing?.angle, gliding: run.gliding, swimming: run.swimming, scuba: run.scuba, dt: Math.max(0, dt),
+            swingAngle: run.swing?.angle, gliding: run.gliding, swimming: run.swimming, scuba: run.scuba, weapon: run.weapon, airJump: run.airJump, dt: Math.max(0, dt),
         });
         this.render();
     }
@@ -693,7 +694,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     }
 
     private cameraLift(run: RabbitRun) {
-        const lake = run.zones.find(z => z.kind === 'lake' && Math.abs(run.x - z.x) < z.radius + 250);
+        const lake = run.zones.find(z => z.kind === 'lake' && Math.abs(run.x - z.x) < (run.h < -225 ? 1220 : z.radius + 250));
         if (lake && lake.kind === 'lake' && run.h < 105) {
             const blend = clamp((lake.radius + 220 - Math.abs(run.x - lake.x)) / 230, 0, 1);
             return run.h < -104 ? run.h - Math.min(196, 105 + (-104 - run.h) * 0.23) : -blend * (105 - run.h);
@@ -704,11 +705,11 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private cameraGoal(): number {
         const width = this.w / this.zoom;
         const run = this.run;
-        const pool = run?.zones.find(z => z.kind === 'lake' && Math.abs(z.x - run.x) < 510);
-        if (pool && run && run.h < -1150 && width <= 740) {
+        const pool = run?.zones.find(z => z.kind === 'lake' && Math.abs(z.x - run.x) < 1220);
+        if (pool && run && run.h < -1020) {
             const x = run.x - width * 0.5;
-            const caveX = clamp(x, pool.x - 212, pool.x + 569 - width);
-            return x + (caveX - x) * clamp((-1150 - run.h) / 400, 0, 1);
+            const caveX = width < 1513 ? clamp(x, pool.x - 183, pool.x + 1330 - width) : pool.x + 578 - width * .5;
+            return x + (caveX - x) * clamp((-1020 - run.h) / 330, 0, 1);
         }
         const fraction = 0.32 + clamp((-(this.run?.h ?? 0) - 100) / 310, 0, 1) * 0.18;
         return clamp((this.run?.x ?? 0) - width * fraction, 0, Math.max(0, (this.run?.end ?? this.config.end) + 175 - width));
@@ -792,6 +793,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             sprite.position.set(foe.x, -foe.h - Math.abs(Math.sin((run.time * 1.6 + i * 3) * 4)) * 5);
             sprite.scale.x = Math.abs(sprite.scale.x) * (foe.left ? 1 : -1); // the pictures look to the left
         });
+        reef(this.aquatic, run);
         this.actor.position.set(run.x, 14 - run.h);
         this.actor.visible = true;
         this.actor.alpha = run.hurt > 0 ? 0.78 : 1;
