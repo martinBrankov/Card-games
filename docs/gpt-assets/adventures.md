@@ -57,8 +57,10 @@
 | super-rabbit/ember, moss, frost, shade, scarab | ✅ пет свята | 2:1 | плътен | Всеки има и платформа (`-ledge`) и архивна картинка на предишния пазител (`-guard`). |
 | super-rabbit/energy-arc | ✅ магия | 1:2 | прозрачен | Синя енергийна дъга от дланите. |
 | super-rabbit/lavaDoor, groveDoor, iceDoor, moonDoor, sunDoor, reefDoor | ✅ входове | квадрат | прозрачен | Пет тематични портала и коралова пещера. |
-| super-rabbit/bag, bomb, grenade, sling, blaster, bolt | ✅ арсенал | квадрат | прозрачен | Чанта, пет атаки. |
-| super-rabbit/vine, ladder, tunnel, coral, chest, flag, wings, glider, mask, tank | ✅ терен и екипировка | различни | прозрачен | Катерене, плуване, летене, запазване. |
+| super-rabbit/wood-{bag,bomb,grenade,sling,blaster,glider}, bolt | ✅ арсенал | квадрат | прозрачен | Горска екипировка и делтапланер. |
+| super-rabbit/chest, flag, wings, mask, tank | ✅ терен и екипировка | различни | прозрачен | Катерене, плуване, летене, запазване. |
+| super-rabbit/lake, bough, log, sprig, cliff | ✅ гора | различни | прозрачен | Езеро с брегове, клон за лианата, кух дънер, листа и скала. Стъблото и стълбите се рисуват в RabbitKit. |
+| super-rabbit/gorge, grotto | ✅ пейзажи | широк | плътен | Пропаст с водопади и пещера с акваланг. |
 | super-rabbit (банери) | ✅ лоби | wide, panorama, square, tall, tower | Плътен | Виж `lobby/banners/PROMPT.md`, № 124. |
 
 ## Пиратски морета · 3D сцена

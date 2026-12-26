@@ -1,11 +1,11 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { RabbitRun } from './RabbitView';
 
-export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor'] as const;
-export const PORTALS = RABBIT_KIT.slice(16);
+export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto'] as const;
+export const PORTALS = RABBIT_KIT.slice(16, 22);
 export const WEAPONS = ['bolt', 'sling', 'blaster', 'bomb', 'grenade'] as const;
 export type RabbitWeapon = typeof WEAPONS[number];
-export type RabbitZone = { x: number; h: number; kind: 'lake' | 'vine' | 'ladder' | 'tunnel' };
+export type RabbitZone = { x: number; h: number; kind: 'vine' | 'ladder' | 'tunnel' } | { x: number; h: number; radius: number; kind: 'lake' | 'gap' };
 export interface RabbitGear {
     doorHeights: number[];
     entrance: number;
@@ -17,6 +17,7 @@ export interface RabbitGear {
     swimming: boolean;
     climbing: boolean;
     gliding: boolean;
+    takeoff: number;
     airJump: boolean;
     swing?: { pivot: number; angle: number; speed: number };
     checkpoint?: { x: number; h: number; time: number };
@@ -71,45 +72,125 @@ export class RabbitKit {
         return s;
     }
 
+    /** A single flexible stem. Its free end lags on release, leaves follow each local tangent. */
+    private readonly stems = new Map<number, { time: number; x: number; y: number; bend: number }>();
+
+    private vine(s: RabbitRun, z: RabbitZone) {
+        const g = this.effects;
+        const held = s.swing?.pivot === z.x;
+        const phase = s.time * 2.4 + z.x;
+        const dx = held ? s.x - z.x + 17 * Math.sin(s.swing!.speed) : Math.sin(phase) * 29;
+        const dy = held ? z.h - s.h - 94 : 231 + Math.cos(phase * 2) * 4;
+        const bend = held ? -s.swing!.speed * 9 : 19 * Math.sin(phase - 1);
+        let state = this.stems.get(z.x);
+        if (!state || s.time < state.time || s.time - state.time > 0.3) {
+            state = { time: s.time, x: dx, y: dy, bend };
+            this.stems.set(z.x, state);
+        }
+        const dt = s.time - state.time;
+        const follow = held ? 1 : 1 - Math.exp(-dt * 6);
+        state.x += (dx - state.x) * follow;
+        state.y += (dy - state.y) * follow;
+        state.bend += (bend - state.bend) * (1 - Math.exp(-dt * 8));
+        state.time = s.time;
+        const path: number[] = [];
+        for (let i = 0; i <= 24; i++) {
+            const t = i / 24;
+            const bow = Math.sin(t * Math.PI) * (state.bend + 6 * Math.sin(phase + t * 7));
+            const x = z.x + state.x * t + bow, y = -z.h + state.y * t;
+            if (i % 4 === 2) {
+                const side = i % 8 === 2 ? 1 : -1;
+                const size = 56 - 28 * t;
+                const leaf = this.put('sprig', x, y, size, size * 0.65, side);
+                leaf.anchor.set(0.06, 0.55);
+                leaf.rotation = -Math.atan2(x - path[path.length - 2], y - path[path.length - 1]) + side * (0.62 + 0.14 * Math.sin(phase + i));
+            }
+            path.push(x, y);
+        }
+        for (const [width, color] of [[15, 0x332715], [11, 0x7d571e], [6, 0x9cad23], [2, 0xe7ee72]]) {
+            g.poly(path, false).stroke({ width, color, cap: 'round', join: 'round' });
+        }
+        for (let i = 4; i < path.length - 2; i += 6) {
+            g.moveTo(path[i] - 5, path[i + 1] + 4).lineTo(path[i] + 5, path[i + 1] - 4)
+                .stroke({ width: 3, color: 0x534719 });
+        }
+        g.ellipse(z.x + state.x, -z.h + state.y + 7, 13, 16).stroke({ color: 0x422a12, width: 10 })
+            .ellipse(z.x + state.x, -z.h + state.y + 7, 13, 16).stroke({ color: 0xd4ac34, width: 5 });
+    }
+
     draw(s: RabbitRun, left: number, width: number) {
         this.used = 0;
         const g = this.effects.clear(), water = this.water.clear();
         for (const z of s.zones) {
-            if (z.x < left - 550 || z.x > left + width + 550) continue;
-            if (z.kind === 'vine') {
-                const a = s.swing?.pivot === z.x ? s.swing.angle : 0.07 * Math.sin(s.time * 2 + z.x);
-                const held = s.swing?.pivot === z.x;
-                const dx = held ? s.x + 22 * s.facing - z.x : Math.sin(a) * 235;
-                const dy = held ? z.h - s.h - 94 : Math.cos(a) * 235;
-                const vine = this.put('vine', z.x, -z.h + 5, 65, Math.hypot(dx, dy) * 1.12);
-                vine.anchor.y = 0;
-                vine.rotation = -Math.atan2(dx, dy);
-                for (let j = 1; j <= 3; j++) this.put('vine', z.x, -z.h - 216 * j + 5, 65, 265).anchor.y = 0;
+            if (z.x < left - 1200 || z.x > left + width + 1200) continue;
+            if (z.kind === 'vine') this.vine(s, z);
+            if (z.kind === 'gap') {
+                for (const sign of [-1, 1]) {
+                    const x = z.x + sign * (z.radius + 78);
+                    g.moveTo(x, 2).lineTo(x, -128).stroke({ color: 0x523015, width: 9 });
+                    g.moveTo(x - 2, 0).lineTo(x - 2, -128).stroke({ color: 0xe4b468, width: 3 });
+                    for (let i = 0; i < 6; i++) {
+                        const y = -110 + Math.sin(s.time * 6 - i * 0.8) * i * 1.1;
+                        g.moveTo(x - sign * i * 13, y).lineTo(x - sign * (i + 1) * 13, y + 1)
+                            .stroke({ width: 32 - i * 3, color: i % 2 ? 0xfff6cd : 0xe04715 });
+                    }
+                }
+                for (let i = 0; i < 16; i++) {
+                    const t = (s.time * 0.42 + i * 0.34) % 1;
+                    const x = z.x + (i * 197 % 1180) - 590 + 50 * Math.sin(t * 3);
+                    const y = 110 - 590 * t;
+                    g.moveTo(x, y).quadraticCurveTo(x + 25, y - 25, x + 5, y - 65)
+                        .stroke({ width: 3, color: 0xffffff, alpha: 0.54 * Math.sin(t * Math.PI) });
+                }
             }
             if (z.kind === 'lake') {
-                const x = z.x - 270, y = -z.h;
-                water.rect(x, y, 540, z.h + 12).fill({ color: 0x047ead, alpha: 0.38 });
-                for (let i = 0; i <= 54; i++) {
-                    const wave = y + 4 * Math.sin(s.time * 4 + i * 0.42);
-                    if (i) water.lineTo(x + i * 10, wave);
-                    else water.moveTo(x, wave);
+                const y = -z.h;
+                water.moveTo(z.x - 360, y).lineTo(z.x + 360, y)
+                    .quadraticCurveTo(z.x + 335, y + 179, z.x + 210, y + 179)
+                    .lineTo(z.x - 210, y + 179).quadraticCurveTo(z.x - 335, y + 179, z.x - 360, y)
+                    .fill({ color: 0x1bbac5, alpha: 0.11 });
+                for (let i = 0; i < 38; i++) {
+                    const x = z.x - 350 + i * 18;
+                    const wave = y + 3 * Math.sin(s.time * 3 + i * 0.55);
+                    if (Math.sin(i + s.time * 3) > 0) water.moveTo(x, wave).lineTo(x + 19, wave - 1)
+                        .stroke({ color: 0xf3ffff, width: 2, alpha: 0.68 });
                 }
-                water.stroke({ color: 0x90fdff, width: 5 });
-                for (let i = 0; i < 22; i++) {
-                    water.circle(x + (i * 181 % 540), -((s.time * 50 + i * 31) % z.h), 2 + i % 4)
-                        .stroke({ color: 0xc5ffff, width: 1.4, alpha: 0.68 });
+                for (let i = 0; i < 21; i++) {
+                    const t = (s.time * 0.32 + i * 0.31) % 1;
+                    water.circle(z.x + (i * 181 % 570) - 285 + Math.sin(t * 12) * 5, y + 155 * (1 - t), 2 + i % 4)
+                        .stroke({ color: 0xc5ffff, width: 1.4, alpha: 0.55 * Math.sin(t * Math.PI) });
+                }
+                if (s.swimming && Math.abs(s.x - z.x) < z.radius) {
+                    const depth = -s.h - y;
+                    if (depth < 77) {
+                        for (let i = 0; i < 3; i++) {
+                            const t = (s.time * 1.8 + i / 3) % 1;
+                            water.ellipse(s.x - s.vx * t * 0.22, y + t * 6, 19 + t * 55, 3 + t * 7)
+                                .stroke({ width: 3, color: 0xe2ffff, alpha: 1 - t });
+                        }
+                    } else for (let i = 0; i < 5; i++) {
+                        const t = (s.time + i / 5) % 1;
+                        water.circle(s.x + 30 * s.facing + 7 * Math.sin(8 * t), y + (depth - 78) * (1 - t), 2 + 5 * t)
+                            .stroke({ width: 2, color: 0xddffff, alpha: 1 - t });
+                    }
                 }
             }
         }
         const { x, h, facing } = s;
-        if (s.gliding) this.put('glider', x + facing * 13, -h - 145, 246, 145, facing);
+        if (s.gliding) {
+            const wing = this.put('glider', x, -h - 94, 263, 163, facing);
+            wing.anchor.set(0.56, 0.89);
+            wing.rotation = facing * (Math.sin(s.time * 5) * 0.045 + 0.04);
+        }
         if (s.swimming && s.scuba) {
             this.put('tank', x - facing * 28, -h - 58, 38, 64, facing);
             this.put('mask', x + facing * 15, -h - 87, 54, 45, facing);
         }
         if (s.airJump && s.vy > 0) this.put('wings', x, -h + 8, 104, 51).alpha = Math.min(1, s.vy / 380);
         if (s.weapon !== 'bolt' && !s.swimming && !s.swing && !s.climbing && !s.gliding) {
-            this.put(s.weapon, x + facing * 35, -h - (s.crouching ? 32 : 58), 52, 48, facing);
+            const recoil = s.hit * 28;
+            const gun = this.put(s.weapon, x + facing * (35 - recoil), -h - (s.crouching ? 32 : 58), 50, 42, facing);
+            gun.rotation = -facing * recoil * 0.045;
         }
         for (const shot of s.shots) {
             if (shot.blast) {

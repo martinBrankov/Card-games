@@ -1,7 +1,7 @@
 import { attached, entrance, grip, swim } from './traversal';
 import { fire, projectiles } from './arsenal';
 import type { RabbitRun, RabbitWeapon } from '../../components';
-import { COURSE, doors, route, RELICS } from './level';
+import { COURSE, GAP, doors, route, RELICS } from './level';
 
 export type Press = RabbitWeapon | 'bag' | 'jump' | 'drop' | 'hit';
 /** What is held down: the direction and the hit button. */
@@ -46,7 +46,7 @@ export function fresh(level = 1): Run {
     const start = route(level, -1);
     return {
         passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
-        airJump: false, swimming: false, gliding: false, climbing: false,
+        takeoff: 0, airJump: false, swimming: false, gliding: false, climbing: false,
         phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: HEARTS,
         carrots: 0, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0, cool: 0, grace: 0, jumpWish: 0, hitWish: 0, jumps: 0, swings: 0,
         held: { dir: 0, hit: false }, level, coins: 0, relics: [], ...doors(start.pads), crouching: false,
@@ -124,6 +124,7 @@ function step(s: Run, dt: number): void {
         if (!swim(s, dt)) fall(s, dt);
     }
     projectiles(s, dt);
+    if (s.phase !== 'playing') return;
     collect(s);
     if (s.room >= 0 && (s.relics.includes(s.room) || (s.room === 5 && s.scuba)) && s.forest) {
         Object.assign(s, enter(-1));
@@ -141,17 +142,22 @@ function walk(s: Run, dt: number): void {
     s.crouching = inside || (!!s.held.down && s.standing === 0 && s.jumpWish <= 0);
     const dir = s.held.dir;
     if (dir) s.facing = Math.sign(dir);
-    s.gliding = !!s.held.up && s.airJump && s.vy < 0 && !s.held.down && !s.swimming;
+    s.gliding = s.h >= 0 && !!s.held.up && s.airJump && s.vy < 0 && !s.held.down && !s.swimming;
     s.boost = Math.max(0, s.boost - dt);
     const speed = s.crouching ? 135 : s.swimming ? 210 : s.gliding ? 485 : SPEED;
     if (!s.boost) s.vx += ((s.gliding ? dir || s.facing : dir) * speed - s.vx) * Math.min(1, dt * 19);
     const next = Math.max(42, Math.min(s.end, s.x + s.vx * dt));
+    if (s.room < 0 && Math.abs(next - GAP.x) < GAP.radius && Math.abs(s.x - GAP.x) >= GAP.radius) {
+        s.takeoff = Math.sign(s.x - GAP.x);
+    }
     if (s.h < 78 && !s.crouching && s.zones.some(z => z.kind === 'tunnel' && Math.abs(next - z.x) < 147)) s.vx = 0;
-    else s.x = next;
+    else if (s.room < 0 && s.h < 0 && Math.abs(s.x - GAP.x) < GAP.radius) {
+        s.x = Math.max(GAP.x - GAP.radius + 1, Math.min(GAP.x + GAP.radius - 1, next));
+    } else s.x = next;
     s.jumpWish -= dt;
     s.hitWish -= dt;
     s.grace = s.standing !== null || s.swimming ? 0.09 : s.grace - dt;
-    if (s.jumpWish > 0 && !inside && (s.grace > 0 || !s.airJump)) {
+    if (s.jumpWish > 0 && s.h >= -85 && !inside && (s.grace > 0 || !s.airJump)) {
         s.airJump = s.grace <= 0;
         s.vy = s.airJump ? JUMP * 0.92 : JUMP;
         s.standing = null;
@@ -170,9 +176,21 @@ function walk(s: Run, dt: number): void {
 function fall(s: Run, dt: number): void {
     const from = s.h;
     s.vy -= GRAVITY * dt;
-    if (s.gliding) s.vy = Math.max(-88, s.vy);
+    if (s.gliding) s.vy = Math.max(-74, s.vy);
     s.h += s.vy * dt;
     s.standing = null;
+    if (s.room < 0 && Math.abs(s.x - GAP.x) < GAP.radius) {
+        if (s.h < GAP.h) {
+            s.hearts--;
+            s.x = GAP.x + (s.takeoff || -1) * (GAP.radius + 165);
+            s.h = s.standing = s.vx = s.vy = 0;
+            s.gliding = s.airJump = false;
+            s.safe = SAFE_S;
+            s.hurt = 0.4;
+            if (!s.hearts) s.phase = 'lost';
+        }
+        return;
+    }
     if (s.vy > 0) return;
     const pad = s.pads.find((p) => Math.abs(s.x - p.x) < p.w * 0.47 && from >= p.h && s.h <= p.h);
     const roof = s.zones.some(z => z.kind === 'tunnel' && Math.abs(z.x - s.x) < 147 && from >= 145 && s.h <= 145);

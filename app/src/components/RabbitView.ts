@@ -166,6 +166,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly near = this.scenery.addChild(new Container());
     private readonly motes = this.scenery.addChild(new Graphics());
     private readonly sky: Sprite;
+    private readonly gorge: Sprite;
     private readonly itemsLayer: Container;
     private readonly foesLayer: Container;
     private readonly shadow: Graphics;
@@ -221,6 +222,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     constructor(settings?: Settings<RabbitViewConfig>, context?: ComponentContext) {
         super('RabbitView', DEFAULTS, settings, context);
         this.sky = this.picture(this.far, 'forest', 0, 0, 1);
+        this.gorge = this.picture(this.far, 'gorge', 0, 0, 1);
         this.plant();
         this.terrain = this.world.addChild(new Container());
         this.itemsLayer = this.world.addChild(new Container());
@@ -313,46 +315,102 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
     }
 
+    /** Cut the path into real banks and precipices. No continuous earth behind the water or gorge. */
+    private forestFloor(run: RabbitRun): void {
+        const bank = (start: number, end: number) => {
+            const count = Math.ceil((end - start) / 1040);
+            const width = (end - start) / count;
+            this.terrain.addChild(new Graphics().rect(start, 165, end - start, 1400).fill(0x302021));
+            for (let i = 0; i < count; i++) {
+                const tile = this.picture(this.terrain, 'ground', start + (i + 0.5) * width, 255, width + 2, 344);
+                if (i % 2) tile.scale.x *= -1;
+            }
+        };
+        let start = -1250;
+        for (const z of [...run.zones].sort((a, b) => a.x - b.x)) {
+            if (z.kind !== 'lake' && z.kind !== 'gap') continue;
+            const margin = z.kind === 'lake' ? z.radius + 78 : z.radius + 250;
+            bank(start, z.x - margin);
+            start = z.x + margin;
+            if (z.kind === 'lake') {
+                this.terrain.addChild(new Graphics().rect(z.x - margin, 296, margin * 2, 1280).fill(0x302021));
+                this.picture(this.terrain, 'lake', z.x, 337, 980, 542);
+                for (const side of [-1, 1]) this.picture(this.terrain, 'bush', z.x + side * margin, 16, 105);
+            } else {
+                for (const side of [-1, 1]) {
+                    const lip = z.x + side * z.radius;
+                    const cliff = this.picture(this.terrain, 'cliff', lip + side * 177, 500, 372, 565);
+                    if (side > 0) cliff.scale.x *= -1;
+                    this.picture(this.terrain, 'bush', lip + side * 258, 22, 185);
+                    this.picture(this.terrain, 'sprig', lip + side * 105, 78, 71).scale.x *= -side;
+                }
+            }
+        }
+        bank(start, run.end + 1300);
+    }
+
+    private ladder(x: number, height: number) {
+        const rope = this.terrain.addChild(new Graphics());
+        const steps = Math.ceil(height / 39);
+        const bend = (i: number) => 7 * Math.sin(i / steps * Math.PI);
+        for (const side of [-1, 1]) {
+            for (const [width, color] of [[10, 0x43250f], [6, 0xbe8033], [2, 0xf3c264]]) {
+                rope.moveTo(x + side * 29, 0);
+                for (let i = 1; i <= steps; i++) rope.lineTo(x + side * 29 + bend(i), -height * i / steps);
+                rope.stroke({ width, color });
+            }
+        }
+        for (let i = 1; i <= steps; i++) {
+            const y = -height * i / steps, cx = x + bend(i);
+            rope.roundRect(cx - 39, y - 5, 78, 12, 4).fill(0x9f5422).stroke({ width: 3, color: 0x4c2917 });
+            rope.moveTo(cx - 34, y - 2).lineTo(cx + 34, y - 2).stroke({ width: 3, color: 0xffc35d });
+            for (const side of [-1, 1]) rope.roundRect(cx + side * 29 - 5, y - 7, 10, 15, 3).fill(0xe6a558).stroke({ color: 0x63380e, width: 2 });
+        }
+        this.picture(this.terrain, 'bush', x - 48, 23, 118);
+        this.picture(this.terrain, 'sprig', x + 24, 2 - height * 0.49, 56).rotation = 0.55;
+    }
+
     /** The ground, the ledges and the gate. */
     private pave(run: RabbitRun): void {
         const { end, pads } = run;
         for (const child of this.terrain.removeChildren()) child.destroy();
         this.doors.length = 0;
-        const trail = TRAILS[run.room === 5 ? 2 : run.room];
-        this.sky.tint = run.room === 5 ? 0x51dfed : 0xffffff;
+        const trail = TRAILS[run.room === 5 ? 1 : run.room];
         this.trees.visible = this.near.visible = !trail;
-        this.sky.texture = this.loadedTexture(this.config.assets[trail?.sky ?? 'forest'] ?? null) ?? Texture.WHITE;
+        this.sky.texture = this.loadedTexture(this.config.assets[run.room === 5 ? 'grotto' : trail?.sky ?? 'forest'] ?? null) ?? Texture.WHITE;
         const rock = trail?.rock ?? 0x302021;
-        this.terrain.addChild(new Graphics().rect(-1500, trail ? 39 : 170, end + 5600, 1500).fill(rock));
         if (trail) {
+            this.terrain.addChild(new Graphics().rect(-1500, 39, end + 5600, 1500).fill(rock));
             for (let i = -2; i * 570 < end + 2400; i++) {
                 const strip = this.picture(this.terrain, trail.ledge, i * 570 + 285, 155 - trail.rim * 1.65, 614, 155);
                 if (i % 2) strip.scale.x *= -1;
             }
-        } else for (let i = -1; i * 1040 < end + 2400; i++) {
-            const strip = this.picture(this.terrain, 'ground', i * 1040 + 520, 255, 1042, 344);
-            if (i % 2) strip.scale.x *= -1;
-        }
+        } else this.forestFloor(run);
         for (const z of run.zones) {
-            if (z.kind === 'ladder') this.picture(this.terrain, 'ladder', z.x, 3, 83, z.h + 12);
-            if (z.kind === 'tunnel') this.picture(this.terrain, 'tunnel', z.x, -58, 290, 110);
-            if (z.kind === 'lake') {
-                const g = this.terrain.addChild(new Graphics());
-                g.rect(z.x - 270, -z.h, 540, z.h + 14).fill({ color: 0x074b89, alpha: 0.81 });
-                for (const side of [-1, 1]) {
-                    this.picture(this.terrain, 'coral', z.x + side * 197, 8, 118);
-                    this.picture(this.terrain, 'tunnel', z.x + side * 270, 20, 98, 210);
-                }
+            if (z.kind === 'ladder') this.ladder(z.x, z.h);
+            if (z.kind === 'tunnel') {
+                this.terrain.addChild(new Graphics().ellipse(z.x, -42, 138, 72).fill(0x382316));
+                this.picture(this.terrain, 'log', z.x, 20, 416, 229);
+            }
+            if (z.kind === 'vine') {
+                const side = z.x % 1000 < 500 ? 1 : -1;
+                const branch = this.picture(this.terrain, 'bough', z.x - side * 234, 21, 640, (z.h + 21) * 1.91);
+                branch.scale.x *= side;
+                this.picture(this.terrain, 'tree', z.x - side * 530, 55, 575, 740);
+                this.picture(this.terrain, 'bush', z.x - side * 432, 20, 208);
             }
         }
         if (run.room === 5) {
-            for (let i = 0; i < 7; i++) this.picture(this.terrain, 'coral', 65 + i * 165, 12, 176);
-            this.picture(this.terrain, 'chest', 770, 5, 96);
+            for (let i = 0; i < 5; i++) this.picture(this.terrain, 'bush', 74 + i * 211, 24, 134);
+            this.picture(this.terrain, 'chest', 770, 5, 112);
         }
         if (run.room < 0) run.doors.forEach((x, i) => {
             const h = run.doorHeights[i], size = i === 5 ? 81 : 162;
             this.doors.push(this.picture(this.terrain, PORTALS[i], x, 6 - h, size, size));
-            this.picture(this.terrain, 'bush', x - size * 0.46, 14 - h, size * 0.55);
+            for (const side of [-1, 1]) {
+                const leaves = this.picture(this.terrain, 'bush', x + side * size * 0.44, 9 - h, size * 0.53);
+                leaves.scale.x *= side;
+            }
         });
         for (const pad of pads) this.picture(this.terrain, trail?.ledge ?? 'ledge', pad.x, 90 - (trail?.rim ?? 15) - pad.h, pad.w, 90);
         this.gate = this.picture(this.terrain, 'gate', end, 5, 220);
@@ -528,7 +586,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.pave(run);
             this.fillLayers(run);
             this.camera = this.cameraGoal();
-            this.lift = Math.max(0, run.h - 225);
+            this.lift = this.cameraLift(run);
         } else {
             run.items.forEach((item, i) => {
                 if (!item.taken || before.items[i].taken) return;
@@ -544,7 +602,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             });
             if (run.hearts < before.hearts) this.burst(run.x, -run.h - 55, 0xff4b41);
             this.camera += (this.cameraGoal() - this.camera) * Math.min(1, dt * 8);
-            this.lift += (Math.max(0, run.h - 225) - this.lift) * Math.min(1, dt * 6);
+            this.lift += (this.cameraLift(run) - this.lift) * Math.min(1, dt * 6);
             this.fly(dt);
         }
         if (run.phase !== 'playing') this.letGo();
@@ -579,6 +637,15 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private get zoom(): number {
         const height = this.h + this.topInset;
         return Math.min(height / 720, Math.max(this.w / 540, height / 1350));
+    }
+
+    private cameraLift(run: RabbitRun) {
+        const lake = run.zones.find(z => z.kind === 'lake' && Math.abs(run.x - z.x) < z.radius + 220);
+        if (lake && lake.kind === 'lake' && run.h < 105) {
+            const blend = clamp((lake.radius + 220 - Math.abs(run.x - lake.x)) / 230, 0, 1);
+            return -blend * clamp(105 - run.h, 0, 210);
+        }
+        return Math.max(0, run.h - 225);
     }
 
     private cameraGoal(): number {
@@ -616,6 +683,25 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.world.position.set(-camera, base + lift);
         this.near.position.set(-camera * 1.24, base + lift * 1.15);
 
+        const gap = run.zones.find(z => z.kind === 'gap');
+        const aboveGap = gap?.kind === 'gap' && Math.abs(run.x - gap.x) < gap.radius;
+        this.gorge.visible = false;
+        if (gap?.kind === 'gap') {
+            const mix = clamp((gap.radius + 580 - Math.abs(run.x - gap.x)) / 580, 0, 1);
+            this.gorge.visible = mix > 0;
+            this.gorge.alpha = mix;
+            this.gorge.setSize(wide, wide / 2);
+            const margin = Math.max(0, (wide - width) / 2);
+            this.gorge.position.set(width / 2 + clamp((gap.x - camera - width / 2) * 0.18, -margin, margin), height + (wide / 2 - height) * 0.55 + lift * 0.1);
+            for (const layer of [this.trees, this.near]) for (const plant of layer.children) {
+                const x = plant.x + layer.x + camera;
+                plant.alpha = clamp((Math.abs(x - gap.x) - gap.radius - 135) / 190, 0, 1);
+                if (layer === this.near) for (const z of run.zones) {
+                    if (z.kind === 'lake' && Math.abs(x - z.x) < z.radius + 185) plant.alpha = 0;
+                }
+            }
+        }
+
         this.gate.visible = run.room < 0 && run.relics.length === TREASURES.length;
         this.doors.forEach((door, i) => {
             const distance = Math.hypot(run.x - door.x, run.h - run.doorHeights[i]);
@@ -643,7 +729,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         let floor = 0;
         for (const pad of run.pads) if (Math.abs(run.x - pad.x) < pad.w * 0.47 && run.h >= pad.h) floor = Math.max(floor, pad.h);
         this.shadow.position.set(run.x, -floor);
-        this.shadow.alpha = run.swimming ? 0 : 1 / (1 + Math.max(0, run.h - floor) * 0.018);
+        this.shadow.alpha = run.swimming || aboveGap ? 0 : 1 / (1 + Math.max(0, run.h - floor) * 0.018);
         this.shadow.scale.set(1 + (1 - this.shadow.alpha) * 0.32);
 
         const g = this.blows.clear();
@@ -774,7 +860,10 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.coins.scale.set(0.9 * tight);
         const near = run.entrance >= 0;
         const zone = run.zones.find(z => Math.abs(z.x - run.x) < (z.kind === 'tunnel' ? 205 : 78));
-        const guide = run.checkpoint && run.time - run.checkpoint.time < 1.8 ? '⚑  Запазено при вратата'
+        const canyon = run.zones.find(z => z.kind === 'gap' && Math.abs(run.x - z.x) < z.radius + 390);
+        const guide = canyon && !run.gliding ? 'Двоен скок • Задръж втория за полет'
+            : run.gliding ? 'Задръж ↑ за полет'
+            : run.checkpoint && run.time - run.checkpoint.time < 1.8 ? '⚑  Запазено при вратата'
             : run.swing ? '← →  Люлей се  •  ↑  Отскочи'
             : run.swimming ? (run.scuba ? '↓  Гмурни се' : 'Потърси акваланг в тайния проход')
             : zone?.kind === 'ladder' ? '↑  Катерене' : zone?.kind === 'vine' ? '↑  Хвани лианата'

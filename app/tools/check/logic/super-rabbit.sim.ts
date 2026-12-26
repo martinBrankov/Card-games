@@ -1,4 +1,4 @@
-import { COURSE, GEMS, PADS, LENGTH, route } from '../../../src/game/super-rabbit/level';
+import { COURSE, GAP, GEMS, PADS, LENGTH, route } from '../../../src/game/super-rabbit/level';
 import { fresh, hold, pause, press, tick, type Run } from '../../../src/game/super-rabbit/moves';
 import { save, restore } from '../../../src/game/super-rabbit/checkpoint';
 import { RabbitLogic } from '../../../src/game/super-rabbit/RabbitLogic';
@@ -38,10 +38,21 @@ check(cave.room === 5 && cave.h === 0, 'enter coral cave');
 const gear = tick({ ...cave, held: still, x: 770 }, 1.65);
 check(gear.scuba && !gear.relics.length && gear.room === -1, 'tank is separate from relics');
 const lake = hold({ ...alone(fresh()), x: 2800 }, { ...still, down: true });
-check(tick(lake, 1).h === 128 && tick(lake, 1).gems === 0, 'surface without tank');
+check(tick(lake, 1).h === -80 && tick(lake, 1).gems === 0, 'surface without tank');
 const dive = tick({ ...lake, scuba: true }, 1);
-check(dive.swimming && dive.h === 0 && dive.gems === 1, 'underwater gem');
-check(tick(hold(dive, still), 1).h === 128, 'resurface');
+check(dive.swimming && dive.h === -204 && dive.gems === 1, 'underwater gem');
+check(tick(hold(dive, still), 1).h === -80, 'resurface');
+const approach = hold({ ...alone(fresh()), x: LENGTH - 102, vx: 374 }, right);
+const miss = tick(approach, 1);
+check(miss.hearts === 2 && miss.x < LENGTH, 'fall returns to the takeoff bank');
+for (const dir of [-1, 1]) {
+    const launch = { ...approach, x: GAP.x - dir * (GAP.radius + 102), facing: dir, vx: dir * 374, held: { dir, hit: false } };
+    const ascent = tick(press(launch, 'jump'), 0.41);
+    const second = press(ascent, 'jump');
+    check(tick(second, 2).hearts < 3, 'two jumps alone cannot clear the canyon');
+    const over = tick(hold(second, { dir, up: true, hit: false }), 3.32);
+    check((over.x - GAP.x) * dir > GAP.radius && over.hearts === 3, 'glider clears both ways');
+}
 for (const weapon of ['bomb', 'grenade', 'blaster', 'sling'] as const) {
     const bag = press(fresh(), 'bag');
     check(tick(bag, 1).time === 0, 'inventory freezes play');
@@ -97,7 +108,7 @@ for (let level = 1; level <= 10; level++) {
 }
 const allRoutes = [-1, 0, 1, 2, 3, 4].map(room => route(1, room));
 check(allRoutes.flatMap(r => r.items).filter(i => i.kind === 'gem').length === GEMS, 'crystals');
-check(COURSE.end === 21600 && LENGTH === 5400, 'course lengths');
+check(COURSE.end === 21600 + GAP.radius * 2 && LENGTH === 5400, 'course lengths');
 check(tick(hold(fresh(), { ...still, down: true }), 0.1).crouching, 'duck');
 check(tick({ ...fresh(), x: COURSE.end }, 0.02).phase === 'playing', 'gate locked');
 
@@ -107,7 +118,10 @@ for (const fps of [60, 20, 11.2]) {
     let s = hold(fresh(), { dir: 1, hit: true });
     for (let t = 0; t < 200 && s.phase === 'playing'; t += 1 / fps) {
         const i = s.relics.length;
-        s = hold(s, { ...right, hit: true, down: s.room < 0 && Math.abs(s.x % LENGTH - 840) < 198 });
+        const canyon = s.room < 0 && s.x > LENGTH - 138 && s.x < GAP.x + GAP.radius;
+        const crawl = s.zones.some(z => z.kind === 'tunnel' && Math.abs(s.x - z.x) < 198);
+        s = hold(s, { ...right, hit: true, down: crawl, up: canyon });
+        if (canyon && (s.standing !== null || (!s.airJump && s.vy < 160))) s = press(s, 'jump');
         if (!s.passage && s.room < 0 && i < 5 && Math.abs(s.x - s.doors[i]) <= 52) {
             // Place the runner on the entrance ledge. Climbing and ledge reach are checked separately.
             s = { ...s, h: s.doorHeights[i], standing: s.doorHeights[i], vy: 0 };

@@ -2,7 +2,10 @@ import type { RabbitFoe, RabbitZone, RabbitItem, RabbitPad } from '../../compone
 
 /** The sunny forest: the course, from the left edge to the gate. Heights are above the ground. */
 export const LENGTH = 5400;
-export const COURSE = { start: 136, end: LENGTH * 4 };
+// Insert a canyon between stretches, keeping pad, item and enemy indices stable for saves.
+export const GAP = { kind: 'gap', x: LENGTH + 660, radius: 660, h: -380 } as const;
+const offset = (i: number) => i * LENGTH + (i ? GAP.radius * 2 : 0);
+export const COURSE = { start: 136, end: offset(4) };
 export const RELICS = ['key', 'acorn', 'feather', 'moon', 'sun'] as const;
 
 /** The high ledges: middle, height, width. */
@@ -71,27 +74,41 @@ export function route(level: number, room: number) {
     }
     const secret = room >= 0;
     const sections = Array.from({ length: secret ? 1 : 4 }, (_, i) =>
-        stretch((level - 1) * 3 + (secret ? room + 1 : i), LENGTH * i, secret));
+        stretch((level - 1) * 3 + (secret ? room + 1 : i), offset(i), secret));
     const pads = sections.flatMap(s => s.pads);
     const posts = sections.flatMap(s => s.posts);
     const items = sections.flatMap(s => s.items);
     if (!secret) {
+        zones.push(GAP);
         for (let i = 0; i < 4; i++) {
-            const base = i * LENGTH;
+            const base = offset(i);
             const high = pads.slice(i * BASE.length, (i + 1) * BASE.length).sort((a, b) => a.x - b.x)[5];
             zones.push({ kind: 'ladder', x: high.x, h: high.h },
                 { kind: 'vine', x: base + 1360, h: 470 }, { kind: 'vine', x: base + 4160, h: 500 },
-                { kind: 'tunnel', x: base + 840, h: 78 }, { kind: 'lake', x: base + 2800, h: 175 });
-            for (const dx of [-140, 0, 140]) items.push({ kind: 'gem', x: base + 2800 + dx, h: 36, underwater: true, taken: false });
+                { kind: 'tunnel', x: base + 840, h: 78 }, { kind: 'lake', x: base + 2800, h: -25, radius: 393 });
+            for (const dx of [-194, 0, 194]) items.push({ kind: 'gem', x: base + 2800 + dx, h: -156, underwater: true, taken: false });
         }
-        for (const post of posts) {
-            if (zones.some(z => z.kind === 'lake' && Math.abs(z.x - post.x) < 280)) {
-                post.h = 240;
-                post.fly = true;
+        for (const z of zones) {
+            if (z.kind !== 'lake') continue;
+            // Keep the water open. Move the two stepping stones and their loot to the banks.
+            for (const pad of pads) {
+                const dx = pad.x - z.x;
+                if (Math.abs(dx) >= z.radius) continue;
+                const shift = Math.sign(dx) * (z.radius + 32) - dx;
+                for (const item of items) {
+                    if (Math.abs(item.x - pad.x) < 84 && Math.abs(item.h - pad.h - 60) < 10) item.x += shift;
+                }
+                pad.x += shift;
             }
-        }
-        for (const item of items) {
-            if (item.kind === 'carrot' && zones.some(z => z.kind === 'lake' && Math.abs(z.x - item.x) < 280)) item.h += 135;
+            for (const post of posts) {
+                if (Math.abs(z.x - post.x) < z.radius + 50) {
+                    post.h = 145;
+                    post.fly = true;
+                }
+            }
+            for (const item of items) {
+                if (item.kind === 'carrot' && Math.abs(z.x - item.x) < z.radius && item.h === 56) item.h = 16;
+            }
         }
     }
     const foes: RabbitFoe[] = posts.map(post => ({ ...post, left: false, beaten: false }));

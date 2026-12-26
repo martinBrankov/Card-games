@@ -45,12 +45,16 @@ export function attached(s: Run, dt: number) {
 }
 
 export function swim(s: Run, dt: number) {
-    const pool = s.zones.find(z => z.kind === 'lake' && Math.abs(z.x - s.x) < 270);
+    const pool = s.zones.find(z => z.kind === 'lake' && Math.abs(z.x - s.x) < z.radius);
     const entering = !s.swimming;
-    s.swimming = !!pool && s.h <= pool.h - 47 && s.vy <= 0;
-    if (!pool || !s.swimming) return false;
-    const surface = pool.h - 47;
-    s.h = !s.scuba || entering ? surface : Math.max(0, Math.min(surface, s.h + (s.held.down ? -200 : 165) * dt));
+    s.swimming = !!pool && s.h <= 0 && s.vy <= 0;
+    if (!pool || pool.kind !== 'lake' || !s.swimming) return false;
+    const distance = pool.radius - Math.abs(s.x - pool.x);
+    const shore = Math.min(1, distance / 95);
+    const surface = (pool.h - 55) * shore;
+    const bed = surface - 124 * Math.min(1, distance / 175);
+    if (entering || !s.scuba) s.h = surface;
+    else s.h = Math.max(bed, Math.min(surface, s.h + (s.held.down ? -200 : 165) * dt));
     s.standing = null;
     s.airJump = false;
     s.vy = 0;
