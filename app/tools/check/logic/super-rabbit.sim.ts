@@ -73,10 +73,10 @@ check(tick({ ...fresh(), x: COURSE.end }, 0.02).phase === 'playing', 'gate locke
 for (const fps of [60, 20, 11.2]) {
     let s = hold(fresh(), { dir: 1, hit: true });
     for (let t = 0; t < 170 && s.phase === 'playing'; t += 1 / fps) {
-        if (s.room < 0 && Math.abs(s.x - s.doors[s.relics.length]) <= 70) {
+        if (!s.passage && s.room < 0 && Math.abs(s.x - s.doors[s.relics.length]) <= 70) {
             const old = s;
             s = press(s, 'drop');
-            check(s.end === LENGTH && s.room === old.relics.length, 'enter secret route');
+            check(s.passage?.to === old.relics.length, 'enter secret route');
         }
         s = tick(s, 1 / fps);
     }
@@ -87,9 +87,18 @@ const forest = fresh();
 forest.x = forest.doors[2];
 forest.items[0].taken = true;
 forest.foes[0].beaten = true;
-const branch = press(forest, 'drop');
+const opening = press(forest, 'drop');
+check(opening.room === -1 && opening.passage?.to === 2, 'stay in forest until covered');
+check(tick(pause(opening), 1).passage?.progress === 0, 'pause freezes light');
+const branch = tick(opening, 0.95);
 check(branch.room === 2 && branch.items.some(i => i.kind === 'feather'), 'take doors in any order');
-const returned = tick({ ...branch, x: LENGTH - 65 }, 0.02);
+const collecting = tick({ ...branch, x: LENGTH - 65 }, 0.6);
+check(collecting.room === 2 && collecting.relics[0] === 2 && collecting.passage!.progress < 0, 'fly before light');
+const covered = tick(collecting, 0.54);
+check(covered.room === -1 && covered.passage!.progress >= 0.5, 'switch under whiteout');
+const returned = tick(covered, 0.5);
+const final = tick({ ...returned, x: COURSE.end, relics: [0, 1, 2, 3, 4] }, 0.4);
+check(final.phase === 'playing' && final.passage?.to === 'finish' && tick(final, 0.6).phase === 'won', 'flash before victory');
 check(returned.room === -1 && returned.x === forest.x && returned.relics[0] === 2, 'return to entrance');
 check(returned.items[0].taken && returned.foes[0].beaten, 'forest progress survives');
 check(press(returned, 'drop').room === -1, 'no repeat reward');
@@ -105,7 +114,7 @@ game.send({ type: 'next' });
 check(game.snapshot!.context.level === 1, 'no skipping a level');
 for (let frame = 0; frame < 3400 && game.snapshot!.context.phase === 'playing'; frame++) {
     const s = game.snapshot!.context;
-    if (s.room < 0 && Math.abs(s.x - s.doors[s.relics.length]) <= 70) game.send({ type: 'press', key: 'drop' });
+    if (!s.passage && s.room < 0 && Math.abs(s.x - s.doors[s.relics.length]) <= 70) game.send({ type: 'press', key: 'drop' });
     game.send({ type: 'hold', held: { dir: 1, hit: true } });
     game.send({ type: 'frame', dt: 0.05 });
 }

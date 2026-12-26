@@ -6,6 +6,7 @@ import { fontFamily } from '../elements/base/theme';
 import { fadeHint, shadeHint } from './base/hint';
 import type { RabbitHero } from './RabbitHero';
 
+import { RabbitRewards } from './RabbitRewards';
 import type { RabbitEnemies } from './RabbitEnemies';
 
 const TREASURES = ['key', 'acorn', 'feather', 'moon', 'sun'] as const;
@@ -46,6 +47,8 @@ export interface RabbitRun {
     pads: RabbitPad[];
     doors: number[];
     relics: number[];
+    /** At 0.5 the light covers the screen and the room changes. */
+    passage?: { to: number | 'finish'; progress: number };
     coins: number;
     crouching: boolean;
     carrots: number;
@@ -192,6 +195,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly doors: Sprite[] = [];
     private readonly treasures: Sprite[];
     private readonly coin: Sprite;
+    private readonly rewards: RabbitRewards;
+    controlsShade: { color: number; alpha: number } | null = null;
     private readonly coins: Text;
     private readonly goal: Text;
     private readonly hint: Text;
@@ -240,6 +245,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.goal = count();
         this.hint = count();
         this.hint.anchor.set(0.5);
+        this.rewards = this.addChild(new RabbitRewards());
+        this.rewards.eventMode = 'none';
         const shade = this.help.addChild(new Graphics());
         const keys = this.help.addChild(new Text({ text: this.config.texts.keys, style: { fontFamily: fontFamily(this.context.theme, 'ui'), fontSize: 15, fontWeight: '900', fill: 0xffffff } }));
         keys.anchor.set(0.5);
@@ -479,14 +486,20 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.run = run;
         if (!before || dt < 0 || before.room !== run.room || before.level !== run.level) {
             this.sparks.length = 0;
+            if (!before || dt < 0 || before.level !== run.level) this.rewards.reset();
             this.pave(run);
             this.fillLayers(run);
-            if (before && run.relics.length > before.relics.length) this.burst(run.x, -100, GOLD);
             this.camera = this.cameraGoal();
             this.lift = 0;
         } else {
             run.items.forEach((item, i) => {
-                if (item.taken && !before.items[i].taken) this.burst(item.x, -item.h, SPARK[item.kind] ?? GOLD);
+                if (!item.taken || before.items[i].taken) return;
+                const colour = SPARK[item.kind] ?? GOLD;
+                this.burst(item.x, -item.h, colour, 5);
+                const target = item.kind === 'carrot' ? this.marks[0] : item.kind === 'gem' ? this.marks[1]
+                    : item.kind === 'heart' ? this.hearts[before.hearts] : item.kind === 'coin' ? this.coin
+                    : this.treasures[TREASURES.indexOf(item.kind)];
+                if (target) this.rewards.launch(this.itemsLayer.children[i] as Sprite, target, run.time, colour, this.treasures.includes(target), this.zoom);
             });
             run.foes.forEach((foe, i) => {
                 if (foe.beaten && !before.foes[i].beaten) this.burst(foe.x, -36 - foe.h, 0xffca4e);
@@ -507,8 +520,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         for (const foe of run.foes) this.picture(this.foesLayer, foe.fly ? 'bat' : 'ogre', foe.x, -foe.h, foe.fly ? 94 : 77);
     }
 
-    private burst(x: number, y: number, colour: number): void {
-        for (let i = 0; i < 13; i++) {
+    private burst(x: number, y: number, colour: number, count = 13): void {
+        for (let i = 0; i < count; i++) {
             this.sparks.push({ x, y, vx: Math.random() * 340 - 170, vy: -Math.random() * 330, life: 0.25 + Math.random() * 0.25, colour });
         }
     }
@@ -540,6 +553,13 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         if (!run) return;
         this.drawWorld(run);
         this.drawHud(run);
+        this.rewards.updateFlights(run.time);
+        this.carrots.text = String(run.carrots - this.rewards.pending(this.marks[0]));
+        this.gems.text = String(run.gems - this.rewards.pending(this.marks[1]));
+        this.coins.text = String(run.coins - this.rewards.pending(this.coin));
+        for (const slot of [...this.treasures, ...this.hearts]) if (this.rewards.pending(slot)) slot.alpha = 0.22;
+        this.controlsShade = this.rewards.flash(run.passage?.progress ?? 0, (this.world.x + run.x) * this.zoom,
+            (this.world.y - run.h - 68) * this.zoom - this.topInset, this.w, this.h, this.topInset);
     }
 
     private drawWorld(run: RabbitRun): void {
@@ -575,7 +595,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             sprite.scale.x = Math.abs(sprite.scale.x) * (foe.left ? 1 : -1); // the pictures look to the left
         });
         this.actor.position.set(run.x, 14 - run.h);
-        this.actor.visible = run.hurt > 0 || run.safe <= 0 || run.phase !== 'playing' || Math.floor(run.time * 12) % 3 !== 0;
+        this.actor.visible = !!run.passage || run.hurt > 0 || run.safe <= 0 || run.phase !== 'playing' || Math.floor(run.time * 12) % 3 !== 0;
         this.standIn.scale.set(run.facing, run.crouching ? 0.65 : 1);
         let floor = 0;
         for (const pad of run.pads) if (Math.abs(run.x - pad.x) < pad.w * 0.47 && run.h >= pad.h) floor = Math.max(floor, pad.h);
@@ -687,7 +707,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.marks[i].position.set(x, row + 12);
             text.scale.set(tight);
             text.position.set(x + 15, row);
-            text.text = String(i ? run.gems : run.carrots);
             if (glass) styleCaption(text, glass.preset);
         });
         const t = this.config.texts;
@@ -704,7 +723,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.coin.position.set(left + width * 0.8, y + 10);
         this.coins.position.set(left + width * 0.84, y);
         this.coins.scale.set(0.9 * tight);
-        this.coins.text = String(run.coins);
         const near = run.standing === 0 && this.doors.some(door => door.visible && Math.abs(run.x - door.x) <= 95);
         this.hint.text = near ? t.enter : run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
         this.hint.visible = !!this.hint.text;

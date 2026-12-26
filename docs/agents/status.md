@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — RabbitRewards flies pickups to the HUD and covers room changes with light. Passage progress in moves.ts stops on pause, with the relic reaching its slot before the return.
 - **Супер Заек** — RabbitView animates two electric filaments on cast time. The radial contact shadow fades and spreads on jumps.
 - **Супер Заек** — the five trails reuse the original Meshy ogre and bat rigs with separate palettes. Hand magic uses energy-arc.webp.
 - 2026-12-26 · **Супер Заек** — five themed trails with Meshy guardians. Casting samples only arm rotations over the current gait.

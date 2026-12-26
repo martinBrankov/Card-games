@@ -57,16 +57,12 @@ export function pause(s: Run): Run {
 export const hold = (s: Run, held: Held): Run => (s.phase === 'playing' ? { ...s, held } : s);
 
 export function press(s: Run, key: Press): Run {
-    if (s.phase !== 'playing') return s;
+    if (s.phase !== 'playing' || s.passage) return s;
     if (key === 'jump') return { ...s, jumpWish: 0.15 };
     if (key === 'hit') return { ...s, hitWish: 0.12 };
     if (s.standing === 0 && s.room < 0) {
         const room = s.doors.findIndex((x, i) => !s.relics.includes(i) && Math.abs(x - s.x) <= 95);
-        if (room >= 0) {
-            const { end, pads, posts, foes, items } = s;
-            return { ...s, ...route(s.level, room), forest: { room: -1, end, pads, posts, foes, items },
-                x: COURSE.start, vx: 0, safe: 1, hit: 0, jumpWish: 0, hitWish: 0 };
-        }
+        if (room >= 0) return { ...s, ...enter(room) };
     }
     // Down: through the ledge, or faster to the ground.
     return s.h > 0 ? { ...s, standing: null, grace: 0, h: Math.max(0, s.h - 2), vy: -500 } : s;
@@ -80,24 +76,47 @@ export function tick(before: Run, dt: number): Run {
     return s;
 }
 
+const PASSAGE_S = 0.9;
+
+function enter(to: number | 'finish') {
+    // Let the relic reach its slot before the whiteout begins.
+    const progress = to === -1 ? -0.65 / PASSAGE_S : 0;
+    return { passage: { to, progress }, vx: 0, vy: 0, hit: 0, crouching: false, jumpWish: 0, hitWish: 0 };
+}
+
+function cross(s: Run, dt: number) {
+    const { to, progress } = s.passage!;
+    const next = progress + dt / PASSAGE_S;
+    if (progress < 0.5 && next >= 0.5) {
+        if (to === -1 && s.forest) {
+            Object.assign(s, s.forest, {
+                items: s.forest.items.map(item => ({ ...item })), foes: s.forest.foes.map(foe => ({ ...foe })),
+                forest: undefined, x: s.doors[s.room], h: 0, standing: 0, safe: SAFE_S,
+            });
+        } else if (typeof to === 'number' && to >= 0) {
+            const { end, pads, posts, foes, items } = s;
+            Object.assign(s, route(s.level, to), { forest: { room: -1, end, pads, posts, foes, items }, x: COURSE.start, safe: 1 });
+        }
+    }
+    s.passage = next < 1 ? { to, progress: next } : undefined;
+    if (!s.passage && to === 'finish') s.phase = 'won';
+}
+
 function step(s: Run, dt: number): void {
     s.time += dt;
+    if (s.passage) return cross(s, dt);
     for (const key of ['safe', 'hurt', 'hit', 'cool'] as const) s[key] = Math.max(0, s[key] - dt);
     const from = s.h;
     walk(s, dt);
     fall(s, dt);
     collect(s);
-    fight(s, from);
-    if (s.phase !== 'playing') return;
     if (s.room >= 0 && s.relics.includes(s.room) && s.forest) {
-        const x = s.doors[s.room];
-        Object.assign(s, s.forest, {
-            items: s.forest.items.map(item => ({ ...item })),
-            foes: s.forest.foes.map(foe => ({ ...foe })),
-            forest: undefined, x, h: 0, vx: 0, vy: 0, standing: 0, safe: SAFE_S, hit: 0,
-        });
-    } else if (s.room < 0 && s.relics.length === RELICS.length && s.x >= s.end - 18 && s.h < 140) {
-        s.phase = 'won';
+        Object.assign(s, enter(-1));
+        return;
+    }
+    fight(s, from);
+    if (s.phase === 'playing' && s.room < 0 && s.relics.length === RELICS.length && s.x >= s.end - 18 && s.h < 140) {
+        Object.assign(s, enter('finish'));
     }
 }
 
