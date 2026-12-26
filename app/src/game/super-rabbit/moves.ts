@@ -1,7 +1,7 @@
 import { attached, entrance, grip, swim, swimLimit } from './traversal';
 import { fire, projectiles } from './arsenal';
 import type { RabbitRun, RabbitWeapon } from '../../components';
-import { COURSE, GAP, doors, route, RELICS } from './level';
+import { COURSE, GAP, GEMS, CARROTS, ENEMIES, doors, route, RELICS } from './level';
 
 export type Press = RabbitWeapon | 'start' | 'bag' | 'jump' | 'drop' | 'hit';
 /** What is held down: the direction and the hit button. */
@@ -45,6 +45,8 @@ const BODY = 106;
 export function fresh(level = 1): Run {
     const start = route(level, -1);
     return {
+        totals: { carrots: CARROTS, gems: GEMS, kills: ENEMIES, end: COURSE.end },
+        refill: { sling: 6, blaster: 9, bomb: 2, grenade: 3 },
         passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, mapOpen: false, savedForest: false, ammo: { sling: 12, blaster: 18, bomb: 3, grenade: 5 }, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
         takeoff: 0, airJump: false, swimming: false, gliding: false, climbing: false,
         phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 1, charge: { glide: 10, climb: 10, swing: 10, dive: 36 },
@@ -232,11 +234,12 @@ function collect(s: Run): void {
         if (item.kind === 'heart' && s.hearts === HEARTS) continue; // it waits until it is needed
         item.taken = true;
         if (item.kind === 'chest') {
-            s.ammo.sling += 6;
-            s.ammo.blaster += 9;
-            s.ammo.bomb += 2;
-            s.ammo.grenade += 3;
-        } else if (item.kind === 'tank') s.scuba = true;
+            item.openedAt = s.time;
+            for (const key of Object.keys(s.refill) as (keyof Run['refill'])[]) s.ammo[key] += s.refill[key];
+        } else if (item.kind === 'tank') {
+            s.scuba = true;
+            item.openedAt = s.time;
+        }
         else if (item.kind === 'heart') s.hearts++;
         else if (item.kind === 'gem') s.gems++;
         else if (item.kind === 'coin') s.coins++;

@@ -53,6 +53,7 @@
 | Код | Роля | Форма | Фон | Описание за GPT |
 |---|---|---|---|---|
 | super-rabbit/hero.glb | ✅ 3D заек | 11 клипа | GLB | Клякането и пълзенето са адаптирани от запазения клип за клякане от Meshy. Крилото е част от модела в Three.js. Плуването е пренесено от Meshy Swim Forward (569). За climb, swing и glide са адаптирани съответно ходене, скок и покой от Meshy с допълнителни пози на гръбнака, лапите и краката. |
+| super-rabbit/shield, open-chest | ✅ `rabbitShield`, `rabbitOpenChest` | до 256×256 | прозрачни | Щитът в раницата и на бутона, отворен магически сандък. |
 | super-rabbit/map | ✅ `rabbitMap` | 1024×1536 | плътен | Карта на Слънчевата гора с древния дъб и настъпващата сянка. |
 | super-rabbit/forest, ground, ledge, tree, bush, carrot, gem, heart, ogre, bat, gate | ✅ `rabbitForest` … `rabbitGate` | различни | forest плътен, другите прозрачни | Слънчева гора, земя, платформа, дърво, храст, морков, кристал, сърце, двама врагове и портата. |
 | super-rabbit/door, coin, key, acorn, feather, moon, sun | ✅ тайни пътеки | квадрат | прозрачен | Врата, монета и петте реликви. |

@@ -82,7 +82,7 @@ for (const weapon of ['bomb', 'grenade', 'blaster', 'sling'] as const) {
     check(!tick(press(empty, 'hit'), 0.1).shots.length, 'empty weapon blocked');
     const cache = empty.items.find(i => i.kind === 'chest')!;
     const refill = tick({ ...alone(empty), x: cache.x, h: cache.h - 40, standing: null }, 0.01);
-    check(refill.ammo[weapon] > 0 && tick(refill, 0.01).ammo[weapon] === refill.ammo[weapon], 'cache pays once');
+    check(refill.items.some(i => i.openedAt !== undefined) && refill.ammo[weapon] === refill.refill[weapon] && tick(refill, 0.01).ammo[weapon] === refill.ammo[weapon], 'cache pays once');
     const target = weapon === 'bomb' ? 170 : weapon === 'grenade' ? 450 : 390;
     const trial = { ...armed, safe: 2, pads: [], foes: [{ ...armed.foes[0], x: target }], posts: [{ ...armed.posts[0], x: target }] };
     check(tick(press(trial, 'hit'), 1.55).kills === 1, 'damage from ' + weapon);
@@ -133,6 +133,8 @@ for (let level = 1; level <= 10; level++) {
 }
 const allRoutes = [-1, 0, 1, 2, 3, 4].map(room => route(1, room));
 check(allRoutes.flatMap(r => r.items).filter(i => i.kind === 'gem').length === GEMS, 'crystals');
+check(allRoutes.flatMap(r => r.items).filter(i => i.kind === 'carrot').length === fresh().totals.carrots, 'carrot total in bag');
+check(allRoutes.reduce((n,r) => n + r.foes.length, 0) === fresh().totals.kills, 'enemy total in bag');
 check(COURSE.end === 21600 + GAP.radius * 2 && LENGTH === 5400, 'course lengths');
 check(tick(hold(fresh(), { ...still, down: true }), 0.1).crouching, 'duck');
 check(tick({ ...fresh(), x: COURSE.end }, 0.02).phase === 'playing', 'gate locked');

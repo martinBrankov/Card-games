@@ -1,9 +1,10 @@
+import { RabbitBag, WEAPONS } from './RabbitBag';
 import { MeshRope, Point, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import type { RabbitRun } from './RabbitView';
+import type { RabbitRun, RabbitItem } from './RabbitView';
 
-export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'passage', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map'] as const;
+export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'passage', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map', 'shield', 'openChest'] as const;
 export const PORTALS = RABBIT_KIT.slice(16, 22);
-export const WEAPONS = ['bolt', 'sling', 'blaster', 'bomb', 'grenade'] as const;
+export { WEAPONS };
 export type RabbitWeapon = typeof WEAPONS[number];
 export type RabbitZone = { x: number; h: number; kind: 'vine' | 'ladder' | 'tunnel' } | { x: number; h: number; radius: number; kind: 'gap' } | { x: number; h: number; radius: number; floor: number; kind: 'lake' };
 export type Skill = 'glide' | 'climb' | 'swing' | 'dive';
@@ -32,12 +33,7 @@ export interface RabbitGear {
 type Grip = { x: number; y: number };
 type Kit = typeof RABBIT_KIT[number];
 
-export function drawShield(g: Graphics, x: number, y: number, r: number) {
-    g.moveTo(x, y - r * 0.54).lineTo(x + r * 0.42, y - r * 0.36)
-        .quadraticCurveTo(x + r * 0.42, y + r * 0.3, x, y + r * 0.53)
-        .quadraticCurveTo(x - r * 0.42, y + r * 0.3, x - r * 0.42, y - r * 0.36)
-        .closePath().fill(0x287ca9).stroke({ color: 0x9fffff, width: 2.5 });
-}
+export type KitArt = Kit | 'carrot' | 'gem' | 'key' | 'acorn' | 'feather' | 'moon' | 'sun' | 'heart';
 
 /** Draw only nearby equipment. Keep sprites pooled across frames and room changes. */
 export class RabbitKit {
@@ -47,23 +43,20 @@ export class RabbitKit {
     private readonly effects: Graphics;
     private readonly water: Graphics;
     readonly bag: Sprite;
-    private readonly loot: Sprite[];
-    private readonly counts: Text[];
-    private readonly rows: Text[];
     private readonly button: Graphics;
     private readonly ability: Sprite;
     private readonly timer: Text;
     private readonly rounds: Text;
-    private readonly stock: Text[];
     private readonly down: Sprite;
     private readonly action: Sprite;
-    private readonly menu: Container;
-    private readonly slots: Sprite[];
-    private readonly border: Graphics;
-    private readonly label: Text;
+    private readonly menu: RabbitBag;
+    private readonly aura: Graphics;
+    private readonly notice: Container;
+    private lastChest = -Infinity;
 
-    constructor(private readonly world: Container, private readonly rigging: Container, ui: Container, private readonly texture: (name: Kit | 'carrot' | 'gem' | 'key' | 'acorn' | 'feather' | 'moon' | 'sun') => Texture) {
+    constructor(private readonly world: Container, private readonly rigging: Container, ui: Container, private readonly texture: (name: KitArt) => Texture) {
 
+        this.aura = rigging.addChild(new Graphics());
         this.effects = world.addChild(new Graphics());
         this.water = world.addChild(new Graphics());
         const icon = (parent: Container, key: Kit) => {
@@ -83,19 +76,55 @@ export class RabbitKit {
         this.timer = text(ui, 14);
         this.action = icon(ui, 'bolt');
         this.rounds = text(ui, 14);
-        this.menu = ui.addChild(new Container());
-        this.border = this.menu.addChild(new Graphics());
-        this.loot = (['carrot','gem','mask','key','acorn','feather','moon','sun'] as const).map(k => {
-            const sprite = this.menu.addChild(new Sprite(this.texture(k)));
-            sprite.anchor.set(0.5);
-            return sprite;
+        this.notice = ui.addChild(new Container());
+        const bg = this.notice.addChild(new Graphics());
+        bg.roundRect(-161,0,322,90,18).fill({color:0x101827,alpha:.96}).stroke({width:1.6,color:0xffda83});
+        const title = text(this.notice,15);
+        title.text = 'Получени боеприпаси';
+        title.y = 17;
+        WEAPONS.slice(1).forEach((key,i) => {
+            const sprite = icon(this.notice,key);
+            sprite.position.set(-133+i*78,57);
+            sprite.setSize(39,39);
+            const amount = text(this.notice,18);
+            amount.position.set(sprite.x+36,57);
+            this.awards.push(amount);
         });
-        this.counts = [text(this.menu, 17), text(this.menu, 17)];
-        this.rows = [text(this.menu, 15), text(this.menu, 15), text(this.menu, 13)];
-        this.slots = WEAPONS.map(k => icon(this.menu, k));
-        this.stock = WEAPONS.map(() => text(this.menu, 15));
-        this.label = this.menu.addChild(new Text({ style: { fill: 0xffe399, fontSize: 16, fontWeight: 'bold' } }));
-        this.label.anchor.set(0.5);
+        this.menu = ui.addChild(new RabbitBag(texture));
+    }
+
+    private readonly awards: Text[] = [];
+
+    beginChests() {
+        this.aura.clear();
+        this.lastChest = -Infinity;
+    }
+
+    chest(sprite: Sprite, item: RabbitItem, s: RabbitRun) {
+        const age = item.openedAt === undefined ? Infinity : s.time-item.openedAt;
+        const gear = item.kind === 'tank';
+        if (!gear && item.taken) this.lastChest = Math.max(this.lastChest,item.openedAt ?? -Infinity);
+        sprite.visible = !item.taken || age < 1.5;
+        if (!sprite.visible) return;
+        const x = item.x, phase = s.time*2.7+x;
+        const y = (gear ? -6 : 18-item.h) + Math.sin(phase)*7;
+        sprite.y = y;
+        const open = item.taken && age >= .12;
+        sprite.texture = this.texture(open ? 'openChest' : 'chest');
+        const pop = item.taken ? Math.sin(Math.min(1,age/.32)*Math.PI) : 0;
+        sprite.setSize(68+pop*12,(open ? 74 : 68)*(1+pop*(open ? .16 : -.16)));
+        if (gear) sprite.scale.set(sprite.scale.x*1.25,sprite.scale.y*1.25);
+        sprite.alpha = item.taken ? Math.min(1,(1.5-age)*2) : 1;
+        if (Math.abs(s.x-x)>1050 || Math.abs(s.h-item.h)>760) return;
+        const g = this.aura, alpha = sprite.alpha;
+        const color = open ? 0xffdd66 : 0x4ffff5;
+        for (let i=0;i<5;i++) g.circle(x,y-33,37+i*5+pop*23).fill({color,alpha:alpha*.054});
+        g.ellipse(x,y-3,33+4*Math.sin(phase),6).stroke({color,width:2,alpha:.68*alpha});
+        for (let i=0;i<14;i++) {
+            const a = i*2.4+phase, t = (s.time*.67+i*.27)%1;
+            const px = x+(39+pop*23)*Math.cos(a), py = y+Math.sin(a)*8-t*(open ? 110 : 81);
+            g.circle(px,py,1.3+1.6*t).fill({color:i%2 ? color : 0xffec94,alpha:alpha*Math.sin(t*Math.PI)});
+        }
     }
 
     private put(key: Kit, x: number, y: number, w: number, h = w, facing = 1) {
@@ -265,8 +294,7 @@ export class RabbitKit {
     }
 
     select(x: number, y: number) {
-        const index = this.slots.findIndex(slot => Math.hypot(x - slot.x, y - slot.y) <= slot.width * 0.72);
-        return WEAPONS[index] ?? 'bag';
+        return this.menu.select(x,y);
     }
 
     hud(s: RabbitRun, width: number, height: number, pads: { x: number; y: number; r: number; key: string }[], inset: number) {
@@ -300,58 +328,34 @@ export class RabbitKit {
             this.timer.text = Math.ceil(Math.abs(left)) + 'с';
             if (this.timer.visible) ring.roundRect(this.timer.x - 16, this.timer.y - 9, 32, 18, 8).fill(0x111114);
         }
-        this.action.visible = s.entrance >= 0 || s.weapon !== 'bolt';
-        this.action.texture = this.texture(PORTALS[s.entrance] ?? s.weapon);
+        this.action.visible = true;
+        this.action.texture = this.texture(PORTALS[s.entrance] ?? (s.weapon === 'bolt' ? 'shield' : s.weapon));
         this.action.position.set(attack.x, attack.y);
         this.action.setSize(attack.r * 1.45, attack.r * 1.45);
         this.rounds.visible = s.weapon !== 'bolt' && s.entrance < 0;
         this.action.alpha = 1;
         if (this.rounds.visible && s.weapon !== 'bolt') {
+            this.action.y -= attack.r * .2;
+            this.action.setSize(attack.r*1.12,attack.r*1.12);
             const count = s.ammo[s.weapon];
             this.action.alpha = count ? 1 : 0.35;
             this.rounds.text = String(count);
             this.rounds.style.fill = count ? 0xffdf8d : 0xff825d;
-            this.rounds.position.set(attack.x, attack.y + attack.r * 0.6);
+            this.rounds.scale.set(Math.min(1,unit));
+            this.rounds.position.set(attack.x, attack.y + attack.r * 0.69);
             ring.roundRect(this.rounds.x - 15, this.rounds.y - 9, 30, 18, 8).fill(0x111114);
         }
-        this.menu.visible = s.bagOpen;
-        if (!s.bagOpen) return;
-        const step = Math.min(72, (width - 34) / 5, (height - 24) / 5.2), y = height / 2 + step * 1.49;
-        const g = this.border.clear(), cx = width / 2;
-        g.rect(0, -inset, width, height + inset).fill({ color: 0x08051c, alpha: 0.64 });
-        g.roundRect(cx - step * 2.5 - 8, y - step * 4, step * 5 + 16, step * 5.1, 22)
-            .fill(0x171720).stroke({ width: 2, color: 0xffd173 });
-        this.rows.forEach((row, i) => {
-            row.text = ['Запаси', 'Реликви   ' + s.relics.length + ' / 5', 'Затвори с докосване извън чантата'][i];
-            row.position.set(cx, y + [-3.65, -2.37, 0.77][i] * step);
-            row.scale.set(Math.min(1, step / 54));
-        });
-        this.loot.forEach((icon, i) => {
-            icon.position.set(cx + (i < 3 ? (i - 1) * 1.62 - 0.29 : i - 5) * step, y - step * (i < 3 ? 3.06 : 1.76));
-            icon.setSize(step * 0.66, step * 0.66);
-            icon.alpha = i < 2 || (i === 2 ? s.scuba : s.relics.includes(i - 3)) ? 1 : 0.22;
-            if (i < 2) {
-                this.counts[i].position.set(icon.x + step * 0.71, icon.y);
-                this.counts[i].text = String(i ? s.gems : s.carrots);
-            }
-        });
-        for (const dy of [-2.7, -1.29]) g.moveTo(cx - step * 2.25, y + dy * step).lineTo(cx + step * 2.25, y + dy * step).stroke({color: 0x665238, width: 1});
-        this.label.position.set(cx, y - step * 0.91);
-        this.label.text = 'Арсенал  •  ' + ['Щит', 'Прашка', 'Бластер', 'Бомба', 'Граната'][WEAPONS.indexOf(s.weapon)];
-        this.slots.forEach((slot, i) => {
-            slot.position.set(width / 2 + step * (i - 2), y);
-            slot.setSize(step * 0.59, step * 0.59);
-            const weapon = WEAPONS[i];
-            const amount = weapon === 'bolt' ? Infinity : s.ammo[weapon];
-            slot.visible = weapon !== 'bolt';
-            slot.alpha = amount ? 1 : 0.33;
-            const badge = this.stock[i];
-            badge.text = weapon === 'bolt' ? '∞' : String(amount);
-            badge.style.fill = amount ? 0xffde86 : 0xff825d;
-            badge.position.set(slot.x, y + step * 0.34);
-            g.circle(slot.x, slot.y, step * 0.44).fill(s.weapon === WEAPONS[i] ? 0x99713d : 0x100e19)
-                .stroke({ color: 0xffdc86, width: 1.4 });
-            if (weapon === 'bolt') drawShield(g, slot.x, y - step * 0.065, step * 0.48);
-        });
+        const age = s.time - this.lastChest;
+        this.notice.visible = age < 3.2 && !s.bagOpen;
+        if (this.notice.visible) {
+            this.notice.alpha = Math.min(1,age*8,(3.2-age)*3);
+            this.notice.position.set(width/2,58+12*this.notice.alpha);
+            this.notice.scale.set(Math.min(1.18,(width-16)/322));
+            this.awards.forEach((text,i) => {
+                const key = WEAPONS[i+1];
+                if (key !== 'bolt') text.text = '+' + s.refill[key];
+            });
+        }
+        this.menu.layout(s,width,height,inset);
     }
 }

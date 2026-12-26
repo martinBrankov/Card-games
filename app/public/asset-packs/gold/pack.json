@@ -611,6 +611,8 @@
     "rabbitLadder": "games/super-rabbit/rootLadder.webp",
     "rabbitTunnel": "games/super-rabbit/tunnel.webp",
     "rabbitChest": "games/super-rabbit/chest.webp",
+    "rabbitOpenChest": "games/super-rabbit/open-chest.webp",
+    "rabbitShield": "games/super-rabbit/shield.webp",
     "rabbitCoral": "games/super-rabbit/coral.webp",
     "rabbitFlag": "games/super-rabbit/flag.webp",
     "rabbitWings": "games/super-rabbit/wings.webp",

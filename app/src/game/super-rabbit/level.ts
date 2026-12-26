@@ -139,6 +139,7 @@ export function route(level: number, room: number) {
 
 export const PADS = route(1, -1).pads;
 export const GEMS = 12 + 29 + 4 * GEM_PADS.length + RELICS.length * (GROUND_CARROTS.length + BASE.length - HEART_PADS.length);
+export const CARROTS = 4 * (GROUND_CARROTS.length + 3 * (BASE.length - HEART_PADS.length - GEM_PADS.length));
 export const ENEMIES = (4 + RELICS.length) * POSTS.length;
 export function doors(pads: RabbitPad[]) {
     const ordered = [...pads].sort((a, b) => a.x - b.x);

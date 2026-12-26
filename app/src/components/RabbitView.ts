@@ -9,7 +9,7 @@ import { fontFamily } from '../elements/base/theme';
 import { fadeHint, shadeHint } from './base/hint';
 import type { RabbitHero } from './RabbitHero';
 
-import { drawShield, RabbitKit, RABBIT_KIT, PORTALS, WEAPONS, type RabbitGear, type RabbitWeapon } from './RabbitKit';
+import { RabbitKit, RABBIT_KIT, PORTALS, WEAPONS, type RabbitGear, type RabbitWeapon } from './RabbitKit';
 import { RabbitRewards } from './RabbitRewards';
 import type { RabbitEnemies } from './RabbitEnemies';
 
@@ -25,6 +25,7 @@ export interface RabbitItem {
     h: number;
     taken: boolean;
     underwater?: boolean;
+    openedAt?: number;
 }
 export interface RabbitFoe {
     x: number;
@@ -60,6 +61,8 @@ export interface RabbitRun extends RabbitGear {
     carrots: number;
     gems: number;
     kills: number;
+    totals: { carrots: number; gems: number; kills: number; end: number };
+    refill: RabbitGear['ammo'];
     /** Seconds left: it cannot be hurt; its hit is still going. */
     safe: number;
     hurt: number;
@@ -133,7 +136,7 @@ const GOLD = 0xffd98a;
 /** The ground stands this far down the screen. */
 const GROUND_AT = 0.76;
 const PANEL_W = 336;
-const PANEL_H = 58;
+const PANEL_H = 42;
 
 type Key = 'left' | 'right' | 'drop' | 'hit' | 'jump';
 interface Pad {
@@ -200,6 +203,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private hero?: RabbitHero;
     private enemies?: RabbitEnemies;
     private readonly terrain: Container;
+    private coralChest?: Sprite;
     private readonly doors: Sprite[] = [];
     private readonly kit: RabbitKit;
     private readonly mapView: RabbitMap;
@@ -436,7 +440,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
         if (run.room === 5) {
             for (let i = 0; i < 5; i++) this.picture(this.terrain, 'bush', 74 + i * 211, 24, 134);
-            this.picture(this.terrain, 'chest', 770, 5, 112);
+            this.coralChest = this.picture(this.terrain, 'chest', 770, 5, 112);
         }
         if (run.room < 0) run.doors.forEach((x, i) => {
             const h = run.doorHeights[i], size = i === 5 ? 81 : 162;
@@ -512,7 +516,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 this.placeControls();
             }
             if (this.run?.bagOpen) {
-                this.notify('press', this.kit.select(x, y));
+                const key = this.kit.select(x, y);
+                if (key) this.notify('press', key);
+                else this.render();
                 return;
             }
             if (Math.hypot(x - this.kit.bag.x, y - this.kit.bag.y) < this.kit.bag.width * 0.76) {
@@ -643,7 +649,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 this.burst(item.x, -item.h, colour, 5);
                 const target = item.kind === 'heart' ? this.hearts[before.hearts] : this.kit.bag;
                 const special = item.kind === 'tank' || TREASURES.some(k => k === item.kind);
-                if (target) this.rewards.launch(this.itemsLayer.children[i] as Sprite, target, run.time, colour, special, this.zoom);
+                if (target && item.kind !== 'chest') this.rewards.launch(this.itemsLayer.children[i] as Sprite, target, run.time, colour, special, this.zoom);
             });
             run.foes.forEach((foe, i) => {
                 if (foe.beaten && !before.foes[i].beaten) this.burst(foe.x, -36 - foe.h, 0xffca4e);
@@ -782,8 +788,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             door.alpha = clamp((125 - distance) / 65, 0, 1);
         });
         this.foesLayer.visible = !this.enemies?.draw(run, camera, width);
+        this.kit.beginChests();
         run.items.forEach((item, i) => {
             const sprite = this.itemsLayer.children[i];
+            if (item.kind === 'chest') {
+                this.kit.chest(sprite as Sprite, item, run);
+                return;
+            }
+            if (item.kind === 'tank' && this.coralChest) this.kit.chest(this.coralChest, item, run);
             sprite.visible = !item.taken;
             sprite.y = 18 - item.h + Math.sin(run.time * 3 + item.x) * 5;
         });
@@ -937,12 +949,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             const w = this.hint.width + 16;
             g.roundRect((this.w - w) / 2, y + 22, w, 32, 12).fill({ color: FACE, alpha: 0.9 }).stroke({ color: GOLD, width: 1 });
         }
-        const way = width - (this.pauseAt ? 78 : 40);
-        const done = clamp(run.x / run.end, 0, 1);
-        g.roundRect(left + 20, top + 41, way, 7, 3.5).fill({ color: 0x000000, alpha: 0.6 });
-        g.roundRect(left + 20, top + 41, Math.max(7, way * done), 7, 3.5).fill(0x8fe04a);
-        g.circle(left + 20 + Math.max(3.5, way * done), top + 44.5, 5).fill(0xffffff);
-
         const ink = glass ? this.frost.ink : 0xffffff;
         if (this.pauseAt) {
             const { x, y } = this.pauseAt;
@@ -960,11 +966,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         if (run && key === 'drop' && (run.swimming || run.zones.some(z => z.kind === 'tunnel' && Math.abs(z.x - run.x) < 209))) return;
         if (run && key === 'jump' && (run.swing || run.climbing || run.gliding || run.zones.some(z =>
             z.kind === 'gap' ? Math.abs(z.x - run.x) < z.radius + 320 : (z.kind === 'ladder' || z.kind === 'vine') && Math.abs(z.x - run.x) < 60))) return;
-        if (key === 'hit' && this.run && (this.run.entrance >= 0 || this.run.weapon !== 'bolt')) return;
-        if (key === 'hit') {
-            drawShield(g, x, y, r);
-            return;
-        }
+        if (key === 'hit') return;
         const s = r * 0.36;
         const shape: Record<Key, number[]> = {
             left: [-1.1, 0, 0.7, -1.05, 0.7, 1.05],
