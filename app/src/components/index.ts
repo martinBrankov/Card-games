@@ -119,3 +119,4 @@ export { SprintView, type SprintTexts, type SprintViewConfig } from './SprintVie
 export { SamuraiView, type SamuraiTexts, type SamuraiViewConfig } from './SamuraiView';
 export { ArrowCubeView } from './ArrowCubeView';
 export { VoxelView, type VoxelViewConfig, type VoxelViewCommands, type VoxelViewOutput, type VoxelViewTexts, type VoxelFrame, type VoxelInput, type VoxelPalette, type VoxelBlockLook, type VoxelCell, type VoxelFigure, type VoxelHud, type VoxelResult, type VoxelSize } from './VoxelView';
+export { RABBIT_KIT, type RabbitWeapon, type RabbitZone } from './RabbitKit';

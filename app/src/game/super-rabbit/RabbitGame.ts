@@ -1,5 +1,5 @@
 import { animationFrames } from 'rxjs';
-import { RabbitView, type Settings } from '../../components';
+import { RABBIT_KIT, RabbitView, type Settings } from '../../components';
 import { AdventureDialog } from '../base/AdventureDialog';
 import { Game } from '../base/Game';
 import { GameFactory } from '../base/GameFactory';
@@ -7,15 +7,18 @@ import type { GameHost, SceneSize } from '../base/GameHost';
 import { RABBIT_TEXTS } from './config';
 import { COURSE, GEMS, PADS, ENEMIES } from './level';
 import { HEARTS, HIT_S, type Run } from './moves';
+import { restore, save } from './checkpoint';
 import { RabbitLogic } from './RabbitLogic';
 
+const SAVE = 'super-rabbit.door.v1';
+const roles = RABBIT_KIT.map(key => key[0].toUpperCase() + key.slice(1));
 type Config = { assetPack: string };
 
 const fill = (text: string, values: Record<string, number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 
 class RabbitFactory extends GameFactory<Config, RabbitView, RabbitLogic> {
     protected readonly assetRoles = [];
-    protected readonly optionalAssetRoles = ['Forest', 'Ground', 'Ledge', 'Tree', 'Bush', 'Carrot', 'Gem', 'Heart', 'Ogre', 'Bat', 'Gate', 'Door', 'Coin', 'Key', 'Acorn', 'Feather', 'Moon', 'Sun',
+    protected readonly optionalAssetRoles = [...roles, 'Forest', 'Ground', 'Ledge', 'Tree', 'Bush', 'Carrot', 'Gem', 'Heart', 'Ogre', 'Bat', 'Gate', 'Door', 'Coin', 'Key', 'Acorn', 'Feather', 'Moon', 'Sun',
         'Magic', 'Ember', 'EmberLedge', 'Moss', 'MossLedge', 'Frost', 'FrostLedge', 'Shade', 'ShadeLedge', 'Scarab', 'ScarabLedge'].map((name) => 'rabbit' + name);
     createComponents() {
         const art = (name: string) => this.optionalAsset('rabbit' + name);
@@ -27,6 +30,7 @@ class RabbitFactory extends GameFactory<Config, RabbitView, RabbitLogic> {
             hearts: HEARTS,
             castSeconds: HIT_S,
             assets: {
+                ...Object.fromEntries(RABBIT_KIT.map((key, i) => [key, art(roles[i])])),
                 magic: art('Magic'), ember: art('Ember'), emberLedge: art('EmberLedge'),
                 moss: art('Moss'), mossLedge: art('MossLedge'),
                 frost: art('Frost'), frostLedge: art('FrostLedge'),
@@ -49,6 +53,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
     private readonly dialog = new AdventureDialog(this.host);
     private view!: RabbitView;
     private logic!: RabbitLogic;
+    private checkpoint?: string;
 
     constructor(settings: Settings<Config>, host: GameHost) {
         super('SuperRabbit', { assetPack: 'gold' }, settings, host);
@@ -75,7 +80,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         this.listen(this.host.page.hidden$, (hidden) => {
             if (hidden && this.logic.snapshot?.context.phase === 'playing') this.logic.send({ type: 'pause' });
         });
-        this.onCommand('restart', () => this.logic.send({ type: 'restart' }));
+        this.onCommand('restart', () => this.restart());
     }
 
     protected layout(size: SceneSize) {
@@ -84,8 +89,18 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
 
     protected run() {
         this.logic.start(undefined);
+        const saved = this.host.storage.get(SAVE);
+        const run = restore(saved);
+        if (run && saved) {
+            this.checkpoint = saved;
+            this.logic.send({ type: 'restore', run });
+        }
         let previous = this.current;
         this.listen(this.logic.state$, ({ context }) => {
+            if (context.checkpoint && context.checkpoint !== previous.checkpoint && context.time > 0) {
+                this.checkpoint = save(context);
+                this.host.storage.set(SAVE, this.checkpoint);
+            }
             this.view.commands.emit('frame', context);
             this.announce(previous, context);
             previous = context;
@@ -117,6 +132,12 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         if (now.phase !== before.phase && now.phase === 'lost') this.notify('lose');
     }
 
+    private restart(next = false) {
+        this.checkpoint = undefined;
+        this.host.storage.set(SAVE, null);
+        this.logic.send({ type: next ? 'next' : 'restart' });
+    }
+
     private showDialog(s: Run) {
         const t = RABBIT_TEXTS;
         const paused = s.phase === 'pause';
@@ -128,8 +149,13 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
                 progress: { label: t.gems, count: s.gems, total: GEMS, elapsed: Math.floor(s.time) },
             },
             resume: paused ? t.resume : undefined,
-            restart: paused ? t.restart : s.phase === 'won' ? t.next : t.again,
-        }, (action) => this.logic.send({ type: action === 'resume' ? 'pause' : s.phase === 'won' ? 'next' : 'restart' }));
+            restart: paused ? t.restart : s.phase === 'won' ? t.next : this.checkpoint ? 'От последната врата' : t.again,
+        }, action => {
+            if (action === 'resume') return this.logic.send({ type: 'pause' });
+            const run = s.phase === 'lost' && restore(this.checkpoint ?? null);
+            if (run) this.logic.send({ type: 'restore', run });
+            else this.restart(s.phase === 'won');
+        });
     }
 
     protected teardown() {

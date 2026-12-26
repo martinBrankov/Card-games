@@ -6,6 +6,7 @@ import { fontFamily } from '../elements/base/theme';
 import { fadeHint, shadeHint } from './base/hint';
 import type { RabbitHero } from './RabbitHero';
 
+import { RabbitKit, RABBIT_KIT, PORTALS, WEAPONS, type RabbitGear, type RabbitWeapon } from './RabbitKit';
 import { RabbitRewards } from './RabbitRewards';
 import type { RabbitEnemies } from './RabbitEnemies';
 
@@ -16,10 +17,11 @@ export interface RabbitPad {
     w: number;
 }
 export interface RabbitItem {
-    kind: 'carrot' | 'gem' | 'heart' | 'coin' | typeof TREASURES[number];
+    kind: 'tank' | 'carrot' | 'gem' | 'heart' | 'coin' | typeof TREASURES[number];
     x: number;
     h: number;
     taken: boolean;
+    underwater?: boolean;
 }
 export interface RabbitFoe {
     x: number;
@@ -31,7 +33,7 @@ export interface RabbitFoe {
     defeatedAt?: number;
 }
 /** One frame of the run. Lengths in world points, heights above the ground. */
-export interface RabbitRun {
+export interface RabbitRun extends RabbitGear {
     phase: 'playing' | 'pause' | 'won' | 'lost';
     time: number;
     x: number;
@@ -78,7 +80,7 @@ const TRAILS = [
     { sky: 'shade', ledge: 'shadeLedge', rock: 0x211638, light: 0xcdaaff, rim: 14 },
     { sky: 'scarab', ledge: 'scarabLedge', rock: 0x59322b, light: 0xffe399, rim: 15 },
 ] as const;
-const ART = ['forest', 'ground', 'ledge', 'tree', 'bush', 'carrot', 'gem', 'heart', 'ogre', 'bat', 'gate', 'door', 'coin', ...TREASURES, 'magic',
+const ART = ['forest', 'ground', 'ledge', 'tree', 'bush', 'carrot', 'gem', 'heart', 'ogre', 'bat', 'gate', 'door', 'coin', ...TREASURES, 'magic', ...RABBIT_KIT,
     ...TRAILS.flatMap(trail => [trail.sky, trail.ledge])] as const;
 type Art = (typeof ART)[number];
 
@@ -100,8 +102,8 @@ export interface RabbitViewCommands {
 }
 export interface RabbitViewOutput {
     /** What is held now: the direction (-1, 0, 1) and the hit button. */
-    hold: { dir: number; hit: boolean; down: boolean };
-    press: 'jump' | 'drop' | 'hit';
+    hold: { dir: number; hit: boolean; down: boolean; up: boolean };
+    press: 'jump' | 'drop' | 'hit' | 'bag' | RabbitWeapon;
     /** The pause button or key; also the keyboard's answer to an open dialog. */
     pause: void;
 }
@@ -195,6 +197,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly doors: Sprite[] = [];
     private readonly treasures: Sprite[];
     private readonly coin: Sprite;
+    private readonly kit: RabbitKit;
     private readonly rewards: RabbitRewards;
     controlsShade: { color: number; alpha: number } | null = null;
     private readonly coins: Text;
@@ -245,6 +248,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.goal = count();
         this.hint = count();
         this.hint.anchor.set(0.5);
+        this.kit = new RabbitKit(this.world, this, key => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE);
         this.rewards = this.addChild(new RabbitRewards());
         this.rewards.eventMode = 'none';
         const shade = this.help.addChild(new Graphics());
@@ -297,8 +301,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         for (let i = 0; i * 789 < this.config.end * 0.62 + 2400; i++) {
             const x = i * 789 - 48;
             const tree = this.picture(this.trees, 'tree', x, 48, 402 + ((i * 91) % 130));
-            tree.tint = 0x91c9bc;
-            tree.alpha = 0.83;
+            tree.tint = 0xc3e6bb;
+
             if (i % 2) tree.scale.x *= -1;
             this.picture(this.trees, 'bush', x + 155, 24, 164 + (i % 3) * 52);
         }
@@ -314,7 +318,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const { end, pads } = run;
         for (const child of this.terrain.removeChildren()) child.destroy();
         this.doors.length = 0;
-        const trail = TRAILS[run.room];
+        const trail = TRAILS[run.room === 5 ? 2 : run.room];
+        this.sky.tint = run.room === 5 ? 0x51dfed : 0xffffff;
         this.trees.visible = this.near.visible = !trail;
         this.sky.texture = this.loadedTexture(this.config.assets[trail?.sky ?? 'forest'] ?? null) ?? Texture.WHITE;
         const rock = trail?.rock ?? 0x302021;
@@ -328,11 +333,27 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             const strip = this.picture(this.terrain, 'ground', i * 1040 + 520, 255, 1042, 344);
             if (i % 2) strip.scale.x *= -1;
         }
-        if (run.room < 0) for (const x of run.doors) {
-            this.doors.push(this.picture(this.terrain, 'door', x, 6, 166, 162));
-            this.picture(this.terrain, 'bush', x - 88, 18, 86);
-            this.picture(this.terrain, 'bush', x + 88, 18, 90);
+        for (const z of run.zones) {
+            if (z.kind === 'ladder') this.picture(this.terrain, 'ladder', z.x, 3, 83, z.h + 12);
+            if (z.kind === 'tunnel') this.picture(this.terrain, 'tunnel', z.x, -58, 290, 110);
+            if (z.kind === 'lake') {
+                const g = this.terrain.addChild(new Graphics());
+                g.rect(z.x - 270, -z.h, 540, z.h + 14).fill({ color: 0x074b89, alpha: 0.81 });
+                for (const side of [-1, 1]) {
+                    this.picture(this.terrain, 'coral', z.x + side * 197, 8, 118);
+                    this.picture(this.terrain, 'tunnel', z.x + side * 270, 20, 98, 210);
+                }
+            }
         }
+        if (run.room === 5) {
+            for (let i = 0; i < 7; i++) this.picture(this.terrain, 'coral', 65 + i * 165, 12, 176);
+            this.picture(this.terrain, 'chest', 770, 5, 96);
+        }
+        if (run.room < 0) run.doors.forEach((x, i) => {
+            const h = run.doorHeights[i], size = i === 5 ? 81 : 162;
+            this.doors.push(this.picture(this.terrain, PORTALS[i], x, 6 - h, size, size));
+            this.picture(this.terrain, 'bush', x - size * 0.46, 14 - h, size * 0.55);
+        });
         for (const pad of pads) this.picture(this.terrain, trail?.ledge ?? 'ledge', pad.x, 90 - (trail?.rim ?? 15) - pad.h, pad.w, 90);
         this.gate = this.picture(this.terrain, 'gate', end, 5, 220);
     }
@@ -394,6 +415,15 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 this.touch = true;
                 this.placeControls();
             }
+            if (this.run?.bagOpen) {
+                this.notify('press', this.kit.select(x, y));
+                return;
+            }
+            if (Math.hypot(x - this.kit.bag.x, y - this.kit.bag.y) < this.kit.bag.width * 0.6) {
+                this.letGo();
+                this.notify('press', 'bag');
+                return;
+            }
             const key = this.keyAt(x, y);
             if (!key) return;
             this.fingers.set(e.pointerId, key);
@@ -423,6 +453,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             if (e.code === 'Escape' || e.code === 'KeyP' || (over && e.code === 'Enter')) {
                 e.preventDefault();
                 if (!e.repeat) this.notify('pause');
+                return;
+            }
+            if (this.run?.bagOpen && e.code === 'KeyX') return;
+            if (!over && (e.code === 'KeyB' || /^Digit[1-5]$/.test(e.code))) {
+                if (!e.repeat) {
+                    this.letGo();
+                    this.notify('press', e.code === 'KeyB' ? 'bag' : WEAPONS[Number(e.code.slice(-1)) - 1]);
+                }
                 return;
             }
             const key = KEYS[e.code];
@@ -467,7 +505,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     }
 
     private tellHeld(): void {
-        this.notify('hold', { dir: Number(this.isHeld('right')) - Number(this.isHeld('left')), hit: this.isHeld('hit'), down: this.isHeld('drop') });
+        this.notify('hold', { dir: Number(this.isHeld('right')) - Number(this.isHeld('left')), hit: this.isHeld('hit'), down: this.isHeld('drop'), up: this.isHeld('jump') });
     }
 
     private letGo(): void {
@@ -490,16 +528,16 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.pave(run);
             this.fillLayers(run);
             this.camera = this.cameraGoal();
-            this.lift = 0;
+            this.lift = Math.max(0, run.h - 225);
         } else {
             run.items.forEach((item, i) => {
                 if (!item.taken || before.items[i].taken) return;
                 const colour = SPARK[item.kind] ?? GOLD;
                 this.burst(item.x, -item.h, colour, 5);
-                const target = item.kind === 'carrot' ? this.marks[0] : item.kind === 'gem' ? this.marks[1]
+                const target = item.kind === 'tank' ? this.kit.tank : item.kind === 'carrot' ? this.marks[0] : item.kind === 'gem' ? this.marks[1]
                     : item.kind === 'heart' ? this.hearts[before.hearts] : item.kind === 'coin' ? this.coin
                     : this.treasures[TREASURES.indexOf(item.kind)];
-                if (target) this.rewards.launch(this.itemsLayer.children[i] as Sprite, target, run.time, colour, this.treasures.includes(target), this.zoom);
+                if (target) this.rewards.launch(this.itemsLayer.children[i] as Sprite, target, run.time, colour, this.treasures.includes(target) || item.kind === 'tank', this.zoom);
             });
             run.foes.forEach((foe, i) => {
                 if (foe.beaten && !before.foes[i].beaten) this.burst(foe.x, -36 - foe.h, 0xffca4e);
@@ -510,7 +548,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.fly(dt);
         }
         if (run.phase !== 'playing') this.letGo();
-        this.hero?.pose({ facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching, cast: run.hit / this.config.castSeconds, grounded: run.standing !== null, dt: Math.max(0, dt) });
+        this.hero?.pose({ facing: run.facing, vx: run.climbing ? 225 : run.swimming ? 180 : run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching, cast: run.hit / this.config.castSeconds, grounded: run.standing !== null || run.climbing || run.swimming, climbing: run.climbing, hanging: !!run.swing || run.gliding, swimming: run.swimming, dt: Math.max(0, dt) });
         this.render();
     }
 
@@ -553,7 +591,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         if (!run) return;
         this.drawWorld(run);
         this.drawHud(run);
+        this.kit.hud(run, this.w, this.h, this.pads.find(p => p.key === 'hit') ?? { x: 0, y: 0, r: 0 });
         this.rewards.updateFlights(run.time);
+        if (this.rewards.pending(this.kit.tank)) this.kit.tank.visible = false;
         this.carrots.text = String(run.carrots - this.rewards.pending(this.marks[0]));
         this.gems.text = String(run.gems - this.rewards.pending(this.marks[1]));
         this.coins.text = String(run.coins - this.rewards.pending(this.coin));
@@ -578,9 +618,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
 
         this.gate.visible = run.room < 0 && run.relics.length === TREASURES.length;
         this.doors.forEach((door, i) => {
-            const distance = Math.abs(run.x - door.x);
-            door.visible = !run.relics.includes(i) && distance < 350;
-            door.alpha = clamp((350 - distance) / 180, 0, 1);
+            const distance = Math.hypot(run.x - door.x, run.h - run.doorHeights[i]);
+            door.visible = (i === 5 ? !run.scuba : !run.relics.includes(i)) && distance < 125;
+            door.alpha = clamp((125 - distance) / 65, 0, 1);
         });
         this.foesLayer.visible = !this.enemies?.draw(run, camera, width);
         run.items.forEach((item, i) => {
@@ -595,24 +635,33 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             sprite.scale.x = Math.abs(sprite.scale.x) * (foe.left ? 1 : -1); // the pictures look to the left
         });
         this.actor.position.set(run.x, 14 - run.h);
-        this.actor.visible = !!run.passage || run.hurt > 0 || run.safe <= 0 || run.phase !== 'playing' || Math.floor(run.time * 12) % 3 !== 0;
+        this.actor.visible = true;
+        this.actor.alpha = run.hurt > 0 ? 0.78 : 1;
+        this.actor.scale.y = run.crouching ? 0.56 : 1;
+        this.kit.draw(run, camera, width);
         this.standIn.scale.set(run.facing, run.crouching ? 0.65 : 1);
         let floor = 0;
         for (const pad of run.pads) if (Math.abs(run.x - pad.x) < pad.w * 0.47 && run.h >= pad.h) floor = Math.max(floor, pad.h);
         this.shadow.position.set(run.x, -floor);
-        this.shadow.alpha = 1 / (1 + Math.max(0, run.h - floor) * 0.018);
+        this.shadow.alpha = run.swimming ? 0 : 1 / (1 + Math.max(0, run.h - floor) * 0.018);
         this.shadow.scale.set(1 + (1 - this.shadow.alpha) * 0.32);
 
         const g = this.blows.clear();
-        for (const door of this.doors) {
-            if (!door.visible) continue;
+        for (const [i, door] of this.doors.entries()) {
+            if (!door.visible) {
+                // A faint mote is the only clue before the hidden entrance appears.
+                if (Math.abs(run.x - door.x) < 280 && !run.relics.includes(i) && !(i === 5 && run.scuba)) {
+                    g.circle(door.x, door.y - 44 + 6 * Math.sin(run.time * 3), 4).fill({ color: GOLD, alpha: 0.72 });
+                }
+                continue;
+            }
             for (let i = 0; i < 10; i++) {
                 const phase = i * 0.1 + run.time * 0.55;
                 const x = door.x + (70 + Math.sin(phase * 7) * 12) * (i % 2 ? -1 : 1);
-                g.circle(x, -125 * (phase % 1), 3.2).fill({ color: 0xffef80, alpha: door.alpha });
+                g.circle(x, door.y - 125 * (phase % 1), 3.2).fill({ color: 0xffef80, alpha: door.alpha });
             }
         }
-        this.spell.visible = run.hit > 0 && !run.hurt && this.spell.texture !== Texture.WHITE;
+        this.spell.visible = run.weapon === 'bolt' && run.hit > 0 && !run.hurt && this.spell.texture !== Texture.WHITE;
         if (this.spell.visible) {
             const progress = 1 - run.hit / this.config.castSeconds;
             const palms = this.standIn.visible ? undefined : this.hero?.palms;
@@ -723,8 +772,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.coin.position.set(left + width * 0.8, y + 10);
         this.coins.position.set(left + width * 0.84, y);
         this.coins.scale.set(0.9 * tight);
-        const near = run.standing === 0 && this.doors.some(door => door.visible && Math.abs(run.x - door.x) <= 95);
-        this.hint.text = near ? t.enter : run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
+        const near = run.entrance >= 0;
+        const zone = run.zones.find(z => Math.abs(z.x - run.x) < (z.kind === 'tunnel' ? 205 : 78));
+        const guide = run.checkpoint && run.time - run.checkpoint.time < 1.8 ? '⚑  Запазено при вратата'
+            : run.swing ? '← →  Люлей се  •  ↑  Отскочи'
+            : run.swimming ? (run.scuba ? '↓  Гмурни се' : 'Потърси акваланг в тайния проход')
+            : zone?.kind === 'ladder' ? '↑  Катерене' : zone?.kind === 'vine' ? '↑  Хвани лианата'
+            : zone?.kind === 'tunnel' ? '↓ + →  Пълзене' : run.airJump ? 'Задръж ↑ за делтапланер' : '';
+        this.hint.text = near ? (this.touch ? 'Натисни вратата' : t.enter) : guide ? guide : run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
         this.hint.visible = !!this.hint.text;
         if (this.hint.visible) {
             this.help.visible = false;
@@ -757,6 +812,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             g.circle(x, y, r).fill({ color: main ? 0xf09a1a : FACE, alpha: held ? 1 : 0.86 }).stroke({ color: held ? 0xffffff : GOLD, width: 2.4 });
             g.circle(x, y, r - 5).stroke({ color: GOLD, width: 1, alpha: 0.55 });
         }
+        if (key === 'hit' && this.run && (this.run.entrance >= 0 || this.run.weapon !== 'bolt')) return;
         const s = r * 0.36;
         const shape: Record<Key, number[]> = {
             left: [-1.1, 0, 0.7, -1.05, 0.7, 1.05],

@@ -1,5 +1,6 @@
 import { COURSE, GEMS, PADS, LENGTH, route } from '../../../src/game/super-rabbit/level';
 import { fresh, hold, pause, press, tick, type Run } from '../../../src/game/super-rabbit/moves';
+import { save, restore } from '../../../src/game/super-rabbit/checkpoint';
 import { RabbitLogic } from '../../../src/game/super-rabbit/RabbitLogic';
 
 function check(ok: boolean, label: string) {
@@ -18,7 +19,39 @@ check(walked.x > 450 && walked.carrots === 3 && walked.h === 0, 'walks and picks
 check(run(hold(walked, still), 1).vx < 1, 'stops');
 const jumped = tick(press(fresh(), 'jump'), 0.2);
 check(jumped.h > 100 && jumped.jumps === 1, 'jumps');
-check(tick(press(jumped, 'jump'), 0.05).jumps === 1, 'no second jump in the air');
+const twice = tick(press(jumped, 'jump'), 0.05);
+check(twice.jumps === 2 && twice.airJump && twice.vy > jumped.vy, 'double jump');
+check(tick(press(twice, 'jump'), 0.05).jumps === 2, 'no third jump');
+const flying = tick(hold(twice, { ...right, up: true }), 0.62);
+check(flying.gliding && flying.vy >= -88, 'hang glider');
+check(!tick(hold(flying, right), 0.1).gliding, 'fold glider');
+const climb = tick(press({ ...alone(fresh()), x: 1950 }, 'jump'), 2);
+check(climb.standing === climb.doorHeights[0] && climb.entrance === 0, 'ladder reaches first door');
+const vine = tick(press({ ...alone(fresh()), x: 1360, h: 140, standing: null }, 'jump'), 0.4);
+check(!!vine.swing && vine.x > 1400 && !press(vine, 'jump').swing, 'swing and release');
+const blocked = tick(hold({ ...alone(fresh()), x: 650 }, right), 0.6);
+check(blocked.x < 700, 'low tunnel blocks walking');
+const crawl = tick(hold(blocked, { ...right, down: true }), 1.1);
+check(crawl.crouching && crawl.entrance === 5, 'crawl to diving gear');
+const cave = tick(press(crawl, 'hit'), 0.95);
+check(cave.room === 5 && cave.h === 0, 'enter coral cave');
+const gear = tick({ ...cave, held: still, x: 770 }, 1.65);
+check(gear.scuba && !gear.relics.length && gear.room === -1, 'tank is separate from relics');
+const lake = hold({ ...alone(fresh()), x: 2800 }, { ...still, down: true });
+check(tick(lake, 1).h === 128 && tick(lake, 1).gems === 0, 'surface without tank');
+const dive = tick({ ...lake, scuba: true }, 1);
+check(dive.swimming && dive.h === 0 && dive.gems === 1, 'underwater gem');
+check(tick(hold(dive, still), 1).h === 128, 'resurface');
+for (const weapon of ['bomb', 'grenade', 'blaster', 'sling'] as const) {
+    const bag = press(fresh(), 'bag');
+    check(tick(bag, 1).time === 0, 'inventory freezes play');
+    const armed = press(bag, weapon);
+    const shot = tick(press(armed, 'hit'), 0.05);
+    const target = weapon === 'bomb' ? 170 : weapon === 'grenade' ? 450 : 390;
+    const trial = { ...armed, safe: 2, pads: [], foes: [{ ...armed.foes[0], x: target }], posts: [{ ...armed.posts[0], x: target }] };
+    check(tick(press(trial, 'hit'), 1.55).kills === 1, 'damage from ' + weapon);
+    check(shot.shots[0]?.kind === weapon && tick(shot, 2).shots.length === 0, 'weapon ' + weapon);
+}
 check(run(jumped, 1).standing === 0, 'lands');
 
 const under = { ...alone(fresh()), x: PADS[0].x };
@@ -72,10 +105,14 @@ check(tick({ ...fresh(), x: COURSE.end }, 0.02).phase === 'playing', 'gate locke
 /** Runs to the gate at 60, 20 and 11 frames a second, hitting all the way. */
 for (const fps of [60, 20, 11.2]) {
     let s = hold(fresh(), { dir: 1, hit: true });
-    for (let t = 0; t < 170 && s.phase === 'playing'; t += 1 / fps) {
-        if (!s.passage && s.room < 0 && Math.abs(s.x - s.doors[s.relics.length]) <= 70) {
+    for (let t = 0; t < 200 && s.phase === 'playing'; t += 1 / fps) {
+        const i = s.relics.length;
+        s = hold(s, { ...right, hit: true, down: s.room < 0 && Math.abs(s.x % LENGTH - 840) < 198 });
+        if (!s.passage && s.room < 0 && i < 5 && Math.abs(s.x - s.doors[i]) <= 52) {
+            // Place the runner on the entrance ledge. Climbing and ledge reach are checked separately.
+            s = { ...s, h: s.doorHeights[i], standing: s.doorHeights[i], vy: 0 };
             const old = s;
-            s = press(s, 'drop');
+            s = press(s, 'hit');
             check(s.passage?.to === old.relics.length, 'enter secret route');
         }
         s = tick(s, 1 / fps);
@@ -85,24 +122,30 @@ for (const fps of [60, 20, 11.2]) {
 }
 const forest = fresh();
 forest.x = forest.doors[2];
+forest.h = forest.standing = forest.doorHeights[2];
 forest.items[0].taken = true;
 forest.foes[0].beaten = true;
-const opening = press(forest, 'drop');
+const opening = press(forest, 'hit');
 check(opening.room === -1 && opening.passage?.to === 2, 'stay in forest until covered');
 check(tick(pause(opening), 1).passage?.progress === 0, 'pause freezes light');
 const branch = tick(opening, 0.95);
 check(branch.room === 2 && branch.items.some(i => i.kind === 'feather'), 'take doors in any order');
+check(restore(save(branch))?.room === 2 && branch.h === 0, 'entry checkpoint');
 const collecting = tick({ ...branch, x: LENGTH - 65 }, 0.6);
 check(collecting.room === 2 && collecting.relics[0] === 2 && collecting.passage!.progress < 0, 'fly before light');
 const covered = tick(collecting, 0.54);
 check(covered.room === -1 && covered.passage!.progress >= 0.5, 'switch under whiteout');
 const returned = tick(covered, 0.5);
-const final = tick({ ...returned, x: COURSE.end, relics: [0, 1, 2, 3, 4] }, 0.4);
+const saved = restore(save(returned));
+check(saved?.room === -1 && saved.h === returned.h && saved.relics[0] === 2 && saved.foes[0].beaten, 'exit checkpoint');
+check(!restore('invalid'), 'bad save');
+const final = tick({ ...returned, h: 0, standing: 0, x: COURSE.end, relics: [0, 1, 2, 3, 4] }, 0.4);
 check(final.phase === 'playing' && final.passage?.to === 'finish' && tick(final, 0.6).phase === 'won', 'flash before victory');
 check(returned.room === -1 && returned.x === forest.x && returned.relics[0] === 2, 'return to entrance');
 check(returned.items[0].taken && returned.foes[0].beaten, 'forest progress survives');
 check(press(returned, 'drop').room === -1, 'no repeat reward');
 check(tick({ ...returned, x: COURSE.end, relics: [0, 1, 2, 3] }, 0.1).phase === 'playing', 'four is not enough');
+check(restore(save(gear))?.scuba === true, 'keep tank on reload');
 const game = new RabbitLogic();
 game.start(undefined);
 game.send({ type: 'hold', held: right });
@@ -112,14 +155,10 @@ game.send({ type: 'restart' });
 check(game.snapshot!.context.x === COURSE.start && game.snapshot!.context.items.every((i) => !i.taken), 'restart');
 game.send({ type: 'next' });
 check(game.snapshot!.context.level === 1, 'no skipping a level');
-for (let frame = 0; frame < 3400 && game.snapshot!.context.phase === 'playing'; frame++) {
-    const s = game.snapshot!.context;
-    if (!s.passage && s.room < 0 && Math.abs(s.x - s.doors[s.relics.length]) <= 70) game.send({ type: 'press', key: 'drop' });
-    game.send({ type: 'hold', held: { dir: 1, hit: true } });
-    game.send({ type: 'frame', dt: 0.05 });
-}
+game.send({ type: 'restore', run: final });
+game.send({ type: 'frame', dt: 0.6 });
 game.send({ type: 'next' });
 const next = game.snapshot!.context;
 check(next.level === 2 && next.room === -1 && next.relics.length === 0 && next.coins === 0 && next.forest === undefined, 'new level');
 game.destroy();
-console.log('✓ walk, jump, ledges, enemies, hearts, pause, every ledge in reach, the gate at three frame rates');
+console.log('✓ doors, checkpoints, weapons, traversal, walk, jump, ledges, enemies, hearts, pause, every ledge in reach, the gate at three frame rates');

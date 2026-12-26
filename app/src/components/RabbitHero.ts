@@ -11,6 +11,9 @@ export interface HeroPose {
     vy: number;
     hurt: boolean;
     crouching: boolean;
+    climbing?: boolean;
+    swimming?: boolean;
+    hanging?: boolean;
     cast: number;
     grounded: boolean;
     dt: number;
@@ -30,6 +33,9 @@ export class RabbitHero {
     private readonly hands: T.Object3D[] = [];
     private readonly target = new T.Quaternion();
     private readonly point = new T.Vector3();
+    private readonly reach = new T.Vector3();
+    private readonly inverse = new T.Matrix4();
+    private readonly joint = new T.Vector3();
     readonly palms = new T.Vector3();
     private current?: T.AnimationAction;
     private readonly mixer: T.AnimationMixer;
@@ -77,8 +83,8 @@ export class RabbitHero {
         });
     }
 
-    pose({ facing, vx, vy, hurt, crouching, cast, grounded, dt }: HeroPose): void {
-        const name = hurt ? 'hurt' : !grounded ? 'jump' : crouching ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle';
+    pose({ facing, vx, vy, hurt, crouching, cast, grounded, climbing, swimming, hanging, dt }: HeroPose): void {
+        const name = hurt ? 'hurt' : !grounded ? 'jump' : crouching && Math.abs(vx) <= 20 ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle';
         // A model without this move keeps its run: an error here would stop the whole frame, enemies and camera too.
         const action = this.actions.get(name) ?? this.actions.get('Running');
         if (!action) return;
@@ -104,7 +110,28 @@ export class RabbitHero {
         for (const arm of this.arms) arm.bone.quaternion.copy(arm.base);
         this.mixer.update(dt);
         for (const arm of this.arms) arm.base.copy(arm.bone.quaternion);
-        this.model.rotation.y = facing * (name === 'idle' ? 0.6 : 1.15);
+        this.model.rotation.y = climbing ? Math.PI : facing * (name === 'idle' ? 0.6 : 1.15);
+        this.model.rotation.z = swimming ? -0.44 * facing : 0;
+        if (climbing || swimming || hanging) {
+            // Aim each arm segment in its parent's coordinates, independent of the mirrored skeleton.
+            const cycle = action.time / action.getClip().duration * Math.PI * 2;
+            for (const hand of this.hands) {
+                const elbow = hand.parent, shoulder = elbow?.parent;
+                if (!shoulder || !elbow) continue;
+                const side = hand.name.includes('Left') ? 1 : -1;
+                const wave = side * Math.sin(cycle);
+                for (const bone of [shoulder, elbow]) {
+                    const child = bone === shoulder ? elbow : hand;
+                    const axis = this.joint.copy(child.position).normalize().applyQuaternion(bone.quaternion);
+                    if (climbing) this.reach.set(side * 0.18, 0.45 + wave * 0.75, -0.75);
+                    else if (swimming) this.reach.set(facing * (0.25 + wave), 0.6 * Math.cos(cycle) * side, 0.3 * side);
+                    else this.reach.set(facing * (bone === shoulder ? 0.95 : 0.14), 1, side * 0.16);
+                    bone.parent!.updateWorldMatrix(true, false);
+                    this.reach.transformDirection(this.inverse.copy(bone.parent!.matrixWorld).invert());
+                    bone.quaternion.premultiply(this.target.setFromUnitVectors(axis, this.reach));
+                }
+            }
+        }
         if (cast > 0 && !hurt && this.hands.length) {
             const progress = 1 - cast;
             const weight = Math.min(1, progress * 6, cast * 5);

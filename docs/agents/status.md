@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — six doors, local entry/exit checkpoints, scuba cave, double jump, glider, vines, ladders, tunnels and arsenal. See RabbitKit, traversal.ts, checkpoint.ts and arsenal.ts.
 - **Супер Заек** — RabbitRewards flies pickups to the HUD and covers room changes with light. Passage progress in moves.ts stops on pause, with the relic reaching its slot before the return.
 - **Супер Заек** — RabbitView animates two electric filaments on cast time. The radial contact shadow fades and spreads on jumps.
 - **Супер Заек** — the five trails reuse the original Meshy ogre and bat rigs with separate palettes. Hand magic uses energy-arc.webp.

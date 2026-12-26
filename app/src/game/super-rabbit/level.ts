@@ -1,4 +1,4 @@
-import type { RabbitFoe, RabbitItem, RabbitPad } from '../../components';
+import type { RabbitFoe, RabbitZone, RabbitItem, RabbitPad } from '../../components';
 
 /** The sunny forest: the course, from the left edge to the gate. Heights are above the ground. */
 export const LENGTH = 5400;
@@ -64,22 +64,48 @@ function stretch(seed: number, offset: number, secret: boolean) {
 }
 
 export function route(level: number, room: number) {
+    const zones: RabbitZone[] = [];
+    if (room === 5) {
+        const items: RabbitItem[] = [{ kind: 'tank', x: 770, h: 65, taken: false }];
+        return { room, end: 880, pads: [] as RabbitPad[], posts: [] as typeof POSTS, foes: [] as RabbitFoe[], items, zones };
+    }
     const secret = room >= 0;
     const sections = Array.from({ length: secret ? 1 : 4 }, (_, i) =>
         stretch((level - 1) * 3 + (secret ? room + 1 : i), LENGTH * i, secret));
     const pads = sections.flatMap(s => s.pads);
     const posts = sections.flatMap(s => s.posts);
     const items = sections.flatMap(s => s.items);
+    if (!secret) {
+        for (let i = 0; i < 4; i++) {
+            const base = i * LENGTH;
+            const high = pads.slice(i * BASE.length, (i + 1) * BASE.length).sort((a, b) => a.x - b.x)[5];
+            zones.push({ kind: 'ladder', x: high.x, h: high.h },
+                { kind: 'vine', x: base + 1360, h: 470 }, { kind: 'vine', x: base + 4160, h: 500 },
+                { kind: 'tunnel', x: base + 840, h: 78 }, { kind: 'lake', x: base + 2800, h: 175 });
+            for (const dx of [-140, 0, 140]) items.push({ kind: 'gem', x: base + 2800 + dx, h: 36, underwater: true, taken: false });
+        }
+        for (const post of posts) {
+            if (zones.some(z => z.kind === 'lake' && Math.abs(z.x - post.x) < 280)) {
+                post.h = 240;
+                post.fly = true;
+            }
+        }
+        for (const item of items) {
+            if (item.kind === 'carrot' && zones.some(z => z.kind === 'lake' && Math.abs(z.x - item.x) < 280)) item.h += 135;
+        }
+    }
     const foes: RabbitFoe[] = posts.map(post => ({ ...post, left: false, beaten: false }));
     const end = secret ? LENGTH : COURSE.end;
     if (secret) items.push({ kind: RELICS[room], x: end - 65, h: 60, taken: false });
-    return { room, end, pads, posts, items, foes };
+    return { room, end, pads, posts, items, foes, zones };
 }
 
 export const PADS = route(1, -1).pads;
-export const GEMS = 4 * GEM_PADS.length + RELICS.length * (BASE.length - HEART_PADS.length);
+export const GEMS = 12 + 4 * GEM_PADS.length + RELICS.length * (BASE.length - HEART_PADS.length);
 export const ENEMIES = (4 + RELICS.length) * POSTS.length;
-export function doors(level: number) {
-    // At ground level, away from patrolling ogres. The entrance glimmers through the bushes.
-    return [1630, 5510, 10590, 16310, 19950].map(x => level % 2 ? x : COURSE.end - x).sort((a, b) => a - b);
+export function doors(pads: RabbitPad[]) {
+    const ordered = [...pads].sort((a, b) => a.x - b.x);
+    const sites = [5, 18, 30, 45, 58].map(i => ordered[i]);
+    sites.push({ x: 840, h: 0, w: 0 });
+    return { doors: sites.map(p => p.x), doorHeights: sites.map(p => p.h) };
 }
