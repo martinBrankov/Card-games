@@ -228,6 +228,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.itemsLayer = this.world.addChild(new Container());
         this.foesLayer = this.world.addChild(new Container());
         this.shadow = this.world.addChild(new Graphics().ellipse(0, 0, 59, 15).fill(this.shade));
+        const rigging = this.world.addChild(new Container());
         this.actor = this.world.addChild(new Container());
         this.standIn = this.actor.addChild(drawnRabbit());
         this.spell = this.picture(this.world, 'magic', 0, 0, 140);
@@ -250,7 +251,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.goal = count();
         this.hint = count();
         this.hint.anchor.set(0.5);
-        this.kit = new RabbitKit(this.world, this, key => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE);
+        this.kit = new RabbitKit(this.world, rigging, this, key => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE);
         this.rewards = this.addChild(new RabbitRewards());
         this.rewards.eventMode = 'none';
         const shade = this.help.addChild(new Graphics());
@@ -606,7 +607,13 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.fly(dt);
         }
         if (run.phase !== 'playing') this.letGo();
-        this.hero?.pose({ facing: run.facing, vx: run.climbing ? 225 : run.swimming ? 180 : run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching, cast: run.hit / this.config.castSeconds, grounded: run.standing !== null || run.climbing || run.swimming, climbing: run.climbing, hanging: !!run.swing || run.gliding, swimming: run.swimming, dt: Math.max(0, dt) });
+        const ladder = run.climbing && run.zones.find(z => z.kind === 'ladder' && z.x === run.x);
+        this.hero?.pose({
+            facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching,
+            cast: run.hit / this.config.castSeconds, grounded: run.standing !== null,
+            climbPhase: ladder ? run.h * Math.ceil(ladder.h / 39) / (2 * ladder.h) : undefined,
+            swingAngle: run.swing?.angle, gliding: run.gliding, swimming: run.swimming, dt: Math.max(0, dt),
+        });
         this.render();
     }
 
@@ -724,7 +731,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.actor.visible = true;
         this.actor.alpha = run.hurt > 0 ? 0.78 : 1;
         this.actor.scale.y = run.crouching ? 0.56 : 1;
-        this.kit.draw(run, camera, width);
+        this.kit.draw(run, camera, width, this.hero?.palms);
         this.standIn.scale.set(run.facing, run.crouching ? 0.65 : 1);
         let floor = 0;
         for (const pad of run.pads) if (Math.abs(run.x - pad.x) < pad.w * 0.47 && run.h >= pad.h) floor = Math.max(floor, pad.h);

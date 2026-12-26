@@ -23,12 +23,15 @@ export interface RabbitGear {
     checkpoint?: { x: number; h: number; time: number };
 }
 
+type Grip = { x: number; y: number };
 type Kit = typeof RABBIT_KIT[number];
 
 /** Draw only nearby equipment. Keep sprites pooled across frames and room changes. */
 export class RabbitKit {
     private readonly pool: Sprite[] = [];
     private used = 0;
+    private readonly rope: Graphics;
+    private readonly wing: Sprite;
     private readonly effects: Graphics;
     private readonly water: Graphics;
     readonly bag: Sprite;
@@ -39,7 +42,10 @@ export class RabbitKit {
     private readonly border: Graphics;
     private readonly label: Text;
 
-    constructor(private readonly world: Container, ui: Container, private readonly texture: (name: Kit) => Texture) {
+    constructor(private readonly world: Container, rigging: Container, ui: Container, private readonly texture: (name: Kit) => Texture) {
+        this.rope = rigging.addChild(new Graphics());
+        this.wing = rigging.addChild(new Sprite());
+        this.wing.visible = false;
         this.effects = world.addChild(new Graphics());
         this.water = world.addChild(new Graphics());
         const icon = (parent: Container, key: Kit) => {
@@ -75,12 +81,12 @@ export class RabbitKit {
     /** A single flexible stem. Its free end lags on release, leaves follow each local tangent. */
     private readonly stems = new Map<number, { time: number; x: number; y: number; bend: number }>();
 
-    private vine(s: RabbitRun, z: RabbitZone) {
-        const g = this.effects;
+    private vine(s: RabbitRun, z: RabbitZone, grip?: Grip) {
+        const g = this.rope;
         const held = s.swing?.pivot === z.x;
         const phase = s.time * 2.4 + z.x;
-        const dx = held ? s.x - z.x + 17 * Math.sin(s.swing!.speed) : Math.sin(phase) * 29;
-        const dy = held ? z.h - s.h - 94 : 231 + Math.cos(phase * 2) * 4;
+        const dx = held ? s.x - z.x + (grip?.x ?? 0) : Math.sin(phase) * 29;
+        const dy = held ? z.h - s.h - (grip?.y ?? 101) - 6 : 231 + Math.cos(phase * 2) * 4;
         const bend = held ? -s.swing!.speed * 9 : 19 * Math.sin(phase - 1);
         let state = this.stems.get(z.x);
         if (!state || s.time < state.time || s.time - state.time > 0.3) {
@@ -118,12 +124,13 @@ export class RabbitKit {
             .ellipse(z.x + state.x, -z.h + state.y + 7, 13, 16).stroke({ color: 0xd4ac34, width: 5 });
     }
 
-    draw(s: RabbitRun, left: number, width: number) {
+    draw(s: RabbitRun, left: number, width: number, grip?: Grip) {
         this.used = 0;
+        this.rope.clear();
         const g = this.effects.clear(), water = this.water.clear();
         for (const z of s.zones) {
             if (z.x < left - 1200 || z.x > left + width + 1200) continue;
-            if (z.kind === 'vine') this.vine(s, z);
+            if (z.kind === 'vine') this.vine(s, z, grip);
             if (z.kind === 'gap') {
                 for (const sign of [-1, 1]) {
                     const x = z.x + sign * (z.radius + 78);
@@ -177,14 +184,19 @@ export class RabbitKit {
             }
         }
         const { x, h, facing } = s;
+        const wing = this.wing;
+        wing.visible = s.gliding;
         if (s.gliding) {
-            const wing = this.put('glider', x, -h - 94, 263, 163, facing);
+            wing.texture = this.texture('glider');
+            wing.setSize(263, 163);
+            wing.scale.x = Math.abs(wing.scale.x) * facing;
+            wing.position.set(x + (grip?.x ?? 0), -h - (grip?.y ?? 108) + 14);
             wing.anchor.set(0.56, 0.89);
             wing.rotation = facing * (Math.sin(s.time * 5) * 0.045 + 0.04);
         }
         if (s.swimming && s.scuba) {
-            this.put('tank', x - facing * 28, -h - 58, 38, 64, facing);
-            this.put('mask', x + facing * 15, -h - 87, 54, 45, facing);
+            this.put('tank', x - facing * 15, -h - 69, 38, 64, facing).rotation = facing * 0.94;
+            this.put('mask', x + facing * 33, -h - 78, 54, 45, facing);
         }
         if (s.airJump && s.vy > 0) this.put('wings', x, -h + 8, 104, 51).alpha = Math.min(1, s.vy / 380);
         if (s.weapon !== 'bolt' && !s.swimming && !s.swing && !s.climbing && !s.gliding) {

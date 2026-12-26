@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — four traversal clips in hero.glb. Meshy Swim Forward retargeted to the rabbit, three adaptations of existing Meshy motions. Ladder height and vine angle drive animation time, hand positions guide the equipment.
 - **Супер Заек** — forest lakes with diving, flexible vines, hollow logs, rope ladders, glider crossing and new woodland gear. Crossing tests in super-rabbit.sim.ts.
 - **Супер Заек** — six doors, local entry/exit checkpoints, scuba cave, double jump, glider, vines, ladders, tunnels and arsenal. See RabbitKit, traversal.ts, checkpoint.ts and arsenal.ts.
 - **Супер Заек** — RabbitRewards flies pickups to the HUD and covers room changes with light. Passage progress in moves.ts stops on pause, with the relic reaching its slot before the return.

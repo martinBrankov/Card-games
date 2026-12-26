@@ -52,6 +52,7 @@
 
 | Код | Роля | Форма | Фон | Описание за GPT |
 |---|---|---|---|---|
+| super-rabbit/hero.glb | ✅ 3D заек | 10 клипа | GLB | Плуването е пренесено от Meshy Swim Forward (569). За climb, swing и glide са адаптирани съответно ходене, скок и покой от Meshy с допълнителни пози на гръбнака, лапите и краката. |
 | super-rabbit/forest, ground, ledge, tree, bush, carrot, gem, heart, ogre, bat, gate | ✅ `rabbitForest` … `rabbitGate` | различни | forest плътен, другите прозрачни | Слънчева гора, земя, платформа, дърво, храст, морков, кристал, сърце, двама врагове и портата. |
 | super-rabbit/door, coin, key, acorn, feather, moon, sun | ✅ тайни пътеки | квадрат | прозрачен | Врата, монета и петте реликви. |
 | super-rabbit/ember, moss, frost, shade, scarab | ✅ пет свята | 2:1 | плътен | Всеки има и платформа (`-ledge`) и архивна картинка на предишния пазител (`-guard`). |

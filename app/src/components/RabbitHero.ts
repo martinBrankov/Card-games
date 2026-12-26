@@ -11,9 +11,10 @@ export interface HeroPose {
     vy: number;
     hurt: boolean;
     crouching: boolean;
-    climbing?: boolean;
+    climbPhase?: number;
     swimming?: boolean;
-    hanging?: boolean;
+    swingAngle?: number;
+    gliding?: boolean;
     cast: number;
     grounded: boolean;
     dt: number;
@@ -33,9 +34,7 @@ export class RabbitHero {
     private readonly hands: T.Object3D[] = [];
     private readonly target = new T.Quaternion();
     private readonly point = new T.Vector3();
-    private readonly reach = new T.Vector3();
-    private readonly inverse = new T.Matrix4();
-    private readonly joint = new T.Vector3();
+    private swingFacing = 1;
     readonly palms = new T.Vector3();
     private current?: T.AnimationAction;
     private readonly mixer: T.AnimationMixer;
@@ -83,19 +82,21 @@ export class RabbitHero {
         });
     }
 
-    pose({ facing, vx, vy, hurt, crouching, cast, grounded, climbing, swimming, hanging, dt }: HeroPose): void {
-        const name = hurt ? 'hurt' : !grounded ? 'jump' : crouching && Math.abs(vx) <= 20 ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle';
+    pose({ facing, vx, vy, hurt, crouching, cast, grounded, climbPhase, swimming, swingAngle, gliding, dt }: HeroPose): void {
+        const travel = swingAngle !== undefined ? 'swing' : climbPhase !== undefined ? 'climb' : swimming ? 'swim' : gliding ? 'glide' : undefined;
+        const name = hurt ? 'hurt' : travel ?? (!grounded ? 'jump' : crouching && Math.abs(vx) <= 20 ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle');
         // A model without this move keeps its run: an error here would stop the whole frame, enemies and camera too.
         const action = this.actions.get(name) ?? this.actions.get('Running');
         if (!action) return;
         if (action !== this.current) {
+            if (name === 'swing') this.swingFacing = facing;
             action.reset().play();
             // The first move starts at once: a fade from nothing would show the T-pose of the bare skeleton.
             if (this.current) {
                 this.current.fadeOut(0.06);
                 action.fadeIn(0.06);
             }
-            if (action !== this.actions.get('Running') && (hurt || !grounded)) {
+            if (name === 'hurt' || name === 'jump') {
                 action.setLoop(T.LoopOnce, 1);
                 action.clampWhenFinished = true;
             }
@@ -106,39 +107,28 @@ export class RabbitHero {
             const progress = T.MathUtils.clamp(0.5 - vy / 1624, 0, 0.999);
             action.time = action.getClip().duration * progress;
         }
-        action.timeScale = name === 'Running' ? Math.abs(vx) / 335 : name === 'jump' ? 0 : name === 'hurt' ? 3.2 : 1;
+        // Match the hands and feet to the terrain even when reversing or stopping.
+        if (name === 'climb') action.time = action.getClip().duration * (climbPhase! % 1);
+        if (name === 'swing') action.time = action.getClip().duration * (0.5 + swingAngle! * this.swingFacing * 0.398);
+        action.timeScale = name === 'Running' ? Math.abs(vx) / 335
+            : name === 'jump' || name === 'climb' || name === 'swing' ? 0
+            : name === 'swim' ? 0.62 + Math.min(1, Math.abs(vx) / 210) * 0.65
+            : name === 'hurt' ? 3.2 : 1;
         for (const arm of this.arms) arm.bone.quaternion.copy(arm.base);
         this.mixer.update(dt);
         for (const arm of this.arms) arm.base.copy(arm.bone.quaternion);
-        this.model.rotation.y = climbing ? Math.PI : facing * (name === 'idle' ? 0.6 : 1.15);
-        this.model.rotation.z = swimming ? -0.44 * facing : 0;
-        if (climbing || swimming || hanging) {
-            // Aim each arm segment in its parent's coordinates, independent of the mirrored skeleton.
-            const cycle = action.time / action.getClip().duration * Math.PI * 2;
-            for (const hand of this.hands) {
-                const elbow = hand.parent, shoulder = elbow?.parent;
-                if (!shoulder || !elbow) continue;
-                const side = hand.name.includes('Left') ? 1 : -1;
-                const wave = side * Math.sin(cycle);
-                for (const bone of [shoulder, elbow]) {
-                    const child = bone === shoulder ? elbow : hand;
-                    const axis = this.joint.copy(child.position).normalize().applyQuaternion(bone.quaternion);
-                    if (climbing) this.reach.set(side * 0.18, 0.45 + wave * 0.75, -0.75);
-                    else if (swimming) this.reach.set(facing * (0.25 + wave), 0.6 * Math.cos(cycle) * side, 0.3 * side);
-                    else this.reach.set(facing * (bone === shoulder ? 0.95 : 0.14), 1, side * 0.16);
-                    bone.parent!.updateWorldMatrix(true, false);
-                    this.reach.transformDirection(this.inverse.copy(bone.parent!.matrixWorld).invert());
-                    bone.quaternion.premultiply(this.target.setFromUnitVectors(axis, this.reach));
-                }
-            }
-        }
-        if (cast > 0 && !hurt && this.hands.length) {
+        this.model.rotation.y = name === 'climb' ? Math.PI : name === 'swing' ? this.swingFacing * 1.24
+            : facing * (name === 'idle' ? 0.6 : name === 'swim' ? 1.32 : 1.15);
+        const gripping = name === 'swing' || name === 'glide' || name === 'climb';
+        if (cast > 0 && !hurt && !gripping && this.hands.length) {
             const progress = 1 - cast;
             const weight = Math.min(1, progress * 6, cast * 5);
             for (const { bone, sample } of this.arms) {
                 this.target.fromArray(sample.evaluate(1.47 + progress * 0.64));
                 bone.quaternion.slerp(this.target, weight);
             }
+        }
+        if ((cast > 0 || gripping) && this.hands.length) {
             this.palms.set(0, 0, 0);
             for (const hand of this.hands) this.palms.add(hand.getWorldPosition(this.point));
             this.palms.multiplyScalar(SIZE / 2.6 / this.hands.length);
