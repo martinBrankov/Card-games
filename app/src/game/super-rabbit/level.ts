@@ -78,6 +78,8 @@ export function route(level: number, room: number) {
     const pads = sections.flatMap(s => s.pads);
     const posts = sections.flatMap(s => s.posts);
     const items = sections.flatMap(s => s.items);
+    const lake = (x: number) => ({ kind: 'lake' as const, x, h: -25, radius: 350, floor: -1740 });
+    if (room === 4) zones.push(lake(LENGTH - 515));
     if (!secret) {
         zones.push(GAP);
         for (let i = 0; i < 4; i++) {
@@ -85,7 +87,7 @@ export function route(level: number, room: number) {
             const high = pads.slice(i * BASE.length, (i + 1) * BASE.length).sort((a, b) => a.x - b.x)[5];
             zones.push({ kind: 'ladder', x: high.x, h: high.h },
                 { kind: 'vine', x: base + 1360, h: 470 }, { kind: 'vine', x: base + 4160, h: 500 },
-                { kind: 'tunnel', x: base + 840, h: 78 }, { kind: 'lake', x: base + 2800, h: -25, radius: 393 });
+                { kind: 'tunnel', x: base + 840, h: 78 }, lake(base + 2800));
             for (const dx of [-194, 0, 194]) items.push({ kind: 'gem', x: base + 2800 + dx, h: -156, underwater: true, taken: false });
         }
         for (const z of zones) {
@@ -111,14 +113,24 @@ export function route(level: number, room: number) {
             }
         }
     }
+    if (room === 4) {
+        for (const post of posts) if (Math.abs(post.x - (LENGTH - 515)) < 425) {
+            post.h = 185;
+            post.fly = true;
+        }
+    }
     const foes: RabbitFoe[] = posts.map(post => ({ ...post, left: false, beaten: false }));
     const end = secret ? LENGTH : COURSE.end;
-    if (secret) items.push({ kind: RELICS[room], x: end - 65, h: 60, taken: false });
+    for (const z of zones) if (z.kind === 'lake') {
+        items.push({ kind: secret ? 'sun' : 'gem', x: z.x + 385, h: z.floor + 60, taken: false });
+        for (let i = 1; i <= 5; i++) items.push({ kind: 'gem', x: z.x, h: -215 - i * 233, underwater: true, taken: false });
+    }
+    if (secret && room !== 4) items.push({ kind: RELICS[room], x: end - 65, h: 60, taken: false });
     return { room, end, pads, posts, items, foes, zones };
 }
 
 export const PADS = route(1, -1).pads;
-export const GEMS = 12 + 4 * GEM_PADS.length + RELICS.length * (GROUND_CARROTS.length + BASE.length - HEART_PADS.length);
+export const GEMS = 12 + 29 + 4 * GEM_PADS.length + RELICS.length * (GROUND_CARROTS.length + BASE.length - HEART_PADS.length);
 export const ENEMIES = (4 + RELICS.length) * POSTS.length;
 export function doors(pads: RabbitPad[]) {
     const ordered = [...pads].sort((a, b) => a.x - b.x);

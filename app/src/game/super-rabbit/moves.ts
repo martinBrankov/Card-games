@@ -47,7 +47,7 @@ export function fresh(level = 1): Run {
     return {
         passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
         takeoff: 0, airJump: false, swimming: false, gliding: false, climbing: false,
-        phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 1, charge: { glide: 10, climb: 10, swing: 10, dive: 10 },
+        phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 1, charge: { glide: 10, climb: 10, swing: 10, dive: 36 },
         carrots: 0, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0, cool: 0, grace: 0, jumpWish: 0, hitWish: 0, jumps: 0, swings: 0,
         held: { dir: 0, hit: false }, level, coins: 0, relics: [], ...doors(start.pads), crouching: false,
         forest: undefined, ...start,
@@ -126,12 +126,16 @@ function step(s: Run, dt: number): void {
     for (const skill of ['glide', 'climb', 'swing', 'dive'] as const) {
         const left = s.charge[skill];
         if (left < 0) {
-            s.charge[skill] = left + dt >= -1e-8 ? 10 : left + dt;
+            s.charge[skill] = left + dt >= -1e-8 ? (skill === 'dive' ? 36 : 10) : left + dt;
             continue;
         }
         const active = skill === 'glide' ? s.gliding : skill === 'climb' ? s.climbing
-            : skill === 'swing' ? !!s.swing : s.scuba && s.swimming && s.h < -80;
-        if (!active) continue;
+            : skill === 'swing' ? !!s.swing : s.scuba && s.swimming && s.h < -100;
+        if (!active) {
+            // Breathe at the surface between dives. A completely empty tank still has its cooldown.
+            if (skill === 'dive' && s.scuba && s.h >= -100) s.charge.dive = Math.min(36, left + dt);
+            continue;
+        }
         if ((s.charge[skill] -= dt) > 1e-8) continue;
         s.charge[skill] = -60;
         if (skill === 'swing') s.swing = undefined;
@@ -141,7 +145,7 @@ function step(s: Run, dt: number): void {
     projectiles(s, dt);
     if (s.phase !== 'playing') return;
     collect(s);
-    if (s.room >= 0 && (s.relics.includes(s.room) || (s.room === 5 && s.scuba)) && s.forest) {
+    if (s.room >= 0 && s.h >= -100 && (s.relics.includes(s.room) || (s.room === 5 && s.scuba)) && s.forest) {
         Object.assign(s, enter(-1));
         return;
     }
@@ -161,7 +165,12 @@ function walk(s: Run, dt: number): void {
     s.boost = Math.max(0, s.boost - dt);
     const speed = s.crouching ? 135 : s.swimming ? 210 : s.gliding ? 485 : SPEED;
     if (!s.boost) s.vx += ((s.gliding ? dir || s.facing : dir) * speed - s.vx) * Math.min(1, dt * 19);
-    const next = Math.max(42, Math.min(s.end, s.x + s.vx * dt));
+    const lake = s.zones.find(z => z.kind === 'lake' && Math.abs(z.x - s.x) < 510);
+    let next = Math.max(42, Math.min(s.end, s.x + s.vx * dt));
+    if (lake?.kind === 'lake' && s.h < -225) {
+        const right = s.h <= lake.floor ? 472 : 119;
+        next = Math.max(lake.x - 119, Math.min(lake.x + right, next));
+    }
     if (s.room < 0 && Math.abs(next - GAP.x) < GAP.radius && Math.abs(s.x - GAP.x) >= GAP.radius) {
         s.takeoff = Math.sign(s.x - GAP.x);
     }
@@ -172,7 +181,7 @@ function walk(s: Run, dt: number): void {
     s.jumpWish -= dt;
     s.hitWish -= dt;
     s.grace = s.standing !== null || s.swimming ? 0.09 : s.grace - dt;
-    if (s.jumpWish > 0 && s.h >= -85 && !inside && (s.grace > 0 || !s.airJump)) {
+    if (s.jumpWish > 0 && s.h >= -100 && !inside && (s.grace > 0 || !s.airJump)) {
         s.airJump = s.grace <= 0;
         s.vy = s.airJump ? JUMP * 0.92 : JUMP;
         s.standing = null;

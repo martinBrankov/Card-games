@@ -3,7 +3,7 @@ import type { Run } from './moves';
 export function entrance(s: Run) {
     if (s.room >= 0 || s.standing === null || s.passage) return -1;
     return s.doors.findIndex((x, i) => Math.abs(x - s.x) <= 57 && s.standing === s.doorHeights[i]
-        && (i === 5 ? !s.scuba : !s.relics.includes(i)));
+        && (i !== 4 || s.scuba) && (i === 5 ? !s.scuba : !s.relics.includes(i)));
 }
 
 /** A jump beside a ladder or a hanging grip takes hold. Jump again to push off. */
@@ -45,19 +45,28 @@ export function attached(s: Run, dt: number) {
 }
 
 export function swim(s: Run, dt: number) {
-    const pool = s.zones.find(z => z.kind === 'lake' && Math.abs(z.x - s.x) < z.radius);
+    const pool = s.zones.find(z => z.kind === 'lake' && Math.abs(z.x - s.x) < (s.h < -225 ? 510 : z.radius));
     const entering = !s.swimming;
-    s.swimming = !!pool && s.h <= 0 && s.vy <= 0;
-    if (!pool || pool.kind !== 'lake' || !s.swimming) return false;
-    const distance = pool.radius - Math.abs(s.x - pool.x);
-    const shore = Math.min(1, distance / 95);
-    const surface = (pool.h - 55) * shore;
-    const bed = surface - 124 * Math.min(1, distance / 175);
-    if (entering || !s.scuba) s.h = surface;
-    else s.h = Math.max(bed, Math.min(surface, s.h + (s.held.down && s.charge.dive > 0 ? -200 : 165) * dt));
-    s.standing = null;
-    s.airJump = false;
+    s.swimming = false;
+    if (pool?.kind !== 'lake' || s.h > 0 || s.vy > 0) return false;
+    const dx = s.x - pool.x;
+    const shore = pool.radius - Math.abs(dx);
+    s.gliding = s.airJump = false;
     s.vy = 0;
-    s.gliding = false;
+    // The dry shelf is accessible only at the bottom of the shaft.
+    if (s.h <= pool.floor && dx > 133) {
+        s.h = s.standing = pool.floor;
+        return true;
+    }
+    if (s.h > -225 && shore < 36) {
+        s.h = s.standing = -94 * Math.max(0, shore / 36);
+        return true;
+    }
+    s.swimming = true;
+    s.standing = null;
+    const depth = Math.abs(dx) <= 120 || s.h <= pool.floor ? pool.floor - 94 : -204;
+    if ((entering && s.h > -225) || !s.scuba) s.h = -94;
+    else if (s.h <= pool.floor && (dx > 119 || s.held.dir > 0)) s.h = pool.floor - 94;
+    else s.h = Math.max(depth, Math.min(-94, s.h + (s.held.down && s.charge.dive > 0 ? -218 : 208) * dt));
     return true;
 }

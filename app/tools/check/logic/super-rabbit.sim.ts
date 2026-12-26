@@ -38,16 +38,23 @@ check(cave.room === 5 && cave.h === 0, 'enter coral cave');
 const gear = tick({ ...cave, held: still, x: 770 }, 1.65);
 check(gear.scuba && !gear.relics.length && gear.room === -1, 'tank is separate from relics');
 const lake = hold({ ...alone(fresh()), x: 2800 }, { ...still, down: true });
-check(tick(lake, 1).h === -80 && tick(lake, 1).gems === 0, 'surface without tank');
+check(tick(lake, 1).h === -94 && tick(lake, 1).gems === 0, 'surface without tank');
 const dive = tick({ ...lake, scuba: true }, 1);
-check(dive.swimming && dive.h === -204 && dive.gems === 1, 'underwater gem');
-check(tick(hold(dive, still), 1).h === -80, 'resurface');
+check(dive.swimming && dive.h < -300 && dive.gems === 1, 'underwater gem');
+check(tick(hold(dive, still), 1.5).h === -94, 'resurface');
 check(fresh().hearts === 1, 'one starting heart');
-const spent = tick({ ...dive, charge: { ...dive.charge, dive: 0.1 } }, 1);
-check(spent.charge.dive < -59 && spent.h === -80 && spent.charge.glide === 10, 'spent tank forces surfacing');
+const spent = tick({ ...dive, charge: { ...dive.charge, dive: 0.1 } }, 1.7);
+check(spent.charge.dive < -58 && spent.h === -94 && spent.charge.glide === 10, 'spent tank forces surfacing');
 check(tick(spent, 60).charge.dive > 0, 'dive recharged');
 const folded = tick({ ...flying, charge: { ...flying.charge, glide: 0.02 } }, 0.1);
 check(!folded.gliding && folded.charge.glide < 0, 'glider times out');
+const bottom = tick(dive, 7.5);
+check(bottom.h < -1800 && bottom.swimming, 'deep shaft');
+const shelf = tick(hold(bottom, right), 1.7);
+check(shelf.standing === -1740 && !shelf.swimming && shelf.gems === 7, 'dry cave treasure');
+const back = tick(hold(shelf, { ...still, dir: -1 }), 1.45);
+const air = tick(hold(back, still), 10);
+check(air.h === -94 && air.charge.dive > 12, 'round trip on one tank');
 const approach = hold({ ...alone(fresh()), x: LENGTH - 102, vx: 374 }, right);
 const miss = tick(approach, 1);
 check(miss.hearts === 0 && miss.x < LENGTH, 'fall returns to the takeoff bank');
@@ -121,12 +128,18 @@ check(tick({ ...fresh(), x: COURSE.end }, 0.02).phase === 'playing', 'gate locke
 
 /** Runs to the gate at 60, 20 and 11 frames a second, hitting all the way. */
 for (const fps of [60, 20, 11.2]) {
-    let s = hold(fresh(), { dir: 1, hit: true });
+    let s = hold({ ...fresh(), scuba: true }, { dir: 1, hit: true });
     for (let t = 0; t < 200 && s.phase === 'playing'; t += 1 / fps) {
         const i = s.relics.length;
         const canyon = s.room < 0 && s.x > LENGTH - 138 && s.x < GAP.x + GAP.radius;
         const crawl = s.zones.some(z => z.kind === 'tunnel' && Math.abs(s.x - z.x) < 198);
         s = hold(s, { ...right, hit: true, down: crawl, up: canyon });
+        if (s.room === 4 && s.x > LENGTH - 580) {
+            const out = s.relics.includes(4);
+            const deep = s.h <= -1740;
+            const returning = out && s.x > LENGTH - 485;
+            s = hold(s, { ...still, down: !out, dir: returning ? -1 : !out && deep ? 1 : 0 });
+        }
         if (canyon && (s.standing !== null || (!s.airJump && s.vy < 160))) s = press(s, 'jump');
         if (!s.passage && s.room < 0 && i < 5 && Math.abs(s.x - s.doors[i]) <= 52) {
             // Place the runner on the entrance ledge. Climbing and ledge reach are checked separately.
@@ -161,6 +174,16 @@ check(saved?.room === -1 && saved.h === returned.h && saved.relics[0] === 2 && s
 const legacy = { ...JSON.parse(save(returned)), coins: 7, gems: 2, charge: undefined, hearts: undefined };
 const upgraded = restore(JSON.stringify(legacy));
 check(upgraded?.gems === 9 && upgraded.hearts === 1 && upgraded.charge.swing === 10, 'older save upgrades');
+const oldSun = JSON.parse(save({ ...branch, room: 4, scuba: false }));
+oldSun.forest.taken.splice(-24);
+oldSun.charge.dive = 2;
+const migrated = restore(JSON.stringify(oldSun));
+check(migrated?.room === -1 && migrated.x === forest.doors[4] && migrated.charge.dive === 36, 'legacy fifth trail can still get scuba');
+check(entranceLocked(), 'sun requires tank');
+function entranceLocked() {
+    const s = fresh();
+    return !press({ ...s, x: s.doors[4], standing: s.doorHeights[4], h: s.doorHeights[4] }, 'hit').passage;
+}
 const tired = restore(save({ ...returned, hearts: 2, charge: { ...returned.charge, climb: -32 } }));
 check(tired?.charge.climb === -32 && tired.hearts === 2, 'hearts and charge survive doors');
 const tiredClimb = press({ ...alone(fresh()), x: 1950, charge: { ...fresh().charge, climb: -12 } }, 'jump');

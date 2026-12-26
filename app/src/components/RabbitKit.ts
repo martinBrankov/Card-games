@@ -1,11 +1,11 @@
-import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { MeshRope, Point, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { RabbitRun } from './RabbitView';
 
-export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto'] as const;
+export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'vineCrown', 'meadow', 'stones', 'vineStrip'] as const;
 export const PORTALS = RABBIT_KIT.slice(16, 22);
 export const WEAPONS = ['bolt', 'sling', 'blaster', 'bomb', 'grenade'] as const;
 export type RabbitWeapon = typeof WEAPONS[number];
-export type RabbitZone = { x: number; h: number; kind: 'vine' | 'ladder' | 'tunnel' } | { x: number; h: number; radius: number; kind: 'lake' | 'gap' };
+export type RabbitZone = { x: number; h: number; kind: 'vine' | 'ladder' | 'tunnel' } | { x: number; h: number; radius: number; kind: 'gap' } | { x: number; h: number; radius: number; floor: number; kind: 'lake' };
 export type Skill = 'glide' | 'climb' | 'swing' | 'dive';
 export interface RabbitGear {
     /** Positive seconds of charge, negative seconds until ready. */
@@ -33,7 +33,7 @@ type Kit = typeof RABBIT_KIT[number];
 export class RabbitKit {
     private readonly pool: Sprite[] = [];
     private used = 0;
-    private readonly rope: Graphics;
+    private readonly vines = new Map<number, { mesh: MeshRope; points: Point[] }>();
     private readonly effects: Graphics;
     private readonly water: Graphics;
     readonly bag: Sprite;
@@ -50,8 +50,8 @@ export class RabbitKit {
     private readonly border: Graphics;
     private readonly label: Text;
 
-    constructor(private readonly world: Container, rigging: Container, ui: Container, private readonly texture: (name: Kit | 'carrot' | 'gem' | 'key' | 'acorn' | 'feather' | 'moon' | 'sun') => Texture) {
-        this.rope = rigging.addChild(new Graphics());
+    constructor(private readonly world: Container, private readonly rigging: Container, ui: Container, private readonly texture: (name: Kit | 'carrot' | 'gem' | 'key' | 'acorn' | 'feather' | 'moon' | 'sun') => Texture) {
+
         this.effects = world.addChild(new Graphics());
         this.water = world.addChild(new Graphics());
         const icon = (parent: Container, key: Kit) => {
@@ -102,7 +102,7 @@ export class RabbitKit {
     private readonly stems = new Map<number, { time: number; x: number; y: number; bend: number }>();
 
     private vine(s: RabbitRun, z: RabbitZone, grip?: Grip) {
-        const g = this.rope;
+
         const held = s.swing?.pivot === z.x;
         const phase = s.time * 2.4 + z.x;
         const dx = held ? s.x - z.x + (grip?.x ?? 0) : Math.sin(phase) * 29;
@@ -119,41 +119,24 @@ export class RabbitKit {
         state.y += (dy - state.y) * follow;
         state.bend += (bend - state.bend) * (1 - Math.exp(-dt * 8));
         state.time = s.time;
-        // The grip hangs from a double turn around the limb.
-        for (const off of [-8, 3]) {
-            for (const [width, color] of [[13, 0x453013], [8, 0x86a226], [3, 0xd5e96c]]) {
-                g.moveTo(z.x + off - 8, -z.h - 50).quadraticCurveTo(z.x + off + 13, -z.h - 30, z.x, -z.h + 5)
-                    .stroke({ width, color, cap: 'round' });
-            }
+        let rope = this.vines.get(z.x);
+        if (!rope) {
+            const points = Array.from({ length: 25 }, () => new Point());
+            const mesh = this.rigging.addChild(new MeshRope({ texture: this.texture('vineStrip'), width: 107, points }));
+            rope = { mesh, points };
+            this.vines.set(z.x, rope);
         }
-        const path: number[] = [];
-        for (let i = 0; i <= 24; i++) {
+        rope.mesh.visible = true;
+        rope.points.forEach((point, i) => {
             const t = i / 24;
-            const bow = Math.sin(t * Math.PI) * (state.bend + 6 * Math.sin(phase + t * 7));
-            const x = z.x + state.x * t + bow, y = -z.h + state.y * t;
-            if (i % 4 === 2) {
-                const side = i % 8 === 2 ? 1 : -1;
-                const size = 56 - 28 * t;
-                const leaf = this.put('sprig', x, y, size, size * 0.65, side);
-                leaf.anchor.set(0.06, 0.55);
-                leaf.rotation = -Math.atan2(x - path[path.length - 2], y - path[path.length - 1]) + side * (0.62 + 0.14 * Math.sin(phase + i));
-            }
-            path.push(x, y);
-        }
-        for (const [width, color] of [[15, 0x332715], [11, 0x7d571e], [6, 0x9cad23], [2, 0xe7ee72]]) {
-            g.poly(path, false).stroke({ width, color, cap: 'round', join: 'round' });
-        }
-        for (let i = 4; i < path.length - 2; i += 6) {
-            g.moveTo(path[i] - 5, path[i + 1] + 4).lineTo(path[i] + 5, path[i + 1] - 4)
-                .stroke({ width: 3, color: 0x534719 });
-        }
-        g.ellipse(z.x + state.x, -z.h + state.y + 7, 13, 16).stroke({ color: 0x422a12, width: 10 })
-            .ellipse(z.x + state.x, -z.h + state.y + 7, 13, 16).stroke({ color: 0xd4ac34, width: 5 });
+            const bow = Math.sin(t * Math.PI) * (state.bend + 4 * Math.sin(phase + t * 7));
+            point.set(z.x + state.x * t + bow, -z.h - 18 + (state.y + 39) * t);
+        });
     }
 
     draw(s: RabbitRun, left: number, width: number, grip?: Grip) {
         this.used = 0;
-        this.rope.clear();
+        for (const vine of this.vines.values()) vine.mesh.visible = false;
         const g = this.effects.clear(), water = this.water.clear();
         for (const z of s.zones) {
             if (z.x < left - 1200 || z.x > left + width + 1200) continue;
@@ -179,10 +162,27 @@ export class RabbitKit {
             }
             if (z.kind === 'lake') {
                 const y = -z.h;
-                water.moveTo(z.x - 360, y).lineTo(z.x + 360, y)
+                // A moving light trail points down the shaft, then toward the dry shelf.
+                const inward = s.items.some(item => !item.taken && Math.abs(item.x - z.x - 385) < 1 && item.h === z.floor + 60);
+                if (s.scuba && Math.abs(s.x - z.x) < 510) {
+                    const x = z.x + (inward ? 197 : 79);
+                    const bottom = -z.floor - 39;
+                    for (let i = 0; i < 3; i++) {
+                        const t = (s.time * 0.85 + i / 3) % 1;
+                        const a = 0.88 * Math.sin(Math.PI * t);
+                        const py = 142 + t * 70;
+                        water.moveTo(z.x - 11, py).lineTo(z.x, py + 9).lineTo(z.x + 11, py)
+                            .stroke({ color: 0xbffcff, width: 3, alpha: a });
+                        const dir = inward ? 1 : -1;
+                        const px = x + dir * 62 * t;
+                        water.moveTo(px, bottom - 10).lineTo(px + dir * 9, bottom).lineTo(px, bottom + 10)
+                            .stroke({ color: 0xffdf71, width: 4, alpha: a });
+                    }
+                }
+                water.moveTo(z.x - 350, y).lineTo(z.x + 350, y)
                     .quadraticCurveTo(z.x + 335, y + 179, z.x + 210, y + 179)
                     .lineTo(z.x - 210, y + 179).quadraticCurveTo(z.x - 335, y + 179, z.x - 360, y)
-                    .fill({ color: 0x1bbac5, alpha: 0.11 });
+                    .fill({ color: 0x1bbac5, alpha: 0.24 });
                 for (let i = 0; i < 38; i++) {
                     const x = z.x - 350 + i * 18;
                     const wave = y + 3 * Math.sin(s.time * 3 + i * 0.55);
@@ -196,6 +196,7 @@ export class RabbitKit {
                 }
                 if (s.swimming && Math.abs(s.x - z.x) < z.radius) {
                     const depth = -s.h - y;
+
                     if (depth < 77) {
                         for (let i = 0; i < 3; i++) {
                             const t = (s.time * 1.8 + i / 3) % 1;
@@ -204,7 +205,7 @@ export class RabbitKit {
                         }
                     } else for (let i = 0; i < 5; i++) {
                         const t = (s.time + i / 5) % 1;
-                        water.circle(s.x + 30 * s.facing + 7 * Math.sin(8 * t), y + (depth - 78) * (1 - t), 2 + 5 * t)
+                        water.circle(s.x + 30 * s.facing + 7 * Math.sin(8 * t), -s.h - 78 - t * Math.min(154, depth - 78), 2 + 5 * t)
                             .stroke({ width: 2, color: 0xddffff, alpha: 1 - t });
                     }
                 }
@@ -270,10 +271,11 @@ export class RabbitKit {
             this.ability.position.set(jump.x, jump.y);
             this.ability.setSize(jump.r * 1.42, jump.r * 1.35);
             const left = s.charge[skill];
-            const amount = left < 0 ? 1 + left / 60 : left / 10;
+            const full = skill === 'dive' ? 36 : 10;
+            const amount = left < 0 ? 1 + left / 60 : left / full;
             ring.moveTo(pad.x, pad.y - pad.r + 3).arc(pad.x, pad.y, pad.r - 3, -Math.PI / 2, -Math.PI / 2 + amount * 6.283)
                 .stroke({ width: 3, color: left < 0 ? 0xff734c : 0xb7e559 });
-            this.timer.visible = left < 9.99;
+            this.timer.visible = left < full - 0.01 || skill === 'dive';
             this.timer.position.set(pad.x, pad.y + pad.r * 0.62);
             this.timer.text = Math.ceil(Math.abs(left)) + 'с';
             if (this.timer.visible) ring.roundRect(this.timer.x - 16, this.timer.y - 9, 32, 18, 8).fill(0x111114);

@@ -26,17 +26,23 @@ export function restore(raw: string | null): Run | undefined {
         if (data.hearts === 2) s.hearts = 2;
         for (const key of ['glide', 'climb', 'swing', 'dive'] as const) {
             const n = data.charge?.[key];
-            if (Number.isFinite(n) && n !== 0 && n >= -60 && n <= 10) s.charge[key] = n;
+            if (Number.isFinite(n) && n !== 0 && n >= -60 && n <= (key === 'dive' ? 36 : 10)) s.charge[key] = n;
         }
         const load = (index: number, flags: ReturnType<typeof progress>) => {
             const area = route(level, index);
-            if (area.items.length !== flags.taken.length || area.foes.length !== flags.beaten.length) throw Error('layout changed');
+            // Lake items were appended so old checkpoint indices still refer to the same rewards.
+            const extra = index === -1 ? 24 : index === 4 ? 5 : 0;
+            if (![0, extra].includes(area.items.length - flags.taken.length) || area.foes.length !== flags.beaten.length) throw Error('layout changed');
             area.items.forEach((item, i) => item.taken = flags.taken[i] === true);
             area.foes.forEach((foe, i) => foe.beaten = flags.beaten[i] === true);
             return area;
         };
+        if (data.forest.taken.length === s.items.length - 24) s.charge.dive = 36;
         const forest = load(-1, data.forest);
-        if (room >= 0) Object.assign(s, load(room, data.trail), { forest });
+        // Before the submerged Sun an unprepared player could save inside the fifth trail.
+        // Return them to their original entrance with the forest and earlier relics intact.
+        const resumedRoom = room === 4 && !scuba ? -1 : room;
+        if (resumedRoom >= 0) Object.assign(s, load(room, data.trail), { forest });
         else {
             Object.assign(s, forest);
             s.x = s.doors[entrance];

@@ -28,7 +28,7 @@ const SIZE = 180;
 export class RabbitHero {
     readonly view: RenderContainer;
     private readonly scene = new T.Scene();
-    private readonly wing = rabbitGlider();
+    private readonly wing: ReturnType<typeof rabbitGlider>;
     private readonly camera = new T.OrthographicCamera(-1.3, 1.3, 2.4, -0.2, 0.1, 15);
     private readonly pass = new SharedThreePass(this.scene, this.camera);
     private readonly actions = new Map<string, T.AnimationAction>();
@@ -42,12 +42,12 @@ export class RabbitHero {
     private readonly mixer: T.AnimationMixer;
 
     /** Loads the model and its coat from the pack's address (`host.packUrl`). `failed` = this device cannot draw it. */
-    static async load(models: string, failed: () => void): Promise<RabbitHero> {
+    static async load(models: string, sail: HTMLImageElement, failed: () => void): Promise<RabbitHero> {
         const [model, coat] = await Promise.all([new GLTFLoader().loadAsync(rabbitModel(models, 'hero.glb')), new T.TextureLoader().loadAsync(rabbitModel(models, 'coat.webp'))]);
-        return new RabbitHero(model.scene, model.animations, coat, failed);
+        return new RabbitHero(model.scene, model.animations, coat, sail, failed);
     }
 
-    private constructor(private readonly model: T.Group, clips: T.AnimationClip[], private readonly coat: T.Texture, failed: () => void) {
+    private constructor(private readonly model: T.Group, clips: T.AnimationClip[], private readonly coat: T.Texture, sail: HTMLImageElement, failed: () => void) {
         this.camera.position.z = 5;
         coat.colorSpace = T.SRGBColorSpace;
         const fur = new T.MeshStandardMaterial({ map: coat, roughness: 0.82 });
@@ -61,6 +61,7 @@ export class RabbitHero {
         const rim = new T.DirectionalLight(0xfff4b0, 2.6);
         rim.position.set(-3, 4, -3);
         this.scene.add(model, new T.HemisphereLight(0xffffff, 0xffdbcb, 1.85), key, rim);
+        this.wing = rabbitGlider(sail);
         model.add(this.wing);
         this.mixer = new T.AnimationMixer(model);
         for (const clip of clips) {
@@ -142,8 +143,9 @@ export class RabbitHero {
             for (const hand of this.hands) this.palms.add(hand.getWorldPosition(this.point));
             if (this.wing.visible) {
                 this.model.worldToLocal(this.wing.position.copy(this.palms).divideScalar(this.hands.length));
-                this.wing.rotation.x = 0.06 * Math.sin(action.time * Math.PI * 2 / action.getClip().duration);
-                this.wing.rotation.z = 0.26 + 0.05 * Math.sin(action.time * Math.PI * 2 / action.getClip().duration);
+                const phase = action.time * Math.PI * 2 / action.getClip().duration;
+                this.wing.rotation.set(0, -this.model.rotation.y, 0.052 * Math.sin(phase), 'YXZ');
+                this.wing.scale.x = facing;
             }
             this.palms.multiplyScalar(SIZE / 2.6 / this.hands.length);
             this.palms.y += SIZE * 0.2 / 2.6;
@@ -158,6 +160,7 @@ export class RabbitHero {
             part.geometry.dispose();
             (part.material as T.Material).dispose();
         });
+        this.wing.material.map?.dispose();
         this.coat.dispose();
         this.view.destroy();
     }

@@ -1,3 +1,4 @@
+import { atmosphere } from './RabbitAtmosphere';
 import { Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import type { Settings } from '../elements';
 import { GlassPanes } from '../elements/base/glass';
@@ -190,7 +191,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly hearts: Sprite[] = [];
     private readonly leaves: Graphics[] = [];
     private readonly oaks: Container;
-    private bankFade?: Texture;
+    private readonly blends = new Map<string, Texture>();
+    private readonly weather = new Graphics();
     private readonly help = this.addChild(new Container());
     private hero?: RabbitHero;
     private enemies?: RabbitEnemies;
@@ -220,6 +222,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         super('RabbitView', DEFAULTS, settings, context);
         this.sky = this.picture(this.far, 'forest', 0, 0, 1);
         this.gorge = this.picture(this.far, 'gorge', 0, 0, 1);
+        this.far.addChild(this.weather);
         this.plant();
         this.oaks = this.world.addChild(new Container());
         for (let i = 0; i < 13; i++) {
@@ -316,74 +319,81 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
     }
 
-    /** Cut the path into real banks and precipices. No continuous earth behind the water or gorge. */
+    /** Feather transparent edges once at the source resolution, including the bottom of the rock tiles. */
+    private blend(sprite: Sprite, horizontal: number, top: number, bottom: number) {
+        const original = sprite.texture;
+        const id = [original.uid, horizontal, top, bottom].join('/');
+        let texture = this.blends.get(id);
+        if (!texture) {
+            const canvas = document.createElement('canvas');
+            const w = canvas.width = original.width, h = canvas.height = original.height;
+            const ctx = canvas.getContext('2d')!;
+            ctx.drawImage(original.source.resource as CanvasImageSource, 0, 0, w, h);
+            ctx.globalCompositeOperation = 'destination-in';
+            for (const [direction, a, b] of [[0, horizontal, horizontal], [1, top, bottom]]) {
+                const gradient = ctx.createLinearGradient(0, 0, direction ? 0 : w, direction ? h : 0);
+                if (a) gradient.addColorStop(0, 'transparent');
+                gradient.addColorStop(a, '#fff');
+                gradient.addColorStop(1 - b, '#fff');
+                if (b) gradient.addColorStop(1, 'transparent');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, w, h);
+            }
+            texture = Texture.from(canvas);
+            this.blends.set(id, texture);
+        }
+        sprite.texture = texture;
+    }
+
+    private lake(x: number, floor: number) {
+        const layer = this.terrain;
+        layer.addChild(new Graphics().rect(x - 370, 220, 740, 360).fill(0x082432)
+            .rect(x - 1480, 579, 2960, 2300).fill(0x082432));
+        this.blend(this.picture(layer, 'lake', x, 337, 980, 542), 0.122, 0, 0.16);
+        // The shelf in the illustration starts at (450, 965) of 1024 × 1536.
+        this.blend(this.picture(layer, 'deepbank', x + 185, -floor + 490, 880, 1320), 0.09, 0.3, 0.12);
+        // Keep the water column in front of the arch until it opens onto the shelf.
+        this.blend(this.picture(layer, 'shaft', x, 1630, 760, 1520), 0.19, 0.09, 0.10);
+        for (const side of [-1, 1]) {
+            const bank = this.picture(layer, 'stones', x + side * 511, 314, 336, 351);
+            bank.scale.x *= -side;
+            this.picture(layer, 'meadow', x + side * 411, 14, 146).scale.x *= side;
+        }
+    }
+
     private forestFloor(run: RabbitRun): void {
         const bank = (start: number, end: number) => {
-            const count = Math.ceil((end - start) / 1040);
-            const width = (end - start) / count;
-            this.terrain.addChild(new Graphics().rect(start, 165, end - start, 1400).fill(0x302021));
+            const count = Math.ceil((end - start) / 1040), width = (end - start) / count;
+            this.terrain.addChild(new Graphics().rect(start, 165, end - start, 1100).fill(0x302021));
             for (let i = 0; i < count; i++) {
                 const tile = this.picture(this.terrain, 'ground', start + (i + 0.5) * width, 255, width + 2, 344);
+                this.blend(tile, 0, 0, 0.26);
                 if (i % 2) tile.scale.x *= -1;
             }
         };
         let start = -1250;
-        for (const z of [...run.zones].sort((a, b) => a.x - b.x)) {
+        const zones = [...run.zones].sort((a, b) => a.x - b.x);
+        for (const z of zones) {
             if (z.kind !== 'lake' && z.kind !== 'gap') continue;
-            const margin = z.kind === 'lake' ? z.radius + 30 : z.radius + 250;
+            const margin = z.kind === 'lake' ? z.radius + 22 : z.radius + 185;
             bank(start, z.x - margin);
             start = z.x + margin;
-            if (z.kind === 'lake') {
-                this.terrain.addChild(new Graphics().rect(z.x - margin, 296, margin * 2, 1280).fill(0x302021));
-                const lake = this.picture(this.terrain, 'lake', z.x, 337, 980, 542);
-                if (!this.bankFade) {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = 512;
-                    canvas.height = 4;
-                    const ctx = canvas.getContext('2d')!;
-                    const fade = ctx.createLinearGradient(0, 0, 512, 0);
-                    for (const stop of [0, 0.065, 0.935, 1]) fade.addColorStop(stop, stop === 0 || stop === 1 ? '#000' : '#fff');
-                    ctx.fillStyle = fade;
-                    ctx.fillRect(0, 0, 512, 4);
-                    this.bankFade = Texture.from(canvas);
-                }
-                const mask = this.terrain.addChild(new Sprite(this.bankFade));
-                mask.position.set(z.x - 490, -205);
-                mask.setSize(980, 542);
-                lake.setMask({ mask, channel: 'red' });
-                for (const side of [-1, 1]) this.picture(this.terrain, 'bush', z.x + side * margin, 16, 105);
-            } else {
-                for (const side of [-1, 1]) {
-                    const lip = z.x + side * z.radius;
-                    const cliff = this.picture(this.terrain, 'cliff', lip + side * 177, 500, 372, 565);
-                    if (side > 0) cliff.scale.x *= -1;
-                    this.picture(this.terrain, 'bush', lip + side * 258, 22, 185);
-                    this.picture(this.terrain, 'sprig', lip + side * 105, 78, 71).scale.x *= -side;
-                }
-            }
         }
         bank(start, run.end + 1300);
+        for (const z of zones) {
+            if (z.kind === 'lake') this.lake(z.x, z.floor);
+            if (z.kind === 'gap') for (const side of [-1, 1]) {
+                const lip = z.x + side * z.radius;
+                const cliff = this.picture(this.terrain, 'stones', lip + side * 201, 446, 442, 490);
+                cliff.scale.x *= -side;
+                this.picture(this.terrain, 'meadow', lip + side * 215, 8, 177).scale.x *= side;
+            }
+        }
     }
 
     private ladder(x: number, height: number) {
-        const rope = this.terrain.addChild(new Graphics());
-        const steps = Math.ceil(height / 39);
-        const bend = (i: number) => 7 * Math.sin(i / steps * Math.PI);
-        for (const side of [-1, 1]) {
-            for (const [width, color] of [[10, 0x43250f], [6, 0xbe8033], [2, 0xf3c264]]) {
-                rope.moveTo(x + side * 29, 0);
-                for (let i = 1; i <= steps; i++) rope.lineTo(x + side * 29 + bend(i), -height * i / steps);
-                rope.stroke({ width, color });
-            }
-        }
-        for (let i = 1; i <= steps; i++) {
-            const y = -height * i / steps, cx = x + bend(i);
-            rope.roundRect(cx - 39, y - 5, 78, 12, 4).fill(0x9f5422).stroke({ width: 3, color: 0x4c2917 });
-            rope.moveTo(cx - 34, y - 2).lineTo(cx + 34, y - 2).stroke({ width: 3, color: 0xffc35d });
-            for (const side of [-1, 1]) rope.roundRect(cx + side * 29 - 5, y - 7, 10, 15, 3).fill(0xe6a558).stroke({ color: 0x63380e, width: 2 });
-        }
-        this.picture(this.terrain, 'bush', x - 48, 23, 118);
-        this.picture(this.terrain, 'sprig', x + 24, 2 - height * 0.49, 56).rotation = 0.55;
+        this.picture(this.terrain, 'ladder', x, 10, 168, height + 10);
+        this.picture(this.terrain, 'meadow', x - 54, 15, 103);
     }
 
     /** The ground, the ledges and the gate. */
@@ -404,15 +414,18 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             }
         } else this.forestFloor(run);
         for (const z of run.zones) {
+            if (trail && z.kind === 'lake') this.lake(z.x, z.floor);
             if (z.kind === 'ladder') this.ladder(z.x, z.h);
             if (z.kind === 'tunnel') {
-                this.terrain.addChild(new Graphics().ellipse(z.x, -42, 138, 72).fill(0x382316));
-                this.picture(this.terrain, 'log', z.x, 20, 416, 229);
+                this.terrain.addChild(new Graphics().roundRect(z.x - 104, -103, 208, 102, 42).fill(0x382316));
+                this.picture(this.terrain, 'log', z.x, 8, 416, 217);
+                for (const side of [-1, 1]) this.picture(this.terrain, 'meadow', z.x + side * 137, 12, 118);
             }
             if (z.kind === 'vine') {
                 const side = z.x % 1000 < 500 ? 1 : -1;
                 const branch = this.picture(this.oaks, 'bough', z.x - side * 251, 25, 784, (z.h + 25) / 0.58);
                 branch.scale.x *= side;
+                this.picture(this.oaks, 'vineCrown', z.x, -z.h + 4, 176, 65).scale.x *= side;
             }
         }
         if (run.room === 5) {
@@ -423,7 +436,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             const h = run.doorHeights[i], size = i === 5 ? 81 : 162;
             this.doors.push(this.picture(this.terrain, PORTALS[i], x, 6 - h, size, size));
             for (const side of [-1, 1]) {
-                const leaves = this.picture(this.terrain, 'bush', x + side * size * 0.44, 9 - h, size * 0.53);
+                const leaves = this.picture(this.terrain, 'meadow', x + side * size * 0.44, 9 - h, size * 0.53);
                 leaves.scale.x *= side;
             }
         });
@@ -448,7 +461,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private async loadHero(): Promise<void> {
         try {
             const { RabbitHero } = await import('./RabbitHero');
-            const hero = await RabbitHero.load(this.config.models, () => {
+            const hero = await RabbitHero.load(this.config.models, this.loadedTexture(this.config.assets.glider ?? null)?.source.resource as HTMLImageElement, () => {
                 this.standIn.visible = true;
             });
             if (this.destroyed) {
@@ -624,7 +637,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.hero?.pose({
             facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching,
             cast: run.hit / this.config.castSeconds, grounded: run.standing !== null,
-            climbPhase: ladder ? run.h * Math.ceil(ladder.h / 39) / (2 * ladder.h) : undefined,
+            climbPhase: ladder ? run.h * 8 / (2 * ladder.h) : undefined,
             swingAngle: run.swing?.angle, gliding: run.gliding, swimming: run.swimming, dt: Math.max(0, dt),
         });
         this.render();
@@ -656,21 +669,29 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     /** Screen points per world point: a phone held upright sees about 540 of the path, a wide screen its height. */
     private get zoom(): number {
         const height = this.h + this.topInset;
-        return Math.min(height / 720, Math.max(this.w / 540, height / 1350));
+        return Math.min(height / 720, Math.max(this.w / 540, height / 1010));
     }
 
     private cameraLift(run: RabbitRun) {
-        const lake = run.zones.find(z => z.kind === 'lake' && Math.abs(run.x - z.x) < z.radius + 220);
+        const lake = run.zones.find(z => z.kind === 'lake' && Math.abs(run.x - z.x) < z.radius + 250);
         if (lake && lake.kind === 'lake' && run.h < 105) {
             const blend = clamp((lake.radius + 220 - Math.abs(run.x - lake.x)) / 230, 0, 1);
-            return -blend * clamp(105 - run.h, 0, 210);
+            return run.h < -104 ? run.h - Math.min(196, 105 + (-104 - run.h) * 0.23) : -blend * (105 - run.h);
         }
         return Math.max(0, run.h - 225);
     }
 
     private cameraGoal(): number {
         const width = this.w / this.zoom;
-        return clamp((this.run?.x ?? 0) - width * 0.32, 0, Math.max(0, (this.run?.end ?? this.config.end) + 175 - width));
+        const run = this.run;
+        const pool = run?.zones.find(z => z.kind === 'lake' && Math.abs(z.x - run.x) < 510);
+        if (pool && run && run.h < -1150 && width <= 740) {
+            const x = run.x - width * 0.5;
+            const caveX = clamp(x, pool.x - 212, pool.x + 569 - width);
+            return x + (caveX - x) * clamp((-1150 - run.h) / 400, 0, 1);
+        }
+        const fraction = 0.32 + clamp((-(this.run?.h ?? 0) - 100) / 310, 0, 1) * 0.18;
+        return clamp((this.run?.x ?? 0) - width * fraction, 0, Math.max(0, (this.run?.end ?? this.config.end) + 175 - width));
     }
 
     protected render(): void {
@@ -692,12 +713,17 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             base = height * GROUND_AT;
         const { camera, lift, sky } = this;
         this.scenery.scale.set(zoom);
-        const wide = Math.max(width + 430, height * 2);
-        sky.setSize(wide, wide / 2);
-        sky.position.set(wide / 2 - (wide - width) * (0.25 + (0.55 * camera) / run.end), height + (wide / 2 - height) * 0.42 + lift * 0.08);
+        const scale = Math.min(1, Math.max((width + 90) / sky.texture.width, height / sky.texture.height));
+        const skyWidth = sky.texture.width * scale, skyHeight = sky.texture.height * scale;
+        sky.setSize(skyWidth, skyHeight);
+        sky.position.set(skyWidth / 2 - (skyWidth - width) * (0.18 + (0.69 * camera) / run.end),
+            skyHeight - Math.max(0, skyHeight - height) * 0.4 + Math.min(0, lift) * 0.04);
+        const wide = Math.min(this.gorge.texture.width, Math.max(width + 150, height));
         this.trees.position.set(-camera * 0.62, base + lift * 0.65);
         this.world.position.set(-camera, base + lift);
         this.near.position.set(-camera * 1.24, base + lift * 1.15);
+        this.near.visible = run.room < 0 && run.h > -158;
+        this.trees.visible = run.room < 0 && run.h >= -205;
 
         const gap = run.zones.find(z => z.kind === 'gap');
         const aboveGap = gap?.kind === 'gap' && Math.abs(run.x - gap.x) < gap.radius;
@@ -706,9 +732,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             const mix = clamp((gap.radius + 580 - Math.abs(run.x - gap.x)) / 580, 0, 1);
             this.gorge.visible = mix > 0;
             this.gorge.alpha = mix;
-            this.gorge.setSize(wide, wide / 2);
+            this.gorge.setSize(wide, wide);
             const margin = Math.max(0, (wide - width) / 2);
-            this.gorge.position.set(width / 2 + clamp((gap.x - camera - width / 2) * 0.18, -margin, margin), height + (wide / 2 - height) * 0.55 + lift * 0.1);
+            this.gorge.position.set(width / 2 + clamp((gap.x - camera - width / 2) * 0.18, -margin, margin), wide - Math.max(0, wide - height) * 0.45);
             for (const layer of [this.trees, this.near]) for (const plant of layer.children) {
                 const x = plant.x + layer.x + camera;
                 plant.alpha = clamp((Math.abs(x - gap.x) - gap.radius - 135) / 190, 0, 1);
@@ -718,6 +744,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             }
         }
 
+        atmosphere(this.weather, sky, run.room, run.time, this.gorge.visible ? this.gorge.alpha : 0);
         this.gate.visible = run.room < 0 && run.relics.length === TREASURES.length;
         this.doors.forEach((door, i) => {
             const distance = Math.hypot(run.x - door.x, run.h - run.doorHeights[i]);
@@ -744,7 +771,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.standIn.scale.set(run.facing, run.crouching ? 0.65 : 1);
         let floor = 0;
         for (const pad of run.pads) if (Math.abs(run.x - pad.x) < pad.w * 0.47 && run.h >= pad.h) floor = Math.max(floor, pad.h);
-        this.shadow.position.set(run.x, -floor);
+        this.shadow.position.set(run.x, run.h < -225 ? -run.h : -floor);
         this.shadow.alpha = run.swimming || aboveGap ? 0 : 1 / (1 + Math.max(0, run.h - floor) * 0.018);
         this.shadow.scale.set(1 + (1 - this.shadow.alpha) * 0.32);
 
@@ -781,7 +808,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
         for (const s of this.sparks) g.circle(s.x, s.y, Math.min(5, s.life * 21)).fill(s.colour);
         this.leaves.forEach((leaf, i) => {
-            leaf.visible = run.room < 0 || run.room === 1;
+            leaf.visible = run.h > -132 && (run.room < 0 || run.room === 1);
             const t = run.time, phase = t * (1.3 + i % 4 * 0.23) + i * 7;
             const x = t * (52 + i * 6) + i * 233 - camera * (0.25 + i % 3 * 0.3);
             leaf.position.set(((x % (width + 120)) + width + 120) % (width + 120) - 60 + Math.sin(phase) * 28,
@@ -869,7 +896,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.goal.position.set(left + 86 * tight, row);
         this.goal.scale.set(1);
         this.goal.scale.set(Math.min(0.94, (width - 86 * tight - 52) / Math.max(1, this.goal.width)));
-        this.hint.text = run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
+        this.hint.text = run.room < 0 && !run.scuba && Math.abs(run.x - run.doors[4]) < 136 ? 'Вземи акваланга от първата хралупа' : run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
         this.hint.visible = !!this.hint.text;
         if (this.hint.visible) {
             this.help.visible = false;
@@ -920,7 +947,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.hero?.destroy();
         this.hero = undefined;
         super.destroy({ children: true });
-        this.bankFade?.destroy(true);
+        for (const texture of this.blends.values()) texture.destroy(true);
         this.shade.destroy();
     }
 }

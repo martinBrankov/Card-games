@@ -60,8 +60,10 @@
 | super-rabbit/lavaDoor, groveDoor, iceDoor, moonDoor, sunDoor, reefDoor | ✅ входове | квадрат | прозрачен | Пет тематични портала и коралова пещера. |
 | super-rabbit/wood-{bag,bomb,grenade,sling,blaster,glider}, bolt | ✅ арсенал | квадрат | прозрачен | Горска екипировка и делтапланер. |
 | super-rabbit/chest, flag, wings, mask, tank | ✅ терен и екипировка | различни | прозрачен | Катерене, плуване, летене, запазване. |
-| super-rabbit/lake, oak, log, sprig, cliff | ✅ гора | различни | прозрачен | Езеро с брегове, клон за лианата, кух дънер, листа и скала. Стъблото и стълбите се рисуват в RabbitKit. |
-| super-rabbit/gorge, grotto | ✅ пейзажи | широк | плътен | Пропаст с водопади и пещера с акваланг. |
+| super-rabbit/lake, oak, log, sprig, stones, meadow | ✅ гора | различни | прозрачен | Езеро с брегове, клон за лианата, кух дънер, листа и скала. Скалите и полянките прикриват ръбовете. |
+| super-rabbit/rootLadder, livingVine, vineCrown, vineStrip | ✅ катерене | различни | прозрачен | Стълба от корени, лиана с анимирана текстура и разклонение. |
+| super-rabbit/valley, shaft, deepbank | ✅ гора и подводни проходи | различни | плътен | Долина с мелница, подводен проход и суха пещера. |
+| super-rabbit/abyss, grotto | ✅ пейзажи | широк | плътен | Пропаст с водопади и пещера с акваланг. |
 | super-rabbit (банери) | ✅ лоби | wide, panorama, square, tall, tower | Плътен | Виж `lobby/banners/PROMPT.md`, № 124. |
 
 ## Пиратски морета · 3D сцена
