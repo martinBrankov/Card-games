@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-26 · **Супер Заек** — generated the round ogre and red bat in Meshy from the original sprites, with custom rigs. The jump pose tracks vertical speed.
 - 2026-12-26 · **Супер Заек** — four forest stretches, five secret routes per level, relic gate and next level. Meshy clips for the rabbit, rigged ogre and bat. See `super-rabbit.sim.ts`.
 - 2026-12-26 · Red checks after the new look of the menus: Стрелки 3D and Samurai have no 2:1 small panorama, so their pages asked for a missing file. `NO_PANORAMA` (`core/belotEmerald/adventure.ts`) lists such games, `packs.test.ts` finds a new one. When GPT draws them, delete them from the list.
 - 2026-12-25 · **Супер Заек** — replaced the temporary lobby art with five illustrated banners and their mobile copies.

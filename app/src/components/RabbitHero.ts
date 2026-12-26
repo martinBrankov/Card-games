@@ -7,6 +7,7 @@ import { SharedThreePass } from './SharedThreePass';
 export interface HeroPose {
     facing: number;
     vx: number;
+    vy: number;
     hurt: boolean;
     crouching: boolean;
     hitting: boolean;
@@ -57,7 +58,7 @@ export class RabbitHero {
         });
     }
 
-    pose({ facing, vx, hurt, crouching, hitting, grounded, dt }: HeroPose): void {
+    pose({ facing, vx, vy, hurt, crouching, hitting, grounded, dt }: HeroPose): void {
         const name = hurt ? 'hurt' : hitting ? 'punch' : !grounded ? 'jump' : crouching ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle';
         const action = this.actions.get(name)!;
         if (action !== this.current) {
@@ -70,7 +71,12 @@ export class RabbitHero {
             }
             this.current = action;
         }
-        action.timeScale = name === 'Running' ? Math.abs(vx) / 335 : name === 'jump' ? 2.2 : name === 'hurt' ? 3.2 : name === 'punch' ? 6 : 1;
+        // Sample the leap by vertical velocity. Zero is the apex even on a bounce or a short drop.
+        if (name === 'jump') {
+            const progress = T.MathUtils.clamp(0.5 - vy / 1624, 0, 0.999);
+            action.time = action.getClip().duration * progress;
+        }
+        action.timeScale = name === 'Running' ? Math.abs(vx) / 335 : name === 'jump' ? 0 : name === 'hurt' ? 3.2 : name === 'punch' ? 6 : 1;
         this.mixer.update(dt);
         this.model.rotation.y = facing * (hitting ? 1.4 : name === 'idle' ? 0.6 : 1.15);
     }

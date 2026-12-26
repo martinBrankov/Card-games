@@ -33,7 +33,7 @@ export class RabbitEnemies {
     private spawn(kind: number) {
         const source = this.types[kind];
         const model = clone(source.scene);
-        model.scale.setScalar(kind ? 92 : 108);
+
         model.traverse(o => { o.frustumCulled = false; });
         const mixer = new T.AnimationMixer(model);
         mixer.clipAction(source.animations[0]).play();
@@ -67,10 +67,10 @@ export class RabbitEnemies {
                 attack.setEffectiveWeight(close ? 1 : 0);
                 mixer.clipAction(this.types[kind].animations[0]).setEffectiveWeight(close ? 0 : 1);
             }
-            model.scale.setScalar((kind ? 92 : 108) * (1 - fall));
+            model.scale.setScalar((kind ? 106 : 95) * (1 - fall));
             model.position.set(foe.x - left, foe.h + Math.sin(fall * Math.PI) * 55 + dive * 9, 0);
             model.rotation.z = direction * (fall * 3 + dive * 0.18);
-            model.rotation.y = direction * (foe.fly ? 0.6 : 1);
+            model.rotation.y = direction * (foe.fly ? 0.38 : 0.65);
             mixer.setTime(run.time * (foe.fly ? 1.6 : 1) + i * 0.3);
         });
         this.view.visible = used[0] + used[1] > 0;

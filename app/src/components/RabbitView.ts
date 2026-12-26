@@ -464,7 +464,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.fly(dt);
         }
         if (run.phase !== 'playing') this.letGo();
-        this.hero?.pose({ facing: run.facing, vx: run.vx, hurt: run.hurt > 0, crouching: run.crouching, hitting: run.hit > 0, grounded: run.standing !== null, dt: Math.max(0, dt) });
+        this.hero?.pose({ facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching, hitting: run.hit > 0, grounded: run.standing !== null, dt: Math.max(0, dt) });
         this.render();
     }
 
