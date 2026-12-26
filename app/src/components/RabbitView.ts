@@ -69,14 +69,14 @@ export interface RabbitTexts {
 }
 
 const TRAILS = [
-    { sky: 'ember', ledge: 'emberLedge', guard: 'emberGuard', rock: 0x321321, light: 0xff932b, rim: 14 },
-    { sky: 'moss', ledge: 'mossLedge', guard: 'mossGuard', rock: 0x1b332d, light: 0xf0ff89, rim: 25 },
-    { sky: 'frost', ledge: 'frostLedge', guard: 'frostGuard', rock: 0x16416a, light: 0xffffff, rim: 15 },
-    { sky: 'shade', ledge: 'shadeLedge', guard: 'shadeGuard', rock: 0x211638, light: 0xcdaaff, rim: 14 },
-    { sky: 'scarab', ledge: 'scarabLedge', guard: 'scarabGuard', rock: 0x59322b, light: 0xffe399, rim: 15 },
+    { sky: 'ember', ledge: 'emberLedge', rock: 0x321321, light: 0xff932b, rim: 14 },
+    { sky: 'moss', ledge: 'mossLedge', rock: 0x1b332d, light: 0xf0ff89, rim: 25 },
+    { sky: 'frost', ledge: 'frostLedge', rock: 0x16416a, light: 0xffffff, rim: 15 },
+    { sky: 'shade', ledge: 'shadeLedge', rock: 0x211638, light: 0xcdaaff, rim: 14 },
+    { sky: 'scarab', ledge: 'scarabLedge', rock: 0x59322b, light: 0xffe399, rim: 15 },
 ] as const;
 const ART = ['forest', 'ground', 'ledge', 'tree', 'bush', 'carrot', 'gem', 'heart', 'ogre', 'bat', 'gate', 'door', 'coin', ...TREASURES, 'magic',
-    ...TRAILS.flatMap(trail => [trail.sky, trail.ledge, trail.guard])] as const;
+    ...TRAILS.flatMap(trail => [trail.sky, trail.ledge])] as const;
 type Art = (typeof ART)[number];
 
 export interface RabbitViewConfig {
@@ -210,7 +210,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.actor = this.world.addChild(new Container());
         this.standIn = this.actor.addChild(drawnRabbit());
         this.spell = this.picture(this.world, 'magic', 0, 0, 140);
-        this.spell.anchor.set(0.08, 0.51);
+        this.spell.anchor.set(0, 0.5);
         this.spell.visible = false;
         this.blows = this.world.addChild(new Graphics());
 
@@ -493,7 +493,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private fillLayers(run: RabbitRun): void {
         for (const layer of [this.itemsLayer, this.foesLayer]) for (const child of layer.removeChildren()) child.destroy();
         for (const item of run.items) this.picture(this.itemsLayer, item.kind, item.x, -item.h, item.kind === 'carrot' || item.kind === 'coin' ? 38 : item.kind === 'gem' || item.kind === 'heart' ? 49 : 94);
-        for (const foe of run.foes) this.picture(this.foesLayer, TRAILS[run.room]?.guard ?? (foe.fly ? 'bat' : 'ogre'), foe.x, -foe.h, run.room >= 0 ? 110 : foe.fly ? 94 : 77);
+        for (const foe of run.foes) this.picture(this.foesLayer, foe.fly ? 'bat' : 'ogre', foe.x, -foe.h, foe.fly ? 94 : 77);
     }
 
     private burst(x: number, y: number, colour: number): void {
@@ -587,14 +587,20 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             const x = run.x + (palms?.x ?? run.facing * 22);
             const y = this.actor.y - (palms?.y ?? 66);
             const pulse = Math.sin(progress * Math.PI);
-            this.spell.position.set(x, y);
-            this.spell.setSize(55 + 90 * Math.min(1, progress * 3), 38 + pulse * 59);
+            const reach = 20 + 66 * Math.min(1, progress * 4);
+            const span = 48 + 136 * Math.sqrt(pulse);
+            this.spell.position.set(x + run.facing * progress * 12, y);
+            this.spell.setSize(reach, span);
             this.spell.scale.x = run.facing * Math.abs(this.spell.scale.x);
-            this.spell.alpha = Math.min(1, progress * 9, (1 - progress) * 5);
-            for (let i = 0; i < 7; i++) {
-                const travel = (progress + i / 7) % 1;
-                const wave = Math.sin(travel * 8 + i * 3) * travel * 38;
-                g.circle(x + run.facing * travel * 110, y + wave, 3 * (1 - travel) + 1)
+            this.spell.rotation = run.facing * (progress - 0.5) * 0.45;
+            this.spell.alpha = Math.min(1, progress * 12, (1 - progress) * 6);
+            const c = Math.cos(this.spell.rotation), s = Math.sin(this.spell.rotation);
+            // Sparks run along the crescent in local coordinates, even when facing left.
+            for (let i = 0; i < 10; i++) {
+                const t = ((progress + i / 10) % 1 - 0.5) * 1.8;
+                const dx = run.facing * reach * (0.85 - t * t + 0.1 * Math.sin(i * 5));
+                const dy = span * t * 0.5;
+                g.circle(this.spell.x + dx * c - dy * s, y + dx * s + dy * c, 1 + (i % 3))
                     .fill({ color: i % 2 ? 0x6dffff : 0xffffff, alpha: this.spell.alpha });
             }
         }

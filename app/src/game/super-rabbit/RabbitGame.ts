@@ -16,7 +16,7 @@ const fill = (text: string, values: Record<string, number>) => text.replace(/\{(
 class RabbitFactory extends GameFactory<Config, RabbitView, RabbitLogic> {
     protected readonly assetRoles = [];
     protected readonly optionalAssetRoles = ['Forest', 'Ground', 'Ledge', 'Tree', 'Bush', 'Carrot', 'Gem', 'Heart', 'Ogre', 'Bat', 'Gate', 'Door', 'Coin', 'Key', 'Acorn', 'Feather', 'Moon', 'Sun',
-        'Magic', 'Ember', 'EmberLedge', 'EmberGuard', 'Moss', 'MossLedge', 'MossGuard', 'Frost', 'FrostLedge', 'FrostGuard', 'Shade', 'ShadeLedge', 'ShadeGuard', 'Scarab', 'ScarabLedge', 'ScarabGuard'].map((name) => 'rabbit' + name);
+        'Magic', 'Ember', 'EmberLedge', 'Moss', 'MossLedge', 'Frost', 'FrostLedge', 'Shade', 'ShadeLedge', 'Scarab', 'ScarabLedge'].map((name) => 'rabbit' + name);
     createComponents() {
         const art = (name: string) => this.optionalAsset('rabbit' + name);
         return this.create(RabbitView, {
@@ -28,11 +28,10 @@ class RabbitFactory extends GameFactory<Config, RabbitView, RabbitLogic> {
             castSeconds: HIT_S,
             assets: {
                 magic: art('Magic'), ember: art('Ember'), emberLedge: art('EmberLedge'),
-                emberGuard: art('EmberGuard'), moss: art('Moss'), mossLedge: art('MossLedge'),
-                mossGuard: art('MossGuard'), frost: art('Frost'), frostLedge: art('FrostLedge'),
-                frostGuard: art('FrostGuard'), shade: art('Shade'), shadeLedge: art('ShadeLedge'),
-                shadeGuard: art('ShadeGuard'), scarab: art('Scarab'), scarabLedge: art('ScarabLedge'),
-                scarabGuard: art('ScarabGuard'),
+                moss: art('Moss'), mossLedge: art('MossLedge'),
+                frost: art('Frost'), frostLedge: art('FrostLedge'),
+                shade: art('Shade'), shadeLedge: art('ShadeLedge'),
+                scarab: art('Scarab'), scarabLedge: art('ScarabLedge'),
                 forest: art('Forest'), ground: art('Ground'), ledge: art('Ledge'), tree: art('Tree'), bush: art('Bush'),
                 carrot: art('Carrot'), gem: art('Gem'), heart: art('Heart'), ogre: art('Ogre'), bat: art('Bat'), gate: art('Gate'), door: art('Door'),
                 coin: art('Coin'), key: art('Key'), acorn: art('Acorn'), feather: art('Feather'), moon: art('Moon'), sun: art('Sun'),

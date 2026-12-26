@@ -6,7 +6,14 @@ import { rabbitModel } from './rabbitModels';
 import { SharedThreePass } from './SharedThreePass';
 import type { RabbitRun } from './RabbitView';
 
-const FILES = ['ogre.glb', 'bat.glb', 'ember.glb', 'moss.glb', 'frost.glb', 'shade.glb', 'scarab.glb'] as const;
+const FILES = ['ogre.glb', 'bat.glb'] as const;
+
+// The two forest Meshy rigs share the same animation pools across every door.
+// Only the purple hide or red wing membrane changes. Keep teeth, eyes and horns.
+const COLOURS = [
+    [0xff470e, 0xff9a18], [0x60de35, 0x11dbc2], [0x47dfff, 0x809cff],
+    [0x7752ff, 0xfc47db], [0xffbd22, 0x17cba6],
+] as const;
 
 /** One pass for the visible patrols, with independent skeletons and shared geometry. */
 export class RabbitEnemies {
@@ -14,7 +21,9 @@ export class RabbitEnemies {
     private readonly scene = new T.Scene();
     private readonly camera = new T.OrthographicCamera(0, 1, 1, 0, 1, 1000);
     private readonly pass = new SharedThreePass(this.scene, this.camera);
-    private readonly pool = Array.from({ length: FILES.length }, () => []) as { model: T.Object3D; mixer: T.AnimationMixer; walk: T.AnimationAction; hover?: T.AnimationAction; attack?: T.AnimationAction }[][];
+    private readonly pool = Array.from({ length: FILES.length }, () => []) as { model: T.Object3D; mixer: T.AnimationMixer; walk: T.AnimationAction; attack?: T.AnimationAction }[][];
+    private readonly dyes = FILES.map(() => ({ value: new T.Color() }));
+    private room = -2;
     private width = 1;
     private failed = false;
 
@@ -24,6 +33,23 @@ export class RabbitEnemies {
     }
 
     private constructor(private readonly types: (GLTF | null)[]) {
+        types.forEach((source, kind) => source?.scene.traverse(mesh => {
+            if (!(mesh instanceof T.Mesh) || !(mesh.material instanceof T.MeshStandardMaterial)) return;
+            mesh.material.onBeforeCompile = shader => {
+                shader.uniforms.hideColour = this.dyes[kind];
+                shader.fragmentShader = 'uniform vec3 hideColour;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+                    #include <map_fragment>
+                    vec3 skin = diffuseColor.rgb;
+                    float pigment = ${kind ? 'skin.r - max(skin.g, skin.b)' : 'skin.b - skin.g'};
+                    float brightness = max(skin.r, skin.b);
+                    if (hideColour.r >= 0.0) {
+                        vec3 dyed = hideColour * brightness * 1.65 + vec3(skin.g * 0.35);
+                        diffuseColor.rgb = mix(skin, dyed, smoothstep(0.01, 0.07, pigment));
+                    }
+                `);
+            };
+            mesh.material.customProgramCacheKey = () => 'rabbit-hide-' + kind;
+        }));
         this.camera.position.z = 500;
         const sun = new T.DirectionalLight(0xffefd8, 2.2);
         sun.position.set(-2, 4, 5);
@@ -40,10 +66,9 @@ export class RabbitEnemies {
         model.traverse(o => { o.frustumCulled = false; });
         const mixer = new T.AnimationMixer(model);
         const walk = mixer.clipAction(source.animations[0]).play();
-        const hover = source.animations[2] && mixer.clipAction(source.animations[2]).setEffectiveWeight(0).play();
         this.scene.add(model);
         const attack = source.animations[1] && mixer.clipAction(source.animations[1]).setEffectiveWeight(0).play();
-        const actor = { model, mixer, attack, walk, hover };
+        const actor = { model, mixer, attack, walk };
         this.pool[kind].push(actor);
         return actor;
     }
@@ -57,8 +82,12 @@ export class RabbitEnemies {
         this.camera.bottom = -32;
         this.camera.updateProjectionMatrix();
         const used = this.pool.map(() => 0);
-        const ready = run.room < 0 ? this.types[0] && this.types[1] : this.types[run.room + 2];
-        if (!ready) {
+        if (this.room !== run.room) {
+            this.room = run.room;
+            const colours = COLOURS[run.room];
+            this.dyes.forEach(({ value }, i) => colours ? value.setHex(colours[i]) : value.setRGB(-1, -1, -1));
+        }
+        if (!this.types.every(Boolean)) {
             this.view.visible = false;
             return false;
         }
@@ -66,18 +95,17 @@ export class RabbitEnemies {
         run.foes.forEach((foe, i) => {
             const fall = foe.beaten ? Math.min(1, (run.time - (foe.defeatedAt ?? 0)) / 0.32) : 0;
             if (fall >= 1 || foe.x < left - 75 || foe.x > left + width + 75) return;
-            const kind = run.room < 0 ? Number(foe.fly) : run.room + 2;
-            const { model, mixer, attack, walk, hover } = this.pool[kind][used[kind]++] ?? this.spawn(kind);
+            const kind = Number(foe.fly);
+            const { model, mixer, attack, walk } = this.pool[kind][used[kind]++] ?? this.spawn(kind);
             model.visible = true;
             const close = Math.abs(run.x - foe.x) < 125 && Math.abs(run.h - foe.h) < 100;
             const direction = close ? Math.sign(run.x - foe.x) || 1 : foe.left ? -1 : 1;
             const dive = close && foe.fly ? Math.sin(run.time * 12) : 0;
             if (attack) {
                 attack.setEffectiveWeight(close ? 1 : 0);
-                walk.setEffectiveWeight(close || (hover && foe.fly) ? 0 : 1);
-                hover?.setEffectiveWeight(!close && foe.fly ? 1 : 0);
+                walk.setEffectiveWeight(close ? 0 : 1);
             }
-            model.scale.setScalar((kind < 2 ? (kind ? 106 : 95) : (foe.fly ? 92 : 113)) * (1 - fall));
+            model.scale.setScalar((foe.fly ? 106 : 95) * (1 - fall));
             model.position.set(foe.x - left, foe.h + Math.sin(fall * Math.PI) * 55 + dive * 9, 0);
             model.rotation.z = direction * (fall * 3 + dive * 0.18);
             model.rotation.y = direction * (foe.fly ? 0.38 : 0.65);

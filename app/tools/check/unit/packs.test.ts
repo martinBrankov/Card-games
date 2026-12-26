@@ -154,6 +154,6 @@ test('the 3D files of Super Rabbit: the addresses carry their real versions, eve
         assert.deepEqual(clips(id + '.glb'), ['Patrol', 'Strike', 'Hover']);
         for (const suffix of ['', '-ledge', '-guard']) assert.ok(existsSync(join(PACKS, 'gold/games/super-rabbit', id + suffix + '.webp')));
     }
-    assert.ok(existsSync(join(PACKS, 'gold/games/super-rabbit/magic.webp')));
+    assert.ok(existsSync(join(PACKS, 'gold/games/super-rabbit/energy-arc.webp')));
     assert.deepEqual([clips('ogre.glb'), clips('bat.glb')], [['Patrol', 'Strike'], ['Flight']]);
 });
