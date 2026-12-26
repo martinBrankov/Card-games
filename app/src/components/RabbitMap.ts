@@ -1,4 +1,5 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { RabbitOak } from './RabbitOak';
 import type { RabbitRun } from './RabbitView';
 
 const gold = 0xffda83;
@@ -11,6 +12,10 @@ function caption(size: number, colour = gold, bold = true) {
 /** One playable clearing. The number and the button both start or resume it. */
 export class RabbitMap extends Container {
     private readonly art = this.addChild(new Sprite());
+    private readonly oak: RabbitOak;
+    private time = 0;
+    private centre = 0;
+    private pan = 0;
     private readonly trail = this.addChild(new Graphics());
     private readonly locked = [2, 3, 4, 5].map(level => {
         const marker = this.addChild(new Container());
@@ -36,9 +41,10 @@ export class RabbitMap extends Container {
     private readonly number = this.pin.addChild(caption(26, 0xfff4d0));
     private readonly button = new Graphics();
 
-    constructor(map: Texture, relics: Texture[]) {
+    constructor(map: Texture, foliage: Texture, relics: Texture[]) {
         super();
         this.art.texture = map;
+        this.oak = this.addChildAt(new RabbitOak(foliage, relics), 1);
         this.art.anchor.set(0.5, 0.44);
         this.visible = false;
         const g = this.panel.addChildAt(new Graphics(), 0);
@@ -65,6 +71,14 @@ export class RabbitMap extends Container {
         badge.circle(0, 0, 22).stroke({ color: 0x97783a, width: 1 });
     }
 
+    revive(seconds: number) {
+        this.time = seconds;
+        const shift = this.pan * Math.sin(Math.PI * Math.min(1, seconds / 5.2)) ** 2;
+        this.art.x = this.centre + shift;
+        this.oak.x = this.art.x - 512 * this.art.scale.x;
+        this.oak.draw(seconds);
+    }
+
     accepts(x: number, y: number) {
         const s = this.panel.scale.x;
         return Math.hypot(x - this.pin.x, y - this.pin.y) < 54 * s ||
@@ -74,18 +88,30 @@ export class RabbitMap extends Container {
     layout(run: RabbitRun, width: number, height: number, inset: number) {
         const scale = Math.min(1.35, (width - 20) / 348, height / 460);
         const ratio = Math.max(width / this.art.texture.width, (height + inset) / this.art.texture.height);
+        this.centre = width / 2;
+        this.pan = Math.max(0, Math.min(112 * ratio, 512 * ratio - this.centre));
         this.art.scale.set(ratio);
         this.art.position.set(width / 2, (height + inset) * 0.44 - inset);
+        this.oak.position.set(width/2 - 512*ratio, this.art.y - 1536*.44*ratio);
+        this.oak.scale.set(ratio);
+        const celebrating = run.phase === 'won';
+        this.oak.visible = celebrating || run.savedForest;
+        if (celebrating) this.revive(this.time);
+        else if (this.oak.visible) this.oak.draw(6);
+        this.panel.visible = this.pin.visible = this.trail.visible = !celebrating;
+        this.locked.forEach(marker => marker.visible = !celebrating);
+        if (celebrating) return;
+        this.time = 0;
         this.pin.position.set(width / 2, this.art.y - 36 * scale);
         this.pin.scale.set(scale);
         const span = Math.min(width * 0.34, 236 * scale);
-        const rise = Math.min(this.pin.y - 36 * scale, 165 * scale);
+        const rise = Math.max(0, this.pin.y - Math.max(35 * scale, 115 * ratio - inset));
         this.trail.clear();
         let from = this.pin;
         this.locked.forEach((marker, i) => {
             const outer = i === 0 || i === 3;
             const dx = (i < 2 ? -1 : 1) * span * (outer ? 1 : 0.48);
-            const dy = -rise * (outer ? 0.24 : 0.94);
+            const dy = -rise * (outer ? 0.68 : 0.96);
             marker.position.set(this.pin.x + dx, this.pin.y + dy);
             marker.scale.set(scale);
             const steps = Math.round(Math.hypot(marker.x - from.x, marker.y - from.y) / (13 * scale));
@@ -101,8 +127,8 @@ export class RabbitMap extends Container {
         this.panel.position.set(width / 2, height - 19 * scale);
         const done = run.savedForest && !run.checkpoint;
         this.number.text = done ? '✓' : '1';
-        this.story.text = done ? 'Петте реликви прогониха сянката.\nДревният дъб отново е в безопасност.'
-            : 'Сянката поглъща гората. Събери петте\nтайни реликви и събуди древния дъб.';
+        this.story.text = done ? 'Първият клон на Златния дъб оживя!\nПетте реликви върнаха светлината.'
+            : 'Златният дъб е изсъхнал. Събери петте\nреликви и съживи първия му клон.';
         this.play.text = run.checkpoint ? 'Продължи' : done ? 'Играй отново' : 'Започни';
         this.objects.forEach((icon, i) => icon.alpha = done || run.relics.includes(i) ? 1 : 0.44);
     }

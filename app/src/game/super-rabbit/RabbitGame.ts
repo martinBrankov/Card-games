@@ -97,6 +97,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
             this.logic.send({ type: 'restore', run });
         }
         this.logic.send({ type: 'restore', run: { ...this.current, mapOpen: true, savedForest: this.host.storage.get(WON) === 'yes' } });
+        let revival = 0;
         let previous = this.current;
         this.listen(this.logic.state$, ({ context }) => {
             if (context.checkpoint && context.checkpoint !== previous.checkpoint && context.time > 0) {
@@ -106,13 +107,19 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
             this.view.commands.emit('frame', context);
             this.announce(previous, context);
             previous = context;
+            if (context.phase !== 'won') revival = 0;
             if (context.phase === 'playing') this.dialog.clear();
-            else this.showDialog(context);
+            else if (context.phase !== 'won') this.showDialog(context);
         });
         let last = 0;
         this.listen(animationFrames(), ({ timestamp }) => {
             const dt = last ? Math.min(0.09, (timestamp - last) / 1000) : 0;
             last = timestamp;
+            if (!this.host.menuOpen && this.current.phase === 'won' && revival < 5.2) {
+                revival += dt;
+                this.view.commands.emit('revival', revival);
+                if (revival >= 5.2) this.showDialog(this.current);
+            }
             if (!this.host.menuOpen && this.current.phase === 'playing' && !this.current.mapOpen) this.logic.send({ type: 'frame', dt });
         });
     }
@@ -151,7 +158,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
             title: paused ? t.pause : s.phase === 'won' ? t.won : t.lost,
             summary: {
                 caption: t.place,
-                lines: [s.phase === 'won' ? 'Петте реликви прогониха сянката.' : fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: ENEMIES, coins: s.coins, relics: s.relics.length })],
+                lines: [s.phase === 'won' ? 'Петте реликви съживиха първия клон.' : fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: ENEMIES, coins: s.coins, relics: s.relics.length })],
                 progress: { label: t.gems, count: s.gems, total: GEMS, elapsed: Math.floor(s.time) },
             },
             resume: paused ? t.resume : undefined,

@@ -106,6 +106,7 @@ export interface RabbitViewConfig {
 export interface RabbitViewCommands {
     resize: { width: number; height: number; topInset?: number };
     frame: RabbitRun;
+    revival: number;
 }
 export interface RabbitViewOutput {
     /** What is held now: the direction (-1, 0, 1) and the hit button. */
@@ -267,7 +268,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.kit = new RabbitKit(this.world, rigging, this, key => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE);
         this.rewards = this.addChild(new RabbitRewards());
         const art = (key: Art) => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE;
-        this.mapView = this.addChild(new RabbitMap(art('map'), TREASURES.map(art)));
+        this.mapView = this.addChild(new RabbitMap(art('dormant'), art('goldenLeaves'), TREASURES.map(art)));
         this.rewards.eventMode = 'none';
         const shade = this.help.addChild(new Graphics());
         const keys = this.help.addChild(new Text({ text: this.config.texts.keys, style: { fontFamily: fontFamily(this.context.theme, 'ui'), fontSize: 15, fontWeight: '900', fill: 0xffffff } }));
@@ -288,6 +289,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.camera = this.cameraGoal();
             this.render();
         });
+        this.onCommand('revival', seconds => this.mapView.revive(seconds));
         this.onCommand('frame', (run) => this.follow(run));
         this.listenToFingers();
         this.listenToKeys();
@@ -503,6 +505,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private listenToFingers(): void {
         this.on('pointerdown', (e: FederatedPointerEvent) => {
             const { x, y } = e.getLocalPosition(this);
+            if (this.run?.phase === 'won') return;
             if (this.run?.mapOpen) {
                 if (this.mapView.accepts(x, y)) this.notify('press', 'start');
                 return;
@@ -724,8 +727,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     protected render(): void {
         const run = this.run;
         if (!run) return;
-        this.mapView.visible = run.mapOpen;
-        if (run.mapOpen) {
+        this.mapView.visible = run.mapOpen || run.phase === 'won';
+        if (this.mapView.visible) {
             this.help.visible = false;
             this.controlsShade = null;
             this.mapView.layout(run, this.w, this.h, this.topInset);
