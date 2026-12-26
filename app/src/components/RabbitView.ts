@@ -255,7 +255,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.horizon.anchor.set(.5, 1);
         this.gorge = this.picture(this.far, 'gorge', 0, 0, 1);
         this.far.addChild(this.weather);
-        this.plant();
         this.oaks = this.world.addChild(new Container());
         for (let i = 0; i < 13; i++) {
             const leaf = this.scenery.addChild(new Graphics());
@@ -338,7 +337,29 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     }
 
     /** The trees behind the path and the dark bushes in front of the camera. */
-    private plant(): void {
+    private plant(level: number): void {
+        for (const layer of [this.trees, this.near]) {
+            for (const sprite of layer.removeChildren()) sprite.destroy();
+        }
+        const art = WORLDS[level - 2];
+        if (art) {
+            // Different spacing in each plane keeps the silhouettes from lining up repeatedly.
+            for (let i = 0; i * 684 < this.config.end * .62 + 1600; i++) {
+                const x = 68 + i * 684 + (i * 137 % 213);
+                const tree = this.picture(this.trees, art.grove, x, 47, 243 + (i * 53 % 89));
+                tree.tint = [0xccaab0, 0xacc5eb, 0x9ccfce, 0xc3b7dc][level - 2];
+                if (i % 3 === 1) tree.scale.x *= -1;
+                const shrub = this.picture(this.trees, art.thicket, x + (i % 2 ? -113 : 107), 31, 165);
+                shrub.tint = tree.tint;
+            }
+            for (let i = 0; i * 398 < this.config.end * 1.24 + 1600; i++) {
+                const x = 35 + i * 398 + (i * 89 % 121);
+                const bush = this.picture(this.near, art.thicket, x, 290 + i % 3 * 16, 280 + (i * 47 % 81));
+                bush.tint = 0x958ca8;
+                if (i % 2) bush.scale.x *= -1;
+            }
+            return;
+        }
         for (let i = 0; i * 789 < this.config.end * 0.62 + 2400; i++) {
             const x = i * 789 - 48;
             const tree = this.picture(this.trees, 'tree', x, 48, 320 + ((i * 91) % 76));
@@ -762,6 +783,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 for (const texture of this.blends.values()) texture.destroy(true);
                 this.blends.clear();
             }
+            if (!before || before.level !== run.level) this.plant(run.level);
             this.pave(run);
             this.fillLayers(run);
             this.camera = this.cameraGoal();
@@ -908,8 +930,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.trees.position.set(-camera * 0.62, base + lift * 0.65);
         this.world.position.set(-camera, base + lift);
         this.near.position.set(-camera * 1.24, base + lift * 1.15);
-        this.near.visible = !region && run.room < 0 && run.h > -158;
-        this.trees.visible = !region && run.room < 0 && run.h >= -205;
+        this.near.visible = run.room < 0 && run.h > -158;
+        this.trees.visible = run.room < 0 && run.h >= -205;
 
         const gap = run.zones.find(z => z.kind === 'gap');
         const aboveGap = gap?.kind === 'gap' && Math.abs(run.x - gap.x) < gap.radius;
@@ -923,6 +945,16 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.gorge.position.set(width / 2 + clamp((gap.x - camera - width / 2) * 0.18, -margin, margin), wide - Math.max(0, wide - height) * 0.45);
             for (const layer of [this.trees, this.near]) for (const plant of layer.children) {
                 const x = plant.x + layer.x + camera;
+                if (region) {
+                    // Fade the entire silhouette clear of a bank before the rabbit dives.
+                    const distance = Math.abs(x - gap.x) - gap.radius;
+                    let clear = distance;
+                    for (const z of run.zones) {
+                        if (z.kind === 'lake') clear = Math.min(clear, Math.abs(x - z.x) - z.radius);
+                    }
+                    plant.alpha = clamp((clear - 130) / 160, 0, 1);
+                    continue;
+                }
                 plant.alpha = clamp((Math.abs(x - gap.x) - gap.radius - 135) / 190, 0, 1);
                 if (layer === this.near) for (const z of run.zones) {
                     if (z.kind === 'lake' && Math.abs(x - z.x) < z.radius + 185) plant.alpha = 0;
@@ -1012,7 +1044,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             leaf.scale.y = 0.12 + 0.76 * Math.abs(Math.sin(phase));
             leaf.alpha = 0.52 + 0.28 * Math.sin(phase);
         });
-        this.trees.children.forEach((tree, i) => tree.rotation = 0.013 * Math.sin(run.time * 1.3 + i));
+        this.trees.children.forEach((tree, i) => tree.rotation = (run.level === 5 && i % 2 === 0 ? 0 : .013) * Math.sin(run.time * 1.3 + i));
         const m = this.motes.clear();
         if (region && run.h > -100) {
             if (run.room >= 0) {
