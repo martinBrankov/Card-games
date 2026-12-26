@@ -1,6 +1,7 @@
 /** Every asset pack on the disk is whole, every game finds its pack, its deck and its place in the lobby. */
 import './dom';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { test } from 'node:test';
@@ -135,4 +136,19 @@ test('a pack is asked for once, its old name works, one that failed is asked for
 test('the menu of every game has its picture (small panorama), or the game is listed as one without', () => {
     const missing = GAMES.filter((g) => !NO_PANORAMA.includes(g.id) && !existsSync(join(REPO, `lobby/banners/small/${g.id}-panorama.webp`)));
     assert.deepEqual(missing.map((g) => g.id), []);
+});
+
+test('the 3D files of Super Rabbit: the addresses carry their real versions, every move of the rules has its clip', () => {
+    const folder = join(PACKS, 'super-rabbit');
+    const versions: Record<string, string> = JSON.parse(readFileSync(join(REPO, 'app/src/components/rabbit-models.json'), 'utf8'));
+    assert.deepEqual(Object.keys(versions).sort(), readdirSync(folder).sort());
+    for (const [name, version] of Object.entries(versions)) {
+        assert.equal(createHash('sha256').update(readFileSync(join(folder, name))).digest('hex').slice(0, 8), version, `${name} changed: renew rabbit-models.json`);
+    }
+    const clips = (name: string): string[] => {
+        const file = readFileSync(join(folder, name));
+        return JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12))).animations.map((clip: { name: string }) => clip.name);
+    };
+    assert.deepEqual(clips('hero.glb').sort(), ['Running', 'crouch', 'hurt', 'idle', 'jump', 'punch']);
+    assert.deepEqual([clips('ogre.glb'), clips('bat.glb')], [['Patrol', 'Strike'], ['Flight']]);
 });

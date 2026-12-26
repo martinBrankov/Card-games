@@ -30,11 +30,16 @@ declare module 'node:fs' {
     interface Bytes extends Uint8Array {
         toString(encoding: string, from?: number, to?: number): string;
         subarray(from: number, to?: number): Bytes;
+        readUInt32LE(at: number): number;
     }
     export function readFileSync(file: string): Bytes;
     export function readFileSync(file: string, encoding: 'utf8'): string;
     export function existsSync(file: string): boolean;
+    export function readdirSync(dir: string): string[];
     export function readdirSync(dir: string, options: { withFileTypes: true }): { name: string; isDirectory(): boolean }[];
+}
+declare module 'node:crypto' {
+    export function createHash(kind: 'sha256'): { update(data: ArrayLike<number>): { digest(encoding: 'hex'): string } };
 }
 declare module 'node:fs/promises' {
     export function readFile(file: string): Promise<Uint8Array<ArrayBuffer>>;

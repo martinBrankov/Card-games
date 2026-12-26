@@ -943,12 +943,14 @@ export const COMPONENTS: LibraryEntry[] = [
             pads: [{ x: 415, h: 135, w: 234 }],
             assets: {
                 forest: art('Forest'), ground: art('Ground'), ledge: art('Ledge'), tree: art('Tree'), bush: art('Bush'),
-                carrot: art('Carrot'), gem: art('Gem'), heart: art('Heart'), ogre: art('Ogre'), bat: art('Bat'), gate: art('Gate'),
+                carrot: art('Carrot'), gem: art('Gem'), heart: art('Heart'), ogre: art('Ogre'), bat: art('Bat'), gate: art('Gate'), door: art('Door'),
+                coin: art('Coin'), key: art('Key'), acorn: art('Acorn'), feather: art('Feather'), moon: art('Moon'), sun: art('Sun'),
             },
         });
         view.commands.emit('resize', { width: 340, height: 560 });
         view.commands.emit('frame', {
-            phase: 'playing', time: 1, x: 250, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 2, carrots: 4, gems: 0, kills: 0, safe: 0, hit: 0.2,
+            phase: 'playing', time: 1, x: 250, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 2, carrots: 4, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0.2,
+            end: 1400, level: 1, room: -1, pads: [{ x: 415, h: 135, w: 234 }], doors: [], relics: [0], coins: 12, crouching: false,
             items: [{ kind: 'gem', x: 415, h: 200, taken: false }, { kind: 'carrot', x: 150, h: 56, taken: false }],
             foes: [{ x: 360, h: 0, fly: false, left: true, beaten: false }],
         });

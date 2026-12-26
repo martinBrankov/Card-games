@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RenderContainer } from 'pixi.js';
+import { rabbitModel } from './rabbitModels';
 import { SharedThreePass } from './SharedThreePass';
 
 /** How the hero stands in one frame. */
@@ -30,7 +31,7 @@ export class RabbitHero {
 
     /** Loads the model and its coat from the pack's address (`host.packUrl`). `failed` = this device cannot draw it. */
     static async load(models: string, failed: () => void): Promise<RabbitHero> {
-        const [model, coat] = await Promise.all([new GLTFLoader().loadAsync(models + 'hero.glb'), new T.TextureLoader().loadAsync(models + 'coat.webp')]);
+        const [model, coat] = await Promise.all([new GLTFLoader().loadAsync(rabbitModel(models, 'hero.glb')), new T.TextureLoader().loadAsync(rabbitModel(models, 'coat.webp'))]);
         return new RabbitHero(model.scene, model.animations, coat, failed);
     }
 
@@ -60,12 +61,18 @@ export class RabbitHero {
 
     pose({ facing, vx, vy, hurt, crouching, hitting, grounded, dt }: HeroPose): void {
         const name = hurt ? 'hurt' : hitting ? 'punch' : !grounded ? 'jump' : crouching ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle';
-        const action = this.actions.get(name)!;
+        // A model without this move keeps its run: an error here would stop the whole frame, enemies and camera too.
+        const action = this.actions.get(name) ?? this.actions.get('Running');
+        if (!action) return;
         if (action !== this.current) {
-            this.current?.fadeOut(0.06);
-            action.reset().fadeIn(0.06).play();
+            action.reset().play();
+            // The first move starts at once: a fade from nothing would show the T-pose of the bare skeleton.
+            if (this.current) {
+                this.current.fadeOut(0.06);
+                action.fadeIn(0.06);
+            }
             if (name === 'punch') action.time = 1.27; // skip the wind-up to match the damage window
-            if (hurt || hitting || !grounded) {
+            if (action !== this.actions.get('Running') && (hurt || hitting || !grounded)) {
                 action.setLoop(T.LoopOnce, 1);
                 action.clampWhenFinished = true;
             }

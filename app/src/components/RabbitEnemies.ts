@@ -2,6 +2,7 @@ import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RenderContainer } from 'pixi.js';
+import { rabbitModel } from './rabbitModels';
 import { SharedThreePass } from './SharedThreePass';
 import type { RabbitRun } from './RabbitView';
 
@@ -17,7 +18,7 @@ export class RabbitEnemies {
 
     static async load(url: string) {
         const loader = new GLTFLoader();
-        return new RabbitEnemies(await Promise.all(['ogre', 'bat'].map(name => loader.loadAsync(url + name + '.glb'))));
+        return new RabbitEnemies(await Promise.all((['ogre.glb', 'bat.glb'] as const).map(name => loader.loadAsync(rabbitModel(url, name)))));
     }
 
     private constructor(private readonly types: GLTF[]) {
