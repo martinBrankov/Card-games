@@ -65,10 +65,18 @@ export interface RabbitTexts {
     missing: string;
     open: string;
     level: string;
-    room: string;
+    rooms: string[];
 }
 
-const ART = ['forest', 'ground', 'ledge', 'tree', 'bush', 'carrot', 'gem', 'heart', 'ogre', 'bat', 'gate', 'door', 'coin', ...TREASURES] as const;
+const TRAILS = [
+    { sky: 'ember', ledge: 'emberLedge', guard: 'emberGuard', rock: 0x321321, light: 0xff932b, rim: 14 },
+    { sky: 'moss', ledge: 'mossLedge', guard: 'mossGuard', rock: 0x1b332d, light: 0xf0ff89, rim: 25 },
+    { sky: 'frost', ledge: 'frostLedge', guard: 'frostGuard', rock: 0x16416a, light: 0xffffff, rim: 15 },
+    { sky: 'shade', ledge: 'shadeLedge', guard: 'shadeGuard', rock: 0x211638, light: 0xcdaaff, rim: 14 },
+    { sky: 'scarab', ledge: 'scarabLedge', guard: 'scarabGuard', rock: 0x59322b, light: 0xffe399, rim: 15 },
+] as const;
+const ART = ['forest', 'ground', 'ledge', 'tree', 'bush', 'carrot', 'gem', 'heart', 'ogre', 'bat', 'gate', 'door', 'coin', ...TREASURES, 'magic',
+    ...TRAILS.flatMap(trail => [trail.sky, trail.ledge, trail.guard])] as const;
 type Art = (typeof ART)[number];
 
 export interface RabbitViewConfig {
@@ -80,7 +88,8 @@ export interface RabbitViewConfig {
     pads: RabbitPad[];
     /** Most hearts. */
     hearts: number;
-    assets: Record<Art, string | null>;
+    castSeconds: number;
+    assets: Partial<Record<Art, string | null>>;
 }
 export interface RabbitViewCommands {
     resize: { width: number; height: number; topInset?: number };
@@ -95,16 +104,17 @@ export interface RabbitViewOutput {
 }
 
 const DEFAULTS: RabbitViewConfig = {
-    texts: { keys: '', enter: '', missing: '', open: '', level: '', room: '' },
+    texts: { keys: '', enter: '', missing: '', open: '', level: '', rooms: [] },
     models: '',
     end: 1000,
     pads: [],
     hearts: 3,
+    castSeconds: 0.21,
     assets: Object.fromEntries(ART.map((name) => [name, null])) as Record<Art, null>,
 };
 
 /** Flat colours in place of missing pictures. */
-const FLAT: Record<Art, number> = {
+const FLAT: Partial<Record<Art, number>> = {
     coin: 0xffce33, key: 0xff5348, acorn: 0x82fb72, feather: 0x5bcaff, moon: 0xb081ff, sun: 0xffb534, door: 0x328377,
     forest: 0x98dfed, ground: 0x6d8f3a, ledge: 0x7c9b45, tree: 0x3f7d53, bush: 0x4d8f4f, carrot: 0xff8a2a, gem: 0x49d6ff, heart: 0xff4b56, ogre: 0x7a3f9b, bat: 0xb3283a, gate: 0x8a5a33,
 };
@@ -157,6 +167,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly actor: Container;
     private readonly standIn: Graphics;
     private readonly blows: Graphics;
+    private readonly spell: Sprite;
     private readonly panes = this.addChild(new GlassPanes(this.frost));
     private readonly hud = this.addChild(new Graphics());
     private readonly hearts: Sprite[] = [];
@@ -198,6 +209,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.shadow = this.world.addChild(new Graphics().ellipse(0, 0, 44, 9).fill({ color: 0x312016, alpha: 0.4 }));
         this.actor = this.world.addChild(new Container());
         this.standIn = this.actor.addChild(drawnRabbit());
+        this.spell = this.picture(this.world, 'magic', 0, 0, 140);
+        this.spell.anchor.set(0.08, 0.51);
+        this.spell.visible = false;
         this.blows = this.world.addChild(new Graphics());
 
         for (let i = 0; i < this.config.hearts; i++) this.hearts.push(this.picture(this, 'heart', 0, 0, 24));
@@ -251,9 +265,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     // ---------------------------------------------------------------- the forest
 
     private picture(parent: Container, name: Art, x: number, y: number, width: number, height = 0): Sprite {
-        const texture = this.loadedTexture(this.config.assets[name]);
+        const texture = this.loadedTexture(this.config.assets[name] ?? null);
         const sprite = parent.addChild(new Sprite(texture ?? Texture.WHITE));
-        if (!texture) sprite.tint = FLAT[name];
+        if (!texture) sprite.tint = FLAT[name] ?? 0xffffff;
         sprite.anchor.set(0.5, 1);
         sprite.position.set(x, y);
         sprite.setSize(width, height || (width * sprite.texture.height) / sprite.texture.width);
@@ -282,9 +296,17 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const { end, pads } = run;
         for (const child of this.terrain.removeChildren()) child.destroy();
         this.doors.length = 0;
-        this.sky.tint = [0xffc7ba, 0x90ffd6, 0x95c6ff, 0xc897ff, 0xffdd85][run.room] ?? 0xffffff;
-        this.terrain.addChild(new Graphics().rect(-1500, 170, end + 5600, 1500).fill(0x302021));
-        for (let i = -1; i * 1040 < end + 2400; i++) {
+        const trail = TRAILS[run.room];
+        this.trees.visible = this.near.visible = !trail;
+        this.sky.texture = this.loadedTexture(this.config.assets[trail?.sky ?? 'forest'] ?? null) ?? Texture.WHITE;
+        const rock = trail?.rock ?? 0x302021;
+        this.terrain.addChild(new Graphics().rect(-1500, trail ? 39 : 170, end + 5600, 1500).fill(rock));
+        if (trail) {
+            for (let i = -2; i * 570 < end + 2400; i++) {
+                const strip = this.picture(this.terrain, trail.ledge, i * 570 + 285, 155 - trail.rim * 1.65, 614, 155);
+                if (i % 2) strip.scale.x *= -1;
+            }
+        } else for (let i = -1; i * 1040 < end + 2400; i++) {
             const strip = this.picture(this.terrain, 'ground', i * 1040 + 520, 255, 1042, 344);
             if (i % 2) strip.scale.x *= -1;
         }
@@ -293,7 +315,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.picture(this.terrain, 'bush', x - 88, 18, 86);
             this.picture(this.terrain, 'bush', x + 88, 18, 90);
         }
-        for (const pad of pads) this.picture(this.terrain, 'ledge', pad.x, 75 - pad.h, pad.w, 90);
+        for (const pad of pads) this.picture(this.terrain, trail?.ledge ?? 'ledge', pad.x, 90 - (trail?.rim ?? 15) - pad.h, pad.w, 90);
         this.gate = this.picture(this.terrain, 'gate', end, 5, 220);
     }
 
@@ -453,7 +475,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.lift = 0;
         } else {
             run.items.forEach((item, i) => {
-                if (item.taken && !before.items[i].taken) this.burst(item.x, -item.h, SPARK[item.kind]);
+                if (item.taken && !before.items[i].taken) this.burst(item.x, -item.h, SPARK[item.kind] ?? GOLD);
             });
             run.foes.forEach((foe, i) => {
                 if (foe.beaten && !before.foes[i].beaten) this.burst(foe.x, -36 - foe.h, 0xffca4e);
@@ -464,14 +486,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.fly(dt);
         }
         if (run.phase !== 'playing') this.letGo();
-        this.hero?.pose({ facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching, hitting: run.hit > 0, grounded: run.standing !== null, dt: Math.max(0, dt) });
+        this.hero?.pose({ facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching, cast: run.hit / this.config.castSeconds, grounded: run.standing !== null, dt: Math.max(0, dt) });
         this.render();
     }
 
     private fillLayers(run: RabbitRun): void {
         for (const layer of [this.itemsLayer, this.foesLayer]) for (const child of layer.removeChildren()) child.destroy();
         for (const item of run.items) this.picture(this.itemsLayer, item.kind, item.x, -item.h, item.kind === 'carrot' || item.kind === 'coin' ? 38 : item.kind === 'gem' || item.kind === 'heart' ? 49 : 94);
-        for (const foe of run.foes) this.picture(this.foesLayer, foe.fly ? 'bat' : 'ogre', foe.x, -foe.h, foe.fly ? 94 : 77);
+        for (const foe of run.foes) this.picture(this.foesLayer, TRAILS[run.room]?.guard ?? (foe.fly ? 'bat' : 'ogre'), foe.x, -foe.h, run.room >= 0 ? 110 : foe.fly ? 94 : 77);
     }
 
     private burst(x: number, y: number, colour: number): void {
@@ -558,17 +580,29 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 g.circle(x, -125 * (phase % 1), 3.2).fill({ color: 0xffef80, alpha: door.alpha });
             }
         }
-        if (run.hit > 0) {
-            const angle = run.facing > 0 ? 0 : Math.PI;
-            for (const [r, stroke] of [[96, { color: 0xffae19, width: 19, alpha: 0.7 }], [98, { color: 0xfffadc, width: 7 }]] as const) {
-                g.moveTo(run.x + r * Math.cos(angle - 1), -run.h - 54 + r * Math.sin(angle - 1)).arc(run.x, -run.h - 54, r, angle - 1, angle + 1).stroke(stroke);
+        this.spell.visible = run.hit > 0 && !run.hurt && this.spell.texture !== Texture.WHITE;
+        if (this.spell.visible) {
+            const progress = 1 - run.hit / this.config.castSeconds;
+            const palms = this.standIn.visible ? undefined : this.hero?.palms;
+            const x = run.x + (palms?.x ?? run.facing * 22);
+            const y = this.actor.y - (palms?.y ?? 66);
+            const pulse = Math.sin(progress * Math.PI);
+            this.spell.position.set(x, y);
+            this.spell.setSize(55 + 90 * Math.min(1, progress * 3), 38 + pulse * 59);
+            this.spell.scale.x = run.facing * Math.abs(this.spell.scale.x);
+            this.spell.alpha = Math.min(1, progress * 9, (1 - progress) * 5);
+            for (let i = 0; i < 7; i++) {
+                const travel = (progress + i / 7) % 1;
+                const wave = Math.sin(travel * 8 + i * 3) * travel * 38;
+                g.circle(x + run.facing * travel * 110, y + wave, 3 * (1 - travel) + 1)
+                    .fill({ color: i % 2 ? 0x6dffff : 0xffffff, alpha: this.spell.alpha });
             }
         }
         for (const s of this.sparks) g.circle(s.x, s.y, Math.min(5, s.life * 21)).fill(s.colour);
         const m = this.motes.clear();
         for (let i = 0; i < 42; i++) {
             const x = (((i * 193 - camera * 0.8 + run.time * 15) % width) + width) % width;
-            m.circle(x, ((i * 111) % base) + Math.sin(run.time + i) * 20, 1 + (i % 3)).fill({ color: 0xffffb1, alpha: 0.4 + 0.35 * Math.sin(run.time * 2 + i) });
+            m.circle(x, ((i * 111) % base) + Math.sin(run.time + i) * 20, 1 + (i % 3)).fill({ color: TRAILS[run.room]?.light ?? 0xffffb1, alpha: 0.4 + 0.35 * Math.sin(run.time * 2 + i) });
         }
     }
 
@@ -620,7 +654,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const t = this.config.texts;
         const y = top + PANEL_H + 16;
         g.roundRect(left, y - 15, width, 30, 14).fill({ color: FACE, alpha: 0.88 });
-        this.goal.text = run.room < 0 ? t.level + ' ' + run.level : t.room + ' ' + (run.room + 1);
+        this.goal.text = run.room < 0 ? t.level + ' ' + run.level : t.rooms[run.room];
         this.goal.position.set(left + 10, y);
         this.goal.scale.set(1);
         this.goal.scale.set(Math.min(0.85, width * 0.33 / this.goal.width));

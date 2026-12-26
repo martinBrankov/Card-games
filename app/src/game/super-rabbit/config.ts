@@ -2,12 +2,12 @@ import type { RabbitTexts } from '../../components';
 
 /** Every word of „Супер Заек“ (`{name}` places are filled in). */
 export const RABBIT_TEXTS: RabbitTexts & { place: string; gems: string; result: string; pause: string; won: string; lost: string; resume: string; restart: string; again: string; next: string } = {
-    keys: '← →  Тичане    ↑  Скок    ↓  Вход / клякане    X  Удар',
+    keys: '← →  Тичане    ↑  Скок    ↓  Вход / клякане    X  Магия',
     enter: '↓  Влез в тайната врата',
     missing: 'Намери останалите врати  ←',
     open: 'Портата е отворена  →',
     level: 'Ниво',
-    room: 'Тайна пътека',
+    rooms: ['Лавова кула', 'Гъбена гора', 'Леден връх', 'Лунни руини', 'Храм на Ра'],
     next: 'Следващо ниво',
     place: 'Слънчевата гора',
     gems: 'Кристали',

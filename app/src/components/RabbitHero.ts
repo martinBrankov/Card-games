@@ -11,7 +11,7 @@ export interface HeroPose {
     vy: number;
     hurt: boolean;
     crouching: boolean;
-    hitting: boolean;
+    cast: number;
     grounded: boolean;
     dt: number;
 }
@@ -26,6 +26,11 @@ export class RabbitHero {
     private readonly camera = new T.OrthographicCamera(-1.3, 1.3, 2.4, -0.2, 0.1, 15);
     private readonly pass = new SharedThreePass(this.scene, this.camera);
     private readonly actions = new Map<string, T.AnimationAction>();
+    private readonly arms: { bone: T.Object3D; base: T.Quaternion; sample: T.QuaternionLinearInterpolant }[] = [];
+    private readonly hands: T.Object3D[] = [];
+    private readonly target = new T.Quaternion();
+    private readonly point = new T.Vector3();
+    readonly palms = new T.Vector3();
     private current?: T.AnimationAction;
     private readonly mixer: T.AnimationMixer;
 
@@ -50,7 +55,20 @@ export class RabbitHero {
         rim.position.set(-3, 4, -3);
         this.scene.add(model, new T.HemisphereLight(0xffffff, 0xffdbcb, 1.85), key, rim);
         this.mixer = new T.AnimationMixer(model);
-        for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
+        for (const clip of clips) {
+            if (clip.name !== 'punch') {
+                this.actions.set(clip.name, this.mixer.clipAction(clip));
+                continue;
+            }
+            // Sample only the casting arm chains. The mixer keeps control of the gait and spine.
+            for (const track of clip.tracks) {
+                if (!/(Left|Right)(Shoulder|Arm|ForeArm|Hand)\.quaternion$/.test(track.name)) continue;
+                const bone = model.getObjectByName(track.name.split('.')[0]);
+                if (!bone) continue;
+                this.arms.push({ bone, base: bone.quaternion.clone(), sample: new T.QuaternionLinearInterpolant(track.times, track.values, 4) });
+                if (bone.name.endsWith('Hand')) this.hands.push(bone);
+            }
+        }
         let broken = false;
         this.view = new RenderContainer((renderer) => {
             if (broken || this.pass.render(renderer, this.view.worldTransform, SIZE, SIZE, 0.5)) return;
@@ -59,8 +77,8 @@ export class RabbitHero {
         });
     }
 
-    pose({ facing, vx, vy, hurt, crouching, hitting, grounded, dt }: HeroPose): void {
-        const name = hurt ? 'hurt' : hitting ? 'punch' : !grounded ? 'jump' : crouching ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle';
+    pose({ facing, vx, vy, hurt, crouching, cast, grounded, dt }: HeroPose): void {
+        const name = hurt ? 'hurt' : !grounded ? 'jump' : crouching ? 'crouch' : Math.abs(vx) > 20 ? 'Running' : 'idle';
         // A model without this move keeps its run: an error here would stop the whole frame, enemies and camera too.
         const action = this.actions.get(name) ?? this.actions.get('Running');
         if (!action) return;
@@ -71,8 +89,7 @@ export class RabbitHero {
                 this.current.fadeOut(0.06);
                 action.fadeIn(0.06);
             }
-            if (name === 'punch') action.time = 1.27; // skip the wind-up to match the damage window
-            if (action !== this.actions.get('Running') && (hurt || hitting || !grounded)) {
+            if (action !== this.actions.get('Running') && (hurt || !grounded)) {
                 action.setLoop(T.LoopOnce, 1);
                 action.clampWhenFinished = true;
             }
@@ -83,9 +100,23 @@ export class RabbitHero {
             const progress = T.MathUtils.clamp(0.5 - vy / 1624, 0, 0.999);
             action.time = action.getClip().duration * progress;
         }
-        action.timeScale = name === 'Running' ? Math.abs(vx) / 335 : name === 'jump' ? 0 : name === 'hurt' ? 3.2 : name === 'punch' ? 6 : 1;
+        action.timeScale = name === 'Running' ? Math.abs(vx) / 335 : name === 'jump' ? 0 : name === 'hurt' ? 3.2 : 1;
+        for (const arm of this.arms) arm.bone.quaternion.copy(arm.base);
         this.mixer.update(dt);
-        this.model.rotation.y = facing * (hitting ? 1.4 : name === 'idle' ? 0.6 : 1.15);
+        for (const arm of this.arms) arm.base.copy(arm.bone.quaternion);
+        this.model.rotation.y = facing * (name === 'idle' ? 0.6 : 1.15);
+        if (cast > 0 && !hurt && this.hands.length) {
+            const progress = 1 - cast;
+            const weight = Math.min(1, progress * 6, cast * 5);
+            for (const { bone, sample } of this.arms) {
+                this.target.fromArray(sample.evaluate(1.47 + progress * 0.64));
+                bone.quaternion.slerp(this.target, weight);
+            }
+            this.palms.set(0, 0, 0);
+            for (const hand of this.hands) this.palms.add(hand.getWorldPosition(this.point));
+            this.palms.multiplyScalar(SIZE / 2.6 / this.hands.length);
+            this.palms.y += SIZE * 0.2 / 2.6;
+        }
     }
 
     destroy(): void {
