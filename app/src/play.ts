@@ -37,7 +37,7 @@ if (palette && info && skin === 'emerald') {
 }
 // The page's UI material, decided once; every part gets it through the theme.
 const look = pageLook(gameId, table, skin);
-const topInset = playControls(Boolean(standalone), look);
+const topInset = playControls(Boolean(standalone), look, gameId !== 'super-rabbit');
 const emerald = gameId === 'belot' && skin === 'emerald'
     ? import('./core/belotEmerald').catch(error => {
         console.error('Belot table could not load', error);

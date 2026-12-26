@@ -119,7 +119,7 @@ export interface RabbitViewOutput {
     /** What is held now: the direction (-1, 0, 1) and the hit button. */
     hold: { dir: number; hit: boolean; down: boolean; up: boolean };
     press: 'start' | 'jump' | 'drop' | 'hit' | 'bag' | RabbitWeapon;
-    /** The pause button or key; also the keyboard's answer to an open dialog. */
+    /** The pause key; also the keyboard's answer to an open dialog. */
     pause: void;
     choose: number;
 }
@@ -228,7 +228,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private touch = false;
     private readonly keysWidth: number;
     private pads: Pad[] = [];
-    private pauseAt: { x: number; y: number } | null = null;
     private readonly aquatic = new Graphics();
     private camera = 0;
     private lift = 0;
@@ -301,7 +300,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.onCommand('frame', (run) => this.follow(run));
         this.listenToFingers();
         this.listenToKeys();
-        this.takePagePause();
         if (this.config.models) this.sceneReady = Promise.all([this.loadHero(), this.loadEnemies()]).then(() => { if (!this.destroyed) this.showKeys(); });
     }
 
@@ -522,17 +520,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
 
     // ---------------------------------------------------------------- input
 
-    /** The Emerald header has a pause button of its own. */
-    private takePagePause(): void {
-        const nav = this.uiLook.navigation;
-        if (!nav || !this.uiLook.table?.palette.adventure) return;
-        const pause = () => this.notify('pause');
-        nav.pause = pause;
-        this.once('destroyed', () => {
-            if (nav.pause === pause) delete nav.pause;
-        });
-    }
-
     private listenToFingers(): void {
         this.on('pointerdown', (e: FederatedPointerEvent) => {
             const { x, y } = e.getLocalPosition(this);
@@ -541,10 +528,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 const level = this.mapView.target(x,y);
                 if (level && level !== this.run.level) this.notify('choose', level);
                 else if (level || this.mapView.accepts(x,y)) this.notify('press', 'start');
-                return;
-            }
-            if (this.pauseAt && Math.hypot(x - this.pauseAt.x, y - this.pauseAt.y) < 24) {
-                this.notify('pause');
                 return;
             }
             if (e.pointerType !== 'mouse' && !this.touch) {
@@ -951,7 +934,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     /** Two arrows under the left thumb; drop, hit and the big jump under the right one. */
     private placeControls(): void {
         const { w, h } = this;
-        this.pauseAt = this.uiLook.navigation?.pause ? null : { x: w / 2 + Math.min(PANEL_W, w - 24) / 2 - 24, y: 8 + PANEL_H / 2 };
         const s = clamp(Math.min(w / 390, h / 330), 0.62, 1.25);
         const y = h - 74 * s;
         this.pads = [
@@ -999,11 +981,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             g.roundRect((this.w - w) / 2, y + 22, w, 32, 12).fill({ color: FACE, alpha: 0.9 }).stroke({ color: GOLD, width: 1 });
         }
         const ink = glass ? this.frost.ink : 0xffffff;
-        if (this.pauseAt) {
-            const { x, y } = this.pauseAt;
-            if (!glass) g.circle(x, y, 16).fill(0x0d0d10).stroke({ color: GOLD, width: 1.4 });
-            for (const dx of [-6, 2]) g.roundRect(x + dx, y - 7, 4, 14, 1.5).fill(ink);
-        }
         for (const pad of this.pads) this.drawPad(g, pad, ink);
     }
 

@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — increased contrast behind the map title and menu. Removed the separate pause button. Opening the menu freezes gameplay.
 - **Супер Заек** — five playable levels with separate checkpoints, sequential unlocks and five oak branches. Four new environments and eight animated Three.js enemies. Existing first-level victories unlock level two.
 - **Супер Заек** — dormant oak map and a victory sequence restoring one golden branch, using the existing win flag. Levels 2–5 remain locked.
 - **Супер Заек** — five backpack tabs with a route map and whole-level totals, shield art, floating chests and per-weapon rewards.

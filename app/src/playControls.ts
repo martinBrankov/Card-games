@@ -87,7 +87,7 @@ function setupFullscreen(button: HTMLButtonElement): void {
 }
 
 /** The page's HTML controls (lobby, menu, sound, full screen) in the page's look; returns the scene's top inset. */
-export function playControls(standalone = false, look: UiLook) {
+export function playControls(standalone = false, look: UiLook, showPause = true) {
     markPageLook(look);
     const styles = look.glass?.styles ?? savedGlassStyles();
     const style = document.documentElement.style;
@@ -139,6 +139,8 @@ export function playControls(standalone = false, look: UiLook) {
     }
     if (look.table?.palette.adventure && look.table.palette.pauses) {
         controls.classList.add('pauses');
+    }
+    if (showPause && controls.classList.contains('pauses')) {
         const pause = document.createElement('button');
         pause.id = 'adventure-pause';
         pause.className = 'play-control';

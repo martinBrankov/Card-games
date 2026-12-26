@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Container, FillGradient, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { RabbitOak } from './RabbitOak';
 import type { RabbitRun } from './RabbitView';
 
@@ -20,6 +20,7 @@ function completionMark(parent: Container, offset: number) {
 /** Select a branch, then tap it again or press the button to play. */
 export class RabbitMap extends Container {
     private readonly art = this.addChild(new Sprite());
+    private readonly headerShade = this.addChild(new Graphics());
     private readonly branches: RabbitOak[];
     private stage = 1;
     private readonly title = caption(21);
@@ -55,6 +56,12 @@ export class RabbitMap extends Container {
     constructor(map: Texture, foliage: Texture, relics: Texture[], private readonly names: string[]) {
         super();
         this.art.texture = map;
+        const shade = new FillGradient({
+            type: 'linear', textureSpace: 'local', start: { x: 0, y: 0 }, end: { x: 0, y: 1 },
+            colorStops: [{ offset: 0, color: '#061628cc' }, { offset: .55, color: '#06162888' }, { offset: 1, color: '#06162800' }],
+        });
+        this.headerShade.rect(0, 0, 1, 1).fill(shade);
+        this.headerShade.once('destroyed', () => shade.destroy());
         this.branches = [1,2,3,4,5].map(level => this.addChildAt(new RabbitOak(foliage, relics, level),level));
         this.art.anchor.set(0.5, 0.44);
         this.visible = false;
@@ -105,6 +112,8 @@ export class RabbitMap extends Container {
     layout(run: RabbitRun, width: number, height: number, inset: number) {
         const scale = Math.min(1.35, (width - 20) / 348, height / 460);
         const ratio = Math.max(width / this.art.texture.width, (height + inset) / this.art.texture.height);
+        this.headerShade.y = -inset;
+        this.headerShade.scale.set(width, inset * 1.45);
         this.centre = width / 2;
         this.pan = Math.max(0, Math.min(112 * ratio, 512 * ratio - this.centre));
         this.art.scale.set(ratio);
