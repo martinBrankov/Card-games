@@ -1,3 +1,4 @@
+import { guardian } from './RabbitGuardians';
 import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -23,6 +24,7 @@ export class RabbitEnemies {
     private readonly pass = new SharedThreePass(this.scene, this.camera);
     private readonly pool = Array.from({ length: FILES.length }, () => []) as { model: T.Object3D; mixer: T.AnimationMixer; walk: T.AnimationAction; attack?: T.AnimationAction }[][];
     private readonly dyes = FILES.map(() => ({ value: new T.Color() }));
+    private readonly regions = new Map<number,ReturnType<typeof guardian>[]>();
     private room = -2;
     private width = 1;
     private failed = false;
@@ -87,20 +89,39 @@ export class RabbitEnemies {
             const colours = COLOURS[run.room];
             this.dyes.forEach(({ value }, i) => colours ? value.setHex(colours[i]) : value.setRGB(-1, -1, -1));
         }
-        if (!this.types.every(Boolean)) {
+        if (run.level===1 && !this.types.every(Boolean)) {
             this.view.visible = false;
             return false;
         }
         for (const actors of this.pool) for (const actor of actors) actor.model.visible = false;
+        for (const pool of this.regions.values()) for (const actor of pool) actor.model.visible = false;
         run.foes.forEach((foe, i) => {
             const fall = foe.beaten ? Math.min(1, (run.time - (foe.defeatedAt ?? 0)) / 0.32) : 0;
             if (fall >= 1 || foe.x < left - 75 || foe.x > left + width + 75) return;
             const kind = Number(foe.fly);
-            const { model, mixer, attack, walk } = this.pool[kind][used[kind]++] ?? this.spawn(kind);
-            model.visible = true;
+
             const close = Math.abs(run.x - foe.x) < 125 && Math.abs(run.h - foe.h) < 100;
             const direction = close ? Math.sign(run.x - foe.x) || 1 : foe.left ? -1 : 1;
             const dive = close && foe.fly ? Math.sin(run.time * 12) : 0;
+            const index = used[kind]++;
+            if (run.level>1) {
+                const key = run.level*2+kind;
+                let actors = this.regions.get(key);
+                if (!actors) this.regions.set(key, actors=[]);
+                if (!actors[index]) {
+                    actors[index] = guardian(run.level,foe.fly);
+                    this.scene.add(actors[index].model);
+                }
+                const actor = actors[index];
+                actor.model.visible = true;
+                actor.model.position.set(foe.x-left,foe.h+Math.sin(fall*Math.PI)*55+dive*9,0);
+                actor.model.rotation.set(0,direction*.60,direction*(fall*3+dive*.12));
+                actor.model.scale.setScalar((1-fall)*(foe.fly?.92:1));
+                actor.pose(run.time+i*.3,close);
+                return;
+            }
+            const { model, mixer, attack, walk } = this.pool[kind][index] ?? this.spawn(kind);
+            model.visible = true;
             if (attack) {
                 attack.setEffectiveWeight(close ? 1 : 0);
                 walk.setEffectiveWeight(close ? 0 : 1);
@@ -116,6 +137,7 @@ export class RabbitEnemies {
     }
 
     destroy() {
+        for (const pool of this.regions.values()) for (const actor of pool) actor.dispose();
         for (const actors of this.pool) for (const { model, mixer } of actors) {
             mixer.stopAllAction();
             model.traverse(o => { if (o instanceof T.SkinnedMesh) o.skeleton.dispose(); });

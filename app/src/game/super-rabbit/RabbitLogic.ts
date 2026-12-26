@@ -16,8 +16,10 @@ const machine = setup({
         frame: { actions: assign(({ context, event }) => tick(context, event.dt)) },
         pause: { actions: assign(({ context }) => pause(context)) },
         restore: { actions: assign(({ event }) => event.run) },
-        restart: { actions: assign(({ context }) => fresh(context.level)) },
-        next: { guard: ({ context }) => context.phase === 'won', actions: assign(() => ({ ...fresh(), mapOpen: true, savedForest: true })) },
+        restart: { actions: assign(({ context }) => ({ ...fresh(context.level), completed: context.completed })) },
+        next: { guard: ({ context }) => context.phase === 'won', actions: assign(({ context }) => ({
+            ...fresh(Math.min(5, context.level + 1)), mapOpen: true, completed: Math.max(context.completed,context.level),
+        })) },
     },
 });
 

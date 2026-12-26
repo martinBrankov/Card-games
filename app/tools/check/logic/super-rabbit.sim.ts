@@ -1,4 +1,4 @@
-import { COURSE, GAP, GEMS, PADS, LENGTH, route } from '../../../src/game/super-rabbit/level';
+import { COURSE, GAP, canyon, GEMS, PADS, LENGTH, route } from '../../../src/game/super-rabbit/level';
 import { fresh, hold, pause, press, tick, type Run } from '../../../src/game/super-rabbit/moves';
 import { save, restore } from '../../../src/game/super-rabbit/checkpoint';
 import { RabbitLogic } from '../../../src/game/super-rabbit/RabbitLogic';
@@ -141,11 +141,12 @@ check(tick({ ...fresh(), x: COURSE.end }, 0.02).phase === 'playing', 'gate locke
 
 
 /** Runs to the gate at 60, 20 and 11 frames a second, hitting all the way. */
-for (const fps of [60, 20, 11.2]) {
-    let s = hold({ ...fresh(), scuba: true }, { dir: 1, hit: true });
+for (let level=1;level<=5;level++) for (const fps of [60, 20, 11.2]) {
+    const gap = canyon(level);
+    let s = hold({ ...fresh(level), scuba: true }, { dir: 1, hit: true });
     for (let t = 0; t < 200 && s.phase === 'playing'; t += 1 / fps) {
         const i = s.relics.length;
-        const canyon = s.room < 0 && s.x > LENGTH - 138 && s.x < GAP.x + GAP.radius;
+        const canyon = s.room < 0 && s.x > gap.x - gap.radius - 138 && s.x < gap.x + gap.radius;
         const crawl = s.zones.some(z => z.kind === 'tunnel' && Math.abs(s.x - z.x) < 198);
         s = hold(s, { ...right, hit: true, down: crawl, up: canyon });
         if (s.room === 4 && s.x > LENGTH - 580) {
@@ -166,6 +167,13 @@ for (const fps of [60, 20, 11.2]) {
     }
     check(s.relics.length === 5 && new Set(s.relics).size === 5 && s.coins === 0 && s.gems > 100, 'five treasures and gems at ' + s.x + ' room ' + s.room + ' phase ' + s.phase);
     check(s.phase === 'won' && s.x >= COURSE.end - 18, `the gate at ${fps} fps: ${s.phase} at ${Math.round(s.x)}`);
+}
+for (const level of [2, 3, 4, 5]) {
+    const stage = fresh(level);
+    stage.x = stage.doors[1];
+    stage.h = stage.standing = stage.doorHeights[1];
+    const resumed = restore(save(tick(press(stage, 'hit'), .95)));
+    check(resumed?.level === level && resumed.room === 1, 'resume secret route in level ' + level);
 }
 const forest = fresh();
 forest.x = forest.doors[2];
@@ -227,7 +235,7 @@ game.send({ type: 'restore', run: final });
 game.send({ type: 'frame', dt: 0.6 });
 game.send({ type: 'next' });
 const next = game.snapshot!.context;
-check(next.level === 1 && next.mapOpen && next.savedForest && next.room === -1 && next.relics.length === 0 && next.coins === 0 && next.forest === undefined, 'won returns to single forest map');
+check(next.level === 2 && next.mapOpen && next.completed === 1 && next.room === -1 && next.relics.length === 0 && next.coins === 0 && next.forest === undefined, 'win unlocks second level');
 check(tick(next, 5).time === 0 && !press(next, 'start').mapOpen, 'map waits for input');
 game.destroy();
 console.log('✓ doors, checkpoints, weapons, traversal, walk, jump, ledges, enemies, hearts, pause, every ledge in reach, the gate at three frame rates');

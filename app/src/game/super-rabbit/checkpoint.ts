@@ -17,11 +17,11 @@ export function restore(raw: string | null): Run | undefined {
     try {
         const data = JSON.parse(raw);
         const { level, room, entrance, relics, scuba, carrots, gems, coins, kills } = data;
-        if (![level, room, entrance, carrots, gems, coins, kills].every(Number.isSafeInteger) || level < 1 ||
+        if (![level, room, entrance, carrots, gems, coins, kills].every(Number.isSafeInteger) || level < 1 || level > 5 ||
             room < -1 || room > 5 || entrance < 0 || entrance > 5 || typeof scuba !== 'boolean' ||
             !Array.isArray(relics) || new Set(relics).size !== relics.length ||
             !relics.every((i: number) => Number.isInteger(i) && i >= 0 && i < 5)) return;
-        const s = fresh(1);
+        const s = fresh(level);
         for (const weapon of ['sling', 'blaster', 'bomb', 'grenade'] as const) {
             const amount = data.ammo?.[weapon];
             if (Number.isSafeInteger(amount) && amount >= 0) s.ammo[weapon] = amount;

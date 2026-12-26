@@ -4,14 +4,15 @@ import { AdventureDialog } from '../base/AdventureDialog';
 import { Game } from '../base/Game';
 import { GameFactory } from '../base/GameFactory';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { RABBIT_TEXTS } from './config';
+import { RABBIT_TEXTS, STAGES } from './config';
 import { COURSE, GEMS, PADS, ENEMIES } from './level';
-import { HEARTS, HIT_S, type Run } from './moves';
+import { HEARTS, fresh, HIT_S, type Run } from './moves';
 import { restore, save } from './checkpoint';
 import { RabbitLogic } from './RabbitLogic';
 
 const WON = 'super-rabbit.savedForest';
 const SAVE = 'super-rabbit.door.v1';
+const slot = (level: number) => level === 1 ? SAVE : SAVE + '.' + level;
 const roles = RABBIT_KIT.map(key => key[0].toUpperCase() + key.slice(1));
 type Config = { assetPack: string };
 
@@ -69,6 +70,9 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         this.view = this.factory.createComponents();
         this.logic = this.factory.createLogic();
         this.host.scene.add(this.view);
+        this.listen(this.view.output.on('choose'), level => {
+            if (this.current.mapOpen && !this.host.menuOpen) this.select(level, this.current.completed);
+        });
         this.listen(this.view.output.on('hold'), (held) => this.logic.send({ type: 'hold', held }));
         this.listen(this.view.output.on('press'), (key) => {
             if (!this.host.menuOpen) this.logic.send({ type: 'press', key });
@@ -90,19 +94,16 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
 
     protected run() {
         this.logic.start(undefined);
-        const saved = this.host.storage.get(SAVE);
-        const run = restore(saved);
-        if (run && saved) {
-            this.checkpoint = saved;
-            this.logic.send({ type: 'restore', run });
-        }
-        this.logic.send({ type: 'restore', run: { ...this.current, mapOpen: true, savedForest: this.host.storage.get(WON) === 'yes' } });
+        const won = this.host.storage.get(WON);
+        const completed = won === 'yes' ? 1 : /^[1-5]$/.test(won ?? '') ? Number(won) : 0;
+        const selected = Number(this.host.storage.get('super-rabbit.selected'));
+        this.select(selected >= 1 && selected <= Math.min(completed+1,5) && Number.isInteger(selected) ? selected : Math.min(completed+1,5), completed);
         let revival = 0;
         let previous = this.current;
         this.listen(this.logic.state$, ({ context }) => {
             if (context.checkpoint && context.checkpoint !== previous.checkpoint && context.time > 0) {
                 this.checkpoint = save(context);
-                this.host.storage.set(SAVE, this.checkpoint);
+                this.host.storage.set(slot(context.level), this.checkpoint);
             }
             this.view.commands.emit('frame', context);
             this.announce(previous, context);
@@ -138,27 +139,38 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         if (now.hearts > before.hearts) this.notify('heal');
         else if (now.hearts < before.hearts) this.notify('hurt');
         if (now.phase !== before.phase && now.phase === 'won') {
-            this.host.storage.set(WON, 'yes');
-            this.host.storage.set(SAVE, null);
+            this.host.storage.set(WON, String(Math.max(now.completed, now.level)));
+            this.host.storage.set('super-rabbit.selected', String(Math.min(5, now.level+1)));
+            this.host.storage.set(slot(now.level), null);
             this.notify('win');
         }
         if (now.phase !== before.phase && now.phase === 'lost') this.notify('lose');
     }
 
+    private select(level: number, completed: number) {
+        if (!Number.isInteger(level) || level < 1 || level > Math.min(5,completed+1)) return;
+        const saved = this.host.storage.get(slot(level));
+        const run = restore(saved);
+        this.checkpoint = run?.level === level && saved ? saved : undefined;
+        this.host.storage.set('super-rabbit.selected', String(level));
+        this.logic.send({type:'restore',run:{ ...(this.checkpoint && run ? run : fresh(level)), mapOpen:true, completed }});
+    }
+
     private restart(next = false) {
         this.checkpoint = undefined;
-        this.host.storage.set(SAVE, null);
-        this.logic.send({ type: next ? 'next' : 'restart' });
+        this.host.storage.set(slot(this.current.level), null);
+        if (next) this.select(Math.min(this.current.level+1,5), Math.max(this.current.level,this.current.completed));
+        else this.logic.send({ type:'restart' });
     }
 
     private showDialog(s: Run) {
         const t = RABBIT_TEXTS;
         const paused = s.phase === 'pause';
         this.dialog.show({
-            title: paused ? t.pause : s.phase === 'won' ? t.won : t.lost,
+            title: paused ? t.pause : s.phase === 'won' ? (s.level===5 ? 'Гората е спасена!' : t.won) : t.lost,
             summary: {
-                caption: t.place,
-                lines: [s.phase === 'won' ? 'Петте реликви съживиха първия клон.' : fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: ENEMIES, coins: s.coins, relics: s.relics.length })],
+                caption: STAGES[s.level-1],
+                lines: [s.phase === 'won' ? 'Петте реликви съживиха клона.' : fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: ENEMIES, coins: s.coins, relics: s.relics.length })],
                 progress: { label: t.gems, count: s.gems, total: GEMS, elapsed: Math.floor(s.time) },
             },
             resume: paused ? t.resume : undefined,
@@ -166,7 +178,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         }, action => {
             if (action === 'resume') return this.logic.send({ type: 'pause' });
             const run = s.phase === 'lost' && restore(this.checkpoint ?? null);
-            if (run) this.logic.send({ type: 'restore', run });
+            if (run) this.logic.send({ type: 'restore', run: {...run, completed:this.current.completed} });
             else this.restart(s.phase === 'won');
         });
     }

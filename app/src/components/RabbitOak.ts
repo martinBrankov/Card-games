@@ -31,8 +31,21 @@ export class RabbitOak extends Container {
     private readonly sparks = this.addChild(new Graphics());
     private readonly relics: Sprite[];
 
-    constructor(foliage: Texture, treasures: Texture[]) {
+    private readonly tracks: typeof veins;
+    private readonly foliage: number[][];
+    constructor(foliage: Texture, treasures: Texture[], level: number) {
         super();
+        // Remap the lower limb onto the four other forks of the painted oak.
+        const project = (x:number,y:number) => {
+            const up = clamp((655-y)/115);
+            if (level===1) return [x,y];
+            if (level===5) return [1024-x,y];
+            if (level===3) return [512+(x-267)*.72*up, y-up*(235+(355-x)*.32)];
+            const px = x+up*30, py = y-up*(171+(365-x)*.56);
+            return [level===2 ? px : 1024-px, py];
+        };
+        this.tracks = veins.map(v => ({...v,path:v.path.map(([x,y])=>project(x,y))}));
+        this.foliage = buds.map(([x,y,w,t]) => [...project(x,y),w,t]);
         this.leaves = buds.map(() => {
             const leaf = this.addChildAt(new Sprite(foliage), this.getChildIndex(this.sparks));
             leaf.anchor.set(.5,.8);
@@ -70,7 +83,7 @@ export class RabbitOak extends Container {
             g.circle(515,668,285*ease((time-1.1)/.94)).stroke({width:5,color:0xfff6ad,alpha:pulse});
             star(fx,515,668,117*pulse,pulse);
         }
-        for (const {start,duration,path} of veins) {
+        for (const {start,duration,path} of this.tracks) {
             const p = clamp((time-start)/duration);
             if (!p) continue;
             const at = p*(path.length-1);
@@ -85,7 +98,7 @@ export class RabbitOak extends Container {
             if (p<1) star(fx,x,y,31,1);
         }
         this.leaves.forEach((leaf,i) => {
-            const [x,y,width,start] = buds[i];
+            const [x,y,width,start] = this.foliage[i];
             const t = clamp((time-start)/.78);
             leaf.visible = t>0;
             if (!leaf.visible) return;
@@ -96,7 +109,7 @@ export class RabbitOak extends Container {
             if (t<1) star(fx,x,y-28,42*Math.sin(t*Math.PI),1-t);
         });
         for (let i=0;i<80;i++) {
-            const [x,y,w,start] = buds[i%buds.length];
+            const [x,y,w,start] = this.foliage[i%buds.length];
             const p = (time-start-i%7*.07)/1.43;
             if (p<=0 || p>=1) continue;
             star(fx,x+Math.cos(i*2.35)*w*(.18+.58*p),y-17-p*(65+i%6*18),5+i%11,Math.sin(p*Math.PI)*fade);

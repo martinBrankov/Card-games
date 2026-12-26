@@ -2,7 +2,7 @@ import { RabbitBag, WEAPONS } from './RabbitBag';
 import { MeshRope, Point, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { RabbitRun, RabbitItem } from './RabbitView';
 
-export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'passage', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map', 'shield', 'openChest', 'dormant', 'goldenLeaves'] as const;
+export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'passage', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map', 'shield', 'openChest', 'dormant', 'goldenLeaves', 'amber', 'amberShelf', 'glacier', 'glacierShelf', 'lagoon', 'lagoonShelf', 'tempest', 'tempestShelf'] as const;
 export const PORTALS = RABBIT_KIT.slice(16, 22);
 export { WEAPONS };
 export type RabbitWeapon = typeof WEAPONS[number];
@@ -18,7 +18,7 @@ export interface RabbitGear {
     weapon: RabbitWeapon;
     bagOpen: boolean;
     mapOpen: boolean;
-    savedForest: boolean;
+    completed: number;
     ammo: Record<Exclude<RabbitWeapon, 'bolt'>, number>;
     shots: { kind: RabbitWeapon; x: number; h: number; vx: number; vy: number; life: number; blast: number }[];
     swimming: boolean;

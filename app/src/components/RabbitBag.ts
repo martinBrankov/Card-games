@@ -96,7 +96,7 @@ export class RabbitBag extends Container {
             });
         } else if (this.tab === 3) this.map(g,s);
         else {
-            this.caption('Ниво 1  •  Всички пътеки',184,130,17,gold);
+            this.caption('Ниво '+s.level+'  •  Всички пътеки',184,130,17,gold);
             const rows = [['Победени врагове',s.kills,s.totals.kills],['Моркови',s.carrots,s.totals.carrots],
                 ['Диаманти',s.gems,s.totals.gems],['Реликви',s.relics.length,5]] as const;
             rows.forEach(([title,n,total],i) => {

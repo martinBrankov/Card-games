@@ -4,7 +4,9 @@ import type { RabbitFoe, RabbitZone, RabbitItem, RabbitPad } from '../../compone
 export const LENGTH = 5400;
 // Insert a canyon between stretches, keeping pad, item and enemy indices stable for saves.
 export const GAP = { kind: 'gap', x: LENGTH + 660, radius: 660, h: -380 } as const;
-const offset = (i: number) => i * LENGTH + (i ? GAP.radius * 2 : 0);
+const crossing = (level: number) => [1, 2, 3, 1, 2][(level-1)%5];
+export const canyon = (level: number) => ({ ...GAP, x: LENGTH * crossing(level) + GAP.radius });
+const offset = (i: number, level = 1) => i * LENGTH + (i >= crossing(level) ? GAP.radius * 2 : 0);
 export const COURSE = { start: 136, end: offset(4) };
 export const RELICS = ['key', 'acorn', 'feather', 'moon', 'sun'] as const;
 
@@ -43,7 +45,7 @@ const POSTS: { x: number; h: number; fly: boolean }[] = [
 ].map(([x, h], i) => ({ x, h, fly: [3, 5, 9, 13].includes(i) }));
 
 /** Mirror alternate stretches and move the steps and their guards together. */
-function stretch(seed: number, offset: number, secret: boolean) {
+function stretch(seed: number, offset: number, secret: boolean, level: number) {
     const shift = (x: number) => offset + (seed % 2 ? LENGTH - x : x);
     const rise = (h: number) => Math.round(h * [1, 0.88, 1.08, 0.94, 1.03][seed % 5]);
     // Each secret trail has its own sequence of climbs. High steps always have a lower neighbour.
@@ -55,8 +57,9 @@ function stretch(seed: number, offset: number, secret: boolean) {
         [1, 2, 3, 1, 2, 3, 2, 1, 2, 1, 2, 3, 2, 1, 2, 1],
     ];
     const tiers = trails[seed % trails.length];
+    const varied = level > 1 && !secret;
     const pads = BASE.map((p, i) => ({
-        x: shift(p.x), h: rise(secret ? tiers[i] * 126 : p.h), w: secret ? Math.max(260, p.w) : p.w + 8 * (seed % 3),
+        x: shift(p.x), h: rise(secret || varied ? tiers[i] * 126 : p.h), w: secret || varied ? Math.max(260, p.w) : p.w + 8 * (seed % 3),
     }));
     const posts = POSTS.map(p => ({ ...p, x: shift(p.x), h: rise(p.h) }));
     for (const post of posts) {
@@ -74,23 +77,33 @@ export function route(level: number, room: number) {
     }
     const secret = room >= 0;
     const sections = Array.from({ length: secret ? 1 : 4 }, (_, i) =>
-        stretch((level - 1) * 3 + (secret ? room + 1 : i), offset(i), secret));
+        stretch((level - 1) * 3 + (secret ? room + 1 : i), offset(i,level), secret, level));
     const pads = sections.flatMap(s => s.pads);
     const posts = sections.flatMap(s => s.posts);
+    if (level > 1) posts.forEach((post, index) => {
+        if (!post.h && index % 4 === level % 4) {
+            post.h = 118 + 20 * (index % 3);
+            post.fly = true;
+        }
+    });
     const items = sections.flatMap(s => s.items);
     const lake = (x: number) => ({ kind: 'lake' as const, x, h: -25, radius: 350, floor: -1464 });
     if (room === 4) zones.push(lake(LENGTH - 515));
     if (!secret) {
-        zones.push(GAP);
+        zones.push(canyon(level));
         for (let i = 0; i < 4; i++) {
-            const base = offset(i);
+            const base = offset(i,level);
+            const water = base + [2800, 2480, 3080, 2200, 3330][(level-1)%5];
             const high = pads.slice(i * BASE.length, (i + 1) * BASE.length).sort((a, b) => a.x - b.x)[5];
             zones.push({ kind: 'ladder', x: high.x, h: high.h },
                 { kind: 'vine', x: base + 1360, h: 470 }, { kind: 'vine', x: base + 4160, h: 500 },
-                { kind: 'tunnel', x: base + 840, h: 78 }, lake(base + 2800));
-            for (const dx of [-194, 0, 194]) items.push({ kind: 'gem', x: base + 2800 + dx, h: -156, underwater: true, taken: false });
+                { kind: 'tunnel', x: base + 840, h: 78 }, lake(water));
+            for (const dx of [-194, 0, 194]) items.push({ kind: 'gem', x: water + dx, h: -156, underwater: true, taken: false });
         }
         for (const z of zones) {
+            if (level > 1 && z.kind === 'tunnel') for (const post of posts) {
+                if (!post.h && Math.abs(post.x-z.x) < 330) post.x = z.x + Math.sign(post.x-z.x)*405;
+            }
             if (z.kind !== 'lake') continue;
             // Keep the water open. Move the two stepping stones and their loot to the banks.
             for (const pad of pads) {

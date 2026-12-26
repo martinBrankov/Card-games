@@ -1,7 +1,7 @@
 import { attached, entrance, grip, swim, swimLimit } from './traversal';
 import { fire, projectiles } from './arsenal';
 import type { RabbitRun, RabbitWeapon } from '../../components';
-import { COURSE, GAP, GEMS, CARROTS, ENEMIES, doors, route, RELICS } from './level';
+import { COURSE, canyon, GEMS, CARROTS, ENEMIES, doors, route, RELICS } from './level';
 
 export type Press = RabbitWeapon | 'start' | 'bag' | 'jump' | 'drop' | 'hit';
 /** What is held down: the direction and the hit button. */
@@ -47,7 +47,7 @@ export function fresh(level = 1): Run {
     return {
         totals: { carrots: CARROTS, gems: GEMS, kills: ENEMIES, end: COURSE.end },
         refill: { sling: 6, blaster: 9, bomb: 2, grenade: 3 },
-        passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, mapOpen: false, savedForest: false, ammo: { sling: 12, blaster: 18, bomb: 3, grenade: 5 }, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
+        passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, mapOpen: false, completed: 0, ammo: { sling: 12, blaster: 18, bomb: 3, grenade: 5 }, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
         takeoff: 0, airJump: false, swimming: false, gliding: false, climbing: false,
         phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 1, charge: { glide: 10, climb: 10, swing: 10, dive: 36 },
         carrots: 0, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0, cool: 0, grace: 0, jumpWish: 0, hitWish: 0, jumps: 0, swings: 0,
@@ -165,20 +165,21 @@ function walk(s: Run, dt: number): void {
     s.crouching = inside || (!!s.held.down && s.standing === 0 && s.jumpWish <= 0);
     const dir = s.held.dir;
     if (dir) s.facing = Math.sign(dir);
-    const towardGap = Math.sign(GAP.x - s.x) === (dir || s.facing);
-    const overGap = Math.abs(s.x - GAP.x) < GAP.radius;
-    const crossing = s.room < 0 && (overGap || (towardGap && Math.abs(s.x - GAP.x) < GAP.radius + 205));
+    const gap = canyon(s.level);
+    const towardGap = Math.sign(gap.x - s.x) === (dir || s.facing);
+    const overGap = Math.abs(s.x - gap.x) < gap.radius;
+    const crossing = s.room < 0 && (overGap || (towardGap && Math.abs(s.x - gap.x) < gap.radius + 205));
     s.gliding = crossing && s.charge.glide > 0 && s.h >= 0 && !!s.held.up && s.airJump && s.vy < 0 && !s.held.down && !s.swimming;
     s.boost = Math.max(0, s.boost - dt);
     const speed = s.crouching ? 135 : s.swimming ? 210 : s.gliding ? 485 : SPEED;
     if (!s.boost) s.vx += ((s.gliding ? dir || s.facing : dir) * speed - s.vx) * Math.min(1, dt * 19);
     const next = swimLimit(s, s.x + s.vx * dt);
-    if (s.room < 0 && Math.abs(next - GAP.x) < GAP.radius && Math.abs(s.x - GAP.x) >= GAP.radius) {
-        s.takeoff = Math.sign(s.x - GAP.x);
+    if (s.room < 0 && Math.abs(next - gap.x) < gap.radius && Math.abs(s.x - gap.x) >= gap.radius) {
+        s.takeoff = Math.sign(s.x - gap.x);
     }
     if (s.h >= 0 && s.h < 78 && !s.crouching && s.zones.some(z => z.kind === 'tunnel' && Math.abs(next - z.x) < 147)) s.vx = 0;
-    else if (s.room < 0 && s.h < 0 && Math.abs(s.x - GAP.x) < GAP.radius) {
-        s.x = Math.max(GAP.x - GAP.radius + 1, Math.min(GAP.x + GAP.radius - 1, next));
+    else if (s.room < 0 && s.h < 0 && Math.abs(s.x - gap.x) < gap.radius) {
+        s.x = Math.max(gap.x - gap.radius + 1, Math.min(gap.x + gap.radius - 1, next));
     } else s.x = next;
     s.jumpWish -= dt;
     s.hitWish -= dt;
@@ -200,15 +201,16 @@ function walk(s: Run, dt: number): void {
 }
 
 function fall(s: Run, dt: number): void {
+    const gap = canyon(s.level);
     const from = s.h;
     s.vy -= GRAVITY * dt;
     if (s.gliding) s.vy = Math.max(-74, s.vy);
     s.h += s.vy * dt;
     s.standing = null;
-    if (s.room < 0 && Math.abs(s.x - GAP.x) < GAP.radius) {
-        if (s.h < GAP.h) {
+    if (s.room < 0 && Math.abs(s.x - gap.x) < gap.radius) {
+        if (s.h < gap.h) {
             s.hearts--;
-            s.x = GAP.x + (s.takeoff || -1) * (GAP.radius + 165);
+            s.x = gap.x + (s.takeoff || -1) * (gap.radius + 165);
             s.h = s.standing = s.vx = s.vy = 0;
             s.gliding = s.airJump = false;
             s.safe = SAFE_S;
@@ -253,8 +255,11 @@ function fight(s: Run, from: number): void {
         if (foe.beaten) continue;
         const post = s.posts[i];
         const t = s.time * (1.6 + Math.min(1, (s.level - 1) * 0.12)) + i * 3;
-        foe.x = post.x + Math.sin(t) * (post.h ? 53 : 91);
-        foe.h = post.h + (post.fly ? Math.sin(t * 2) * 31 : 0);
+        const stride = s.level === 4 ? Math.tanh(2.2 * Math.sin(t)) : Math.sin(t);
+        const flap = s.level === 5 ? Math.sin(t * 3) * 48 : Math.sin(t * 2) * 31;
+        const hop = s.level === 2 ? Math.max(0, Math.sin(t * 2)) * 34 : 0;
+        foe.x = post.x + stride * (post.h ? 53 : s.level === 3 ? 121 : 91);
+        foe.h = post.h + (post.fly ? flap : hop);
         foe.left = Math.cos(t) < 0;
         if (foe.repel) {
             const age = s.time - foe.repel.time;
