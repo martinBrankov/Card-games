@@ -419,11 +419,11 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         sprite.texture = texture;
     }
 
-    private sceneryTexture(source: Texture, submerged = false) {
-        const id = 'distance/' + source.uid + '/' + submerged;
+    private sceneryTexture(source: Texture, scene: Parameters<typeof distant>[1]) {
+        const id = 'distance/' + source.uid + '/' + scene;
         let texture = this.blends.get(id);
         if (!texture) {
-            texture = distant(source, submerged);
+            texture = distant(source, scene);
             if (texture !== source) this.blends.set(id, texture);
         }
         return texture;
@@ -442,7 +442,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 .rect(x - 1370, 394, 2740, 250).fill(0x082432));
             for (let i = 0; i < 3; i++) {
                 const shaft = this.picture(layer, art.depth, x, 665 + i * 502, 748, 646);
-                shaft.texture = this.sceneryTexture(shaft.texture, true);
+                shaft.texture = this.sceneryTexture(shaft.texture, 'water');
                 this.blend(shaft, .085, i ? .21 : .12, .12);
                 if (i % 2) shaft.scale.x *= -1;
             }
@@ -450,11 +450,11 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             // Keep the painted surface at y=1486. Extend the cave underneath the passage.
             for (const [offset, width] of [[212, 800], [915, 955]]) {
                 const bed = this.picture(layer, art.depth, x + offset, 2370, width, 706);
-                bed.texture = this.sceneryTexture(bed.texture, true);
+                bed.texture = this.sceneryTexture(bed.texture, 'water');
                 bed.tint = 0x5086aa;
                 this.blend(bed, .16, .17, .42);
                 const pool = this.picture(layer, art.pool, x + offset, 1868, width, 955);
-                pool.texture = this.sceneryTexture(pool.texture, true);
+                pool.texture = this.sceneryTexture(pool.texture, 'water');
                 this.blend(pool, .16, .24, .12);
             }
             this.picture(layer, art.crag, x + 363, 1705, 635, 565);
@@ -926,7 +926,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         // Frame the visible sky above the terrain. Keep the whole backdrop across open water and gaps.
         const tall = width < height * .92;
         const source = tall ? this.portrait : this.landscape;
-        const backdrop = this.sceneryTexture(source);
+        const backdrop = this.sceneryTexture(source, !region && run.room < 0 ? 'forest' : 'trail');
         if (sky.texture !== backdrop) sky.texture = backdrop;
         // A fixed horizon prevents zoom pulses on jumps and at the edge of a lake.
         const needed = Math.min(height, base + 90);

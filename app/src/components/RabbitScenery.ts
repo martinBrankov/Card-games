@@ -1,13 +1,26 @@
 import { Texture, type Sprite } from 'pixi.js';
 
 // Bake the atmospheric perspective once per scene, not as a full-screen filter on every frame.
-export function distant(source: Texture, underwater = false) {
+export function distant(source: Texture, scene: 'forest' | 'trail' | 'water') {
     if (source === Texture.WHITE) return source;
     const canvas = document.createElement('canvas');
     const w = canvas.width = source.width, h = canvas.height = source.height;
     const ctx = canvas.getContext('2d')!;
-    ctx.filter = 'blur(' + Math.max(.65, Math.min(w, h) / 650) + 'px) saturate(.8)';
-    ctx.drawImage(source.source.resource as CanvasImageSource, -4, -4, w + 8, h + 8);
+    const underwater = scene === 'water';
+    const radius = Math.max(.65, Math.min(w, h) / (scene === 'forest' ? 190 : 650));
+    let image = source.source.resource as CanvasImageSource;
+    if (scene === 'forest') {
+        // A low-resolution underlay keeps the edges opaque and softens the view on mobile
+        // browsers without Canvas filters. Keep the original framing for the moving mill.
+        const small = document.createElement('canvas');
+        small.width = Math.round(w / (2 * radius));
+        small.height = Math.round(h / (2 * radius));
+        small.getContext('2d')!.drawImage(image, 0, 0, small.width, small.height);
+        ctx.drawImage(small, 0, 0, w, h);
+        if (!('filter' in ctx)) image = small;
+    }
+    ctx.filter = 'blur(' + radius + 'px) saturate(.8)';
+    ctx.drawImage(image, -4, -4, w + 8, h + 8);
     ctx.filter = 'none';
     const veil = ctx.createLinearGradient(0, 0, 0, h);
     veil.addColorStop(0, underwater ? '#06304740' : '#1824440d');

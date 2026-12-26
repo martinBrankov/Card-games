@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — stronger cached blur for the first outdoor forest only, plus softer waterfall and mill highlights. Checked forest, mill and cave in mobile Chromium.
+
 - **Супер Заек** — four scrolling planes in the 25 relic trails and five equipment rooms. Added 12 GPT cutouts, capped short-room sky speed, added underwater parallax and softened the first forest backdrop. Tested the camera offsets in all 30 rooms in mobile Chromium.
 
 - **Супер Заек** — eight GPT cutouts restore middle and foreground parallax for the outdoor courses of levels 2–5. Verified the four regions, scroll offsets and lake clearances in mobile Chromium.
