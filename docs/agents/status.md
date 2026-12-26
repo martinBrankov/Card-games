@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — reframed levels 2–5, softened the backgrounds, shaded platform silhouettes and layered the underwater shaft and cave with a fading surface. Checked portrait lake, dive, cave, dry shelf and trail views in Chromium. Level 1 keeps its existing artwork and water.
+
 - **Супер Заек** — prepared lazy GLB loading for the eight regional patrols. The existing guardians remain active until Meshy exports are available. Tested the slots with local bat and ogre fixtures only.
 
 - **Супер Заек** — isolated in-memory test mode via rabbitTest=1. The top bar visits entrances and exits trails. New portrait backgrounds for stages 2–5 and their trails, wider framing and higher resolution landscape trail art.

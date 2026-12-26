@@ -226,7 +226,7 @@ export class RabbitKit {
                             .stroke({ color: 0xffdf71, width: 4, alpha: a });
                     }
                 }
-                water.moveTo(z.x - 350, y).lineTo(z.x + 350, y)
+                if (s.level === 1) water.moveTo(z.x - 350, y).lineTo(z.x + 350, y)
                     .quadraticCurveTo(z.x + 335, y + 179, z.x + 210, y + 179)
                     .lineTo(z.x - 210, y + 179).quadraticCurveTo(z.x - 335, y + 179, z.x - 360, y)
                     .fill({ color: 0x1bbac5, alpha: 0.24 });
