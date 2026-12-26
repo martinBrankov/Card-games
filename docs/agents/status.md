@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — raised the left movement button and its touch target by 16 scaled pixels.
+
 - **Супер Заек** — single-level forest map and relic quest, nonlethal shield, ammo caches and saved counts, canyon gliding, rigged scuba gear and bag overlay.
 - **Супер Заек** — deep shafts and dry shelves, underwater Sun in the fifth trail, 36 seconds of air, updated terrain and glider, animated windmill and trail backgrounds. Checkpoints migrate from the shallow lakes.
 - **Супер Заек** — 3D glider, Meshy crouch adaptation and crawl, one starting heart (two max), timed traversal, bag inventory, gem trails, oak and shore rendering. Old saves convert coins to gems.

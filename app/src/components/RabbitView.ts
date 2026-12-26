@@ -892,7 +892,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const s = clamp(Math.min(w / 390, h / 330), 0.62, 1.25);
         const y = h - 74 * s;
         this.pads = [
-            { key: 'left', x: 52 * s, y, r: 36 * s },
+            { key: 'left', x: 52 * s, y: y - 16 * s, r: 36 * s },
             { key: 'right', x: 136 * s, y, r: 36 * s },
             { key: 'jump', x: w - 54 * s, y: y - 10 * s, r: 42 * s },
             { key: 'hit', x: w - 140 * s, y: y + 14 * s, r: 34 * s },
