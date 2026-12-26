@@ -19,6 +19,7 @@ export interface RabbitGear {
     weapon: RabbitWeapon;
     bagOpen: boolean;
     mapOpen: boolean;
+    testing: boolean;
     completed: number;
     ammo: Record<Exclude<RabbitWeapon, 'bolt'>, number>;
     shots: { kind: RabbitWeapon; x: number; h: number; vx: number; vy: number; life: number; blast: number }[];

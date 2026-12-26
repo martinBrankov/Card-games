@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — isolated in-memory test mode via rabbitTest=1. The top bar visits entrances and exits trails. New portrait backgrounds for stages 2–5 and their trails, wider framing and higher resolution landscape trail art.
 - **Супер Заек** — the game menu returns to the oak with per-level in-memory resume. Levels 2–5 have 20 regional relic trails, four equipment routes and their own scenery. Eight enemy concepts prepared. Meshy balance 0, current Three.js enemies retained.
 - **Супер Заек** — increased contrast behind the map title and menu. Removed the separate pause button. Opening the menu freezes gameplay.
 - **Супер Заек** — five playable levels with separate checkpoints, sequential unlocks and five oak branches. Four new environments and eight animated Three.js enemies. Existing first-level victories unlock level two.

@@ -1,6 +1,7 @@
 import { animationFrames } from 'rxjs';
 import { RABBIT_KIT, RabbitView, type Settings } from '../../components';
 import { AdventureDialog } from '../base/AdventureDialog';
+import { memoryStorage, type GameStorage } from '../base/GameStorage';
 import { Game } from '../base/Game';
 import { GameFactory } from '../base/GameFactory';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -56,6 +57,8 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
     private view!: RabbitView;
     private logic!: RabbitLogic;
     private checkpoint?: string;
+    private readonly testing: boolean;
+    private readonly progress: GameStorage;
     private readonly suspended = new Map<number, Run>();
 
     // On the oak map the same button opens the platform's rules, sound and lobby menu.
@@ -65,6 +68,8 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
 
     constructor(settings: Settings<Config>, host: GameHost) {
         super('SuperRabbit', { assetPack: 'gold' }, settings, host);
+        this.testing = host.page.param('rabbitTest') === '1';
+        this.progress = this.testing ? memoryStorage() : host.storage;
         this.factory = new RabbitFactory(host, this.config);
     }
 
@@ -107,16 +112,16 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
 
     protected run() {
         this.logic.start(undefined);
-        const won = this.host.storage.get(WON);
+        const won = this.progress.get(WON);
         const completed = won === 'yes' ? 1 : /^[1-5]$/.test(won ?? '') ? Number(won) : 0;
-        const selected = Number(this.host.storage.get('super-rabbit.selected'));
+        const selected = Number(this.progress.get('super-rabbit.selected'));
         this.select(selected >= 1 && selected <= Math.min(completed+1,5) && Number.isInteger(selected) ? selected : Math.min(completed+1,5), completed);
         let revival = 0;
         let previous = this.current;
         this.listen(this.logic.state$, ({ context }) => {
             if (!context.mapOpen && context.checkpoint && context.checkpoint !== previous.checkpoint && context.time > 0) {
                 this.checkpoint = save(context);
-                this.host.storage.set(slot(context.level), this.checkpoint);
+                this.progress.set(slot(context.level), this.checkpoint);
             }
             this.view.commands.emit('frame', context);
             this.announce(previous, context);
@@ -153,28 +158,28 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         else if (now.hearts < before.hearts) this.notify('hurt');
         if (now.phase !== before.phase && now.phase === 'won') {
             this.suspended.delete(now.level);
-            this.host.storage.set(WON, String(Math.max(now.completed, now.level)));
-            this.host.storage.set('super-rabbit.selected', String(Math.min(5, now.level+1)));
-            this.host.storage.set(slot(now.level), null);
+            this.progress.set(WON, String(Math.max(now.completed, now.level)));
+            this.progress.set('super-rabbit.selected', String(Math.min(5, now.level+1)));
+            this.progress.set(slot(now.level), null);
             this.notify('win');
         }
         if (now.phase !== before.phase && now.phase === 'lost') this.notify('lose');
     }
 
     private select(level: number, completed: number) {
-        if (!Number.isInteger(level) || level < 1 || level > Math.min(5,completed+1)) return;
-        const saved = this.host.storage.get(slot(level));
+        if (!Number.isInteger(level) || level < 1 || level > (this.testing ? 5 : Math.min(5, completed + 1))) return;
+        const saved = this.progress.get(slot(level));
         const run = restore(saved);
         this.checkpoint = run?.level === level && saved ? saved : undefined;
-        this.host.storage.set('super-rabbit.selected', String(level));
-        this.logic.send({type:'restore',run:{ ...(this.suspended.get(level) ?? (this.checkpoint && run ? run : fresh(level))), mapOpen:true, completed }});
+        this.progress.set('super-rabbit.selected', String(level));
+        this.logic.send({type:'restore',run:{ ...(this.suspended.get(level) ?? (this.checkpoint && run ? run : fresh(level))), mapOpen:true, completed, testing: this.testing }});
     }
 
     private restart(next = false) {
         this.suspended.delete(this.current.level);
         this.checkpoint = undefined;
-        this.host.storage.set(slot(this.current.level), null);
-        if (next) this.select(Math.min(this.current.level+1,5), Math.max(this.current.level,this.current.completed));
+        this.progress.set(slot(this.current.level), null);
+        if (next) this.select(Math.min(this.current.level+1,5), this.testing ? 0 : Math.max(this.current.level,this.current.completed));
         else this.logic.send({ type:'restart' });
     }
 
@@ -193,7 +198,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         }, action => {
             if (action === 'resume') return this.logic.send({ type: 'pause' });
             const run = s.phase === 'lost' && restore(this.checkpoint ?? null);
-            if (run) this.logic.send({ type: 'restore', run: {...run, completed:this.current.completed} });
+            if (run) this.logic.send({ type: 'restore', run: {...run, completed:this.current.completed, testing: this.testing} });
             else this.restart(s.phase === 'won');
         });
     }

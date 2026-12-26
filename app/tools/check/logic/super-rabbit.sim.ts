@@ -97,6 +97,24 @@ check(run(press(up, 'drop'), 1).standing === 0, 'drops through the ledge');
 check(tick({ ...up, h: 400, standing: null }, 0.09).h < 400 && run({ ...up, h: 400, vy: -3000, standing: null }, 0.5).standing === PADS[0].h, 'a fast fall does not skip the ledge');
 
 const meet = (s: Run, change: Partial<Run> = {}) => ({ ...s, x: 640, ...change });
+const immortal = tick(meet(fresh(1, true), { hearts: 1 }), .2);
+check(immortal.hearts === 1 && immortal.phase === 'playing' && !immortal.hurt, 'test mode ignores enemies');
+const rescued = tick({ ...approach, testing: true }, 1);
+check(rescued.hearts === 1 && rescued.x < LENGTH && rescued.phase === 'playing', 'test mode survives the gap');
+check(press(fresh(), 'inspect').x === COURSE.start, 'no test shortcuts on a normal run');
+for (let level = 1; level <= 5; level++) {
+    let explorer = fresh(level, true);
+    for (const i of [5,0,1,2,3,4]) {
+        explorer = press(explorer, 'inspect');
+        check(explorer.x === explorer.doors[i], 'test mode visits each door');
+        check(explorer.entrance === i, 'test door is usable even after skipping the tank');
+        const inside = tick(press(explorer, 'hit'), 1);
+        check(inside.room === i && inside.testing, 'test door entry');
+        const outside = tick(press(inside, 'inspect'), 1.8);
+        check(outside.room === -1 && outside.testing, 'test door return');
+    }
+    check(tick({ ...explorer, x: explorer.end, h: 0, standing: 0 }, 1).phase === 'won', 'test finish without relics');
+}
 const hurt = tick(meet(fresh(), { hearts: 2 }), 0.02);
 check(hurt.hearts === 1 && hurt.safe > 1, 'an enemy hurts');
 check(run(hurt, 0.5).hearts === 1, 'once, then it is safe for a while');

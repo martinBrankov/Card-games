@@ -119,7 +119,7 @@ export interface RabbitViewCommands {
 export interface RabbitViewOutput {
     /** What is held now: the direction (-1, 0, 1) and the hit button. */
     hold: { dir: number; hit: boolean; down: boolean; up: boolean };
-    press: 'start' | 'jump' | 'drop' | 'hit' | 'bag' | RabbitWeapon;
+    press: 'inspect' | 'start' | 'jump' | 'drop' | 'hit' | 'bag' | RabbitWeapon;
     /** The pause key; also the keyboard's answer to an open dialog. */
     pause: void;
     choose: number;
@@ -183,6 +183,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly near = this.scenery.addChild(new Container());
     private readonly motes = this.scenery.addChild(new Graphics());
     private readonly sky: Sprite;
+    private readonly horizon = new Sprite();
+    private landscape: Texture = Texture.WHITE;
+    private portrait: Texture = Texture.WHITE;
     private readonly gorge: Sprite;
     private readonly itemsLayer: Container;
     private readonly foesLayer: Container;
@@ -239,6 +242,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     constructor(settings?: Settings<RabbitViewConfig>, context?: ComponentContext) {
         super('RabbitView', DEFAULTS, settings, context);
         this.sky = this.picture(this.far, 'forest', 0, 0, 1);
+        this.far.addChild(this.horizon);
+        this.horizon.anchor.set(.5, 1);
         this.gorge = this.picture(this.far, 'gorge', 0, 0, 1);
         this.far.addChild(this.weather);
         this.plant();
@@ -469,7 +474,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             rock: region.rock, rim: run.room < 4 ? 12 : region.rim,
         } : TRAILS[run.room === 5 ? 1 : run.room];
         this.trees.visible = this.near.visible = !trail;
-        this.sky.texture = this.loadedTexture(this.config.assets[run.room === 5 && !art ? 'grotto' : trail?.sky ?? region?.sky ?? 'forest'] ?? null) ?? Texture.WHITE;
+        const background = run.room === 5 && !art ? 'grotto' : trail?.sky ?? region?.sky ?? 'forest';
+        this.landscape = this.loadedTexture(this.config.assets[background]) ?? Texture.WHITE;
+        this.portrait = art ? this.loadedTexture(this.config.assets[art.portraits[run.room + 1]]) ?? this.landscape : this.landscape;
         const rock = trail?.rock ?? 0x302021;
         if (trail) {
             this.terrain.addChild(new Graphics().rect(-1500, 39, end + 5600, 1500).fill(rock));
@@ -583,6 +590,11 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 const key = this.kit.select(x, y);
                 if (key) this.notify('press', key);
                 else this.render();
+                return;
+            }
+            if (this.run?.testing && Math.abs(x - this.w / 2) <= Math.min(PANEL_W, this.w - 24) / 2 && y >= 8 && y <= 8 + PANEL_H) {
+                this.letGo();
+                this.notify('press', 'inspect');
                 return;
             }
             if (Math.hypot(x - this.kit.bag.x, y - this.kit.bag.y) < this.kit.bag.width * 0.76) {
@@ -720,6 +732,10 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 if (foe.beaten && !before.foes[i].beaten) this.burst(foe.x, -36 - foe.h, 0xffca4e);
             });
             if (run.hearts < before.hearts) this.burst(run.x, -run.h - 55, 0xff4b41);
+            if (run.testing && Math.abs(run.x - before.x) > 250) {
+                this.camera = this.cameraGoal();
+                this.lift = this.cameraLift(run);
+            }
             this.camera += (this.cameraGoal() - this.camera) * Math.min(1, dt * 8);
             this.lift += (this.cameraLift(run) - this.lift) * Math.min(1, dt * 6);
             this.fly(dt);
@@ -815,11 +831,25 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const { camera, lift, sky } = this;
         this.scenery.scale.set(zoom);
         const region = REGIONS[run.level - 2];
-        const scale = Math.min(region ? Infinity : 1, Math.max((width + 90) / sky.texture.width, height / sky.texture.height));
-        const skyWidth = sky.texture.width * scale, skyHeight = sky.texture.height * scale;
+        // Frame the visible sky above the terrain. Keep the whole backdrop across open water and gaps.
+        const tall = width < height * .92;
+        const backdrop = tall ? this.portrait : this.landscape;
+        if (sky.texture !== backdrop) sky.texture = backdrop;
+        // A fixed horizon prevents zoom pulses on jumps and at the edge of a lake.
+        const needed = Math.min(height, base + 90);
+        const scale = Math.max(width * 1.035 / backdrop.width, needed / backdrop.height);
+        const skyWidth = backdrop.width * scale, skyHeight = backdrop.height * scale;
         sky.setSize(skyWidth, skyHeight);
-        sky.position.set(skyWidth / 2 - (skyWidth - width) * (0.18 + (0.69 * camera) / run.end),
-            skyHeight - Math.max(0, skyHeight - height) * 0.4 + Math.min(0, lift) * 0.04);
+        const pan = clamp(camera / Math.max(1, run.end - width), 0, 1);
+        sky.position.set(width / 2 + (skyWidth - width) * (.5 - pan) * (region ? .45 : .78),
+            skyHeight - (skyHeight - needed) * .43);
+        // Extend the distant scenery behind gaps, without enlarging the painted landmarks.
+        this.horizon.visible = sky.y < height;
+        if (this.horizon.visible) {
+            this.horizon.texture = backdrop;
+            this.horizon.scale.set(sky.scale.x, -sky.scale.y);
+            this.horizon.position.set(sky.x, sky.y - .5);
+        }
         const wide = Math.min(this.gorge.texture.width, Math.max(width + 150, height));
         this.trees.position.set(-camera * 0.62, base + lift * 0.65);
         this.world.position.set(-camera, base + lift);
@@ -848,7 +878,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
 
         if (region) this.weather.clear();
         else atmosphere(this.weather, sky, run.room, run.time, this.gorge.visible ? this.gorge.alpha : 0);
-        this.gate.visible = run.room < 0 && run.relics.length === TREASURES.length;
+        this.gate.visible = run.room < 0 && (run.testing || run.relics.length === TREASURES.length);
         this.doors.forEach((door, i) => {
             const distance = Math.hypot(run.x - door.x, run.h - run.doorHeights[i]);
             door.visible = (i === 5 ? !run.scuba : !run.relics.includes(i)) && distance < 125;
@@ -1023,10 +1053,13 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const t = this.config.texts;
         const y = top + PANEL_H;
         this.goal.text = run.room < 0 ? t.level + ' ' + run.level : WORLDS[run.level - 2]?.names[run.room] ?? t.rooms[run.room];
+        if (run.testing) this.goal.text = run.room < 0
+            ? '∞  Ниво ' + run.level + (run.x >= run.end - 200 ? '  •  Начало ↺' : '  •  Следващ вход →')
+            : '∞  ' + this.goal.text + '  •  Изход';
         this.goal.position.set(left + 86 * tight, row);
         this.goal.scale.set(1);
         this.goal.scale.set(Math.min(0.94, (width - 86 * tight - 52) / Math.max(1, this.goal.width)));
-        this.hint.text = run.room < 0 && !run.scuba && Math.abs(run.x - run.doors[4]) < 136 ? 'Вземи акваланга от първия тунел' : run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
+        this.hint.text = run.testing ? '' : run.room < 0 && !run.scuba && Math.abs(run.x - run.doors[4]) < 136 ? 'Вземи акваланга от първия тунел' : run.room >= 0 ? '' : this.gate.visible ? t.open : run.x > run.end - 400 ? t.missing : '';
         this.hint.visible = !!this.hint.text;
         if (this.hint.visible) {
             this.help.visible = false;

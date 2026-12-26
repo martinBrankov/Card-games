@@ -159,7 +159,7 @@ export class RabbitMap extends Container {
             const dy = -rise * (outer ? 0.68 : 0.96);
             marker.position.set(this.pin.x + dx, this.pin.y + dy);
             const level = i+2;
-            marker.lock.visible = level > run.completed + 1;
+            marker.lock.visible = !run.testing && level > run.completed + 1;
             marker.check.visible = level <= run.completed;
             marker.badge.tint = marker.lock.visible ? 0xaaaacc : 0xffffff;
             marker.scale.set(scale*(level===run.level ? 1.17 : 1));
@@ -180,7 +180,7 @@ export class RabbitMap extends Container {
         this.firstCheck.visible = run.completed > 0;
         this.number.text = '1';
         this.title.text = this.names[run.level-1] ?? 'Слънчевата гора';
-        this.story.text = run.completed === 5 && done ? 'Златният дъб отново е жив!\nИзбери ниво за ново приключение.'
+        this.story.text = run.testing ? 'Тест • Безсмъртен заек\nВсички нива са отворени' : run.completed === 5 && done ? 'Златният дъб отново е жив!\nИзбери ниво за ново приключение.'
             : 'Ниво ' + run.level + '   •   Съживени клони ' + run.completed + ' / 5\n' +
                 ['Събери петте реликви на гората.', 'Премини по кехлибарените скали.', 'Прекоси ледника сред снежинките.', 'Открий тайните на кораловите острови.', 'Разсей бурята над крепостта.'][run.level-1];
         this.play.text = resume ? 'Продължи' : done ? 'Играй отново' : 'Започни';

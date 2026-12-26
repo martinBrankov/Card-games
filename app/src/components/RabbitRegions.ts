@@ -2,6 +2,7 @@
 export const WORLDS = [
     {
         names: ['Кехлибарена мина', 'Меден лабиринт', 'Кленов храм', 'Старата леярна', 'Златни извори', 'Дънерът на гмуркача'],
+        portraits: ['amberPortrait', 'amberPortraitPath0', 'amberPortraitPath1', 'amberPortraitPath2', 'amberPortraitPath3', 'amberPortraitPool', 'amberPortraitDive'],
         door: 'amberDoor',
         arch: 'amberArch',
         rungs: 'amberRungs',
@@ -17,6 +18,7 @@ export const WORLDS = [
     },
     {
         names: ['Ледената зала', 'Лилав водопад', 'Северно сияние', 'Снежният замък', 'Под ледника', 'Ледена станция'],
+        portraits: ['glacierPortrait', 'glacierPortraitPath0', 'glacierPortraitPath1', 'glacierPortraitPath2', 'glacierPortraitPath3', 'glacierPortraitPool', 'glacierPortraitDive'],
         door: 'glacierDoor',
         arch: 'glacierArch',
         rungs: 'glacierRungs',
@@ -32,6 +34,7 @@ export const WORLDS = [
     },
     {
         names: ['Розовият риф', 'Пиратски залив', 'Потъналият кораб', 'Зелена лагуна', 'Дворецът на перлите', 'Корална станция'],
+        portraits: ['lagoonPortrait', 'lagoonPortraitPath0', 'lagoonPortraitPath1', 'lagoonPortraitPath2', 'lagoonPortraitPath3', 'lagoonPortraitPool', 'lagoonPortraitDive'],
         door: 'lagoonDoor',
         arch: 'lagoonArch',
         rungs: 'lagoonRungs',
@@ -47,6 +50,7 @@ export const WORLDS = [
     },
     {
         names: ['Катакомби', 'Небесни руини', 'Аметистова мина', 'Затъмнение', 'Черният вир', 'Тъмната цистерна'],
+        portraits: ['tempestPortrait', 'tempestPortraitPath0', 'tempestPortraitPath1', 'tempestPortraitPath2', 'tempestPortraitPath3', 'tempestPortraitPool', 'tempestPortraitDive'],
         door: 'tempestDoor',
         arch: 'tempestArch',
         rungs: 'tempestRungs',
@@ -62,4 +66,4 @@ export const WORLDS = [
     },
 ] as const;
 
-export const REGIONAL_ART = WORLDS.flatMap(w => [w.door, w.arch, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const);
+export const REGIONAL_ART = WORLDS.flatMap(w => [...w.portraits, w.door, w.arch, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const);

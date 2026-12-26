@@ -3,7 +3,7 @@ import { fire, projectiles } from './arsenal';
 import type { RabbitRun, RabbitWeapon } from '../../components';
 import { COURSE, canyon, GEMS, CARROTS, ENEMIES, doors, route, RELICS } from './level';
 
-export type Press = RabbitWeapon | 'start' | 'bag' | 'jump' | 'drop' | 'hit';
+export type Press = RabbitWeapon | 'inspect' | 'start' | 'bag' | 'jump' | 'drop' | 'hit';
 /** What is held down: the direction and the hit button. */
 export interface Held {
     dir: number;
@@ -42,12 +42,12 @@ const COOL_S = 0.35;
 const SAFE_S = 1.6;
 const BODY = 106;
 
-export function fresh(level = 1): Run {
+export function fresh(level = 1, testing = false): Run {
     const start = route(level, -1);
     return {
         totals: { carrots: CARROTS, gems: GEMS, kills: ENEMIES, end: COURSE.end },
         refill: { sling: 6, blaster: 9, bomb: 2, grenade: 3 },
-        passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, mapOpen: false, completed: 0, ammo: { sling: 12, blaster: 18, bomb: 3, grenade: 5 }, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
+        passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, mapOpen: false, testing, completed: 0, ammo: { sling: 12, blaster: 18, bomb: 3, grenade: 5 }, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
         takeoff: 0, airJump: false, swimming: false, gliding: false, climbing: false,
         phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 1, charge: { glide: 10, climb: 10, swing: 10, dive: 36 },
         carrots: 0, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0, cool: 0, grace: 0, jumpWish: 0, hitWish: 0, jumps: 0, swings: 0,
@@ -68,6 +68,20 @@ export const hold = (s: Run, held: Held): Run => (s.phase === 'playing' ? { ...s
 export function press(s: Run, key: Press): Run {
     if (s.mapOpen) return key === 'start' ? { ...s, mapOpen: false } : s;
     if (key === 'start' || s.phase !== 'playing' || s.passage) return s;
+    if (key === 'inspect') {
+        if (!s.testing || s.bagOpen) return s;
+        if (s.room >= 0) return { ...s, ...enter(-1) };
+        // Visit the equipment entrance first, then the five relics and the end gate.
+        const next = [5, 0, 1, 2, 3, 4].find(i => s.doors[i] > s.x + 57
+            && (i === 5 ? !s.scuba : !s.relics.includes(i)));
+        const x = next === undefined ? (s.x >= s.end - 200 ? COURSE.start : s.end - 110) : s.doors[next];
+        const h = next === undefined ? 0 : s.doorHeights[next];
+        const moved: Run = { ...s, ...enter(-1), passage: undefined, x, h, standing: h,
+            scuba: s.scuba || next === 4,
+            held: { dir: 0, hit: false }, facing: 1, takeoff: 0 };
+        moved.entrance = entrance(moved);
+        return moved;
+    }
     if (key === 'bag') return { ...s, bagOpen: !s.bagOpen, held: { dir: 0, hit: false } };
     if (key !== 'jump' && key !== 'drop' && key !== 'hit') return { ...s, weapon: key, bagOpen: false, hit: 0, hitWish: 0 };
     if (s.bagOpen) return s;
@@ -154,7 +168,7 @@ function step(s: Run, dt: number): void {
         return;
     }
     fight(s, from);
-    if (s.phase === 'playing' && s.room < 0 && s.relics.length === RELICS.length && s.x >= s.end - 18 && s.h < 140) {
+    if (s.phase === 'playing' && s.room < 0 && (s.testing || s.relics.length === RELICS.length) && s.x >= s.end - 18 && s.h < 140) {
         Object.assign(s, enter('finish'));
     }
 }
@@ -209,12 +223,12 @@ function fall(s: Run, dt: number): void {
     s.standing = null;
     if (s.room < 0 && Math.abs(s.x - gap.x) < gap.radius) {
         if (s.h < gap.h) {
-            s.hearts--;
+            if (!s.testing) s.hearts--;
             s.x = gap.x + (s.takeoff || -1) * (gap.radius + 165);
             s.h = s.standing = s.vx = s.vy = 0;
             s.gliding = s.airJump = false;
             s.safe = SAFE_S;
-            s.hurt = 0.4;
+            s.hurt = s.testing ? 0 : 0.4;
             if (!s.hearts) s.phase = 'lost';
         }
         return;
@@ -283,7 +297,7 @@ function fight(s: Run, from: number): void {
             foe.beaten = true;
             foe.defeatedAt = s.time;
             s.kills++;
-        } else if (!s.safe && Math.abs(dx) < 46 && dy < 57 && dy > (s.crouching ? -48 : -90)) {
+        } else if (!s.testing && !s.safe && Math.abs(dx) < 46 && dy < 57 && dy > (s.crouching ? -48 : -90)) {
             s.hearts--;
             s.swing = undefined;
             s.climbing = false;
