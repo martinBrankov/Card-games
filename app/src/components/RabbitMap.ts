@@ -11,6 +11,23 @@ function caption(size: number, colour = gold, bold = true) {
 /** One playable clearing. The number and the button both start or resume it. */
 export class RabbitMap extends Container {
     private readonly art = this.addChild(new Sprite());
+    private readonly trail = this.addChild(new Graphics());
+    private readonly locked = [2, 3, 4, 5].map(level => {
+        const marker = this.addChild(new Container());
+        const g = marker.addChild(new Graphics());
+        g.circle(0, 3, 23).fill({ color: 0x0d1020, alpha: 0.48 });
+        g.circle(0, 0, 22).fill(0x282639).stroke({ color: 0xdcc38c, width: 2 });
+        g.circle(0, 0, 18).stroke({ color: 0x6e6270, width: 1 });
+        const label = marker.addChild(caption(21, 0xe7dfd2));
+        label.text = String(level);
+        label.y = -2;
+        const lock = marker.addChild(new Graphics());
+        lock.roundRect(7, 6, 11, 14, 5.5).stroke({ color: 0x251920, width: 6 });
+        lock.roundRect(7, 6, 11, 14, 5.5).stroke({ color: gold, width: 3 });
+        lock.roundRect(2, 12, 21, 16, 4).fill(gold).stroke({ color: 0x251920, width: 2 });
+        lock.circle(12.5, 19, 2.5).fill(0x452a17).rect(11.25, 19, 2.5, 5).fill(0x452a17);
+        return marker;
+    });
     private readonly panel = this.addChild(new Container());
     private readonly pin = this.addChild(new Container());
     private readonly objects: Sprite[];
@@ -61,6 +78,25 @@ export class RabbitMap extends Container {
         this.art.position.set(width / 2, (height + inset) * 0.44 - inset);
         this.pin.position.set(width / 2, this.art.y - 36 * scale);
         this.pin.scale.set(scale);
+        const span = Math.min(width * 0.34, 236 * scale);
+        const rise = Math.min(this.pin.y - 36 * scale, 165 * scale);
+        this.trail.clear();
+        let from = this.pin;
+        this.locked.forEach((marker, i) => {
+            const outer = i === 0 || i === 3;
+            const dx = (i < 2 ? -1 : 1) * span * (outer ? 1 : 0.48);
+            const dy = -rise * (outer ? 0.24 : 0.94);
+            marker.position.set(this.pin.x + dx, this.pin.y + dy);
+            marker.scale.set(scale);
+            const steps = Math.round(Math.hypot(marker.x - from.x, marker.y - from.y) / (13 * scale));
+            for (let j = 1; j < steps; j++) {
+                const f = j / steps;
+                const x = from.x + f * (marker.x - from.x);
+                const y = from.y + f * (marker.y - from.y) + Math.sin(f * Math.PI) * (i ? -9 : 12) * scale;
+                this.trail.circle(x, y, 3.2 * scale).fill(0xffdf96).stroke({ color: 0x573722, width: scale });
+            }
+            from = marker;
+        });
         this.panel.scale.set(scale);
         this.panel.position.set(width / 2, height - 19 * scale);
         const done = run.savedForest && !run.checkpoint;

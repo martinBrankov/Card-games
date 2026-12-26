@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — four locked stages on the oak map. Only the original clearing can start or resume.
 - **Супер Заек** — underwater passage to a second pool and dry shore, animated reef, Three.js hand equipment, bag, wings and glider frame. Meshy balance was zero.
 - **Супер Заек** — raised the left movement button and its touch target by 16 scaled pixels.
 
