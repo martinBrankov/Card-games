@@ -17,7 +17,7 @@ const machine = setup({
         pause: { actions: assign(({ context }) => pause(context)) },
         restore: { actions: assign(({ event }) => event.run) },
         restart: { actions: assign(({ context }) => fresh(context.level)) },
-        next: { guard: ({ context }) => context.phase === 'won', actions: assign(({ context }) => fresh(context.level + 1)) },
+        next: { guard: ({ context }) => context.phase === 'won', actions: assign(() => ({ ...fresh(), mapOpen: true, savedForest: true })) },
     },
 });
 

@@ -126,6 +126,14 @@ export function route(level: number, room: number) {
         for (let i = 1; i <= 5; i++) items.push({ kind: 'gem', x: z.x, h: -215 - i * 233, underwater: true, taken: false });
     }
     if (secret && room !== 4) items.push({ kind: RELICS[room], x: end - 65, h: 60, taken: false });
+    // Append caches so existing pickup indices stay valid across upgrades.
+    const high = pads.filter(p => p.h >= 245).sort((a, b) => a.x - b.x);
+    for (const p of high.filter((_, i) => i % 4 === 1)) {
+        items.push({ kind: 'chest', x: p.x - p.w * 0.34, h: p.h + 118, taken: false });
+    }
+    for (const z of zones) if (z.kind === 'lake') {
+        items.push({ kind: 'chest', x: z.x + 242, h: z.floor + 52, taken: false });
+    }
     return { room, end, pads, posts, items, foes, zones };
 }
 

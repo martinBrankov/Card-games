@@ -2,7 +2,8 @@ import type { Run } from './moves';
 
 export function fire(s: Run) {
     const kind = s.weapon;
-    if (kind === 'bolt') return;
+    if (kind === 'bolt' || !s.ammo[kind]) return;
+    s.ammo[kind]--;
     const bomb = kind === 'bomb', lob = kind === 'grenade';
     s.shots.push({ kind, x: s.x + s.facing * 30, h: s.h + (bomb ? 12 : 60), blast: 0,
         vx: s.facing * (bomb ? 0 : lob ? 390 : kind === 'sling' ? 580 : 920),

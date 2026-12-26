@@ -10,6 +10,7 @@ import { HEARTS, HIT_S, type Run } from './moves';
 import { restore, save } from './checkpoint';
 import { RabbitLogic } from './RabbitLogic';
 
+const WON = 'super-rabbit.savedForest';
 const SAVE = 'super-rabbit.door.v1';
 const roles = RABBIT_KIT.map(key => key[0].toUpperCase() + key.slice(1));
 type Config = { assetPack: string };
@@ -73,12 +74,12 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
             if (!this.host.menuOpen) this.logic.send({ type: 'press', key });
         });
         this.listen(this.view.output.on('pause'), () => {
-            if (this.host.menuOpen) return;
+            if (this.host.menuOpen || this.current.mapOpen) return;
             if (this.dialog.open) this.dialog.confirm(this.current.phase === 'pause');
             else this.logic.send({ type: 'pause' });
         });
         this.listen(this.host.page.hidden$, (hidden) => {
-            if (hidden && this.logic.snapshot?.context.phase === 'playing') this.logic.send({ type: 'pause' });
+            if (hidden && this.logic.snapshot?.context.phase === 'playing' && !this.current.mapOpen) this.logic.send({ type: 'pause' });
         });
         this.onCommand('restart', () => this.restart());
     }
@@ -95,6 +96,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
             this.checkpoint = saved;
             this.logic.send({ type: 'restore', run });
         }
+        this.logic.send({ type: 'restore', run: { ...this.current, mapOpen: true, savedForest: this.host.storage.get(WON) === 'yes' } });
         let previous = this.current;
         this.listen(this.logic.state$, ({ context }) => {
             if (context.checkpoint && context.checkpoint !== previous.checkpoint && context.time > 0) {
@@ -111,7 +113,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         this.listen(animationFrames(), ({ timestamp }) => {
             const dt = last ? Math.min(0.09, (timestamp - last) / 1000) : 0;
             last = timestamp;
-            if (!this.host.menuOpen && this.current.phase === 'playing') this.logic.send({ type: 'frame', dt });
+            if (!this.host.menuOpen && this.current.phase === 'playing' && !this.current.mapOpen) this.logic.send({ type: 'frame', dt });
         });
     }
 
@@ -128,7 +130,11 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
         else if (now.carrots > before.carrots || now.coins > before.coins) this.notify('carrot');
         if (now.hearts > before.hearts) this.notify('heal');
         else if (now.hearts < before.hearts) this.notify('hurt');
-        if (now.phase !== before.phase && now.phase === 'won') this.notify('win');
+        if (now.phase !== before.phase && now.phase === 'won') {
+            this.host.storage.set(WON, 'yes');
+            this.host.storage.set(SAVE, null);
+            this.notify('win');
+        }
         if (now.phase !== before.phase && now.phase === 'lost') this.notify('lose');
     }
 
@@ -145,7 +151,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
             title: paused ? t.pause : s.phase === 'won' ? t.won : t.lost,
             summary: {
                 caption: t.place,
-                lines: [fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: ENEMIES, coins: s.coins, relics: s.relics.length })],
+                lines: [s.phase === 'won' ? 'Петте реликви прогониха сянката.' : fill(t.result, { gems: s.gems, allGems: GEMS, kills: s.kills, foes: ENEMIES, coins: s.coins, relics: s.relics.length })],
                 progress: { label: t.gems, count: s.gems, total: GEMS, elapsed: Math.floor(s.time) },
             },
             resume: paused ? t.resume : undefined,

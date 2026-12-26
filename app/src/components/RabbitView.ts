@@ -1,3 +1,4 @@
+import { RabbitMap } from './RabbitMap';
 import { atmosphere } from './RabbitAtmosphere';
 import { Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import type { Settings } from '../elements';
@@ -7,7 +8,7 @@ import { fontFamily } from '../elements/base/theme';
 import { fadeHint, shadeHint } from './base/hint';
 import type { RabbitHero } from './RabbitHero';
 
-import { RabbitKit, RABBIT_KIT, PORTALS, WEAPONS, type RabbitGear, type RabbitWeapon } from './RabbitKit';
+import { drawShield, RabbitKit, RABBIT_KIT, PORTALS, WEAPONS, type RabbitGear, type RabbitWeapon } from './RabbitKit';
 import { RabbitRewards } from './RabbitRewards';
 import type { RabbitEnemies } from './RabbitEnemies';
 
@@ -18,7 +19,7 @@ export interface RabbitPad {
     w: number;
 }
 export interface RabbitItem {
-    kind: 'tank' | 'carrot' | 'gem' | 'heart' | 'coin' | typeof TREASURES[number];
+    kind: 'chest' | 'tank' | 'carrot' | 'gem' | 'heart' | 'coin' | typeof TREASURES[number];
     x: number;
     h: number;
     taken: boolean;
@@ -32,6 +33,7 @@ export interface RabbitFoe {
     left: boolean;
     beaten: boolean;
     defeatedAt?: number;
+    repel?: { time: number; dir: number };
 }
 /** One frame of the run. Lengths in world points, heights above the ground. */
 export interface RabbitRun extends RabbitGear {
@@ -104,7 +106,7 @@ export interface RabbitViewCommands {
 export interface RabbitViewOutput {
     /** What is held now: the direction (-1, 0, 1) and the hit button. */
     hold: { dir: number; hit: boolean; down: boolean; up: boolean };
-    press: 'jump' | 'drop' | 'hit' | 'bag' | RabbitWeapon;
+    press: 'start' | 'jump' | 'drop' | 'hit' | 'bag' | RabbitWeapon;
     /** The pause button or key; also the keyboard's answer to an open dialog. */
     pause: void;
 }
@@ -124,7 +126,7 @@ const FLAT: Partial<Record<Art, number>> = {
     coin: 0xffce33, key: 0xff5348, acorn: 0x82fb72, feather: 0x5bcaff, moon: 0xb081ff, sun: 0xffb534, door: 0x328377,
     forest: 0x98dfed, ground: 0x6d8f3a, ledge: 0x7c9b45, tree: 0x3f7d53, bush: 0x4d8f4f, carrot: 0xff8a2a, gem: 0x49d6ff, heart: 0xff4b56, ogre: 0x7a3f9b, bat: 0xb3283a, gate: 0x8a5a33,
 };
-const SPARK = { ...FLAT, carrot: 0xffcb32, gem: 0x71ffff, heart: 0xff7a86 };
+const SPARK = { ...FLAT, chest: 0xffd98a, carrot: 0xffcb32, gem: 0x71ffff, heart: 0xff7a86 };
 const FACE = 0x19181c;
 const GOLD = 0xffd98a;
 /** The ground stands this far down the screen. */
@@ -199,6 +201,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly terrain: Container;
     private readonly doors: Sprite[] = [];
     private readonly kit: RabbitKit;
+    private readonly mapView: RabbitMap;
     private readonly rewards: RabbitRewards;
     controlsShade: { color: number; alpha: number } | null = null;
     private readonly goal: Text;
@@ -256,6 +259,8 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.hint.anchor.set(0.5);
         this.kit = new RabbitKit(this.world, rigging, this, key => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE);
         this.rewards = this.addChild(new RabbitRewards());
+        const art = (key: Art) => this.loadedTexture(this.config.assets[key] ?? null) ?? Texture.WHITE;
+        this.mapView = this.addChild(new RabbitMap(art('map'), TREASURES.map(art)));
         this.rewards.eventMode = 'none';
         const shade = this.help.addChild(new Graphics());
         const keys = this.help.addChild(new Text({ text: this.config.texts.keys, style: { fontFamily: fontFamily(this.context.theme, 'ui'), fontSize: 15, fontWeight: '900', fill: 0xffffff } }));
@@ -285,7 +290,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
 
     /** The keys, for a while, where there is a mouse and no finger. */
     private showKeys(): void {
-        if (this.destroyed || this.touch) return;
+        if (this.destroyed || this.touch || this.run?.mapOpen) return;
         this.help.visible = true;
         fadeHint(this.help, 7000);
     }
@@ -493,6 +498,10 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private listenToFingers(): void {
         this.on('pointerdown', (e: FederatedPointerEvent) => {
             const { x, y } = e.getLocalPosition(this);
+            if (this.run?.mapOpen) {
+                if (this.mapView.accepts(x, y)) this.notify('press', 'start');
+                return;
+            }
             if (this.pauseAt && Math.hypot(x - this.pauseAt.x, y - this.pauseAt.y) < 24) {
                 this.notify('pause');
                 return;
@@ -535,6 +544,17 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private listenToKeys(): void {
         const down = (e: KeyboardEvent) => {
             if (e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.('button,input,textarea,select')) return;
+            if (this.run?.mapOpen) {
+                if (!e.repeat && (e.code === 'Enter' || e.code === 'Space')) {
+                    e.preventDefault();
+                    this.notify('press', 'start');
+                }
+                return;
+            }
+            if (this.run?.bagOpen && e.code === 'Escape') {
+                this.notify('press', 'bag');
+                return;
+            }
             const over = this.run?.phase !== 'playing';
             if (e.code === 'Escape' || e.code === 'KeyP' || (over && e.code === 'Enter')) {
                 e.preventDefault();
@@ -638,14 +658,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             facing: run.facing, vx: run.vx, vy: run.vy, hurt: run.hurt > 0, crouching: run.crouching,
             cast: run.hit / this.config.castSeconds, grounded: run.standing !== null,
             climbPhase: ladder ? run.h * 8 / (2 * ladder.h) : undefined,
-            swingAngle: run.swing?.angle, gliding: run.gliding, swimming: run.swimming, dt: Math.max(0, dt),
+            swingAngle: run.swing?.angle, gliding: run.gliding, swimming: run.swimming, scuba: run.scuba, dt: Math.max(0, dt),
         });
         this.render();
     }
 
     private fillLayers(run: RabbitRun): void {
         for (const layer of [this.itemsLayer, this.foesLayer]) for (const child of layer.removeChildren()) child.destroy();
-        for (const item of run.items) this.picture(this.itemsLayer, item.kind, item.x, -item.h, item.kind === 'carrot' || item.kind === 'coin' ? 38 : item.kind === 'gem' || item.kind === 'heart' ? 49 : 94);
+        for (const item of run.items) this.picture(this.itemsLayer, item.kind, item.x, -item.h, item.kind === 'carrot' || item.kind === 'coin' ? 38 : item.kind === 'gem' || item.kind === 'heart' ? 49 : item.kind === 'chest' ? 68 : 94);
         for (const foe of run.foes) this.picture(this.foesLayer, foe.fly ? 'bat' : 'ogre', foe.x, -foe.h, foe.fly ? 94 : 77);
     }
 
@@ -697,13 +717,22 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     protected render(): void {
         const run = this.run;
         if (!run) return;
+        this.mapView.visible = run.mapOpen;
+        if (run.mapOpen) {
+            this.help.visible = false;
+            this.controlsShade = null;
+            this.mapView.layout(run, this.w, this.h, this.topInset);
+            return;
+        }
         this.drawWorld(run);
         this.drawHud(run);
-        if (this.pads.length) this.kit.hud(run, this.w, this.h, this.pads);
+        if (this.pads.length) this.kit.hud(run, this.w, this.h, this.pads, this.topInset);
+        this.rewards.visible = !run.bagOpen;
         this.rewards.updateFlights(run.time);
         for (const slot of this.hearts) if (this.rewards.pending(slot)) slot.alpha = 0.22;
         this.controlsShade = this.rewards.flash(run.passage?.progress ?? 0, (this.world.x + run.x) * this.zoom,
             (this.world.y - run.h - 68) * this.zoom - this.topInset, this.w, this.h, this.topInset);
+        if (run.bagOpen) this.controlsShade = { color: 0x08051c, alpha: 0.64 };
     }
 
     private drawWorld(run: RabbitRun): void {
@@ -927,9 +956,13 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             .stroke({ color: held ? 0xffffff : GOLD, width: 1.5 });
         const run = this.run;
         if (run && key === 'drop' && (run.swimming || run.zones.some(z => z.kind === 'tunnel' && Math.abs(z.x - run.x) < 209))) return;
-        if (run && key === 'jump' && (run.swing || run.climbing || run.airJump || run.zones.some(z =>
+        if (run && key === 'jump' && (run.swing || run.climbing || run.gliding || run.zones.some(z =>
             z.kind === 'gap' ? Math.abs(z.x - run.x) < z.radius + 320 : (z.kind === 'ladder' || z.kind === 'vine') && Math.abs(z.x - run.x) < 60))) return;
         if (key === 'hit' && this.run && (this.run.entrance >= 0 || this.run.weapon !== 'bolt')) return;
+        if (key === 'hit') {
+            drawShield(g, x, y, r);
+            return;
+        }
         const s = r * 0.36;
         const shape: Record<Key, number[]> = {
             left: [-1.1, 0, 0.7, -1.05, 0.7, 1.05],

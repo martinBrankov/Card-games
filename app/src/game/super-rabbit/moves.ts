@@ -3,7 +3,7 @@ import { fire, projectiles } from './arsenal';
 import type { RabbitRun, RabbitWeapon } from '../../components';
 import { COURSE, GAP, doors, route, RELICS } from './level';
 
-export type Press = RabbitWeapon | 'bag' | 'jump' | 'drop' | 'hit';
+export type Press = RabbitWeapon | 'start' | 'bag' | 'jump' | 'drop' | 'hit';
 /** What is held down: the direction and the hit button. */
 export interface Held {
     dir: number;
@@ -45,7 +45,7 @@ const BODY = 106;
 export function fresh(level = 1): Run {
     const start = route(level, -1);
     return {
-        passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
+        passage: undefined, checkpoint: undefined, swing: undefined, entrance: -1, mapOpen: false, savedForest: false, ammo: { sling: 12, blaster: 18, bomb: 3, grenade: 5 }, weapon: 'bolt', shots: [], scuba: false, bagOpen: false, boost: 0,
         takeoff: 0, airJump: false, swimming: false, gliding: false, climbing: false,
         phase: 'playing', time: 0, x: COURSE.start, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 1, charge: { glide: 10, climb: 10, swing: 10, dive: 36 },
         carrots: 0, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0, cool: 0, grace: 0, jumpWish: 0, hitWish: 0, jumps: 0, swings: 0,
@@ -64,7 +64,8 @@ export function pause(s: Run): Run {
 export const hold = (s: Run, held: Held): Run => (s.phase === 'playing' ? { ...s, held } : s);
 
 export function press(s: Run, key: Press): Run {
-    if (s.phase !== 'playing' || s.passage) return s;
+    if (s.mapOpen) return key === 'start' ? { ...s, mapOpen: false } : s;
+    if (key === 'start' || s.phase !== 'playing' || s.passage) return s;
     if (key === 'bag') return { ...s, bagOpen: !s.bagOpen, held: { dir: 0, hit: false } };
     if (key !== 'jump' && key !== 'drop' && key !== 'hit') return { ...s, weapon: key, bagOpen: false, hit: 0, hitWish: 0 };
     if (s.bagOpen) return s;
@@ -80,8 +81,8 @@ export function press(s: Run, key: Press): Run {
 
 /** Short steps, so a slow frame cannot skip a ledge or an enemy. */
 export function tick(before: Run, dt: number): Run {
-    if (before.phase !== 'playing' || before.bagOpen || dt <= 0) return before;
-    const s: Run = { ...before, charge: { ...before.charge }, shots: before.shots.map(o => ({ ...o })), items: before.items.map((i) => ({ ...i })), foes: before.foes.map((f) => ({ ...f })) };
+    if (before.mapOpen || before.phase !== 'playing' || before.bagOpen || dt <= 0) return before;
+    const s: Run = { ...before, ammo: { ...before.ammo }, charge: { ...before.charge }, shots: before.shots.map(o => ({ ...o })), items: before.items.map((i) => ({ ...i })), foes: before.foes.map((f) => ({ ...f })) };
     for (let left = dt; left > 1e-9 && s.phase === 'playing'; left -= STEP_S) step(s, Math.min(left, STEP_S));
     s.entrance = entrance(s);
     return s;
@@ -161,7 +162,10 @@ function walk(s: Run, dt: number): void {
     s.crouching = inside || (!!s.held.down && s.standing === 0 && s.jumpWish <= 0);
     const dir = s.held.dir;
     if (dir) s.facing = Math.sign(dir);
-    s.gliding = s.charge.glide > 0 && s.h >= 0 && !!s.held.up && s.airJump && s.vy < 0 && !s.held.down && !s.swimming;
+    const towardGap = Math.sign(GAP.x - s.x) === (dir || s.facing);
+    const overGap = Math.abs(s.x - GAP.x) < GAP.radius;
+    const crossing = s.room < 0 && (overGap || (towardGap && Math.abs(s.x - GAP.x) < GAP.radius + 205));
+    s.gliding = crossing && s.charge.glide > 0 && s.h >= 0 && !!s.held.up && s.airJump && s.vy < 0 && !s.held.down && !s.swimming;
     s.boost = Math.max(0, s.boost - dt);
     const speed = s.crouching ? 135 : s.swimming ? 210 : s.gliding ? 485 : SPEED;
     if (!s.boost) s.vx += ((s.gliding ? dir || s.facing : dir) * speed - s.vx) * Math.min(1, dt * 19);
@@ -188,7 +192,7 @@ function walk(s: Run, dt: number): void {
         s.grace = s.jumpWish = 0;
         s.jumps++;
     }
-    if ((s.hitWish > 0 || s.held.hit) && !s.cool && entrance(s) < 0) {
+    if ((s.hitWish > 0 || s.held.hit) && !s.cool && entrance(s) < 0 && (s.weapon === 'bolt' || s.ammo[s.weapon] > 0)) {
         s.hitWish = 0;
         s.hit = HIT_S;
         s.cool = COOL_S;
@@ -231,7 +235,12 @@ function collect(s: Run): void {
         if (item.underwater && (!s.scuba || !s.swimming)) continue;
         if (item.kind === 'heart' && s.hearts === HEARTS) continue; // it waits until it is needed
         item.taken = true;
-        if (item.kind === 'tank') s.scuba = true;
+        if (item.kind === 'chest') {
+            s.ammo.sling += 6;
+            s.ammo.blaster += 9;
+            s.ammo.bomb += 2;
+            s.ammo.grenade += 3;
+        } else if (item.kind === 'tank') s.scuba = true;
         else if (item.kind === 'heart') s.hearts++;
         else if (item.kind === 'gem') s.gems++;
         else if (item.kind === 'coin') s.coins++;
@@ -248,12 +257,25 @@ function fight(s: Run, from: number): void {
         foe.x = post.x + Math.sin(t) * (post.h ? 53 : 91);
         foe.h = post.h + (post.fly ? Math.sin(t * 2) * 31 : 0);
         foe.left = Math.cos(t) < 0;
+        if (foe.repel) {
+            const age = s.time - foe.repel.time;
+            if (age < 1.15) {
+                const push = Math.min(1, age / 0.21) * Math.min(1, (1.15 - age) / 0.65);
+                foe.x = Math.min(s.end, Math.max(32, foe.x + foe.repel.dir * 198 * push));
+                foe.h += Math.sin(Math.min(1, age / 0.52) * Math.PI) * 62;
+                foe.left = foe.repel.dir > 0;
+                continue;
+            }
+            foe.repel = undefined;
+        }
         const dx = foe.x - s.x,
             dy = s.h - foe.h;
         const stomp = s.vy < 0 && from >= foe.h + 61 && dy <= 61 && Math.abs(dx) < 55;
         const ahead = dx * s.facing;
-        if (stomp || (s.weapon === 'bolt' && s.hit > 0 && ahead >= -30 && ahead < 131 && dy < 70 && dy > -108)) {
-            if (stomp) s.vy = BOUNCE;
+        if (s.weapon === 'bolt' && s.hit > 0 && ahead >= -30 && ahead < 131 && dy < 70 && dy > -108) {
+            foe.repel = { time: s.time, dir: s.facing };
+        } else if (stomp) {
+            s.vy = BOUNCE;
             foe.beaten = true;
             foe.defeatedAt = s.time;
             s.kills++;

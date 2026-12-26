@@ -1,3 +1,4 @@
+import { rabbitScuba } from './RabbitScuba';
 import { rabbitGlider } from './RabbitGlider';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -14,6 +15,7 @@ export interface HeroPose {
     crouching: boolean;
     climbPhase?: number;
     swimming?: boolean;
+    scuba?: boolean;
     swingAngle?: number;
     gliding?: boolean;
     cast: number;
@@ -47,6 +49,7 @@ export class RabbitHero {
         return new RabbitHero(model.scene, model.animations, coat, sail, failed);
     }
 
+    private readonly scuba: ReturnType<typeof rabbitScuba>;
     private constructor(private readonly model: T.Group, clips: T.AnimationClip[], private readonly coat: T.Texture, sail: HTMLImageElement, failed: () => void) {
         this.camera.position.z = 5;
         coat.colorSpace = T.SRGBColorSpace;
@@ -63,6 +66,7 @@ export class RabbitHero {
         this.scene.add(model, new T.HemisphereLight(0xffffff, 0xffdbcb, 1.85), key, rim);
         this.wing = rabbitGlider(sail);
         model.add(this.wing);
+        this.scuba = rabbitScuba(model);
         this.mixer = new T.AnimationMixer(model);
         for (const clip of clips) {
             if (clip.name !== 'punch') {
@@ -86,7 +90,8 @@ export class RabbitHero {
         });
     }
 
-    pose({ facing, vx, vy, hurt, crouching, cast, grounded, climbPhase, swimming, swingAngle, gliding, dt }: HeroPose): void {
+    pose({ facing, vx, vy, hurt, crouching, cast, grounded, climbPhase, swimming, scuba, swingAngle, gliding, dt }: HeroPose): void {
+        this.scuba.mask.visible = this.scuba.tank.visible = !!(scuba && swimming);
         const travel = swingAngle !== undefined ? 'swing' : climbPhase !== undefined ? 'climb' : swimming ? 'swim' : gliding ? 'glide' : undefined;
         const name = hurt ? 'hurt' : travel ?? (!grounded ? 'jump' : crouching ? (Math.abs(vx) <= 20 ? 'crouch' : 'crawl') : Math.abs(vx) > 20 ? 'Running' : 'idle');
         // A model without this move keeps its run: an error here would stop the whole frame, enemies and camera too.

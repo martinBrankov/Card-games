@@ -8,7 +8,7 @@ const progress = (area: Pick<Run, 'foes' | 'items'>) => ({
 /** Only save progress. Rebuild geometry, timers, controls and actors from this version of the level. */
 export function save(s: Run) {
     return JSON.stringify({ level: s.level, room: s.room, entrance: s.room < 0 ? s.doors.indexOf(s.checkpoint?.x ?? s.x) : s.room,
-        charge: s.charge, hearts: s.hearts, relics: s.relics, weapon: s.weapon, scuba: s.scuba, carrots: s.carrots, gems: s.gems, coins: s.coins, kills: s.kills,
+        ammo: s.ammo, charge: s.charge, hearts: s.hearts, relics: s.relics, weapon: s.weapon, scuba: s.scuba, carrots: s.carrots, gems: s.gems, coins: s.coins, kills: s.kills,
         forest: progress(s.forest ?? s), trail: s.forest && progress(s) });
 }
 
@@ -21,7 +21,11 @@ export function restore(raw: string | null): Run | undefined {
             room < -1 || room > 5 || entrance < 0 || entrance > 5 || typeof scuba !== 'boolean' ||
             !Array.isArray(relics) || new Set(relics).size !== relics.length ||
             !relics.every((i: number) => Number.isInteger(i) && i >= 0 && i < 5)) return;
-        const s = fresh(level);
+        const s = fresh(1);
+        for (const weapon of ['sling', 'blaster', 'bomb', 'grenade'] as const) {
+            const amount = data.ammo?.[weapon];
+            if (Number.isSafeInteger(amount) && amount >= 0) s.ammo[weapon] = amount;
+        }
         if (['bolt', 'sling', 'blaster', 'bomb', 'grenade'].includes(data.weapon)) s.weapon = data.weapon;
         if (data.hearts === 2) s.hearts = 2;
         for (const key of ['glide', 'climb', 'swing', 'dive'] as const) {
@@ -32,12 +36,13 @@ export function restore(raw: string | null): Run | undefined {
             const area = route(level, index);
             // Lake items were appended so old checkpoint indices still refer to the same rewards.
             const extra = index === -1 ? 24 : index === 4 ? 5 : 0;
-            if (![0, extra].includes(area.items.length - flags.taken.length) || area.foes.length !== flags.beaten.length) throw Error('layout changed');
+            const caches = area.items.filter(item => item.kind === 'chest').length;
+            if (![0, caches, caches + extra].includes(area.items.length - flags.taken.length) || area.foes.length !== flags.beaten.length) throw Error('layout changed');
             area.items.forEach((item, i) => item.taken = flags.taken[i] === true);
             area.foes.forEach((foe, i) => foe.beaten = flags.beaten[i] === true);
             return area;
         };
-        if (data.forest.taken.length === s.items.length - 24) s.charge.dive = 36;
+        if (data.forest.taken.length === s.items.filter(i => i.kind !== 'chest').length - 24) s.charge.dive = 36;
         const forest = load(-1, data.forest);
         // Before the submerged Sun an unprepared player could save inside the fifth trail.
         // Return them to their original entrance with the forest and earlier relics intact.

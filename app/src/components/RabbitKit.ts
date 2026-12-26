@@ -1,7 +1,7 @@
 import { MeshRope, Point, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { RabbitRun } from './RabbitView';
 
-export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'vineCrown', 'meadow', 'stones', 'vineStrip'] as const;
+export const RABBIT_KIT = ['bag', 'bomb', 'grenade', 'sling', 'blaster', 'mask', 'tank', 'glider', 'vine', 'ladder', 'tunnel', 'chest', 'coral', 'flag', 'wings', 'bolt', 'lavaDoor', 'groveDoor', 'iceDoor', 'moonDoor', 'sunDoor', 'reefDoor', 'lake', 'bough', 'log', 'sprig', 'cliff', 'gorge', 'grotto', 'shaft', 'deepbank', 'vineCrown', 'meadow', 'stones', 'vineStrip', 'map'] as const;
 export const PORTALS = RABBIT_KIT.slice(16, 22);
 export const WEAPONS = ['bolt', 'sling', 'blaster', 'bomb', 'grenade'] as const;
 export type RabbitWeapon = typeof WEAPONS[number];
@@ -16,6 +16,9 @@ export interface RabbitGear {
     scuba: boolean;
     weapon: RabbitWeapon;
     bagOpen: boolean;
+    mapOpen: boolean;
+    savedForest: boolean;
+    ammo: Record<Exclude<RabbitWeapon, 'bolt'>, number>;
     shots: { kind: RabbitWeapon; x: number; h: number; vx: number; vy: number; life: number; blast: number }[];
     swimming: boolean;
     climbing: boolean;
@@ -28,6 +31,13 @@ export interface RabbitGear {
 
 type Grip = { x: number; y: number };
 type Kit = typeof RABBIT_KIT[number];
+
+export function drawShield(g: Graphics, x: number, y: number, r: number) {
+    g.moveTo(x, y - r * 0.54).lineTo(x + r * 0.42, y - r * 0.36)
+        .quadraticCurveTo(x + r * 0.42, y + r * 0.3, x, y + r * 0.53)
+        .quadraticCurveTo(x - r * 0.42, y + r * 0.3, x - r * 0.42, y - r * 0.36)
+        .closePath().fill(0x287ca9).stroke({ color: 0x9fffff, width: 2.5 });
+}
 
 /** Draw only nearby equipment. Keep sprites pooled across frames and room changes. */
 export class RabbitKit {
@@ -43,6 +53,8 @@ export class RabbitKit {
     private readonly button: Graphics;
     private readonly ability: Sprite;
     private readonly timer: Text;
+    private readonly rounds: Text;
+    private readonly stock: Text[];
     private readonly down: Sprite;
     private readonly action: Sprite;
     private readonly menu: Container;
@@ -70,6 +82,7 @@ export class RabbitKit {
         };
         this.timer = text(ui, 14);
         this.action = icon(ui, 'bolt');
+        this.rounds = text(ui, 14);
         this.menu = ui.addChild(new Container());
         this.border = this.menu.addChild(new Graphics());
         this.loot = (['carrot','gem','mask','key','acorn','feather','moon','sun'] as const).map(k => {
@@ -80,6 +93,7 @@ export class RabbitKit {
         this.counts = [text(this.menu, 17), text(this.menu, 17)];
         this.rows = [text(this.menu, 15), text(this.menu, 15), text(this.menu, 13)];
         this.slots = WEAPONS.map(k => icon(this.menu, k));
+        this.stock = WEAPONS.map(() => text(this.menu, 15));
         this.label = this.menu.addChild(new Text({ style: { fill: 0xffe399, fontSize: 16, fontWeight: 'bold' } }));
         this.label.anchor.set(0.5);
     }
@@ -214,7 +228,7 @@ export class RabbitKit {
         const { x, h, facing } = s;
         // Only the drawn fallback needs a sprite. The 3D hero carries its own wing.
         if (s.gliding && !grip) this.put('glider', x, -h - 156, 263, 163, facing);
-        if (s.swimming && s.scuba) {
+        if (s.swimming && s.scuba && !grip) {
             this.put('tank', x - facing * 15, -h - 69, 38, 64, facing).rotation = facing * 0.94;
             this.put('mask', x + facing * 33, -h - 78, 54, 45, facing);
         }
@@ -249,7 +263,7 @@ export class RabbitKit {
         return WEAPONS[index] ?? 'bag';
     }
 
-    hud(s: RabbitRun, width: number, height: number, pads: { x: number; y: number; r: number; key: string }[]) {
+    hud(s: RabbitRun, width: number, height: number, pads: { x: number; y: number; r: number; key: string }[], inset: number) {
         const unit = Math.min(width / 390, height / 330, 1.25);
         this.bag.position.set(width - 49 * unit, height - 165 * unit);
         const attack = pads.find(p => p.key === 'hit')!, jump = pads.find(p => p.key === 'jump')!, drop = pads.find(p => p.key === 'drop')!;
@@ -258,7 +272,7 @@ export class RabbitKit {
         ring.circle(this.bag.x, this.bag.y, 29 * unit).fill(0x101014).stroke({color: 0xffd98a, width: 1.5});
         const zone = s.zones.find(z => Math.abs(z.x - s.x) < (z.kind === 'gap' ? z.radius + 320 : z.kind === 'tunnel' ? 209 : 60));
         const skill = s.swing ? 'swing' : s.climbing ? 'climb' : s.gliding ? 'glide' : s.swimming && s.scuba ? 'dive'
-            : zone?.kind === 'ladder' ? 'climb' : zone?.kind === 'vine' ? 'swing' : zone?.kind === 'gap' || s.airJump ? 'glide' : undefined;
+            : zone?.kind === 'ladder' ? 'climb' : zone?.kind === 'vine' ? 'swing' : zone?.kind === 'gap' ? 'glide' : undefined;
         this.ability.visible = !!skill && skill !== 'dive';
         this.down.visible = skill === 'dive' || zone?.kind === 'tunnel' || s.swimming;
         this.down.texture = this.texture(s.swimming ? 'mask' : 'tunnel');
@@ -284,11 +298,21 @@ export class RabbitKit {
         this.action.texture = this.texture(PORTALS[s.entrance] ?? s.weapon);
         this.action.position.set(attack.x, attack.y);
         this.action.setSize(attack.r * 1.45, attack.r * 1.45);
+        this.rounds.visible = s.weapon !== 'bolt' && s.entrance < 0;
+        this.action.alpha = 1;
+        if (this.rounds.visible && s.weapon !== 'bolt') {
+            const count = s.ammo[s.weapon];
+            this.action.alpha = count ? 1 : 0.35;
+            this.rounds.text = String(count);
+            this.rounds.style.fill = count ? 0xffdf8d : 0xff825d;
+            this.rounds.position.set(attack.x, attack.y + attack.r * 0.6);
+            ring.roundRect(this.rounds.x - 15, this.rounds.y - 9, 30, 18, 8).fill(0x111114);
+        }
         this.menu.visible = s.bagOpen;
         if (!s.bagOpen) return;
         const step = Math.min(72, (width - 34) / 5, (height - 24) / 5.2), y = height / 2 + step * 1.49;
         const g = this.border.clear(), cx = width / 2;
-        g.rect(0, 0, width, height).fill({ color: 0x08051c, alpha: 0.55 });
+        g.rect(0, -inset, width, height + inset).fill({ color: 0x08051c, alpha: 0.64 });
         g.roundRect(cx - step * 2.5 - 8, y - step * 4, step * 5 + 16, step * 5.1, 22)
             .fill(0x171720).stroke({ width: 2, color: 0xffd173 });
         this.rows.forEach((row, i) => {
@@ -307,12 +331,21 @@ export class RabbitKit {
         });
         for (const dy of [-2.7, -1.29]) g.moveTo(cx - step * 2.25, y + dy * step).lineTo(cx + step * 2.25, y + dy * step).stroke({color: 0x665238, width: 1});
         this.label.position.set(cx, y - step * 0.91);
-        this.label.text = 'Арсенал  •  ' + ['Магия', 'Прашка', 'Бластер', 'Бомба', 'Граната'][WEAPONS.indexOf(s.weapon)];
+        this.label.text = 'Арсенал  •  ' + ['Щит', 'Прашка', 'Бластер', 'Бомба', 'Граната'][WEAPONS.indexOf(s.weapon)];
         this.slots.forEach((slot, i) => {
             slot.position.set(width / 2 + step * (i - 2), y);
-            slot.setSize(step * 0.69, step * 0.69);
+            slot.setSize(step * 0.59, step * 0.59);
+            const weapon = WEAPONS[i];
+            const amount = weapon === 'bolt' ? Infinity : s.ammo[weapon];
+            slot.visible = weapon !== 'bolt';
+            slot.alpha = amount ? 1 : 0.33;
+            const badge = this.stock[i];
+            badge.text = weapon === 'bolt' ? '∞' : String(amount);
+            badge.style.fill = amount ? 0xffde86 : 0xff825d;
+            badge.position.set(slot.x, y + step * 0.34);
             g.circle(slot.x, slot.y, step * 0.44).fill(s.weapon === WEAPONS[i] ? 0x99713d : 0x100e19)
                 .stroke({ color: 0xffdc86, width: 1.4 });
+            if (weapon === 'bolt') drawShield(g, slot.x, y - step * 0.065, step * 0.48);
         });
     }
 }

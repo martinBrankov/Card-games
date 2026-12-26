@@ -1,0 +1,73 @@
+import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import type { RabbitRun } from './RabbitView';
+
+const gold = 0xffda83;
+function caption(size: number, colour = gold, bold = true) {
+    const t = new Text({ style: { fontFamily: 'Arial', fontSize: size, fontWeight: bold ? 'bold' : 'normal', fill: colour, align: 'center', lineHeight: size * 1.28 } });
+    t.anchor.set(0.5);
+    return t;
+}
+
+/** One playable clearing. The number and the button both start or resume it. */
+export class RabbitMap extends Container {
+    private readonly art = this.addChild(new Sprite());
+    private readonly panel = this.addChild(new Container());
+    private readonly pin = this.addChild(new Container());
+    private readonly objects: Sprite[];
+    private readonly story = this.panel.addChild(caption(16, 0xfff4db, false));
+    private readonly play = this.panel.addChild(caption(19, 0x36200b));
+    private readonly number = this.pin.addChild(caption(26, 0xfff4d0));
+    private readonly button = new Graphics();
+
+    constructor(map: Texture, relics: Texture[]) {
+        super();
+        this.art.texture = map;
+        this.art.anchor.set(0.5, 0.44);
+        this.visible = false;
+        const g = this.panel.addChildAt(new Graphics(), 0);
+        g.roundRect(-174, -222, 348, 222, 24).fill({ color: 0x0b201f, alpha: 0.96 }).stroke({ color: gold, width: 2 });
+        const title = this.panel.addChild(caption(23));
+        title.text = 'Слънчевата гора';
+        title.y = -193;
+        this.story.y = -149;
+        this.objects = relics.map((texture, i) => {
+            const x = (i - 2) * 55;
+            g.circle(x, -94, 21).fill(0x041313).stroke({ color: 0x936d36, width: 1.3 });
+            const icon = this.panel.addChild(new Sprite(texture));
+            icon.anchor.set(0.5);
+            icon.position.set(x, -94);
+            icon.setSize(33, 33);
+            return icon;
+        });
+        this.panel.addChildAt(this.button, 1);
+        this.button.roundRect(-135, -60, 270, 46, 23).fill(0xffbf44).stroke({ color: 0xffedb2, width: 2 });
+        this.play.y = -37;
+        const badge = this.pin.addChildAt(new Graphics(), 0);
+        badge.poly([-11, 20, 0, 37, 11, 20]).fill(gold);
+        badge.circle(0, 0, 27).fill(0x133531).stroke({color: gold, width: 3});
+        badge.circle(0, 0, 22).stroke({ color: 0x97783a, width: 1 });
+    }
+
+    accepts(x: number, y: number) {
+        const s = this.panel.scale.x;
+        return Math.hypot(x - this.pin.x, y - this.pin.y) < 54 * s ||
+            (Math.abs(x - this.panel.x) <= 144 * s && Math.abs(y - this.panel.y + 37 * s) < 30 * s);
+    }
+
+    layout(run: RabbitRun, width: number, height: number, inset: number) {
+        const scale = Math.min(1.35, (width - 20) / 348, height / 460);
+        const ratio = Math.max(width / this.art.texture.width, (height + inset) / this.art.texture.height);
+        this.art.scale.set(ratio);
+        this.art.position.set(width / 2, (height + inset) * 0.44 - inset);
+        this.pin.position.set(width / 2, this.art.y - 36 * scale);
+        this.pin.scale.set(scale);
+        this.panel.scale.set(scale);
+        this.panel.position.set(width / 2, height - 19 * scale);
+        const done = run.savedForest && !run.checkpoint;
+        this.number.text = done ? '✓' : '1';
+        this.story.text = done ? 'Петте реликви прогониха сянката.\nДревният дъб отново е в безопасност.'
+            : 'Сянката поглъща гората. Събери петте\nтайни реликви и събуди древния дъб.';
+        this.play.text = run.checkpoint ? 'Продължи' : done ? 'Играй отново' : 'Започни';
+        this.objects.forEach((icon, i) => icon.alpha = done || run.relics.includes(i) ? 1 : 0.44);
+    }
+}
