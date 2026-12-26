@@ -2,7 +2,7 @@ import { Graphics } from 'pixi.js';
 import type { RabbitRun } from './RabbitView';
 
 /** All coordinates are relative to the lake, behind the pickups and the player. */
-export function reef(g: Graphics, s: RabbitRun) {
+export function reef(g: Graphics, s: RabbitRun, center: number, depth: number) {
     g.clear();
     const lake = s.zones.find(z => z.kind === 'lake' && Math.abs(z.x - s.x) < 1500);
     if (!lake || s.h > 440) return;
@@ -41,15 +41,20 @@ export function reef(g: Graphics, s: RabbitRun) {
             g.circle(a+8*d,b-k,2.1*k).fill(0x08324c);
         }
     }
+    // In the submerged relic rooms, keep the solid walls fixed to the collision layer.
+    // Rays and fish lag behind the camera, while nearby plants pass faster.
+    const dive = s.room === 4 ? Math.max(0, Math.min(1, depth / 300)) : 0;
+    const dx = (x: number) => dive * Math.max(-350, Math.min(350, center - lake.x - x));
+    const dy = (y: number) => dive * Math.max(-400, Math.min(400, depth - y));
     for (const [y,span] of [[25,62],[384,43],[790,39],[1170,18],[1486,40]]) {
-        if (!visible(y+140)) continue;
+        if (!visible(y + 140 + .38 * dy(y))) continue;
         const x = y === 1486 ? 770 : 0;
-        light(x,y,y===25?168:280,span);
-        shoal(x,y+93,span*2.35);
+        light(x + .38 * dx(x), y === 25 || y === 1486 ? y : y + .38 * dy(y), y===25?168:280,span);
+        shoal(x + .18 * dx(x), y + 93 + .18 * dy(y + 93), span*2.35);
     }
     for (const [x,y,h] of [[-207,203,87],[224,197,72],[-145,631,97],[152,1030,104],
         [-39,1820,75],[225,1860,91],[524,1862,69],[815,1856,102]]) {
-        if (visible(y)) grass(x,y,h);
+        if (visible(y)) grass(x - .15 * dx(x), y - .15 * dy(y), h);
     }
-    if (visible(1773)) shoal(390,1745,300);
+    if (visible(1773)) shoal(390 + .18 * dx(390), 1745 + .18 * dy(1745), 300);
 }

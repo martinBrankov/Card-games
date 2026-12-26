@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — four scrolling planes in the 25 relic trails and five equipment rooms. Added 12 GPT cutouts, capped short-room sky speed, added underwater parallax and softened the first forest backdrop. Tested the camera offsets in all 30 rooms in mobile Chromium.
+
 - **Супер Заек** — eight GPT cutouts restore middle and foreground parallax for the outdoor courses of levels 2–5. Verified the four regions, scroll offsets and lake clearances in mobile Chromium.
 
 - **Супер Заек** — reframed levels 2–5, softened the backgrounds, shaded platform silhouettes and layered the underwater shaft and cave with a fading surface. Checked portrait lake, dive, cave, dry shelf and trail views in Chromium. Level 1 keeps its existing artwork and water.

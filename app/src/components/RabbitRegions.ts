@@ -74,4 +74,30 @@ export const WORLDS = [
     },
 ] as const;
 
-export const REGIONAL_ART = WORLDS.flatMap(w => [...w.portraits, w.grove, w.thicket, w.door, w.arch, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const);
+
+// Each pair is a landmark behind the trail and a low silhouette in front of it.
+// Columns follow the five relics and the equipment chamber.
+export const TRAIL_PLANES = [
+    [
+        ['basaltSpire', 'basaltBank'], ['hollowSpire', 'hollowBank'], ['icebergSpire', 'icebergBank'],
+        ['obeliskSpire', 'obeliskBank'], ['sandstoneSpire', 'sandstoneBank'], ['fanCoralSpire', 'fanCoralBank'],
+    ],
+    [
+        ['basaltSpire', 'sandstoneBank'], ['sandstoneSpire', 'amberThicket'], ['amberGrove', 'hollowBank'],
+        ['basaltSpire', 'basaltBank'], ['hollowSpire', 'amberThicket'], ['hollowSpire', 'hollowBank'],
+    ],
+    [
+        ['icebergSpire', 'icebergBank'], ['obeliskSpire', 'icebergBank'], ['glacierGrove', 'glacierThicket'],
+        ['tempestGrove', 'glacierThicket'], ['icebergSpire', 'glacierThicket'], ['icebergSpire', 'fanCoralBank'],
+    ],
+    [
+        ['fanCoralSpire', 'lagoonThicket'], ['lagoonGrove', 'sandstoneBank'], ['fanCoralSpire', 'fanCoralBank'],
+        ['lagoonGrove', 'lagoonThicket'], ['sandstoneSpire', 'fanCoralBank'], ['fanCoralSpire', 'lagoonThicket'],
+    ],
+    [
+        ['obeliskSpire', 'tempestThicket'], ['tempestGrove', 'obeliskBank'], ['obeliskSpire', 'obeliskBank'],
+        ['tempestGrove', 'tempestThicket'], ['obeliskSpire', 'fanCoralBank'], ['basaltSpire', 'obeliskBank'],
+    ],
+] as const;
+
+export const REGIONAL_ART = [...new Set([...WORLDS.flatMap(w => [...w.portraits, w.grove, w.thicket, w.door, w.arch, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const), ...TRAIL_PLANES.flat(2)])];

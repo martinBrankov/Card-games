@@ -1,5 +1,5 @@
 import { distant, playable } from './RabbitScenery';
-import { WORLDS } from './RabbitRegions';
+import { TRAIL_PLANES, WORLDS } from './RabbitRegions';
 import { reef } from './RabbitReef';
 import { RabbitMap } from './RabbitMap';
 import { atmosphere } from './RabbitAtmosphere';
@@ -337,9 +337,27 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     }
 
     /** The trees behind the path and the dark bushes in front of the camera. */
-    private plant(level: number): void {
+    private plant({ level, room, end }: RabbitRun): void {
         for (const layer of [this.trees, this.near]) {
             for (const sprite of layer.removeChildren()) sprite.destroy();
+        }
+        if (room >= 0) {
+            const [landmark, bank] = TRAIL_PLANES[level - 1][room];
+            const tint = [0xbcb4cf, 0xd5a57e, 0xa2c8ee, 0x97d5ce, 0xb599dc][level - 1];
+            for (let i = 0; i * 465 < end * .62 + 860; i++) {
+                const x = 95 + (room * 27 % 100) + i * 465 + i * 73 % 96;
+                const tower = this.picture(this.trees, landmark, x, 47, 190 + (i * 41 + room * 13) % 70);
+                tower.tint = tint;
+                if (i % 2) tower.scale.x *= -1;
+                this.picture(this.trees, bank, x + 96, 38, 155).tint = tint;
+            }
+            for (let i = 0; i * 339 < end * 1.24 + 860; i++) {
+                const x = 46 + i * 339 + i * 43 % 62;
+                const edge = this.picture(this.near, bank, x, 268, 294 + i * 23 % 40, 180 + i * 17 % 42);
+                edge.tint = 0x928ba4;
+                if (i % 2) edge.scale.x *= -1;
+            }
+            return;
         }
         const art = WORLDS[level - 2];
         if (art) {
@@ -530,7 +548,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             ledge: art.steps[run.room] ?? (run.room === 4 ? region.ledge : art.crag),
             rock: region.rock, rim: run.room < 4 ? 12 : region.rim,
         } : TRAILS[run.room === 5 ? 1 : run.room];
-        this.trees.visible = this.near.visible = !trail;
         const background = run.room === 5 && !art ? 'grotto' : trail?.sky ?? region?.sky ?? 'forest';
         this.landscape = this.loadedTexture(this.config.assets[background]) ?? Texture.WHITE;
         this.portrait = art ? this.loadedTexture(this.config.assets[art.portraits[run.room + 1]]) ?? this.landscape : this.landscape;
@@ -783,7 +800,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 for (const texture of this.blends.values()) texture.destroy(true);
                 this.blends.clear();
             }
-            if (!before || before.level !== run.level) this.plant(run.level);
+            if (!before || before.level !== run.level || before.room !== run.room) this.plant(run);
             this.pave(run);
             this.fillLayers(run);
             this.camera = this.cameraGoal();
@@ -909,7 +926,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         // Frame the visible sky above the terrain. Keep the whole backdrop across open water and gaps.
         const tall = width < height * .92;
         const source = tall ? this.portrait : this.landscape;
-        const backdrop = region ? this.sceneryTexture(source) : source;
+        const backdrop = this.sceneryTexture(source);
         if (sky.texture !== backdrop) sky.texture = backdrop;
         // A fixed horizon prevents zoom pulses on jumps and at the edge of a lake.
         const needed = Math.min(height, base + 90);
@@ -917,7 +934,10 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const skyWidth = backdrop.width * scale, skyHeight = backdrop.height * scale;
         sky.setSize(skyWidth, skyHeight);
         const pan = clamp(camera / Math.max(1, run.end - width), 0, 1);
-        sky.position.set(width / 2 + (skyWidth - width) * (.5 - pan) * (region ? .45 : .78),
+        // In short chambers a wide panorama could otherwise overtake the playable floor.
+        const span = (skyWidth - width) * (region ? .45 : .78);
+        const travel = run.room < 0 ? span : Math.min(span, Math.max(0, run.end - width) * .22);
+        sky.position.set(width / 2 + travel * (.5 - pan),
             skyHeight - (skyHeight - needed) * .43 + (region ? clamp(lift * .14, -65, (skyHeight - needed) * .43) : 0));
         // Extend the distant scenery behind gaps, without enlarging the painted landmarks.
         this.horizon.visible = sky.y < height;
@@ -930,8 +950,17 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.trees.position.set(-camera * 0.62, base + lift * 0.65);
         this.world.position.set(-camera, base + lift);
         this.near.position.set(-camera * 1.24, base + lift * 1.15);
-        this.near.visible = run.room < 0 && run.h > -158;
-        this.trees.visible = run.room < 0 && run.h >= -205;
+        this.near.visible = run.h > -158;
+        this.trees.visible = run.h >= -205;
+        if (run.room === 4) {
+            const pool = run.zones.find(z => z.kind === 'lake');
+            if (pool) for (const layer of [this.trees, this.near]) {
+                for (const prop of layer.children) {
+                    const distance = Math.abs(prop.x + layer.x + camera - pool.x);
+                    prop.alpha = clamp((distance - pool.radius - 145) / 135, 0, 1);
+                }
+            }
+        }
 
         const gap = run.zones.find(z => z.kind === 'gap');
         const aboveGap = gap?.kind === 'gap' && Math.abs(run.x - gap.x) < gap.radius;
@@ -988,7 +1017,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             sprite.position.set(foe.x, -foe.h - Math.abs(Math.sin((run.time * 1.6 + i * 3) * 4)) * 5);
             sprite.scale.x = Math.abs(sprite.scale.x) * (foe.left ? 1 : -1); // the pictures look to the left
         });
-        reef(this.aquatic, run);
+        reef(this.aquatic, run, camera + width / 2, -lift - 196);
         this.actor.position.set(run.x, 14 - run.h);
         this.actor.visible = true;
         this.actor.alpha = run.hurt > 0 ? 0.78 : 1;
@@ -1044,7 +1073,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             leaf.scale.y = 0.12 + 0.76 * Math.abs(Math.sin(phase));
             leaf.alpha = 0.52 + 0.28 * Math.sin(phase);
         });
-        this.trees.children.forEach((tree, i) => tree.rotation = (run.level === 5 && i % 2 === 0 ? 0 : .013) * Math.sin(run.time * 1.3 + i));
+        this.trees.children.forEach((tree, i) => tree.rotation = ((run.room >= 0 || run.level === 5) && i % 2 === 0 ? 0 : .013) * Math.sin(run.time * 1.3 + i));
         const m = this.motes.clear();
         if (region && run.h > -100) {
             if (run.room >= 0) {
