@@ -33,8 +33,8 @@ const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 't
 };
 
 /** Where each player's card lands around the trick's center. */
-/** Cards played to the trick: as big as Belot's, overlapping like its table (`overlappingSlots`). */
-const TRICK_CARD = 70;
+/** Cards played to the trick: keep the corners visible within the central playing area. */
+const TRICK_CARD = 84;
 const TRICK_SLOTS = overlappingSlots(TRICK_CARD, ['south', 'east', 'west']);
 
 /** Shared full-screen scene, with the original table as a fallback. */
@@ -56,8 +56,8 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
             backdrop: this.create(Backdrop, this.gold.cardBackdrop(this.optionalAsset(BACKGROUND), true)),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             portraits: this.createPortraits(),
-            kitty: this.create(Hand, { maxWidth: 4 * 50, cardWidth: 46, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),
-            stage: this.create(Hand, { maxWidth: 4 * 64, cardWidth: 46, fan: 0, arc: 0, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
+            kitty: this.create(Hand, { maxWidth: 240, cardWidth: 66, spread: 0.51, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),
+            stage: this.create(Hand, { maxWidth: 300, cardWidth: 70, spread: 0.88, fan: 0, arc: 0, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
             trick: this.create(TrickArea, { cardWidth: TRICK_CARD, slots: TRICK_SLOTS, assets: this.cardAssets }),
             hand: this.createHand(),
             trumps: this.createTrumpBar(),

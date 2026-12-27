@@ -33,8 +33,8 @@ interface Spot {
 }
 
 /** Positions on the 400 × 700 phone frame (portrait, piles: their centre; melds: top-left; the rest: centre top). */
-const TALL = { frame: { width: 400, height: 700 }, menu: { x: 10, y: 8 }, header: 22, georgi: { x: 54, y: 100 } as Spot, georgiMelds: { x: 108, y: 58 } as Spot, stock: { x: 150, y: 246 } as Spot, pile: { x: 250, y: 246 } as Spot, myMelds: { x: 10, y: 312 } as Spot, hint: 446, hand: 482, actions: 630 };
-const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, header: 24, georgi: { x: 420, y: 100 } as Spot, georgiMelds: { x: 480, y: 60 } as Spot, stock: { x: 540, y: 250 } as Spot, pile: { x: 660, y: 250 } as Spot, myMelds: { x: 410, y: 316 } as Spot, hint: 450, hand: 482, actions: 620 };
+const TALL = { frame: { width: 400, height: 700 }, menu: { x: 10, y: 8 }, header: 22, georgi: { x: 54, y: 100 } as Spot, georgiMelds: { x: 108, y: 58 } as Spot, stock: { x: 144, y: 246 } as Spot, pile: { x: 256, y: 246 } as Spot, myMelds: { x: 10, y: 324 } as Spot, hint: 448, hand: 482, actions: 630 };
+const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, header: 24, georgi: { x: 420, y: 100 } as Spot, georgiMelds: { x: 480, y: 60 } as Spot, stock: { x: 540, y: 250 } as Spot, pile: { x: 660, y: 250 } as Spot, myMelds: { x: 410, y: 328 } as Spot, hint: 452, hand: 482, actions: 620 };
 
 /**
  * „Канаста“ for two: you against Георги. Draw two cards (tap the stock) or take the pile (tap it), lay melds (choose

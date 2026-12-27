@@ -20,12 +20,12 @@ const OVERLAP: Record<number, Record<string, [number, number, number]>> = {
 };
 
 /** Slots for `seats` (south / east / north / west, or two / three of them) overlapping like Belot's, for this card size. */
-export function overlappingSlots(cardWidth: number, seats: readonly string[]): Record<string, TrickSlot> {
+export function overlappingSlots(cardWidth: number, seats: readonly string[], verticalSpread = 1): Record<string, TrickSlot> {
     const layout = OVERLAP[seats.length] ?? OVERLAP[4];
     const height = cardWidth * PlayingCard.RATIO;
     return Object.fromEntries(seats.map((seat) => {
         const [x, y, turn] = layout[seat] ?? [0, 0, 0];
-        return [seat, { x: x * cardWidth, y: y * height, rotation: (turn * Math.PI) / 180 }];
+        return [seat, { x: x * Math.min(cardWidth, 72), y: y * height * verticalSpread, rotation: (turn * Math.PI) / 180 }];
     }));
 }
 

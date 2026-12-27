@@ -34,9 +34,9 @@ const TRUMP_IDS = ['C', 'D', 'H', 'S', 'NT'] as const;
 const FRAME = { width: 400, height: 750 };
 const TRICK_CENTER = { x: 200, y: 318 };
 /** Top-left of the kitty row (centered on x). */
-const KITTY_SPOT = { x: 200, y: 112 };
+const KITTY_SPOT = { x: 200, y: 76 };
 /** Top of the row above your hand. */
-const STAGE_Y = 312;
+const STAGE_Y = 286;
 const BANNER_SPOT = { x: 200, y: 240 };
 const PORTRAIT_SPOTS: Record<Seat, { x: number; y: number }> = {
     west: { x: 66, y: 120 },
@@ -546,8 +546,8 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         place(p.menu, 18, 14);
         const portraits: Record<Seat, { x: number; y: number }> = { west: { x: 250, y: 200 }, east: { x: 950, y: 200 }, south: { x: 330, y: 462 } };
         for (const seat of SEATS) place(p.portraits[seat], portraits[seat].x, portraits[seat].y);
-        center(p.kitty, 600, 60);
-        center(p.stage, 600, 237);
+        center(p.kitty, 600, 36);
+        center(p.stage, 600, 234);
         place(p.trick, 600, 250);
         place(p.banner, 600, 200);
         place(p.scores, 600 - p.scores.layoutWidth / 2, this.tableMotion ? 350 - p.scores.layoutHeight / 2 : 264);

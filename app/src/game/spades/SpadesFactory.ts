@@ -6,8 +6,8 @@ import { SpadesLogic } from './SpadesLogic';
 import type { SpadesConfig } from './config';
 import type { Seat } from './rules';
 
-/** Cards played to the trick: as big as Belot's, overlapping like its table (`overlappingSlots`). */
-const TRICK_CARD = 70;
+/** Cards played to the trick: keep the corners visible within the central playing area. */
+const TRICK_CARD = 84;
 
 /** Everything on the „Пика“ table. */
 export interface SpadesComponents {
