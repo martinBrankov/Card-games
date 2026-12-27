@@ -1,7 +1,7 @@
 /** „Космически стрелец“: waiting for the first touch, the gun, hits, shield and safety, pickups, waves and the warden, and a dodging bot. Run with `node tools/check/logic.mjs space-shooter`. */
 import { SpaceShooterLogic } from '../../../src/game/space-shooter/SpaceShooterLogic';
 import { advance, buildWave, createContext, move, placeEnemy } from '../../../src/game/space-shooter/moves';
-import { FIELD, GUN, KINDS, LEVELS, SHIP, touches } from '../../../src/game/space-shooter/rules';
+import { FIELD, GUN, KINDS, LEVELS, SECTORS, SHIP, touches } from '../../../src/game/space-shooter/rules';
 import type { SpaceShooterContext } from '../../../src/game/space-shooter/types';
 
 let failures = 0;
@@ -115,6 +115,28 @@ for (const level of Object.keys(LEVELS)) {
     const runs = [1, 2, 3].map((k) => play(level, 20 + k * 7, true));
     const waves = runs.map((r) => r.wave);
     check(`${level}: a dodging bot gets past the first warden`, Math.min(...waves) > 5, runs.map((r) => `wave ${r.wave} ${r.score} p ${r.over ? 'down' : `alive ${r.lives}♥`} ${r.seconds} s`).join(' · '));
+}
+for (const x of [-500, 900]) {
+    const c = quiet();
+    c.ship.shield = true;
+    const edge = run(move(c, x).context, .5).ship.x;
+    check('shield inside field at ' + x, edge >= 28 && edge <= FIELD.width - 28);
+}
+for (const kind of ['probe', 'rock', 'warden'] as const) {
+    const c = placeEnemy(quiet(1), kind, 180, 260);
+    c.seed = 1;
+    c.enemies[0].hp = 1;
+    const loot = run(c, .4).pickups[0];
+    check(kind + ' reward', loot?.kind === ({ probe: 'twin', rock: 'shield', warden: 'life' })[kind]);
+}
+for (const { id } of SECTORS) {
+    const c = createContext({ level: id, seed: 33 });
+    check(id + ' has four formations and a warden', [1,2,3,4,5].every(n => {
+        const wave = buildWave(c, n);
+        return wave.length > 0 && wave.some(e => e.kind === 'warden') === (n === 5);
+    }));
+    const win = advance({ ...c, waiting: false, wave: 5 }, 2);
+    check(id + ' ends after the warden', win.context.over && win.events.some(e => e.type === 'over' && e.won));
 }
 void GUN;
 if (failures) {

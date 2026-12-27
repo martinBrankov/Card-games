@@ -3,7 +3,7 @@
  * `advance` – the frame in 1/120 s steps: the ship flies to the finger and fires by itself, the wave's enemies come
  * in, weave, spin, sweep and fire, shots and pickups fly, hits are counted, a cleared wave brings the next.
  */
-import { FIELD, GUN, KINDS, LEVELS, PICKUP, SAFE, SHIP, isWardenWave, nextRandom, touches, type EnemyKind, type PickupKind } from './rules';
+import { FIELD, GUN, KINDS, SECTORS, difficulty, sectorIndex, PICKUP, SAFE, SHIP, isWardenWave, nextRandom, touches, type EnemyKind, type PickupKind } from './rules';
 import type { Enemy, Shot, SpaceShooterContext, SpaceShooterEmitted, Spawn } from './types';
 
 export interface Step {
@@ -22,7 +22,8 @@ const WAVE_PAUSE = 1.6;
 const WARDEN_Y = 92;
 const AIM_LIMIT = 0.6;
 const same = (context: SpaceShooterContext): Step => ({ context, events: [] });
-const clampX = (x: number) => Math.max(SHIP.r + 4, Math.min(FIELD.width - SHIP.r - 4, x));
+// Include the 27px shield, its stroke and a small margin even before it is picked up.
+const clampX = (x: number, inset = 31) => Math.max(inset, Math.min(FIELD.width - inset, x));
 
 /** A random number in [0, 1) from the context's seed (the context is a fresh copy). */
 function random(c: SpaceShooterContext): number {
@@ -33,14 +34,14 @@ function random(c: SpaceShooterContext): number {
 
 /** How much faster than the level's base this wave is, and its shots. */
 function pace(c: SpaceShooterContext): { fast: number; shot: number; fire: number } {
-    const lv = LEVELS[c.level] ?? LEVELS.easy;
+    const lv = difficulty(c.level);
     const grown = c.wave - 1;
     return { fast: Math.min(2.2, lv.speed * (1 + lv.ramp * grown)), shot: lv.shotSpeed * Math.min(1.6, 1 + lv.ramp * grown * 0.5), fire: lv.fire * Math.min(2, 1 + 0.05 * grown) };
 }
 
 /** The enemies of a wave: a column that follows one path, mirrored pairs or a scatter, with meteors among them; every fifth wave a warden and a few probes. */
 export function buildWave(c: SpaceShooterContext, wave: number): Spawn[] {
-    const lv = LEVELS[c.level] ?? LEVELS.easy;
+    const lv = difficulty(c.level);
     const { fast } = pace({ ...c, wave });
     const W = FIELD.width;
     if (isWardenWave(wave)) {
@@ -48,6 +49,21 @@ export function buildWave(c: SpaceShooterContext, wave: number): Spawn[] {
         const escort = 2 + Math.floor(wave / 5);
         for (let k = 0; k < escort; k++) spawns.push({ at: 4 + k * 3, kind: 'probe', x0: 50 + random(c) * (W - 100), amp: 40, phase: random(c) * 6, vy: 60 * fast });
         return spawns;
+    }
+    const sector = SECTORS[sectorIndex(c.level)];
+    if (sector) {
+        const every = .74 / Math.sqrt(fast);
+        return Array.from({ length: lv.waveSize + wave - 1 }, (_, k): Spawn => {
+            const lane = sector.lanes[(k + 2 * (wave - 1)) % sector.lanes.length];
+            const rock = lane >= 'A';
+            const col = lane.charCodeAt(0) - (rock ? 65 : 49);
+            const x0 = 52 + (wave % 2 ? col : 4 - col) * 64;
+            const pair = wave === 2 || wave === 4;
+            const at = (pair ? k - k % 2 : k) * every;
+            const phase = (k % 2) * Math.PI + wave * .6;
+            const amp = rock ? (k % 2 ? -28 : 28) : Math.min(sector.sweep, x0 - 20, W - x0 - 20);
+            return { at, kind: rock ? 'rock' : 'probe', x0, amp, phase, vy: (rock ? 58 : 70) * fast };
+        });
     }
     const count = Math.min(24, lv.waveSize + wave - 1);
     const pattern = Math.floor(random(c) * 3);
@@ -119,7 +135,7 @@ function spawn(c: SpaceShooterContext, s: Spawn): Enemy {
     const k = KINDS[s.kind];
     const hp = s.kind === 'warden' ? k.hp + 8 * (c.wave / 5 - 1) : k.hp;
     const { fire } = pace(c);
-    const lv = LEVELS[c.level] ?? LEVELS.easy;
+    const lv = difficulty(c.level);
     const cool = s.kind === 'warden' ? lv.wardenEvery : s.kind === 'probe' ? (0.4 + random(c) * 1.2) / fire : Infinity;
     return { id: c.nextId++, kind: s.kind, x: s.x0 + (s.kind === 'probe' ? s.amp * Math.sin(s.phase) : 0), y: -k.r, vx: s.kind === 'rock' ? s.amp : 0, vy: s.vy, x0: s.x0, amp: s.amp, phase: s.phase, age: 0, hp, maxHp: hp, cool, spin: s.kind === 'warden' ? 0 : s.phase };
 }
@@ -133,11 +149,11 @@ function aimed(c: SpaceShooterContext, x: number, y: number, turn = 0): Shot {
 
 /** Moves one enemy by h seconds; returns the shots it fires. */
 function fly(c: SpaceShooterContext, e: Enemy, h: number): Shot[] {
-    const lv = LEVELS[c.level] ?? LEVELS.easy;
+    const lv = difficulty(c.level);
     const { fire, fast } = pace(c);
     e.age += h;
     if (e.kind === 'probe') {
-        const x = e.x0 + e.amp * Math.sin(e.age * 1.6 * Math.sqrt(fast) + e.phase);
+        const x = clampX(e.x0 + e.amp * Math.sin(e.age * 1.6 * Math.sqrt(fast) + e.phase), 20);
         e.vx = (x - e.x) / h;
         e.x = x;
         e.y += e.vy * h;
@@ -151,11 +167,14 @@ function fly(c: SpaceShooterContext, e: Enemy, h: number): Shot[] {
     if (e.kind === 'rock') {
         e.x += e.vx * h;
         e.y += e.vy * h;
-        if (e.x < KINDS.rock.r || e.x > FIELD.width - KINDS.rock.r) e.vx = -e.vx;
+        if (e.x !== clampX(e.x, 25)) {
+            e.x = clampX(e.x, 25);
+            e.vx = -e.vx;
+        }
         e.spin += h * (0.6 + (e.phase % 1));
         return [];
     }
-    // the warden comes down, then sweeps and fires fans of three
+    // the warden comes down, then sweeps and fires a sector-specific spread
     if (e.y < WARDEN_Y) {
         e.y = Math.min(WARDEN_Y, e.y + e.vy * h);
         e.vx = 0;
@@ -170,17 +189,17 @@ function fly(c: SpaceShooterContext, e: Enemy, h: number): Shot[] {
     e.cool -= h;
     if (e.cool <= 0) {
         e.cool = lv.wardenEvery;
-        return [-0.32, 0, 0.32].map((turn) => aimed(c, e.x, e.y + 26, turn));
+        const fan = SECTORS[sectorIndex(c.level)]?.fan ?? 3;
+        return Array.from({ length: fan }, (_, i) => aimed(c, e.x, e.y + 26, (i - (fan - 1) / 2) * .32));
     }
     return [];
 }
 
-/** A pickup, sometimes, where an enemy fell: twin gun, shield, or (rarely – the warden always) a life. */
+/** Probes drop twin guns, meteors drop shields and wardens always drop lives. */
 function drop(c: SpaceShooterContext, e: Enemy): void {
     if (random(c) >= KINDS[e.kind].drop) return;
-    const r = random(c);
-    const kind: PickupKind = e.kind === 'warden' || r > 0.9 ? 'life' : r > 0.55 ? 'shield' : 'twin';
-    c.pickups.push({ id: c.nextId++, kind, x: e.x, y: e.y });
+    const kind: PickupKind = e.kind === 'warden' ? 'life' : e.kind === 'rock' ? 'shield' : 'twin';
+    c.pickups.push({ id: c.nextId++, kind, x: clampX(e.x, 22), y: e.y });
 }
 
 /** The ship is touched: a shield takes it, safety ignores it, otherwise a life goes. */
@@ -215,12 +234,19 @@ function stepAll(c: SpaceShooterContext, h: number, events: SpaceShooterEmitted[
     if (ship.cool <= 0) {
         ship.cool += GUN.every;
         const xs = ship.twin > 0 ? [ship.x - 9, ship.x + 9] : [ship.x];
-        for (const x of xs) c.shots.push({ id: c.nextId++, x, y: SHIP.y - 18, vx: 0, vy: -GUN.speed, mine: true });
+        for (const x of xs) c.shots.push({ id: c.nextId++, x, y: SHIP.y - 18, vx: 0, vy: -GUN.speed, mine: true, twin: ship.twin > 0 });
     }
     // the wave
     if (c.pause > 0) {
         c.pause -= h;
-        if (c.pause <= 0) startWave(c, events);
+        if (c.pause <= 0) {
+            if (sectorIndex(c.level) >= 0 && c.wave === 5) {
+                c.over = true;
+                events.push({ type: 'over', score: c.score, wave: c.wave, won: true });
+                return;
+            }
+            startWave(c, events);
+        }
     } else {
         c.waveTime += h;
         while (c.queue.length && c.queue[0].at <= c.waveTime) c.enemies.push(spawn(c, c.queue.shift()!));
@@ -277,7 +303,10 @@ function stepAll(c: SpaceShooterContext, h: number, events: SpaceShooterEmitted[
     c.shots = c.shots.filter((s) => !gone.has(s.id) && inside(s.x, s.y, 4));
     c.pickups = c.pickups.filter((p) => !gone.has(p.id) && inside(p.x, p.y, PICKUP.r));
     c.enemies = c.enemies.filter((e) => e.hp > 0 && inside(e.x, e.y, KINDS[e.kind].r));
-    if (!c.over && c.pause <= 0 && c.queue.length === 0 && c.enemies.length === 0) c.pause = WAVE_PAUSE;
+    if (!c.over && c.pause <= 0 && c.queue.length === 0 && c.enemies.length === 0) {
+        // Let the last reward reach the ship before finishing a sector.
+        if (c.wave !== 5 || sectorIndex(c.level) < 0 || !c.pickups.length) c.pause = WAVE_PAUSE;
+    }
 }
 
 export function advance(ctx: SpaceShooterContext, dt: number): Step {

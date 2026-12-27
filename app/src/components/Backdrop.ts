@@ -41,6 +41,7 @@ export interface BackdropConfig {
 }
 
 export interface BackdropCommands {
+    setCover: string | null;
     setTopInset: number;
     setSize: { width: number; height: number };
     setTexts: { title?: string; subtitle?: string };
@@ -81,6 +82,7 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         this.board.mask = this.boardMask;
         this.cover.mask = this.coverMask;
 
+        this.onCommand('setCover', (cover) => this.configure({ assets: { cover } }));
         this.onCommand('setTopInset', (top) => {
             if (this.topInset === top) return;
             this.topInset = top;

@@ -299,6 +299,8 @@
 
 ## Космически стрелец (`space-shooter`) · пакет `gold` – ✅ свързано в Gold и лобито на 13.12.2026
 
+Допълнителните изображения в Gold са `spaceShooterSector1` до `spaceShooterSector10` (портретни фонове), `spaceShooterLaser`, `spaceShooterPlasma`, `spaceShooterFire` (снаряди) и `spaceShooterTwin`, `spaceShooterShield`, `spaceShooterLife` (прозрачни медальони със златен ръб).
+
 Полето, корабът и враговете засега са от кода (наш вид); от GPT са фонът, заглавието и – по желание – картините на полето (без тях то рисува своите).
 
 | код | роля | какво | форма | фон | описание |

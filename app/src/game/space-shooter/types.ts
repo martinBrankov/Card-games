@@ -41,6 +41,7 @@ export interface Shot {
     vx: number;
     vy: number;
     mine: boolean;
+    twin?: boolean;
 }
 
 export interface Pickup {
@@ -93,6 +94,6 @@ export type SpaceShooterEmitted =
     | { type: 'hit'; lives: number }
     | { type: 'shielded' }
     | { type: 'picked'; kind: PickupKind }
-    | { type: 'over'; score: number; wave: number };
+    | { type: 'over'; won?: boolean; score: number; wave: number };
 
 export type SpaceShooterPhase = 'playing' | 'over';

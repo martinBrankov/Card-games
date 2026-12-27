@@ -20,6 +20,12 @@ export interface ShooterFieldConfig {
         spaceShooterProbeImage: string | null;
         spaceShooterRockImage: string | null;
         spaceShooterWardenImage: string | null;
+        spaceShooterLifeImage: string | null;
+        spaceShooterShieldImage: string | null;
+        spaceShooterTwinImage: string | null;
+        spaceShooterFireImage: string | null;
+        spaceShooterPlasmaImage: string | null;
+        spaceShooterLaserImage: string | null;
         space: number;
         spaceLow: number;
         nebula: number;
@@ -43,7 +49,7 @@ export interface ShooterFieldConfig {
 export interface ShooterFieldState {
     ship: { x: number; lives: number; shield: boolean; twin: boolean; safe: boolean };
     enemies: { id: number; kind: ShooterEnemyKind; x: number; y: number; r: number; hp: number; maxHp: number; spin: number }[];
-    shots: { x: number; y: number; mine: boolean }[];
+    shots: { x: number; y: number; mine: boolean; twin?: boolean; angle?: number }[];
     pickups: { kind: ShooterPickupKind; x: number; y: number }[];
     /** Seconds (the stars' drift, the flames, the blinking). */
     time: number;
@@ -76,6 +82,12 @@ const DEFAULTS: ShooterFieldConfig = {
         spaceShooterProbeImage: null,
         spaceShooterRockImage: null,
         spaceShooterWardenImage: null,
+        spaceShooterLifeImage: null,
+        spaceShooterShieldImage: null,
+        spaceShooterTwinImage: null,
+        spaceShooterFireImage: null,
+        spaceShooterPlasmaImage: null,
+        spaceShooterLaserImage: null,
         space: 0x060a1c,
         spaceLow: 0x161c44,
         nebula: 0x5b3f9e,
@@ -202,7 +214,12 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
             else this.warden(g, e.x, e.y, e.r, e.hp / e.maxHp, s.time);
         }
         for (const shot of s.shots) {
-            if (shot.mine) g.roundRect(shot.x - 1.5, shot.y - 6, 3, 12, 1.5).fill(assets.myShot).rect(shot.x - 0.5, shot.y - 5, 1, 8).fill(0xffffff);
+            const picture = this.loadedTexture(!shot.mine ? assets.spaceShooterFireImage
+                : shot.twin ? assets.spaceShooterPlasmaImage : assets.spaceShooterLaserImage);
+            if (picture) {
+                const bolt = this.sprites.place(picture, shot.x, shot.y, shot.mine ? 20 : 23, shot.mine ? 32 : 27, .5, shot.mine ? .25 : .8);
+                bolt.rotation = shot.angle ?? 0;
+            } else if (shot.mine) g.roundRect(shot.x - 1.5, shot.y - 6, 3, 12, 1.5).fill(assets.myShot).rect(shot.x - 0.5, shot.y - 5, 1, 8).fill(0xffffff);
             else g.circle(shot.x, shot.y, 7).fill({ color: assets.theirShot, alpha: 0.3 }).circle(shot.x, shot.y, 3.6).fill(assets.theirShot).circle(shot.x, shot.y, 1.6).fill(0xffffff);
         }
         const blink = s.ship.safe && Math.floor(s.time * 12) % 2 === 0;
@@ -299,6 +316,16 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
         const { assets } = this.config;
         const colour = kind === 'twin' ? assets.myShot : kind === 'shield' ? assets.shield : assets.life;
         const r = 11 * (1 + Math.sin(time * 6) * 0.06);
+        const token = this.loadedTexture(kind === 'twin' ? assets.spaceShooterTwinImage
+            : kind === 'shield' ? assets.spaceShooterShieldImage : assets.spaceShooterLifeImage);
+        if (token) {
+            const size = r * 2.85;
+            g.circle(x, y, size * .61).fill({ color: colour, alpha: .19 });
+            g.context.setFillStyle({ alpha: 1 }).texture(token, 0xffffff, x - size / 2, y - size / 2, size, size);
+            const a = time * 3 + x;
+            g.circle(x + Math.cos(a) * size * .5, y + Math.sin(a) * size * .5, 1.6).fill(0xfffadc);
+            return;
+        }
         g.circle(x, y, r + 5).fill({ color: colour, alpha: 0.18 }).circle(x, y, r).fill({ color: 0x0b1030, alpha: 0.85 }).stroke({ color: colour, width: 2 });
         if (kind === 'twin') g.roundRect(x - 4.5, y - 5, 3, 10, 1).fill(colour).roundRect(x + 1.5, y - 5, 3, 10, 1).fill(colour);
         else if (kind === 'shield') g.circle(x, y, 5.5).stroke({ color: colour, width: 2 });

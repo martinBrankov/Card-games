@@ -83,7 +83,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
     protected level: string;
     private size: SceneSize = { width: FRAME_WIDTH, height: 800 };
     private dialog: Modal | null = null;
-    private next: (() => void) | null = null;
+    protected next: (() => void) | null = null;
     private timer: ReturnType<typeof setInterval> | null = null;
     /** Rows that appear / go glide into place; the board grows into the room they leave. */
     private readonly motion = new LayoutMotion();

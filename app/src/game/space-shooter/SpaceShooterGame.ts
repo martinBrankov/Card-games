@@ -7,7 +7,7 @@ import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { SpaceShooterFactory, type SpaceShooterComponents } from './SpaceShooterFactory';
 import type { SpaceShooterLogic } from './SpaceShooterLogic';
 import { DEFAULT_SPACE_SHOOTER_CONFIG, type SpaceShooterConfig } from './config';
-import { KINDS, SHIP } from './rules';
+import { KINDS, SECTORS, SHIP, sectorIndex } from './rules';
 import type { SpaceShooterEmitted, SpaceShooterPhase } from './types';
 
 export interface SpaceShooterCommands {
@@ -67,7 +67,35 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
         return this.factory.dialog(settings);
     }
 
+    protected override openMenu(message = '', page = -1): void {
+        const t = this.config.texts;
+        const buttons: PuzzleDialogButton[] = [];
+        if (page < 0 && !message) {
+            buttons.push({ label: t.sectors + ' 1–10', value: 'page:0', gold: true });
+            for (const [id, label] of Object.entries(t.levels)) {
+                buttons.push({ label: t.menu.newGame + ' · ' + label, value: id });
+            }
+            buttons.push({ label: t.menu.rules, value: 'rules' });
+        } else if (page >= 0) {
+            const start = page * 5;
+            SECTORS.slice(start, start + 5).forEach(({ id }, i) => {
+                const n = start + i;
+                buttons.push({ label: (n + 1) + ' · ' + t.sectorNames[n], value: id, gold: id === this.level });
+            });
+            buttons.push({ label: page ? '← 1–5' : '6–10 →', value: page ? 'page:0' : 'page:1' });
+        }
+        buttons.push({ label: t.menu.back, value: 'back' });
+        const title = page < 0 ? t.menu.title : t.sectors;
+        this.openDialog(this.makeDialog({ title, message, buttons }), value => {
+            if (value.startsWith('page:')) this.next = () => this.openMenu('', Number(value.slice(5)));
+            else if (value === 'rules') this.next = () => this.openMenu(t.rules);
+            else if (value === 'back' && (message || page >= 0)) this.next = () => this.openMenu();
+            else if (sectorIndex(value) >= 0 || Object.hasOwn(t.levels, value)) this.newGame(value);
+        });
+    }
+
     protected startLogic(level: string): void {
+        this.p.backdrop.commands.emit('setCover', this.factory.cover(sectorIndex(level)));
         this.logic.start({ level });
         let last: number | null = null;
         this.loop = animationFrames().subscribe(({ timestamp }) => {
@@ -78,6 +106,8 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
     }
 
     protected newGame(level: string): void {
+        this.level = level;
+        this.p.backdrop.commands.emit('setCover', this.factory.cover(sectorIndex(level)));
         this.grip = null;
         this.message = { text: '', until: 0 };
         this.logic.send({ type: 'NEW_GAME', level });
@@ -97,7 +127,7 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
         this.p.space.commands.emit('setState', {
             ship: { x: ctx.ship.x, lives: ctx.ship.lives, shield: ctx.ship.shield, twin: ctx.ship.twin > 0, safe: ctx.ship.safe > 0 },
             enemies: ctx.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, r: KINDS[e.kind].r, hp: e.hp, maxHp: e.maxHp, spin: e.spin })),
-            shots: ctx.shots.map((shot) => ({ x: shot.x, y: shot.y, mine: shot.mine })),
+            shots: ctx.shots.map((shot) => ({ x: shot.x, y: shot.y, mine: shot.mine, twin: shot.twin, angle: shot.mine ? 0 : -Math.atan2(shot.vx, shot.vy) })),
             pickups: ctx.pickups.map((pk) => ({ kind: pk.kind, x: pk.x, y: pk.y })),
             time: ctx.time,
             over: ctx.over,
@@ -125,7 +155,10 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
         });
         this.listen(p.space.output.on('drag'), (x) => this.grip && this.logic.send({ type: 'MOVE', x: this.grip.ship + (x - this.grip.finger) * DRAG_GAIN }));
         this.listen(p.space.output.on('release'), () => (this.grip = null));
-        this.listen(p.tools.output.on('action'), (id) => id === 'NEW' && this.newGame(this.level));
+        this.listen(p.tools.output.on('action'), id => {
+            if (id === 'NEW') this.newGame(this.level);
+            if (id === 'NEXT') this.newGame(SECTORS[sectorIndex(this.level) + 1].id);
+        });
         const on = <T extends SpaceShooterEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => this.hideBanner());
         on('wave', (e) => {
@@ -153,8 +186,8 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
             const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
             if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
-            this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{wave}', String(e.wave)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
-            this.notify('over');
+            this.showBanner({ title: e.won ? t.cleared : t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{wave}', String(e.wave)) + (record ? t.record : ''), tone: e.won || record ? 'success' : 'info' });
+            if (!e.won) this.notify('over');
         });
         this.listen(this.logic.state$, () => this.showState());
     }
@@ -171,12 +204,16 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
             this.display.phase = phase;
             this.notify('phase', phase);
             p.space.commands.emit('setInteractive', phase === 'playing');
-            p.tools.commands.emit('showOnly', phase === 'playing' ? [] : ['NEW']);
+            const sector = sectorIndex(ctx.level);
+            const next = ctx.ship.lives > 0 && sector >= 0 && sector < SECTORS.length - 1;
+            p.tools.commands.emit('showOnly', phase === 'playing' ? [] : [next ? 'NEXT' : 'NEW']);
         }
         const best = Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, ctx.score);
         const score = `${t.score} ${ctx.score}${best > ctx.score ? ` / ${best}` : ''}`;
         if (score !== this.display.score) p.score.commands.emit('setText', (this.display.score = score));
-        const wave = `${t.wave} ${Math.max(1, ctx.wave)}`;
+        const sector = sectorIndex(ctx.level);
+        const wave = sector < 0 ? t.wave + ' ' + Math.max(1, ctx.wave)
+            : t.sectorNames[sector] + ' · ' + Math.max(1, ctx.wave) + '/5';
         if (wave !== this.display.wave) p.wave.commands.emit('setText', (this.display.wave = wave));
         const kit = t.lives.replace('{lives}', String(ctx.ship.lives)) + (ctx.ship.shield ? t.withShield : '') + (ctx.ship.twin > 0 ? t.withTwin : '');
         const status = phase === 'over' ? '' : ctx.waiting ? t.start : this.message.text || kit;

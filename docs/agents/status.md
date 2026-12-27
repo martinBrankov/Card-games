@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Space Shooter** — ten selectable five-wave sectors, level art, distinct projectile and drop sprites, shield clearance at both edges.
+
 - **Супер Заек** — grounded scenery now follows the terrain vertically during jumps. Replaced the outdoor amber swing support with maple roots and rounded rocks.
 
 - **Супер Заек** — restored original background colours and separated the submerged shaft from the air pocket. Each trail now has dedicated scenery. Added an asset uniqueness check.
