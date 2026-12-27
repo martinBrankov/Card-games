@@ -125,7 +125,7 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
         if (s.hasTag('playing')) this.logic.send({ type: 'TICK', dt });
         const ctx = this.logic.snapshot!.context;
         this.p.space.commands.emit('setState', {
-            ship: { x: ctx.ship.x, lives: ctx.ship.lives, shield: ctx.ship.shield, twin: ctx.ship.twin > 0, twinRemaining: ctx.ship.twin / GUN.twinFor, safe: ctx.ship.safe > 0 },
+            ship: { x: ctx.ship.x, lives: ctx.ship.lives, shield: ctx.ship.shield, twin: ctx.ship.twin > 0, twinFlash: Math.max(0, 1 - (GUN.every - ctx.ship.cool) / 0.1), twinRemaining: ctx.ship.twin / GUN.twinFor, safe: ctx.ship.safe > 0 },
             enemies: ctx.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, r: KINDS[e.kind].r, hp: e.hp, maxHp: e.maxHp, spin: e.spin })),
             shots: ctx.shots.map((shot) => ({ x: shot.x, y: shot.y, mine: shot.mine, twin: shot.twin, angle: shot.mine ? 0 : -Math.atan2(shot.vx, shot.vy) })),
             pickups: ctx.pickups.map((pk) => ({ kind: pk.kind, x: pk.x, y: pk.y })),
@@ -166,7 +166,7 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
             this.notify('wave');
         });
         on('killed', (e) => {
-            p.space.commands.emit('burst', { x: e.x, y: e.y, ...BURSTS[e.kind] });
+            p.space.commands.emit('burst', { x: e.x, y: e.y, enemy: e.kind, ...BURSTS[e.kind] });
             this.notify(e.kind === 'warden' ? 'warden' : 'killed');
         });
         on('struck', (e) => p.space.commands.emit('burst', { x: e.x, y: e.y + KINDS[e.kind].r * 0.6, size: 7, colour: 0xffffff }));

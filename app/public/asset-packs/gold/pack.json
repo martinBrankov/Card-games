@@ -961,6 +961,8 @@
     "spaceShooterSector8": "games/space-shooter/sector8@2x.webp",
     "spaceShooterSector9": "games/space-shooter/sector9@2x.webp",
     "spaceShooterSector10": "games/space-shooter/sector10@2x.webp",
+    "spaceShooterCannon": "games/space-shooter/cannon@2x.webp",
+    "spaceShooterBlast": "games/space-shooter/blast@2x.webp",
     "spaceShooterShip": "games/space-shooter/ship@2x.webp",
     "spaceShooterProbe": "games/space-shooter/probe@2x.webp",
     "spaceShooterRock": "games/space-shooter/rock@2x.webp",

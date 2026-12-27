@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Space Shooter** — twin cannon sprites with recoil, rotating damage seams and enemy-specific bursts with pooled fireballs and spark trails.
+
 - **Space Shooter** — life, shield and twin pickup medallions above the playfield, timed twin halo and animated shield arcs. No gameplay changes.
 
 - **Central cards** — larger tricks in Hearts, Spades, Bridge and 3-5-8, wider kitty cards in 3-5-8 and larger draw and discard piles in Canasta, Macao and Rummy.

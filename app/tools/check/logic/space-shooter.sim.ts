@@ -59,6 +59,7 @@ const quiet = (seed = 5): SpaceShooterContext => {
     const twin = run({ ...c, pickups: [{ id: 990, kind: 'twin', x: c.ship.x, y: SHIP.y - 30 }] }, 0.6);
     const pair = twin.shots.filter((s) => s.mine && Math.abs(s.y - twin.shots.filter((t) => t.mine).at(-1)!.y) < 1);
     check('a twin pickup fires two shots at once', twin.ship.twin > 0 && pair.length === 2);
+    check('plasma aligns with the two cannon mounts', pair.some(s => s.x === twin.ship.x - 9) && pair.some(s => s.x === twin.ship.x + 9));
     const life = run({ ...c, pickups: [{ id: 991, kind: 'life', x: c.ship.x, y: SHIP.y - 30 }] }, 0.6);
     check('a life pickup gives a life', life.ship.lives === SHIP.lives + 1);
     const full = run({ ...c, ship: { ...c.ship, lives: 5 }, pickups: [{ id: 992, kind: 'life', x: c.ship.x, y: SHIP.y }] }, 0.1);

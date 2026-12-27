@@ -18,6 +18,8 @@ export interface ShooterFieldConfig {
     assets: {
         /** Pictures (optional): the space behind, the ship, a probe, a meteor, the warden; drawn by code without them. */
         spaceShooterSpaceImage: string | null;
+        spaceShooterCannonImage: string | null;
+        spaceShooterBlastImage: string | null;
         spaceShooterShipImage: string | null;
         spaceShooterProbeImage: string | null;
         spaceShooterRockImage: string | null;
@@ -49,7 +51,7 @@ export interface ShooterFieldConfig {
 }
 
 export interface ShooterFieldState {
-    ship: { x: number; lives: number; shield: boolean; twin: boolean; twinRemaining?: number; safe: boolean };
+    ship: { x: number; lives: number; shield: boolean; twin: boolean; twinRemaining?: number; twinFlash?: number; safe: boolean };
     enemies: { id: number; kind: ShooterEnemyKind; x: number; y: number; r: number; hp: number; maxHp: number; spin: number }[];
     shots: { x: number; y: number; mine: boolean; twin?: boolean; angle?: number }[];
     pickups: { kind: ShooterPickupKind; x: number; y: number }[];
@@ -61,7 +63,7 @@ export interface ShooterFieldState {
 export interface ShooterFieldCommands {
     setState: ShooterFieldState;
     /** A flash of sparks at a point (a hit, a downed enemy); size is its radius. */
-    burst: { x: number; y: number; size: number; colour?: number };
+    burst: { x: number; y: number; size: number; colour?: number; enemy?: ShooterEnemyKind };
     setInteractive: boolean;
 }
 
@@ -80,6 +82,8 @@ const DEFAULTS: ShooterFieldConfig = {
     shipR: 16,
     assets: {
         spaceShooterSpaceImage: null,
+        spaceShooterCannonImage: null,
+        spaceShooterBlastImage: null,
         spaceShooterShipImage: null,
         spaceShooterProbeImage: null,
         spaceShooterRockImage: null,
@@ -113,7 +117,7 @@ const DEFAULTS: ShooterFieldConfig = {
 /** Stars in three layers: how fast each drifts down, px/s. */
 const STAR_LAYERS = [10, 26, 60];
 const STARS = 72;
-const BURST_S = 0.5;
+const SEAMS = [0, 2.7, 1.4, 4.2, 5.3];
 
 /**
  * A vertical space shooter's field (Космически стрелец): deep space with drifting stars in three layers and a
@@ -126,19 +130,20 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
     private readonly hud = new Graphics({ label: 'Ship status' });
     private readonly back = new Graphics();
     private readonly stars = new Graphics();
+    private readonly explosions = new SpriteLayer();
     private readonly sprites = new SpriteLayer();
     private readonly things = new Graphics();
     private readonly view = new Container({ label: 'view' });
     private readonly clip = new Graphics();
     private readonly starList: { x: number; y: number; layer: number; size: number }[] = [];
-    private readonly bursts: { x: number; y: number; size: number; colour: number; born: number }[] = [];
+    private readonly bursts: { x: number; y: number; size: number; colour: number; enemy?: ShooterEnemyKind; born: number }[] = [];
     private last: ShooterFieldState | null = null;
     private pressed = -1;
     private touchOn = true;
 
     constructor(settings?: Settings<ShooterFieldConfig>, context?: ComponentContext) {
         super('ShooterField', DEFAULTS, settings, context);
-        this.view.addChild(this.back, this.stars, this.sprites, this.things);
+        this.view.addChild(this.back, this.stars, this.sprites, this.explosions, this.things);
         this.addChild(this.view, this.clip, this.hud);
         this.view.y = this.clip.y = HUD_HEIGHT;
         this.view.mask = this.clip;
@@ -210,6 +215,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
             st.circle(star.x * width, y, star.size).fill({ color: 0xffffff, alpha: 0.35 + star.layer * 0.25 });
         }
         this.sprites.beginFrame();
+        this.explosions.beginFrame();
         const g = this.things.clear();
         for (const p of s.pickups) this.pickup(g, p.kind, p.x, p.y, s.time);
         for (const e of s.enemies) {
@@ -284,7 +290,20 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
             g.poly([x, y - 18 * k, x + 2 * k, y + 8 * k, x - 2 * k, y + 8 * k]).fill({ color: assets.trim, alpha: alpha * 0.5 });
             g.ellipse(x, y - 6 * k, 3.5 * k, 6 * k).fill({ color: assets.cockpit, alpha });
         }
-        if (ship.twin) for (const side of [-1, 1]) g.roundRect(x + side * 9 * k - 1.5 * k, y - 12 * k, 3 * k, 9 * k, 1).fill({ color: assets.myShot, alpha });
+        if (ship.twin) {
+            const barrel = this.loadedTexture(assets.spaceShooterCannonImage);
+            const flash = ship.twinFlash ?? 0;
+            for (const side of [-1, 1]) {
+                const cx = x + side * 9 * k;
+                const muzzle = y - (18 - 2 * flash) * k;
+                if (barrel) g.context.setFillStyle({ alpha }).texture(barrel, 0xffffff, cx - 5 * k, muzzle - 4 * k, 10 * k, 31 * k);
+                else g.roundRect(cx - 2 * k, muzzle, 4 * k, 21 * k, k).fill({ color: assets.hull, alpha }).stroke({ color: assets.trim, width: k });
+                if (flash > 0) {
+                    g.circle(cx, muzzle, 6 * k * flash).fill({ color: 0x11bcff, alpha: alpha * flash * 0.5 });
+                    g.ellipse(cx, muzzle, 2 * k, 5 * k * flash).fill({ color: 0xe9ffff, alpha: alpha * flash });
+                }
+            }
+        }
         if (ship.shield) {
             const r = 27 * k;
             const pulse = 0.5 + 0.5 * Math.sin(time * 4);
@@ -331,11 +350,26 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
             g.poly(pts).fill(assets.rock).stroke({ color: assets.rockDark, width: 2 });
             for (const [d, a, cr] of [[0.4, 0.5, 0.22], [0.45, 2.6, 0.16], [0.2, 4.2, 0.13]]) g.circle(x + Math.cos(spin + a) * d * r, y + Math.sin(spin + a) * d * r, cr * r).fill(assets.rockDark);
         }
-        if (health < 1) {
-            g.moveTo(x - r * 0.5, y - r * 0.3).lineTo(x, y + r * 0.1).lineTo(x + r * 0.2, y + r * 0.6);
-            if (health < 0.5) g.moveTo(x, y + r * 0.1).lineTo(x + r * 0.55, y - r * 0.25);
-            g.stroke({ color: 0xffb066, width: 1.6, alpha: 0.9 });
+        if (health >= 1) return;
+        // The second impact opens more branches in the rotating rock's local space.
+        const critical = health < 0.5;
+        const heat = critical ? 1 : 0.7;
+        for (let i = 0; i < (critical ? SEAMS.length : 2); i++) {
+            const a = spin + id * 2.4 + SEAMS[i];
+            const dx = Math.cos(a) * r, dy = Math.sin(a) * r;
+            const bend = i % 2 ? 0.13 : -0.13;
+            const mx = x + dx * 0.46 - dy * bend, my = y + dy * 0.46 + dx * bend;
+            for (const width of [4, 2, 0.85]) {
+                g.moveTo(x, y).lineTo(x + dx * 0.25, y + dy * 0.25)
+                    .lineTo(mx, my).lineTo(x + dx * 0.68, y + dy * 0.68)
+                    .lineTo(x + dx * 0.87 + dy * bend, y + dy * 0.87 - dx * bend)
+                    .stroke({ width, color: width === 4 ? 0x481005 : width === 2 ? 0xff5211 : 0xffed91, alpha: heat });
+            }
+            g.moveTo(mx, my).lineTo(mx + dx * 0.12 - dy * bend * 2, my + dy * 0.12 + dx * bend * 2)
+                .stroke({ width: 0.85, color: 0xffb439, alpha: heat });
         }
+        g.circle(x, y, critical ? 4 : 2).fill({ color: 0xff7514, alpha: 0.44 });
+        g.circle(x, y, critical ? 1.7 : 1).fill(0xfff3bd);
     }
 
     /** The warden: a wide armoured ship with gold edges, a red eye, two pods, three guns and its life bar. */
@@ -383,16 +417,37 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
         for (let k = this.bursts.length - 1; k >= 0; k--) {
             const b = this.bursts[k];
             const age = time - b.born;
-            if (age > BURST_S || age < 0) {
+            const duration = b.enemy === 'warden' ? 0.85 : b.enemy ? 0.58 : 0.28;
+            if (age >= duration || age < 0) {
                 this.bursts.splice(k, 1);
                 continue;
             }
-            const t = age / BURST_S;
-            g.circle(b.x, b.y, b.size * (0.4 + t)).stroke({ color: b.colour, width: 2, alpha: 1 - t });
-            for (let n = 0; n < 8; n++) {
-                const a = (n / 8) * Math.PI * 2 + b.size;
-                const d = b.size * (0.3 + t * 1.3);
-                g.circle(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 2 * (1 - t) + 0.5).fill({ color: b.colour, alpha: 1 - t });
+            const t = age / duration;
+            const fade = 1 - t;
+            const radius = b.size * (0.32 + (1 - fade * fade) * 1.65);
+            const blast = b.enemy && this.loadedTexture(this.config.assets.spaceShooterBlastImage);
+            if (blast) {
+                const fire = this.explosions.place(blast, b.x, b.y, radius * 2, radius * 2);
+                fire.rotation = b.x * 0.3 + b.born + t * 0.3;
+                fire.tint = b.enemy === 'probe' ? 0xff9aff : 0xffffff;
+                fire.alpha = Math.min(1, fade * 1.8);
+            }
+            g.circle(b.x, b.y, radius).stroke({ color: b.colour, width: 1.6, alpha: fade * fade * 0.7 });
+            if (t < 0.32) {
+                const flash = 1 - t / 0.32;
+                g.circle(b.x, b.y, b.size * 0.5 * flash).fill({ color: 0xfffbe0, alpha: flash });
+                g.ellipse(b.x, b.y, radius * 1.4, 2 * flash).fill({ color: b.colour, alpha: flash });
+            }
+            const count = b.enemy === 'warden' ? 26 : b.enemy ? 14 : 6;
+            for (let n = 0; n < count; n++) {
+                const a = n * 2.4 + b.born * 3 + b.x;
+                const dx = Math.cos(a), dy = Math.sin(a);
+                const d = radius * (0.55 + 0.95 * ((n * 7) % 13) / 13);
+                const x = b.x + dx * d, y = b.y + dy * d;
+                const length = b.size * (0.12 + (n % 4) * 0.08) * fade;
+                g.moveTo(x - dx * length, y - dy * length).lineTo(x, y)
+                    .stroke({ width: 1.4 * fade + 0.3, color: b.colour, alpha: fade });
+                g.circle(x, y, 1.3 * fade).fill({ color: 0xfffbd7, alpha: fade });
             }
         }
     }

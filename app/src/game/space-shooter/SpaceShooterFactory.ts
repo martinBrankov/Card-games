@@ -26,6 +26,8 @@ const ART = {
     life: 'spaceShooterLife',
 
     ship: 'spaceShooterShip',
+    cannon: 'spaceShooterCannon',
+    blast: 'spaceShooterBlast',
     probe: 'spaceShooterProbe',
     rock: 'spaceShooterRock',
     warden: 'spaceShooterWarden',
@@ -65,6 +67,8 @@ export class SpaceShooterFactory extends GameFactory<SpaceShooterConfig, SpaceSh
             assets: {
                 spaceShooterSpaceImage: art('space'),
                 spaceShooterShipImage: art('ship'),
+                spaceShooterCannonImage: art('cannon'),
+                spaceShooterBlastImage: art('blast'),
                 spaceShooterProbeImage: art('probe'),
                 spaceShooterRockImage: art('rock'),
                 spaceShooterWardenImage: art('warden'),
