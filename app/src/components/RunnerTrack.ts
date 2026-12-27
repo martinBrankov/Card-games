@@ -291,7 +291,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
                 const h = size * (0.85 + 0.15 * Math.cos(i * 4));
                 const w = h * image.width / image.height;
                 const x = i * spacing - offset + Math.sin(i * 7) * spacing * 0.12;
-                layer.place(image, x, ground - 8, i % 2 ? -w : w, h, 0.5, 1).alpha = 0.74;
+                layer.place(image, x, ground - 8, i % 2 ? -w : w, h, 0.5, 1).alpha = 1;
             }
         };
         row(this.loadedTexture(assets.pines), 0.28, 220, 138, 170);
