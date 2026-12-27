@@ -35,11 +35,14 @@
 
 ## Изгаси светлините (`lights-out`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
-Лампите са повдигнати полета от кода. Ново: фонът и заглавието (и по желание лампа – светеща и угаснала).
+Светещите и угасналите лампи, рамката и фонът следват банера за зареждане.
 
 | код | роля | какво | форма | фон | описание |
 |---|---|---|---|---|---|
-| `lights-out/background` | `backgroundLightsOut` | фон | 2:3 | цял | A night city seen from a rooftop for a phone screen: deep blue dusk, a few warm windows far below at the edges, calm dark sky in the middle (the lamps go there), no readable words |
+| `lights-out/background` | `backgroundLightsOut` | фон | 9:16 | цял | Фенер под каменна арка и нощен град край водата |
+| `lights-out/frame` | `lightsOutFrame` | рамка | 1:1 | прозрачен | Златни орнаменти и четири сини камъка |
+| `lights-out/lamp` | `lightsOutLamp` | светеща лампа | 1:1 | прозрачен | Кехлибарено стъкло |
+| `lights-out/dark` | `lightsOutDark` | угаснала лампа | 1:1 | прозрачен | Тъмно стъкло |
 | `lights-out/title` | `lightsOutTitle` | заглавие „ИЗГАСИ СВЕТЛИНИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „ИЗГАСИ СВЕТЛИНИТЕ“ in the gold style of the other titles, a small glowing bulb and a dark one on its sides |
 
 ## Търсене на думи (`word-search`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
