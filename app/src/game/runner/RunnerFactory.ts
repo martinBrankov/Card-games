@@ -11,7 +11,6 @@ export interface RunnerComponents extends PuzzleScreen {
     track: RunnerTrack;
     metres: TextPlate;
     acorns: TextPlate;
-    status: TextPlate;
     tools: ActionBar;
 }
 
@@ -42,10 +41,11 @@ const ART = {
     branch: 'runnerBranch',
     verge: 'runnerVerge',
     acorn: 'runnerAcorn',
+    heart: 'rabbitHeart',
 } as const;
 const TITLE = 'runnerTitle';
 
-/** Creates the „Безкрайно бягане“ screen in the gold skin: the forest track, metres and acorns, the line and the tools. */
+/** Creates the „Безкрайно бягане“ screen in the gold skin: the forest track, metres and acorns, and the controls. */
 export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, RunnerLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, ...Object.values(ART)];
@@ -73,7 +73,7 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
             runnerH: FOX.h,
             duckH: FOX.duckH,
             assets: {
-                verge: art('verge'), runnerAcornImage: art('acorn'),
+                verge: art('verge'), runnerAcornImage: art('acorn'), heartImage: art('heart'),
                 valley: art('valley'), trail: art('trail'),
                 maple: art('maple'), pines: art('pines'), ferns: art('ferns'), berries: art('berries'),
                 walk: [art('walk1'), art('walk2'), art('walk3'), art('walk4')],
@@ -84,17 +84,23 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
         });
         const metres = kit.plate('', 170);
         const acorns = kit.plate('', 170);
-        const status = kit.line(t.start, 376, 26).asHint(t.start);
-        const tools = kit.bar([{ id: 'NEW', label: t.again, gold: true }], { maxWidth: 240, fontSize: 16 });
+        const tools = this.create(ActionBar, {
+            maxWidth: 354, buttonHeight: 64, gap: 20, fontSize: 19, visible: ['DUCK', 'JUMP'],
+            actions: [
+                { id: 'DUCK', label: t.duck, onDown: true, assets: kit.gold.button('dark') },
+                { id: 'JUMP', label: t.jump, onDown: true, assets: kit.gold.button('gold') },
+                { id: 'NEW', label: t.again, assets: kit.gold.button('gold') },
+            ],
+        });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, track, metres, acorns, status, tools,
+            backdrop, title, menu, banner, track, metres, acorns, tools,
             plates: [metres, acorns],
-            body: [track, status, tools],
-            all: [backdrop, track, title, menu, metres, acorns, status, tools, banner],
+            body: [track, tools],
+            all: [backdrop, track, title, menu, metres, acorns, tools, banner],
         };
     }
 

@@ -1,7 +1,7 @@
 /** „Безкрайно бягане“: waiting for the first tap, jumps and the air jump, ducking under a branch, hits and hearts, acorns, the speed-up, and a bot that runs far. Run with `node tools/check/logic.mjs runner`. */
 import { slidePose } from '../../../src/components/slidePose';
 import { RunnerLogic } from '../../../src/game/runner/RunnerLogic';
-import { LEAF_Y, advance, createContext, duck, jump, metres } from '../../../src/game/runner/moves';
+import { HEART_Y, advance, createContext, duck, jump, metres } from '../../../src/game/runner/moves';
 import { FOX, GROUND, LEVELS, OBSTACLES, obstacleBox, foxBox, overlaps } from '../../../src/game/runner/rules';
 import type { RunnerContext } from '../../../src/game/runner/types';
 
@@ -45,7 +45,8 @@ const clear = (level = 'easy'): RunnerContext => ({ ...jump(createContext({ leve
         if (b.vy >= 0 && !b.airJump && !b.grounded) b = jump(b).context;
         top2 = Math.min(top2, b.y);
     }
-    check('a gold leaf is above one jump and within two', foxBox(top1, false).y > LEAF_Y + 9 && foxBox(top2, false).y < LEAF_Y - 9, `one ${Math.round(GROUND - top1)} px, two ${Math.round(GROUND - top2)} px, leaf ${GROUND - LEAF_Y}`);
+    check('a heart is reachable with one jump', foxBox(top1, false).y < HEART_Y && top1 > HEART_Y);
+    check('a quick double tap also jumps higher', top2 < top1 && run(jump(up).context, 0.3).y < top1);
     check('it lands and can jump again', landed.grounded && landed.y === GROUND && !landed.airJump);
     const faster = run(clear(), 10);
     check('the run gets faster', faster.speed > LEVELS.easy.start + 20);
@@ -65,11 +66,11 @@ const clear = (level = 'easy'): RunnerContext => ({ ...jump(createContext({ leve
     check('a slide down in the air dives and ducks on landing', dive.context.vy > 1000 && run(dive.context, 0.3).duck > 0);
     const stump = { ...clear('medium'), obstacles: [{ id: 98, kind: 'stump' as const, x: FOX.x + 50, passed: false }] };
     check('on one heart a hit ends the run', run(stump, 1).over);
-    const acorns = run({ ...c, items: [{ id: 97, kind: 'acorn', x: FOX.x + 40, y: GROUND - 14 }, { id: 96, kind: 'leaf', x: FOX.x + 60, y: LEAF_Y }] }, 0.5);
-    check('acorns on the path are picked up; a high leaf is not', acorns.acorns === 1 && acorns.leaves === 0);
+    const acorns = run({ ...c, items: [{ id: 97, kind: 'acorn', x: FOX.x + 40, y: GROUND - 14 }, { id: 96, kind: 'heart', x: FOX.x + 60, y: HEART_Y }] }, 0.5);
+    check('acorns on the path are picked up; a high heart is not', acorns.acorns === 1 && acorns.hearts === c.hearts);
 }
 
-/** Jumps a ground obstacle just in time, ducks a branch; jumps for a high leaf when the way is free. */
+/** Jumps a ground obstacle just in time, ducks a branch. */
 function bot(c: RunnerContext): 'JUMP' | 'DUCK' | null {
     const next = c.obstacles.find((o) => o.x + OBSTACLES[o.kind].w > FOX.x);
     if (!next) return null;
@@ -79,6 +80,28 @@ function bot(c: RunnerContext): 'JUMP' | 'DUCK' | null {
 }
 
 for (const level of Object.keys(LEVELS)) {
+    // Use real generated pairs at both ends of the speed range. Approach from
+    // just beyond the preceding obstacle, collect, jump again and land safely.
+    for (const speed of [LEVELS[level].start, LEVELS[level].top]) {
+        let tested = 0;
+        let landed = 0;
+        for (let seed = 1; seed <= 500 && tested < 10; seed++) {
+            let c = advance({ ...clear(level), speed, seed, nextIn: 0 }, DT).context;
+            const heart = c.items.find((i) => i.kind === 'heart');
+            if (!heart) continue;
+            tested++;
+            const prev = c.obstacles[0];
+            const dx = prev.x + OBSTACLES[prev.kind].w - FOX.x + 5;
+            c.nextIn -= dx;
+            for (const item of c.items) item.x -= dx;
+            prev.x -= dx;
+            while (!c.over && c.items.some(i => i.id === heart.id && i.x > FOX.x + FOX.w / 2 + c.speed * 0.31)) c = advance(c, DT).context;
+            const first = run(jump(c).context, 0.31);
+            const end = run(jump(first).context, 0.85);
+            if (first.hearts === c.hearts + 1 && end.hearts === first.hearts && end.grounded && !end.safe && !end.over) landed++;
+        }
+        check(`${level} at ${speed}: collect lives and land clear of hazards`, tested === 10 && landed === tested, `${landed}/${tested}`);
+    }
     const results = [1, 2, 3].map((k) => {
         const logic = new RunnerLogic();
         logic.start({ level, seed: k * 31 + level.length });
@@ -91,9 +114,9 @@ for (const level of Object.keys(LEVELS)) {
         }
         const c = logic.snapshot!.context;
         logic.destroy();
-        return { m: metres(c), acorns: c.acorns, leaves: c.leaves, over: c.over, speed: Math.round(c.speed) };
+        return { m: metres(c), acorns: c.acorns, hearts: c.hearts, over: c.over, speed: Math.round(c.speed) };
     });
-    check(`${level}: a steady bot runs far`, results.every((r) => r.m > 1500), results.map((r) => `${r.m} m ${r.acorns} acorns ${r.leaves} leaves ${r.over ? 'hit' : 'running'} at ${r.speed} px/s`).join(' · '));
+    check(`${level}: a steady bot runs far`, results.every((r) => r.m > 1500), results.map((r) => `${r.m} m ${r.acorns} acorns ${r.hearts} hearts ${r.over ? 'hit' : 'running'} at ${r.speed} px/s`).join(' · '));
     const still = new RunnerLogic();
     still.start({ level, seed: 5 });
     still.send({ type: 'JUMP' });

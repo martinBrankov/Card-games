@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Runner** — immediate duck and jump controls, second press for air jump, quiet HUD and heart pickups with safe landing space. Checked 60 landing cases and mobile touch input.
+
 - **Rails** — transparent tiles and animated gold route before departure. Verified all 12 entry/exit combinations, puzzle simulations and a full mobile run.
 
 - **Tabla** — repaired all four outer mitres on the 1440 × 1092 board and aligned the checker geometry. Tested corner clearance at three widths, gameplay and mobile layouts.

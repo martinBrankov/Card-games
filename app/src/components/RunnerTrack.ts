@@ -1,11 +1,11 @@
 import { slidePose } from './slidePose';
-import { Container, Graphics, Rectangle, type Texture, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, Text, type Texture, type FederatedPointerEvent } from 'pixi.js';
 import { SpriteLayer } from './base/SpriteLayer';
 import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export type RunnerObstacleKind = 'stump' | 'logs' | 'rock' | 'branch';
-export type RunnerItemKind = 'acorn' | 'leaf';
+export type RunnerItemKind = 'acorn' | 'heart';
 export type RunnerPose = 'run' | 'jump' | 'duck';
 
 export interface RunnerTrackConfig {
@@ -56,7 +56,7 @@ export interface RunnerTrackConfig {
         moss: number;
         acorn: number;
         acornCap: number;
-        leaf: number;
+        heartImage: string | null;
         heart: number;
     };
 }
@@ -136,7 +136,7 @@ const DEFAULTS: RunnerTrackConfig = {
         moss: 0x6f8a3a,
         acorn: 0xffec22,
         acornCap: 0x00eddb,
-        leaf: 0xffc93c,
+        heartImage: null,
         heart: 0xe8505b,
     },
 };
@@ -148,8 +148,8 @@ const BURST_S = 0.45;
 /**
  * An endless runner's track, seen from the side (Безкрайно бягане): an autumn forest at dusk – sky, sun, hills,
  * far trees and near trees drifting at their own speeds, a path with fallen leaves – a fox that runs (its legs
- * follow the distance), jumps and ducks, stumps, log piles, mossy boulders and low branches, acorns and gold
- * leaves, sparkles, and the hearts left. Pictures replace the drawn fox, obstacles and forest when the pack has
+ * follow the distance), jumps and ducks, stumps, log piles, mossy boulders and low branches, acorns and extra
+ * lives, sparkles, and the hearts left. Pictures replace the drawn fox, obstacles and forest when the pack has
  * them. The game sends the state every frame; a tap or a slide up is `jump`, a slide down `duck`. Origin = top-left.
  */
 export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommands, RunnerTrackOutput> {
@@ -161,6 +161,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     private readonly back = new Graphics();
     private readonly scenery = new Graphics();
     private readonly things = new Graphics();
+    private readonly lifeCount = new Text({ style: { fontSize: 18, fontWeight: 'bold', fill: 0xffffff, stroke: { color: 0x321609, width: 3 } } });
     private readonly view = new Container({ label: 'view' });
     private readonly clip = new Graphics();
     private readonly bursts: { x: number; y: number; colour: number; born: number }[] = [];
@@ -170,7 +171,8 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
 
     constructor(settings?: Settings<RunnerTrackConfig>, context?: ComponentContext) {
         super('RunnerTrack', DEFAULTS, settings, context);
-        this.view.addChild(this.back, this.scenery, this.things);
+        this.view.addChild(this.back, this.scenery, this.things, this.lifeCount);
+        this.lifeCount.position.set(33, 7);
         this.addChild(this.land, this.view, this.clip, this.near);
         this.view.mask = this.clip;
         this.eventMode = 'static';
@@ -254,7 +256,10 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         const blink = s.runner.safe && Math.floor(s.time * 10) % 2 === 0;
         this.fox(g, s, blink ? 0.35 : 1);
         this.sparks(g, s.time);
-        if (s.maxHearts > 1) for (let k = 0; k < s.maxHearts; k++) this.heart(g, 18 + k * 22, 18, k < s.hearts);
+        this.lifeCount.visible = s.hearts > 5;
+        if (this.lifeCount.visible) this.lifeCount.text = '× ' + s.hearts;
+        const slots = this.lifeCount.visible ? 1 : Math.max(s.hearts, s.maxHearts);
+        for (let k = 0; k < slots; k++) this.heart(g, 19 + k * 25, 19, k < s.hearts);
     }
 
     /** World positions are stable across tile boundaries and viewport changes. */
@@ -484,7 +489,7 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         return Math.max(0, Math.min(1, (this.config.width + 20 - x) / 24, (x + width + 60) / 48));
     }
 
-    /** An acorn (cap and nut) or a gold leaf that shines. */
+    /** An acorn (cap and nut) or a pulsing extra life. */
     private item(g: Graphics, kind: RunnerItemKind, x: number, y: number, time: number): void {
         const { assets } = this.config;
         if (kind === 'acorn') {
@@ -502,19 +507,18 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
             }
             return;
         }
-        const r = 10 * (1 + Math.sin(time * 6) * 0.08);
-        g.circle(x, y, r + 6).fill({ color: assets.leaf, alpha: 0.22 });
-        const pts: number[] = [];
-        for (let k = 0; k < 10; k++) {
-            const a = -Math.PI / 2 + (k / 10) * Math.PI * 2;
-            const rr = k % 2 ? r * 0.5 : r;
-            pts.push(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-        }
-        g.poly(pts).fill(assets.leaf).stroke({ color: 0xb8860b, width: 1.2 });
-        g.moveTo(x, y + r * 0.4).lineTo(x, y + r + 3).stroke({ color: 0xb8860b, width: 1.5 });
+        const size = 32 + Math.sin(time * 6) * 2;
+        g.circle(x, y, size * 0.65).fill({ color: 0xffef99, alpha: 0.36 });
+        this.heart(g, x, y, true, size);
     }
 
-    private heart(g: Graphics, x: number, y: number, full: boolean): void {
+    private heart(g: Graphics, x: number, y: number, full: boolean, size = 21): void {
+        const texture = this.loadedTexture(this.config.assets.heartImage);
+        if (texture) {
+            const h = size * texture.height / texture.width;
+            g.context.setFillStyle({ alpha: full ? 1 : 0.48 }).texture(texture, full ? 0xffffff : 0x373344, x - size / 2, y - h / 2, size, h);
+            return;
+        }
         const c = this.config.assets.heart;
         const shape = (gr: Graphics) => gr.circle(x - 4, y - 2, 4.6).circle(x + 4, y - 2, 4.6).poly([x - 8.4, y, x + 8.4, y, x, y + 9]);
         if (full) shape(g).fill(c);

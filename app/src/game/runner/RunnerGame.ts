@@ -7,7 +7,7 @@ import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { RunnerFactory, type RunnerComponents } from './RunnerFactory';
 import type { RunnerLogic } from './RunnerLogic';
 import { DEFAULT_RUNNER_CONFIG, type RunnerConfig } from './config';
-import { metres, score } from './moves';
+import { metres } from './moves';
 import { FOX, GROUND, LEVELS, obstacleBox } from './rules';
 import type { RunnerEmitted, RunnerPhase } from './types';
 
@@ -22,7 +22,7 @@ export interface RunnerOutput {
     landed: void;
     step: void;
     picked: void;
-    leaf: void;
+    heart: void;
     hit: void;
     over: void;
 }
@@ -31,20 +31,13 @@ type Emitted<T extends RunnerEmitted['type']> = Extract<RunnerEmitted, { type: T
 
 const BEST_KEY = 'runner.best';
 const MAX_FRAME = 0.05;
-/** How long a short message stays in the line, s. */
-const MESSAGE_S = 1.4;
 
-/**
- * „Безкрайно бягане“: every animation frame a TICK; a tap or a slide up on the track (`RunnerTrack`) is a JUMP, a
- * slide down a DUCK. The track gets the state each frame and a sparkle for every pickup or hit; short messages (a
- * gold leaf, a lost heart) stay a moment, otherwise the line shows the controls, then the best score.
- */
+/** Endless runner with on-screen controls and optional gestures. */
 export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerOutput> {
     private readonly factory: RunnerFactory;
     private logic!: RunnerLogic;
     private loop: Subscription | null = null;
-    private message = { text: '', until: 0 };
-    private display = { metres: '', acorns: '', status: '', phase: '' };
+    private display = { metres: '', acorns: '', phase: '' };
 
     constructor(settings: Settings<RunnerConfig> | undefined, host: GameHost) {
         super('Runner', DEFAULT_RUNNER_CONFIG, settings, host);
@@ -87,7 +80,6 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
     }
 
     protected newGame(level: string): void {
-        this.message = { text: '', until: 0 };
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
@@ -116,16 +108,6 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
             maxHearts: (LEVELS[ctx.level] ?? LEVELS.easy).hearts,
             over: ctx.over,
         });
-        if (this.message.text && ctx.time > this.message.until) {
-            this.message.text = '';
-            this.showState();
-        }
-    }
-
-    /** A short message in the line for a moment. */
-    private say(text: string): void {
-        this.message = { text, until: (this.logic.snapshot?.context.time ?? 0) + MESSAGE_S };
-        this.showState();
     }
 
     protected wire(): void {
@@ -134,20 +116,22 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         this.logic = this.factory.createLogic();
         this.listen(p.track.output.on('jump'), () => this.logic.send({ type: 'JUMP' }));
         this.listen(p.track.output.on('duck'), () => this.logic.send({ type: 'DUCK' }));
-        this.listen(p.tools.output.on('action'), (id) => id === 'NEW' && this.newGame(this.level));
+        this.listen(p.tools.output.on('action'), (id) => {
+            if (this.dialogOpen) return;
+            if (id === 'NEW') this.newGame(this.level);
+            if (id === 'JUMP' || id === 'DUCK') this.logic.send({ type: id });
+        });
         const on = <T extends RunnerEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => this.hideBanner());
         on('ducked', () => this.notify('ducked'));
         on('jumped', () => this.notify('jumped'));
         on('picked', (e) => {
-            p.track.commands.emit('burst', { x: e.x, y: e.y, colour: e.kind === 'leaf' ? 0xffd54f : 0xffe0b2 });
-            if (e.kind === 'leaf') this.say(t.leaf);
-            this.notify(e.kind === 'leaf' ? 'leaf' : 'picked');
+            p.track.commands.emit('burst', { x: e.x, y: e.y, colour: e.kind === 'heart' ? 0xff5469 : 0xffe0b2 });
+            this.notify(e.kind === 'heart' ? 'heart' : 'picked');
         });
-        on('hit', (e) => {
+        on('hit', () => {
             const y = this.logic.snapshot?.context.y ?? GROUND;
             p.track.commands.emit('burst', { x: FOX.x + FOX.w, y: y - FOX.h / 2, colour: 0xff6b6b });
-            if (e.hearts > 0) this.say(t.ouch);
             this.notify('hit');
         });
         on('over', (e) => {
@@ -161,7 +145,7 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         this.listen(this.logic.state$, () => this.showState());
     }
 
-    /** Counters, line and buttons – only when they change (this runs every frame). */
+    /** Counters and buttons – only when they change (this runs every frame). */
     private showState(): void {
         const s = this.logic?.snapshot;
         if (!s) return;
@@ -173,15 +157,11 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
             this.display.phase = phase;
             this.notify('phase', phase);
             p.track.commands.emit('setInteractive', phase === 'playing');
-            p.tools.commands.emit('showOnly', phase === 'playing' ? [] : ['NEW']);
+            p.tools.commands.emit('showOnly', phase === 'playing' ? ['DUCK', 'JUMP'] : ['NEW']);
         }
         const m = `${t.metres} ${metres(ctx)}`;
         if (m !== this.display.metres) p.metres.commands.emit('setText', (this.display.metres = m));
         const a = `${t.acorns} ${ctx.acorns}`;
         if (a !== this.display.acorns) p.acorns.commands.emit('setText', (this.display.acorns = a));
-        const best = Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, score(ctx));
-        const idle = ctx.distance < 2400 || !best ? t.hint : t.best.replace('{best}', String(best));
-        const status = phase === 'over' ? '' : ctx.waiting ? t.start : this.message.text || idle;
-        if (status !== this.display.status) p.status.commands.emit('setText', (this.display.status = status));
     }
 }

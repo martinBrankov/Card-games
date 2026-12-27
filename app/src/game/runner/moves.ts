@@ -19,8 +19,8 @@ export interface RunnerInput {
 
 const STEP_S = 1 / 240;
 const ITEM_R = 9;
-/** A gold leaf hangs this high: above one jump, within two. */
-export const LEAF_Y = GROUND - 190;
+/** Within a normal jump; the second jump is optional. */
+export const HEART_Y = GROUND - 140;
 const same = (context: RunnerContext): Step => ({ context, events: [] });
 
 /** A random number in [0, 1) from the context's seed (the context is a fresh copy). */
@@ -31,7 +31,7 @@ function random(c: RunnerContext): number {
 }
 
 export const metres = (c: RunnerContext): number => Math.floor(c.distance / METRE);
-export const score = (c: RunnerContext): number => metres(c) + c.acorns * POINTS.acorn + c.leaves * POINTS.leaf;
+export const score = (c: RunnerContext): number => metres(c) + c.acorns * POINTS.acorn;
 
 export function createContext(input: RunnerInput = {}): RunnerContext {
     const level = input.level ?? 'easy';
@@ -54,7 +54,6 @@ export function createContext(input: RunnerInput = {}): RunnerContext {
         hearts: lv.hearts,
         safe: 0,
         acorns: 0,
-        leaves: 0,
         time: 0,
         waiting: true,
         seed: Math.max(1, Math.floor(input.seed ?? Math.random() * 2147483646)),
@@ -72,7 +71,9 @@ export function jump(ctx: RunnerContext): Step {
     const c: RunnerContext = { ...ctx, waiting: false };
     if (c.grounded) return { context: { ...c, vy: JUMP, grounded: false, airJump: false, duck: 0, duckOnLanding: false }, events: [{ type: 'jumped', air: false }] };
     if (c.airJump) return { context: c, events: [] };
-    return { context: { ...c, vy: AIR_JUMP, airJump: true, duckOnLanding: false }, events: [{ type: 'jumped', air: true }] };
+    // A quick second press adds lift even while the first jump is still rising.
+    const vy = -Math.hypot(Math.min(0, c.vy), AIR_JUMP);
+    return { context: { ...c, vy, airJump: true, duckOnLanding: false }, events: [{ type: 'jumped', air: true }] };
 }
 
 export function duck(ctx: RunnerContext): Step {
@@ -82,7 +83,7 @@ export function duck(ctx: RunnerContext): Step {
     return { context: { ...c, vy: Math.max(c.vy, DIVE), duckOnLanding: true }, events: [{ type: 'ducked' }] };
 }
 
-/** The next obstacle at the right edge, maybe with acorns over it, under it or after it, now and then a gold leaf. */
+/** The next obstacle at the right edge, maybe with acorns over it, under it or after it, now and then a heart. */
 function spawn(c: RunnerContext): void {
     const lv = LEVELS[c.level] ?? LEVELS.easy;
     c.count += 1;
@@ -104,14 +105,18 @@ function spawn(c: RunnerContext): void {
             items.push({ id: 0, kind: 'acorn', x: x + o.w / 2 + u * 52, y: GROUND - o.h - 34 - 50 * (1 - u * u) });
         }
     }
-    const gap = c.speed * (lv.gap + random(c) * 0.9) + o.w;
+    let gap = c.speed * (lv.gap + random(c) * 0.9) + o.w;
     if (random(c) < 0.45) {
         // acorns on the path between this and the next
         const n = 2 + Math.floor(random(c) * 3);
         for (let k = 0; k < n; k++) items.push({ id: 0, kind: 'acorn', x: x + o.w + gap * 0.35 + k * 24, y: GROUND - 14 });
     } else if (random(c) < 0.12) {
-        // a gold leaf high up: two jumps reach it
-        items.push({ id: 0, kind: 'leaf', x: x + o.w + gap * 0.5, y: LEAF_Y });
+        // Leave a clear approach and room to finish even a late air jump.
+        // Include acceleration until the heart reaches the fox, not just the current speed.
+        const speed = Math.min(lv.top, c.speed + lv.accel * 5);
+        const offset = o.w + FOX.w + speed * 0.9;
+        items.push({ id: 0, kind: 'heart', x: x + offset, y: HEART_Y });
+        gap = offset + FOX.w + ITEM_R + speed * 1.4;
     }
     for (const item of items) c.items.push({ ...item, id: c.nextId++ });
     c.nextIn = gap;
@@ -160,7 +165,7 @@ function stepAll(c: RunnerContext, h: number, events: RunnerEmitted[]): void {
     c.items = c.items.filter((item) => {
         if (!overlaps(reach, { x: item.x - ITEM_R, y: item.y - ITEM_R, w: ITEM_R * 2, h: ITEM_R * 2 })) return item.x > -60;
         if (item.kind === 'acorn') c.acorns += 1;
-        else c.leaves += 1;
+        else c.hearts += 1;
         events.push({ type: 'picked', kind: item.kind, x: item.x, y: item.y });
         return false;
     });

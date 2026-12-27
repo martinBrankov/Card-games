@@ -39,7 +39,6 @@ export interface RunnerContext {
     hearts: number;
     safe: number;
     acorns: number;
-    leaves: number;
     time: number;
     /** Waiting for the first tap. */
     waiting: boolean;

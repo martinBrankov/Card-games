@@ -10,6 +10,8 @@ export interface ActionBarItem {
     heading?: string;
     /** Optional relative width for wider values between step buttons. */
     share?: number;
+    /** Time-sensitive game controls fire on contact instead of release. */
+    onDown?: boolean;
     icon?: IconAsset | null;
     variant?: ButtonVariant;
     /** Own looks per state, e.g. images (anything missing comes from `variant`). */
@@ -101,7 +103,7 @@ export class ActionBar extends Component<ActionBarConfig, ActionBarCommands, Act
             font: this.config.font,
             fontSize: this.config.fontSize,
         });
-        this.listen(button.output.on('press'), () => this.notify('action', item.id));
+        this.listen(button.output.on(item.onDown ? 'pressStart' : 'press'), () => this.notify('action', item.id));
         this.buttons.set(item.id, button);
         this.addChild(button);
     }

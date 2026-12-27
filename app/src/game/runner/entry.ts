@@ -10,7 +10,7 @@ export const entry = defineGame({
         game.output.on('landed').subscribe(() => play('land'));
         game.output.on('step').subscribe(() => play('gravel'));
         game.output.on('picked').subscribe(() => play('chip'));
-        game.output.on('leaf').subscribe(() => play('gem'));
+        game.output.on('heart').subscribe(() => play('gem'));
         game.output.on('hit').subscribe(() => play('error'));
         game.output.on('over').subscribe(() => play('lose'));
     },

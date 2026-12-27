@@ -2,8 +2,7 @@
  * Rules of „Безкрайно бягане“ (our own endless runner): a fox runs right through an autumn forest at dusk. A tap
  * (or a slide up) jumps – a second tap in the air jumps once more; a slide down ducks under a low branch (in the air
  * it drops fast and ducks on landing). Stumps, log piles and boulders must be jumped, branches ducked. Acorns are
- * picked up on the way, a gold leaf now and then. The run gets faster; a hit ends it (on the easy level the fox has
- * three hearts). The score is the metres run plus 5 for every acorn and 25 for a gold leaf.
+ * worth five points. Each heart adds a life. The run ends when no lives remain.
  */
 
 export const FIELD = { width: 360, height: 420 };
@@ -19,10 +18,10 @@ export const DUCK_S = 0.9;
 /** Pixels in a metre; a hit's safety (only with hearts to spare). */
 export const METRE = 40;
 export const SAFE_S = 1.5;
-export const POINTS = { acorn: 5, leaf: 25 };
+export const POINTS = { acorn: 5 };
 
 export type ObstacleKind = 'stump' | 'logs' | 'rock' | 'branch';
-export type ItemKind = 'acorn' | 'leaf';
+export type ItemKind = 'acorn' | 'heart';
 
 /** Sizes: a ground obstacle stands on the ground; a branch hangs with its bottom `gap` above the ground. */
 export const OBSTACLES: Record<ObstacleKind, { w: number; h: number; gap?: number }> = {
