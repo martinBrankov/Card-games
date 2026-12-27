@@ -4,7 +4,7 @@ import { Graphics, Sprite } from 'pixi.js';
 export function atmosphere(g: Graphics, sky: Sprite, room: number, time: number, fade: number) {
     g.clear();
     g.position.set(sky.x - sky.width / 2, sky.y - sky.height);
-    g.alpha = (1 - fade) * (room < 0 ? .4 : 1);
+    g.alpha = 1 - fade;
     if (!g.alpha) return;
     const forest = room < 0;
     g.scale.set(sky.width / (forest ? 1536 : 550), sky.height / (forest ? 1024 : 275));

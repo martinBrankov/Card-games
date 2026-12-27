@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — removed background blur in the first forest, retained the shading and restored the waterfall and mill opacity. Other scenes keep their previous filters.
+
 - **Супер Заек** — stronger cached blur for the first outdoor forest only, plus softer waterfall and mill highlights. Checked forest, mill and cave in mobile Chromium.
 
 - **Супер Заек** — four scrolling planes in the 25 relic trails and five equipment rooms. Added 12 GPT cutouts, capped short-room sky speed, added underwater parallax and softened the first forest backdrop. Tested the camera offsets in all 30 rooms in mobile Chromium.
