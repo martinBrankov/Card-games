@@ -109,7 +109,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.table, p.talon, p.botTricks, p.playerTricks, p.botHand, p.botSeat, p.playerSeat, p.playerHand, p.actions, p.banner];
+        return [p.backdrop, p.table, p.talon, p.botTricks, p.playerTricks, p.botHand, p.botSeat, p.playerSeat, p.playerHand, p.actions, p.banner, p.history];
     }
 
     private handOf(side: Side): Hand {
@@ -120,6 +120,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
 
     private bindPlayerInput(): void {
         const { actions, playerHand } = this.parts;
+        this.listen(this.parts.playerTricks.output.on('tap'), () => this.parts.history.commands.emit('open'));
         this.listen(actions.output.on('action'), (id) => this.logic.send({ type: id as ActionId }));
         this.listen(playerHand.output.on('tap'), (card) => this.onCardTap(card));
     }
@@ -215,8 +216,9 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         this.flash({ title: this.config.texts.closed, tone: 'warning' });
     }
 
-    private onTrickTaken({ winner }: Emitted<'trickTaken'>): void {
+    private onTrickTaken({ winner, cards, points }: Emitted<'trickTaken'>): void {
         this.trickWinner = winner;
+        if (winner === 'player') this.parts.history.commands.emit('add', { cards, points });
         this.parts.table.commands.emit('collect');
         this.notify('trickTaken', winner);
     }
@@ -260,6 +262,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         p.botHand.commands.emit('setCards', []);
         p.table.commands.emit('clear');
         p.playerTricks.commands.emit('setCards', []);
+        p.history.commands.emit('reset');
         p.botTricks.commands.emit('setCards', []);
         p.talon.commands.emit('setCards', { stock: [], trump: null });
         this.hideBanner();
@@ -340,6 +343,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
+        p.history.commands.emit('setSize', { width, height });
         if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);

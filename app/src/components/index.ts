@@ -22,6 +22,7 @@ export { Lobby, type LobbyConfig, type LobbyCommands, type LobbyOutput, type Lob
 export { Hand, type HandConfig, type HandCommands, type HandOutput, type IncomingCard, type OutgoingCard } from './Hand';
 export { PictureHand, type PictureHandConfig, type PictureHandCommands, type PictureHandOutput, type IncomingPictureCard, type OutgoingPictureCard } from './PictureHand';
 export { PicturePile, type PicturePileConfig, type PicturePileCommands, type PicturePileOutput } from './PicturePile';
+export { TrickHistory } from './TrickHistory';
 export { CardPile, shuffledDeck, type CardPileConfig, type CardPileCommands, type CardPileOutput } from './CardPile';
 export { CardTable, type CardTableConfig, type CardTableCommands, type CardTableOutput } from './CardTable';
 export { PlayerSeat, type PlayerSeatConfig, type PlayerSeatCommands, type PlayerSeatOutput } from './PlayerSeat';

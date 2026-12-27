@@ -14,6 +14,7 @@ export interface SantaseConfig {
         subtitle: string;
         talon: string;
         tricks: string;
+        history: { title: string; empty: string; total: string };
         /** Shown on the empty table. */
         hint: string;
         actions: { exchange: string; close: string; nextHand: string; newMatch: string };
@@ -45,6 +46,7 @@ export const DEFAULT_SANTASE_CONFIG: SantaseConfig = {
         subtitle: 'До 66 точки · мач до 11',
         talon: 'Талон',
         tricks: 'Взятки',
+        history: { title: 'Моите взятки', empty: 'Още нямаш взятки.', total: 'От взятки' },
         hint: 'Докосни карта 2 пъти',
         actions: { exchange: 'Смени 9', close: 'Затвори', nextHand: 'Следващо раздаване', newMatch: 'Нов мач' },
         suits: { S: '♠', H: '♥', D: '♦', C: '♣' },

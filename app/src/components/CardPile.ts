@@ -10,6 +10,7 @@ export interface CardPileConfig {
     cardWidth: number;
     texts: { label: string };
     showCount: boolean | null;
+    tapLabel?: boolean;
     assets: Partial<PlayingCardAssets>;
 }
 
@@ -155,7 +156,9 @@ export class CardPile extends Component<CardPileConfig, CardPileCommands, CardPi
         this.badge.position.set(w / 2 - 4, -h / 2 - 4);
         this.tell(this.badge, 'setValue', this.cards.length);
         this.caption.y = h / 2 + 8;
-        this.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
+        this.hitArea = this.config.tapLabel
+            ? new Rectangle(-Math.max(w, 80) / 2, -h / 2 - 12, Math.max(w, 80), this.layoutHeight + 12)
+            : new Rectangle(-w / 2, -h / 2, w, h);
     }
 
     private drawEmpty(w: number, h: number): void {

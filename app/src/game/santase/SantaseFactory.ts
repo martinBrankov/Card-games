@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, CardPile, CardTable, Hand, PlayerSeat, Talon, deckCards } from '../../components';
+import { ActionBar, TrickHistory, Backdrop, Banner, CardPile, CardTable, Hand, PlayerSeat, Talon, deckCards } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
@@ -18,6 +18,7 @@ export interface SantaseComponents {
     talon: Talon;
     table: CardTable;
     playerTricks: CardPile;
+    history: TrickHistory;
     playerHand: Hand;
     playerSeat: PlayerSeat;
     actions: ActionBar;
@@ -60,7 +61,8 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
             botTricks: this.createTricksPile(texts.tricks),
             talon: this.create(Talon, { cardWidth: TALON_CARD_WIDTH, texts: { label: texts.talon }, assets: this.cardAssets }),
             table: this.create(CardTable, { cardWidth: TABLE_CARD_WIDTH, cardScale: 1, seamless: true, assets: { cards: this.cardAssets } }),
-            playerTricks: this.createTricksPile(texts.tricks),
+            playerTricks: this.createTricksPile(texts.tricks + ' ›', true),
+            history: this.create(TrickHistory, { texts: { ...texts.history, points: texts.points }, assets: this.cardAssets }),
             playerHand: this.createPlayerHand(),
             playerSeat: this.createSeat(playerName, gold ? gold.avatar('player') : null, gold),
             actions: this.createActionBar(gold),
@@ -120,8 +122,8 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
         });
     }
 
-    private createTricksPile(label: string): CardPile {
-        return this.create(CardPile, { faceUp: false, cardWidth: TRICKS_CARD_WIDTH, texts: { label }, showCount: true, assets: this.cardAssets });
+    private createTricksPile(label: string, tapLabel = false): CardPile {
+        return this.create(CardPile, { faceUp: false, cardWidth: TRICKS_CARD_WIDTH, texts: { label }, showCount: true, tapLabel, assets: this.cardAssets });
     }
 
     private createActionBar(gold: GoldSkin | null): ActionBar {

@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Santase** — the lower-right pile opens this deal’s won pairs and trick points on either turn. Resets on table clear.
+
 - **Belot** — dismissing the hand summary deals again locally or marks the player ready online. Match results still offer a new game.
 
 - **Belot** — highlight the active portrait with one glowing rim and align the online countdown with that rim.
