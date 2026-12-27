@@ -36,7 +36,7 @@ const TRICK_CENTER = { x: 200, y: 318 };
 /** Top-left of the kitty row (centered on x). */
 const KITTY_SPOT = { x: 200, y: 112 };
 /** Top of the row above your hand. */
-const STAGE_Y = 338;
+const STAGE_Y = 312;
 const BANNER_SPOT = { x: 200, y: 240 };
 const PORTRAIT_SPOTS: Record<Seat, { x: number; y: number }> = {
     west: { x: 66, y: 120 },
@@ -531,7 +531,10 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         place(p.trick, TRICK_CENTER.x, TRICK_CENTER.y);
         place(p.banner, BANNER_SPOT.x, BANNER_SPOT.y);
         place(p.scores, (FRAME.width - p.scores.layoutWidth) / 2, this.tableMotion ? 370 - p.scores.layoutHeight / 2 : 304);
-        place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, this.tableMotion ? 400 : 426);
+        // Use the side margins left by height-limited phones while keeping the avatar clear.
+        const handScale = Math.min(width / p.hand.layoutWidth, scale * 1.14);
+        p.hand.scale.set(handScale);
+        p.hand.position.set((width - p.hand.layoutWidth * handScale) / 2, top + 400 * scale);
         place(p.trumps, (FRAME.width - p.trumps.layoutWidth) / 2, 652);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, 706);
     }
@@ -544,7 +547,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const portraits: Record<Seat, { x: number; y: number }> = { west: { x: 250, y: 200 }, east: { x: 950, y: 200 }, south: { x: 330, y: 462 } };
         for (const seat of SEATS) place(p.portraits[seat], portraits[seat].x, portraits[seat].y);
         center(p.kitty, 600, 60);
-        center(p.stage, 600, 262);
+        center(p.stage, 600, 237);
         place(p.trick, 600, 250);
         place(p.banner, 600, 200);
         place(p.scores, 600 - p.scores.layoutWidth / 2, this.tableMotion ? 350 - p.scores.layoutHeight / 2 : 264);

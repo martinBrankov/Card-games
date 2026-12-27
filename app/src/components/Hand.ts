@@ -32,6 +32,8 @@ export interface HandConfig {
     fan: number;
     /** Maximum card width when a fan shares a tight row with other controls. */
     fanLimit?: number;
+    /** Tighten the fan towards this spacing as the hand fills up. */
+    fullFan?: { count: number; spread: number };
     /** How much the outer cards drop (px). */
     arc: number;
     selectMode: 'none' | 'single' | 'multi';
@@ -350,7 +352,10 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         // Adapt only face-up fans. Community rows, stock and hidden hands keep their own geometry.
         const adapt = this.uiLook.tableLayout && this.config.faceUp && this.config.fan > 0 && maxWidth >= 280;
         const limit = Math.min(82, this.config.fanLimit ?? 82, cardWidth + 34);
-        const step = adapt ? Math.min(spread, .53) : spread;
+        const full = this.config.fullFan;
+        const normal = adapt ? Math.min(spread, .53) : spread;
+        const fullness = full ? Math.max(0, Math.min(1, 2 * n / full.count - 1)) : 0;
+        const step = full ? normal + (full.spread - normal) * fullness : normal;
         const width = adapt ? Math.min(limit, (maxWidth - 8) / (1.14 + (n - 1) * step)) : cardWidth;
         const scale = width / cardWidth;
         const spacing = n > 1 ? Math.min(width * step, (maxWidth - width) / (n - 1)) : 0;

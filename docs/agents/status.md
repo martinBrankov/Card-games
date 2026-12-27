@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **3-5-8** — larger player cards use the phone margins and spread out from 16 to 8. The optional Hand.fullFan setting leaves other games unchanged.
+
 - **Santase** — the lower-right pile opens this deal’s won pairs and trick points on either turn. Resets on table clear.
 
 - **Belot** — dismissing the hand summary deals again locally or marks the player ready online. Match results still offer a new game.
