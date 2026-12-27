@@ -55,13 +55,12 @@
 
 ✅ **GPT:** масата, портретите, бутоните, табелките (от „Злато“).
 
-🟡 **Плоско (Codex, с код):** `black-peter/black-peter-face.png` – лицето на картата „Черен Петър“: черна котка и вграден надпис „ЧЕРЕН ПЕТЪР“ / „ЧП“.
+✅ **GPT** — `black-peter/black-peter-face.png` (360 × 504 px) с коронована черна котка, огледална композиция като при поповете, индекс „ЧП“ и лапички.
 
 ❌ **Липсва:**
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `black-peter/face` | картата „Черен Петър“ | 2:3 | прозрачен | Playing card in exactly the same paper, border and corners as the gold deck (5:7, rounded): in the centre a sleek black cat with golden eyes sitting in an oval gold frame, a few gold stars; in both corners, instead of an index, a small black cat head. No words. |
 | `shared/avatar-maria` | портрет „Мария“ | | | виж [shared.md](shared.md) – сега Мария е с мъжки портрет |
 
 Плюс общите: лицата 9 – A, `shared/badge` (броят карти до всеки играч).

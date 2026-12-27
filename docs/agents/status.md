@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Black Peter** — the dedicated GPT cat face now matches the mirrored court cards, with ЧП and paw corners. Same pack role and size.
+
 - **3-5-8** — larger player cards use the phone margins and spread out from 16 to 8. The optional Hand.fullFan setting leaves other games unchanged.
 
 - **Santase** — the lower-right pile opens this deal’s won pairs and trick points on either turn. Resets on table clear.
