@@ -1,9 +1,9 @@
 import { readLevels, writeLevel } from '../base/GameStorage';
 import type { Modal, Settings } from '../../components';
-import type { GameHost } from '../base/GameHost';
+import type { GameHost, SceneSize } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
-import { FallingBlocksFactory, type FallingBlocksComponents } from './FallingBlocksFactory';
+import { NEXT_PANEL, FallingBlocksFactory, type FallingBlocksComponents } from './FallingBlocksFactory';
 import type { FallingBlocksLogic } from './FallingBlocksLogic';
 import { DEFAULT_FALLING_BLOCKS_CONFIG, type FallingBlocksConfig } from './config';
 import { COLOUR, cellsOf, dropDistance, shape, stepMs } from './rules';
@@ -71,6 +71,17 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
         this.clock = setInterval(() => this.fall(), CLOCK_MS);
     }
 
+    protected override layout(size: SceneSize): void {
+        super.layout(size);
+        const { well, drop } = this.p;
+        drop.scale.copyFrom(well.scale);
+        // Keep the drop pad just below the next-piece preview, including its 26px title.
+        drop.position.set(
+            well.x + (well.layoutWidth - (NEXT_PANEL + drop.layoutWidth) / 2) * well.scale.x,
+            well.y + (NEXT_PANEL + 26 + 14) * well.scale.y,
+        );
+    }
+
     protected newGame(level: string): void {
         this.waited = 0;
         this.logic.send({ type: 'NEW_GAME', level });
@@ -101,11 +112,11 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
         this.logic = this.factory.createLogic();
         this.listen(p.well.output.on('tap'), () => this.logic.send({ type: 'TURN' }));
         this.listen(p.well.output.on('slide'), (dir) => this.logic.send({ type: dir === 'left' ? 'LEFT' : dir === 'right' ? 'RIGHT' : 'DROP' }));
+        this.listen(p.drop.output.on('action'), () => this.logic.send({ type: 'DROP' }));
         this.listen(p.pad.output.on('action'), (id) => {
             if (id === 'LEFT') this.logic.send({ type: 'LEFT' });
             if (id === 'RIGHT') this.logic.send({ type: 'RIGHT' });
             if (id === 'TURN') this.logic.send({ type: 'TURN' });
-            if (id === 'DROP') this.logic.send({ type: 'DROP' });
             if (id === 'NEW') this.newGame(this.level);
         });
         const on = <T extends FallingBlocksEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -157,6 +168,7 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
         p.lines.commands.emit('setText', `${t.lines} ${ctx.lines}`);
         const best = Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, phase === 'over' ? ctx.score : 0);
         p.status.commands.emit('setText', t.status.replace('{speed}', String(ctx.speed)).replace('{best}', String(best)));
-        p.pad.commands.emit('showOnly', phase === 'playing' ? ['LEFT', 'TURN', 'RIGHT', 'DROP'] : ['NEW']);
+        p.drop.visible = phase === 'playing';
+        p.pad.commands.emit('showOnly', phase === 'playing' ? ['LEFT', 'TURN', 'RIGHT'] : ['NEW']);
     }
 }

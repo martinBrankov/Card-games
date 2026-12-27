@@ -13,8 +13,10 @@ export interface FallingBlocksComponents extends PuzzleScreen {
     lines: TextPlate;
     status: TextPlate;
     pad: ActionBar;
+    drop: ActionBar;
 }
 
+export const NEXT_PANEL = 96;
 const TITLE = 'fallingBlocksTitle';
 const BACKGROUND = GameFactory.backgroundRole('falling-blocks');
 
@@ -36,29 +38,33 @@ export class FallingBlocksFactory extends GameFactory<FallingBlocksConfig, Falli
     createComponents(): FallingBlocksComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const well = this.create(BlockWell, { assets: { fallingBlocksGemImage: this.optionalAsset('fallingBlocksGem') }, cols: COLS, rows: ROWS, cell: 26, panel: 96, texts: { next: t.next } });
+        const well = this.create(BlockWell, { assets: { fallingBlocksGemImage: this.optionalAsset('fallingBlocksGem') }, cols: COLS, rows: ROWS, cell: 26, panel: NEXT_PANEL, texts: { next: t.next } });
         const score = kit.plate('', 170);
         const lines = kit.plate('', 170);
         const status = kit.line('', 376, 26);
-        const pad = kit.bar(
-            [
-                { id: 'LEFT', label: t.left },
-                { id: 'TURN', label: t.turn },
-                { id: 'RIGHT', label: t.right },
-                { id: 'DROP', label: t.drop },
-                { id: 'NEW', label: t.newGame, gold: true },
+        const size = 76;
+        const pad = this.create(ActionBar, {
+            maxWidth: 340, buttonHeight: size, gap: (340 - 3 * size) / 2, visible: ['LEFT', 'TURN', 'RIGHT'],
+            actions: [
+                { id: 'LEFT', label: t.left, directionPad: 'left', onDown: true },
+                { id: 'TURN', label: t.turn, directionPad: 'rotate', onDown: true },
+                { id: 'RIGHT', label: t.right, directionPad: 'right', onDown: true },
+                { id: 'NEW', label: t.newGame, assets: kit.gold.button('gold') },
             ],
-            { maxWidth: 376, fontSize: 17 },
-        );
+        });
+        const drop = this.create(ActionBar, {
+            maxWidth: size, buttonHeight: size,
+            actions: [{ id: 'DROP', label: t.drop, directionPad: 'drop', onDown: true }],
+        });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, well, score, lines, status, pad,
+            backdrop, title, menu, banner, well, score, lines, status, pad, drop,
             plates: [score, lines],
             body: [well, status, pad],
-            all: [backdrop, title, menu, score, lines, well, status, pad, banner],
+            all: [backdrop, title, menu, score, lines, well, status, pad, drop, banner],
         };
     }
 

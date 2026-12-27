@@ -1,6 +1,6 @@
 import { LayoutMotion } from './base/layoutMotion';
 
-import { Button, Panel, type SkinAsset, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type IconAsset, type Settings } from '../elements';
+import { Button, type ButtonConfig, Panel, type SkinAsset, type ButtonAssets, type ButtonVariant, type DeepPartial, type FontKind, type IconAsset, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 export interface ActionBarItem {
@@ -12,7 +12,7 @@ export interface ActionBarItem {
     share?: number;
     /** Time-sensitive game controls fire on contact instead of release. */
     onDown?: boolean;
-    directionPad?: 'up' | 'down';
+    directionPad?: ButtonConfig['directionPad'];
     icon?: IconAsset | null;
     variant?: ButtonVariant;
     /** Own looks per state, e.g. images (anything missing comes from `variant`). */

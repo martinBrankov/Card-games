@@ -34,7 +34,7 @@ export interface ButtonAssets {
 
 export interface ButtonConfig extends ControlConfig {
     /** Round direction pad. Keep the descriptive label for the control. */
-    directionPad?: 'up' | 'down';
+    directionPad?: 'up' | 'down' | 'left' | 'right' | 'rotate' | 'drop';
     texts: { label: string };
     /** Icon: built-in name ('play', 'plus'…), asset alias / URL, or Texture. */
     icon: IconAsset | null;
@@ -323,12 +323,25 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
             const held = this.state === 'pressed';
             const r = Math.min(w, h) / 2 - 1;
             const s = r * 0.36;
-            const dy = direction === 'up' ? s : -s;
+
             pad.position.set(w / 2, h / 2);
             pad.alpha = this.state === 'disabled' ? 0.55 : 1;
             pad.clear().circle(0, 0, r).fill({ color: held ? 0x433622 : 0x101014, alpha: 0.95 })
                 .stroke({ color: held ? 0xffffff : 0xffd98a, width: 1.5 });
-            pad.poly([0, -1.1 * dy, 1.05 * s, 0.7 * dy, -1.05 * s, 0.7 * dy]).fill(0xffffff);
+            if (direction === 'rotate') {
+                pad.beginPath().arc(0, 0, s, 0.19 * Math.PI, 1.82 * Math.PI)
+                    .stroke({ color: 0xffffff, width: s * 0.36, cap: 'round' });
+                pad.poly([0.18 * s, -0.38 * s, 1.34 * s, -1.08 * s, 1.25 * s, 0.18 * s]).fill(0xffffff);
+            } else if (direction === 'drop') {
+                pad.rect(-0.2 * s, -1.25 * s, 0.4 * s, 1.15 * s)
+                    .poly([-s, -0.16 * s, s, -0.16 * s, 0, 0.8 * s])
+                    .roundRect(-s, s, 2 * s, 0.3 * s, 0.1 * s).fill(0xffffff);
+            } else {
+                const d = direction === 'up' || direction === 'left' ? s : -s;
+                pad.poly(direction === 'left' || direction === 'right'
+                    ? [-1.1 * d, 0, 0.7 * d, 1.05 * s, 0.7 * d, -1.05 * s]
+                    : [0, -1.1 * d, 1.05 * s, 0.7 * d, -1.05 * s, 0.7 * d]).fill(0xffffff);
+            }
             return;
         }
         const look = this.currentLook();

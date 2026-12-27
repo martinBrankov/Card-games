@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Falling Blocks** — three round movement and rotation controls below the board, separate drop arrow below the next piece.
+
 - **Runner** — pine and maple layers render at full opacity at all scroll positions.
 
 - **Lights Out** — night terrace, amber and smoky glass lamps, sapphire frame from the loading banner style. Checked touch input at all three sizes, logic simulation and typecheck.
