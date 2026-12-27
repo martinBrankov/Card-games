@@ -24,7 +24,8 @@ WATCH = """rail => {
         requestAnimationFrame(sample);
     }
     sample();
-    setInterval(() => {
+    const autoplay = setInterval(() => {
+        if (check.plays >= 8) return clearInterval(autoplay);
         const bid = find('[data-bid=AT]:enabled') || find('[data-bid=PASS]:enabled');
         if (bid) return bid.click();
         const card = find('.mine:enabled:not(.unavailable)');
@@ -45,6 +46,17 @@ async def main():
             await page.goto(base + 'play.html?game=belot&skin=emerald', wait_until='domcontentloaded')
             await page.locator('main.bidding .rail').evaluate(WATCH)
             await page.wait_for_function('window.belotCheck.plays >= 3', timeout=45000)
+            panel = page.locator('#modal[open] #panel')
+            await panel.get_by_text('Край на раздаването', exact=True).wait_for(timeout=60000)
+            assert not await panel.get_by_text('Следващо раздаване').count()
+            if height == 620:
+                await panel.get_by_role('button', name='Взятки').click()
+                await panel.get_by_role('button', name='Резултати').click()
+                await page.keyboard.press('Escape')
+            else:
+                await panel.locator('.close').click()
+            await page.locator('main.bidding #hand .mine').first.wait_for(timeout=10000)
+            assert not await panel.count()
             result = await page.evaluate('window.belotCheck')
             print(height, result)
             assert result['moved'] == result['blinked'] == result['doubleRim'] == 0, result

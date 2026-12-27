@@ -64,6 +64,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
     /** The notice on the table stays until the next table. */
     let held = false;
     let pendingResults = false;
+    let advanceOnClose = false;
     /** The online side's question is open: closing it is an answer too. */
     let asking = false;
     const name = (seat: Seat) => seat === 'south' ? 'Ти' : escape(state?.names[seat] ?? '');
@@ -85,11 +86,14 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         game.commands.emit('answer', value);
     }
     function close() {
+        if (!modal.open) return;
         if (asking) return answer('back');
         modal.close();
-        if (pendingResults) results();
+        if (pendingResults) return results();
+        if (advanceOnClose && state?.phase === 'handOver') game.commands.emit('act', 'NEXT_HAND');
     }
-    function show(title: string, body: string, actions: Action[]) {
+    function show(title: string, body: string, actions: Action[], handSummary = false) {
+        advanceOnClose = handSummary;
         panel.innerHTML = '<button class="close" aria-label="Затвори">' + icon('close') + '</button>' +
             '<svg viewBox="0 0 100 100"><use href="#mark"/></svg><h2>' + title + '</h2>' + body +
             actions.map(([text,,id],i) => '<button data-action="' + i + '" class="' + (i ? '' : 'primary') + '">' +
@@ -140,15 +144,17 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         const s = state.score;
         const rows = s ? tab('От карти', pair(s.cards)) + tab('Анонси', pair(s.declarations)) +
             tab('Белот', pair(s.belot)) + tab('Точки', pair(s.gamePoints)) : '';
+        const actions: Action[] = [];
+        if (end) actions.push(['Нова игра', () => {
+            modal.close();
+            rounds = [];
+            game.commands.emit('act', 'NEW_MATCH');
+        }, 'renew']);
+        actions.push(['Взятки', tricks, 'history']);
         show(end ? (state.points.us > state.points.them ? 'Победа' : 'Загуба') : 'Край на раздаването',
             teams + rows + tab('Общо', pair(state.points)) +
-            (state.online && !end ? '<p>Раздаваме, когато всички са готови, най-късно след ' + Math.round((state.clock?.total ?? 20000) / 1000) + ' секунди.</p>' : ''), [
-            [end ? 'Нова игра' : 'Следващо раздаване', () => {
-                modal.close();
-                if (end) rounds = [];
-                game.commands.emit('act', end ? 'NEW_MATCH' : 'NEXT_HAND');
-            }, 'renew'], ['Взятки', tricks, 'history'],
-        ]);
+            (state.online && !end ? '<p>Затвори, за да потвърдиш готовност. Раздаваме, когато всички са готови, най-късно след ' + Math.round((state.clock?.total ?? 20000) / 1000) + ' секунди.</p>' : ''),
+            actions, !end);
     }
     const done = () => state?.phase === 'matchOver' || state?.phase === 'handOver';
     function tricks() {
@@ -159,7 +165,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
                 '<span>' + name(t.winner) + '<br><b>' + t.points + ' т.</b></span></div>';
         }).join('');
         show('Взятки', teams + tab('От карти', totals) + (rows || '<p>Тук ще виждаш картите и точките след всяка завършена взятка.</p>'),
-            [done() ? ['Резултати', results] : ['Към масата', close]]);
+            [done() ? ['Резултати', results] : ['Към масата', close]], state?.phase === 'handOver');
     }
     $('#score').onclick = () => {
         if (!state) return;

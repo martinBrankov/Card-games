@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Belot** — dismissing the hand summary deals again locally or marks the player ready online. Match results still offer a new game.
+
 - **Belot** — highlight the active portrait with one glowing rim and align the online countdown with that rim.
 
 - **Belot** — keep the table rail, crest and player portraits stable through bidding and trick animations. Mobile regression check in `app/tools/check/belot_table.py`.
