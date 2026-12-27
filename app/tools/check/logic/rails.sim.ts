@@ -1,4 +1,5 @@
 /** „Релси“: the pieces join the right sides, puzzles are made the same from a seed, never start solved, and the fewest taps solve them; the machine runs a puzzle to the end. Run with `node tools/check/logic.mjs rails`. */
+import { across } from '../../../src/game/rails/trackPath';
 import { RailsLogic } from '../../../src/game/rails/RailsLogic';
 import { arrived, createContext, openPuzzle, starsFor, turn } from '../../../src/game/rails/moves';
 import { MODES, links, makePuzzle, through, trace, turnTile, turnsNeeded, type Board, type Tile } from '../../../src/game/rails/rules';
@@ -8,6 +9,17 @@ const check = (name: string, ok: boolean, info = '') => {
     if (!ok) failures++;
     console.log(`${ok ? '✓' : '✗'} ${name} ${info}`);
 };
+
+const edges = [{ x: 0.5, y: 0 }, { x: 1, y: 0.5 }, { x: 0.5, y: 1 }, { x: 0, y: 0.5 }];
+for (const from of [0, 1, 2, 3] as const) {
+    for (const to of [0, 1, 2, 3] as const) {
+        if (from === to) continue;
+        const path = across(from, to);
+        check(`gold and train path ${from} to ${to} meets tile edges in either direction`,
+            JSON.stringify([path[0], path[path.length - 1]]) === JSON.stringify([edges[from], edges[to]]) &&
+            JSON.stringify(path) === JSON.stringify(across(to, from).reverse()));
+    }
+}
 
 const t = (kind: Tile['kind'], turn = 0): Tile => ({ kind, turn, locked: false });
 check('a straight joins north–south, turned once east–west', JSON.stringify(links(t('straight'))) === '[[0,2]]' && through(t('straight', 1), 3) === 1);

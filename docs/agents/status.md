@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Rails** — transparent tiles and animated gold route before departure. Verified all 12 entry/exit combinations, puzzle simulations and a full mobile run.
+
 - **Tabla** — repaired all four outer mitres on the 1440 × 1092 board and aligned the checker geometry. Tested corner clearance at three widths, gameplay and mobile layouts.
 
 - **Pinball** — neon dragon artwork, floating scores and open kicker lanes. Six blocked positions reproduced before and cleared after the change. Mobile Chromium verified all four score amounts.

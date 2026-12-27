@@ -22,8 +22,6 @@ export const RAILS_ART = {
     grass: 'railsGrass',
     rock: 'railsRock',
     bolt: 'railsBolt',
-    /** The frame round a tile with track (Martin: the squares styled); without it a pale gold line. */
-    frame: 'railsFrame',
     train: 'railsTrain',
     station: 'railsStation',
 } as const;
@@ -55,7 +53,7 @@ export class RailsFactory extends GameFactory<RailsConfig, RailsComponents, Rail
     createComponents(): RailsComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: RAILS_FIELD.width, height: RAILS_FIELD.height, surface: false });
+        const field = this.create(PhysicsField, { width: RAILS_FIELD.width, height: RAILS_FIELD.height, surface: false, guidesOnFloor: true });
         const puzzle = kit.plate('', 210);
         const moves = kit.plate('', 150);
         const hint = kit.line(t.hint, 360, 22).asHint();

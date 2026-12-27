@@ -250,13 +250,9 @@
 
 Начертай пътя: нищо (хартията и линиите вече са едно).
 
-## Рамката на плочките в Релси (10.12.2026) – ✅ нарисувано и свързано в Gold на 12.12.2026
+## Релси — прозрачни плочки
 
-Мартин: „рамките на квадратите на релсите трябва да се стилизират“. Около всяка плочка с релси стои рамка (под плочката, отгоре е поляната на фона).
-
-| код | роля | какво | форма | фон | описание |
-|---|---|---|---|---|---|
-| `rails/frame` | `railsFrame` | рамката на плочка | 1:1 | прозрачен отвътре | A square frame seen straight from above for a tile of a railway puzzle: a thin border (about 6 % of the width) of polished walnut with a fine gold inlay line on its inner edge and a small brass rivet in each corner, the WHOLE inside fully transparent; the frame touches all four edges of the canvas |
+Рамката `railsFrame` остава в архива. Играта показва самите релси върху поляната и позлатява свързания маршрут.
 
 ## Кулата на крана (10.12.2026) – ✅ нарисувано и свързано в Gold на 12.12.2026
 

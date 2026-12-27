@@ -147,6 +147,8 @@ export interface PhysicsFieldConfig {
      * screen's background shows through (the building games: one landscape from the title to the buttons).
      */
     surface: boolean;
+    /** Draw route markings over floor tiles but below the vehicles and scenery. */
+    guidesOnFloor: boolean;
     assets: {
         /** The surface (asset alias), stretched to the field; null = drawn. */
         background: string | null;
@@ -210,6 +212,7 @@ const DEFAULTS: PhysicsFieldConfig = {
     bleed: null,
     zoom: 1,
     surface: true,
+    guidesOnFloor: false,
     assets: {
         background: null,
         color: 0x10241a,
@@ -283,6 +286,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
     constructor(settings?: Settings<PhysicsFieldConfig>, context?: ComponentContext) {
         super('PhysicsField', DEFAULTS, settings, context);
         this.world.addChild(this.decor.under, this.areaLayer, this.decor.back, ...this.layers, this.decor.front, this.guides, this.sparks);
+        if (this.config.guidesOnFloor) this.world.setChildIndex(this.guides, this.world.getChildIndex(this.layers[1]));
         this.addChild(this.surface, this.picture, this.world, this.clipMask, this.softMask);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.press(e));

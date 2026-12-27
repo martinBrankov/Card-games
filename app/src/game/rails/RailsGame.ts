@@ -1,6 +1,6 @@
 import { readJson, writeJson } from '../base/GameStorage';
 import { animationFrames, type Subscription } from 'rxjs';
-import type { FieldArea, FieldDecor, FieldGuide, FieldPose, Modal, Settings } from '../../components';
+import type { FieldGuide, FieldPose, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { Vec } from '../physics/vec';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -9,7 +9,8 @@ import { DEFAULT_RAILS_CONFIG, type RailsConfig } from './config';
 import type { RailsEmitted, RailsPhase } from './moves';
 import { RAILS_FIELD, RailsFactory, type RailsComponents } from './RailsFactory';
 import type { RailsLogic } from './RailsLogic';
-import { MODES, links, type Board, type Leg, type Side } from './rules';
+import { MODES, links, type Board, type Leg } from './rules';
+import { across } from './trackPath';
 
 export interface RailsCommands {
     restart: void;
@@ -36,31 +37,8 @@ const TRAIN_SPEED = 3;
 /** Room for the stations at the sides, px. */
 const SIDE = 28;
 const RAIL = 0x5a4632;
-/**
- * The square round each tile with track (Martin: the tiles must show as squares on the meadow, „styled“): a faint
- * shade under it and its frame picture (`railsFrame`) round it – without the picture a pale gold line.
- */
-const SQUARE = { fill: 0x2a2010, alpha: 0.16, line: 0xf2dc9a, inset: 1 };
-
-/** The middle of a side of a cell (unit square, 0–1). */
-const SIDE_AT: Record<Side, Vec> = { 0: { x: 0.5, y: 0 }, 1: { x: 1, y: 0.5 }, 2: { x: 0.5, y: 1 }, 3: { x: 0, y: 0.5 } };
-
-/** Points of a track across a unit cell from side a to side b (a quarter circle for a curve). */
-function across(a: Side, b: Side): Vec[] {
-    const p = SIDE_AT[a];
-    const q = SIDE_AT[b];
-    if ((a + 2) % 4 === b) return [p, q];
-    // the curve turns round the corner the two sides share
-    const corner = { x: p.x === 0.5 ? q.x : p.x, y: p.y === 0.5 ? q.y : p.y };
-    const from = Math.atan2(p.y - corner.y, p.x - corner.x);
-    let to = Math.atan2(q.y - corner.y, q.x - corner.x);
-    if (to - from > Math.PI) to -= 2 * Math.PI;
-    if (from - to > Math.PI) to += 2 * Math.PI;
-    return Array.from({ length: 7 }, (_, i) => {
-        const t = from + ((to - from) * i) / 6;
-        return { x: corner.x + Math.cos(t) * 0.5, y: corner.y + Math.sin(t) * 0.5 };
-    });
-}
+const GOLD_SECONDS = 1.15;
+const DEPARTURE_PAUSE = 0.22;
 
 /**
  * „Релси“: a board of track tiles – tap one to turn it a quarter; when the track from the station on the
@@ -77,6 +55,8 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
     private shown: number[] = [];
     private path: Vec[] = [];
     private ride = 0;
+    private goldTime = 0;
+    private baseTracks: FieldGuide[] = [];
 
     constructor(settings: Settings<RailsConfig> | undefined, host: GameHost) {
         super('Rails', DEFAULT_RAILS_CONFIG, settings, host);
@@ -143,7 +123,7 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         const on = <T extends RailsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('puzzle', () => this.openPuzzle());
         on('turned', () => this.notify('turned'));
-        on('joined', (e) => this.depart(e.legs));
+        on('joined', (e) => this.prepareRoute(e.legs));
         on('won', (e) => {
             const t = this.config.texts;
             const ctx = this.logic.snapshot?.context;
@@ -168,11 +148,14 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         const f = this.p.field.commands;
         f.emit('setBodies', []);
         const c = this.cell;
-        f.emit('setAreas', this.squares());
-        f.emit('setDecor', this.frames());
+        this.goldTime = 0;
+        this.baseTracks = [];
+        f.emit('setGuides', []);
         board.tiles.forEach((tile, i) => {
             const { x, y } = this.centre(i);
-            f.emit('addBody', { id: TILE_VIEW + i, shape: { type: 'box', width: c - 2, height: c - 2 }, x, y, angle: (tile.turn * Math.PI) / 2, picture: this.factory.art(tile.kind), color: tile.kind === 'rock' ? 0x7a7268 : 0x8aa85a, edge: 0x4a5a2a, layer: 0 });
+            // No backing squares. Without artwork the track is drawn by drawTracks().
+            const picture = this.factory.art(tile.kind);
+            if (picture || tile.kind === 'rock') f.emit('addBody', { id: TILE_VIEW + i, shape: { type: 'box', width: c, height: c }, x, y, angle: (tile.turn * Math.PI) / 2, picture, color: 0x7a7268, edge: 0x4a5a2a, layer: 0 });
             if (tile.locked) f.emit('addBody', { id: BOLT_VIEW + i, shape: { type: 'circle', radius: c * 0.09 }, x: x - c * 0.32, y: y - c * 0.32, picture: this.factory.art('bolt'), color: 0xc9a24b, edge: 0x5a4010, layer: 2 });
         });
         const station = (id: number, row: number, right: boolean) => ({ id, shape: { type: 'box' as const, width: SIDE - 4, height: c * 0.9 }, x: right ? this.origin.x + c * board.width + SIDE / 2 - 2 : this.origin.x - SIDE / 2 + 2, y: this.origin.y + c * (row + 0.5), picture: this.factory.art('station'), mirror: right, color: 0xb05a3a, edge: 0x4a2010, layer: 1 });
@@ -180,28 +163,6 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         f.emit('addBody', station(STATION_VIEW + 1, board.end, true));
         f.emit('addBody', { id: TRAIN_VIEW, shape: { type: 'box', width: c * 0.78, height: c * 0.42 }, x: this.origin.x - c * 0.3, y: this.origin.y + c * (board.start + 0.5), picture: this.factory.art('train'), color: 0x2a4a6a, edge: 0x101820, layer: 3 });
         this.drawTracks();
-    }
-
-    /** A square round every tile with track on it (grass and rock stay part of the meadow). */
-    private squares(): FieldArea[] {
-        const half = this.cell / 2 - SQUARE.inset;
-        return this.board.tiles.flatMap((tile, i) => {
-            if (tile.kind === 'grass' || tile.kind === 'rock') return [];
-            const { x, y } = this.centre(i);
-            const points = [{ x: x - half, y: y - half }, { x: x + half, y: y - half }, { x: x + half, y: y + half }, { x: x - half, y: y + half }];
-            return [{ points, color: SQUARE.fill, alpha: SQUARE.alpha, edge: this.factory.art('frame') ? undefined : SQUARE.line }];
-        });
-    }
-
-    /** The frame picture round every tile with track, under the tiles (none without the picture). */
-    private frames(): FieldDecor[] {
-        const frame = this.factory.art('frame');
-        if (!frame) return [];
-        return this.board.tiles.flatMap((tile, i) => {
-            if (tile.kind === 'grass' || tile.kind === 'rock') return [];
-            const { x, y } = this.centre(i);
-            return [{ picture: frame, x, y: y + this.cell / 2, width: this.cell }];
-        });
     }
 
     private centre(i: number): Vec {
@@ -219,16 +180,23 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
             const o = this.centre(i);
             for (const [a, b] of links(shownTile)) guides.push({ points: across(a, b).map((p) => ({ x: o.x + (p.x - 0.5) * c, y: o.y + (p.y - 0.5) * c })), color: RAIL, width: Math.max(3, c * 0.1) });
         });
+        this.baseTracks = guides;
         this.p.field.commands.emit('setGuides', guides);
     }
 
     // ---------------------------------------------------------------- the train
 
     /** The train's way: from the left station through every cell of the track to the right one. */
-    private depart(legs: Leg[]): void {
+    private prepareRoute(legs: Leg[]): void {
         const c = this.cell;
         const pts: Vec[] = [{ x: this.origin.x - c * 0.3, y: this.origin.y + c * (this.board.start + 0.5) }];
-        for (const leg of legs) for (const p of across(leg.from, leg.to)) pts.push({ x: this.origin.x + c * (leg.x + p.x), y: this.origin.y + c * (leg.y + p.y) });
+        for (const leg of legs) {
+            // Adjacent tiles share one endpoint. Keep it only once for a continuous tangent.
+            const segment = across(leg.from, leg.to);
+            for (const p of segment.slice(pts.length === 1 ? 0 : 1)) {
+                pts.push({ x: this.origin.x + c * (leg.x + p.x), y: this.origin.y + c * (leg.y + p.y) });
+            }
+        }
         pts.push({ x: this.origin.x + c * (this.board.width + 0.4), y: this.origin.y + c * (this.board.end + 0.5) });
         this.path = pts;
         this.ride = 0;
@@ -254,7 +222,61 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         });
         if (poses.length) this.p.field.commands.emit('moveBodies', poses);
         if (moved) this.drawTracks();
-        if (this.phase === 'riding' && this.path.length > 1) this.rideOn(dt);
+        if (moved || this.phase !== 'riding' || this.path.length < 2) return;
+        if (this.goldTime < GOLD_SECONDS + DEPARTURE_PAUSE) {
+            const previous = this.goldTime;
+            this.goldTime += dt;
+            if (previous < GOLD_SECONDS) this.lightRoute(Math.min(1, this.goldTime / GOLD_SECONDS));
+            return;
+        }
+        this.rideOn(dt);
+    }
+
+    /** Trace only the chosen branch of each crossing, leaving the sleepers visible. */
+    private lightRoute(progress: number): void {
+        const c = this.cell;
+        const line = this.path.slice(1, -1);
+        const length = line.reduce((sum, p, i) => i ? sum + Math.hypot(p.x - line[i - 1].x, p.y - line[i - 1].y) : sum, 0);
+        let remaining = length * progress;
+        const visible = [line[0]];
+        for (let i = 1; i < line.length; i++) {
+            const a = line[i - 1];
+            const b = line[i];
+            const distance = Math.hypot(b.x - a.x, b.y - a.y);
+            if (remaining < distance && progress < 1) {
+                const f = remaining / distance;
+                visible.push({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
+                break;
+            }
+            visible.push(b);
+            remaining -= distance;
+            if (remaining <= 0 && progress < 1) break;
+        }
+        const guides: FieldGuide[] = [
+            ...this.baseTracks,
+            { points: visible, color: 0xffb000, width: c * 0.34, alpha: 0.25 },
+            { points: visible, color: 0xffc326, width: c * 0.22, alpha: 0.32 },
+        ];
+        for (const side of [-1, 1]) {
+            const points = visible.map((p, i) => {
+                const a = line[Math.max(0, i - 1)];
+                const b = line[Math.min(line.length - 1, i + 1)];
+                const k = side * c * 0.086 / Math.hypot(b.x - a.x, b.y - a.y);
+                return { x: p.x - (b.y - a.y) * k, y: p.y + (b.x - a.x) * k };
+            });
+            guides.push(
+                { points, color: 0x9a4600, width: c * 0.081, alpha: 1 },
+                { points, color: 0xffbb00, width: c * 0.062, alpha: 1 },
+                { points, color: 0xfff89b, width: c * 0.029, alpha: 1 },
+            );
+        }
+        if (progress < 1) {
+            const head = visible[visible.length - 1];
+            for (const [radius, alpha] of [[0.24, 0.2], [0.15, 0.5], [0.07, 1]]) {
+                guides.push({ circle: { ...head, radius: c * radius / 2 }, width: c * radius, color: 0xfff495, alpha });
+            }
+        }
+        this.p.field.commands.emit('setGuides', guides);
     }
 
     private rideOn(dt: number): void {
