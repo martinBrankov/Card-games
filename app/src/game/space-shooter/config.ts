@@ -18,9 +18,6 @@ export interface SpaceShooterConfig extends PuzzleConfig {
         shieldTaken: string;
         picked: { twin: string; shield: string; life: string };
         /** The line between messages: {lives}, then what the ship has. */
-        lives: string;
-        withShield: string;
-        withTwin: string;
         over: string;
         /** {score} {wave} */
         overDetails: string;
@@ -55,9 +52,6 @@ export const DEFAULT_SPACE_SHOOTER_CONFIG: SpaceShooterConfig = {
         lifeLost: 'Удар! Губиш живот',
         shieldTaken: 'Щитът пое удара',
         picked: { twin: 'Двойно оръдие!', shield: 'Щит!', life: 'Още един живот!' },
-        lives: 'Животи: {lives}',
-        withShield: ' · щит',
-        withTwin: ' · двойно оръдие',
         over: 'Корабът е свален',
         overDetails: '{score} точки · стигна вълна {wave}',
         record: ' · нов рекорд!',

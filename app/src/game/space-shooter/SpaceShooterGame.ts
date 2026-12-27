@@ -7,7 +7,7 @@ import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { SpaceShooterFactory, type SpaceShooterComponents } from './SpaceShooterFactory';
 import type { SpaceShooterLogic } from './SpaceShooterLogic';
 import { DEFAULT_SPACE_SHOOTER_CONFIG, type SpaceShooterConfig } from './config';
-import { KINDS, SECTORS, SHIP, sectorIndex } from './rules';
+import { GUN, KINDS, SECTORS, SHIP, sectorIndex } from './rules';
 import type { SpaceShooterEmitted, SpaceShooterPhase } from './types';
 
 export interface SpaceShooterCommands {
@@ -125,7 +125,7 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
         if (s.hasTag('playing')) this.logic.send({ type: 'TICK', dt });
         const ctx = this.logic.snapshot!.context;
         this.p.space.commands.emit('setState', {
-            ship: { x: ctx.ship.x, lives: ctx.ship.lives, shield: ctx.ship.shield, twin: ctx.ship.twin > 0, safe: ctx.ship.safe > 0 },
+            ship: { x: ctx.ship.x, lives: ctx.ship.lives, shield: ctx.ship.shield, twin: ctx.ship.twin > 0, twinRemaining: ctx.ship.twin / GUN.twinFor, safe: ctx.ship.safe > 0 },
             enemies: ctx.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, r: KINDS[e.kind].r, hp: e.hp, maxHp: e.maxHp, spin: e.spin })),
             shots: ctx.shots.map((shot) => ({ x: shot.x, y: shot.y, mine: shot.mine, twin: shot.twin, angle: shot.mine ? 0 : -Math.atan2(shot.vx, shot.vy) })),
             pickups: ctx.pickups.map((pk) => ({ kind: pk.kind, x: pk.x, y: pk.y })),
@@ -215,8 +215,7 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
         const wave = sector < 0 ? t.wave + ' ' + Math.max(1, ctx.wave)
             : t.sectorNames[sector] + ' · ' + Math.max(1, ctx.wave) + '/5';
         if (wave !== this.display.wave) p.wave.commands.emit('setText', (this.display.wave = wave));
-        const kit = t.lives.replace('{lives}', String(ctx.ship.lives)) + (ctx.ship.shield ? t.withShield : '') + (ctx.ship.twin > 0 ? t.withTwin : '');
-        const status = phase === 'over' ? '' : ctx.waiting ? t.start : this.message.text || kit;
+        const status = phase === 'over' ? '' : ctx.waiting ? t.start : this.message.text;
         if (status !== this.display.status) p.status.commands.emit('setText', (this.display.status = status));
     }
 }

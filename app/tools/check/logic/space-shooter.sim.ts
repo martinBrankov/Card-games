@@ -61,6 +61,9 @@ const quiet = (seed = 5): SpaceShooterContext => {
     check('a twin pickup fires two shots at once', twin.ship.twin > 0 && pair.length === 2);
     const life = run({ ...c, pickups: [{ id: 991, kind: 'life', x: c.ship.x, y: SHIP.y - 30 }] }, 0.6);
     check('a life pickup gives a life', life.ship.lives === SHIP.lives + 1);
+    const full = run({ ...c, ship: { ...c.ship, lives: 5 }, pickups: [{ id: 992, kind: 'life', x: c.ship.x, y: SHIP.y }] }, 0.1);
+    check('the life display never needs more than five hearts', full.ship.lives === 5);
+    check('the twin indicator expires with the weapon', run(twin, GUN.twinFor).ship.twin === 0);
 }
 {
     const c = createContext({ seed: 9 });

@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Space Shooter** — life, shield and twin pickup medallions above the playfield, timed twin halo and animated shield arcs. No gameplay changes.
+
 - **Central cards** — larger tricks in Hearts, Spades, Bridge and 3-5-8, wider kitty cards in 3-5-8 and larger draw and discard piles in Canasta, Macao and Rummy.
 
 - **Card hands** — shared adaptive overlap for large face-up fans. Use extra phone width in Canasta, Rummy, Hearts, Spades, Macao and Bridge.

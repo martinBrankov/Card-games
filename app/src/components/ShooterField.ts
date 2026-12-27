@@ -3,6 +3,8 @@ import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi
 import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
+const HUD_HEIGHT = 36;
+
 export type ShooterEnemyKind = 'probe' | 'rock' | 'warden';
 export type ShooterPickupKind = 'twin' | 'shield' | 'life';
 
@@ -47,7 +49,7 @@ export interface ShooterFieldConfig {
 }
 
 export interface ShooterFieldState {
-    ship: { x: number; lives: number; shield: boolean; twin: boolean; safe: boolean };
+    ship: { x: number; lives: number; shield: boolean; twin: boolean; twinRemaining?: number; safe: boolean };
     enemies: { id: number; kind: ShooterEnemyKind; x: number; y: number; r: number; hp: number; maxHp: number; spin: number }[];
     shots: { x: number; y: number; mine: boolean; twin?: boolean; angle?: number }[];
     pickups: { kind: ShooterPickupKind; x: number; y: number }[];
@@ -117,10 +119,11 @@ const BURST_S = 0.5;
  * A vertical space shooter's field (Космически стрелец): deep space with drifting stars in three layers and a
  * nebula, the player's gold-edged ship at the bottom (flames, a twin gun, a shield's ring, blinking while safe),
  * violet crystal probes, spinning meteors with cracks, the warden with its life bar, the shots and pickups, bursts
- * of sparks, and the lives left in the corner. Pictures replace the drawn ship and enemies when the pack has them.
+ * of sparks, and the life and equipment indicators above the field. Pictures replace the drawn ship and enemies when the pack has them.
  * The game sends the state every frame; the finger's press, drag and release are reported. Origin = top-left.
  */
 export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldCommands, ShooterFieldOutput> {
+    private readonly hud = new Graphics({ label: 'Ship status' });
     private readonly back = new Graphics();
     private readonly stars = new Graphics();
     private readonly sprites = new SpriteLayer();
@@ -136,7 +139,8 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
     constructor(settings?: Settings<ShooterFieldConfig>, context?: ComponentContext) {
         super('ShooterField', DEFAULTS, settings, context);
         this.view.addChild(this.back, this.stars, this.sprites, this.things);
-        this.addChild(this.view, this.clip);
+        this.addChild(this.view, this.clip, this.hud);
+        this.view.y = this.clip.y = HUD_HEIGHT;
         this.view.mask = this.clip;
         let seed = 12345;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -161,7 +165,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
     }
 
     get layoutHeight(): number {
-        return this.config.height;
+        return this.config.height + HUD_HEIGHT;
     }
 
     private down(e: FederatedPointerEvent): void {
@@ -193,7 +197,7 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
         const picture = this.loadedTexture(assets.spaceShooterSpaceImage);
         if (picture) g.context.setFillStyle({ alpha: 1 }).texture(picture, 0xffffff, 0, 0, width, height);
         this.clip.clear().roundRect(0, 0, width, height, 10).fill(0xffffff);
-        this.hitArea = new Rectangle(0, 0, width, height);
+        this.hitArea = new Rectangle(0, 0, width, this.layoutHeight);
         this.draw(this.last ?? { ship: { x: width / 2, lives: 3, shield: false, twin: false, safe: false }, enemies: [], shots: [], pickups: [], time: 0, over: false });
     }
 
@@ -225,10 +229,41 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
         const blink = s.ship.safe && Math.floor(s.time * 12) % 2 === 0;
         if (!s.over) this.ship(g, s.ship.x, this.config.shipY, s.ship, blink ? 0.35 : 1, s.time);
         this.sparks(g, s.time);
-        // the lives left, as small ships in the corner
-        for (let k = 0; k < s.ship.lives; k++) {
-            const x = width - 16 - k * 18;
-            g.poly([x, 8, x + 6, 20, x, 17, x - 6, 20]).fill(assets.trim);
+        this.drawStatus(s.ship);
+    }
+
+    /** Keep the indicators outside the clipped flight path, even when enemies enter from above. */
+    private drawStatus(ship: ShooterFieldState['ship']): void {
+        const { width, assets } = this.config;
+        const g = this.hud.clear();
+        const y = HUD_HEIGHT / 2;
+        const life = this.loadedTexture(assets.spaceShooterLifeImage);
+        const shield = this.loadedTexture(assets.spaceShooterShieldImage);
+        const twin = this.loadedTexture(assets.spaceShooterTwinImage);
+        const slots = Math.max(3, ship.lives);
+        const left = width / 2 - (slots + 2) * 15 - 8;
+        const divider = left + slots * 30 + 8;
+        const right = divider + 68;
+        g.roundRect(left - 5, 1, right - left + 10, 34, 17)
+            .fill({ color: 0x100e20, alpha: 0.88 }).stroke({ color: assets.trim, width: 1 });
+        g.moveTo(divider, 8).lineTo(divider, 28).stroke({ color: assets.trim, alpha: 0.65, width: 1 });
+        for (let i = 0; i < slots + 2; i++) {
+            const isShield = i === slots;
+            const active = i < slots ? i < ship.lives : isShield ? ship.shield : ship.twin;
+            const token = i < slots ? life : isShield ? shield : twin;
+            const x = left + 15 + i * 30 + (i >= slots ? 16 : 0);
+            if (token) {
+                g.context.setFillStyle({ alpha: active ? 1 : 0.24 }).texture(token, 0xffffff, x - 13, y - 13, 26, 26);
+            } else {
+                this.pickup(g, i < slots ? 'life' : isShield ? 'shield' : 'twin', x, y, 0);
+                if (!active) g.circle(x, y, 13).fill({ color: 0x100e20, alpha: 0.8 });
+            }
+            if (isShield && active) g.circle(x, y, 14).stroke({ color: assets.shield, width: 1.5 });
+            if (i === slots + 1 && ship.twin) {
+                const start = -Math.PI / 2;
+                g.moveTo(x, y - 14).arc(x, y, 14, start, start + 2 * Math.PI * (ship.twinRemaining ?? 1))
+                    .stroke({ color: assets.myShot, width: 2 });
+            }
         }
     }
 
@@ -250,7 +285,18 @@ export class ShooterField extends Component<ShooterFieldConfig, ShooterFieldComm
             g.ellipse(x, y - 6 * k, 3.5 * k, 6 * k).fill({ color: assets.cockpit, alpha });
         }
         if (ship.twin) for (const side of [-1, 1]) g.roundRect(x + side * 9 * k - 1.5 * k, y - 12 * k, 3 * k, 9 * k, 1).fill({ color: assets.myShot, alpha });
-        if (ship.shield) g.circle(x, y, 27 * k).fill({ color: assets.shield, alpha: 0.1 }).stroke({ color: assets.shield, width: 2, alpha: 0.55 + Math.sin(time * 6) * 0.2 });
+        if (ship.shield) {
+            const r = 27 * k;
+            const pulse = 0.5 + 0.5 * Math.sin(time * 4);
+            g.circle(x, y, r).fill({ color: assets.shield, alpha: 0.07 })
+                .stroke({ color: 0x269cff, width: 5 * k, alpha: 0.18 + pulse * 0.12 });
+            g.circle(x, y, r).stroke({ color: assets.shield, width: 1.3 * k, alpha: 0.8 });
+            for (let i = 0; i < 3; i++) {
+                const a = i * Math.PI * 2 / 3 + time * 1.2;
+                g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r).arc(x, y, r, a, a + 0.62).stroke({ color: 0xe6fcff, width: 2 * k });
+                g.circle(x + Math.cos(a) * r, y + Math.sin(a) * r, 1.7 * k).fill(assets.trim);
+            }
+        }
     }
 
     /** A violet crystal probe with a glowing core and two feelers. */
