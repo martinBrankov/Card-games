@@ -258,9 +258,9 @@ export class RoomBoard extends Component<RoomBoardConfig, RoomBoardCommands, Roo
         this.motion?.stop();
         this.motion = undefined;
         this.player = player;
-        this.setChildIndex(this.workerView, push && player - start === this.room.width ? 1 : 2);
         this.pose();
         const push = start >= 0 && gone.length === 1 && come.length === 1 && gone[0] === player;
+        this.setChildIndex(this.workerView, push && player - start === this.room.width ? 1 : 2);
         for (const p of gone) {
             this.crates.get(p)?.destroy({ children: true });
             this.crates.delete(p);
