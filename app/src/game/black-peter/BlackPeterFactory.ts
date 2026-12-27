@@ -83,7 +83,8 @@ export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterC
     private cardAssets(): Partial<PlayingCardAssets> {
         return {
             back: this.asset('cardBack'),
-            faces: { ...this.cardFaces(DECK), [cardCode(PETER)]: packAsset(PETER_PACK, PETER_FACE_ROLE) },
+            faces: this.cardFaces(DECK),
+            specialFaces: { [cardCode(PETER)]: packAsset(PETER_PACK, PETER_FACE_ROLE) },
         };
     }
 

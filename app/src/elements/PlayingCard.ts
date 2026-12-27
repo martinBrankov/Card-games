@@ -27,6 +27,8 @@ export interface PlayingCardAssets {
     back: string | Texture | null;
     /** Face images by code ("AS", "10H"…). Missing cards are drawn. */
     faces: Record<string, string | Texture>;
+    /** Game-specific cards whose internal code also exists in the themed deck. */
+    specialFaces?: Record<string, string | Texture>;
     red: number;
     black: number;
     paper: number;
@@ -225,7 +227,9 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private drawFace(): void {
         for (const c of this.face.removeChildren()) c.destroy();
         this.drawnFaceFor = this.faceKey();
-        const picture = this.uiLook.table?.deck.get(this.code) ?? this.assets().faces[this.code];
+        const picture = this.config.assets.specialFaces?.[this.code]
+            ?? this.uiLook.table?.deck.get(this.code)
+            ?? this.assets().faces[this.code];
         if (picture && this.addPicture(this.face, picture)) return;
         this.drawCardFace();
     }
