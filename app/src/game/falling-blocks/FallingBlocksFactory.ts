@@ -12,7 +12,7 @@ export interface FallingBlocksComponents extends PuzzleScreen {
     score: TextPlate;
     lines: TextPlate;
     pad: ActionBar;
-    drop: ActionBar;
+    rotate: ActionBar;
 }
 
 const TITLE = 'fallingBlocksTitle';
@@ -41,27 +41,27 @@ export class FallingBlocksFactory extends GameFactory<FallingBlocksConfig, Falli
         const lines = kit.plate('', 170);
         const size = 76;
         const pad = this.create(ActionBar, {
-            maxWidth: 340, buttonHeight: size, gap: (340 - 3 * size) / 2, visible: ['LEFT', 'TURN', 'RIGHT'],
+            maxWidth: 340, buttonHeight: size, gap: (340 - 3 * size) / 2, visible: ['LEFT', 'DROP', 'RIGHT'],
             actions: [
                 { id: 'LEFT', label: t.left, directionPad: 'left', onDown: true },
-                { id: 'TURN', label: t.turn, directionPad: 'rotate', onDown: true },
+                { id: 'DROP', label: t.drop, directionPad: 'drop', onDown: true },
                 { id: 'RIGHT', label: t.right, directionPad: 'right', onDown: true },
                 { id: 'NEW', label: t.newGame, assets: kit.gold.button('gold') },
             ],
         });
-        const drop = this.create(ActionBar, {
+        const rotate = this.create(ActionBar, {
             maxWidth: size, buttonHeight: size,
-            actions: [{ id: 'DROP', label: t.drop, directionPad: 'drop', onDown: true }],
+            actions: [{ id: 'TURN', label: t.turn, directionPad: 'rotate', onDown: true }],
         });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, well, score, lines, pad, drop,
+            backdrop, title, menu, banner, well, score, lines, pad, rotate,
             plates: [score, lines],
             body: [well, pad],
-            all: [backdrop, title, menu, score, lines, well, pad, drop, banner],
+            all: [backdrop, title, menu, score, lines, well, pad, rotate, banner],
         };
     }
 

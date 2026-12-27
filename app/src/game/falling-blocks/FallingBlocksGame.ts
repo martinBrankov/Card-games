@@ -74,12 +74,12 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
 
     protected override layout(size: SceneSize): void {
         super.layout(size);
-        const { pad, drop } = this.p;
-        drop.scale.copyFrom(pad.scale);
-        const offset = (drop.layoutHeight + 10) * pad.scale.y;
+        const { pad, rotate } = this.p;
+        rotate.scale.copyFrom(pad.scale);
+        const offset = (rotate.layoutHeight + 10) * pad.scale.y;
         // The desktop control column needs a second row below its counters.
         if (isWide(size)) pad.y += offset;
-        drop.position.set(pad.x + (pad.layoutWidth - drop.layoutWidth) * pad.scale.x, pad.y - offset);
+        rotate.position.set(pad.x + (pad.layoutWidth - rotate.layoutWidth) * pad.scale.x, pad.y - offset);
     }
 
     protected newGame(level: string): void {
@@ -112,11 +112,11 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
         this.logic = this.factory.createLogic();
         this.listen(p.well.output.on('tap'), () => this.logic.send({ type: 'TURN' }));
         this.listen(p.well.output.on('slide'), (dir) => this.logic.send({ type: dir === 'left' ? 'LEFT' : dir === 'right' ? 'RIGHT' : 'DROP' }));
-        this.listen(p.drop.output.on('action'), () => this.logic.send({ type: 'DROP' }));
+        this.listen(p.rotate.output.on('action'), () => this.logic.send({ type: 'TURN' }));
         this.listen(p.pad.output.on('action'), (id) => {
             if (id === 'LEFT') this.logic.send({ type: 'LEFT' });
             if (id === 'RIGHT') this.logic.send({ type: 'RIGHT' });
-            if (id === 'TURN') this.logic.send({ type: 'TURN' });
+            if (id === 'DROP') this.logic.send({ type: 'DROP' });
             if (id === 'NEW') this.newGame(this.level);
         });
         const on = <T extends FallingBlocksEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -166,7 +166,7 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
         p.well.commands.emit('setInteractive', phase === 'playing');
         p.score.commands.emit('setText', `${t.score} ${ctx.score}`);
         p.lines.commands.emit('setText', `${t.lines} ${ctx.lines}`);
-        p.drop.visible = phase === 'playing';
-        p.pad.commands.emit('showOnly', phase === 'playing' ? ['LEFT', 'TURN', 'RIGHT'] : ['NEW']);
+        p.rotate.visible = phase === 'playing';
+        p.pad.commands.emit('showOnly', phase === 'playing' ? ['LEFT', 'DROP', 'RIGHT'] : ['NEW']);
     }
 }
