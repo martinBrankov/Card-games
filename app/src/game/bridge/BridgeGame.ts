@@ -2,7 +2,7 @@ import { timer, type Subscription } from 'rxjs';
 import { cardLayoutMotion, fadeShown, isShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
+import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import type { BridgeLogic } from './BridgeLogic';
 import { BridgeFactory, type BridgeComponents } from './BridgeFactory';
 import { DEFAULT_BRIDGE_CONFIG, type BridgeConfig } from './config';
@@ -658,6 +658,9 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
             if (summary && seat === 'south') put(p.portraits[seat], passed ? col(26, 510) : col(200, 654));
             else put(p.portraits[seat], col(spot.x, summary ? COL.portraits.north.y : spot.y));
         }
+        const fanWidth = handWidth(size, fit.scale);
+        p.hand.commands.emit('setMaxWidth', fanWidth);
+        p.top.commands.emit('setMaxWidth', fanWidth);
         putCentered(p.top, 200, this.tableMotion ? 165 : COL.top);
         putCentered(p.info, 200, this.phase === 'playing' ? (this.tableMotion ? 279 : COL.info) : 238);
         put(p.trick, col(200, COL.trick));

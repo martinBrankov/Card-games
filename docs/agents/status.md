@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Card hands** — shared adaptive overlap for large face-up fans. Use extra phone width in Canasta, Rummy, Hearts, Spades, Macao and Bridge.
+
 - **Black Peter** — the dedicated GPT cat face now matches the mirrored court cards, with ЧП and paw corners. Same pack role and size.
 
 - **3-5-8** — larger player cards use the phone margins and spread out from 16 to 8. The optional Hand.fullFan setting leaves other games unchanged.

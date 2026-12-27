@@ -51,7 +51,7 @@ export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, Rumm
             stock: this.create(CardPile, { faceUp: false, cardWidth: 70, texts: { label: t.stock }, showCount: true, assets: this.cardAssets }),
             discard: this.create(CardPile, { faceUp: true, cardWidth: 70, texts: { label: t.discard }, showCount: false, assets: this.cardAssets }),
             hint: plate(360, 24, 0.6, gold.glow).asHint(),
-            hand: this.create(Hand, { maxWidth: 392, cardWidth: 40, fan: 5, arc: 5, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
+            hand: this.create(Hand, { maxWidth: 392, cardWidth: 60, fan: 5, arc: 5, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
             you: portrait('player', this.config.names.you, 40),
             actions: this.create(ActionBar, {
                 maxWidth: 330,

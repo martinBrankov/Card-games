@@ -2,7 +2,7 @@ import type { CardData, Modal, Settings } from '../../components';
 import { cardCode } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
+import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import { DEFAULT_MACAO_CONFIG, type MacaoConfig } from './config';
 import { MacaoFactory, type MacaoComponents } from './MacaoFactory';
 import type { MacaoLogic } from './MacaoLogic';
@@ -48,7 +48,7 @@ const WIDE = {
     stock: { x: 550, y: 290 } as Spot,
     pile: { x: 650, y: 290 } as Spot,
     hint: 404,
-    hand: 476,
+    hand: 454,
     actions: 600,
 };
 
@@ -301,7 +301,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
         this.dialog?.commands.emit('setScreen', size);
         const L = isWide(size) ? WIDE : TALL;
-        const { place, center } = fitFrame(size, L.frame);
+        const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
         center(p.header, cx, L.header);
@@ -310,6 +310,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         place(p.pile, L.pile.x, L.pile.y);
         place(p.banner, cx, L.stock.y);
         center(p.hint, cx, L.hint);
+        p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
         center(p.actions, cx, L.actions);
         center(p.suits, cx, L.actions);

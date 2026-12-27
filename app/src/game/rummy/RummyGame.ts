@@ -2,7 +2,7 @@ import type { CardData, Modal, Settings } from '../../components';
 import { cardCode } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
+import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import { DEFAULT_RUMMY_CONFIG, type RummyConfig } from './config';
 import { RummyFactory, type RummyComponents } from './RummyFactory';
 import type { RummyLogic } from './RummyLogic';
@@ -288,7 +288,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
         this.dialog?.commands.emit('setScreen', size);
         const L = isWide(size) ? WIDE : TALL;
-        const { place, center } = fitFrame(size, L.frame);
+        const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
         center(p.header, cx, L.header);
@@ -299,6 +299,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
         place(p.banner, cx, L.stock.y);
         center(p.hint, cx, L.hint);
         place(p.you, L.you.x, L.you.y);
+        p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
         center(p.actions, cx, L.actions);
     }

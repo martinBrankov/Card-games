@@ -1,7 +1,7 @@
 import type { CardData, MeldView, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
+import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import { DEFAULT_CANASTA_CONFIG, type CanastaConfig } from './config';
 import { CanastaFactory, type CanastaComponents } from './CanastaFactory';
 import type { CanastaLogic } from './CanastaLogic';
@@ -34,7 +34,7 @@ interface Spot {
 
 /** Positions on the 400 × 700 phone frame (portrait, piles: their centre; melds: top-left; the rest: centre top). */
 const TALL = { frame: { width: 400, height: 700 }, menu: { x: 10, y: 8 }, header: 22, georgi: { x: 54, y: 100 } as Spot, georgiMelds: { x: 108, y: 58 } as Spot, stock: { x: 150, y: 246 } as Spot, pile: { x: 250, y: 246 } as Spot, myMelds: { x: 10, y: 312 } as Spot, hint: 446, hand: 482, actions: 630 };
-const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, header: 24, georgi: { x: 420, y: 100 } as Spot, georgiMelds: { x: 480, y: 60 } as Spot, stock: { x: 540, y: 250 } as Spot, pile: { x: 660, y: 250 } as Spot, myMelds: { x: 410, y: 316 } as Spot, hint: 450, hand: 486, actions: 610 };
+const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, header: 24, georgi: { x: 420, y: 100 } as Spot, georgiMelds: { x: 480, y: 60 } as Spot, stock: { x: 540, y: 250 } as Spot, pile: { x: 660, y: 250 } as Spot, myMelds: { x: 410, y: 316 } as Spot, hint: 450, hand: 482, actions: 620 };
 
 /**
  * „Канаста“ for two: you against Георги. Draw two cards (tap the stock) or take the pile (tap it), lay melds (choose
@@ -332,7 +332,7 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
         this.dialog?.commands.emit('setScreen', size);
         const L = isWide(size) ? WIDE : TALL;
-        const { place, center } = fitFrame(size, L.frame);
+        const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
         center(p.header, cx + 26, L.header);
@@ -343,6 +343,7 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         place(p.myMelds, L.myMelds.x, L.myMelds.y);
         place(p.banner, cx, L.stock.y + 40);
         center(p.hint, cx, L.hint);
+        p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
         center(p.actions, cx, L.actions);
     }

@@ -96,7 +96,6 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
             maxWidth: 390,
             cardWidth: 60,
             fanLimit: 72,
-            fullFan: { count: 16, spread: 0.33 },
             fan: 12,
             arc: 12,
             selectMode: 'single',

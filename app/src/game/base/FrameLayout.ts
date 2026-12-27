@@ -26,6 +26,11 @@ export function isWide({ width, height }: SceneSize): boolean {
     return width >= height * WIDE_RATIO;
 }
 
+/** Reclaim phone margins for long hands without expanding into desktop seats. */
+export function handWidth(size: SceneSize, scale: number): number {
+    return isWide(size) ? 392 : Math.min(468, Math.floor(size.width / scale) - 8);
+}
+
 /** Fits `frame` into the scene (centered, kept in proportion) and returns how to place parts on it. */
 export function fitFrame({ width, height }: SceneSize, frame: { width: number; height: number }): FramePlacer {
     const scale = Math.min(width / frame.width, height / frame.height);
