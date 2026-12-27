@@ -247,6 +247,7 @@
     "airHockeyMalletPlayer": "games/air-hockey/mallet-player@2x.webp",
     "airHockeyMalletBot": "games/air-hockey/mallet-bot@2x.webp",
     "pinballPlayfield": "games/pinball/playfield@2x.webp",
+    "pinballPanel": "games/pinball/panel@2x.webp",
     "pinballBall": "games/pinball/ball@2x.webp",
     "pinballBumper": "games/pinball/bumper@2x.webp",
     "pinballFlipper": "games/pinball/flipper@2x.webp",

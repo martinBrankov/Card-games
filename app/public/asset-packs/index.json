@@ -160,6 +160,7 @@
     "airHockeyTable": "Аерохокей: цялата маса отгоре (изрязана така, че ледът да е точно ледът на играта; вратата е 87 px)",
     "airHockey<Част>": "Аерохокей: airHockeyPuck, airHockeyMalletPlayer, airHockeyMalletBot",
     "pinballPlayfield": "Пинбол: полето без стени и флипери",
+    "pinballPanel": "Пинбол – неоново табло",
     "pinball<Част>": "Пинбол: pinballBall, pinballBumper, pinballFlipper (левият; десният е обърнат), pinballKicker, pinballTarget, pinballRail, pinballPlunger",
     "miniGolf<Част>": "Мини голф: безшевни miniGolfGrass / Sand / Water, miniGolfWall (бордът), miniGolfHole, miniGolfBumper, miniGolfBall, miniGolfFlag (кракът на пръта долу, на 11 % от ширината), miniGolfTee (постелката), miniGolfWindmill (кръстът на перките, отгоре), miniGolfArrow (шеврон надясно)",
     "slingshot<Част>": "Прашка (полето е прозрачно върху единия фон backgroundSlingshot): slingshotGround (безшевна ивица: тревата по ръба на земята), slingshotEarth (пръстта под нея, безшевна), slingshotSling, slingshotJar, slingshotStone (камъкът), блоковете slingshotWoodSquare / Plank, Stone…, Glass…",

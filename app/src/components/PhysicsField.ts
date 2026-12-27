@@ -1,4 +1,4 @@
-import { Container, DOMAdapter, Graphics, Point, Rectangle, Sprite, Texture, TilingSprite, type FederatedPointerEvent, type FederatedWheelEvent, type PointData } from 'pixi.js';
+import { Container, DOMAdapter, Graphics, Point, Rectangle, Sprite, Text, Texture, TilingSprite, type FederatedPointerEvent, type FederatedWheelEvent, type PointData } from 'pixi.js';
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -21,6 +21,8 @@ export interface FieldBody {
     picture?: string | null;
     /** The picture is this much bigger than the shape (a shadow or a glow around it). */
     pictureScale?: number;
+    /** Optional contrast ring around a small moving ball on a busy field. */
+    ballRim?: number;
     /** The picture's own size, px, instead of the shape's box (a windmill's square cross on one long sail). */
     pictureSize?: { width: number; height: number };
     /** Relative position of the physical centre in asymmetric artwork. */
@@ -177,6 +179,7 @@ export interface PhysicsFieldCommands {
     burst: { x: number; y: number; color: number; count?: number; size?: number };
     /** A body swells and settles (a bumper that was hit). */
     pulse: number;
+    floatText: FieldPoint & { text: string; color: number };
     /** Whether presses are reported. */
     setInteractive: boolean;
     /** Tints of bodies (white = none): a beam reddening under load. */
@@ -305,6 +308,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         this.onCommand('setDecor', (decor) => this.drawDecor(decor));
         this.onCommand('setGuides', (guides) => this.drawGuides(guides));
         this.onCommand('burst', (b) => this.burst(b.x, b.y, b.color, b.count ?? 10, b.size ?? 3));
+        this.onCommand('floatText', (data) => this.floatText(data));
         this.onCommand('pulse', (id) => this.pulse(id));
         this.onCommand('setInteractive', (on) => {
             this.pressable = on;
@@ -403,6 +407,10 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         if (rolling) {
             view.addChild(rolling.ball);
         } else if (texture) {
+            if (body.ballRim !== undefined && body.shape.type === 'circle') {
+                const radius = body.shape.radius * (body.pictureScale ?? 1);
+                view.addChild(new Graphics().circle(0, 0, radius + 1.8).fill(0x08051c).circle(0, 0, radius + 0.6).fill(body.ballRim));
+            }
             const sprite = new Sprite(texture);
             sprite.anchor.set(body.pictureAnchor?.x ?? 0.5, body.pictureAnchor?.y ?? 0.5);
             const [w, h] = body.pictureSize ? [body.pictureSize.width, body.pictureSize.height] : this.boxOf(body.shape);
@@ -645,6 +653,28 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             tween(spark.position, { x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach }, BURST_MS, ease.outQuad);
             tween(spark, { alpha: 0 }, BURST_MS, ease.inQuad).done.then(() => spark.destroy());
         }
+    }
+
+    private floatText({ x, y, text, color }: PhysicsFieldCommands['floatText']): void {
+        const label = new Text({ label: 'score', text, style: {
+            fontFamily: 'Arial, sans-serif', fontWeight: '900', fontSize: 17, fill: color,
+            stroke: { color: 0x080520, width: 4, join: 'round' },
+        } });
+        label.anchor.set(0.5);
+        const margin = label.width / 2 + 4;
+        label.x = Math.min(this.config.width - margin, Math.max(margin, x));
+        label.y = y - 18;
+        // Stack quick successive hits without hiding the newest score.
+        for (const old of this.sparks.children) {
+            if (old.label === 'score' && Math.abs(old.x - label.x) < label.width && Math.abs(old.y - label.y) < 20) {
+                label.y = old.y + 21;
+            }
+        }
+        this.sparks.addChild(label);
+        tween(label, { y: label.y - 52 }, 850, ease.outQuad);
+        void tween(label, { alpha: 0 }, 850, ease.inQuad).done.then(() => {
+            if (!label.destroyed) label.destroy();
+        });
     }
 
     private pulse(id: number): void {

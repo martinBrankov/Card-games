@@ -1,3 +1,4 @@
+import { loadPackManifest } from '../game/assetPacks';
 import { adventureTheme } from './adventure';
 import { FillGradient, Rectangle, Texture } from 'pixi.js';
 import type { CardTheme, Colours, Palette } from '../../elements/base/look';
@@ -181,6 +182,14 @@ async function title(name: string, p: Palette, gameId: string) {
         glyph.drawImage(await svg(64,64,icon(id).replace('currentColor','#ffffff'),p),0,0);
         icons.set(id, Texture.from(glyph.canvas, true));
     }));
+    if (gameId === 'pinball') {
+        const artwork = await loadPackManifest('gold').then(pack => image(pack.urls.pinballTitle)).catch(() => undefined);
+        if (artwork) {
+            c.canvas.width = artwork.width;
+            c.canvas.height = artwork.height;
+            c.drawImage(artwork, 0, 0);
+        }
+    }
     return { title: c.canvas, mark: Texture.from(badge.canvas, true), icons };
 }
 

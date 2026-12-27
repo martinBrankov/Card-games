@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Pinball** — neon dragon artwork, floating scores and open kicker lanes. Six blocked positions reproduced before and cleared after the change. Mobile Chromium verified all four score amounts.
+
 - **Islands** — matched the lobby banner with palm islets, timber spans and turquoise water. Verified mobile layouts on three levels and the 60-puzzle simulation.
 
 - **Crates** — steel walls, pale floor, contoured brass rim, directional walking and pushing. Tested room solver and mobile Chromium.

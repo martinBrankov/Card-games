@@ -58,6 +58,18 @@ function frame(run: Run): void {
     }
 }
 
+// Drop into both side lanes, including the former wedge between kicker and guide.
+for (const right of [false, true]) {
+    for (const x of [18, 21, 22]) {
+        const run = setUp(1);
+        run.ball.x = right ? PIN.laneX + 6 - x : x;
+        run.ball.y = 373;
+        run.ball.setVelocity(0, 0);
+        for (let i = 0; i < 90 && run.ball.y < 445; i++) frame(run);
+        check(`side lane clears: ${right ? 'right' : 'left'} at ${x}`, run.ball.y >= 445);
+    }
+}
+
 const inside = (b: Body) => b.x > 0 && b.x < PIN.width && b.y > 0;
 {
     const run = setUp(1);

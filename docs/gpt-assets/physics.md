@@ -128,20 +128,21 @@
 
 ## Пинбол (`pinball`) · пакет `gold` (`gold/games/pinball/`) – ✅ готово (7.12.2026; десният флипер е същата картина, обърната отгоре надолу)
 
-Свят: нощно небе и арт деко – тъмносиньо, злато, рубин. Кодът слага стените, бъмперите и флиперите върху полето.
+Неонов дракон над нощен град в циан и магента. Кодът слага стените, бъмперите и флиперите върху полето.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `pinball/playfield` | полето | 2:3 (1024 × 1536) | цял | Pinball playfield art seen from above: deep midnight blue with gold art deco rays and constellations, a softly glowing centre. NO walls, lanes, bumpers, flippers or holes (the game places them); the lower third darker and calmer |
+| `pinball/playfield` | полето | 9:16 | цял | Neon Japanese dragon and night skyline, striped sunset over Fuji |
 | `pinball/ball` | топче | 1:1 | прозрачен | A chrome steel pinball from above, perfectly round, mirror shine |
-| `pinball/bumper` | бъмпер | 1:1 | прозрачен | A round pop bumper from above: gold rim, ruby glass cap with a star, perfectly round |
-| `pinball/flipper` | флипер | 3:2 широко | прозрачен | A pinball flipper from above lying horizontally: a tapered bat with a big round end on the left (the pivot) and a small round end on the right, white rubber edge, gold top. The game mirrors it for the right flipper |
-| `pinball/kicker` | кикер | 1:1 | прозрачен | A triangular slingshot kicker from above (left one; the game mirrors it): a right triangle with the right angle at the bottom left, white rubber band along the long side, gold body |
-| `pinball/target` | мишена | 1:1 | прозрачен | A small drop target from above: a rounded rectangle twice as wide as tall, glossy ruby with a gold edge, centred |
-| `pinball/rail` | релса | 3:2 широко | прозрачен | A straight chrome wire rail / wall seen from above, lying horizontally, **the same all along its length** (it is stretched), rounded ends |
-| `pinball/plunger` | пружина | 1:1 | прозрачен | The ball launcher from above: a chrome rod with a red knob and a spring, vertical |
+| `pinball/bumper` | бъмпер | 1:1 | прозрачен | Chrome bumper, cyan LED rings, orange lightning bolt |
+| `pinball/flipper` | флипер | широк | прозрачен | White chrome bat, pivot left with luminous cyan arrows |
+| `pinball/kicker` | кикер | 1:1 | прозрачен | Right triangle with pink chevrons, vertical left edge |
+| `pinball/target` | мишена | широка | прозрачен | Orange illuminated target |
+| `pinball/rail` | релса | широка | прозрачен | Cyan neon steel rail |
+| `pinball/plunger` | пружина | вертикална | прозрачен | Steel spring with a magenta cap |
 | `pinball/background` | фон | 2:3 | цял | A dark arcade around a pinball cabinet for a phone screen: gold art deco lights, blue night; the middle calm |
-| `pinball/title` | заглавие „ПИНБОЛ“ | 3:2 широко | прозрачен | The title plate with the word „ПИНБОЛ“ |
+| `pinball/title` | заглавие „ПИНБОЛ“ | 3:1 | прозрачен | Chrome Cyrillic lettering and neon dragon |
+| `pinball/panel` | табло | широко | прозрачен | Indigo counter with cyan edges |
 
 ## Търкалящите се топки на Билярд (10.12.2026) – ✅ нарисувано и свързано в Gold на 12.12.2026
 

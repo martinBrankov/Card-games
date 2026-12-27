@@ -30,11 +30,6 @@ const BEST_KEY = 'pinball.best';
 /** Views that are not bodies of the world: the kickers' pictures (over each triangle) and the plunger. */
 const KICKER_VIEW = 600000;
 const PLUNGER_VIEW = 600010;
-/** The kicker triangles' boxes (table.ts: x 32…62, y 345…418; the right one mirrored about the field). */
-const KICKER_BOXES = [
-    { x: 47, y: 381.5, w: 38, h: 81 },
-    { x: PIN.laneX + 6 - 47, y: 381.5, w: 38, h: 81 },
-];
 /** A ball almost still in the lane this long is launched again, s. */
 const LANE_REST_S = 1;
 
@@ -111,10 +106,16 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         // the kicker's picture is the whole triangle: one view over it (the left one; the right is mirrored)
         const kicker = art('kicker');
         this.table.kickers.forEach((k) => this.show(k, kicker ? { alpha: 0 } : { color: 0xf2ece0, edge: 0xc9a24b }));
-        if (kicker) KICKER_BOXES.forEach((b, i) => p.field.commands.emit('addBody', { id: KICKER_VIEW + i, shape: { type: 'box', width: b.w, height: b.h }, x: b.x, y: b.y, picture: kicker, mirror: i === 1, layer: 1 }));
+        if (kicker) this.table.kickers.forEach((body, i) => {
+            const { width, height, radius } = PIN.kicker;
+            p.field.commands.emit('addBody', {
+                id: KICKER_VIEW + i, shape: { type: 'box', width: width + 2 * radius, height: height + 2 * radius },
+                x: body.x, y: body.y, picture: kicker, mirror: i === 1, layer: 1,
+            });
+        });
         for (const t of this.table.targets) this.show(t, this.targetLook(false));
         // one flipper picture (big end = the pivot): the right one is turned half round, so flipped top ↔ bottom
-        for (const side of ['left', 'right'] as const) this.show(this.table.flippers[side], { picture: art('flipper'), pictureScale: 1.25, flip: side === 'right', color: 0xf2ece0, edge: 0xc9a24b, layer: 2 });
+        for (const side of ['left', 'right'] as const) this.show(this.table.flippers[side], { picture: art('flipper'), pictureScale: 1.06, flip: side === 'right', color: 0xf2ece0, edge: 0xc9a24b, layer: 2 });
         if (art('plunger')) p.field.commands.emit('addBody', { id: PLUNGER_VIEW, shape: { type: 'box', width: 20, height: 42 }, x: PIN.start.x, y: PIN.height - 30, picture: art('plunger'), layer: 0 });
 
         this.world.beforeStep = (h) => {
@@ -142,14 +143,18 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         on('ready', () => p.hint.commands.emit('setText', this.config.texts.launch));
         on('launched', () => {
             this.ball = launchBall(this.world, Math.random);
-            this.show(this.ball, { picture: art('ball'), pictureScale: 1.1, color: 0xd8dde3, edge: 0x5a6068, layer: 3 });
+            this.show(this.ball, { picture: art('ball'), pictureScale: 1.06, ballRim: 0xffffff, color: 0xd8dde3, edge: 0x5a6068, layer: 3 });
             this.laneRest = 0;
             p.hint.commands.emit('setText', this.config.texts.play);
         });
         on('scored', (e) => {
+            if (this.ball) this.field.commands.emit('floatText', {
+                x: this.ball.x, y: this.ball.y, text: `+${e.points}`,
+                color: e.bonus ? 0xffe256 : e.hit === 'kicker' ? 0xffa4ef : e.hit === 'target' ? 0xffba70 : 0x86ffff,
+            });
             e.lit.forEach((on, i) => this.restyle(this.table.targets[i], this.targetLook(on)));
             if (e.bonus) {
-                this.showBanner({ title: this.config.texts.bonus, tone: 'success' }, 1200);
+                if (this.ball) this.field.commands.emit('burst', { x: this.ball.x, y: this.ball.y, color: 0xffdc48, count: 16 });
                 this.notify('bonus');
             }
         });
@@ -180,8 +185,9 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
                 this.notify('bump');
             } else if (other.tag === 'kicker' && c.speed > 60) {
                 kick(ball, other, PIN.kickerKick);
-                this.field.commands.emit('pulse', other.id);
-                this.logic.send({ type: 'HIT', hit: 'kicker', index: this.table.kickers.indexOf(other) });
+                const index = this.table.kickers.indexOf(other);
+                this.field.commands.emit('pulse', this.factory.art('kicker') ? KICKER_VIEW + index : other.id);
+                this.logic.send({ type: 'HIT', hit: 'kicker', index });
                 this.notify('bump');
             } else if (other.tag === 'target' && c.speed > 40) {
                 this.field.commands.emit('pulse', other.id);

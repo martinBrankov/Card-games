@@ -15,9 +15,9 @@ export interface PinballComponents extends PuzzleScreen {
 }
 
 /** GPT pictures of „Пинбол“ in the gold pack (`gold/games/pinball/…`; without them: drawn). */
-export const PINBALL_ART = { playfield: 'pinballPlayfield', ball: 'pinballBall', bumper: 'pinballBumper', flipper: 'pinballFlipper', kicker: 'pinballKicker', target: 'pinballTarget', rail: 'pinballRail', plunger: 'pinballPlunger' } as const;
+export const PINBALL_ART = { panel: 'pinballPanel', playfield: 'pinballPlayfield', ball: 'pinballBall', bumper: 'pinballBumper', flipper: 'pinballFlipper', kicker: 'pinballKicker', target: 'pinballTarget', rail: 'pinballRail', plunger: 'pinballPlunger' } as const;
 
-/** The title picture (the name on a walnut plate). */
+/** The title picture (neon dragon). */
 const TITLE = 'pinballTitle';
 const BACKGROUND = GameFactory.backgroundRole('pinball');
 
@@ -44,8 +44,12 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
         const t = this.config.texts;
         const kit = this.kit;
         const field = this.create(PhysicsField, { width: PIN.width, height: PIN.height, surface: false });
-        const score = kit.plate('', 160);
-        const balls = kit.plate('', 196);
+        const panel = this.art('panel');
+        const counter = (width: number, color: number) => panel ? this.create(TextPlate, {
+            width, height: 40, font: 'ui', fontScale: 0.43, color, padding: 18, assets: { background: panel },
+        }) : kit.plate('', width);
+        const score = counter(144, 0x8cffff);
+        const balls = counter(212, 0xffffff);
         const hint = kit.line(t.launch, 340, 22).asHint();
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));

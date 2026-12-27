@@ -22,6 +22,7 @@ export const PIN = {
     // the tips of two lowered flippers leave 18 px between them: a ball (14) drains there
     pivots: { left: { x: 72, y: 468 }, right: { x: 202, y: 468 } },
     /** How hard bumpers and kickers throw the ball, px/s. */
+    kicker: { x: 36, y: 336, width: 30, height: 57, radius: 4 },
     bumperKick: 430,
     kickerKick: 380,
 } as const;
@@ -67,8 +68,8 @@ export function buildTable(world: World): PinTable {
     wall(PIN.laneX, cy + 10, PIN.laneX, H + 40, 3);
     wall(PIN.laneX, H - 8, W - 6, H - 8, 3); // the lane's floor
     // inlane guides down to the flippers
-    wall(6, 392, PIN.pivots.left.x - 8, PIN.pivots.left.y - 6, 3);
-    wall(PIN.laneX, 392, PIN.pivots.right.x + 8, PIN.pivots.right.y - 6, 3);
+    wall(6, 405, PIN.pivots.left.x - 8, PIN.pivots.left.y - 6, 3);
+    wall(PIN.laneX, 405, PIN.pivots.right.x + 8, PIN.pivots.right.y - 6, 3);
     const bumpers = [
         { x: 95, y: 175 },
         { x: 175, y: 175 },
@@ -78,9 +79,11 @@ export function buildTable(world: World): PinTable {
     const kickers: Body[] = [];
     for (const side of [1, -1]) {
         const mx = (x: number) => (side > 0 ? x : PIN.laneX + 6 - x);
-        wall(mx(32), 345, mx(32), 398, 3);
-        wall(mx(32), 398, mx(62), 418, 3);
-        kickers.push(capsule(world, mx(32), 345, mx(62), 418, 4, 'kicker', 0.4));
+        // A ball must clear the bottom corner before it meets the sloping guide.
+        const { x, y, width, height, radius } = PIN.kicker;
+        wall(mx(x), y, mx(x), y + height, 3);
+        wall(mx(x), y + height, mx(x + width), y + height, 3);
+        kickers.push(capsule(world, mx(x), y, mx(x + width), y + height, radius, 'kicker', 0.4));
     }
     const targets = [262, 290, 318].map((y) => world.add({ kind: 'static', shape: { type: 'box', width: 6, height: 20 }, x: 12, y, restitution: 0.5, tag: 'target' }));
     const flipper = (side: FlipperSide) => {
