@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Runner** — round rabbit-style controls and autumn sky behind the top controls. The viewport includes the top inset while keeping the ground fixed.
+
 - **Runner** — immediate duck and jump controls, second press for air jump, quiet HUD and heart pickups with safe landing space. Checked 60 landing cases and mobile touch input.
 
 - **Rails** — transparent tiles and animated gold route before departure. Verified all 12 entry/exit combinations, puzzle simulations and a full mobile run.

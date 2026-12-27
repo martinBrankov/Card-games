@@ -63,9 +63,10 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
     protected override layout(size: SceneSize): void {
         super.layout(size);
         const track = this.p.track;
+        const inset = size.topInset ?? 0;
         track.commands.emit('setViewport', {
-            left: -track.x / track.scale.x, top: -track.y / track.scale.y,
-            width: size.width / track.scale.x, height: size.height / track.scale.y,
+            left: -track.x / track.scale.x, top: -(track.y + inset) / track.scale.y,
+            width: size.width / track.scale.x, height: (size.height + inset) / track.scale.y,
         });
     }
 

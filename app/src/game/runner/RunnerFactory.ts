@@ -84,11 +84,12 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
         });
         const metres = kit.plate('', 170);
         const acorns = kit.plate('', 170);
+        const padSize = 80;
         const tools = this.create(ActionBar, {
-            maxWidth: 354, buttonHeight: 64, gap: 20, fontSize: 19, visible: ['DUCK', 'JUMP'],
+            maxWidth: 354, buttonHeight: padSize, gap: 354 - 2 * padSize, fontSize: 19, visible: ['DUCK', 'JUMP'],
             actions: [
-                { id: 'DUCK', label: t.duck, onDown: true, assets: kit.gold.button('dark') },
-                { id: 'JUMP', label: t.jump, onDown: true, assets: kit.gold.button('gold') },
+                { id: 'DUCK', label: t.duck, onDown: true, directionPad: 'down' },
+                { id: 'JUMP', label: t.jump, onDown: true, directionPad: 'up' },
                 { id: 'NEW', label: t.again, assets: kit.gold.button('gold') },
             ],
         });

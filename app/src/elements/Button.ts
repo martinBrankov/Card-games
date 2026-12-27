@@ -33,6 +33,8 @@ export interface ButtonAssets {
 }
 
 export interface ButtonConfig extends ControlConfig {
+    /** Round direction pad. Keep the descriptive label for the control. */
+    directionPad?: 'up' | 'down';
     texts: { label: string };
     /** Icon: built-in name ('play', 'plus'…), asset alias / URL, or Texture. */
     icon: IconAsset | null;
@@ -135,6 +137,7 @@ export function variantAssets(theme: Theme, variant: ButtonVariant): ButtonAsset
  */
 export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> {
     private readonly skin: SkinView;
+    private pad?: Graphics;
     private readonly rim = this.uiLook.table?.adventure ? new Graphics() : null;
     private readonly pane = this.uiLook.glass ? new Graphics() : null;
     private suit = '';
@@ -307,9 +310,28 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     }
 
     protected render(): void {
-        const look = this.currentLook();
         const w = this.contentWidth();
         const h = this.config.height;
+        const direction = this.config.directionPad;
+        if (this.pad) this.pad.visible = !!direction;
+        this.content.visible = !direction;
+        this.skin.visible = true;
+        if (direction) {
+            this.skin.visible = false;
+            if (this.pane) this.pane.visible = false;
+            const pad = this.pad ??= this.addChild(new Graphics());
+            const held = this.state === 'pressed';
+            const r = Math.min(w, h) / 2 - 1;
+            const s = r * 0.36;
+            const dy = direction === 'up' ? s : -s;
+            pad.position.set(w / 2, h / 2);
+            pad.alpha = this.state === 'disabled' ? 0.55 : 1;
+            pad.clear().circle(0, 0, r).fill({ color: held ? 0x433622 : 0x101014, alpha: 0.95 })
+                .stroke({ color: held ? 0xffffff : 0xffd98a, width: 1.5 });
+            pad.poly([0, -1.1 * dy, 1.05 * s, 0.7 * dy, -1.05 * s, 0.7 * dy]).fill(0xffffff);
+            return;
+        }
+        const look = this.currentLook();
         const dy = look.offsetY ?? 0;
         const fallback: DrawnSkin = { fill: this.context.theme.panel };
 
