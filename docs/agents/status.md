@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Belot** — keep the table rail, crest and player portraits stable through bidding and trick animations. Mobile regression check in `app/tools/check/belot_table.py`.
+
 - **Черен Петър** — the original cat face takes priority over the themed two of spades in the hand and final reveal.
 
 - **Space Shooter** — ten selectable five-wave sectors, level art, distinct projectile and drop sprites, shield clearance at both edges.

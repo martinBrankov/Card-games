@@ -83,8 +83,7 @@ main{width:min(100%,151dvh,1600px);flex:1;align-self:center;position:relative;co
 .primary:hover{filter:brightness(1.09)}
 .bidding #hand{top:59%}
 .bidding .p0,.bidding .tool,.bidding #status{display:none}
-.bidding .p1,.bidding .p3,.bidding .crest{top:36%}
-.bidding .rail{bottom:32%}
+.bidding .p1,.bidding .p3{top:36%}
 .bidding #notice{top:39%}
 dialog{border:none;background:none;padding:0;max-height:92dvh;border-radius:26px;box-shadow:0 20px 70px #0006;width:min(92vw,56dvh,400px);color:inherit}
 dialog::backdrop{background:var(--dark);backdrop-filter:blur(8px);opacity:.73}
@@ -126,7 +125,7 @@ header button{width:clamp(40px,11.5cqw,46px);color:#fff;border-color:#ffda8b99}
 h1{font-size:min(6cqw,24px);gap:1.6cqw}
 .fan svg{width:54%;left:23%}
 @container (max-width:315px){h1{left:43%}}
-@media(max-height:650px){.name{margin-top:4px}.seat{top:12%}.p1,.p3{top:42%}.p0{top:88%}#hand{--w:min(15cqh,20cqw);top:68%}#bids div{margin-top:5px}.bidding #hand{top:58%}#score,#contract{top:3%;padding:5px 8px}#status{top:96.5%}.bidding .crest{width:34cqh}}
+@media(max-height:650px){.name{margin-top:4px}.seat{top:12%}.p1,.p3{top:42%}.p0{top:88%}#hand{--w:min(15cqh,20cqw);top:68%}#bids div{margin-top:5px}.bidding #hand{top:58%}#score,#contract{top:3%;padding:5px 8px}#status{top:96.5%}.crest{width:min(60cqw,34cqh)}}
 @media(prefers-reduced-motion:reduce){*:not(.clock circle):not(.time){animation:none!important;transition:none!important}}
 .mine{left:0;top:0;opacity:1}
 .mine .front{width:100%}
@@ -158,10 +157,9 @@ dialog{overscroll-behavior:contain}
 @media(max-height:650px){main.bidding.counter #hand{top:53%}#bids button{height:39px}}
 
 @media (prefers-reduced-motion:no-preference) {
-    #hand,.seat,#notice,.crest {transition:top .34s ease,width .34s ease}
-    .rail {transition:bottom .34s ease}
+    #hand,.seat,#notice {transition:top .34s ease,width .34s ease}
     .mine {transition:transform .32s ease,translate .2s,filter .2s}
-    #bids:not([hidden]),#bids .extra,.p0,.tool,#status {animation:row-in .3s ease-out}
+    #bids:not([hidden]),#bids .extra,.tool,#status {animation:row-in .3s ease-out}
     @keyframes row-in {from {opacity:0;translate:0 14px}}
 }
 

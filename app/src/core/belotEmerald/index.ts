@@ -226,6 +226,44 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
             modal.close();
         }
     }
+    // Keep portrait nodes mounted across bids, tricks and online updates.
+    const seats = positions.map((_, p) => {
+        const node = document.createElement('div');
+        node.className = 'seat p' + p;
+        node.innerHTML = (p ? '<div class="fan"></div>' : '') +
+            '<div class="portrait"><div class="face"></div></div>' +
+            (p ? '<div class="name"></div>' : '');
+        $('#seats').append(node);
+        return node;
+    });
+
+    function drawSeats(t?: BelotTable) {
+        seats.forEach((node, p) => {
+            const seat = positions[p];
+            const active = t?.turn === seat;
+            node.classList.toggle('empty', !t);
+            node.classList.toggle('active', active);
+            const portrait = node.querySelector('.portrait')!;
+            portrait.querySelector('.clock')?.remove();
+            if (t && active && t.clock) portrait.insertAdjacentHTML('beforeend', ring(t.clock));
+            const dealer = portrait.querySelector('.dealer');
+            if (t?.dealer !== seat) dealer?.remove();
+            else if (!dealer) portrait.insertAdjacentHTML('beforeend', '<span class="dealer" title="Раздава">Р</span>');
+            if (!p) return;
+            const fan = node.querySelector<HTMLElement>('.fan')!;
+            const label = node.querySelector<HTMLElement>('.name')!;
+            fan.hidden = label.hidden = !t;
+            if (!t) return;
+            const count = t.counts[seat];
+            if (fan.childElementCount !== count) {
+                fan.innerHTML = Array.from({length: count}, (_,i) =>
+                    '<svg viewBox="0 0 100 144" style="transform:rotate(' + ((i-(count-1)/2)*8) + 'deg)"><use href="#back"/></svg>').join('');
+            }
+            label.classList.toggle('long', t.names[seat].length > 9);
+            label.innerHTML = name(seat) + (t.notes[seat] ? '<small>' + escape(t.notes[seat]) + '</small>' : '');
+        });
+    }
+
     /** Online without a table (`clear`): four empty seats and what we wait for; else a line over the table that stays. */
     function standby({ text, clear }: { text: string; clear: boolean }) {
         if (!clear && state) return notice(text, true);
@@ -237,7 +275,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         $('#bids').hidden = true;
         $('#score').innerHTML = '<span>Ние<b>0</b></span><span>Те<b>0</b></span>';
         $('#contract').innerHTML = '<b>Онлайн</b><small>4 играчи</small>';
-        $('#seats').innerHTML = positions.map((_,p) => '<div class="seat empty p' + p + '"><div class="portrait"><div class="face"></div></div></div>').join('');
+        drawSeats();
         $('#center').innerHTML = $('#hand').innerHTML = '';
         $('#status').textContent = text;
     }
@@ -259,14 +297,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
         const owner = t.contract?.bidder;
         $('#contract').innerHTML = '<b>' + contractName() + '</b><small>' +
             (owner ? teamName(t, owner) + ' · ' + name(owner) : t.hand.length + ' карти') + '</small>';
-        $('#seats').innerHTML = positions.map((seat,p) => {
-            const count = t.counts[seat];
-            const fan = p ? '<div class="fan">' + Array.from({length: count}, (_,i) =>
-                '<svg viewBox="0 0 100 144" style="transform:rotate(' + ((i-(count-1)/2)*8) + 'deg)"><use href="#back"/></svg>').join('') + '</div>' : '';
-            return '<div class="seat p' + p + (t.turn === seat ? ' active' : '') + '">' + fan +
-                '<div class="portrait"><div class="face"></div>' + (t.turn === seat ? ring(t.clock) : '') + (t.dealer === seat ? '<span class="dealer" title="Раздава">Р</span>' : '') +
-                '</div>' + (p ? '<div class="name' + (t.names[seat].length > 9 ? ' long' : '') + '">' + name(seat) + (t.notes[seat] ? '<small>' + escape(t.notes[seat]) + '</small>' : '') + '</div>' : '') + '</div>';
-        }).join('');
+        drawSeats(t);
         const collecting = t.collecting;
         // the trick that just left the table flies to whoever took it (the game worked it out: `taken`)
         const left = prev && t.taken.length > prev.taken.length ? t.taken[t.taken.length - 1] : null;

@@ -1,0 +1,53 @@
+"""Check the Emerald table through bidding and play. Pass a local Vite URL or serve the check build."""
+import asyncio
+import sys
+
+from playwright.async_api import async_playwright
+
+from browser import open_phone, serve
+
+WATCH = """rail => {
+    const find = selector => rail.getRootNode().querySelector(selector);
+    const face = find('.p0 .face');
+    const bounds = () => JSON.stringify([rail, find('.crest')].map(e => e.getBoundingClientRect()));
+    const initial = bounds();
+    const check = window.belotCheck = { frames: 0, moved: 0, blinked: 0, plays: 0 };
+    function sample() {
+        check.frames++;
+        if (bounds() !== initial) check.moved++;
+        if (!find('main').classList.contains('bidding') &&
+            (find('.p0 .face') !== face || !face.offsetWidth || getComputedStyle(find('.p0')).opacity !== '1')) {
+            check.blinked++;
+        }
+        requestAnimationFrame(sample);
+    }
+    sample();
+    setInterval(() => {
+        const bid = find('[data-bid=AT]:enabled') || find('[data-bid=PASS]:enabled');
+        if (bid) return bid.click();
+        const card = find('.mine:enabled:not(.unavailable)');
+        if (card) {
+            card.click();
+            check.plays++;
+        }
+    }, 200);
+}"""
+
+
+async def main():
+    base = sys.argv[1] if len(sys.argv) > 1 else serve()
+    async with async_playwright() as pw:
+        browser, page, errors = await open_phone(pw, scale=1)
+        for height in (703, 620):
+            await page.set_viewport_size({'width': 390, 'height': height})
+            await page.goto(base + 'play.html?game=belot&skin=emerald', wait_until='domcontentloaded')
+            await page.locator('main.bidding .rail').evaluate(WATCH)
+            await page.wait_for_function('window.belotCheck.plays >= 3', timeout=45000)
+            result = await page.evaluate('window.belotCheck')
+            print(height, result)
+            assert result['moved'] == result['blinked'] == 0, result
+        await browser.close()
+
+
+if __name__ == '__main__':
+    asyncio.run(main())
