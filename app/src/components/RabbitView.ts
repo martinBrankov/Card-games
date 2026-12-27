@@ -548,7 +548,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const art = WORLDS[run.level - 2];
         const trail = art && run.room >= 0 ? {
             sky: art.paths[run.room] ?? (run.room === 4 ? art.pool : art.depth),
-            ledge: art.steps[run.room] ?? (run.room === 4 ? region.ledge : art.crag),
+            ledge: art.steps[run.room] ?? region.ledge,
             rock: region.rock, rim: run.room < 4 ? 12 : region.rim,
         } : TRAILS[run.room === 5 ? 1 : run.room];
         const background = run.room === 5 && !art ? 'grotto' : trail?.sky ?? region?.sky ?? 'forest';
@@ -558,8 +558,10 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const continuousFloor = trail && !(region && run.room === 4);
         if (continuousFloor) {
             this.terrain.addChild(new Graphics().rect(-1500, 39, end + 5600, 1500).fill(rock));
-            for (let i = -2; i * 570 < end + 2400; i++) {
-                const strip = this.picture(this.terrain, trail.ledge, i * 570 + 285, 155 - trail.rim * 1.65, 614, 155);
+            // Tile short room art at its native width instead of stretching it across the floor.
+            const stride = art && run.room < 4 ? 278 : 570;
+            for (let i = -4; i * stride < end + 2400; i++) {
+                const strip = this.picture(this.terrain, trail.ledge, (i + .5) * stride, 155 - trail.rim * 1.65, stride + (stride === 278 ? 29 : 44), 155);
                 if (region) playable(strip, this.blends, region.light);
                 if (i % 2) strip.scale.x *= -1;
             }
@@ -614,8 +616,10 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 leaves.scale.x *= side;
             }
         });
+        // The small ledges have their own rock faces at the same scale as the bank.
+        const padArt = art ? art.steps[run.room] ?? art.pad : trail?.ledge ?? 'ledge';
         for (const pad of pads) {
-            const step = this.picture(this.terrain, trail?.ledge ?? region?.ledge ?? 'ledge', pad.x, 90 - (trail?.rim ?? region?.rim ?? 15) - pad.h, pad.w, 90);
+            const step = this.picture(this.terrain, padArt, pad.x, 90 - (trail?.rim ?? region?.rim ?? 15) - pad.h, pad.w, 90);
             if (region) playable(step, this.blends, region.light);
         }
         this.gate = this.picture(this.terrain, art?.exit ?? 'gate', end, 5, 220);

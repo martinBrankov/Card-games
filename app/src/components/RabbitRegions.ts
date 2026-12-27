@@ -7,6 +7,7 @@ export const WORLDS = [
         thicket: 'amberThicket',
         door: 'amberDoor',
         arch: 'amberArch',
+        pad: 'amberPad',
         rungs: 'amberRungs',
         pillar: 'amberPillar',
         exit: 'amberExit',
@@ -25,6 +26,7 @@ export const WORLDS = [
         thicket: 'glacierThicket',
         door: 'glacierDoor',
         arch: 'glacierArch',
+        pad: 'glacierPad',
         rungs: 'glacierRungs',
         pillar: 'glacierPillar',
         exit: 'glacierExit',
@@ -43,6 +45,7 @@ export const WORLDS = [
         thicket: 'lagoonThicket',
         door: 'lagoonDoor',
         arch: 'lagoonArch',
+        pad: 'lagoonPad',
         rungs: 'lagoonRungs',
         pillar: 'lagoonPillar',
         exit: 'lagoonExit',
@@ -61,6 +64,7 @@ export const WORLDS = [
         thicket: 'tempestThicket',
         door: 'tempestDoor',
         arch: 'tempestArch',
+        pad: 'tempestPad',
         rungs: 'tempestRungs',
         pillar: 'tempestPillar',
         exit: 'tempestExit',
@@ -102,4 +106,4 @@ export const TRAIL_PLANES = [
 
 export const REEF_FISH = ['reefFish0', 'reefFish1', 'reefFish2', 'reefFish3', 'reefFish4', 'reefFish5', 'reefFish6', 'reefFish7'] as const;
 export const KELP = ['kelp0', 'kelp1', 'kelp2', 'kelp3'] as const;
-export const REGIONAL_ART = [...new Set(['reefFloor' as const, ...REEF_FISH, ...KELP, ...WORLDS.flatMap(w => [...w.portraits, w.grove, w.thicket, w.door, w.arch, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const), ...TRAIL_PLANES.flat(2)])];
+export const REGIONAL_ART = [...new Set(['reefFloor' as const, ...REEF_FISH, ...KELP, ...WORLDS.flatMap(w => [...w.portraits, w.grove, w.thicket, w.door, w.arch, w.pad, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const), ...TRAIL_PLANES.flat(2)])];

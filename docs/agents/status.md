@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — five redrawn crawl passages, matched short and long ledges per region, and shorter floor tiles for the bonus trails. Physics and platform coordinates unchanged.
+
 - **Супер Заек** — replaced four low-resolution supports with rope-free art, refreshed cave walls and pools, removed underwater blur and matched bonus foregrounds to their rooms. Eight painted fish and four rock-rooted kelps share a reusable scene layer. Checked five courses, all 30 bonus rooms and dives in mobile Chromium.
 
 - **Супер Заек** — shaded the first forest backdrop by an additional 8% without blur. Gameplay layers and other rooms are unchanged.
