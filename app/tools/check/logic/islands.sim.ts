@@ -40,6 +40,7 @@ for (const level of Object.keys(LEVELS)) {
     for (let i = 0; i < 20; i++) {
         const s = Date.now();
         const p = makePuzzle(level, random);
+        if (p.edges.some((edge) => !edge.cells.length)) check("Each bridge has room for a wooden span", false);
         worst = Math.max(worst, Date.now() - s);
         const count = countSolutions(p.islands, p.edges, p.crossings, 2, 400_000).count;
         const [lo, hi] = LEVELS[level].islands;

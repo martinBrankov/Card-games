@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Sprite, Rectangle, Text, type FederatedPointerEvent } from 'pixi.js';
 import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -14,6 +14,8 @@ export interface IslandBoardConfig {
     /** A finger that moved more than this (share of a cell) slid. */
     swipe: number;
     assets: {
+        bridgeImage: string | null;
+        lagoonImage: string | null;
         islandsIslandImage: string | null;
         water: number;
         waterEdge: number;
@@ -55,6 +57,8 @@ const DEFAULTS: IslandBoardConfig = {
     padding: 8,
     swipe: 0.45,
     assets: {
+        bridgeImage: null,
+        lagoonImage: null,
         islandsIslandImage: null,
         water: 0x0b2a3a,
         waterEdge: 0xc9a24b,
@@ -71,13 +75,14 @@ const DEFAULTS: IslandBoardConfig = {
 };
 
 /**
- * A sea of islands (Мостове между острови): round islands with their numbers on a grid of dots, single and double
- * bridges between them; an island with exactly its number turns gold, one with too many red, the picked one
+ * A sea of islands (Мостове между острови): numbered islands on a lagoon, single and double
+ * bridges between them; a check marks a complete island, a cross marks excess bridges, the picked one
  * glows. Reports taps and slides by cell; the game decides. Origin = top-left.
  */
 export class IslandBoard extends Component<IslandBoardConfig, IslandBoardCommands, IslandBoardOutput> {
     private readonly water = new Graphics();
     private readonly bridgesLayer = new Graphics();
+    private readonly spansLayer = new Container({ label: 'wooden bridges' });
     private readonly islandsLayer = new Container({ label: 'islands' });
     private islands: { cell: number; n: number }[] = [];
     private bridges: IslandBoardCommands['setBridges'] = [];
@@ -88,7 +93,7 @@ export class IslandBoard extends Component<IslandBoardConfig, IslandBoardCommand
 
     constructor(settings?: Settings<IslandBoardConfig>, context?: ComponentContext) {
         super('IslandBoard', DEFAULTS, settings, context);
-        this.addChild(this.water, this.bridgesLayer, this.islandsLayer);
+        this.addChild(this.water, this.islandsLayer, this.bridgesLayer, this.spansLayer);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => this.onDown(e));
         this.on('pointerup', (e: FederatedPointerEvent) => this.onUp(e));
@@ -137,7 +142,10 @@ export class IslandBoard extends Component<IslandBoardConfig, IslandBoardCommand
     protected render(): void {
         const { size, side, assets } = this.config;
         const g = this.water.clear().roundRect(0, 0, side, side, 12).fill(assets.water).stroke({ color: assets.waterEdge, width: 2 });
-        for (let i = 0; i < size * size; i++) {
+        const lagoon = this.loadedTexture(assets.lagoonImage);
+        if (lagoon) {
+            g.roundRect(0, 0, side, side, 12).fill({ texture: lagoon, textureSpace: 'local' }).stroke({ color: assets.waterEdge, width: 2 });
+        } else for (let i = 0; i < size * size; i++) {
             const { x, y } = this.centre(i);
             g.circle(x, y, 1.6).fill({ color: assets.dot, alpha: 0.9 });
         }
@@ -149,21 +157,46 @@ export class IslandBoard extends Component<IslandBoardConfig, IslandBoardCommand
     private drawBridges(): void {
         const { assets } = this.config;
         const c = this.cell;
-        const r = c * 0.36;
+        const deck = this.loadedTexture(assets.bridgeImage);
+        const r = c * (this.loadedTexture(assets.islandsIslandImage) ? 0.45 : 0.36);
         const g = this.bridgesLayer.clear();
+        for (const child of this.spansLayer.removeChildren()) child.destroy();
         for (const b of this.bridges) {
             const p = this.centre(b.a);
             const q = this.centre(b.b);
             const horizontal = Math.abs(p.y - q.y) < 1;
             const ux = horizontal ? Math.sign(q.x - p.x) : 0;
             const uy = horizontal ? 0 : Math.sign(q.y - p.y);
-            const offsets = b.count >= 2 ? [-c * 0.12, c * 0.12] : [0];
+            const gap = c * (deck ? 0.16 : 0.12);
+            const offsets = b.count >= 2 ? [-gap, gap] : [0];
             for (const o of offsets) {
                 const ox = horizontal ? 0 : o;
                 const oy = horizontal ? o : 0;
+                if (deck) {
+                    const length = Math.hypot(p.x - q.x, p.y - q.y) - 2 * r;
+                    const width = c * (b.count > 1 ? 0.25 : 0.34);
+                    const x = Math.min(p.x, q.x) + ox + (horizontal ? r : 0);
+                    const y = Math.min(p.y, q.y) + oy + (horizontal ? 0 : r);
+                    g.moveTo(x, y + 2).lineTo(x + (horizontal ? length : 0), y + (horizontal ? 0 : length))
+                        .stroke({ color: 0x001820, width: width * 0.8, alpha: 0.55 });
+                    // Repeat complete spans on long crossings to keep the planks in proportion.
+                    const spans = Math.max(1, Math.round(length / (width * deck.width / deck.height)));
+                    const span = length / spans;
+                    for (let j = 0; j < spans; j++) {
+                        const plank = new Sprite(deck);
+                        plank.anchor.set(0.5);
+                        plank.width = span;
+                        plank.height = width;
+                        const mid = (j + 0.5) * span;
+                        plank.position.set(x + (horizontal ? mid : 0), y + (horizontal ? 0 : mid));
+                        if (!horizontal) plank.rotation = Math.PI / 2;
+                        this.spansLayer.addChild(plank);
+                    }
+                    continue;
+                }
                 g.moveTo(p.x + ux * r + ox, p.y + uy * r + oy).lineTo(q.x - ux * r + ox, q.y - uy * r + oy);
             }
-            g.stroke({ color: assets.bridge, width: Math.max(2.5, c * 0.09), cap: 'round' });
+            if (!deck) g.stroke({ color: assets.bridge, width: Math.max(2.5, c * 0.09), cap: 'round' });
         }
     }
 
@@ -175,17 +208,42 @@ export class IslandBoard extends Component<IslandBoardConfig, IslandBoardCommand
             const { x, y } = this.centre(island.cell);
             const state = this.states[i] ?? 'open';
             const done = state === 'done';
-            const g = new Graphics();
-            if (island.cell === this.selected) g.circle(x, y, c * 0.46).fill({ color: assets.selected, alpha: 0.35 });
-            g.circle(x, y, c * 0.36)
-                .fill(done ? assets.islandDone : assets.island)
-                .stroke({ color: state === 'over' ? assets.islandOver : island.cell === this.selected ? assets.selected : assets.islandEdge, width: state === 'over' ? 3 : 2 });
-            const islandArt = this.loadedTexture(assets.islandsIslandImage);
-            if (islandArt && state === 'open') g.texture(islandArt, 0xffffff, x - c * 0.35, y - c * 0.35, c * 0.7, c * 0.7);
-            const text = new Text({ text: String(island.n), style: { fontFamily: 'Georgia, serif', fontSize: c * 0.42, fontWeight: 'bold', fill: done ? assets.textDone : state === 'over' ? assets.islandOver : assets.text } });
+            const g = this.islandsLayer.addChild(new Graphics());
+            const marker = new Graphics();
+            const art = this.loadedTexture(assets.islandsIslandImage);
+            const selected = island.cell === this.selected;
+            const edge = state === 'over' ? assets.islandOver : done ? assets.islandDone : assets.islandEdge;
+            if (art) {
+                const d = c * 1.28;
+                g.ellipse(x, y + c * 0.19, d * 0.49, d * 0.37).fill({ color: 0x003344, alpha: 0.32 })
+                    .stroke({ color: 0xd4fffa, width: 0.85, alpha: 0.65 });
+                const beach = this.islandsLayer.addChild(new Sprite(art));
+                beach.anchor.set(0.5);
+                beach.position.set(x, y);
+                beach.width = beach.height = d;
+                if (state !== 'open') {
+                    const bx = x + c * 0.31;
+                    const by = y - c * 0.26;
+                    marker.circle(bx, by, c * 0.153).fill(done ? 0x047341 : edge).stroke({ color: 0xffdf83, width: 1.2 });
+                    if (done) marker.moveTo(bx - c * 0.08, by).lineTo(bx - c * 0.02, by + c * 0.055).lineTo(bx + c * 0.08, by - c * 0.06);
+                    else {
+                        const k = c * 0.06;
+                        marker.moveTo(bx - k, by - k).lineTo(bx + k, by + k).moveTo(bx - k, by + k).lineTo(bx + k, by - k);
+                    }
+                    marker.stroke({ color: 0xffffff, width: 1.8, cap: 'round', join: 'round' });
+                }
+            } else {
+                g.circle(x, y, c * 0.36).fill(done ? assets.islandDone : assets.island).stroke({ color: edge, width: 2 });
+            }
+            if (selected) marker.circle(x, y, c * 0.61).stroke({ color: 0x003954, width: 5 }).stroke({ color: assets.selected, width: 3 });
+            const fill = art ? (state === 'open' ? 0xffdf83 : 0xffffff) : done ? assets.textDone : state === 'over' ? assets.islandOver : assets.text;
+            const text = new Text({ text: String(island.n), style: {
+                fontFamily: 'Georgia, serif', fontSize: c * 0.44, fontWeight: 'bold', fill,
+                stroke: art ? { color: 0x341404, width: c * 0.045 } : undefined,
+            } });
             text.anchor.set(0.5);
-            text.position.set(x, y + 0.5);
-            this.islandsLayer.addChild(g, text);
+            text.position.set(x, art ? y - c * 0.025 : y + 0.5);
+            this.islandsLayer.addChild(marker, text);
         });
     }
 
@@ -194,7 +252,17 @@ export class IslandBoard extends Component<IslandBoardConfig, IslandBoardCommand
         const p = this.toLocal(e.global);
         const col = Math.floor((p.x - padding) / this.cell);
         const row = Math.floor((p.y - padding) / this.cell);
-        return col < 0 || col >= size || row < 0 || row >= size ? null : row * size + col;
+        const cell = row * size + col;
+        const inside = col >= 0 && col < size && row >= 0 && row < size;
+        if (inside && this.islands.some((i) => i.cell === cell)) return cell;
+        // The beach extends past its grid cell, including into the outer padding.
+        if (this.loadedTexture(this.config.assets.islandsIslandImage)) {
+            for (const island of this.islands) {
+                const { x, y } = this.centre(island.cell);
+                if (Math.hypot(x - p.x, y - p.y) <= this.cell * 0.64) return island.cell;
+            }
+        }
+        return inside ? cell : null;
     }
 
     private onDown(e: FederatedPointerEvent): void {

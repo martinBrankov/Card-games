@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Islands** — matched the lobby banner with palm islets, timber spans and turquoise water. Verified mobile layouts on three levels and the 60-puzzle simulation.
+
 - **Crates** — steel walls, pale floor, contoured brass rim, directional walking and pushing. Tested room solver and mobile Chromium.
 
 - **Air hockey** — restored the complete table from gpt-originals, adjusted import bounds and offset the physics view to preserve goal and input coordinates.

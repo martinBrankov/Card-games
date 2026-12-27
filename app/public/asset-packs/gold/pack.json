@@ -515,6 +515,8 @@
     "bubblesOrb": "games/bubbles/orb@2x.webp",
     "fallingBlocksGem": "games/falling-blocks/gem@2x.webp",
     "islandsIsland": "games/islands/island@2x.webp",
+    "islandsBridge": "games/islands/bridge@2x.webp",
+    "islandsLagoon": "games/islands/lagoon@2x.webp",
     "wordSearchPaper": "games/word-search/paper@2x.webp",
     "fishingBoat": "games/fishing/boat@2x.webp",
     "fishingBoot": "games/fishing/boot@2x.webp",

@@ -143,10 +143,13 @@
 
 ## Мостове между острови (`islands`) · пакет `gold` – ✅ доставено и вкарано (12.12.2026)
 
-Морето, островите и мостовете са от кода (геометрия); от GPT са фонът и заглавието.
+Островите, мостовете и лагуната са по банера на играта. Числата се добавят от играта.
 
 | код | роля | какво | форма | фон | описание |
 |---|---|---|---|---|---|
+| `islands/island` | `islandsIsland` | остров | 1:1 | прозрачен | Tropical palm islet with a blank carved wood sign |
+| `islands/bridge` | `islandsBridge` | мост | 60:13 | прозрачен | Timber span with gold-capped posts and rope rails |
+| `islands/lagoon` | `islandsLagoon` | вода | 1:1 | цял | Sunlit turquoise lagoon from above |
 | `islands/background` | `backgroundIslands` | фон | 2:3 | цял | A calm archipelago seen from high above for a phone screen: deep blue sea, a few small green islands with sandy rims and tiny wooden bridges at the edges, gulls, soft morning light; calm open water in the middle (the board goes there), no readable words |
 | `islands/title` | `islandsTitle` | заглавие „МОСТОВЕ МЕЖДУ ОСТРОВИ“ | 3:2 широко | прозрачен | The title plate with the words „МОСТОВЕ МЕЖДУ ОСТРОВИ“ in the gold style of the other titles (two lines if needed), a tiny wooden bridge between two round islands on its side |
 
