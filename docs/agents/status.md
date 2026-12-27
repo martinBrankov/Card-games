@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Falling Blocks** — aligned the drop button just above the right arrow with a 10-unit gap.
+
 - **Falling Blocks** — removed the speed and record strip during play. End scores and saved records remain.
 
 - **Falling Blocks** — three round movement and rotation controls below the board, separate drop arrow below the next piece.

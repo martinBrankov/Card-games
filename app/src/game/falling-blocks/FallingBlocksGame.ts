@@ -3,7 +3,8 @@ import type { Modal, Settings } from '../../components';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
-import { NEXT_PANEL, FallingBlocksFactory, type FallingBlocksComponents } from './FallingBlocksFactory';
+import { isWide } from '../base/FrameLayout';
+import { FallingBlocksFactory, type FallingBlocksComponents } from './FallingBlocksFactory';
 import type { FallingBlocksLogic } from './FallingBlocksLogic';
 import { DEFAULT_FALLING_BLOCKS_CONFIG, type FallingBlocksConfig } from './config';
 import { COLOUR, cellsOf, dropDistance, shape, stepMs } from './rules';
@@ -73,13 +74,12 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
 
     protected override layout(size: SceneSize): void {
         super.layout(size);
-        const { well, drop } = this.p;
-        drop.scale.copyFrom(well.scale);
-        // Keep the drop pad just below the next-piece preview, including its 26px title.
-        drop.position.set(
-            well.x + (well.layoutWidth - (NEXT_PANEL + drop.layoutWidth) / 2) * well.scale.x,
-            well.y + (NEXT_PANEL + 26 + 14) * well.scale.y,
-        );
+        const { pad, drop } = this.p;
+        drop.scale.copyFrom(pad.scale);
+        const offset = (drop.layoutHeight + 10) * pad.scale.y;
+        // The desktop control column needs a second row below its counters.
+        if (isWide(size)) pad.y += offset;
+        drop.position.set(pad.x + (pad.layoutWidth - drop.layoutWidth) * pad.scale.x, pad.y - offset);
     }
 
     protected newGame(level: string): void {

@@ -15,7 +15,7 @@ export interface FallingBlocksComponents extends PuzzleScreen {
     drop: ActionBar;
 }
 
-export const NEXT_PANEL = 96;
+const NEXT_PANEL = 96;
 const TITLE = 'fallingBlocksTitle';
 const BACKGROUND = GameFactory.backgroundRole('falling-blocks');
 
