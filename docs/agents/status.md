@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — replaced four low-resolution supports with rope-free art, refreshed cave walls and pools, removed underwater blur and matched bonus foregrounds to their rooms. Eight painted fish and four rock-rooted kelps share a reusable scene layer. Checked five courses, all 30 bonus rooms and dives in mobile Chromium.
+
 - **Супер Заек** — shaded the first forest backdrop by an additional 8% without blur. Gameplay layers and other rooms are unchanged.
 
 - **Супер Заек** — removed background blur in the first forest, retained the shading and restored the waterfall and mill opacity. Other scenes keep their previous filters.

@@ -8,8 +8,8 @@ export function distant(source: Texture, scene: 'forest' | 'trail' | 'water') {
     const ctx = canvas.getContext('2d')!;
     const underwater = scene === 'water';
     const image = source.source.resource as CanvasImageSource;
-    if (scene === 'forest') {
-        ctx.filter = 'saturate(.8)';
+    if (scene !== 'trail') {
+        ctx.filter = underwater ? 'none' : 'saturate(.8)';
         ctx.drawImage(image, 0, 0, w, h);
     } else {
         const radius = Math.max(.65, Math.min(w, h) / 650);

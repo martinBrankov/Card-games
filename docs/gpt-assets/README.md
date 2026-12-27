@@ -177,6 +177,8 @@
 
 ## Поръчка за Codex: Супер Заек (25.12.2026) – ✅ вкарано
 
+Готови са [подводните сцени, опорите и бонус декорите](adventures.md#супер-заек-super-rabbit). High-resolution rope-free supports, hanging rock formations, water caverns, tropical fish, kelp, seabed and four pairs of room-specific props.
+
 Готови са и [декорите за 30-те помещения](adventures.md#супер-заек-super-rabbit). Six pairs of transparent tall and low props for volcanic, woodland, ice, rune, sandstone and coral environments.
 
 Готови са и [декорите за нива 2–5](adventures.md#супер-заек-super-rabbit). Eight transparent cutouts for two parallax layers, pairing an autumn maple, snowy firs, lagoon palms and a gothic spire with berry bushes, ice crystals, coral leaves and amethyst brambles.

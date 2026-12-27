@@ -1,6 +1,6 @@
 import { distant, playable } from './RabbitScenery';
 import { TRAIL_PLANES, WORLDS } from './RabbitRegions';
-import { reef } from './RabbitReef';
+import { RabbitReef } from './RabbitReef';
 import { RabbitMap } from './RabbitMap';
 import { atmosphere } from './RabbitAtmosphere';
 import { Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
@@ -241,7 +241,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private touch = false;
     private readonly keysWidth: number;
     private pads: Pad[] = [];
-    private readonly aquatic = new Graphics();
+    private readonly aquatic: RabbitReef;
     private camera = 0;
     private lift = 0;
     private w = 1;
@@ -265,7 +265,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.leaves.push(leaf);
         }
         this.terrain = this.world.addChild(new Container());
-        this.world.addChild(this.aquatic);
+        this.aquatic = this.world.addChild(new RabbitReef(key => this.loadedTexture(this.config.assets[key]) ?? Texture.WHITE));
         this.itemsLayer = this.world.addChild(new Container());
         this.foesLayer = this.world.addChild(new Container());
         this.shadow = this.world.addChild(new Graphics().ellipse(0, 0, 59, 15).fill(this.shade));
@@ -453,10 +453,13 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 bed.texture = this.sceneryTexture(bed.texture, 'water');
                 bed.tint = 0x5086aa;
                 this.blend(bed, .16, .17, .42);
-                const pool = this.picture(layer, art.pool, x + offset, 1868, width, 955);
+                const pool = this.picture(layer, art.pool, x + offset, 1910, width, 940);
                 pool.texture = this.sceneryTexture(pool.texture, 'water');
                 this.blend(pool, .16, .24, .12);
             }
+            const floor = this.picture(layer, 'reefFloor', x + 470, 2180, 1780, 530);
+            floor.tint = [0xe8c999, 0xabccff, 0xb5ffeb, 0xce93eb][level - 2];
+            this.blend(floor, .09, 0, .35);
             this.picture(layer, art.crag, x + 363, 1705, 635, 565);
             this.picture(layer, art.crag, x + 1170, 1890, 628, 460);
             playable(this.picture(layer, region.ledge, x + 1170, 1609 - region.rim * 1.61, 663, 145), this.blends, region.light);
@@ -565,7 +568,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             if (continuousFloor && z.kind === 'lake') this.lake(z.x, run.level);
             if (art && z.kind === 'ladder') {
                 this.picture(this.terrain, art.rungs, z.x, 8, Math.min(115, z.h * .57), z.h + 12);
-                this.picture(this.terrain, art.cluster, z.x - 53, 12, 73);
+                this.picture(this.terrain, TRAIL_PLANES[run.level - 1][run.room]?.[1] ?? art.cluster, z.x - 53, 12, 73);
             } else if (z.kind === 'ladder') this.ladder(z.x, z.h);
             if (art && z.kind === 'tunnel') {
                 this.picture(this.terrain, art.arch, z.x, 12, 401, 188);
@@ -579,9 +582,11 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             if (z.kind === 'vine') {
                 const side = z.x % 1000 < 500 ? 1 : -1;
                 if (art) {
-                    const pillar = this.picture(this.oaks, art.pillar, z.x - side * 175, 20, 470, z.h + 79);
+                    // The top ring begins 18 points above the physics pivot, inside the solid tip.
+                    const tip = [.18, .16, .19, .16][run.level - 2];
+                    const pillar = this.picture(this.oaks, art.pillar, z.x - side * 170, 20, 470, (z.h + 38) / (1 - tip));
                     pillar.scale.x *= side;
-                    this.picture(this.oaks, art.cluster, z.x - side * 325, 10, 178);
+                    this.picture(this.oaks, TRAIL_PLANES[run.level - 1][run.room]?.[1] ?? art.cluster, z.x - side * 325, 10, 178);
                     continue;
                 }
                 const branch = this.picture(this.oaks, 'bough', z.x - side * 251, 25, 784, (z.h + 25) / 0.58);
@@ -591,7 +596,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             }
         }
         if (run.room === 5) {
-            for (let i = 0; i < 5; i++) this.picture(this.terrain, art?.cluster ?? 'bush', 74 + i * 211, 24, 134);
+            for (let i = 0; i < 5; i++) this.picture(this.terrain, TRAIL_PLANES[run.level - 1][5][1], 74 + i * 211, 24, 134);
             this.coralChest = this.picture(this.terrain, 'chest', run.items[0].x, 5, 112);
         }
         if (run.room < 0) run.doors.forEach((x, i) => {
@@ -926,7 +931,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         // Frame the visible sky above the terrain. Keep the whole backdrop across open water and gaps.
         const tall = width < height * .92;
         const source = tall ? this.portrait : this.landscape;
-        const backdrop = this.sceneryTexture(source, !region && run.room < 0 ? 'forest' : 'trail');
+        const backdrop = this.sceneryTexture(source, run.room >= 4 ? 'water' : !region && run.room < 0 ? 'forest' : 'trail');
         if (sky.texture !== backdrop) sky.texture = backdrop;
         // A fixed horizon prevents zoom pulses on jumps and at the edge of a lake.
         const needed = Math.min(height, base + 90);
@@ -1017,7 +1022,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             sprite.position.set(foe.x, -foe.h - Math.abs(Math.sin((run.time * 1.6 + i * 3) * 4)) * 5);
             sprite.scale.x = Math.abs(sprite.scale.x) * (foe.left ? 1 : -1); // the pictures look to the left
         });
-        reef(this.aquatic, run, camera + width / 2, -lift - 196);
+        this.aquatic.draw(run, camera + width / 2, -lift - 196);
         this.actor.position.set(run.x, 14 - run.h);
         this.actor.visible = true;
         this.actor.alpha = run.hurt > 0 ? 0.78 : 1;

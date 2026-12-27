@@ -83,21 +83,23 @@ export const TRAIL_PLANES = [
         ['obeliskSpire', 'obeliskBank'], ['sandstoneSpire', 'sandstoneBank'], ['fanCoralSpire', 'fanCoralBank'],
     ],
     [
-        ['basaltSpire', 'sandstoneBank'], ['sandstoneSpire', 'amberThicket'], ['amberGrove', 'hollowBank'],
-        ['basaltSpire', 'basaltBank'], ['hollowSpire', 'amberThicket'], ['hollowSpire', 'hollowBank'],
+        ['clockworkSpire', 'amberCluster'], ['clockworkSpire', 'clockworkBank'], ['amberGrove', 'amberThicket'],
+        ['clockworkSpire', 'clockworkBank'], ['amberGrove', 'amberCluster'], ['hollowSpire', 'amberThicket'],
     ],
     [
-        ['icebergSpire', 'icebergBank'], ['obeliskSpire', 'icebergBank'], ['glacierGrove', 'glacierThicket'],
-        ['tempestGrove', 'glacierThicket'], ['icebergSpire', 'glacierThicket'], ['icebergSpire', 'fanCoralBank'],
+        ['icebergSpire', 'icebergBank'], ['icebergSpire', 'glacierCluster'], ['glacierGrove', 'glacierThicket'],
+        ['snowCastleSpire', 'snowCastleBank'], ['icebergSpire', 'glacierThicket'], ['snowCastleSpire', 'icebergBank'],
     ],
     [
-        ['fanCoralSpire', 'lagoonThicket'], ['lagoonGrove', 'sandstoneBank'], ['fanCoralSpire', 'fanCoralBank'],
-        ['lagoonGrove', 'lagoonThicket'], ['sandstoneSpire', 'fanCoralBank'], ['fanCoralSpire', 'lagoonThicket'],
+        ['fanCoralSpire', 'lagoonThicket'], ['lagoonGrove', 'shipwreckBank'], ['shipwreckSpire', 'shipwreckBank'],
+        ['lagoonGrove', 'lagoonThicket'], ['pearlSpire', 'pearlBank'], ['fanCoralSpire', 'lagoonThicket'],
     ],
     [
-        ['obeliskSpire', 'tempestThicket'], ['tempestGrove', 'obeliskBank'], ['obeliskSpire', 'obeliskBank'],
-        ['tempestGrove', 'tempestThicket'], ['obeliskSpire', 'fanCoralBank'], ['basaltSpire', 'obeliskBank'],
+        ['obeliskSpire', 'tempestThicket'], ['tempestGrove', 'obeliskBank'], ['obeliskSpire', 'tempestCluster'],
+        ['tempestGrove', 'tempestThicket'], ['obeliskSpire', 'obeliskBank'], ['tempestGrove', 'tempestCluster'],
     ],
 ] as const;
 
-export const REGIONAL_ART = [...new Set([...WORLDS.flatMap(w => [...w.portraits, w.grove, w.thicket, w.door, w.arch, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const), ...TRAIL_PLANES.flat(2)])];
+export const REEF_FISH = ['reefFish0', 'reefFish1', 'reefFish2', 'reefFish3', 'reefFish4', 'reefFish5', 'reefFish6', 'reefFish7'] as const;
+export const KELP = ['kelp0', 'kelp1', 'kelp2', 'kelp3'] as const;
+export const REGIONAL_ART = [...new Set(['reefFloor' as const, ...REEF_FISH, ...KELP, ...WORLDS.flatMap(w => [...w.portraits, w.grove, w.thicket, w.door, w.arch, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const), ...TRAIL_PLANES.flat(2)])];
