@@ -84,7 +84,9 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
             if (id === 'NEXT') this.logic.send({ type: 'NEXT' });
         });
         const on = <T extends CratesEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        let result: Emitted<'won'> | undefined;
         on('started', (e) => {
+            result = undefined;
             this.hideBanner();
             this.message = '';
             writeLevel(this.host.storage, PROGRESS_KEY, e.level, e.index);
@@ -105,6 +107,12 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
         on('stuck', () => (this.message = t.stuck));
         on('won', (e) => {
             writeLevel(this.host.storage, PROGRESS_KEY, e.level, (e.index + 1) % roomCount(e.level));
+            result = e;
+        });
+        this.listen(p.board.output.on('pushFinished'), () => {
+            if (!result) return;
+            const e = result;
+            result = undefined;
             this.showBanner({ title: t.won, subtitle: e.moves <= e.fewest ? t.perfect : t.wonDetails.replace('{moves}', String(e.moves)).replace('{fewest}', String(e.fewest)), tone: 'success' });
             this.notify('won');
         });
@@ -133,7 +141,7 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
         p.room.commands.emit('setText', `${t.room} ${ctx.index + 1}/${roomCount(ctx.level)}`);
         p.moves.commands.emit('setText', `${t.moves} ${ctx.moves}`);
         const left = ctx.crates.filter((c) => !ctx.room.goals.includes(c)).length;
-        p.status.commands.emit('setText', phase === 'won' ? '' : this.message || (ctx.moves ? t.left.replace('{n}', String(left)) : t.start));
+        p.status.commands.emit('setText', phase === 'won' ? '' : this.message || (ctx.moves ? left === 1 ? t.oneLeft : t.left.replace('{n}', String(left)) : t.start));
         if (!this.message.length) for (const [id, label] of Object.entries({ left: '◀', up: '▲', down: '▼', right: '▶' })) p.pad.commands.emit('setLabel', { id, label });
         p.pad.commands.emit('showOnly', phase === 'playing' ? ['left', 'up', 'down', 'right'] : []);
         p.tools.commands.emit('showOnly', phase === 'playing' ? ['UNDO', 'RESET', 'HINT'] : ['NEXT']);

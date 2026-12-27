@@ -34,6 +34,18 @@ export function parseRoom(rows: readonly string[]): Room {
             if (ch === '@' || ch === '+') player = i;
         }
     });
+    // Padding outside an irregular outline is not playable floor.
+    const frontier = [player];
+    const inside = new Set(frontier);
+    for (const i of frontier) {
+        for (const dir of DIRS) {
+            const next = i + step(width, dir);
+            if (walls[next] !== false || inside.has(next)) continue;
+            inside.add(next);
+            frontier.push(next);
+        }
+    }
+    for (let i = 0; i < walls.length; i++) walls[i] = !inside.has(i);
     return { width, height, walls, goals, crates: crates.sort((a, b) => a - b), player };
 }
 

@@ -10,6 +10,9 @@ const check = (name: string, ok: boolean, info = '') => {
     console.log(`${ok ? '✓' : '✗'} ${name} ${info}`);
 };
 
+const irregular = parseRoom(['  ###', '###@#', '#   #', '#####']);
+check('Outside padding is blocked, connected floor remains open', irregular.walls[0] && irregular.walls[1] && !irregular.walls[11]);
+
 const fewest: Record<string, number[]> = {};
 for (const [level, rooms] of Object.entries(ROOMS)) {
     fewest[level] = rooms.map((rows) => {

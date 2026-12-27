@@ -433,6 +433,7 @@
     "cratesCrate": "games/crates/crate@2x.webp",
     "cratesCrateDone": "games/crates/crate-done@2x.webp",
     "cratesWorker": "games/crates/worker@2x.webp",
+    "cratesMotion": "games/crates/motion@2x.webp",
     "cratesTitle": "games/crates/title@2x.webp",
     "connectColoursTitle": "games/connect-colours/title@2x.webp",
     "liquidSortShelf": "games/liquid-sort/shelf@2x.webp",

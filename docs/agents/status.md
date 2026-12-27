@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Crates** — steel walls, pale floor, contoured brass rim, directional walking and pushing. Tested room solver and mobile Chromium.
+
 - **Air hockey** — restored the complete table from gpt-originals, adjusted import bounds and offset the physics view to preserve goal and input coordinates.
 
 - **Space Shooter** — twin cannon sprites with recoil, rotating damage seams and enemy-specific bursts with pooled fireballs and spark trails.

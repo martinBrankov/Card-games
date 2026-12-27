@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, type FederatedPointerEvent, type Texture } from 'pixi.js';
+import { Container, Graphics, Rectangle, type FederatedPointerEvent, Texture } from 'pixi.js';
 import { ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 import { pieceSprite } from './base/boardPicture';
@@ -30,6 +30,7 @@ export interface RoomBoardConfig {
         crateImage: string | null;
         crateDoneImage: string | null;
         workerImage: string | null;
+        motionImage: string | null;
     };
 }
 
@@ -47,13 +48,14 @@ export interface RoomBoardOutput {
     tap: number;
     /** A finger slid this way. */
     swipe: RoomDir;
+    pushFinished: void;
 }
 
 const DEFAULTS: RoomBoardConfig = {
     maxWidth: 360,
     maxHeight: 360,
     maxCell: 52,
-    stepMs: 110,
+    stepMs: 210,
     assets: {
         back: 0x14100c,
         wall: 0x5a4632,
@@ -70,6 +72,7 @@ const DEFAULTS: RoomBoardConfig = {
         crateImage: null,
         crateDoneImage: null,
         workerImage: null,
+        motionImage: null,
     },
 };
 
@@ -85,6 +88,8 @@ export class RoomBoard extends Component<RoomBoardConfig, RoomBoardCommands, Roo
     private room = { width: 1, height: 1, walls: [false], goals: [] as number[] };
     private crates = new Map<number, Container>();
     private player = -1;
+    private motion?: ReturnType<typeof tween>;
+    private poses: Container[] = [];
     private down: { x: number; y: number } | null = null;
     private tapsOn = true;
 
@@ -116,7 +121,7 @@ export class RoomBoard extends Component<RoomBoardConfig, RoomBoardCommands, Roo
 
     private get cell(): number {
         const { maxWidth, maxHeight, maxCell } = this.config;
-        return Math.floor(Math.min(maxCell, maxWidth / this.room.width, maxHeight / this.room.height));
+        return Math.floor(Math.min(maxCell, (maxWidth - 14) / this.room.width, (maxHeight - 20) / this.room.height));
     }
 
     /** The room's top-left inside the box. */
@@ -137,10 +142,27 @@ export class RoomBoard extends Component<RoomBoardConfig, RoomBoardCommands, Roo
         for (const child of this.floorLayer.removeChildren()) child.destroy({ children: true });
         const g = new Graphics();
         this.floorLayer.addChild(g);
-        const { width, height, walls, goals } = this.room;
+        const { width, walls, goals } = this.room;
         const o = this.corner;
-        // the floor inside: squares reached from no wall are floor only when the room says so (every non-wall square)
-        for (let i = 0; i < width * height; i++) {
+        this.motion?.stop();
+        this.motion = undefined;
+        // A one-block shell follows the floor, leaving the warehouse visible in cutouts.
+        const cells = walls.flatMap((wall, i) => {
+            const col = i % width;
+            const visible = !wall || walls[i - width] === false || walls[i + width] === false
+                || (col > 0 && !walls[i - 1]) || (col < width - 1 && !walls[i + 1]);
+            return visible ? [i] : [];
+        });
+        // Paint each bevel pass across the whole silhouette so neighbours share a rim.
+        for (const [pad, drop, color] of [[6, 4, 0x241527], [5, 3, 0x855020], [5, 0, 0xffdc85], [3, 0, 0xb37129], [2, 0, 0x131827]]) {
+            for (const i of cells) {
+                const { x, y } = this.centre(i);
+                const size = c + 2 * pad;
+                g.roundRect(x - size / 2, y - size / 2 + drop, size, size, pad + 2).fill(color);
+            }
+        }
+        const shade = new Graphics();
+        for (const i of cells) {
             const x = o.x + (i % width) * c;
             const y = o.y + Math.floor(i / width) * c;
             if (walls[i]) {
@@ -152,7 +174,11 @@ export class RoomBoard extends Component<RoomBoardConfig, RoomBoardCommands, Roo
             const floor = this.loadedTexture(assets.floorImage);
             if (floor) this.floorLayer.addChild(this.tile(floor, x, y, c));
             else g.rect(x, y, c, c).fill(assets.floor).stroke({ color: 0x000000, width: 0.6, alpha: 0.12 });
+            shade.rect(x, y, c, c).stroke({ color: 0x683010, width: 1, alpha: 0.45 });
+            if (walls[i - width]) shade.rect(x, y, c, c * 0.1).fill({ color: 0x361808, alpha: 0.24 });
+            if (walls[i - 1]) shade.rect(x, y, c * 0.06, c).fill({ color: 0x361808, alpha: 0.16 });
         }
+        this.floorLayer.addChild(shade);
         for (const i of goals) {
             const { x, y } = this.centre(i);
             const picture = this.loadedTexture(assets.goalImage);
@@ -193,9 +219,20 @@ export class RoomBoard extends Component<RoomBoardConfig, RoomBoardCommands, Roo
         const r = this.cell * 0.36;
         for (const child of this.workerView.removeChildren()) child.destroy();
         this.workerView.addChild(new Graphics().ellipse(1, r * 0.9, r * 0.8, r * 0.3).fill({ color: 0x000000, alpha: 0.3 }));
+        this.poses = [];
+        const sheet = this.loadedTexture(assets.motionImage);
+        if (sheet) {
+            const size = sheet.width / 3;
+            for (let i = 0; i < 9; i++) {
+                const frame = new Rectangle(sheet.frame.x + (i % 3) * size, sheet.frame.y + Math.floor(i / 3) * size, size, size);
+                const pose = pieceSprite(new Texture({ source: sheet.source, frame }), this.cell);
+                pose.visible = false;
+                this.poses.push(this.workerView.addChild(pose));
+            }
+        }
         const picture = this.loadedTexture(assets.workerImage);
         if (picture) {
-            this.workerView.addChild(pieceSprite(picture, r * 2.3, r * 2.3));
+            this.workerView.addChild(pieceSprite(picture, this.cell * 0.97));
             return;
         }
         const g = new Graphics().circle(0, 0, r).fill(assets.worker).stroke({ color: 0x0b1a3a, width: 2 });
@@ -205,61 +242,86 @@ export class RoomBoard extends Component<RoomBoardConfig, RoomBoardCommands, Roo
         this.workerView.addChild(g);
     }
 
-    /** The worker hops along the path; the one crate that changed slides with the last step. */
+    private pose(index = -1, mirror = false): void {
+        for (const [i, sprite] of this.poses.entries()) {
+            sprite.visible = i === index;
+            if (sprite.visible) sprite.scale.x = Math.abs(sprite.scale.x) * (mirror ? -1 : 1);
+        }
+        this.workerView.children[this.workerView.children.length - 1].visible = !this.poses[index];
+    }
+
     private place(player: number, crates: number[], path?: number[]): void {
-        const { stepMs } = this.config;
-        const goals = new Set(this.room.goals);
-        const before = [...this.crates.keys()];
-        const gone = before.filter((p) => !crates.includes(p));
+        const start = this.player;
+        const gone = [...this.crates.keys()].filter((p) => !crates.includes(p));
         const come = crates.filter((p) => !this.crates.has(p));
-        const first = this.player < 0;
-        if (gone.length === 1 && come.length === 1 && !first) {
-            const view = this.crates.get(gone[0]) as Container;
-            this.crates.delete(gone[0]);
-            this.crates.set(come[0], view);
-            const { x, y } = this.centre(come[0]);
-            const steps = path && path.length > 1 ? path.length - 1 : 1;
-            setTimeout(() => {
-                if (view.destroyed) return;
-                void tween(view, { x, y }, stepMs, ease.inOutQuad).done.then(() => !view.destroyed && this.drawCrate(view, goals.has(come[0])));
-            }, (steps - 1) * stepMs);
-        } else if (gone.length || come.length) {
-            for (const p of gone) {
-                this.crates.get(p)?.destroy({ children: true });
-                this.crates.delete(p);
-            }
-            for (const p of come) {
-                const view = new Container();
-                this.drawCrate(view, goals.has(p));
-                const { x, y } = this.centre(p);
-                view.position.set(x, y);
-                this.cratesLayer.addChild(view);
-                this.crates.set(p, view);
-            }
-        }
-        for (const [p, view] of this.crates) if (!come.includes(p) || first) this.drawCrate(view, goals.has(p));
-        const target = this.centre(player);
-        const hops = !first && path && path.length > 1 ? path.slice(1) : [player];
-        if (first || this.player === player) this.workerView.position.set(target.x, target.y);
-        else {
-            let chain = Promise.resolve();
-            for (const sq of hops) {
-                const { x, y } = this.centre(sq);
-                chain = chain.then(() => tween(this.workerView, { x, y }, stepMs, ease.inOutQuad).done);
-            }
-        }
+        if (start === player && !gone.length && !come.length) return;
+        this.motion?.stop();
+        this.motion = undefined;
         this.player = player;
+        this.setChildIndex(this.workerView, push && player - start === this.room.width ? 1 : 2);
+        this.pose();
+        const push = start >= 0 && gone.length === 1 && come.length === 1 && gone[0] === player;
+        for (const p of gone) {
+            this.crates.get(p)?.destroy({ children: true });
+            this.crates.delete(p);
+        }
+        for (const p of crates) {
+            const view = this.crates.get(p) ?? this.cratesLayer.addChild(new Container());
+            this.crates.set(p, view);
+            const cell = push && p === come[0] ? player : p;
+            this.drawCrate(view, this.room.goals.includes(cell));
+            view.position.copyFrom(this.centre(cell));
+        }
+        const route = path?.[0] === start && path[path.length - 1] === player ? path : [start, player];
+        if (start < 0 || start === player || (!path && !push && Math.hypot(this.centre(start).x - this.centre(player).x, this.centre(start).y - this.centre(player).y) > this.cell)) {
+            this.workerView.position.copyFrom(this.centre(player));
+            return;
+        }
+
+        // A single clock keeps hands and box together, including on the winning push.
+        const steps = route.length - 1;
+        const clock = { progress: 0 };
+        const frame = () => {
+            if (this.destroyed) return;
+            const i = Math.min(steps - 1, Math.floor(clock.progress));
+            const t = clock.progress - i;
+            const from = this.centre(route[i]);
+            const to = this.centre(route[i + 1]);
+            const dx = to.x - from.x;
+            const dy = to.y - from.y;
+            const pressing = push && i === steps - 1;
+            const row = dx ? 0 : dy > 0 ? 3 : 6;
+            this.pose(row + (pressing ? 2 : Number(t >= 0.5)), dx < 0);
+            const move = pressing ? ease.inOutQuad(Math.max(0, (t - 0.2) / 0.8)) : t;
+            const lean = pressing ? Math.min(1, t * 5, (1 - t) * 7) * (dy > 0 ? 0.35 : 0.13) : 0;
+            const lift = pressing ? 0 : Math.abs(Math.sin(t * Math.PI * 2)) * this.cell * 0.07;
+            this.workerView.position.set(from.x + dx * (move + lean), from.y + dy * (move + lean) - lift);
+            if (pressing) this.crates.get(come[0])?.position.set(to.x + dx * move, to.y + dy * move);
+        };
+        frame();
+        const motion = tween(clock, { progress: steps }, (steps + (push ? 0.8 : 0)) * this.config.stepMs, ease.linear, frame);
+        this.motion = motion;
+        void motion.done.then(() => {
+            if (this.destroyed || this.motion !== motion) return;
+            this.motion = undefined;
+            this.pose();
+            this.setChildIndex(this.workerView, 2);
+            if (push) this.drawCrate(this.crates.get(come[0])!, this.room.goals.includes(come[0]));
+            if (push) this.notify('pushFinished');
+        });
     }
 
     private bump(dir: RoomDir): void {
-        const d = this.cell * 0.12;
-        const dx = dir === 'left' ? -d : dir === 'right' ? d : 0;
-        const dy = dir === 'up' ? -d : dir === 'down' ? d : 0;
+        if (this.motion) return;
         const home = this.centre(this.player);
-        // back to where the worker stands by then (a move right after a bump must not be undone)
-        void tween(this.workerView, { x: home.x + dx, y: home.y + dy }, 60, ease.outQuad).done.then(() => {
-            const now = this.centre(this.player);
-            return tween(this.workerView, { x: now.x, y: now.y }, 80, ease.inQuad).done;
+        const clock = { t: 0 };
+        const motion = tween(clock, { t: 1 }, 140, ease.linear, () => {
+            const d = this.cell * 0.12 * Math.sin(clock.t * Math.PI);
+            this.workerView.position.set(home.x + (dir === 'left' ? -d : dir === 'right' ? d : 0), home.y + (dir === 'up' ? -d : dir === 'down' ? d : 0));
+        });
+        this.motion = motion;
+        void motion.done.then(() => {
+            if (this.motion === motion) this.motion = undefined;
         });
     }
 

@@ -84,12 +84,13 @@
 
 | код | роля | какво | форма | фон | описание |
 |---|---|---|---|---|---|
-| `crates/wall` | `cratesWall` | стена | 1:1 | цял | A square tile of old warehouse brick wall seen from above, dark brown, softly lit; tiles seamlessly |
-| `crates/floor` | `cratesFloor` | под | 1:1 | цял | A square tile of worn wooden warehouse floor boards seen from above, warm light; tiles seamlessly |
+| `crates/wall` | `cratesWall` | стена | 1:1 | цял | A square tile of navy warehouse steel with brass corner rivets and a raised bevel |
+| `crates/floor` | `cratesFloor` | под | 1:1 | цял | A square tile of pale maple floor boards seen from above, even warm light |
 | `crates/goal` | `cratesGoal` | целта | 1:1 | прозрачен | A red painted target ring on the floor, seen from above, slightly worn |
 | `crates/crate` | `cratesCrate` | сандък | 1:1 | прозрачен | A sturdy wooden crate seen from above with a cross brace, soft shadow; fills the square |
 | `crates/crate-done` | `cratesCrateDone` | сандък на целта | 1:1 | прозрачен | The same crate with gold-painted edges, glowing slightly – it is in place |
 | `crates/worker` | `cratesWorker` | работникът | 1:1 | прозрачен | A friendly warehouse worker in a blue cap seen from above (top-down), small and round, our own character |
+| `crates/motion` | `cratesMotion` | крачки и бутане | 1:1 | прозрачен | 3×3 blue-capped worker poses, walking and pushing right, forward and away |
 | `crates/background` | `backgroundCrates` | фон | 2:3 | цял | A warehouse seen from above for a phone screen: shelves of boxes at the edges, a forklift in a corner, warm lamps; calm in the middle (the room goes there), no readable words |
 | `crates/title` | `cratesTitle` | заглавие „БУТНИ САНДЪЦИТЕ“ | 3:2 широко | прозрачен | The title plate with the words „БУТНИ САНДЪЦИТЕ“ in the gold style of the other titles, a tiny crate on its side |
 

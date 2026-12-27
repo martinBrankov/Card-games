@@ -17,7 +17,7 @@ export interface CratesComponents extends PuzzleScreen {
 }
 
 /** Pictures of the gold pack for the room (optional; without them: drawn). */
-const ART = { wall: 'cratesWall', floor: 'cratesFloor', goal: 'cratesGoal', crate: 'cratesCrate', crateDone: 'cratesCrateDone', worker: 'cratesWorker' } as const;
+const ART = { wall: 'cratesWall', floor: 'cratesFloor', goal: 'cratesGoal', crate: 'cratesCrate', crateDone: 'cratesCrateDone', worker: 'cratesWorker', motion: 'cratesMotion' } as const;
 const TITLE = 'cratesTitle';
 const BACKGROUND = GameFactory.backgroundRole('crates');
 
@@ -43,7 +43,7 @@ export class CratesFactory extends GameFactory<CratesConfig, CratesComponents, C
         const board = this.create(RoomBoard, {
             maxWidth: 376,
             maxHeight: 340,
-            assets: { wallImage: art('wall'), floorImage: art('floor'), goalImage: art('goal'), crateImage: art('crate'), crateDoneImage: art('crateDone'), workerImage: art('worker') },
+            assets: { wallImage: art('wall'), floorImage: art('floor'), goalImage: art('goal'), crateImage: art('crate'), crateDoneImage: art('crateDone'), workerImage: art('worker'), motionImage: art('motion') },
         });
         const room = kit.plate('', 140);
         const moves = kit.plate('', 160);

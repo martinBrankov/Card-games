@@ -12,6 +12,7 @@ export interface CratesConfig extends PuzzleConfig {
         start: string;
         /** {n} */
         left: string;
+        oneLeft: string;
         hinted: string;
         stuck: string;
         won: string;
@@ -42,6 +43,7 @@ export const DEFAULT_CRATES_CONFIG: CratesConfig = {
         next: 'Следваща стая',
         start: 'Плъзни пръст или натисни стрелка',
         left: 'Остават {n} сандъка',
+        oneLeft: 'Остава 1 сандък',
         hinted: 'Следващата крачка е светнала',
         stuck: 'Заклещено е – „Върни“ или „Отначало“',
         won: 'Всичко е на мястото си!',
