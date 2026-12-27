@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { reachFrom, type Reach } from '../../../src/game/tabla/moves';
 import type { TablaLogic } from '../../../src/game/tabla/TablaLogic';
-import type { BoardSpot } from '../../../src/components';
+import type { BackgammonBoard, BoardSpot } from '../../../src/components';
 import { sleep, startGame, until } from './app';
 
 /** Longer than the pause between two steps. */
@@ -60,4 +60,24 @@ test('tabla: „↶“ and leaving stop the steps that were not played yet', asy
     tabla.onSpot(far.to as number);
     game.destroy();
     await sleep(STEP_MS); // a step on a destroyed board would throw here
+});
+
+test('tabla: checkers on all four outer points clear the wooden joints after resizing', async (t) => {
+    const { game } = await startGame('tabla');
+    t.after(() => game.destroy());
+    const { board } = (game as unknown as { parts: { board: BackgammonBoard } }).parts;
+    const points = Array(26).fill(0);
+    for (const point of [1, 12, 13, 24]) points[point] = 1;
+    board.commands.emit('setPosition', { points, bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } });
+    for (const width of [398, 488, 738]) {
+        board.commands.emit('setWidth', width);
+        const pieces = board.getChildByLabel('checkers')!.children;
+        assert.equal(pieces.length, 4);
+        for (const piece of pieces) {
+            assert.ok(piece.x - piece.width / 2 >= width * 91 / 1440);
+            assert.ok(piece.x + piece.width / 2 <= width * 1386 / 1440);
+            assert.ok(piece.y - piece.height / 2 >= board.layoutHeight * 59 / 1092 - 0.01);
+            assert.ok(piece.y + piece.height / 2 <= board.layoutHeight * 1027 / 1092 + 0.01);
+        }
+    }
 });

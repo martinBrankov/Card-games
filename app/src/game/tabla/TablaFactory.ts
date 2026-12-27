@@ -26,8 +26,14 @@ export interface TablaComponents {
     banner: Banner;
 }
 
-/** Where the points are in board.webp (747 × 567): the two fields, the bar, the points' edges. */
-const BOARD_GEOMETRY = { left: [28 / 450, 209 / 450] as [number, number], right: [252 / 450, 433 / 450] as [number, number], bar: 384 / 747, top: 30 / 567, bottom: 537 / 567 };
+/** Point bases and hinge centre measured on the 1440 × 1092 board, excluding the mitred rim. */
+const BOARD_GEOMETRY = {
+    left: [91 / 1440, 671 / 1440] as [number, number],
+    right: [809 / 1440, 1386 / 1440] as [number, number],
+    bar: 739 / 1440,
+    top: 59 / 1092,
+    bottom: 1027 / 1092,
+};
 /** The framed plate (plate@2x, 216 × 82 pt): its corner. */
 const PLATE_SLICE: Slice = [18, 18, 18, 18];
 

@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Tabla** — repaired all four outer mitres on the 1440 × 1092 board and aligned the checker geometry. Tested corner clearance at three widths, gameplay and mobile layouts.
+
 - **Pinball** — neon dragon artwork, floating scores and open kicker lanes. Six blocked positions reproduced before and cleared after the change. Mobile Chromium verified all four score amounts.
 
 - **Islands** — matched the lobby banner with palm islets, timber spans and turquoise water. Verified mobile layouts on three levels and the 60-puzzle simulation.
