@@ -1,7 +1,7 @@
 /** „Аерохокей“: score rules, the rink's physics (goals, no escapes, the crossing prediction) and Георги's saves per level. Run with `node tools/check/logic.mjs air-hockey`. */
 import { World } from '../../../src/game/physics';
 import { createContext, goal } from '../../../src/game/air-hockey/moves';
-import { BOT_LEVELS, HOME, ICE, MID_Y, RINK, botTarget, buildRink, capPuck, crossingX, driveMallet, goalOf } from '../../../src/game/air-hockey/rink';
+import { BOT_LEVELS, HOME, ICE, MID_Y, RINK, TABLE_FRAME, botTarget, buildRink, capPuck, crossingX, driveMallet, goalOf } from '../../../src/game/air-hockey/rink';
 
 let failures = 0;
 const check = (name: string, ok: boolean, info = '') => {
@@ -13,6 +13,9 @@ const seeded = (seed: number) => {
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
 };
 const CX = RINK.width / 2;
+
+check('full frame fits the 2x artwork', (RINK.width + 2 * TABLE_FRAME.x) * 2 === 648 && (RINK.height + 2 * TABLE_FRAME.y) * 2 === 1124);
+check('ice rails align with the artwork', ICE.left + TABLE_FRAME.x === 31 && ICE.right + TABLE_FRAME.x === 293 && ICE.top + TABLE_FRAME.y === 35 && ICE.bottom + TABLE_FRAME.y === 527);
 
 {
     let ctx = createContext();

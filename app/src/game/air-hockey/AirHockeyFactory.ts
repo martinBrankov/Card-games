@@ -5,7 +5,7 @@ import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } f
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { AirHockeyLogic } from './AirHockeyLogic';
 import type { AirHockeyConfig } from './config';
-import { RINK } from './rink';
+import { RINK, TABLE_FRAME } from './rink';
 
 export interface AirHockeyComponents extends PuzzleScreen {
     field: PhysicsField;
@@ -43,12 +43,17 @@ export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComp
     createComponents(): AirHockeyComponents {
         const t = this.config.texts;
         const kit = this.kit;
+        // Keep the full chrome frame around the unchanged 290 × 520 physics world.
+        const table = this.art('table');
+        const dx = table ? TABLE_FRAME.x : 0;
+        const dy = table ? TABLE_FRAME.y : 0;
         const field = this.create(PhysicsField, {
-            width: RINK.width,
-            height: RINK.height,
+            width: RINK.width + 2 * dx,
+            height: RINK.height + 2 * dy,
             radius: 26,
-            assets: { background: this.art('table'), color: 0x141c26, edge: 0xc9a24b },
+            assets: { background: table, color: 0x141c26, edge: 0xc9a24b },
         });
+        if (table) field.commands.emit('setView', { x: -dx, y: -dy });
         const you = kit.plate('', 160);
         const bot = kit.plate('', 160);
         const hint = kit.line(t.hint, 340, 22).asHint();

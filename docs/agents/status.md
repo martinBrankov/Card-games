@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Air hockey** — restored the complete table from gpt-originals, adjusted import bounds and offset the physics view to preserve goal and input coordinates.
+
 - **Space Shooter** — twin cannon sprites with recoil, rotating damage seams and enemy-specific bursts with pooled fireballs and spark trails.
 
 - **Space Shooter** — life, shield and twin pickup medallions above the playfield, timed twin halo and animated shield arcs. No gameplay changes.

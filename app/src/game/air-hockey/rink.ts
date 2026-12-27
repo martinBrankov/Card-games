@@ -20,6 +20,9 @@ export const RINK = {
     puckMax: 1500,
 } as const;
 
+/** Border around the physics world in the full 648 × 1124 table texture at 2x. */
+export const TABLE_FRAME = { x: 17, y: 21 } as const;
+
 const L = RINK.rail;
 const R = RINK.width - RINK.rail;
 const T = RINK.rail;

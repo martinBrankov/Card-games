@@ -50,12 +50,12 @@ CASINO = {'slots': 'slots', 'roulette': 'roulette', 'wheel-of-fortune': 'wheel-o
           'scratch': 'scratch', 'plane-multiplayer': 'flight'}
 # the physics games' whole tables / fields, cut so that their play area falls exactly on the game's
 # (measured on GPT's pictures: the billiard cloth x 176–849, y 108–1422; the air hockey ice x 140–882,
-# y 94–1441 → the game's cloth 18…272 × 18…532 of 290 × 550 and ice 14…276 × 14…506 of 290 × 520)
+# y 94–1441 → the game's cloth 18…272 × 18…532 of 290 × 550 and ice 31…293 × 35…527 of 324 × 562)
 BOXES = {
     # Cushion noses at x=112/824, y=96/1585. Marks come from the physics coordinates.
     'snooker/table': ((23, 3, 913, 1678), (640, 1152)),
     'billiards/table': ((128.3, 62.0, 896.7, 1468.0), (580, 1100)),
-    'air-hockey/table': ((100.4, 55.7, 921.6, 1479.3), (580, 1040)),
+    'air-hockey/table': ((52, 0, 970, 1536), (648, 1124)),
     'plinko/board': ((0, 85.3, 1024, 1450.7), (720, 960)),
     'pinball/playfield': ((85.5, 0, 938.5, 1536), (600, 1080)),
     # Канонада: the carriage on the game's 46 × 32 box (CannonsGame.CARRIAGE) at 6 px a point: the wheel's hub
