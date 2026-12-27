@@ -3,6 +3,9 @@ export const WORLDS = [
     {
         names: ['Кехлибарена мина', 'Меден лабиринт', 'Кленов храм', 'Старата леярна', 'Златни извори', 'Дънерът на гмуркача'],
         portraits: ['amberPortrait', 'amberPortraitPath0', 'amberPortraitPath1', 'amberPortraitPath2', 'amberPortraitPath3', 'amberPortraitPool', 'amberPortraitDive'],
+        ropes: ['amberRope0', 'amberRope1', 'amberRope2', 'amberRope3', 'amberRope4'],
+        climbs: ['amberClimb0', 'amberClimb1', 'amberClimb2', 'amberClimb3', 'amberClimb4'],
+        walls: ['amberWall0', 'amberWall1'],
         grove: 'amberGrove',
         thicket: 'amberThicket',
         door: 'amberDoor',
@@ -17,11 +20,14 @@ export const WORLDS = [
         depth: 'amberDepth',
         pool: 'amberPool',
         paths: ['amberPath0', 'amberPath1', 'amberPath2', 'amberPath3'],
-        steps: ['amberStep0', 'amberStep1', 'amberStep2', 'amberStep3'],
+        steps: ['amberStep0', 'amberStep1', 'amberStep2', 'amberStep3', 'amberStep4', 'amberStep5'],
     },
     {
         names: ['Ледената зала', 'Лилав водопад', 'Северно сияние', 'Снежният замък', 'Под ледника', 'Ледена станция'],
         portraits: ['glacierPortrait', 'glacierPortraitPath0', 'glacierPortraitPath1', 'glacierPortraitPath2', 'glacierPortraitPath3', 'glacierPortraitPool', 'glacierPortraitDive'],
+        ropes: ['glacierRope0', 'glacierRope1', 'glacierRope2', 'glacierRope3', 'glacierRope4'],
+        climbs: ['glacierClimb0', 'glacierClimb1', 'glacierClimb2', 'glacierClimb3', 'glacierClimb4'],
+        walls: ['glacierWall0', 'glacierWall1'],
         grove: 'glacierGrove',
         thicket: 'glacierThicket',
         door: 'glacierDoor',
@@ -36,11 +42,14 @@ export const WORLDS = [
         depth: 'glacierDepth',
         pool: 'glacierPool',
         paths: ['glacierPath0', 'glacierPath1', 'glacierPath2', 'glacierPath3'],
-        steps: ['glacierStep0', 'glacierStep1', 'glacierStep2', 'glacierStep3'],
+        steps: ['glacierStep0', 'glacierStep1', 'glacierStep2', 'glacierStep3', 'glacierStep4', 'glacierStep5'],
     },
     {
         names: ['Розовият риф', 'Пиратски залив', 'Потъналият кораб', 'Зелена лагуна', 'Дворецът на перлите', 'Корална станция'],
         portraits: ['lagoonPortrait', 'lagoonPortraitPath0', 'lagoonPortraitPath1', 'lagoonPortraitPath2', 'lagoonPortraitPath3', 'lagoonPortraitPool', 'lagoonPortraitDive'],
+        ropes: ['lagoonRope0', 'lagoonRope1', 'lagoonRope2', 'lagoonRope3', 'lagoonRope4'],
+        climbs: ['lagoonClimb0', 'lagoonClimb1', 'lagoonClimb2', 'lagoonClimb3', 'lagoonClimb4'],
+        walls: ['lagoonWall0', 'lagoonWall1'],
         grove: 'lagoonGrove',
         thicket: 'lagoonThicket',
         door: 'lagoonDoor',
@@ -55,11 +64,14 @@ export const WORLDS = [
         depth: 'lagoonDepth',
         pool: 'lagoonPool',
         paths: ['lagoonPath0', 'lagoonPath1', 'lagoonPath2', 'lagoonPath3'],
-        steps: ['lagoonStep0', 'lagoonStep1', 'lagoonStep2', 'lagoonStep3'],
+        steps: ['lagoonStep0', 'lagoonStep1', 'lagoonStep2', 'lagoonStep3', 'lagoonStep4', 'lagoonStep5'],
     },
     {
         names: ['Катакомби', 'Небесни руини', 'Аметистова мина', 'Затъмнение', 'Черният вир', 'Тъмната цистерна'],
         portraits: ['tempestPortrait', 'tempestPortraitPath0', 'tempestPortraitPath1', 'tempestPortraitPath2', 'tempestPortraitPath3', 'tempestPortraitPool', 'tempestPortraitDive'],
+        ropes: ['tempestRope0', 'tempestRope1', 'tempestRope2', 'tempestRope3', 'tempestRope4'],
+        climbs: ['tempestClimb0', 'tempestClimb1', 'tempestClimb2', 'tempestClimb3', 'tempestClimb4'],
+        walls: ['tempestWall0', 'tempestWall1'],
         grove: 'tempestGrove',
         thicket: 'tempestThicket',
         door: 'tempestDoor',
@@ -74,7 +86,7 @@ export const WORLDS = [
         depth: 'tempestDepth',
         pool: 'tempestPool',
         paths: ['tempestPath0', 'tempestPath1', 'tempestPath2', 'tempestPath3'],
-        steps: ['tempestStep0', 'tempestStep1', 'tempestStep2', 'tempestStep3'],
+        steps: ['tempestStep0', 'tempestStep1', 'tempestStep2', 'tempestStep3', 'tempestStep4', 'tempestStep5'],
     },
 ] as const;
 
@@ -87,23 +99,46 @@ export const TRAIL_PLANES = [
         ['obeliskSpire', 'obeliskBank'], ['sandstoneSpire', 'sandstoneBank'], ['fanCoralSpire', 'fanCoralBank'],
     ],
     [
-        ['clockworkSpire', 'amberCluster'], ['clockworkSpire', 'clockworkBank'], ['amberGrove', 'amberThicket'],
-        ['clockworkSpire', 'clockworkBank'], ['amberGrove', 'amberCluster'], ['hollowSpire', 'amberThicket'],
+        ['amberScene0', 'amberBank0'],
+        ['amberScene1', 'amberBank1'],
+        ['amberScene2', 'amberBank2'],
+        ['amberScene3', 'amberBank3'],
+        ['amberScene4', 'amberBank4'],
+        ['amberBeam5', 'amberBank5'],
     ],
     [
-        ['icebergSpire', 'icebergBank'], ['icebergSpire', 'glacierCluster'], ['glacierGrove', 'glacierThicket'],
-        ['snowCastleSpire', 'snowCastleBank'], ['icebergSpire', 'glacierThicket'], ['snowCastleSpire', 'icebergBank'],
+        ['glacierScene0', 'glacierBank0'],
+        ['glacierScene1', 'glacierBank1'],
+        ['glacierScene2', 'glacierBank2'],
+        ['glacierScene3', 'glacierBank3'],
+        ['glacierScene4', 'glacierBank4'],
+        ['glacierBeam5', 'glacierBank5'],
     ],
     [
-        ['fanCoralSpire', 'lagoonThicket'], ['lagoonGrove', 'shipwreckBank'], ['shipwreckSpire', 'shipwreckBank'],
-        ['lagoonGrove', 'lagoonThicket'], ['pearlSpire', 'pearlBank'], ['fanCoralSpire', 'lagoonThicket'],
+        ['lagoonScene0', 'lagoonBank0'],
+        ['lagoonScene1', 'lagoonBank1'],
+        ['lagoonScene2', 'lagoonBank2'],
+        ['lagoonScene3', 'lagoonBank3'],
+        ['lagoonScene4', 'lagoonBank4'],
+        ['lagoonBeam5', 'lagoonBank5'],
     ],
     [
-        ['obeliskSpire', 'tempestThicket'], ['tempestGrove', 'obeliskBank'], ['obeliskSpire', 'tempestCluster'],
-        ['tempestGrove', 'tempestThicket'], ['obeliskSpire', 'obeliskBank'], ['tempestGrove', 'tempestCluster'],
+        ['tempestScene0', 'tempestBank0'],
+        ['tempestScene1', 'tempestBank1'],
+        ['tempestScene2', 'tempestBank2'],
+        ['tempestScene3', 'tempestBank3'],
+        ['tempestScene4', 'tempestBank4'],
+        ['tempestBeam5', 'tempestBank5'],
     ],
+] as const;
+
+export const TRAIL_SUPPORTS = [
+    ['amberBeam0', 'amberBeam1', 'amberBeam2', 'amberBeam3', 'amberBeam4'],
+    ['glacierBeam0', 'glacierBeam1', 'glacierBeam2', 'glacierBeam3', 'glacierBeam4'],
+    ['lagoonBeam0', 'lagoonBeam1', 'lagoonBeam2', 'lagoonBeam3', 'lagoonBeam4'],
+    ['tempestBeam0', 'tempestBeam1', 'tempestBeam2', 'tempestBeam3', 'tempestBeam4'],
 ] as const;
 
 export const REEF_FISH = ['reefFish0', 'reefFish1', 'reefFish2', 'reefFish3', 'reefFish4', 'reefFish5', 'reefFish6', 'reefFish7'] as const;
 export const KELP = ['kelp0', 'kelp1', 'kelp2', 'kelp3'] as const;
-export const REGIONAL_ART = [...new Set(['reefFloor' as const, ...REEF_FISH, ...KELP, ...WORLDS.flatMap(w => [...w.portraits, w.grove, w.thicket, w.door, w.arch, w.pad, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps] as const), ...TRAIL_PLANES.flat(2)])];
+export const REGIONAL_ART = [...new Set(['reefFloor' as const, 'reefStep' as const, ...TRAIL_SUPPORTS.flat(), ...REEF_FISH, ...KELP, ...WORLDS.flatMap(w => [...w.portraits, w.grove, w.thicket, w.door, w.arch, w.pad, w.rungs, w.pillar, w.exit, w.cluster, w.crag, w.chain, w.depth, w.pool, ...w.paths, ...w.steps, ...w.ropes, ...w.climbs, ...w.walls] as const), ...TRAIL_PLANES.flat(2)])];

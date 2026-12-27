@@ -177,6 +177,8 @@
 
 ## Поръчка за Codex: Супер Заек (25.12.2026) – ✅ вкарано
 
+Готови са [опорите, веригите, стълбите, подводните стени и отделните декори](adventures.md#супер-заек-super-rabbit). Transparent side-view scenery and traversal equipment by trail, plus simplified gold turf and matching stone platforms for level 2.
+
 Готови са [мостовете и плочите](adventures.md#супер-заек-super-rabbit). High-resolution transparent crawl arches and matched short and long rock platforms for the five outdoor courses.
 
 Готови са [подводните сцени, опорите и бонус декорите](adventures.md#супер-заек-super-rabbit). High-resolution rope-free supports, hanging rock formations, water caverns, tropical fish, kelp, seabed and four pairs of room-specific props.

@@ -1,35 +1,5 @@
 import { Texture, type Sprite } from 'pixi.js';
 
-// Bake the atmospheric perspective once per scene, not as a full-screen filter on every frame.
-export function distant(source: Texture, scene: 'forest' | 'trail' | 'water') {
-    if (source === Texture.WHITE) return source;
-    const canvas = document.createElement('canvas');
-    const w = canvas.width = source.width, h = canvas.height = source.height;
-    const ctx = canvas.getContext('2d')!;
-    const underwater = scene === 'water';
-    const image = source.source.resource as CanvasImageSource;
-    if (scene !== 'trail') {
-        ctx.filter = underwater ? 'none' : 'saturate(.8)';
-        ctx.drawImage(image, 0, 0, w, h);
-    } else {
-        const radius = Math.max(.65, Math.min(w, h) / 650);
-        ctx.filter = 'blur(' + radius + 'px) saturate(.8)';
-        ctx.drawImage(image, -4, -4, w + 8, h + 8);
-    }
-    ctx.filter = 'none';
-    const veil = ctx.createLinearGradient(0, 0, 0, h);
-    veil.addColorStop(0, underwater ? '#06304740' : '#1824440d');
-    veil.addColorStop(.68, underwater ? '#04243b54' : '#19264457');
-    veil.addColorStop(1, underwater ? '#03223988' : '#111b3966');
-    ctx.fillStyle = veil;
-    ctx.fillRect(0, 0, w, h);
-    if (scene === 'forest') {
-        ctx.fillStyle = 'rgba(0, 0, 0, .08)';
-        ctx.fillRect(0, 0, w, h);
-    }
-    return Texture.from(canvas);
-}
-
 // Pad the silhouette for the shadow, preserving the world coordinates of the original artwork.
 export function playable(sprite: Sprite, cache: Map<string, Texture>, light: string) {
     const source = sprite.texture;

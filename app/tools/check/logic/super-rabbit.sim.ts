@@ -1,3 +1,4 @@
+import { TRAIL_PLANES, TRAIL_SUPPORTS, WORLDS } from '../../../src/components/RabbitRegions';
 import { COURSE, GAP, canyon, GEMS, PADS, LENGTH, route } from '../../../src/game/super-rabbit/level';
 import { fresh, hold, pause, press, tick, type Run } from '../../../src/game/super-rabbit/moves';
 import { save, restore } from '../../../src/game/super-rabbit/checkpoint';
@@ -5,6 +6,15 @@ import { RabbitLogic } from '../../../src/game/super-rabbit/RabbitLogic';
 
 function check(ok: boolean, label: string) {
     if (!ok) throw new Error(label);
+}
+const scenery = [
+    ...TRAIL_PLANES.flat(2), ...TRAIL_SUPPORTS.flat(),
+    ...WORLDS.flatMap(w => [w.grove, w.thicket, w.pillar, w.chain, w.pad, w.rungs, ...w.steps, ...w.walls, ...w.ropes, ...w.climbs]),
+];
+check(new Set(scenery).size === scenery.length, 'distinct landmarks, banks, platforms and rigging per trail');
+for (const [i, world] of WORLDS.entries()) {
+    check(world.steps.length === 6 && world.ropes.length === 5 && world.climbs.length === 5
+        && TRAIL_SUPPORTS[i].length === 5, 'all five swings and the equipment room have art');
 }
 const alone = (s: Run): Run => ({ ...s, foes: s.foes.map((f) => ({ ...f, beaten: true })) });
 const right = { dir: 1, hit: false };

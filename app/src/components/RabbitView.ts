@@ -1,5 +1,5 @@
-import { distant, playable } from './RabbitScenery';
-import { TRAIL_PLANES, WORLDS } from './RabbitRegions';
+import { playable } from './RabbitScenery';
+import { TRAIL_PLANES, TRAIL_SUPPORTS, WORLDS } from './RabbitRegions';
 import { RabbitReef } from './RabbitReef';
 import { RabbitMap } from './RabbitMap';
 import { atmosphere } from './RabbitAtmosphere';
@@ -343,17 +343,15 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
         if (room >= 0) {
             const [landmark, bank] = TRAIL_PLANES[level - 1][room];
-            const tint = [0xbcb4cf, 0xd5a57e, 0xa2c8ee, 0x97d5ce, 0xb599dc][level - 1];
             for (let i = 0; i * 465 < end * .62 + 860; i++) {
                 const x = 95 + (room * 27 % 100) + i * 465 + i * 73 % 96;
-                const tower = this.picture(this.trees, landmark, x, 47, 190 + (i * 41 + room * 13) % 70);
-                tower.tint = tint;
+                const tower = this.picture(this.trees, landmark, x, 22, 185 + (i * 41 + room * 13) % 70);
                 if (i % 2) tower.scale.x *= -1;
-                this.picture(this.trees, bank, x + 96, 38, 155).tint = tint;
+                this.picture(this.trees, bank, x + 96, 10, 124);
             }
             for (let i = 0; i * 339 < end * 1.24 + 860; i++) {
                 const x = 46 + i * 339 + i * 43 % 62;
-                const edge = this.picture(this.near, bank, x, 268, 294 + i * 23 % 40, 180 + i * 17 % 42);
+                const edge = this.picture(this.near, bank, x, 207, level === 2 ? 200 : 290);
                 edge.tint = 0x928ba4;
                 if (i % 2) edge.scale.x *= -1;
             }
@@ -365,14 +363,12 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             for (let i = 0; i * 684 < this.config.end * .62 + 1600; i++) {
                 const x = 68 + i * 684 + (i * 137 % 213);
                 const tree = this.picture(this.trees, art.grove, x, 47, 243 + (i * 53 % 89));
-                tree.tint = [0xccaab0, 0xacc5eb, 0x9ccfce, 0xc3b7dc][level - 2];
                 if (i % 3 === 1) tree.scale.x *= -1;
-                const shrub = this.picture(this.trees, art.thicket, x + (i % 2 ? -113 : 107), 31, 165);
-                shrub.tint = tree.tint;
+                this.picture(this.trees, art.thicket, x + (i % 2 ? -113 : 107), 31, 165);
             }
-            for (let i = 0; i * 398 < this.config.end * 1.24 + 1600; i++) {
-                const x = 35 + i * 398 + (i * 89 % 121);
-                const bush = this.picture(this.near, art.thicket, x, 290 + i % 3 * 16, 280 + (i * 47 % 81));
+            for (let i = 0; i * (level === 2 ? 595 : 398) < this.config.end * 1.24 + 1600; i++) {
+                const x = 35 + i * (level === 2 ? 595 : 398) + (i * 89 % 121);
+                const bush = this.picture(this.near, art.thicket, x, level === 2 ? 185 : 290 + i % 3 * 16, level === 2 ? 240 : 280 + (i * 47 % 81));
                 bush.tint = 0x958ca8;
                 if (i % 2) bush.scale.x *= -1;
             }
@@ -381,7 +377,6 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         for (let i = 0; i * 789 < this.config.end * 0.62 + 2400; i++) {
             const x = i * 789 - 48;
             const tree = this.picture(this.trees, 'tree', x, 48, 320 + ((i * 91) % 76));
-            tree.tint = 0xc3e6bb;
 
             if (i % 2) tree.scale.x *= -1;
             this.picture(this.trees, 'bush', x + 155, 24, 164 + (i % 3) * 52);
@@ -419,57 +414,46 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         sprite.texture = texture;
     }
 
-    private sceneryTexture(source: Texture, scene: Parameters<typeof distant>[1]) {
-        const id = 'distance/' + source.uid + '/' + scene;
-        let texture = this.blends.get(id);
-        if (!texture) {
-            texture = distant(source, scene);
-            if (texture !== source) this.blends.set(id, texture);
-        }
-        return texture;
-    }
-
-    private lake(x: number, level: number) {
+    private lake(x: number, level: number, room: number) {
         const art = WORLDS[level - 2];
         const layer = this.terrain;
-        layer.addChild(new Graphics().rect(x - 370, 220, 740, 360).fill(0x082432)
-            .rect(x - 1480, 579, 2960, 2300).fill(0x082432));
         if (art) {
             const region = REGIONS[level - 2];
-            // The first transparent band lets the landscape show through the shallows.
-            // Overlap successive shaft paintings instead of stretching a single one down the dive.
-            layer.addChild(new Graphics().rect(x - 365, 94, 730, 510).fill(0x082432)
-                .rect(x - 1370, 394, 2740, 250).fill(0x082432));
-            for (let i = 0; i < 3; i++) {
-                const shaft = this.picture(layer, art.depth, x, 665 + i * 502, 748, 646);
-                shaft.texture = this.sceneryTexture(shaft.texture, 'water');
-                this.blend(shaft, .085, i ? .21 : .12, .12);
+            const wall = art.walls[room === 4 ? 1 : 0];
+            const shelf = room === 4 ? art.steps[4] : wall;
+            const bank = TRAIL_PLANES[level - 1][room]?.[1] ?? art.cluster;
+            // Keep the outside edges of the water behind irregular rock silhouettes.
+            layer.addChild(new Graphics().rect(x - 350, 104, 700, 505).fill(0x144b63)
+                .rect(x - 1480, 608, 2960, 2300).fill(0x082432));
+            for (let i = 0; i < 5; i++) {
+                const shaft = this.picture(layer, art.depth, x, 725 + i * 421, 854, 700);
+                this.blend(shaft, .085, i ? .39 : .105, 0);
                 if (i % 2) shaft.scale.x *= -1;
             }
-            layer.addChild(new Graphics().rect(x - 350, 25, 700, 296).fill(this.shallows));
-            // Keep the painted surface at y=1486. Extend the cave underneath the passage.
-            for (const [offset, width] of [[212, 800], [915, 955]]) {
-                const bed = this.picture(layer, art.depth, x + offset, 2370, width, 706);
-                bed.texture = this.sceneryTexture(bed.texture, 'water');
-                bed.tint = 0x5086aa;
-                this.blend(bed, .16, .17, .42);
-                const pool = this.picture(layer, art.pool, x + offset, 1910, width, 940);
-                pool.texture = this.sceneryTexture(pool.texture, 'water');
-                this.blend(pool, .16, .24, .12);
+            layer.addChild(new Graphics().rect(x - 368, 25, 736, 230).fill(this.shallows));
+            // Only the air pocket beyond the rock divider has a painted waterline.
+            const bed = this.picture(layer, art.depth, x + 805, 2350, 1200, 1100);
+            this.blend(bed, .15, .24, .12);
+            const pool = this.picture(layer, art.pool, x + 1055, 1944, 1020, 1020);
+            this.blend(pool, .11, .12, .13);
+            // Match the passage limits in traversal.ts, leaving clearance for the swimmer.
+            this.picture(layer, wall, x + 363, 1712, 659, 595);
+            for (let i = 0; i < 3; i++) {
+                const rock = this.picture(layer, wall, x - 118 + i * 570, 2450, 610, 610);
+                if (i % 2) rock.scale.x *= -1;
             }
-            const floor = this.picture(layer, 'reefFloor', x + 470, 2180, 1780, 530);
-            floor.tint = [0xe8c999, 0xabccff, 0xb5ffeb, 0xce93eb][level - 2];
-            this.blend(floor, .09, 0, .35);
-            this.picture(layer, art.crag, x + 363, 1705, 635, 565);
-            this.picture(layer, art.crag, x + 1170, 1890, 628, 460);
-            playable(this.picture(layer, region.ledge, x + 1170, 1609 - region.rim * 1.61, 663, 145), this.blends, region.light);
-            this.picture(layer, art.cluster, x + 1280, 1473, 144);
+            this.picture(layer, wall, x + 1170, 1980, 628, 500);
+            playable(this.picture(layer, shelf, x + 1170, 1609 - region.rim * 1.61, 663, 145), this.blends, region.light);
+            if (room === 4) this.picture(layer, bank, x + 1280, 1473, 144);
             for (const side of [-1, 1]) {
-                this.picture(layer, art.crag, x + side * 541, 390, 416, 405);
-                this.picture(layer, art.cluster, x + side * 410, 8, 98);
+                const cliff = this.picture(layer, room === 4 ? wall : art.crag, x + side * 511, 365, 357, 365);
+                cliff.scale.x *= -side;
+                if (level !== 2 || room >= 0) this.picture(layer, bank, x + side * 405, 8, 92);
             }
             return;
         }
+        layer.addChild(new Graphics().rect(x - 370, 220, 740, 360).fill(0x082432)
+            .rect(x - 1480, 579, 2960, 2300).fill(0x082432));
         this.blend(this.picture(layer, 'lake', x, 337, 980, 542), 0.122, 0, 0.16);
         this.blend(this.picture(layer, 'passage', x + 578, 2124, 1536, 1024), 0.05, 0.13, 0.1);
         this.blend(this.picture(layer, 'shaft', x, 1280, 620, 1240), 0.19, 0.10, 0.12);
@@ -485,13 +469,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const art = WORLDS[run.level - 2];
         const bank = (start: number, end: number) => {
             if (region) {
-                const count = Math.ceil((end-start)/740), width=(end-start)/count;
+                const ledge = art.steps[run.room] ?? region.ledge;
+                const count = Math.ceil((end-start)/(run.room >= 0 ? 296 : run.level === 2 ? 485 : 740)), width=(end-start)/count;
                 this.terrain.addChild(new Graphics().rect(start,44,end-start,1200).fill(region.rock));
                 // Overlap the shaded rock faces underneath the playable lip.
-                for (let depth = 3; depth > 0; depth--) {
+                for (let depth = run.level === 2 ? 1 : 3; depth > 0; depth--) {
                     for (let i = 0; i < count; i++) {
                         const x = start + (i + .5) * width;
-                        const rock = this.picture(this.terrain, region.ledge, x, 140 + 89 * depth, width + 34, 178);
+                        const rock = this.picture(this.terrain, ledge, x, 140 + 89 * depth, width + 34, 178);
                         rock.tint = [0xffffff, 0x74667d, 0x403853, 0x262437][depth];
                         rock.alpha = 1 - depth * .18;
                         if ((i + depth) % 2) rock.scale.x *= -1;
@@ -499,7 +484,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 }
                 for (let i=0;i<count;i++) {
                     const x=start+(i+.5)*width;
-                    const slab = this.picture(this.terrain,region.ledge,x,166-region.rim*1.85,width+46,166);
+                    const slab = this.picture(this.terrain,ledge,x,166-region.rim*1.85,width+46,166);
                     playable(slab, this.blends, region.light);
                     if (i%2) slab.scale.x*=-1;
                 }
@@ -523,7 +508,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         }
         bank(start, run.end + 1300);
         for (const z of zones) {
-            if (z.kind === 'lake') this.lake(z.x, run.level);
+            if (z.kind === 'lake') this.lake(z.x, run.level, run.room);
             if (z.kind === 'gap') for (const side of [-1, 1]) {
                 const lip = z.x + side * z.radius;
                 const cliff = this.picture(this.terrain, art?.crag ?? 'stones', lip + side * 201, 446, 442, 490);
@@ -550,7 +535,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             sky: art.paths[run.room] ?? (run.room === 4 ? art.pool : art.depth),
             ledge: art.steps[run.room] ?? region.ledge,
             rock: region.rock, rim: run.room < 4 ? 12 : region.rim,
-        } : TRAILS[run.room === 5 ? 1 : run.room];
+        } : run.room === 5 ? { ...TRAILS[1], ledge: 'reefStep' as const } : TRAILS[run.room];
         const background = run.room === 5 && !art ? 'grotto' : trail?.sky ?? region?.sky ?? 'forest';
         this.landscape = this.loadedTexture(this.config.assets[background]) ?? Texture.WHITE;
         this.portrait = art ? this.loadedTexture(this.config.assets[art.portraits[run.room + 1]]) ?? this.landscape : this.landscape;
@@ -559,7 +544,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         if (continuousFloor) {
             this.terrain.addChild(new Graphics().rect(-1500, 39, end + 5600, 1500).fill(rock));
             // Tile short room art at its native width instead of stretching it across the floor.
-            const stride = art && run.room < 4 ? 278 : 570;
+            const stride = art ? 278 : 570;
             for (let i = -4; i * stride < end + 2400; i++) {
                 const strip = this.picture(this.terrain, trail.ledge, (i + .5) * stride, 155 - trail.rim * 1.65, stride + (stride === 278 ? 29 : 44), 155);
                 if (region) playable(strip, this.blends, region.light);
@@ -567,9 +552,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             }
         } else this.forestFloor(run);
         for (const z of run.zones) {
-            if (continuousFloor && z.kind === 'lake') this.lake(z.x, run.level);
+            if (continuousFloor && z.kind === 'lake') this.lake(z.x, run.level, run.room);
             if (art && z.kind === 'ladder') {
-                this.picture(this.terrain, art.rungs, z.x, 8, Math.min(115, z.h * .57), z.h + 12);
+                this.picture(this.terrain, art.climbs[run.room] ?? art.rungs, z.x, 8, Math.min(115, z.h * .57), z.h + 12);
                 this.picture(this.terrain, TRAIL_PLANES[run.level - 1][run.room]?.[1] ?? art.cluster, z.x - 53, 12, 73);
             } else if (z.kind === 'ladder') this.ladder(z.x, z.h);
             if (art && z.kind === 'tunnel') {
@@ -585,10 +570,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
                 const side = z.x % 1000 < 500 ? 1 : -1;
                 if (art) {
                     // The top ring begins 18 points above the physics pivot, inside the solid tip.
-                    const tip = [.18, .16, .19, .16][run.level - 2];
-                    const pillar = this.picture(this.oaks, art.pillar, z.x - side * 170, 20, 470, (z.h + 38) / (1 - tip));
+                    const beam = TRAIL_SUPPORTS[run.level - 2][run.room];
+                    const tip = run.room >= 0 ? [.16, .15, .16, .15, .16][run.room] : [.18, .16, .19, .16][run.level - 2];
+                    const foot = run.room >= 0 ? 64 : 44;
+                    const pillar = this.picture(this.oaks, beam ?? art.pillar, z.x - side * 163, foot, 462, (z.h + foot + 18) / (1 - tip));
                     pillar.scale.x *= side;
-                    this.picture(this.oaks, TRAIL_PLANES[run.level - 1][run.room]?.[1] ?? art.cluster, z.x - side * 325, 10, 178);
+                    if (run.room >= 0 || run.level !== 2) {
+                        this.picture(this.oaks, TRAIL_PLANES[run.level - 1][run.room]?.[1] ?? art.cluster, z.x - side * 298, 8, 126);
+                    }
                     continue;
                 }
                 const branch = this.picture(this.oaks, 'bough', z.x - side * 251, 25, 784, (z.h + 25) / 0.58);
@@ -935,7 +924,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         // Frame the visible sky above the terrain. Keep the whole backdrop across open water and gaps.
         const tall = width < height * .92;
         const source = tall ? this.portrait : this.landscape;
-        const backdrop = this.sceneryTexture(source, run.room >= 4 ? 'water' : !region && run.room < 0 ? 'forest' : 'trail');
+        const backdrop = source;
         if (sky.texture !== backdrop) sky.texture = backdrop;
         // A fixed horizon prevents zoom pulses on jumps and at the edge of a lake.
         const needed = Math.min(height, base + 90);

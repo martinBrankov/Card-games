@@ -1,4 +1,4 @@
-import { REGIONAL_ART, WORLDS } from './RabbitRegions';
+import { REGIONAL_ART, TRAIL_SUPPORTS, WORLDS } from './RabbitRegions';
 import { RabbitBag, WEAPONS } from './RabbitBag';
 import { MeshRope, Point, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { RabbitRun, RabbitItem } from './RabbitView';
@@ -165,11 +165,11 @@ export class RabbitKit {
         state.bend += (bend - state.bend) * (1 - Math.exp(-dt * 8));
         state.time = s.time;
         const world = WORLDS[s.level - 2];
-        const id = s.level * 100000 + z.x;
+        const id = (s.level * 10 + s.room) * 100000 + z.x;
         let rope = this.vines.get(id);
         if (!rope) {
             const points = Array.from({ length: 25 }, () => new Point());
-            const mesh = this.rigging.addChild(new MeshRope({ texture: this.texture(world?.chain ?? 'vineStrip'), width: world ? 29 : 107, points }));
+            const mesh = this.rigging.addChild(new MeshRope({ texture: this.texture(world?.ropes[s.room] ?? world?.chain ?? 'vineStrip'), width: world ? 29 : 107, points }));
             rope = { mesh, points };
             this.vines.set(id, rope);
         }
@@ -320,7 +320,7 @@ export class RabbitKit {
         this.timer.visible = false;
         if (skill) {
             const pad = skill === 'dive' ? drop : jump;
-            this.ability.texture = this.texture(skill === 'climb' ? region?.rungs ?? 'ladder' : skill === 'swing' ? region?.pillar ?? 'vine' : 'glider');
+            this.ability.texture = this.texture(skill === 'climb' ? region?.climbs[s.room] ?? region?.rungs ?? 'ladder' : skill === 'swing' ? TRAIL_SUPPORTS[s.level - 2]?.[s.room] ?? region?.pillar ?? 'vine' : 'glider');
             this.ability.position.set(jump.x, jump.y);
             this.ability.setSize(jump.r * 1.42, jump.r * 1.35);
             const left = s.charge[skill];
