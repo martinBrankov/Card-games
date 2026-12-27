@@ -945,9 +945,11 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             this.horizon.position.set(sky.x, sky.y - .5);
         }
         const wide = Math.min(this.gorge.texture.width, Math.max(width + 150, height));
-        this.trees.position.set(-camera * 0.62, base + lift * 0.65);
-        this.world.position.set(-camera, base + lift);
-        this.near.position.set(-camera * 1.24, base + lift * 1.15);
+        // Grounded props share the floor's vertical travel, even at the peak of a double jump.
+        const groundY = base + lift;
+        this.trees.position.set(-camera * 0.62, groundY);
+        this.world.position.set(-camera, groundY);
+        this.near.position.set(-camera * 1.24, groundY);
         this.near.visible = run.h > -158;
         this.trees.visible = run.h >= -205;
         if (run.room === 4) {

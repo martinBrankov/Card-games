@@ -177,6 +177,8 @@
 
 ## Поръчка за Codex: Супер Заек (25.12.2026) – ✅ вкарано
 
+Готова е [есенната опора](adventures.md#супер-заек-super-rabbit) `amberPillar`. Transparent maple root overhang with golden turf and rounded brown rocks, without honeycomb.
+
 Готови са [опорите, веригите, стълбите, подводните стени и отделните декори](adventures.md#супер-заек-super-rabbit). Transparent side-view scenery and traversal equipment by trail, plus simplified gold turf and matching stone platforms for level 2.
 
 Готови са [мостовете и плочите](adventures.md#супер-заек-super-rabbit). High-resolution transparent crawl arches and matched short and long rock platforms for the five outdoor courses.

@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — grounded scenery now follows the terrain vertically during jumps. Replaced the outdoor amber swing support with maple roots and rounded rocks.
+
 - **Супер Заек** — restored original background colours and separated the submerged shaft from the air pocket. Each trail now has dedicated scenery. Added an asset uniqueness check.
 
 - **Супер Заек** — five redrawn crawl passages, matched short and long ledges per region, and shorter floor tiles for the bonus trails. Physics and platform coordinates unchanged.
