@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Belot** — highlight the active portrait with one glowing rim and align the online countdown with that rim.
+
 - **Belot** — keep the table rail, crest and player portraits stable through bidding and trick animations. Mobile regression check in `app/tools/check/belot_table.py`.
 
 - **Черен Петър** — the original cat face takes priority over the themed two of spades in the hand and final reveal.

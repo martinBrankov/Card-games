@@ -11,9 +11,11 @@ WATCH = """rail => {
     const face = find('.p0 .face');
     const bounds = () => JSON.stringify([rail, find('.crest')].map(e => e.getBoundingClientRect()));
     const initial = bounds();
-    const check = window.belotCheck = { frames: 0, moved: 0, blinked: 0, plays: 0 };
+    const check = window.belotCheck = { frames: 0, moved: 0, blinked: 0, doubleRim: 0, plays: 0 };
     function sample() {
         check.frames++;
+        const active = find('.seat.active .portrait');
+        if (active && getComputedStyle(active, '::after').borderTopWidth !== '0px') check.doubleRim++;
         if (bounds() !== initial) check.moved++;
         if (!find('main').classList.contains('bidding') &&
             (find('.p0 .face') !== face || !face.offsetWidth || getComputedStyle(find('.p0')).opacity !== '1')) {
@@ -45,7 +47,7 @@ async def main():
             await page.wait_for_function('window.belotCheck.plays >= 3', timeout=45000)
             result = await page.evaluate('window.belotCheck')
             print(height, result)
-            assert result['moved'] == result['blinked'] == 0, result
+            assert result['moved'] == result['blinked'] == result['doubleRim'] == 0, result
         await browser.close()
 
 
