@@ -15,7 +15,6 @@ export interface FallingBlocksComponents extends PuzzleScreen {
     drop: ActionBar;
 }
 
-const NEXT_PANEL = 96;
 const TITLE = 'fallingBlocksTitle';
 const BACKGROUND = GameFactory.backgroundRole('falling-blocks');
 
@@ -37,7 +36,7 @@ export class FallingBlocksFactory extends GameFactory<FallingBlocksConfig, Falli
     createComponents(): FallingBlocksComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const well = this.create(BlockWell, { assets: { fallingBlocksGemImage: this.optionalAsset('fallingBlocksGem') }, cols: COLS, rows: ROWS, cell: 26, panel: NEXT_PANEL, texts: { next: t.next } });
+        const well = this.create(BlockWell, { assets: { fallingBlocksGemImage: this.optionalAsset('fallingBlocksGem') }, cols: COLS, rows: ROWS, cell: 26, panel: 96, texts: { next: t.next } });
         const score = kit.plate('', 170);
         const lines = kit.plate('', 170);
         const size = 76;
