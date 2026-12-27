@@ -11,8 +11,6 @@ export interface FallingBlocksConfig extends PuzzleConfig {
         right: string;
         drop: string;
         newGame: string;
-        /** {speed} {best} */
-        status: string;
         over: string;
         /** {score} {lines} */
         overDetails: string;
@@ -42,7 +40,6 @@ export const DEFAULT_FALLING_BLOCKS_CONFIG: FallingBlocksConfig = {
         right: '▶',
         drop: 'Пусни',
         newGame: 'Нова игра',
-        status: 'Скорост {speed} · рекорд {best}',
         over: 'Край на играта',
         overDetails: 'Точки {score} · редове {lines}',
         record: ' · нов рекорд!',

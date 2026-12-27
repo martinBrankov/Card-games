@@ -166,8 +166,6 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
         p.well.commands.emit('setInteractive', phase === 'playing');
         p.score.commands.emit('setText', `${t.score} ${ctx.score}`);
         p.lines.commands.emit('setText', `${t.lines} ${ctx.lines}`);
-        const best = Math.max(readLevels(this.host.storage, BEST_KEY)[ctx.level] ?? 0, phase === 'over' ? ctx.score : 0);
-        p.status.commands.emit('setText', t.status.replace('{speed}', String(ctx.speed)).replace('{best}', String(best)));
         p.drop.visible = phase === 'playing';
         p.pad.commands.emit('showOnly', phase === 'playing' ? ['LEFT', 'TURN', 'RIGHT'] : ['NEW']);
     }

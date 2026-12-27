@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Falling Blocks** — removed the speed and record strip during play. End scores and saved records remain.
+
 - **Falling Blocks** — three round movement and rotation controls below the board, separate drop arrow below the next piece.
 
 - **Runner** — pine and maple layers render at full opacity at all scroll positions.

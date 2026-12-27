@@ -11,7 +11,6 @@ export interface FallingBlocksComponents extends PuzzleScreen {
     well: BlockWell;
     score: TextPlate;
     lines: TextPlate;
-    status: TextPlate;
     pad: ActionBar;
     drop: ActionBar;
 }
@@ -41,7 +40,6 @@ export class FallingBlocksFactory extends GameFactory<FallingBlocksConfig, Falli
         const well = this.create(BlockWell, { assets: { fallingBlocksGemImage: this.optionalAsset('fallingBlocksGem') }, cols: COLS, rows: ROWS, cell: 26, panel: NEXT_PANEL, texts: { next: t.next } });
         const score = kit.plate('', 170);
         const lines = kit.plate('', 170);
-        const status = kit.line('', 376, 26);
         const size = 76;
         const pad = this.create(ActionBar, {
             maxWidth: 340, buttonHeight: size, gap: (340 - 3 * size) / 2, visible: ['LEFT', 'TURN', 'RIGHT'],
@@ -61,10 +59,10 @@ export class FallingBlocksFactory extends GameFactory<FallingBlocksConfig, Falli
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, well, score, lines, status, pad, drop,
+            backdrop, title, menu, banner, well, score, lines, pad, drop,
             plates: [score, lines],
-            body: [well, status, pad],
-            all: [backdrop, title, menu, score, lines, well, status, pad, drop, banner],
+            body: [well, pad],
+            all: [backdrop, title, menu, score, lines, well, pad, drop, banner],
         };
     }
 
