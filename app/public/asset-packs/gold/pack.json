@@ -521,6 +521,7 @@
     "wordSearchPaper": "games/word-search/paper@2x.webp",
     "fishingBoat": "games/fishing/boat@2x.webp",
     "fishingBoot": "games/fishing/boot@2x.webp",
+    "lightsOutFrame": "games/lights-out/frame@2x.webp",
     "lightsOutLamp": "games/lights-out/lamp@2x.webp",
     "lightsOutDark": "games/lights-out/dark@2x.webp",
     "fishingTitle": "games/fishing/title@2x.webp",

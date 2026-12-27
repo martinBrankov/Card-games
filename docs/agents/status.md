@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Lights Out** — night terrace, amber and smoky glass lamps, sapphire frame from the loading banner style. Checked touch input at all three sizes, logic simulation and typecheck.
+
 - **Runner** — round rabbit-style controls and autumn sky behind the top controls. The viewport includes the top inset while keeping the ground fixed.
 
 - **Runner** — immediate duck and jump controls, second press for air jump, quiet HUD and heart pickups with safe landing space. Checked 60 landing cases and mobile touch input.
