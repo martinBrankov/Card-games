@@ -23,6 +23,10 @@ export function distant(source: Texture, scene: 'forest' | 'trail' | 'water') {
     veil.addColorStop(1, underwater ? '#03223988' : '#111b3966');
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, w, h);
+    if (scene === 'forest') {
+        ctx.fillStyle = 'rgba(0, 0, 0, .08)';
+        ctx.fillRect(0, 0, w, h);
+    }
     return Texture.from(canvas);
 }
 

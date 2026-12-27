@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Супер Заек** — shaded the first forest backdrop by an additional 8% without blur. Gameplay layers and other rooms are unchanged.
+
 - **Супер Заек** — removed background blur in the first forest, retained the shading and restored the waterfall and mill opacity. Other scenes keep their previous filters.
 
 - **Супер Заек** — stronger cached blur for the first outdoor forest only, plus softer waterfall and mill highlights. Checked forest, mill and cave in mobile Chromium.
