@@ -19,6 +19,7 @@ export const RAILS_ART = {
     curve: 'railsCurve',
     cross: 'railsCross',
     sod: 'railsSod',
+    steel: 'railsSteel',
     base: 'railsBase',
     wagon: 'railsWagon',
     rock: 'railsRock',

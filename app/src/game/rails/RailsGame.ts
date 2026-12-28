@@ -26,6 +26,7 @@ export interface RailsOutput {
 type Emitted<T extends RailsEmitted['type']> = Extract<RailsEmitted, { type: T }>;
 
 const STORE = 'rails.solved';
+const PLATE_VIEW = 6000;
 const TURF_VIEW = 4000;
 const WAGON_VIEW = 5000;
 const WAGON_LENGTH = 0.66;
@@ -171,26 +172,50 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         board.tiles.forEach((tile, i) => {
             if (tile.kind === 'grass') return;
             const { x, y } = this.centre(i);
+            if (tile.locked) f.emit('addBody', {
+                id: PLATE_VIEW + i, shape: { type: 'box', width: c, height: c },
+                x, y, picture: this.factory.art('steel'), color: 0x788d9c, edge: 0x253847, layer: 0,
+            });
             const picture = this.factory.art(tile.kind);
             if (picture || tile.kind === 'rock') f.emit('addBody', { id: TILE_VIEW + i, shape: { type: 'box', width: c, height: c }, x, y, angle: (tile.turn * Math.PI) / 2, picture, color: 0x7a7268, edge: 0x4a5a2a, layer: 0 });
-            if (tile.locked) f.emit('addBody', { id: BOLT_VIEW + i, shape: { type: 'circle', radius: c * 0.09 }, x: x - c * 0.32, y: y - c * 0.32, picture: this.factory.art('bolt'), color: 0xc9a24b, edge: 0x5a4010, layer: 2 });
+            if (tile.locked) {
+                for (let corner = 0; corner < 4; corner++) {
+                    const inset = c * 0.383;
+                    f.emit('addBody', {
+                        id: BOLT_VIEW + i * 4 + corner, shape: { type: 'circle', radius: c * 0.079 },
+                        x: x + (corner % 2 ? inset : -inset), y: y + (corner < 2 ? -inset : inset),
+                        picture: this.factory.art('bolt'), color: 0xc9a24b, edge: 0x5a4010, layer: 0,
+                    });
+                }
+            }
         });
         const start = this.station(false);
-        // Cut off the train inside the lower roof so it never emerges on the far side.
-        const clipRect = { x: 0, y: 0, width: RAILS_FIELD.width, height: this.station(true).y };
-        // The carriages emerge from under the station roof as the locomotive departs.
-        CAR_OFFSETS.forEach((_, i) => f.emit('addBody', {
-            id: WAGON_VIEW + i, shape: { type: 'box', width: c * WAGON_LENGTH, height: c * 0.39 }, clipRect,
-            ...start, angle: Math.PI / 2,
-            picture: this.factory.art('wagon'), color: 0x253858, edge: 0xd4a551, layer: 1,
-        }));
-        for (const [i, point] of [start, this.station(true)].entries()) {
+        const end = this.station(true);
+        // Keep both roofs inside the field, even when the platform is in an outside column.
+        const houseWidth = Math.min(c * 0.4, start.x - c * 0.23, RAILS_FIELD.width - start.x - c * 0.23);
+        f.emit('addBody', {
+            id: STATION_VIEW, shape: { type: 'box', width: c, height: c * 0.72 },
+            ...start, picture: this.factory.art('straight'), color: RAIL, layer: 0,
+        });
+        for (const side of [-1, 1]) {
             f.emit('addBody', {
-                id: STATION_VIEW + i, shape: { type: 'box', width: c * 0.72, height: c * 0.98 },
-                ...point, angle: i ? -Math.PI / 2 : Math.PI / 2,
-                picture: this.factory.art('station'), color: 0xb05a3a, edge: 0x4a2010, layer: i ? 3 : 2,
+                id: STATION_VIEW + (side < 0 ? 1 : 2), shape: { type: 'box', width: houseWidth, height: c * 0.69 },
+                x: start.x + side * (c * 0.23 + houseWidth / 2), y: start.y, mirror: side > 0,
+                picture: this.factory.art('station'), color: 0xb05a3a, edge: 0x4a2010, layer: 1,
             });
         }
+        f.emit('addBody', {
+            id: STATION_VIEW + 3, shape: { type: 'box', width: c * 0.72, height: c * 0.98 },
+            ...end, angle: -Math.PI / 2, picture: this.factory.art('station'), color: 0xb05a3a, edge: 0x4a2010, layer: 3,
+        });
+        // Cars enter through the open platform and disappear beneath the destination roof.
+        const top = start.y - c * 0.36;
+        const clipRect = { x: 0, y: top, width: RAILS_FIELD.width, height: end.y - top };
+        CAR_OFFSETS.forEach((offset, i) => f.emit('addBody', {
+            id: WAGON_VIEW + i, shape: { type: 'box', width: c * WAGON_LENGTH, height: c * 0.39 }, clipRect,
+            x: start.x, y: start.y - offset * c, angle: Math.PI / 2,
+            picture: this.factory.art('wagon'), color: 0x253858, edge: 0xd4a551, layer: 1,
+        }));
         f.emit('addBody', {
             id: TRAIN_VIEW, shape: { type: 'box', width: c * 0.78, height: c * 0.42 },
             ...start, angle: Math.PI / 2, picture: this.factory.art('train'), color: 0x2a4a6a, edge: 0x101820, layer: 2, clipRect,
@@ -326,7 +351,9 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
     private rideOn(dt: number): void {
         this.ride = Math.min(this.routeLength, this.ride + dt * TRAIN_SPEED * this.cell);
         const cars = CAR_OFFSETS.map((offset, i) => ({
-            id: WAGON_VIEW + i, ...alongTrack(this.path, this.ride - offset * this.cell),
+            id: WAGON_VIEW + i, ...(this.ride < offset * this.cell
+                ? { x: this.path[0].x, y: this.path[0].y + this.ride - offset * this.cell, angle: Math.PI / 2 }
+                : alongTrack(this.path, this.ride - offset * this.cell)),
         }));
         this.p.field.commands.emit('moveBodies', [{ id: TRAIN_VIEW, ...alongTrack(this.path, this.ride) }, ...cars]);
         if (this.ride < this.routeLength) return;
