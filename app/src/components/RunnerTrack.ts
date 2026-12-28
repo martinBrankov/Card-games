@@ -366,10 +366,10 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
 
     private drawCounters(g: Graphics, s: RunnerTrackState): void {
         const x = this.config.width / 2;
-        const y = 35;
+        const y = 32;
         const hud = this.loadedTexture(this.config.assets.hud);
         if (hud) g.context.setFillStyle({ alpha: 1 }).texture(hud, 0xffffff, 0, 0, this.config.width, 70);
-        const heartX = 30;
+        const heartX = 34;
         let pendingHearts = 0;
         for (const flight of this.flights) {
             const t = flight.age / 0.46;
@@ -410,8 +410,9 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         const beat = this.pulse.heart;
         if (beat) g.circle(heartX, y, 23 - 10 * beat).stroke({ color: 0xffdf8b, width: 3, alpha: beat });
         this.heart(g, heartX, y, lives > 0, 28 * heartScale);
-        this.lifeCount.position.set(50, y);
+        this.lifeCount.position.set(52, y);
         this.lifeCount.text = '×' + lives;
+        this.lifeCount.scale.set(Math.min(1, 38 / this.lifeCount.getLocalBounds().width));
     }
 
     /** World positions are stable across tile boundaries and viewport changes. */

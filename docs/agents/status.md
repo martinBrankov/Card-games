@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Runner: replaced the framed scoreboard with a maple branch under the counters. Checked narrow screens and animated coin collection.
+
 - Rails: brushed steel and four brass bolts for fixed track tiles. The train departs between two station buildings.
 
 - Tabla: show a red X for blocked continuations after a legal first step. Tested 2+5 in both orders.
