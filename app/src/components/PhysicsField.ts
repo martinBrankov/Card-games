@@ -1,4 +1,4 @@
-import { Container, DOMAdapter, Graphics, Point, Rectangle, Sprite, Text, Texture, TilingSprite, type FederatedPointerEvent, type FederatedWheelEvent, type PointData } from 'pixi.js';
+import { Container, DOMAdapter, Graphics, Mesh, RopeGeometry, Point, Rectangle, Sprite, Text, Texture, TilingSprite, type FederatedPointerEvent, type FederatedWheelEvent, type PointData } from 'pixi.js';
 import { Label, ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -21,6 +21,10 @@ export interface FieldBody {
     picture?: string | null;
     /** The picture is this much bigger than the shape (a shadow or a glow around it). */
     pictureScale?: number;
+    /** Bend the texture along a local centre line. Keep its sample count fixed between poses. */
+    spine?: FieldPoint[];
+    /** Clip a square texture to the circular body. */
+    roundPicture?: boolean;
     /** Optional contrast ring around a small moving ball on a busy field. */
     ballRim?: number;
     /** The picture's own size, px, instead of the shape's box (a windmill's square cross on one long sail). */
@@ -55,6 +59,7 @@ export interface FieldBody {
 
 /** Where a body is now (every frame). */
 export interface FieldPose {
+    spine?: FieldPoint[];
     id: number;
     x: number;
     y: number;
@@ -246,6 +251,7 @@ interface BodyView {
     view: Container;
     /** A rolling ball's skin (it runs as the ball moves). */
     skin?: TilingSprite;
+    strip?: RopeGeometry;
 }
 
 /**
@@ -411,8 +417,12 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         const view = new Container({ label: `body${body.id}` });
         const texture = this.loadedTexture(body.picture);
         const rolling = this.rollingBall(body);
+        let strip: RopeGeometry | undefined;
         if (rolling) {
             view.addChild(rolling.ball);
+        } else if (texture && body.spine) {
+            strip = new RopeGeometry({ width: this.boxOf(body.shape)[1], points: body.spine });
+            view.addChild(new Mesh({ texture, geometry: strip }));
         } else if (texture) {
             if (body.ballRim !== undefined && body.shape.type === 'circle') {
                 const radius = body.shape.radius * (body.pictureScale ?? 1);
@@ -430,6 +440,9 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             if (body.mirror) sprite.scale.x *= -1;
             if (body.flip) sprite.scale.y *= -1;
             view.addChild(sprite);
+            if (body.roundPicture && body.shape.type === 'circle') {
+                sprite.mask = view.addChild(new Graphics().circle(0, 0, body.shape.radius).fill(0xffffff));
+            }
         } else {
             view.addChild(this.drawn(body));
         }
@@ -451,7 +464,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             clip = layer.addChild(new Graphics().rect(x, y, width, height).fill(0xffffff));
             view.mask = clip;
         }
-        this.bodies.set(body.id, { data: body, view, clip, skin: rolling?.skin });
+        this.bodies.set(body.id, { data: body, view, clip, strip, skin: rolling?.skin });
     }
 
     /** A rolling ball: its skin under a round mask (a repeat's middle on top), its shade over it; null without a skin. */
@@ -483,6 +496,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         if (!body) return;
         this.bodies.delete(id);
         body.view.destroy({ children: true });
+        body.strip?.destroy();
         body.clip?.destroy();
     }
 
@@ -490,6 +504,10 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         for (const pose of poses) {
             const body = this.bodies.get(pose.id);
             if (!body) continue;
+            if (body.strip && pose.spine) {
+                body.strip.points = pose.spine;
+                body.strip.update();
+            }
             if (body.skin) {
                 // rolling: the skin runs as far as the ball went (its top moves forward round its middle)
                 body.skin.tilePosition.x += pose.x - body.view.x;

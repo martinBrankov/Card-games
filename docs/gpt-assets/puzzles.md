@@ -239,12 +239,11 @@
 
 ## Бисерна змия (`pearl-snake`) · пакет `gold` (`gold/games/pearl-snake/`) – ✅ всичко от GPT (11.12.2026)
 
-Свят: древен храм в джунглата по здрач – тъмен мъхест камък, злато, цветни скъпоценни бисери. Всичко на полето се гледа **точно отгоре** (без перспектива): змия от бисери пълзи по издълбан улей към съкровището, а стрелецът в средата изстрелва бисери. Играта рисува улея сама (от текстурата `groove`) и върти главата, опашката и стрелеца по посоката; бисерите са **кръгли и еднакво големи**, всеки със своя малък знак, за да се различават и без цвят. Тялото на змията са самите бисери – главата е отпред, опашката – отзад.
-
-**Сега:** ✅ всичките 15 са от GPT (`import.py pearl-snake/`). Стрелецът е изрязан на квадрат около средата на диска (там се върти); на улея светлината е изравнена и краищата му са направени безшевни, иначе всяко повторение щеше да личи.
+✅ Каменна плоча и шест ивици змийска кожа от GPT. Всяка ивица се огъва по улея. Старите бисери и текстурата за улей са запазени в пакета за справка.
 
 | код | роля | какво | форма | фон | описание |
 |---|---|---|---|---|---|
+| `pearl-snake/scales-1…6` | `pearlSnakeScales1…6` | люспи | 1:1 | цял | Overhead continuous snake skin with diamond dorsal markings, horizontal, six variants in red, amber, green, blue, purple, ivory |
 | `pearl-snake/pearl-1` | `pearlSnakePearl1` | рубинен бисер | 1:1 | прозрачен | A glossy round ruby-red glass pearl seen from above, filling the canvas, a sharp highlight up left, a small engraved gold diamond ◆ in its middle |
 | `pearl-snake/pearl-2` | `pearlSnakePearl2` | кехлибарен | 1:1 | прозрачен | The same pearl in warm amber / gold-orange with a small engraved circle ● |
 | `pearl-snake/pearl-3` | `pearlSnakePearl3` | смарагдов | 1:1 | прозрачен | The same pearl in emerald green with a small engraved triangle ▲ |
@@ -257,7 +256,7 @@
 | `pearl-snake/burrow` | `pearlSnakeBurrow` | дупката | 1:1 | прозрачен | The hole the snake comes out of, seen from above: a ring of mossy grey stones round a dark round opening, the ring open on the RIGHT side (the groove leaves there) |
 | `pearl-snake/treasure` | `pearlSnakeTreasure` | съкровището | 1:1 | прозрачен | The treasure at the end of the groove, seen from above: a round gold bowl heaped with gold coins and a few cut gems, filling the canvas |
 | `pearl-snake/groove` | `pearlSnakeGroove` | улеят | 1:1 | цял, безшевен | Seamless tileable texture of smooth dark green-grey polished stone (the inside of a carved groove), subtle, no pattern, tiles left-right AND top-bottom |
-| `pearl-snake/board` | `pearlSnakeBoard` | подът на полето | 5:7 високо | цял | The floor of a jungle temple seen from straight above: dark mossy green stone slabs with faint carved rings round the middle and a thin gold border round the edge, darker towards the edges; no grooves (the game draws them) |
+| `pearl-snake/board` | `pearlSnakeBoard` | камък | 5:7 | прозрачен | Top-down mossy sandstone slab with chipped edges, worn sun medallion and no path or frame |
 | `pearl-snake/background` | `backgroundPearlSnake` | фон | 2:3 | цял | A jungle temple at dusk for a phone screen: a stone arch overgrown with dark green leaves and vines, warm gold light in the middle, the middle calm (the field covers it) |
 | `pearl-snake/title` | `pearlSnakeTitle` | заглавие „БИСЕРНА ЗМИЯ“ | 3:2 широко | прозрачен | The title plate with the words „БИСЕРНА ЗМИЯ“ |
 

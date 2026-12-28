@@ -42,20 +42,19 @@ const SHOOTER_TAP = 30;
  * The head (its middle this far ahead of the front pearl's, × GAP) and the tail (its middle behind the last pearl), px:
  * both under the pearls, the front pearl over the back of the head, the last one over the tail's root.
  */
-const HEAD = { width: 44, height: 29, ahead: 1 };
-const TAIL = { width: 44, height: 14, behind: 1 };
+const HEAD = { width: 47, height: 33, ahead: 1.04 };
+const TAIL = { width: 44, height: 25, behind: 0.9 };
 /** The burrow and the treasure, px. */
 const BURROW = 46;
 const TREASURE = 48;
-/** The groove's polygon: a point every this many px along the track; its texture's repeat. */
-const GROOVE_STEP = 6;
-const GROOVE_TILE = 72;
+/** The groove's polygon: a point every this many px along the track; shared by all the relief layers. */
+const GROOVE_STEP = 4;
 /** The stretch before the treasure (where the snake slows down) is tinted. */
-const DANGER = { color: 0xb02a20, alpha: 0.22 };
+const DANGER = { color: 0xb02a20, alpha: 0.14 };
 /** The aiming line: dots this far apart, this far at most, px. */
 const AIM = { color: 0xfff4d6, reach: 560 };
-/** A pearl's picture is a little bigger than its circle (the glass's glow). */
-const PEARL_PICTURE = 1.12;
+/** Sample slightly beyond each seam so adjacent strips meet around tight bends. */
+const OFFSETS = [-1, -0.5, 0, 0.5, 1].map(k => k * (BALL_R + 0.85));
 
 /** The best score of a level on this device. */
 const bestKey = (mode: string) => `pearl-snake.best.${mode}`;
@@ -73,7 +72,7 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
     private loop: Subscription | null = null;
     /** The track drawn now (its groove, burrow and treasure). */
     private drawnTrack = -1;
-    /** Pearls and shots on the field: body id → colour. */
+    /** Body id → texture index, offset by the palette size for flying shots. */
     private readonly shown = new Map<number, number>();
     /** Where the shooter points (radians, screen: 0 = right, π/2 = down). */
     private aim = -Math.PI / 2;
@@ -302,7 +301,11 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
             if (p.s < -BALL_R) continue;
             const q = pointAt(t, p.s);
             const at = p.from && p.size < 1 ? lerp(p.from, q, ease(p.size)) : q;
-            this.showPearl(p.id, p.colour, at, poses, alive);
+            const spine = OFFSETS.map(offset => {
+                const sample = pointAt(t, p.s + offset);
+                return { x: sample.x - q.x, y: sample.y - q.y };
+            });
+            this.showPearl(p.id, p.colour, at, poses, alive, spine);
         }
         for (const shot of run.shots) this.showPearl(shot.id, shot.colour, shot, poses, alive);
         for (const id of [...this.shown.keys()]) if (!alive.has(id)) this.removePearl(id - VIEW.pearl);
@@ -318,8 +321,16 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
         this.drawnTrack = index;
         const f = this.field.commands;
         const art = (key: Parameters<PearlSnakeFactory['art']>[0]) => this.factory.art(key);
+        // A lit lower lip, shadowed upper wall and translucent bed retain the slab's grain.
+        const strip = (inset: number) => band(t, -BURROW / 2, t.length + TREASURE / 3, GROOVE / 2 - inset);
+        const rim = strip(0);
+        const shift = (dx: number, dy: number) => rim.map(p => ({ x: p.x + dx, y: p.y + dy }));
         f.emit('setAreas', [
-            { points: band(t, -BURROW / 2, t.length + TREASURE / 3, GROOVE / 2), picture: art('groove'), color: 0x0c1610, tile: GROOVE_TILE, edge: 0xc9a24b },
+            { points: shift(1, 2), color: 0xffe6a3, alpha: 0.32 },
+            { points: shift(-0.7, -1), color: 0x221b0b, alpha: 0.27 },
+            { points: rim, color: 0x100f09, alpha: 0.56 },
+            { points: strip(2).map(p => ({ x: p.x + 0.8, y: p.y + 1.6 })), color: 0xa39b6c, alpha: 0.12 },
+            { points: strip(4), color: 0xd4c793, alpha: 0.08 },
             { points: band(t, SLOW.from * t.length, t.length, GROOVE / 2 - 2), color: DANGER.color, alpha: DANGER.alpha },
         ] satisfies FieldArea[]);
         const end = pointAt(t, t.length);
@@ -332,15 +343,17 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
         this.shownLoad = '';
     }
 
-    private showPearl(id: number, colour: number, at: Pt, poses: FieldPose[], alive: Set<number>): void {
+    private showPearl(id: number, colour: number, at: Pt, poses: FieldPose[], alive: Set<number>, spine?: Pt[]): void {
         const body = VIEW.pearl + id;
         alive.add(body);
-        if (this.shown.get(body) === colour) {
-            poses.push({ id: body, x: at.x, y: at.y });
+        // A shot keeps its id when it becomes a flexible section of the snake.
+        const appearance = spine ? colour : colour + PEARL_COLOURS.length;
+        if (this.shown.get(body) === appearance) {
+            poses.push({ id: body, x: at.x, y: at.y, spine });
             return;
         }
-        this.shown.set(body, colour);
-        this.field.commands.emit('addBody', { id: body, shape: { type: 'circle', radius: BALL_R }, x: at.x, y: at.y, picture: this.factory.pearl(colour), pictureScale: PEARL_PICTURE, color: PEARL_COLOURS[colour], edge: darker(PEARL_COLOURS[colour]), layer: 2 });
+        this.shown.set(body, appearance);
+        this.field.commands.emit('addBody', { id: body, shape: { type: 'circle', radius: BALL_R }, x: at.x, y: at.y, picture: this.factory.pearl(colour), spine, roundPicture: !spine, color: PEARL_COLOURS[colour], edge: darker(PEARL_COLOURS[colour]), layer: 2 });
     }
 
     private removePearl(id: number): void {
@@ -371,8 +384,8 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
             this.shownLoad = load;
             const [now, next] = run.load;
             const hidden = run.over !== null;
-            f.emit('addBody', { id: VIEW.load, shape: { type: 'circle', radius: BALL_R }, x: o.x, y: o.y, picture: this.factory.pearl(now), pictureScale: PEARL_PICTURE, color: PEARL_COLOURS[now], edge: darker(PEARL_COLOURS[now]), alpha: hidden ? 0 : 1, layer: 3 });
-            f.emit('addBody', { id: VIEW.next, shape: { type: 'circle', radius: SHOOTER.next.radius }, x: o.x, y: o.y, picture: this.factory.pearl(next), pictureScale: PEARL_PICTURE, color: PEARL_COLOURS[next], edge: darker(PEARL_COLOURS[next]), alpha: hidden ? 0 : 1, layer: 3 });
+            f.emit('addBody', { id: VIEW.load, shape: { type: 'circle', radius: BALL_R }, x: o.x, y: o.y, picture: this.factory.pearl(now), roundPicture: true, ballRim: 0x452908, color: PEARL_COLOURS[now], edge: darker(PEARL_COLOURS[now]), alpha: hidden ? 0 : 1, layer: 3 });
+            f.emit('addBody', { id: VIEW.next, shape: { type: 'circle', radius: SHOOTER.next.radius }, x: o.x, y: o.y, picture: this.factory.pearl(next), roundPicture: true, ballRim: 0x452908, color: PEARL_COLOURS[next], edge: darker(PEARL_COLOURS[next]), alpha: hidden ? 0 : 1, layer: 3 });
         }
         // the pearl comes back into the mouth as the shooter reloads
         const ready = run.reload > 0 ? 0.35 : 1;

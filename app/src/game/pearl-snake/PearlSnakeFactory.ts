@@ -19,9 +19,8 @@ export interface PearlSnakeComponents extends PuzzleScreen {
 
 /** Pictures of „Бисерна змия“ in the gold pack (`gold/games/pearl-snake/…`, GPT's; without them: drawn). */
 export const PEARL_SNAKE_ART = {
-    /** The field's floor (stretched to it) and the groove's inside (repeats both ways). */
+    /** The stone slab beneath all routes. */
     board: 'pearlSnakeBoard',
-    groove: 'pearlSnakeGroove',
     /** The snake's head (snout to the right) and the tip of its tail (tip to the left), seen from above. */
     head: 'pearlSnakeHead',
     tail: 'pearlSnakeTail',
@@ -31,8 +30,8 @@ export const PEARL_SNAKE_ART = {
     treasure: 'pearlSnakeTreasure',
 } as const;
 
-/** The pearls' pictures by colour (0 … 5): ruby, amber, emerald, sapphire, amethyst, pearl. */
-export const PEARL_ROLES = Array.from({ length: COLOURS }, (_, i) => `pearlSnakePearl${i + 1}`);
+/** Scale textures by colour (0 … 5): ruby, amber, emerald, sapphire, amethyst, pearl. */
+export const PEARL_ROLES = Array.from({ length: COLOURS }, (_, i) => `pearlSnakeScales${i + 1}`);
 /** Drawn pearls (without pictures), by colour. */
 export const PEARL_COLOURS = [0xc8323c, 0xe8a628, 0x2f9e5c, 0x2f6fd6, 0x8e4bb8, 0xece6d8] as const;
 

@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+- Pearl Snake: GPT stone slab and six scale textures, translucent relief from each track and flexible strips for the moving body.
 
 - Mahjong: crop the side rails of the background via an opt-in cover zoom. Other games keep their existing cover fit.
 
