@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-28 · Design tool: samples of `TankArena` (Tank Guard). Its missing entry made „Checks“ red, and the game server only takes commits with green checks.
+
 - Tank Guard: overhead tank sprites pivot at the hull. Shots start at the visible muzzle in all four directions.
 
 - Tank Guard (tank-guard): new solo arcade game with five maps, GPT tank atlas and lobby banners, mobile and keyboard controls.

@@ -1,5 +1,5 @@
 import {
-    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RabbitView, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, TrickHistory, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, TankArena, RabbitView, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, TrickHistory, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -29,7 +29,7 @@ export const RUNE_SAMPLE_ROLES = RUNE_SAMPLE_FACES.map((f) => runeFaceRole(f.col
 const KID_SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'hexagon'];
 const KID_BALLOONS = ['red', 'yellow', 'green', 'blue', 'purple', 'orange'];
 export const GOLD_BOARD_SAMPLE_ROLES = [
-    'rabbitForest', 'rabbitGround', 'rabbitLedge', 'rabbitTree', 'rabbitBush', 'rabbitCarrot', 'rabbitGem', 'rabbitHeart', 'rabbitOgre', 'rabbitBat', 'rabbitGate',
+    'tankGuardAtlas', 'tankGuardUnits', 'rabbitForest', 'rabbitGround', 'rabbitLedge', 'rabbitTree', 'rabbitBush', 'rabbitCarrot', 'rabbitGem', 'rabbitHeart', 'rabbitOgre', 'rabbitBat', 'rabbitGate',
     'sudokuBoard', 'minesTray', 'minesTile', 'minesTileOpen', 'minesFlag', 'minesMine',
     'jewelsTray', 'jewelRuby', 'jewelEmerald', 'jewelSapphire', 'jewelTopaz', 'jewelAmethyst', 'jewelStar', 'jewelsSelected',
     'fifteenTray', 'fifteenTile', 'fifteenTileHome', 'hangmanKey', 'hangmanKeyHit', 'hangmanKeyMiss', 'hangmanStage3', 'hangmanWon',
@@ -944,6 +944,23 @@ export const COMPONENTS: LibraryEntry[] = [
             over: false,
         });
         return [{ caption: 'космос · корабът с двойно оръдие и щит, кристални сонди, метеор с пукнатина, стражът с лентата на живота, изстрели и награда', part: space }];
+    }),
+    component('TankArena', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const arena = make(TankArena, { assets: { atlas: gold ? 'gold/tankGuardAtlas' : '', tanks: gold ? 'gold/tankGuardUnits' : '' } });
+        const rows = ['.............', '.BB.TT.TT.BB.', '.BB.TT.TT.BB.', '.....SSS.....', '.b.........b.', '..BB.....BB..', '.............', 'S...TTTTT...S',
+            '.............', '..BB.....BB..', '.............', '.BB..BBB..BB.', '.....B.B.....', '.....BHB.....', '.............'];
+        const tank = (x: number, y: number, dir: number, heavy = false) => ({ x, y, dir, heavy, flash: 0 });
+        arena.commands.emit('resize', { width: 330, height: 640 });
+        arena.commands.emit('paint', {
+            best: 2400,
+            frame: {
+                hero: tank(4, 10, 0), foes: [tank(4, 4, 2), tank(9, 6, 3, true)], level: 1, score: 300, left: 5, lives: 3, bonus: { x: 6, y: 10 }, time: 1,
+                shield: 4, tiles: [...rows.join('')], shots: [{ x: 4, y: 8.6, enemy: false }, { x: 4, y: 5.4, enemy: true }],
+                effects: [{ x: 9, y: 9, points: 100, age: 0.15 }], phase: 'active',
+            },
+        });
+        return [{ caption: 'бойно поле · златният танк с щит, два вражески, тухли, стомана, дървета и радиостанцията; кръстачка и бутон за стрелба', part: arena }];
     }),
     component('RabbitView', ({ create, gold }) => {
         const make = gold ? gold.create : create;
