@@ -15,6 +15,11 @@ export function evaluate(pos: Position, side: Side): number {
     let run = 0;
     for (let p = 1; p <= 24; p++) {
         const mine = count(pos, p, side);
+        if (pos.variant === 'dilbara') {
+            if (mine) score += 2;
+            continue;
+        }
+        if (pos.pinned?.[p]) score += mine ? 14 : -14;
         const home = side === 'w' ? p <= 6 : p >= 19;
         if (mine >= 2) {
             score += home ? 6 : 3;

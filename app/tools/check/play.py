@@ -175,7 +175,7 @@ async def play(page, errors: list[str], base: str, game: str) -> list[str]:
     await page.set_viewport_size(PHONE)
     await page.goto(f'{base}play.html?game={game}', wait_until='commit')  # the game says itself when it is ready
     if game == 'tabla':
-        await page.get_by_role('button', name='Класическа табла').click(timeout=START_MS)
+        await page.get_by_role('button', name='Табла', exact=True).click(timeout=START_MS)
     await page.wait_for_function('() => globalThis.game?.isRunning && !document.body.classList.contains("game-loading")', timeout=START_MS)
     await page.evaluate(HELPERS)
     await page.wait_for_timeout(800)

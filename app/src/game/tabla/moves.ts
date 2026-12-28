@@ -34,6 +34,7 @@ export function createContext(input: TablaInput = {}): TablaContext {
         cube: { value: 1, owner: null },
         score: { w: 0, b: 0 },
         games: 0,
+        rolls: 0,
         result: null,
     };
 }
@@ -45,7 +46,7 @@ export function newMatch(ctx: TablaContext): TablaContext {
 /** A new game: checkers back, cube at 1. */
 export function newGame(ctx: TablaContext): Change {
     const position = initialPosition(ctx.rules.variant);
-    const context = { ...ctx, position, turnStart: position, dice: null, done: [], botPlan: [], cube: { value: 1, owner: null }, games: ctx.games + 1, result: null };
+    const context = { ...ctx, position, turnStart: position, dice: null, done: [], botPlan: [], cube: { value: 1, owner: null }, rolls: 0, games: ctx.games + 1, result: null };
     return { context, events: [{ type: 'started', position, score: ctx.score }] };
 }
 
@@ -53,13 +54,13 @@ export function newGame(ctx: TablaContext): Change {
 export function openingRoll(ctx: TablaContext): Change {
     const dice = { w: die(ctx.random), b: die(ctx.random) };
     const starts: Side | null = dice.w === dice.b ? null : dice.w > dice.b ? 'w' : 'b';
-    const context = starts ? { ...ctx, turn: starts, dice: [dice.w, dice.b] as [number, number], done: [], turnStart: ctx.position } : ctx;
+    const context = starts ? { ...ctx, rolls: 1, turn: starts, dice: [dice.w, dice.b] as [number, number], done: [], turnStart: ctx.position } : ctx;
     return { context, events: [{ type: 'opening', dice, starts }] };
 }
 
 export function roll(ctx: TablaContext): Change {
     const dice: [number, number] = [die(ctx.random), die(ctx.random)];
-    return { context: { ...ctx, dice, done: [], turnStart: ctx.position }, events: [{ type: 'rolled', side: ctx.turn, dice }] };
+    return { context: { ...ctx, rolls: ctx.rolls + 1, dice, done: [], turnStart: ctx.position }, events: [{ type: 'rolled', side: ctx.turn, dice }] };
 }
 
 /** Steps the side to move may take now. */
@@ -102,7 +103,7 @@ export function reachFrom(ctx: TablaContext, from: number | 'bar'): Reach[] {
         const s = movesNow(ctx).find((m) => m.from === from && m.die === die);
         if (s) add({ to: s.to, dice: [die], steps: [s], open: true });
         else {
-            const to = landing(from, die, ctx.turn);
+            const to = landing(from, die, ctx.turn, ctx.rules.variant);
             if (to !== 'off') add({ to, dice: [die], steps: [], open: false });
         }
     }
@@ -150,6 +151,13 @@ export function announceNoMove(ctx: TablaContext): Change {
 export function endTurn(ctx: TablaContext): Change {
     const win = winner(ctx.position);
     if (win) return finishGame(ctx, { winner: win, kind: winKind(ctx.position, win), points: ctx.cube.value * winKind(ctx.position, win), dropped: false });
+    // Separate four-step groups keep move search bounded and let the player commit each double.
+    if (ctx.rules.variant === 'dilbara' && ctx.rolls > 3 && ctx.done.length === 4 && ctx.dice && ctx.dice[0] < 6) {
+        const n = ctx.dice[0] + 1;
+        const dice: [number, number] = [n, n];
+        return { context: { ...ctx, dice, done: [], botPlan: [], turnStart: ctx.position },
+            events: [{ type: 'rolled', side: ctx.turn, dice }] };
+    }
     return { context: { ...ctx, turn: other(ctx.turn), dice: null, done: [], botPlan: [], turnStart: ctx.position }, events: [] };
 }
 

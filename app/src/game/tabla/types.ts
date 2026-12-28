@@ -36,6 +36,7 @@ export interface TablaContext {
     cube: { value: number; owner: Side | null };
     score: Record<Side, number>;
     games: number;
+    rolls: number;
     result: GameResult | null;
 }
 

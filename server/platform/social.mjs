@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { requireThat } from './http.mjs';
 
-export const variantOf = (game, value) => game === 'tabla' && ['hyper', 'nack'].includes(value) ? value : 'classic';
+export const variantOf = (game, value) => game === 'tabla' && ['dilbara', 'tapa'].includes(value) ? value : 'classic';
 
 export function socialStore(file, seats, enabled, clock = Date.now) {
     const db = new DatabaseSync(file);

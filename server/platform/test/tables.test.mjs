@@ -81,22 +81,27 @@ test('bots sit down where the operator allows them and the player says yes', asy
     assert.ok(ann.frames.filter((f) => f.type === 'table:view').length > 20, 'the server moves the puck');
 });
 
-test('private tabla games exclude the public queue and start the agreed variant', async t => {
+for (const variant of ['tapa','dilbara']) test('private tabla games exclude the public queue and start ' + variant, async t => {
     const sit = await tables(t,'tables',['tabla'],{enabled:true,delay:0});
     const join = async (name,options) => {
         const seat = await sit(name,'tabla','tabla',options);
         seat.send('table:join');
         return seat;
     };
-    const room = {room:'friends',variant:'hyper'};
+    const room = {room:'friends',variant};
     const a = await join('Ann',room);
-    const b = await join('Ben',{variant:'hyper'});
-    const c = await join('Chris',{room:'another',variant:'hyper'});
+    const b = await join('Ben',{variant});
+    const c = await join('Chris',{room:'another',variant});
     await until(()=>c.last('table:waiting'));
     const d = await join('Dora',room);
     await until(()=>d.last('table:view'));
     assert.equal(a.last('table:start').players[1].name,'Dora');
     assert.equal(b.last('table:start'),undefined);
     assert.equal(c.last('table:start'),undefined);
-    assert.equal(d.last('table:view').context.position.checkers,3);
+    for (const seat of [a,d]) {
+        const pos = seat.last('table:view').context.position;
+        assert.equal(pos.variant,variant);
+        assert.equal(pos.points[24],15);
+        assert.equal(pos.points[variant === 'tapa' ? 1 : 12],-15);
+    }
 });

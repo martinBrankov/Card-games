@@ -46,7 +46,7 @@ const emerald = gameId === 'belot' && skin === 'emerald'
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
 const online = offersOnline(info?.id ?? null,player,params,features?.multiplayer);
 if (info && !params.get('server') && (info.id === 'tabla' || online)) {
-    revealGame();
+    // The preview sits above the loader. Keep the loader until the stage and controls are ready.
     await beforePlay(info.id,info.name,info.online,online);
 }
 

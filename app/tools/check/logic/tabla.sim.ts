@@ -1,7 +1,7 @@
 /** Tabla logic: rules checks and whole matches (the player moves at random, takes / drops doubles at random). Run with `node tools/check/logic.mjs tabla`. */
 import { TablaLogic } from '../../../src/game/tabla/TablaLogic';
-import { createContext, movesNow, reachFrom, step } from '../../../src/game/tabla/moves';
-import { applyStep, diceToPlay, initialPosition, legalPlays, nextSteps, singleMoves, winner, winKind, type Position, type Side, type Step } from '../../../src/game/tabla/rules';
+import { createContext, endTurn, movesNow, reachFrom, step } from '../../../src/game/tabla/moves';
+import { applyStep, diceToPlay, initialPosition, legalPlays, nextSteps, singleMoves, winner, winKind, type Position, type Variant, type Side, type Step } from '../../../src/game/tabla/rules';
 import type { TablaEmitted } from '../../../src/game/tabla/types';
 
 let failures = 0;
@@ -14,13 +14,30 @@ const empty = (): Position => ({ points: Array(26).fill(0), bar: { w: 0, b: 0 },
 
 // ---- rules
 {
-    const nack = initialPosition('nack');
-    check('Nackgammon mirrors the extra back pair', nack.points[23] === 2 && nack.points[2] === -2 && nack.points[13] === 4 && nack.points[6] === 4);
-    const hyper = initialPosition('hyper');
-    check('three checkers on each side', hyper.points.reduce((n,x)=>n+Math.abs(x),0) === 6 && !winner(hyper));
-    const last = { ...empty(), checkers:3, off:{w:2,b:0} };
-    last.points[1] = 1;
-    check('bearing off the third checker wins', winner(applyStep(last,'w',singleMoves(last,'w',1)[0])) === 'w');
+    const tapa = initialPosition('tapa');
+    check('Tapa starts at opposite ends', tapa.points[24] === 15 && tapa.points[1] === -15);
+    const p = { ...tapa, points: empty().points };
+    p.points[10] = 1;
+    p.points[8] = -1;
+    p.points[6] = -1;
+    const pin = applyStep(p,'w',singleMoves(p,'w',2)[0]);
+    check('pin instead of hit', pin.pinned?.[8] === -1 && pin.bar.b === 0 && !singleMoves(pin,'b',2).length);
+    const free = applyStep(pin,'w',singleMoves(pin,'w',1)[0]);
+    check('last checker releases pin', free.points[8] === -1 && !free.pinned?.[8]);
+    const d = initialPosition('dilbara');
+    check('Dilbara uses opposite corners', d.points[24] === 15 && d.points[12] === -15);
+    const block = { ...d, points: empty().points };
+    block.points[1] = -1;
+    block.points[23] = 1;
+    check('black crosses 1 to 24 and cannot hit', singleMoves(block,'b',1)[0].to === 24 && !singleMoves(block,'b',2).length);
+    block.points[1] = 0;
+    block.points[13] = -1;
+    check('black bears off at 13', singleMoves(block,'b',1)[0].to === 'off');
+    const ctx = createContext({rules:{variant:'dilbara'}});
+    const rolled = { ...ctx, dice: [2,2] as [number,number], done: legalPlays(d,'w',[2,2,2,2])[0] };
+    const again = endTurn({...rolled, rolls:4}).context;
+    check('ascending doubles only after three rolls', endTurn({...rolled,rolls:3}).context.turn === 'b' && again.turn === 'w' && again.dice?.join() === '3,3');
+    check('partial double ends series', endTurn({...rolled, rolls:4, done:rolled.done.slice(1)}).context.turn === 'b');
 }
 check('opening 3-1: 16 plays', legalPlays(initialPosition(), 'w', [3, 1]).length === 16);
 {
@@ -105,13 +122,13 @@ check('opening 3-1: 16 plays', legalPlays(initialPosition(), 'w', [3, 1]).length
 }
 
 // ---- whole matches
-async function playMatch(seed: number) {
+async function playMatch(seed: number, variant: Variant = 'classic') {
     let rnd = seed;
     const random = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
     const logic = new TablaLogic();
     const events: TablaEmitted[] = [];
     for (const t of ['gameOver', 'matchOver', 'doubled', 'taken', 'moved'] as const) logic.on$(t).subscribe((e) => events.push(e));
-    logic.start({ rules: { botDelay: 0, stepDelay: 0 }, random });
+    logic.start({ rules: { variant, target: variant === 'classic' ? 5 : 1, doubling: variant === 'classic', botDelay: 0, stepDelay: 0 }, random });
     for (let guard = 0; guard < 20000; guard++) {
         await sleep(0);
         const s = logic.snapshot!;
@@ -138,6 +155,8 @@ async function playMatch(seed: number) {
 
 (async () => {
     for (let seed = 1; seed <= 6; seed++) await playMatch(seed * 7919);
+    await playMatch(71, 'tapa');
+    await playMatch(72, 'dilbara');
     console.log(failures ? `\n${failures} FAILED` : '\nall passed');
     process.exit(failures ? 1 : 0);
 })();

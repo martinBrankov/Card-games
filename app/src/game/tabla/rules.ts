@@ -11,13 +11,15 @@ export type Side = 'w' | 'b';
 export type From = number | 'bar';
 export type To = number | 'off';
 
-export type Variant = 'classic' | 'hyper' | 'nack';
+export type Variant = 'classic' | 'tapa' | 'dilbara';
 export function variantOf(value: unknown): Variant {
-    return value === 'hyper' || value === 'nack' ? value : 'classic';
+    return value === 'tapa' || value === 'dilbara' ? value : 'classic';
 }
 
 export interface Position {
-    checkers?: number;
+    variant?: Variant;
+    /** Tapa: one covered checker (+1 white, -1 black), below the free stack. */
+    pinned?: number[];
     /** Index 1 … 24: + white checkers, − black checkers (index 0 and 25 unused). */
     points: number[];
     bar: Record<Side, number>;
@@ -41,14 +43,16 @@ export function other(side: Side): Side {
 /** The standard start: white 2 on 24, 5 on 13, 3 on 8, 5 on 6; black the mirror. */
 export function initialPosition(variant: Variant = 'classic'): Position {
     const points = Array(26).fill(0);
-    const layout = variant === 'hyper' ? [[24,1],[23,1],[22,1]]
-        : variant === 'nack' ? [[24,2],[23,2],[13,4],[8,3],[6,4]]
-        : [[24,2],[13,5],[8,3],[6,5]];
-    for (const [p, n] of layout) {
-        points[p] = n;
-        points[25 - p] = -n;
+    if (variant === 'classic') {
+        for (const [p, n] of [[24,2],[13,5],[8,3],[6,5]]) {
+            points[p] = n;
+            points[25 - p] = -n;
+        }
+    } else {
+        points[24] = CHECKERS;
+        points[variant === 'tapa' ? 1 : 12] = -CHECKERS;
     }
-    return { ...(variant === 'hyper' ? { checkers: 3 } : {}), points, bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } };
+    return { variant, ...(variant === 'tapa' ? { pinned: Array(26).fill(0) } : {}), points, bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } };
 }
 
 /** Checkers of `side` on a point. */
@@ -57,31 +61,31 @@ export function count(pos: Position, point: number, side: Side): number {
     return side === 'w' ? Math.max(0, n) : Math.max(0, -n);
 }
 
-/** Where a checker of `side` lands moving `die` from `from` (a point number, 0 / 25 = off board). */
-function target(from: From, die: number, side: Side): number {
-    if (from === 'bar') return side === 'w' ? 25 - die : die;
-    return side === 'w' ? from - die : from + die;
+/** Dilbara uses the same path for both players, offset by half a board. */
+export function opposite(point: number): number {
+    return (point + 11) % 24 + 1;
 }
 
-/** Where a checker would land with `die`, legal or not: a point 1 … 24, or 'off' past the board. */
-export function landing(from: From, die: number, side: Side): To {
-    const to = target(from, die, side);
-    return to >= 1 && to <= 24 ? to : 'off';
+function distance(point: number, side: Side, variant?: Variant): number {
+    return side === 'w' ? point : variant === 'dilbara' ? opposite(point) : 25 - point;
 }
 
-/** All of `side`'s checkers are in its home board (or off): it may bear off. */
+export function landing(from: From, die: number, side: Side, variant?: Variant): To {
+    const d = (from === 'bar' ? 25 : distance(from, side, variant)) - die;
+    // Both numbering maps are their own inverse.
+    return d > 0 ? distance(d, side, variant) : 'off';
+}
+
+function stack(pos: Position, point: number, side: Side): number {
+    return count(pos, point, side) + Number(pos.pinned?.[point] === (side === 'w' ? 1 : -1));
+}
+
 export function allHome(pos: Position, side: Side): boolean {
     if (pos.bar[side]) return false;
     for (let p = 1; p <= 24; p++) {
-        const home = side === 'w' ? p <= 6 : p >= 19;
-        if (!home && count(pos, p, side)) return false;
+        if (distance(p, side, pos.variant) > 6 && stack(pos, p, side)) return false;
     }
     return true;
-}
-
-/** Distance of a point from bearing off (1 … 24) for `side`. */
-function distance(point: number, side: Side): number {
-    return side === 'w' ? point : 25 - point;
 }
 
 /** Every single move of one checker with one die. */
@@ -92,14 +96,15 @@ export function singleMoves(pos: Position, side: Side, die: number): Step[] {
     if (!pos.bar[side]) for (let p = 1; p <= 24; p++) if (count(pos, p, side)) sources.push(p);
     const home = allHome(pos, side);
     for (const from of sources) {
-        const to = target(from, die, side);
-        if (to >= 1 && to <= 24) {
+        const to = landing(from, die, side, pos.variant);
+        if (to !== 'off') {
             const blockers = count(pos, to, enemy);
-            if (blockers <= 1) out.push({ from, to, die, hit: blockers === 1 });
+            if (blockers > 1 || (blockers && (pos.pinned?.[to] || pos.variant === 'dilbara'))) continue;
+            out.push({ from, to, die, hit: blockers === 1 && !pos.pinned });
         } else if (home && from !== 'bar') {
             // bearing off: exactly, or with a bigger die from the farthest checker
-            const d = distance(from, side);
-            const farther = Array.from({ length: 24 }, (_, i) => i + 1).some((p) => count(pos, p, side) && distance(p, side) > d);
+            const d = distance(from, side, pos.variant);
+            const farther = Array.from({ length: 24 }, (_, i) => i + 1).some((p) => stack(pos, p, side) && distance(p, side, pos.variant) > d);
             if (d === die || (d < die && !farther)) out.push({ from, to: 'off', die, hit: false });
         }
     }
@@ -109,20 +114,30 @@ export function singleMoves(pos: Position, side: Side, die: number): Step[] {
 /** The position after one move. */
 export function applyStep(pos: Position, side: Side, s: Step): Position {
     const points = [...pos.points];
+    const pinned = pos.pinned?.slice();
     const bar = { ...pos.bar };
     const off = { ...pos.off };
     const sign = side === 'w' ? 1 : -1;
     if (s.from === 'bar') bar[side]--;
-    else points[s.from] -= sign;
+    else {
+        points[s.from] -= sign;
+        if (pinned && !points[s.from]) {
+            points[s.from] = pinned[s.from];
+            pinned[s.from] = 0;
+        }
+    }
     if (s.to === 'off') off[side]++;
     else {
-        if (s.hit) {
+        if (pinned && points[s.to] === -sign) {
+            pinned[s.to] = -sign;
+            points[s.to] = 0;
+        } else if (s.hit) {
             points[s.to] = 0;
             bar[other(side)]++;
         }
         points[s.to] += sign;
     }
-    return { ...pos, points, bar, off };
+    return { ...pos, points, bar, off, pinned };
 }
 
 /** The dice to play: a double is played four times. */
@@ -213,25 +228,26 @@ export function playComplete(pos: Position, side: Side, dice: readonly number[],
 }
 
 export function positionKey(pos: Position): string {
-    return `${pos.points.join(',')}|${pos.bar.w},${pos.bar.b}|${pos.off.w},${pos.off.b}`;
+    return `${pos.pinned?.join(',') ?? ''}|${pos.points.join(',')}|${pos.bar.w},${pos.bar.b}|${pos.off.w},${pos.off.b}`;
 }
 
 /** Pips left: how far `side` still has to move everything. */
 export function pips(pos: Position, side: Side): number {
     let total = pos.bar[side] * 25;
-    for (let p = 1; p <= 24; p++) total += count(pos, p, side) * distance(p, side);
+    for (let p = 1; p <= 24; p++) total += stack(pos, p, side) * distance(p, side, pos.variant);
     return total;
 }
 
 /** The winner once one side has borne everything off. */
 export function winner(pos: Position): Side | null {
-    return pos.off.w === (pos.checkers ?? CHECKERS) ? 'w' : pos.off.b === (pos.checkers ?? CHECKERS) ? 'b' : null;
+    return pos.off.w === CHECKERS ? 'w' : pos.off.b === CHECKERS ? 'b' : null;
 }
 
 /** How a game was won: 1 normally, 2 „марс“ (the loser bore nothing off), 3 when also still on the bar or in the winner's home. */
 export function winKind(pos: Position, win: Side): 1 | 2 | 3 {
     const lose = other(win);
     if (pos.off[lose] > 0) return 1;
+    if (pos.variant === 'tapa' || pos.variant === 'dilbara') return 2;
     const inWinnersHome = Array.from({ length: 6 }, (_, i) => (win === 'w' ? i + 1 : 24 - i)).some((p) => count(pos, p, lose));
     return pos.bar[lose] || inWinnersHome ? 3 : 2;
 }

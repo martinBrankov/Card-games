@@ -13,7 +13,7 @@ export async function chooseVariant(): Promise<string> {
     const { dialog, content, button } = popup('Избери вид табла');
     dialog.oncancel = e => e.preventDefault();
     return new Promise(resolve => {
-        for (const [id,label] of [['classic','Класическа табла'],['nack','Накгамон'],['hyper','Хипергамон · 3 пула']]) {
+        for (const [id,label] of [['classic','Табла'],['tapa','Тапа'],['dilbara','Дилбара']]) {
             content.append(button(label,()=>{ dialog.close(); resolve(id); },id==='classic'));
         }
     });

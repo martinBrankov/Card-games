@@ -53,6 +53,7 @@ const machine = setup({
     guards: {
         started: ({ context }) => context.dice !== null,
         playersTurn: ({ context }) => context.turn === 'w',
+        continuing: ({ context }) => context.dice !== null && context.turn === 'w',
         hasDice: ({ context }) => context.dice !== null,
         canDouble: ({ context }) => canDouble(context),
         playerMayStep: ({ context, event }) => event.type === 'STEP' && context.turn === 'w' && canStep(context, event.from, event.to),
@@ -107,7 +108,7 @@ const machine = setup({
                         },
 
                         turn: {
-                            always: [{ guard: 'gameOver', target: 'over' }, { guard: 'playersTurn', target: 'playerRoll' }, { target: 'botThinks' }],
+                            always: [{ guard: 'gameOver', target: 'over' }, { guard: 'continuing', target: 'playerMove' }, { guard: 'hasDice', target: 'botRolled' }, { guard: 'playersTurn', target: 'playerRoll' }, { target: 'botThinks' }],
                         },
 
                         // ---- the player

@@ -13,7 +13,7 @@ test('verified friends, durable presence, room access, deferred invitations and 
     const act = (id,action='sync',data={}) => store.request({id,name:'Играч_'+id},{action,...data});
     for (const id of ['a','b','c']) act(id);
     assert.deepEqual(act('a','search',{query:'ИгРаЧ_b'}).map(x=>x.id),['b']);
-    const {room} = act('a','create',{game:'tabla',variant:'hyper'});
+    const {room} = act('a','create',{game:'tabla',variant:'dilbara'});
     assert.throws(()=>act('a','invite',{room,player:'b'}),{status:403});
     for (const player of ['b','c']) {
         act('a','request',{player});
@@ -32,7 +32,7 @@ test('verified friends, durable presence, room access, deferred invitations and 
     act('c','settings',{inGame:true});
     assert.equal(act('c','sync',{playing:true}).invites[0].name,'Играч_a');
     act('b','join',{room});
-    assert.equal(store.roomFor(room,'b').variant,'hyper');
+    assert.equal(store.roomFor(room,'b').variant,'dilbara');
     assert.equal(act('a','room',{room}).here,2);
     assert.throws(()=>act('c','join',{room}),{status:409});
     assert.equal(act('c').invites.length,0);

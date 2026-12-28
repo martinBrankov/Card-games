@@ -15,6 +15,7 @@ export interface BackgammonReach {
 /** The checkers: points 1 … 24 (+ white, − black; index 0 and 25 unused), the bar, off. */
 export interface BackgammonPosition {
     points: readonly number[];
+    pinned?: readonly number[];
     bar: { w: number; b: number };
     off: { w: number; b: number };
 }
@@ -170,7 +171,7 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
             const r = this.offRect();
             return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
         }
-        const n = Math.abs(pos.points[spot]);
+        const n = Math.abs(pos.points[spot]) + Number(!!pos.pinned?.[spot]);
         return this.slot(spot, Math.max(0, n - 1), Math.max(n, 1));
     }
 
@@ -198,7 +199,10 @@ export class BackgammonBoard extends Component<BackgammonBoardConfig, Backgammon
         for (let p = 1; p <= 24; p++) {
             const n = pos.points[p];
             const side = n > 0 ? 'w' : 'b';
-            for (let i = 0; i < Math.abs(n); i++) this.layer.addChild(this.makeChecker(side, this.slot(p, i, Math.abs(n))));
+            const pin = pos.pinned?.[p];
+            const total = Math.abs(n) + Number(!!pin);
+            if (pin) this.layer.addChild(this.makeChecker(pin > 0 ? 'w' : 'b', this.slot(p, 0, total)));
+            for (let i = Number(!!pin); i < total; i++) this.layer.addChild(this.makeChecker(side, this.slot(p, i, total)));
         }
         for (const side of ['w', 'b'] as const) for (let i = 0; i < pos.bar[side]; i++) this.layer.addChild(this.makeChecker(side, this.barSlot(side, i)));
         this.drawMarks();
