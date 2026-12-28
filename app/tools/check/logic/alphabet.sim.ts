@@ -10,6 +10,8 @@ const check = (name: string, ok: boolean, info = '') => {
 };
 
 check('every word begins with its letter', WORDS.every((w) => w.word.startsWith(w.letter)));
+const yu = WORDS.find(w => w.letter === 'Ю');
+check('Ю uses the clothes iron picture and word', yu?.key === 'Iron' && yu.word === 'ЮТИЯ');
 const missing = [...ALPHABET].filter((l) => !WORDS.some((w) => w.letter === l));
 check('every letter that begins words has a card (only Ъ and Ь do not)', missing.join('') === 'ЪЬ', missing.join(' '));
 check('the cards follow the alphabet, one per letter', WORDS.map((w) => w.letter).join('') === ALPHABET.replace(/[ЪЬ]/g, ''));

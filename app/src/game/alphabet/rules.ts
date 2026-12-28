@@ -43,7 +43,7 @@ export const WORDS: Word[] = [
     { letter: 'Ч', word: 'ЧАДЪР', key: 'Umbrella', sign: '☂️' },
     { letter: 'Ш', word: 'ШОКОЛАД', key: 'Chocolate', sign: '🍫' },
     { letter: 'Щ', word: 'ЩИТ', key: 'Shield', sign: '🛡️' },
-    { letter: 'Ю', word: 'ЮЛА', key: 'Top', sign: '🌀' },
+    { letter: 'Ю', word: 'ЮТИЯ', key: 'Iron', sign: 'Ю' },
     { letter: 'Я', word: 'ЯБЪЛКА', key: 'Apple', sign: '🍎' },
 ];
 

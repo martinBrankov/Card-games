@@ -118,7 +118,7 @@
 | `alphabet/umbrella` | `alphabetUmbrella` | Ч – чадър | 1:1 | прозрачен | An open red umbrella, alone, centred, children's book style |
 | `alphabet/chocolate` | `alphabetChocolate` | Ш – шоколад | 1:1 | прозрачен | A bar of chocolate, a corner unwrapped, alone, centred, children's book style |
 | `alphabet/shield` | `alphabetShield` | Щ – щит | 1:1 | прозрачен | A knight's round shield, blue with a gold rim, alone, centred, children's book style |
-| `alphabet/top` | `alphabetTop` | Ю – юла | 1:1 | прозрачен | A wooden spinning top (a child's toy), red and yellow stripes, alone, centred, children's book style |
+| `alphabet/iron` | `alphabetIron` | Ю – ютия | 1:1 | прозрачен | A white and turquoise clothes iron with red steam buttons and a silver soleplate, alone, centred, children's book style |
 | `alphabet/apple` | `alphabetApple` | Я – ябълка | 1:1 | прозрачен | A shiny red apple with a leaf, alone, centred, children's book style |
 
 ## Броене (`counting`) · `gold/games/counting/` – ✅ свързано в Gold и лобито на 13.12.2026
