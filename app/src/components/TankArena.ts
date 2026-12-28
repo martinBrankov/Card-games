@@ -20,13 +20,13 @@ interface Frame {
     phase: string;
 }
 type Size = { width: number; height: number; topInset?: number };
-type Config = { assets: { atlas: string } };
+type Config = { assets: { atlas: string; tanks: string } };
 type Inputs = { control: { dir: number; fire: boolean }; confirm: void; pause: void };
 type Commands = { resize: Size; paint: { frame: Frame; best: number }; release: void };
 const crops = [
-    [52, 0, 328, 405],
-    [468, 0, 316, 405],
-    [853, 0, 370, 405],
+    [31, 175, 680, 374],
+    [738, 175, 680, 374],
+    [1448, 175, 694, 374],
     [32, 444, 369, 338],
     [448, 434, 354, 354],
     [826, 412, 410, 394],
@@ -63,7 +63,7 @@ export class TankArena extends Component<Config, Commands, Inputs> {
     private frame?: Frame;
     private record = 0;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
-        super('TankArena', { assets: { atlas: '' } }, settings, context);
+        super('TankArena', { assets: { atlas: '', tanks: '' } }, settings, context);
         this.addChild(this.screen);
         this.eventMode = 'static';
         this.onCommand('resize', (s) => this.resizeArena(s));
@@ -174,6 +174,7 @@ export class TankArena extends Component<Config, Commands, Inputs> {
         const b = this.frame;
         if (!b || this.w <= 1) return;
         const c = this.canvas.getContext('2d')!;
+        const tanks = this.loadedTexture(this.config.assets.tanks)?.source.resource as CanvasImageSource;
         const art = this.loadedTexture(this.config.assets.atlas)?.source.resource as CanvasImageSource;
         const w = this.w,
             h = this.h,
@@ -212,12 +213,20 @@ export class TankArena extends Component<Config, Commands, Inputs> {
             c.fillText(t, x, y);
         }
         function icon(i: number, x: number, y: number, width: number, height = width, angle = 0) {
-            if (!art) return;
+            const unit = i < 3;
+            const source = unit ? tanks : art;
+            if (!source) return;
             const [sx, sy, sw, sh] = crops[i];
             c.save();
             c.translate(x, y);
-            c.rotate(angle);
-            c.drawImage(art, sx, sy, sw, sh, -width / 2, -height / 2, width, height);
+            // Hull centre is 40% along the east-facing image. The barrel projects ahead.
+            if (unit) {
+                c.rotate(angle - Math.PI / 2);
+                c.drawImage(source, sx, sy, sw, sh, -height * 0.4, -width / 2, height, width);
+            } else {
+                c.rotate(angle);
+                c.drawImage(source, sx, sy, sw, sh, -width / 2, -height / 2, width, height);
+            }
             c.restore();
         }
         rect(0, -this.top, w, h + this.top, '#0e1624');
@@ -272,7 +281,7 @@ export class TankArena extends Component<Config, Commands, Inputs> {
         const unit = (t: Unit, i: number) => {
             if (t.flash > 0 && Math.floor(t.flash * 30) % 2) return;
             circle(t.x, t.y + 0.1, 0.44, '#04080ca8');
-            icon(i, t.x, t.y, 0.88, 1.07, (t.dir * Math.PI) / 2);
+            icon(i, t.x, t.y, 0.8, 1.1, (t.dir * Math.PI) / 2);
         };
         for (const t of b.foes) unit(t, t.heavy ? 2 : 1);
         if (b.lives > 0) unit(b.hero, 0);

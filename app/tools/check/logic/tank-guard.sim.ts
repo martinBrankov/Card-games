@@ -9,6 +9,13 @@ function hit(b: Battle, x: number, y: number, enemy = false) {
     return tick({ ...b, phase: 'active', shots: [{ x, y, enemy, dir: 0 }] }, 0.005, idle);
 }
 const start = fresh();
+for (const [dir, [x, y]] of [[0, -1], [1, 0], [0, 1], [-1, 0]].entries()) {
+    const b = fresh();
+    b.tiles.fill(".");
+    Object.assign(b.hero, { x: 6, y: 7, dir });
+    const shot = tick(b, 0.001, { dir: -1, fire: true }).shots[0];
+    check(Math.hypot(shot.x - 6 - x * 0.671, shot.y - 7 - y * 0.671) < 1e-6, "muzzle alignment " + dir);
+}
 check(tick(start, 0.05, idle) === start, 'no attack before the first input');
 const brick = hit(start, 1, 1);
 check(brick.tiles[14] === 'b' && hit(brick, 1, 1).tiles[14] === '.' && start.tiles[14] === 'B', 'two hits breach a wall');

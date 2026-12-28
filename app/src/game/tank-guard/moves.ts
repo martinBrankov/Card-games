@@ -183,6 +183,8 @@ function hunt(b: Battle, t: Tank) {
     }
     return start;
 }
+// Distance from hull centre to the muzzle, in tiles (60% of the 1.1-tile sprite).
+const MUZZLE = 0.66;
 function drive(b: Battle, t: Tank, dt: number, input: Controls) {
     const enemy = t !== b.hero;
     t.think -= dt;
@@ -207,7 +209,7 @@ function drive(b: Battle, t: Tank, dt: number, input: Controls) {
     }
     if (t.reload <= 0 && (enemy || input.fire)) {
         t.reload = enemy ? Math.max(0.82, 1.8 - b.level * 0.075) + random(b) * 0.65 : b.rapid > 0 ? 0.16 : 0.31;
-        b.shots.push({ dir: t.dir, enemy, x: t.x + dx[t.dir] * 0.38, y: t.y + dy[t.dir] * 0.38 });
+        b.shots.push({ dir: t.dir, enemy, x: t.x + dx[t.dir] * MUZZLE, y: t.y + dy[t.dir] * MUZZLE });
         if (!enemy) b.sound = 'shot';
     }
 }

@@ -7,9 +7,9 @@ import { TankLogic } from './TankLogic';
 
 type Config = { assetPack: string };
 class TankFactory extends GameFactory<Config, TankArena, TankLogic> {
-    protected readonly assetRoles = ['tankGuardAtlas'];
+    protected readonly assetRoles = ['tankGuardAtlas', 'tankGuardUnits'];
     createComponents() {
-        return this.create(TankArena, { assets: { atlas: this.asset('tankGuardAtlas') } });
+        return this.create(TankArena, { assets: { atlas: this.asset('tankGuardAtlas'), tanks: this.asset('tankGuardUnits') } });
     }
     createLogic() {
         return new TankLogic();
