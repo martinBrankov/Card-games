@@ -191,6 +191,12 @@ with sync_playwright() as pw:
     group = page.locator('[data-group=bez-reklami]')
     assert '2 играчи' in group.inner_text(), group.inner_text()
     assert 'Спрян за: категория Деца' in flag.inner_text(), 'no ads in the children\'s games (shared/flags.json)'
+    page.locator('[data-flag=multiplayer] .info').click()
+    page.get_by_text('По игри', exact=True).click()
+    games = page.locator('dialog [aria-label="Добави игра"]')
+    assert games.locator('option[value=runner]').count() == 0
+    games.select_option('tabla')
+    page.locator('dialog .primary').click()
     flag.locator('.info').click()
     page.get_by_text('По групи играчи').click()
     page.locator('dialog select[name=bez-reklami]').select_option('off')
@@ -225,7 +231,8 @@ with sync_playwright() as pw:
     page.get_by_text('Записано. Лобито и игрите го виждат до минута.').wait_for()
     assert [name for name, _ in writes] == ['lobby', 'flags'], writes
     assert writes[1][1] == {
-        'flags': {'ads': {'all': True, 'groups': {'bez-reklami': False}, 'categories': {'kids': False, 'casino': False},
+        'flags': {'multiplayer': {'all': True, 'groups': {}, 'categories': {}, 'games': {'tabla': False}},
+                  'ads': {'all': True, 'groups': {'bez-reklami': False}, 'categories': {'kids': False, 'casino': False},
                           'games': {'chess': False, 'roulette': True}}},
         'groups': {'bez-reklami': {'name': 'Без реклами', 'members': ['Martin', 'иван_2']}},
     }, writes[1]
