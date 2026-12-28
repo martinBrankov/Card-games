@@ -1,6 +1,5 @@
-import { ActionBar, Modal, SolitaireTable, TextPlate, deckCards } from '../../components';
+import { ActionBar, Modal, SolitaireTable, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
@@ -19,7 +18,6 @@ export interface SpiderComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
-const DECK = deckCards('full');
 /** The picture of an empty place (shared by the patience games), the title, the themed background. */
 const SLOT = 'solitaireSlot';
 const TITLE = 'spiderTitle';
@@ -28,7 +26,7 @@ const BACKGROUND = GameFactory.backgroundRole('spider');
 /** Creates the „Паяк“ screen in the gold skin: the table, points / moves / time, the hint line and ↶ ВЪРНИ · ПОДСКАЗКА · РАЗДАЙ. */
 export class SpiderFactory extends GameFactory<SpiderConfig, SpiderComponents, SpiderLogic> {
     protected readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DECK.map(cardFaceRole), SLOT, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, SLOT, TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -47,8 +45,8 @@ export class SpiderFactory extends GameFactory<SpiderConfig, SpiderComponents, S
             width: SPIDER_TABLE.width,
             height: SPIDER_TABLE.height,
             cardWidth: SPIDER_TABLE.cardWidth,
-            step: { hidden: 5, shown: 15, right: 6 },
-            assets: { cards: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) }, slot: this.optionalAsset(SLOT) },
+            step: { hidden: 5, shown: 30, right: 6 },
+            assets: { cards: { back: this.asset('cardBack'), style: 'largeIndex', paper: 0xfffdf7, red: 0xc4072b, black: 0x101827, border: 0xaaa49a }, slot: this.optionalAsset(SLOT) },
         });
         const score = kit.plate('', 120);
         const moves = kit.plate('', 120);

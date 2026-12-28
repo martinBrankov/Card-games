@@ -34,7 +34,7 @@ export interface PlayingCardAssets {
     paper: number;
     backColor: number;
     /** 'simple': one big suit in the middle. 'classic': pips like a printed deck, framed court cards. */
-    style: 'simple' | 'classic';
+    style: 'simple' | 'classic' | 'largeIndex';
     /** Edge line around the card. */
     border: number;
     /** Panel color of J / Q / K in the classic style. */
@@ -111,6 +111,15 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private highlight: number | null = null;
     private flipping = false;
     private drawnFaceFor = '';
+    private exposedHeight?: number;
+
+    /** A covered solitaire card shows only its index, without a clipped second rank. */
+    setExposedHeight(height?: number): void {
+        if (this.exposedHeight === height) return;
+        this.exposedHeight = height;
+        this.drawnFaceFor = '';
+        if (this.faceUp) this.render();
+    }
 
     constructor(settings?: Settings<PlayingCardConfig>, context?: ElementContext) {
         super('PlayingCard', DEFAULTS, settings, context);
@@ -227,11 +236,46 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private drawFace(): void {
         for (const c of this.face.removeChildren()) c.destroy();
         this.drawnFaceFor = this.faceKey();
+        // Narrow solitaire columns need a readable index even with a themed deck.
+        if (this.config.assets.style === 'largeIndex') return this.drawLargeIndex();
         const picture = this.config.assets.specialFaces?.[this.code]
             ?? this.uiLook.table?.deck.get(this.code)
             ?? this.assets().faces[this.code];
         if (picture && this.addPicture(this.face, picture)) return;
         this.drawCardFace();
+    }
+
+    /** Keep both marks in the exposed strip and repeat them on the uncovered card. */
+    private drawLargeIndex(): void {
+        const { rank, suit } = this.config.card;
+        const a = this.assets();
+        const fill = suit === 'H' || suit === 'D' ? a.red : a.black;
+        const w = this.cardWidth;
+        const h = this.cardHeight;
+        this.face.addChild(this.paper(a.paper, a.border));
+        const mark = (value: string, x: number, y: number, size: number, maxWidth: number) => {
+            const label = new Text({
+                text: value, resolution: 3,
+                style: { fontFamily: 'Arial, sans-serif', fontWeight: 'bold', fontSize: w * size, fill },
+            });
+            label.anchor.set(0.5);
+            label.scale.x = Math.min(1, w * maxWidth / label.width);
+            label.position.set(w * x, h * y);
+            this.face.addChild(label);
+        };
+        if (this.exposedHeight !== undefined && this.exposedHeight < h * 0.56) {
+            // In very tall columns the rank and suit share one line.
+            const y = -0.5 + this.exposedHeight / (2 * h);
+            const size = Math.min(0.5, this.exposedHeight / w);
+            mark(rank, -0.26, y, size, 0.38);
+            mark(SUIT_SYMBOL[suit], 0.19, y, size, 0.39);
+            return;
+        }
+        mark(rank, -0.285, -0.31, 0.49, 0.35);
+        mark(SUIT_SYMBOL[suit], -0.285, -0.065, 0.46, 0.34);
+        if (this.exposedHeight !== undefined) return;
+        mark(rank, 0.165, -0.10, 0.66, 0.55);
+        mark(SUIT_SYMBOL[suit], 0.165, 0.25, 0.70, 0.56);
     }
 
     private drawCardFace(): void {

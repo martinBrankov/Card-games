@@ -97,6 +97,7 @@ const HINT_MS = 1700;
 const Z = { lifted: 10000, moving: 5000, pile: 100 };
 
 interface Place {
+    exposed?: number;
     x: number;
     y: number;
     z: number;
@@ -217,6 +218,7 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
                     const start = deal ? origin : place;
                     view.position.set(start.x + this.config.cardWidth / 2, start.y + this.cardHeight / 2);
                 }
+                if (this.config.assets.cards?.style === 'largeIndex') view.setExposedHeight(place.exposed);
                 view.tint = card.dim ? 0x9a9a9a : 0xffffff;
                 // the stock's own cards stay put in a deal; the others leave it one after the other
                 const leaves = deal && (place.x !== origin.x || place.y !== origin.y);
@@ -284,8 +286,9 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
                 const total = steps.reduce((a, b) => a + b, 0);
                 const k = total > room && total > 0 ? Math.max(0.2, room / total) : 1;
                 pile.cards.forEach((card, i) => {
-                    places.set(card.id, { x: pile.x, y: pile.y + dy, z: Z.pile * p + i, pile: pile.id, index: i });
-                    dy += (steps[i] ?? 0) * k;
+                    const exposed = i < steps.length ? steps[i] * k : undefined;
+                    places.set(card.id, { exposed, x: pile.x, y: pile.y + dy, z: Z.pile * p + i, pile: pile.id, index: i });
+                    dy += exposed ?? 0;
                 });
                 return;
             }
