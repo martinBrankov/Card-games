@@ -11,7 +11,6 @@ import { COLORS } from './rules';
 export interface BalloonsComponents extends PuzzleScreen {
     sky: BalloonSky;
     stars: TextPlate;
-    hint: TextPlate;
     tools: ActionBar;
 }
 
@@ -43,17 +42,16 @@ export class BalloonsFactory extends GameFactory<BalloonsConfig, BalloonsCompone
         const kinds = Object.fromEntries(COLORS.map((c) => [c, { color: DRAWN[c], image: this.optionalAsset(BALLOON_ROLES[c]) }]));
         const sky = this.create(BalloonSky, { width: 360, height: 470, assets: { kinds, skyImage: this.optionalAsset(SKY) } });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hints.any, 340, 22).asHint();
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, sky, stars, hint, tools,
+            backdrop, title, menu, banner, sky, stars, tools,
             plates: [stars],
-            body: [sky, hint, tools],
-            all: [backdrop, title, menu, stars, sky, hint, tools, banner],
+            body: [sky, tools],
+            all: [backdrop, title, menu, stars, sky, tools, banner],
         };
     }
 

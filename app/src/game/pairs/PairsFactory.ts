@@ -11,7 +11,6 @@ import { FACES, LAYOUTS } from './rules';
 export interface PairsComponents extends PuzzleScreen {
     grid: PairGrid;
     stars: TextPlate;
-    hint: TextPlate;
     tools: ActionBar;
 }
 
@@ -46,17 +45,16 @@ export class PairsFactory extends GameFactory<PairsConfig, PairsComponents, Pair
             assets: { backImage: this.optionalAsset(ART.back), frontImage: this.optionalAsset(ART.front), faces: PAIRS_FACES.map((role) => this.optionalAsset(role)) },
         });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, grid, stars, hint, tools,
+            backdrop, title, menu, banner, grid, stars, tools,
             plates: [stars],
-            body: [grid, hint, tools],
-            all: [backdrop, title, menu, stars, grid, hint, tools, banner],
+            body: [grid, tools],
+            all: [backdrop, title, menu, stars, grid, tools, banner],
         };
     }
 

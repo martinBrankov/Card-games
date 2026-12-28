@@ -7,7 +7,6 @@ export interface PairsConfig extends PuzzleConfig {
     cards: Record<string, number>;
     texts: PuzzleTexts & {
         newGame: string;
-        hint: string;
         /** Under the stars of a finished round. */
         won: string;
     };
@@ -29,7 +28,6 @@ export const DEFAULT_PAIRS_CONFIG: PairsConfig = {
             'Малки: 6 карти, средни: 12, големи: 16.',
         ].join('\n'),
         newGame: 'НОВИ КАРТИ',
-        hint: 'Намери еднаквите животни',
         won: 'Браво!',
     },
 };

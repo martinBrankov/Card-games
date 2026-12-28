@@ -89,7 +89,6 @@ export class ColouringGame extends PuzzleGame<ColouringConfig, ColouringCommands
             const picture = PICTURES[e.picture];
             p.book.commands.emit('setPicture', { size: SIZE, areas: picture.areas.map((a) => a.shape), lines: picture.lines, dots: picture.dots, sample: e.sample ? picture.areas.map((a) => a.colour) : null });
             p.book.commands.emit('select', this.logic.snapshot?.context.selected ?? 0);
-            p.hint.commands.emit('setText', e.sample ? t.sampleHint : t.hint);
         });
         on('picked', (e) => {
             p.book.commands.emit('select', e.colour);

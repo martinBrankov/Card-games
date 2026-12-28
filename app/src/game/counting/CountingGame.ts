@@ -106,11 +106,9 @@ export class CountingGame extends PuzzleGame<CountingConfig, CountingCommands, C
                 at: e.at,
                 of: e.of,
             });
-            p.hint.commands.emit('setText', q.other === null ? t.howMany : t.howManyOf.replace('{name}', KINDS[q.kind].name));
         });
         on('right', (e) => {
             p.mat.commands.emit('answer', { index: e.index, right: true });
-            p.hint.commands.emit('setText', t.right.replace('{count}', String(e.count)));
             this.notify('right');
             this.later(AFTER_MS + e.count * COUNT_MS, () => this.logic.send({ type: 'ADVANCE' }));
         });

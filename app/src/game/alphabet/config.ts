@@ -5,10 +5,6 @@ import { KIDS_LEVELS } from '../kids-kit/KidsKit';
 export interface AlphabetConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
         newGame: string;
-        /** The line for each age. */
-        hints: { letter: string; blank: string; picture: string };
-        /** After a right tile: {word}. */
-        right: string;
         won: string;
     };
 }
@@ -29,8 +25,6 @@ export const DEFAULT_ALPHABET_CONFIG: AlphabetConfig = {
             'В азбуката има 30 букви: А Б В Г Д Е Ж З И Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ъ Ь Ю Я.',
         ].join('\n'),
         newGame: 'НОВ КРЪГ',
-        hints: { letter: 'Намери същата буква', blank: 'Коя буква липсва?', picture: 'С коя буква започва?' },
-        right: '{word}!',
         won: 'Браво!',
     },
 };

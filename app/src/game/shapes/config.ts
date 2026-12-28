@@ -5,7 +5,6 @@ import { KIDS_LEVELS } from '../kids-kit/KidsKit';
 export interface ShapesConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
         newGame: string;
-        hint: string;
         /** Under the stars of a finished round. */
         won: string;
     };
@@ -26,7 +25,6 @@ export const DEFAULT_SHAPES_CONFIG: ShapesConfig = {
             'Когато всички са по местата си – „Браво!“ и нова дъска.',
         ].join('\n'),
         newGame: 'НОВА ДЪСКА',
-        hint: 'Сложи всяка форма в нейната дупка',
         won: 'Браво!',
     },
 };

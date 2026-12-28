@@ -114,12 +114,10 @@ export class AnimalSoundsGame extends PuzzleGame<AnimalSoundsConfig, AnimalSound
             this.hideBanner();
             const q = this.logic.snapshot!.context.questions[e.at];
             p.cards.commands.emit('setQuestion', { says: ANIMALS[q.animal].says, cards: q.cards.map((a) => this.factory.card(a)), at: e.at, of: e.of });
-            p.hint.commands.emit('setText', t.hint);
             this.later(VOICE_DELAY_MS, () => this.say(q.animal));
         });
         on('right', (e) => {
             p.cards.commands.emit('answer', { index: e.index, right: true });
-            p.hint.commands.emit('setText', t.right.replace('{name}', ANIMALS[e.animal].name));
             this.say(e.animal);
             this.later(NEXT_QUESTION_MS, () => this.logic.send({ type: 'ADVANCE' }));
         });

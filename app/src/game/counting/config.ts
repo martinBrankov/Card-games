@@ -5,11 +5,6 @@ import { KIDS_LEVELS } from '../kids-kit/KidsKit';
 export interface CountingConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
         newGame: string;
-        /** The line: how many are there (all), how many of a kind ({name}). */
-        howMany: string;
-        howManyOf: string;
-        /** After the right number: {count}. */
-        right: string;
         won: string;
     };
 }
@@ -28,9 +23,6 @@ export const DEFAULT_COUNTING_CONFIG: CountingConfig = {
             'Грешното число само поклаща глава. След всички въпроси – „Браво!“, звезди и нов кръг.',
         ].join('\n'),
         newGame: 'НОВ КРЪГ',
-        howMany: 'Колко са?',
-        howManyOf: 'Колко са {name}?',
-        right: 'Да, {count}!',
         won: 'Браво!',
     },
 };

@@ -96,11 +96,9 @@ export class AlphabetGame extends PuzzleGame<AlphabetConfig, AlphabetCommands, A
             const word = WORDS[e.word];
             const mode = (LEVELS[e.level] ?? LEVELS.easy).mode;
             p.card.commands.emit('setQuestion', { mode, letter: word.letter, word: word.word, image: this.factory.picture(e.word), sign: word.sign, choices: e.choices, at: e.at, of: e.of });
-            p.hint.commands.emit('setText', t.hints[mode]);
         });
         on('right', (e) => {
             p.card.commands.emit('answer', { index: e.index, right: true });
-            p.hint.commands.emit('setText', t.right.replace('{word}', WORDS[e.word].word));
             this.notify('right');
             this.later(NEXT_QUESTION_MS, () => this.logic.send({ type: 'ADVANCE' }));
         });

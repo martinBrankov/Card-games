@@ -11,7 +11,6 @@ import { KINDS } from './rules';
 export interface ShapesComponents extends PuzzleScreen {
     sorter: ShapeSorter;
     stars: TextPlate;
-    hint: TextPlate;
     tools: ActionBar;
 }
 
@@ -44,17 +43,16 @@ export class ShapesFactory extends GameFactory<ShapesConfig, ShapesComponents, S
         const kinds = Object.fromEntries(KINDS.map((k) => [k, { color: COLORS[k], image: this.optionalAsset(SHAPES_ROLES[k]) }]));
         const sorter = this.create(ShapeSorter, { width: 360, boardHeight: 250, trayHeight: 200, piece: 84, assets: { kinds, boardImage: this.optionalAsset(BOARD) } });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, sorter, stars, hint, tools,
+            backdrop, title, menu, banner, sorter, stars, tools,
             plates: [stars],
-            body: [sorter, hint, tools],
-            all: [backdrop, title, menu, stars, sorter, hint, tools, banner],
+            body: [sorter, tools],
+            all: [backdrop, title, menu, stars, sorter, tools, banner],
         };
     }
 

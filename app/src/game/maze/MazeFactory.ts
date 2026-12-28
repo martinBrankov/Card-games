@@ -11,14 +11,13 @@ import { HEROES } from './rules';
 export interface MazeComponents extends PuzzleScreen {
     maze: MazeBoard;
     stars: TextPlate;
-    hint: TextPlate;
     tools: ActionBar;
 }
 
 const TITLE = 'mazeTitle';
 const BACKGROUND = GameFactory.backgroundRole('maze');
 
-/** Creates the „Лабиринт“ screen in the gold skin: the garden maze, the stars won, the line and a new-maze button. The animals are Двойки's, the goal the kids' star. */
+/** Creates the „Лабиринт“ screen in the gold skin: the garden maze, the stars won and a new-maze button. The animals are Двойки's, the goal the kids' star. */
 export class MazeFactory extends GameFactory<MazeConfig, MazeComponents, MazeLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...HEROES, KIDS_STAR, TITLE, BACKGROUND];
@@ -43,17 +42,16 @@ export class MazeFactory extends GameFactory<MazeConfig, MazeComponents, MazeLog
         const kit = this.kit;
         const maze = this.create(MazeBoard, { width: 360, height: 430 });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 260, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, maze, stars, hint, tools,
+            backdrop, title, menu, banner, maze, stars, tools,
             plates: [stars],
-            body: [maze, hint, tools],
-            all: [backdrop, title, menu, stars, maze, hint, tools, banner],
+            body: [maze, tools],
+            all: [backdrop, title, menu, stars, maze, tools, banner],
         };
     }
 

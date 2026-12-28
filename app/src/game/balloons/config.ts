@@ -7,8 +7,6 @@ export interface BalloonsConfig extends PuzzleConfig {
     every: number;
     texts: PuzzleTexts & {
         newGame: string;
-        /** The line under the sky per mode. */
-        hints: { any: string; color: string; numbers: string };
         /** Under the stars of a finished round. */
         won: string;
     };
@@ -30,7 +28,6 @@ export const DEFAULT_BALLOONS_CONFIG: BalloonsConfig = {
             'Отлетелите балони не са проблем – идват още.',
         ].join('\n'),
         newGame: 'ОТНАЧАЛО',
-        hints: { any: 'Пукни балоните!', color: 'Пукай само балоните с този цвят', numbers: 'Пукай поред: 1, 2, 3, 4, 5' },
         won: 'Браво!',
     },
 };

@@ -86,7 +86,6 @@ export class BalloonsGame extends PuzzleGame<BalloonsConfig, BalloonsCommands, B
             this.level = e.level;
             this.hideBanner();
             p.sky.commands.emit('clear');
-            p.hint.commands.emit('setText', this.config.texts.hints[e.mode]);
             // a first balloon at once, so the sky is never empty for long
             queueMicrotask(() => this.logic.send({ type: 'SPAWN' }));
         });

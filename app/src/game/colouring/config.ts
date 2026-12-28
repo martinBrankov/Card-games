@@ -6,8 +6,6 @@ export interface ColouringConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
         undo: string;
         skip: string;
-        hint: string;
-        sampleHint: string;
         /** Under the stars of a finished picture: {name}. */
         won: string;
     };
@@ -28,8 +26,6 @@ export const DEFAULT_COLOURING_CONFIG: ColouringConfig = {
         ].join('\n'),
         undo: '↶ Назад',
         skip: 'Друга картинка',
-        hint: 'Избери боя и докосни картинката',
-        sampleHint: 'Оцвети като малката картинка',
         won: 'Браво! {name}',
     },
 };

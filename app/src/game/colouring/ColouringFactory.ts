@@ -11,7 +11,6 @@ import { PALETTE } from './rules';
 export interface ColouringComponents extends PuzzleScreen {
     book: ColouringBoard;
     stars: TextPlate;
-    hint: TextPlate;
     tools: ActionBar;
 }
 
@@ -19,7 +18,7 @@ const PAPER = 'colouringPaper';
 const TITLE = 'colouringTitle';
 const BACKGROUND = GameFactory.backgroundRole('colouring');
 
-/** Creates the „Оцветяване“ screen in the gold skin: the page with the paints, the stars won, the line and the tools. */
+/** Creates the „Оцветяване“ screen in the gold skin: the page with the paints, the stars won and the tools. */
 export class ColouringFactory extends GameFactory<ColouringConfig, ColouringComponents, ColouringLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, PAPER, KIDS_STAR, TITLE, BACKGROUND];
@@ -39,7 +38,6 @@ export class ColouringFactory extends GameFactory<ColouringConfig, ColouringComp
         const kit = this.kit;
         const book = this.create(ColouringBoard, { width: 360, paperHeight: 340, paintsHeight: 140, palette: PALETTE, assets: { colouringPaperImage: this.optionalAsset(PAPER) } });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar(
             [
                 { id: 'UNDO', label: t.undo },
@@ -52,11 +50,11 @@ export class ColouringFactory extends GameFactory<ColouringConfig, ColouringComp
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, book, stars, hint, tools,
+            backdrop, title, menu, banner, book, stars, tools,
             plates: [stars],
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
-            body: [book, hint, tools],
-            all: [backdrop, title, menu, stars, book, hint, tools, banner],
+            body: [book, tools],
+            all: [backdrop, title, menu, stars, book, tools, banner],
         };
     }
 

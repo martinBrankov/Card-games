@@ -5,7 +5,6 @@ import { KIDS_LEVELS } from '../kids-kit/KidsKit';
 export interface MazeConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
         newGame: string;
-        hint: string;
         won: string;
     };
 }
@@ -24,7 +23,6 @@ export const DEFAULT_MAZE_CONFIG: MazeConfig = {
             'Малки (3+): малък лабиринт 4 × 5; средни (4+): 6 × 7; големи (5+): 8 × 10.',
         ].join('\n'),
         newGame: 'НОВ ЛАБИРИНТ',
-        hint: 'Заведи животинката до звездата',
         won: 'Браво!',
     },
 };

@@ -5,9 +5,6 @@ import { KIDS_LEVELS } from '../kids-kit/KidsKit';
 export interface AnimalSoundsConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
         newGame: string;
-        hint: string;
-        /** After the right card: {name}. */
-        right: string;
         won: string;
     };
 }
@@ -27,8 +24,6 @@ export const DEFAULT_ANIMAL_SOUNDS_CONFIG: AnimalSoundsConfig = {
             'Звуците са весели, нарисувани със звук гласчета, не истински записи.',
         ].join('\n'),
         newGame: 'НОВ КРЪГ',
-        hint: 'Кое животно казва така?',
-        right: 'Да, {name}!',
         won: 'Браво!',
     },
 };
