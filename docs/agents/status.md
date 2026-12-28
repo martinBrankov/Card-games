@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Tabla** — White resin dice with beveled edges, inset pips and opaque gray used dice. Other games keep their existing dice.
+
 - **Rails** — Raised turf tiles, transparent golden tracks and sunlit meadow match the loading banner. The train and gold follow the same circular bends. Verified on mobile through arrival.
 
 - **Runner** — Both icons bounce when a pickup reaches its counter. The receiving icon gets the stronger bounce, including after 50 acorns.

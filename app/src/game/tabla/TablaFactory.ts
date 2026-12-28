@@ -40,7 +40,7 @@ const PLATE_SLICE: Slice = [18, 18, 18, 18];
 /** Creates the tabla components (the GPT tabla design) and its logic. */
 export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, TablaLogic> {
     protected readonly assetRoles = [
-        'tablaBoard', 'felt', 'title', 'plate', 'yourTurn', 'checkerWhite', 'checkerBlack', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6',
+        'tablaBoard', 'felt', 'title', 'plate', 'yourTurn', 'checkerWhite', 'checkerBlack',
         'buttonDark', 'buttonGold', 'menuButton', 'avatarPlayer', 'avatarOpponent',
     ];
     /** The themed background over the felt (cover-fit; without it the felt alone). */
@@ -73,7 +73,7 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
                 geometry: BOARD_GEOMETRY,
                 assets: { board: this.asset('tablaBoard'), checkers: { w: this.asset('checkerWhite'), b: this.asset('checkerBlack') } },
             }),
-            dice: this.create(Dice, { size: 40, gap: 8, assets: { faces: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, this.asset(`die${n}`)])) } }),
+            dice: this.create(Dice, { size: 40, gap: 8, whiteResin: true }),
             playerPortrait: portrait('avatarPlayer'),
             playerName: text(this.config.playerName, 136),
             yourTurn: text(this.config.texts.yourTurn, 152, 36),
