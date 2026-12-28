@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Rails** — the lower roof covers arriving cars. The route continues until the last carriage clears the station entrance before scoring.
+
 - **Online play** — Supabase-authenticated social API, private seat pools, friendship and deferred invitations in the profile, multiplayer flag, and three tabla opening layouts. Policy stores the graph in a SQLite sidecar beside POLICY_DB. See server/platform/README.md.
 
 - **Runner** — Kilometre chases and automatic captures, faster stages, coins and independent HUD pulses. The 14 hare frames are rendered from the existing Super Rabbit hero.glb and coat.webp (Running, jump, idle).

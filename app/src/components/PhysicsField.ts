@@ -48,6 +48,8 @@ export interface FieldBody {
     labelColor?: number;
     /** Lower layers are drawn first: 0 floor marks, 1 fixed things (default), 2 moving things, 3 on top. */
     layer?: number;
+    /** Fixed clipping rectangle in field coordinates, independent of the body pose. */
+    clipRect?: { x: number; y: number; width: number; height: number };
     alpha?: number;
 }
 
@@ -239,6 +241,7 @@ const TRIM_TOP_CUT = 0.06;
 const WHEEL_ZOOM = 0.0015;
 
 interface BodyView {
+    clip?: Graphics;
     data: FieldBody;
     view: Container;
     /** A rolling ball's skin (it runs as the ball moves). */
@@ -440,8 +443,15 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         view.position.set(body.x, body.y);
         view.rotation = rolling ? 0 : (body.angle ?? 0);
         view.alpha = body.alpha ?? 1;
-        this.layers[Math.max(0, Math.min(3, body.layer ?? 1))].addChild(view);
-        this.bodies.set(body.id, { data: body, view, skin: rolling?.skin });
+        const layer = this.layers[Math.max(0, Math.min(3, body.layer ?? 1))];
+        layer.addChild(view);
+        let clip: Graphics | undefined;
+        if (body.clipRect) {
+            const { x, y, width, height } = body.clipRect;
+            clip = layer.addChild(new Graphics().rect(x, y, width, height).fill(0xffffff));
+            view.mask = clip;
+        }
+        this.bodies.set(body.id, { data: body, view, clip, skin: rolling?.skin });
     }
 
     /** A rolling ball: its skin under a round mask (a repeat's middle on top), its shade over it; null without a skin. */
@@ -473,6 +483,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         if (!body) return;
         this.bodies.delete(id);
         body.view.destroy({ children: true });
+        body.clip?.destroy();
     }
 
     private move(poses: FieldPose[]): void {

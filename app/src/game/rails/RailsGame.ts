@@ -28,6 +28,7 @@ type Emitted<T extends RailsEmitted['type']> = Extract<RailsEmitted, { type: T }
 const STORE = 'rails.solved';
 const TURF_VIEW = 4000;
 const WAGON_VIEW = 5000;
+const WAGON_LENGTH = 0.66;
 const CAR_OFFSETS = [0.74, 1.38];
 const TILE_VIEW = 1000;
 const BOLT_VIEW = 2000;
@@ -175,9 +176,11 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
             if (tile.locked) f.emit('addBody', { id: BOLT_VIEW + i, shape: { type: 'circle', radius: c * 0.09 }, x: x - c * 0.32, y: y - c * 0.32, picture: this.factory.art('bolt'), color: 0xc9a24b, edge: 0x5a4010, layer: 2 });
         });
         const start = this.station(false);
+        // Cut off the train inside the lower roof so it never emerges on the far side.
+        const clipRect = { x: 0, y: 0, width: RAILS_FIELD.width, height: this.station(true).y };
         // The carriages emerge from under the station roof as the locomotive departs.
         CAR_OFFSETS.forEach((_, i) => f.emit('addBody', {
-            id: WAGON_VIEW + i, shape: { type: 'box', width: c * 0.66, height: c * 0.39 },
+            id: WAGON_VIEW + i, shape: { type: 'box', width: c * WAGON_LENGTH, height: c * 0.39 }, clipRect,
             ...start, angle: Math.PI / 2,
             picture: this.factory.art('wagon'), color: 0x253858, edge: 0xd4a551, layer: 1,
         }));
@@ -185,12 +188,12 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
             f.emit('addBody', {
                 id: STATION_VIEW + i, shape: { type: 'box', width: c * 0.72, height: c * 0.98 },
                 ...point, angle: i ? -Math.PI / 2 : Math.PI / 2,
-                picture: this.factory.art('station'), color: 0xb05a3a, edge: 0x4a2010, layer: 2,
+                picture: this.factory.art('station'), color: 0xb05a3a, edge: 0x4a2010, layer: i ? 3 : 2,
             });
         }
         f.emit('addBody', {
             id: TRAIN_VIEW, shape: { type: 'box', width: c * 0.78, height: c * 0.42 },
-            ...start, angle: Math.PI / 2, picture: this.factory.art('train'), color: 0x2a4a6a, edge: 0x101820, layer: 3,
+            ...start, angle: Math.PI / 2, picture: this.factory.art('train'), color: 0x2a4a6a, edge: 0x101820, layer: 2, clipRect,
         });
         this.drawTracks();
     }
@@ -235,7 +238,9 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
                 pts.push({ x: this.origin.x + c * (leg.x + p.x), y: this.origin.y + c * (leg.y + p.y) });
             }
         }
-        pts.push(this.station(true));
+        // Continue straight under the roof until the rear of the last carriage clears the clip.
+        const end = this.station(true);
+        pts.push({ x: end.x, y: end.y + c * (Math.max(...CAR_OFFSETS) + WAGON_LENGTH / 2) });
         this.path = pts;
         this.routeLength = pts.reduce((sum, p, i) => i ? sum + Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) : sum, 0);
         this.ride = 0;
@@ -325,6 +330,8 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         }));
         this.p.field.commands.emit('moveBodies', [{ id: TRAIN_VIEW, ...alongTrack(this.path, this.ride) }, ...cars]);
         if (this.ride < this.routeLength) return;
+        for (const { id } of cars) this.p.field.commands.emit('removeBody', id);
+        this.p.field.commands.emit('removeBody', TRAIN_VIEW);
         this.path = [];
         this.logic.send({ type: 'ARRIVED' });
     }
