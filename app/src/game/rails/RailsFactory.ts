@@ -10,7 +10,6 @@ export interface RailsComponents extends PuzzleScreen {
     field: PhysicsField;
     puzzle: TextPlate;
     moves: TextPlate;
-    hint: TextPlate;
     tools: ActionBar;
 }
 
@@ -19,7 +18,9 @@ export const RAILS_ART = {
     straight: 'railsStraight',
     curve: 'railsCurve',
     cross: 'railsCross',
-    grass: 'railsGrass',
+    sod: 'railsSod',
+    base: 'railsBase',
+    wagon: 'railsWagon',
     rock: 'railsRock',
     bolt: 'railsBolt',
     train: 'railsTrain',
@@ -29,9 +30,9 @@ export const RAILS_ART = {
 const TITLE = 'railsTitle';
 const BACKGROUND = GameFactory.backgroundRole('rails');
 /** The field, px. */
-export const RAILS_FIELD = { width: 360, height: 460 };
+export const RAILS_FIELD = { width: 360, height: 528 };
 
-/** Creates the „Релси“ screen in the gold skin: the board of track tiles (a field), puzzle and moves plates, the hint, again / next. */
+/** Creates the „Релси“ screen in the gold skin: the board of track tiles (a field), puzzle and moves plates, again / next. */
 export class RailsFactory extends GameFactory<RailsConfig, RailsComponents, RailsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(RAILS_ART), TITLE, BACKGROUND];
@@ -56,17 +57,16 @@ export class RailsFactory extends GameFactory<RailsConfig, RailsComponents, Rail
         const field = this.create(PhysicsField, { width: RAILS_FIELD.width, height: RAILS_FIELD.height, surface: false, guidesOnFloor: true });
         const puzzle = kit.plate('', 210);
         const moves = kit.plate('', 150);
-        const hint = kit.line(t.hint, 360, 22).asHint();
         const tools = kit.bar([{ id: 'RETRY', label: t.retry }, { id: 'NEXT', label: t.next, gold: true }], { maxWidth: 320, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, field, puzzle, moves, hint, tools,
+            backdrop, title, menu, banner, field, puzzle, moves, tools,
             plates: [puzzle, moves],
-            body: [field, hint, tools],
-            all: [backdrop, title, menu, puzzle, moves, field, hint, tools, banner],
+            body: [field, tools],
+            all: [backdrop, title, menu, puzzle, moves, field, tools, banner],
         };
     }
 

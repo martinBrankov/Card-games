@@ -10,7 +10,7 @@ import type { RailsEmitted, RailsPhase } from './moves';
 import { RAILS_FIELD, RailsFactory, type RailsComponents } from './RailsFactory';
 import type { RailsLogic } from './RailsLogic';
 import { MODES, links, type Board, type Leg } from './rules';
-import { across } from './trackPath';
+import { across, alongTrack } from './trackPath';
 
 export interface RailsCommands {
     restart: void;
@@ -27,7 +27,8 @@ type Emitted<T extends RailsEmitted['type']> = Extract<RailsEmitted, { type: T }
 
 const STORE = 'rails.solved';
 const TURF_VIEW = 4000;
-const SOIL_VIEW = 5000;
+const WAGON_VIEW = 5000;
+const CAR_OFFSETS = [0.74, 1.38];
 const TILE_VIEW = 1000;
 const BOLT_VIEW = 2000;
 const TRAIN_VIEW = 3000;
@@ -36,15 +37,14 @@ const MAX_FRAME = 0.05;
 /** A turn takes this long, s; the train goes this many cells a second. */
 const TURN_S = 0.14;
 const TRAIN_SPEED = 3;
-/** Room for the stations at the sides, px. */
-const SIDE = 28;
+const STATION_SPACE = 51;
 const RAIL = 0x5a4632;
 const GOLD_SECONDS = 1.15;
 const DEPARTURE_PAUSE = 0.22;
 
 /**
- * „Релси“: a board of track tiles – tap one to turn it a quarter; when the track from the station on the
- * left joins the one on the right, the train rides it. Puzzles are made from a seed (`rules.ts`): endless
+ * „Релси“: a board of track tiles – tap one to turn it a quarter; when the track from the upper
+ * station joins the lower one, the train rides it. Puzzles are made from a seed (`rules.ts`): endless
  * in each of three modes (menu levels); stars for few taps (`RailsLogic`).
  */
 export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutput> {
@@ -57,6 +57,7 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
     private shown: number[] = [];
     private path: Vec[] = [];
     private ride = 0;
+    private routeLength = 0;
     private goldTime = 0;
     private baseTracks: FieldGuide[] = [];
 
@@ -142,7 +143,7 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
     private openPuzzle(): void {
         this.hideBanner();
         const board = this.board;
-        this.cell = Math.floor(Math.min((RAILS_FIELD.width - 2 * SIDE) / board.width, (RAILS_FIELD.height - 30) / board.height));
+        this.cell = Math.floor(Math.min((RAILS_FIELD.width - 6) / board.width, (RAILS_FIELD.height - 2 * STATION_SPACE) / board.height));
         this.origin = { x: (RAILS_FIELD.width - this.cell * board.width) / 2, y: (RAILS_FIELD.height - this.cell * board.height) / 2 };
         this.shown = board.tiles.map((t) => t.turn);
         this.path = [];
@@ -153,29 +154,19 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         this.goldTime = 0;
         this.baseTracks = [];
         f.emit('setGuides', []);
-        // Fixed turf stays in place when the transparent track above it rotates.
-        const turf = this.factory.art('grass');
-        if (turf) {
-            // A recessed soil bed shows through the seams and below the last row.
-            for (let col = 0; col < board.width; col++) {
-                f.emit('addBody', {
-                    id: SOIL_VIEW + col, shape: { type: 'box', width: c * 0.96, height: c * board.height },
-                    x: this.centre(col).x, y: this.origin.y + c * (board.height / 2 + 0.065),
-                    color: 0x45370f, edge: 0x382706, layer: 0,
-                });
-            }
-            const shades = [0xfffaff, 0xf3faff, 0xfff1de, 0xe9f3f5];
-            const tints = board.tiles.map((_, i) => {
-                const pattern = (i * 13 + Math.floor(i / board.width) * 7) % 17;
-                f.emit('addBody', {
-                    id: TURF_VIEW + i, shape: { type: 'box', width: c, height: c }, ...this.centre(i),
-                    angle: (pattern % 4) * Math.PI / 2, mirror: pattern > 8,
-                    picture: turf, color: 0x729826, edge: 0x729826, layer: 0,
-                });
-                return { id: TURF_VIEW + i, tint: shades[Math.floor(pattern / 4) % shades.length] };
+        // Transparent tile tops show the actual meadow, including its sunlit patches.
+        // The last row has a deeper bank of exposed earth below the track.
+        board.tiles.forEach((_, i) => {
+            const bottom = i >= board.tiles.length - board.width;
+            const picture = this.factory.art(bottom ? 'base' : 'sod');
+            if (!picture) return;
+            const extra = bottom ? c * 0.09 : 0;
+            const { x, y } = this.centre(i);
+            f.emit('addBody', {
+                id: TURF_VIEW + i, shape: { type: 'box', width: c, height: c + extra },
+                x, y: y + extra / 2, picture, mirror: i % 2 === 1, layer: 0,
             });
-            f.emit('tintBodies', tints);
-        }
+        });
         board.tiles.forEach((tile, i) => {
             if (tile.kind === 'grass') return;
             const { x, y } = this.centre(i);
@@ -183,11 +174,33 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
             if (picture || tile.kind === 'rock') f.emit('addBody', { id: TILE_VIEW + i, shape: { type: 'box', width: c, height: c }, x, y, angle: (tile.turn * Math.PI) / 2, picture, color: 0x7a7268, edge: 0x4a5a2a, layer: 0 });
             if (tile.locked) f.emit('addBody', { id: BOLT_VIEW + i, shape: { type: 'circle', radius: c * 0.09 }, x: x - c * 0.32, y: y - c * 0.32, picture: this.factory.art('bolt'), color: 0xc9a24b, edge: 0x5a4010, layer: 2 });
         });
-        const station = (id: number, row: number, right: boolean) => ({ id, shape: { type: 'box' as const, width: SIDE - 4, height: c * 0.9 }, x: right ? this.origin.x + c * board.width + SIDE / 2 - 2 : this.origin.x - SIDE / 2 + 2, y: this.origin.y + c * (row + 0.5), picture: this.factory.art('station'), mirror: right, color: 0xb05a3a, edge: 0x4a2010, layer: 1 });
-        f.emit('addBody', station(STATION_VIEW, board.start, false));
-        f.emit('addBody', station(STATION_VIEW + 1, board.end, true));
-        f.emit('addBody', { id: TRAIN_VIEW, shape: { type: 'box', width: c * 0.78, height: c * 0.42 }, x: this.origin.x - c * 0.3, y: this.origin.y + c * (board.start + 0.5), picture: this.factory.art('train'), color: 0x2a4a6a, edge: 0x101820, layer: 3 });
+        const start = this.station(false);
+        // The carriages emerge from under the station roof as the locomotive departs.
+        CAR_OFFSETS.forEach((_, i) => f.emit('addBody', {
+            id: WAGON_VIEW + i, shape: { type: 'box', width: c * 0.66, height: c * 0.39 },
+            ...start, angle: Math.PI / 2,
+            picture: this.factory.art('wagon'), color: 0x253858, edge: 0xd4a551, layer: 1,
+        }));
+        for (const [i, point] of [start, this.station(true)].entries()) {
+            f.emit('addBody', {
+                id: STATION_VIEW + i, shape: { type: 'box', width: c * 0.72, height: c * 0.98 },
+                ...point, angle: i ? -Math.PI / 2 : Math.PI / 2,
+                picture: this.factory.art('station'), color: 0xb05a3a, edge: 0x4a2010, layer: 2,
+            });
+        }
+        f.emit('addBody', {
+            id: TRAIN_VIEW, shape: { type: 'box', width: c * 0.78, height: c * 0.42 },
+            ...start, angle: Math.PI / 2, picture: this.factory.art('train'), color: 0x2a4a6a, edge: 0x101820, layer: 3,
+        });
         this.drawTracks();
+    }
+
+    private station(bottom: boolean): Vec {
+        const column = bottom ? this.board.end : this.board.start;
+        return {
+            x: this.origin.x + (column + 0.5) * this.cell,
+            y: this.origin.y + (bottom ? this.board.height + 0.36 : -0.36) * this.cell,
+        };
     }
 
     private centre(i: number): Vec {
@@ -211,10 +224,10 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
 
     // ---------------------------------------------------------------- the train
 
-    /** The train's way: from the left station through every cell of the track to the right one. */
+    /** The train's way: from the top station through every cell of the track to the bottom one. */
     private prepareRoute(legs: Leg[]): void {
         const c = this.cell;
-        const pts: Vec[] = [{ x: this.origin.x - c * 0.3, y: this.origin.y + c * (this.board.start + 0.5) }];
+        const pts: Vec[] = [this.station(false)];
         for (const leg of legs) {
             // Adjacent tiles share one endpoint. Keep it only once for a continuous tangent.
             const segment = across(leg.from, leg.to);
@@ -222,8 +235,9 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
                 pts.push({ x: this.origin.x + c * (leg.x + p.x), y: this.origin.y + c * (leg.y + p.y) });
             }
         }
-        pts.push({ x: this.origin.x + c * (this.board.width + 0.4), y: this.origin.y + c * (this.board.end + 0.5) });
+        pts.push(this.station(true));
         this.path = pts;
+        this.routeLength = pts.reduce((sum, p, i) => i ? sum + Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) : sum, 0);
         this.ride = 0;
         this.notify('joined');
     }
@@ -305,19 +319,12 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
     }
 
     private rideOn(dt: number): void {
-        this.ride += dt * TRAIN_SPEED * this.cell;
-        let left = this.ride;
-        for (let i = 1; i < this.path.length; i++) {
-            const a = this.path[i - 1];
-            const b = this.path[i];
-            const d = Math.hypot(b.x - a.x, b.y - a.y);
-            if (left <= d) {
-                const t = d ? left / d : 0;
-                this.p.field.commands.emit('moveBodies', [{ id: TRAIN_VIEW, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angle: Math.atan2(b.y - a.y, b.x - a.x) }]);
-                return;
-            }
-            left -= d;
-        }
+        this.ride = Math.min(this.routeLength, this.ride + dt * TRAIN_SPEED * this.cell);
+        const cars = CAR_OFFSETS.map((offset, i) => ({
+            id: WAGON_VIEW + i, ...alongTrack(this.path, this.ride - offset * this.cell),
+        }));
+        this.p.field.commands.emit('moveBodies', [{ id: TRAIN_VIEW, ...alongTrack(this.path, this.ride) }, ...cars]);
+        if (this.ride < this.routeLength) return;
         this.path = [];
         this.logic.send({ type: 'ARRIVED' });
     }

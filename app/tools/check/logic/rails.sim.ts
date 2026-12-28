@@ -1,5 +1,5 @@
 /** „Релси“: the pieces join the right sides, puzzles are made the same from a seed, never start solved, and the fewest taps solve them; the machine runs a puzzle to the end. Run with `node tools/check/logic.mjs rails`. */
-import { across } from '../../../src/game/rails/trackPath';
+import { across, alongTrack } from '../../../src/game/rails/trackPath';
 import { RailsLogic } from '../../../src/game/rails/RailsLogic';
 import { arrived, createContext, openPuzzle, starsFor, turn } from '../../../src/game/rails/moves';
 import { MODES, links, makePuzzle, through, trace, turnTile, turnsNeeded, type Board, type Tile } from '../../../src/game/rails/rules';
@@ -12,6 +12,11 @@ const check = (name: string, ok: boolean, info = '') => {
 
 check('train and gold follow the circular bend', across(0, 1).every(({ x, y }) =>
     Math.abs(Math.hypot(1 - x, y) - 0.5) < 1e-8));
+
+const route = [{ x: 1, y: 0 }, { x: 1, y: 2 }, { x: 3, y: 2 }];
+check('wagons wait at the station and follow the engine by distance',
+    alongTrack(route, -1).y === 0 && alongTrack(route, 1.5).y === 1.5 &&
+    alongTrack(route, 2.5).x === 1.5 && alongTrack(route, 5).x === 3);
 
 const edges = [{ x: 0.5, y: 0 }, { x: 1, y: 0.5 }, { x: 0.5, y: 1 }, { x: 0, y: 0.5 }];
 for (const from of [0, 1, 2, 3] as const) {
@@ -30,7 +35,7 @@ check('a curve joins north–east, turned twice south–west', through(t('curve'
 check('a crossing carries both ways', through(t('cross'), 3) === 1 && through(t('cross'), 0) === 2);
 
 {
-    const board: Board = { width: 2, height: 1, tiles: [t('straight'), t('straight', 1)], start: 0, end: 0 };
+    const board: Board = { width: 1, height: 2, tiles: [t('straight', 1), t('straight')], start: 0, end: 0 };
     check('a broken track does not reach the end', !trace(board).done);
     const fixed = turnTile(board, 0, 0);
     check('turning the piece joins it: the train gets through', trace(fixed).done && trace(fixed).legs.length === 2);
@@ -53,7 +58,10 @@ for (const [m, mode] of MODES.entries()) {
             taps += n;
         });
         if (taps !== a.par) continue;
-        if (trace(board).done) parOk++;
+        const { legs, done } = trace(board);
+        const first = legs[0], last = legs[legs.length - 1];
+        if (done && first.from === 0 && first.y === 0 && first.x === board.start &&
+            last.to === 2 && last.y === mode.height - 1 && last.x === board.end) parOk++;
     }
     check(`mode ${m + 1}: 40 puzzles the same from their seed, none solved at the start`, ok === 40);
     check(`mode ${m + 1}: every one is solved by turning its track's tiles (in exactly its fewest taps)`, parOk === 40, `${parOk} / 40`);

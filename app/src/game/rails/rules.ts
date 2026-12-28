@@ -1,8 +1,8 @@
 /**
  * „Релси“ rules (pure): a grid of track tiles that turn by a quarter on a tap. A straight piece joins two
  * opposite sides, a curve two neighbouring ones, a crossing both pairs (two tracks over each other); grass
- * and rocks carry nothing. The train comes in from the left into the start row and must leave on the right
- * from the end row. A puzzle is made from a seed: a random track from start to end, the other cells filled
+ * and rocks carry nothing. The train comes in at the top of the start column and must leave at the bottom
+ * of the end column. A puzzle is made from a seed: a random track from start to end, the other cells filled
  * with random pieces, everything turned at random (a few pieces on the track bolted in place as hints).
  */
 
@@ -23,7 +23,7 @@ export interface Board {
     height: number;
     /** Row by row. */
     tiles: Tile[];
-    /** The rows the train comes in (left) and leaves (right). */
+    /** The columns the train enters (top) and leaves (bottom). */
     start: number;
     end: number;
 }
@@ -73,12 +73,12 @@ export interface Leg {
     to: Side;
 }
 
-/** The train's way from the start as far as the track goes; `done` when it leaves on the right in the end row. */
+/** The train's way from the start as far as the track goes; `done` when it leaves at the bottom in the end column. */
 export function trace(board: Board): { legs: Leg[]; done: boolean } {
     const legs: Leg[] = [];
-    let x = 0;
-    let y = board.start;
-    let from: Side = 3;
+    let x = board.start;
+    let y = 0;
+    let from: Side = 0;
     const seen = new Set<string>();
     for (;;) {
         const tile = tileAt(board, x, y);
@@ -89,7 +89,7 @@ export function trace(board: Board): { legs: Leg[]; done: boolean } {
         if (seen.has(key)) return { legs, done: false };
         seen.add(key);
         legs.push({ x, y, from, to });
-        if (x === board.width - 1 && y === board.end && to === 1) return { legs, done: true };
+        if (y === board.height - 1 && x === board.end && to === 2) return { legs, done: true };
         const [dx, dy] = STEP[to];
         x += dx;
         y += dy;
@@ -126,18 +126,18 @@ function pieceFor(a: Side, b: Side): Tile {
     return { kind: 'curve', turn: first, locked: false };
 }
 
-/** A random track from (0, start) entering from the west to (width−1, end) leaving east. */
+/** A random track from the top station to the bottom station. */
 function randomTrack(mode: RailsMode, rand: () => number, start: number, end: number): Leg[] | null {
     const { width, height } = mode;
-    const minLength = width + Math.floor(height / 2);
+    const minLength = height + Math.floor(width / 2);
     const visited = new Set<string>();
     const legs: Leg[] = [];
     let tries = 0;
     const walk = (x: number, y: number, from: Side): boolean => {
         if (++tries > 20000) return false;
         visited.add(`${x},${y}`);
-        if (x === width - 1 && y === end && legs.length + 1 >= minLength) {
-            legs.push({ x, y, from, to: 1 });
+        if (y === height - 1 && x === end && legs.length + 1 >= minLength) {
+            legs.push({ x, y, from, to: 2 });
             return true;
         }
         const sides = ([0, 1, 2, 3] as Side[]).filter((s) => s !== from).sort(() => rand() - 0.5);
@@ -153,7 +153,7 @@ function randomTrack(mode: RailsMode, rand: () => number, start: number, end: nu
         visited.delete(`${x},${y}`);
         return false;
     };
-    return walk(0, start, 3) ? legs : null;
+    return walk(start, 0, 0) ? legs : null;
 }
 
 /** Quarter turns to get a tile from `turn` to one that joins the same sides as `want` (a straight has two). */
@@ -176,8 +176,8 @@ export interface Puzzle {
 export function makePuzzle(mode: RailsMode, seed: number): Puzzle {
     const rand = random(seed * 7919 + mode.width * 31 + mode.height);
     for (;;) {
-        const start = Math.floor(rand() * mode.height);
-        const end = Math.floor(rand() * mode.height);
+        const start = Math.floor(rand() * mode.width);
+        const end = Math.floor(rand() * mode.width);
         const track = randomTrack(mode, rand, start, end);
         if (!track) continue;
         const tiles: Tile[] = [];

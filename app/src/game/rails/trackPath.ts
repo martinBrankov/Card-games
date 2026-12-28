@@ -20,3 +20,19 @@ export function across(a: Side, b: Side): Vec[] {
     });
     return clockwise ? points : points.reverse();
 }
+
+/** Follow the route by distance, keeping trailing cars at the platform until departure. */
+export function alongTrack(path: Vec[], distance: number) {
+    for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1], b = path[i];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const length = Math.hypot(dx, dy);
+        if (!length) continue;
+        if (distance <= length || i === path.length - 1) {
+            const t = Math.max(0, Math.min(1, distance / length));
+            return { x: a.x + dx * t, y: a.y + dy * t, angle: Math.atan2(dy, dx) };
+        }
+        distance -= length;
+    }
+    throw new Error('Empty train route');
+}
