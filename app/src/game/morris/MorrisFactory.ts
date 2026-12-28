@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, CapturedTray, Modal, PathBoard, Picture, Portrait, TextPlate } from '../../components';
+import { ActionBar, Backdrop, Banner, Modal, PathBoard, Picture, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GoldSkin } from '../skins/GoldSkin';
 import { MorrisLogic } from './MorrisLogic';
@@ -12,11 +12,9 @@ export interface MorrisComponents {
     menu: ActionBar;
     botPortrait: Portrait;
     botName: TextPlate;
-    botCaptures: CapturedTray;
     board: PathBoard;
     playerPortrait: Portrait;
     playerName: TextPlate;
-    playerCaptures: CapturedTray;
     turn: TextPlate;
     buttons: ActionBar;
     banner: Banner;
@@ -49,7 +47,6 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
         const gold = this.gold;
         const pieces = this.pieceAssets;
         const plate = (text: string) => this.create(TextPlate, { width: 150, height: 38, texts: { text }, color: gold.cream, assets: { background: gold.namePlate(), icon: null } });
-        const tray = (owner: string) => this.create(CapturedTray, { width: 150, height: 44, show: 'pieces', color: gold.cream, assets: { background: gold.plate('buttonDark'), pieces, icon: this.asset(owner) } });
         const portrait = (role: string) => this.create(Portrait, { size: 66, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: gold.glow } });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
@@ -57,35 +54,31 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName),
-            botCaptures: tray('avatarOpponent'),
             board: this.create(PathBoard, { size: 340, fields: boardFields(), pieceSize: 0.088, assets: { board: this.asset('morrisBoard'), pieces } }),
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
-            playerCaptures: tray('avatarPlayer'),
-            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.place }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }).asHint(false),
+            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: '' }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }).asHint(false),
             buttons: this.create(ActionBar, {
-                maxWidth: 380,
+                maxWidth: 220,
                 buttonHeight: 46,
                 gap: 12,
                 font: 'serif',
                 fontSize: 18,
                 actions: [
-                    { id: 'RESIGN', label: t.resign, assets: gold.button('dark') },
-                    { id: 'DRAW', label: t.draw, assets: gold.button('dark') },
                     { id: 'NEW_GAME', label: t.newGame, assets: gold.button('gold') },
                 ],
-                visible: ['RESIGN', 'DRAW'],
+                visible: [],
             }),
             banner: this.create(Banner, { width: 320, height: 100, ...gold.banner() }),
         };
     }
 
-    /** Colour → piece picture, for the board and the trays. */
+    /** Colour → piece picture, for the board. */
     get pieceAssets(): Record<string, string> {
         return { w: this.asset('pieceWhite'), b: this.asset('pieceBlack') };
     }
 
-    /** A dialog in the gold look (menu, „resign?“). */
+    /** A dialog in the gold look. */
     dialog(settings: { title: string; message?: string; buttons: { label: string; value: string; gold?: boolean }[] }): Modal {
         const look = this.gold.dialog();
         return this.create(Modal, {

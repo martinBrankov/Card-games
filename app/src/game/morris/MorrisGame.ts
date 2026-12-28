@@ -1,5 +1,5 @@
 import { Subscription, timer } from 'rxjs';
-import { fadeShown, type Modal, type Settings } from '../../components';
+import { type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
@@ -7,7 +7,7 @@ import { HAND_FIELD, MorrisFactory, type MorrisComponents } from './MorrisFactor
 import type { MorrisLogic } from './MorrisLogic';
 import { DEFAULT_MORRIS_CONFIG, type MorrisConfig } from './config';
 import { movablePoints, removablePoints, targetsOf } from './moves';
-import { COUNT, PIECES, other, stage, type Color, type Outcome } from './rules';
+import { COUNT, PIECES, stage, type Color, type Outcome } from './rules';
 import type { MorrisEmitted, MorrisPhase } from './types';
 
 export interface MorrisCommands {
@@ -34,8 +34,8 @@ const FLASH_MS = 1300;
  * Place your pieces by tapping empty points, then move them (tap a glowing piece, then a dot); after a
  * mill tap one of the glowing pieces of Георги to take it. The factory builds the components and the
  * logic; this class connects them:
- * - board taps → MOVE / REMOVE; buttons → RESIGN / OFFER_DRAW / NEW_GAME; menu
- * - logic announcements (started, moved, removed, game over) → board, trays, banner
+ * - board taps → MOVE / REMOVE; buttons → NEW_GAME; menu
+ * - logic announcements (started, moved, removed, game over) → board, banner
  * - the logic's state → whose turn and what to do (the plate), glowing pieces and dots
  */
 export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput> {
@@ -50,7 +50,6 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     /** Which board piece (id) stands on each point, and the ids still in each hand. */
     private ids = new Map<number, string>();
     private hands: Record<Color, string[]> = { w: [], b: [] };
-    private taken: Record<Color, number> = { w: 0, b: 0 };
     private selected: number | null = null;
     /** Delayed table effects of the current game; a new game (`started`) and leaving cancel them. */
 
@@ -99,7 +98,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.title, p.menu, p.botName, p.botCaptures, p.botPortrait, p.board, p.playerName, p.playerCaptures, p.playerPortrait, p.turn, p.buttons, p.banner];
+        return [p.backdrop, p.title, p.menu, p.botName, p.botPortrait, p.board, p.playerName, p.playerPortrait, p.turn, p.buttons, p.banner];
     }
 
     private phase(): MorrisPhase | null {
@@ -114,9 +113,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.listen(p.board.output.on('tapPiece'), (id) => this.onPiece(id));
         this.listen(p.board.output.on('tapField'), (field) => this.onPoint(field));
         this.listen(p.buttons.output.on('action'), (id) => {
-            if (id === 'DRAW') this.logic.send({ type: 'OFFER_DRAW' });
             if (id === 'NEW_GAME') this.logic.send({ type: 'NEW_GAME' });
-            if (id === 'RESIGN') this.confirmResign();
         });
         this.listen(p.menu.output.on('action'), () => this.openMenu());
         this.useMenu(p.menu, () => this.openMenu());
@@ -172,14 +169,12 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.hideBanner();
         this.selected = null;
         this.ids.clear();
-        this.taken = { w: 0, b: 0 };
         const pieces = [];
         for (const color of ['w', 'b'] as const) {
             this.hands[color] = Array.from({ length: PIECES }, (_, i) => `${color}${i}`);
             pieces.push(...this.hands[color].map((id, i) => ({ id, kind: color, field: HAND_FIELD[color] + i })));
         }
         this.parts.board.commands.emit('setPieces', pieces);
-        this.showTaken();
     }
 
     private onMoved({ color, from, to, mill, by }: Emitted<'moved'>): void {
@@ -196,8 +191,6 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         const id = this.ids.get(at);
         this.ids.delete(at);
         if (id) this.afterDelay(by === 'bot' ? 420 : 0, () => this.parts.board.commands.emit('remove', id));
-        this.taken[other(color)]++;
-        this.showTaken();
         this.notify('removed', { mine: color === this.logic.snapshot?.context.rules.playerColor });
     }
 
@@ -210,14 +203,6 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.notify('gameOver', { win, draw });
     }
 
-    /** The pieces each side has taken, as pictures. */
-    private showTaken(): void {
-        const me = this.logic.snapshot?.context.rules.playerColor ?? 'w';
-        const entries = (by: Color) => (this.taken[by] ? [{ piece: other(by), count: this.taken[by] }] : []);
-        this.parts.playerCaptures.commands.emit('setPieces', entries(me));
-        this.parts.botCaptures.commands.emit('setPieces', entries(other(me)));
-    }
-
     /** What to do now (the plate), glowing pieces and dots, the buttons, the portraits. */
     private showTurn(): void {
         const s = this.logic.snapshot;
@@ -228,13 +213,15 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
         const kind = stage(ctx.position, ctx.rules.playerColor);
-        const text = phase === 'playerRemove' ? t.take : phase === 'botTurn' ? t.botTurn : kind === 'place' ? `${t.place} · ${ctx.position.hand[ctx.rules.playerColor]} ${t.inHand}` : kind === 'fly' ? t.fly : t.move;
-        p.turn.commands.emit('setText', text);
-        fadeShown(p.turn, phase !== 'over');
-        p.turn.alpha = phase === 'botTurn' ? 0.6 : 1;
+        p.turn.visible = phase === 'playerRemove' || (phase !== 'over' && kind !== 'place');
+        if (p.turn.visible) {
+            const text = phase === 'playerRemove' ? t.take : phase === 'botTurn' ? t.botTurn : kind === 'fly' ? t.fly : t.move;
+            p.turn.commands.emit('setText', text);
+            p.turn.alpha = phase === 'botTurn' ? 0.6 : 1;
+        }
         p.playerPortrait.commands.emit('setActive', phase === 'playerTurn' || phase === 'playerRemove');
         p.botPortrait.commands.emit('setActive', phase === 'botTurn');
-        p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['RESIGN', 'DRAW']);
+        p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : []);
 
         let movable: number[] = [];
         let targets: number[] = [];
@@ -267,13 +254,6 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.bannerTimer?.unsubscribe();
         this.bannerTimer = null;
         this.parts.banner.commands.emit('hide');
-    }
-
-    private confirmResign(): void {
-        const m = this.config.texts.menu;
-        this.openDialog(this.factory.dialog({ title: this.config.texts.confirmResign, buttons: [{ label: m.yes, value: 'yes', gold: true }, { label: m.no, value: 'back' }] }), (value) => {
-            if (value === 'yes') this.logic.send({ type: 'RESIGN' });
-        });
     }
 
     private openMenu(message = ''): void {
@@ -326,17 +306,15 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 76, 182, { outside: 0.14 });
+        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 76, 130, { outside: 0.14 });
         place(p.menu, 10, 8);
         if (!placeInTopRow(size, p.title, true)) place(p.title, 200, 32);
-        place(p.botPortrait, 46, inset + 38);
-        place(p.botName, 88, inset + 19);
-        place(p.botCaptures, 244, inset + 16);
-        place(p.playerPortrait, 46, bottom + 38);
-        place(p.playerName, 88, bottom + 19);
-        place(p.playerCaptures, 244, bottom + 16);
+        place(p.botPortrait, 121, inset + 38);
+        place(p.botName, 163, inset + 19);
+        place(p.playerPortrait, 121, bottom + 38);
+        place(p.playerName, 163, bottom + 19);
         center(p.turn, bottom + 76);
-        center(p.buttons, bottom + 130);
+        center(p.buttons, bottom + 76);
         place(p.banner, 200, middle);
     }
 
@@ -353,14 +331,13 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         place(p.banner, 30 + bw / 2, by + bh / 2);
         place(p.menu, x0, 12);
         if (!placeInTopRow(size, p.title, true)) place(p.title, pc + 30, 36);
-        const row = (portrait: Placeable, name: Placeable, captures: Placeable, y: number) => {
-            place(portrait, x0 + 36, y + 20);
-            place(name, x0 + 78, y);
-            place(captures, x0 + 234, y - 3);
+        const row = (portrait: Placeable, name: Placeable, y: number) => {
+            place(portrait, pc - 79, y + 20);
+            place(name, pc - 37, y);
         };
-        row(p.botPortrait, p.botName, p.botCaptures, by + 60);
+        row(p.botPortrait, p.botName, by + 60);
         center(p.turn, pc, H / 2 - 22);
-        row(p.playerPortrait, p.playerName, p.playerCaptures, H / 2 + 60);
+        row(p.playerPortrait, p.playerName, H / 2 + 60);
         center(p.buttons, pc, H - by - 50);
     }
 }

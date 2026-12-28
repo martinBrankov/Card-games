@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Morris: centered player rows, removed captured-piece trays, placement prompt and resign/draw buttons. Kept the reserve rows and end-of-game restart.
+
 - Pearl Snake: close every pop gap with a visible impact. Only matching seams trigger chain checks.
 - Pearl Snake: GPT stone slab and six scale textures, translucent relief from each track and flexible strips for the moving body.
 
