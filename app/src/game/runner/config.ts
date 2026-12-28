@@ -4,7 +4,6 @@ import type { PuzzleConfig, PuzzleTexts } from '../puzzle-kit/PuzzleGame';
 export interface RunnerConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
         metres: string;
-        acorns: string;
         again: string;
         jump: string;
         duck: string;
@@ -29,8 +28,7 @@ export const DEFAULT_RUNNER_CONFIG: RunnerConfig = {
             'Прескачай пъновете, дънерите и камъните. Всяко сърце добавя един живот, а ударът отнема един.',
             'Всеки метър носи точка, а всеки жълъд носи 5 точки.',
         ].join('\n'),
-        metres: 'МЕТРИ',
-        acorns: 'ЖЪЛЪДИ',
+        metres: 'м.',
         again: 'Ново бягане',
         jump: 'Скок',
         duck: 'Клякане',

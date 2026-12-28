@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Runner** — Single row for lives, acorns and distance. Pickups fly to the counter, which reaches full size at 50 acorns. Smaller replay button. Verified mobile pickups, game over and restart.
+
 - **Spider** — fixed suit position and size across overlaps, with more room between face-up cards.
 
 - **Spider** — one upper-left rank and one centred suit per face, fitted to the visible area in long columns.

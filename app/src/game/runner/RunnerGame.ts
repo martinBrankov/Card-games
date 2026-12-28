@@ -37,7 +37,7 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
     private readonly factory: RunnerFactory;
     private logic!: RunnerLogic;
     private loop: Subscription | null = null;
-    private display = { metres: '', acorns: '', phase: '' };
+    private phase?: RunnerPhase;
 
     constructor(settings: Settings<RunnerConfig> | undefined, host: GameHost) {
         super('Runner', DEFAULT_RUNNER_CONFIG, settings, host);
@@ -62,7 +62,13 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
 
     protected override layout(size: SceneSize): void {
         super.layout(size);
-        const track = this.p.track;
+        const { track, tools, again } = this.p;
+        // Reuse the control row without shifting the landscape when the run ends.
+        again.scale.copyFrom(tools.scale);
+        again.position.set(
+            tools.x + (tools.layoutWidth - again.layoutWidth) * tools.scale.x / 2,
+            tools.y + (tools.layoutHeight - again.layoutHeight) * tools.scale.y / 2,
+        );
         const inset = size.topInset ?? 0;
         track.commands.emit('setViewport', {
             left: -track.x / track.scale.x, top: -(track.y + inset) / track.scale.y,
@@ -106,6 +112,9 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
             distance: ctx.distance,
             time: ctx.time,
             hearts: ctx.hearts,
+            acorns: ctx.acorns,
+            distanceLabel: `${metres(ctx)}${this.config.texts.metres}`,
+            dt,
             maxHearts: (LEVELS[ctx.level] ?? LEVELS.easy).hearts,
             over: ctx.over,
         });
@@ -117,16 +126,22 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         this.logic = this.factory.createLogic();
         this.listen(p.track.output.on('jump'), () => this.logic.send({ type: 'JUMP' }));
         this.listen(p.track.output.on('duck'), () => this.logic.send({ type: 'DUCK' }));
+        this.listen(p.again.output.on('action'), () => {
+            if (!this.dialogOpen && this.phase === 'over') this.newGame(this.level);
+        });
         this.listen(p.tools.output.on('action'), (id) => {
             if (this.dialogOpen) return;
-            if (id === 'NEW') this.newGame(this.level);
             if (id === 'JUMP' || id === 'DUCK') this.logic.send({ type: id });
         });
         const on = <T extends RunnerEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
-        on('started', () => this.hideBanner());
+        on('started', () => {
+            this.hideBanner();
+            p.track.commands.emit('resetPickups');
+        });
         on('ducked', () => this.notify('ducked'));
         on('jumped', () => this.notify('jumped'));
         on('picked', (e) => {
+            if (e.kind === 'acorn') p.track.commands.emit('collectAcorn', { x: e.x, y: e.y });
             p.track.commands.emit('burst', { x: e.x, y: e.y, colour: e.kind === 'heart' ? 0xff5469 : 0xffe0b2 });
             this.notify(e.kind === 'heart' ? 'heart' : 'picked');
         });
@@ -146,23 +161,15 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         this.listen(this.logic.state$, () => this.showState());
     }
 
-    /** Counters and buttons – only when they change (this runs every frame). */
     private showState(): void {
         const s = this.logic?.snapshot;
         if (!s) return;
-        const ctx = s.context;
-        const t = this.config.texts;
-        const p = this.p;
         const phase: RunnerPhase = s.hasTag('over') ? 'over' : 'playing';
-        if (phase !== this.display.phase) {
-            this.display.phase = phase;
-            this.notify('phase', phase);
-            p.track.commands.emit('setInteractive', phase === 'playing');
-            p.tools.commands.emit('showOnly', phase === 'playing' ? ['DUCK', 'JUMP'] : ['NEW']);
-        }
-        const m = `${t.metres} ${metres(ctx)}`;
-        if (m !== this.display.metres) p.metres.commands.emit('setText', (this.display.metres = m));
-        const a = `${t.acorns} ${ctx.acorns}`;
-        if (a !== this.display.acorns) p.acorns.commands.emit('setText', (this.display.acorns = a));
+        if (phase === this.phase) return;
+        this.phase = phase;
+        this.notify('phase', phase);
+        this.p.track.commands.emit('setInteractive', phase === 'playing');
+        this.p.tools.commands.emit('showOnly', phase === 'playing' ? ['DUCK', 'JUMP'] : []);
+        this.p.again.visible = phase === 'over';
     }
 }

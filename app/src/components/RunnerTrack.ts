@@ -69,7 +69,9 @@ export interface RunnerTrackState {
     /** Pixels run (the scenery's drift, the legs); seconds (the shine). */
     distance: number;
     time: number;
-    /** Hearts left of how many (none drawn when there is only one). */
+    acorns?: number;
+    distanceLabel?: string;
+    dt?: number;
     hearts: number;
     maxHearts: number;
     over: boolean;
@@ -81,6 +83,8 @@ export interface RunnerTrackCommands {
     /** A sparkle at a point (a pickup, a hit). */
     burst: { x: number; y: number; colour?: number };
     setInteractive: boolean;
+    collectAcorn: { x: number; y: number };
+    resetPickups: void;
 }
 
 export interface RunnerTrackOutput {
@@ -161,6 +165,10 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     private readonly back = new Graphics();
     private readonly scenery = new Graphics();
     private readonly things = new Graphics();
+    private readonly flights: { x: number; y: number; age: number }[] = [];
+    private pulse = 0;
+    private readonly acornCount = new Text({ style: { fontSize: 19, fontWeight: '900', fill: 0xffffff, stroke: { color: 0x422006, width: 3.5 } } });
+    private readonly distanceText = new Text({ style: { fontSize: 22, fontWeight: 'bold', fill: 0xfff9df, stroke: { color: 0x26190e, width: 4 } } });
     private readonly lifeCount = new Text({ style: { fontSize: 18, fontWeight: 'bold', fill: 0xffffff, stroke: { color: 0x321609, width: 3 } } });
     private readonly view = new Container({ label: 'view' });
     private readonly clip = new Graphics();
@@ -171,8 +179,10 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
 
     constructor(settings?: Settings<RunnerTrackConfig>, context?: ComponentContext) {
         super('RunnerTrack', DEFAULTS, settings, context);
-        this.view.addChild(this.back, this.scenery, this.things, this.lifeCount);
-        this.lifeCount.position.set(33, 7);
+        this.view.addChild(this.back, this.scenery, this.things, this.lifeCount, this.acornCount, this.distanceText);
+        this.lifeCount.anchor.set(0, 0.5);
+        this.acornCount.anchor.set(0.5);
+        this.distanceText.anchor.set(1, 0.5);
         this.addChild(this.land, this.view, this.clip, this.near);
         this.view.mask = this.clip;
         this.eventMode = 'static';
@@ -189,7 +199,23 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
             this.clip.clear().rect(bounds.left, bounds.top, bounds.width, bounds.height).fill(0xffffff);
             if (this.last) this.draw(this.last);
         });
-        this.onCommand('setState', (s) => this.draw(s));
+        this.onCommand('collectAcorn', (point) => this.flights.push({ ...point, age: 0 }));
+        this.onCommand('resetPickups', () => {
+            this.flights.length = this.bursts.length = 0;
+            this.pulse = 0;
+        });
+        this.onCommand('setState', (s) => {
+            const dt = s.dt ?? 0;
+            this.pulse = Math.max(0, this.pulse - dt / 0.22);
+            for (let i = this.flights.length - 1; i >= 0; i--) {
+                this.flights[i].age += dt;
+                if (this.flights[i].age >= 0.46) {
+                    this.flights.splice(i, 1);
+                    this.pulse = 1;
+                }
+            }
+            this.draw(s);
+        });
         this.onCommand('burst', (b) => this.bursts.push({ x: b.x, y: b.y, colour: b.colour ?? 0xffd54f, born: this.last?.time ?? 0 }));
         this.onCommand('setInteractive', (on) => {
             this.touchOn = on;
@@ -256,10 +282,46 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         const blink = s.runner.safe && Math.floor(s.time * 10) % 2 === 0;
         this.fox(g, s, blink ? 0.35 : 1);
         this.sparks(g, s.time);
+        this.drawCounters(g, s);
+    }
+
+    private drawCounters(g: Graphics, s: RunnerTrackState): void {
+        const { width, assets } = this.config;
+        const x = width / 2;
+        const y = 35;
+        const nut = this.loadedTexture(assets.runnerAcornImage);
+        const drawNut = (cx: number, cy: number, size: number) => {
+            if (nut) {
+                const height = size * nut.height / nut.width;
+                g.context.setFillStyle({ alpha: 1 }).texture(nut, 0xffffff, cx - size / 2, cy - height / 2, size, height);
+            } else {
+                g.ellipse(cx, cy + size * .14, size * .4, size * .46).fill(assets.acorn);
+                g.ellipse(cx, cy - size * .2, size * .48, size * .24).fill(assets.acornCap);
+            }
+        };
+        for (const flight of this.flights) {
+            const t = flight.age / 0.46;
+            const cx = flight.x + (x - flight.x) * t * t;
+            const cy = y + (flight.y - y) * (1 - t) ** 2;
+            g.circle(cx, cy, 15).fill({ color: 0xffdc58, alpha: 0.35 });
+            drawNut(cx, cy, 20 + 6 * Math.sin(Math.PI * t));
+        }
+
+        // Score is credited immediately. The visible counter advances on arrival.
+        const count = Math.max(0, (s.acorns ?? 0) - this.flights.length);
+        const size = 40 + 18 * Math.min(count / 50, 1);
+        if (this.pulse) g.circle(x, y, size * (0.9 - 0.4 * this.pulse)).stroke({ color: 0xffed91, width: 3, alpha: this.pulse });
+        drawNut(x, y, size);
+        this.acornCount.text = String(count);
+        this.acornCount.position.set(x - size * 0.06, y + size * 0.14);
+        this.acornCount.scale.set(Math.min(1, size * 0.72 / this.acornCount.getLocalBounds().width));
+        this.distanceText.text = s.distanceLabel ?? '';
+        this.distanceText.position.set(width - 10, y);
+        this.lifeCount.position.set(34, y);
         this.lifeCount.visible = s.hearts > 5;
         if (this.lifeCount.visible) this.lifeCount.text = '× ' + s.hearts;
         const slots = this.lifeCount.visible ? 1 : Math.max(s.hearts, s.maxHearts);
-        for (let k = 0; k < slots; k++) this.heart(g, 19 + k * 25, 19, k < s.hearts);
+        for (let k = 0; k < slots; k++) this.heart(g, 19 + k * 25, y, k < s.hearts);
     }
 
     /** World positions are stable across tile boundaries and viewport changes. */

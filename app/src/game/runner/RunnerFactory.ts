@@ -1,4 +1,4 @@
-import { ActionBar, Modal, RunnerTrack, TextPlate } from '../../components';
+import { ActionBar, Modal, RunnerTrack } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,8 +9,7 @@ import { FIELD, FOX, GROUND } from './rules';
 
 export interface RunnerComponents extends PuzzleScreen {
     track: RunnerTrack;
-    metres: TextPlate;
-    acorns: TextPlate;
+    again: ActionBar;
     tools: ActionBar;
 }
 
@@ -82,15 +81,14 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
                 runnerFoxImage: art('fox'), runnerStumpImage: art('stump'), runnerLogsImage: art('logs'), runnerRockImage: art('rock'), runnerBranchImage: art('branch'),
             },
         });
-        const metres = kit.plate('', 170);
-        const acorns = kit.plate('', 170);
+        const again = kit.bar([{ id: 'NEW', label: t.again, gold: true }], { maxWidth: 188, height: 46, fontSize: 17 });
+        again.visible = false;
         const padSize = 80;
         const tools = this.create(ActionBar, {
             maxWidth: 354, buttonHeight: padSize, gap: 354 - 2 * padSize, fontSize: 19, visible: ['DUCK', 'JUMP'],
             actions: [
                 { id: 'DUCK', label: t.duck, onDown: true, directionPad: 'down' },
                 { id: 'JUMP', label: t.jump, onDown: true, directionPad: 'up' },
-                { id: 'NEW', label: t.again, assets: kit.gold.button('gold') },
             ],
         });
         const backdrop = kit.backdrop();
@@ -98,10 +96,10 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, track, metres, acorns, tools,
-            plates: [metres, acorns],
+            backdrop, title, menu, banner, track, again, tools,
+            plates: [],
             body: [track, tools],
-            all: [backdrop, track, title, menu, metres, acorns, tools, banner],
+            all: [backdrop, track, title, menu, tools, again, banner],
         };
     }
 
