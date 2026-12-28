@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Runner** — Both icons bounce when a pickup reaches its counter. The receiving icon gets the stronger bounce, including after 50 acorns.
+
 - **Runner** — One heart and a life multiplier. Collected hearts fly to the life counter independently of acorns.
 
 - **Runner** — Single row for lives, acorns and distance. Pickups fly to the counter, which reaches full size at 50 acorns. Smaller replay button. Verified mobile pickups, game over and restart.

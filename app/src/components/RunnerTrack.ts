@@ -319,19 +319,26 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
 
         // Score is credited immediately. The visible counter advances on arrival.
         const count = Math.max(0, (s.acorns ?? 0) - (this.flights.length - pendingHearts));
-        const size = 40 + 18 * Math.min(count / 50, 1);
-        if (this.pulse.acorn) g.circle(x, y, size * (0.9 - 0.4 * this.pulse.acorn)).stroke({ color: 0xffed91, width: 3, alpha: this.pulse.acorn });
+        // Both icons bounce on arrival, with a stronger beat on the receiving counter.
+        const bounce = (remaining: number) => remaining * Math.cos((1 - remaining) * Math.PI * 1.5);
+        const acornBeat = bounce(this.pulse.acorn);
+        const heartBeat = bounce(this.pulse.heart);
+        const nutScale = 1 + 0.21 * acornBeat + 0.1 * heartBeat;
+        const heartScale = 1 + 0.27 * heartBeat + 0.13 * acornBeat;
+        const baseSize = 40 + 18 * Math.min(count / 50, 1);
+        const size = baseSize * nutScale;
+        if (this.pulse.acorn) g.circle(x, y, baseSize * (0.9 - 0.4 * this.pulse.acorn)).stroke({ color: 0xffed91, width: 3, alpha: this.pulse.acorn });
         drawNut(x, y, size);
         this.acornCount.text = String(count);
         this.acornCount.position.set(x - size * 0.06, y + size * 0.14);
-        this.acornCount.scale.set(Math.min(1, size * 0.72 / this.acornCount.getLocalBounds().width));
+        this.acornCount.scale.set(nutScale * Math.min(1, baseSize * 0.72 / this.acornCount.getLocalBounds().width));
         this.distanceText.text = s.distanceLabel ?? '';
         this.distanceText.position.set(width - 10, y);
         const lives = Math.max(0, s.hearts - pendingHearts);
         const beat = this.pulse.heart;
         if (beat) g.circle(heartX, y, 23 - 10 * beat).stroke({ color: 0xffdf8b, width: 3, alpha: beat });
-        this.heart(g, heartX, y, lives > 0, 28 + 7 * beat);
-        this.lifeCount.position.set(42, y);
+        this.heart(g, heartX, y, lives > 0, 28 * heartScale);
+        this.lifeCount.position.set(46, y);
         this.lifeCount.text = '×' + lives;
     }
 
