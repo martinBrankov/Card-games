@@ -30,6 +30,9 @@ export interface RunnerContext {
     speed: number;
     /** Pixels run. */
     distance: number;
+    stage: number;
+    /** Time left in the automatic capture at a kilometre marker. */
+    catchLeft: number;
     obstacles: Obstacle[];
     items: Item[];
     /** Pixels to run until the next obstacle comes in at the right edge. */
@@ -38,7 +41,7 @@ export interface RunnerContext {
     count: number;
     hearts: number;
     safe: number;
-    acorns: number;
+    coins: number;
     time: number;
     /** Waiting for the first tap. */
     waiting: boolean;

@@ -8,7 +8,7 @@ import { RunnerFactory, type RunnerComponents } from './RunnerFactory';
 import type { RunnerLogic } from './RunnerLogic';
 import { DEFAULT_RUNNER_CONFIG, type RunnerConfig } from './config';
 import { metres } from './moves';
-import { FOX, GROUND, LEVELS, obstacleBox } from './rules';
+import { CATCH_SECONDS, FOX, GROUND, LEVELS, obstacleBox } from './rules';
 import type { RunnerEmitted, RunnerPhase } from './types';
 
 export interface RunnerCommands {
@@ -101,7 +101,7 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         if (!s || this.dialogOpen || dt <= 0) return;
         if (s.hasTag('playing')) this.logic.send({ type: 'TICK', dt });
         const ctx = this.logic.snapshot!.context;
-        if (!ctx.over && ctx.grounded && !ctx.waiting) {
+        if (!ctx.over && !ctx.catchLeft && ctx.grounded && !ctx.waiting) {
             if (!s.context.grounded) this.notify('landed');
             else if (!ctx.duck && Math.floor(ctx.time * 4) !== Math.floor(s.context.time * 4)) this.notify('step');
         }
@@ -110,9 +110,13 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
             obstacles: ctx.obstacles.map((o) => ({ id: o.id, kind: o.kind, ...obstacleBox(o.kind, o.x) })),
             items: ctx.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y })),
             distance: ctx.distance,
+            speed: ctx.speed,
+            stage: ctx.stage,
+            capture: ctx.catchLeft ? 1 - ctx.catchLeft / CATCH_SECONDS : undefined,
+            stageLabel: this.config.texts.stage + ' ' + ctx.stage,
             time: ctx.time,
             hearts: ctx.hearts,
-            acorns: ctx.acorns,
+            coins: ctx.coins,
             distanceLabel: `${metres(ctx)}${this.config.texts.metres}`,
             dt,
             maxHearts: (LEVELS[ctx.level] ?? LEVELS.easy).hearts,
@@ -154,8 +158,8 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
             const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
             const record = e.score > best;
             if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
-            const acorns = this.logic.snapshot?.context.acorns ?? 0;
-            this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{metres}', String(e.metres)).replace('{acorns}', String(acorns)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
+            const coins = this.logic.snapshot?.context.coins ?? 0;
+            this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{metres}', String(e.metres)).replace('{coins}', String(coins)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });
         this.listen(this.logic.state$, () => this.showState());

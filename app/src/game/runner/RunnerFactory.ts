@@ -39,15 +39,16 @@ const ART = {
     rock: 'runnerRock',
     branch: 'runnerBranch',
     verge: 'runnerVerge',
-    acorn: 'runnerAcorn',
+    coin: 'rabbitCoin',
     heart: 'rabbitHeart',
 } as const;
+const HARE = Array.from({ length: 14 }, (_, i) => 'runnerHare' + i);
 const TITLE = 'runnerTitle';
 
-/** Creates the „Безкрайно бягане“ screen in the gold skin: the forest track, metres and acorns, and the controls. */
+/** Creates the „Безкрайно бягане“ screen in the gold skin: the forest track, metres and coins, and the controls. */
 export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, RunnerLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, ...Object.values(ART)];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, ...HARE, ...Object.values(ART)];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -72,7 +73,8 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
             runnerH: FOX.h,
             duckH: FOX.duckH,
             assets: {
-                verge: art('verge'), runnerAcornImage: art('acorn'), heartImage: art('heart'),
+                hare: HARE.map(role => this.optionalAsset(role)),
+                verge: art('verge'), runnerCoinImage: art('coin'), heartImage: art('heart'),
                 valley: art('valley'), trail: art('trail'),
                 maple: art('maple'), pines: art('pines'), ferns: art('ferns'), berries: art('berries'),
                 walk: [art('walk1'), art('walk2'), art('walk3'), art('walk4')],

@@ -4,8 +4,22 @@ import { SpriteLayer } from './base/SpriteLayer';
 import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
+const HARE_LEAD = 154;
+const followCamera = (capture = 0) => {
+    const t = Math.max(0, (capture - 0.68) / 0.32);
+    return t * t * (3 - 2 * t);
+};
+
+const counter = (fontSize: number) => new Text({
+    resolution: 2,
+    style: {
+        fontFamily: ['EmeraldManrope', 'Arial', 'sans-serif'], fontWeight: '700', fontSize,
+        fill: 0xfffdf3, stroke: { color: 0x422006, width: 3, join: 'round' },
+    },
+});
+
 export type RunnerObstacleKind = 'stump' | 'logs' | 'rock' | 'branch';
-export type RunnerItemKind = 'acorn' | 'heart';
+export type RunnerItemKind = 'coin' | 'heart';
 export type RunnerPose = 'run' | 'jump' | 'duck';
 
 export interface RunnerTrackConfig {
@@ -22,7 +36,7 @@ export interface RunnerTrackConfig {
         valley: string | null;
         trail: string | null;
         verge: string | null;
-        runnerAcornImage: string | null;
+        runnerCoinImage: string | null;
         maple: string | null;
         pines: string | null;
         ferns: string | null;
@@ -54,8 +68,8 @@ export interface RunnerTrackConfig {
         woodLight: number;
         stone: number;
         moss: number;
-        acorn: number;
-        acornCap: number;
+        coin: number;
+        hare: (string | null)[];
         heartImage: string | null;
         heart: number;
     };
@@ -69,7 +83,11 @@ export interface RunnerTrackState {
     /** Pixels run (the scenery's drift, the legs); seconds (the shine). */
     distance: number;
     time: number;
-    acorns?: number;
+    coins?: number;
+    speed?: number;
+    stage?: number;
+    capture?: number;
+    stageLabel?: string;
     distanceLabel?: string;
     dt?: number;
     hearts: number;
@@ -106,7 +124,7 @@ const DEFAULTS: RunnerTrackConfig = {
         valley: null,
         trail: null,
         verge: null,
-        runnerAcornImage: null,
+        runnerCoinImage: null,
         maple: null,
         pines: null,
         ferns: null,
@@ -138,8 +156,8 @@ const DEFAULTS: RunnerTrackConfig = {
         woodLight: 0xd9a66b,
         stone: 0x8c8a84,
         moss: 0x6f8a3a,
-        acorn: 0xffec22,
-        acornCap: 0x00eddb,
+        coin: 0xffec22,
+        hare: [],
         heartImage: null,
         heart: 0xe8505b,
     },
@@ -152,7 +170,7 @@ const BURST_S = 0.45;
 /**
  * An endless runner's track, seen from the side (Безкрайно бягане): an autumn forest at dusk – sky, sun, hills,
  * far trees and near trees drifting at their own speeds, a path with fallen leaves – a fox that runs (its legs
- * follow the distance), jumps and ducks, stumps, log piles, mossy boulders and low branches, acorns and extra
+ * follow the distance), jumps and ducks, stumps, log piles, mossy boulders and low branches, coins and extra
  * lives, sparkles, and the hearts left. Pictures replace the drawn fox, obstacles and forest when the pack has
  * them. The game sends the state every frame; a tap or a slide up is `jump`, a slide down `duck`. Origin = top-left.
  */
@@ -166,10 +184,11 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     private readonly scenery = new Graphics();
     private readonly things = new Graphics();
     private readonly flights: (RunnerTrackCommands['collectItem'] & { age: number })[] = [];
-    private readonly pulse = { heart: 0, acorn: 0 };
-    private readonly acornCount = new Text({ style: { fontSize: 19, fontWeight: '900', fill: 0xffffff, stroke: { color: 0x422006, width: 3.5 } } });
-    private readonly distanceText = new Text({ style: { fontSize: 22, fontWeight: 'bold', fill: 0xfff9df, stroke: { color: 0x26190e, width: 4 } } });
-    private readonly lifeCount = new Text({ style: { fontSize: 18, fontWeight: 'bold', fill: 0xffffff, stroke: { color: 0x321609, width: 3 } } });
+    private readonly pulse = { heart: 0, coin: 0 };
+    private readonly coinCount = counter(19);
+    private readonly distanceText = counter(21);
+    private readonly lifeCount = counter(19);
+    private readonly stageText = counter(13);
     private readonly view = new Container({ label: 'view' });
     private readonly clip = new Graphics();
     private readonly bursts: { x: number; y: number; colour: number; born: number }[] = [];
@@ -179,9 +198,10 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
 
     constructor(settings?: Settings<RunnerTrackConfig>, context?: ComponentContext) {
         super('RunnerTrack', DEFAULTS, settings, context);
-        this.view.addChild(this.back, this.scenery, this.things, this.lifeCount, this.acornCount, this.distanceText);
+        this.view.addChild(this.back, this.scenery, this.things, this.lifeCount, this.coinCount, this.distanceText, this.stageText);
+        this.stageText.anchor.set(1, 0.5);
         this.lifeCount.anchor.set(0, 0.5);
-        this.acornCount.anchor.set(0.5);
+        this.coinCount.anchor.set(0.5);
         this.distanceText.anchor.set(1, 0.5);
         this.addChild(this.land, this.view, this.clip, this.near);
         this.view.mask = this.clip;
@@ -202,11 +222,11 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         this.onCommand('collectItem', (point) => this.flights.push({ ...point, age: 0 }));
         this.onCommand('resetPickups', () => {
             this.flights.length = this.bursts.length = 0;
-            this.pulse.heart = this.pulse.acorn = 0;
+            this.pulse.heart = this.pulse.coin = 0;
         });
         this.onCommand('setState', (s) => {
             const dt = s.dt ?? 0;
-            this.pulse.acorn = Math.max(0, this.pulse.acorn - dt / 0.22);
+            this.pulse.coin = Math.max(0, this.pulse.coin - dt / 0.22);
             this.pulse.heart = Math.max(0, this.pulse.heart - dt / 0.22);
             for (let i = this.flights.length - 1; i >= 0; i--) {
                 this.flights[i].age += dt;
@@ -274,32 +294,89 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
             this.landedAt = s.time;
         }
         this.last = s;
-        const distance = this.approach + s.distance;
+        // Follow the fox after contact. Carry camera travel across stages without awarding metres.
+        const camera = ((s.stage ?? 1) - 1 + followCamera(s.capture)) * HARE_LEAD;
+        const distance = this.approach + s.distance + camera;
         this.back.visible = this.scenery.visible = !this.landscape(distance);
         if (this.back.visible) this.drawScenery(distance);
         const g = this.things.clear();
         for (const o of s.obstacles) this.obstacle(g, o);
         for (const item of s.items) this.item(g, item.kind, item.x, item.y, s.time);
         const blink = s.runner.safe && Math.floor(s.time * 10) % 2 === 0;
-        this.fox(g, s, blink ? 0.35 : 1);
+        this.chase(g, s, blink ? 0.35 : 1);
         this.sparks(g, s.time);
         this.drawCounters(g, s);
     }
 
-    private drawCounters(g: Graphics, s: RunnerTrackState): void {
-        const { width, assets } = this.config;
-        const x = width / 2;
-        const y = 35;
-        const nut = this.loadedTexture(assets.runnerAcornImage);
-        const drawNut = (cx: number, cy: number, size: number) => {
-            if (nut) {
-                const height = size * nut.height / nut.width;
-                g.context.setFillStyle({ alpha: 1 }).texture(nut, 0xffffff, cx - size / 2, cy - height / 2, size, height);
-            } else {
-                g.ellipse(cx, cy + size * .14, size * .4, size * .46).fill(assets.acorn);
-                g.ellipse(cx, cy - size * .2, size * .48, size * .24).fill(assets.acornCap);
+    /** The hare clears the same ground obstacles as the fox, with room for its ears under branches. */
+    private chase(g: Graphics, s: RunnerTrackState, alpha: number): void {
+        const { assets, ground, runnerX, runnerW } = this.config;
+        const x = runnerX + HARE_LEAD;
+        const t = s.capture;
+        let lift = 0;
+        let frame = Math.floor((s.runner.waiting ? this.approach : s.distance) / 14) % 8;
+        if (t === undefined) {
+            for (const o of s.obstacles) {
+                if (o.kind === 'branch') continue;
+                const half = o.w / 2 + Math.max(50, (s.speed ?? 210) * 0.22);
+                const u = (x - o.x - o.w / 2) / half;
+                if (Math.abs(u) >= 1) continue;
+                lift = (o.h + 48) * (1 - u * u);
+                frame = 8 + Math.floor((u + 1) * 2.5);
+                break;
             }
-        };
+        } else {
+            // The rabbit turns to face the fox, then bounds away to start the next chase.
+            frame = 13;
+            if (t > 0.68) {
+                const u = (t - 0.68) / 0.32;
+                lift = 32 * 4 * u * (1 - u);
+                frame = 8 + Math.floor(u * 5);
+            }
+        }
+        const hare = this.loadedTexture(assets.hare[frame]);
+        if (hare) {
+            const size = 46;
+            for (let r = 9; r <= 20; r += 3) {
+                g.circle(x, ground - 17 - lift, r).fill({ color: 0xffec9e, alpha: 0.085 });
+            }
+            g.ellipse(x, ground + 1, 11, 2).fill({ color: 0x431d10, alpha: 0.45 / (1 + lift / 40) });
+            g.context.setFillStyle({ alpha: 1 }).texture(hare, 0xffffff, x - size / 2, ground - size * 0.92 - lift, size, size);
+        }
+        if (t === undefined) return this.fox(g, s, alpha);
+
+        // A running leap, paws down on contact, then the camera follows the hare.
+        const u = Math.min(1, t / 0.4);
+        const follow = followCamera(t);
+        const reach = x - runnerX - runnerW - 11;
+        const offset = reach * (u - follow);
+        const pose = u < 1 ? 'jump' : follow > 0 ? 'run' : 'duck';
+        this.fox(g, { ...s, distance: s.distance + reach * follow,
+            runner: { pose, safe: false, y: ground - 64 * 4 * u * (1 - u), vy: (2 * u - 1) * 600,
+                slideSince: s.time - 0.25, duck: 0.5 },
+        }, 1, offset);
+        const burst = (t - 0.4) / 0.36;
+        if (burst >= 0 && burst <= 1) {
+            for (let i = 0; i < 10; i++) {
+                const a = i * Math.PI / 5;
+                const r = 22 + burst * 33;
+                g.star(x + Math.cos(a) * r, ground - 16 + Math.sin(a) * r - burst * 33, 4, 5 - 3 * burst)
+                    .fill({ color: i % 2 ? 0xffdf53 : 0xffffff, alpha: 1 - burst });
+            }
+        }
+    }
+
+    private coin(g: Graphics, x: number, y: number, size: number, alpha = 1): void {
+        const { assets } = this.config;
+        const texture = this.loadedTexture(assets.runnerCoinImage);
+        const r = size / 2;
+        if (texture) g.context.setFillStyle({ alpha }).texture(texture, 0xffffff, x - r, y - r, size, size);
+        else g.circle(x, y, r).fill({ color: assets.coin, alpha }).stroke({ color: 0xc0770b, width: 2, alpha });
+    }
+
+    private drawCounters(g: Graphics, s: RunnerTrackState): void {
+        const x = this.config.width / 2;
+        const y = 35;
         const heartX = 24;
         let pendingHearts = 0;
         for (const flight of this.flights) {
@@ -314,26 +391,28 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
                 continue;
             }
             g.circle(cx, cy, 15).fill({ color: 0xffdc58, alpha: 0.35 });
-            drawNut(cx, cy, 20 + 6 * Math.sin(Math.PI * t));
+            this.coin(g, cx, cy, 20 + 6 * Math.sin(Math.PI * t));
         }
 
         // Score is credited immediately. The visible counter advances on arrival.
-        const count = Math.max(0, (s.acorns ?? 0) - (this.flights.length - pendingHearts));
-        // Both icons bounce on arrival, with a stronger beat on the receiving counter.
+        const count = Math.max(0, (s.coins ?? 0) - (this.flights.length - pendingHearts));
+        // Each flight pulses only its own counter.
         const bounce = (remaining: number) => remaining * Math.cos((1 - remaining) * Math.PI * 1.5);
-        const acornBeat = bounce(this.pulse.acorn);
+        const coinBeat = bounce(this.pulse.coin);
         const heartBeat = bounce(this.pulse.heart);
-        const nutScale = 1 + 0.21 * acornBeat + 0.1 * heartBeat;
-        const heartScale = 1 + 0.27 * heartBeat + 0.13 * acornBeat;
+        const coinScale = 1 + 0.21 * coinBeat;
+        const heartScale = 1 + 0.27 * heartBeat;
         const baseSize = 40 + 18 * Math.min(count / 50, 1);
-        const size = baseSize * nutScale;
-        if (this.pulse.acorn) g.circle(x, y, baseSize * (0.9 - 0.4 * this.pulse.acorn)).stroke({ color: 0xffed91, width: 3, alpha: this.pulse.acorn });
-        drawNut(x, y, size);
-        this.acornCount.text = String(count);
-        this.acornCount.position.set(x - size * 0.06, y + size * 0.14);
-        this.acornCount.scale.set(nutScale * Math.min(1, baseSize * 0.72 / this.acornCount.getLocalBounds().width));
+        const size = baseSize * coinScale;
+        if (this.pulse.coin) g.circle(x, y, baseSize * (0.9 - 0.4 * this.pulse.coin)).stroke({ color: 0xffed91, width: 3, alpha: this.pulse.coin });
+        this.coin(g, x, y, size);
+        this.coinCount.text = String(count);
+        this.coinCount.position.set(x, y + size * 0.07);
+        this.coinCount.scale.set(coinScale * Math.min(1, baseSize * 0.72 / this.coinCount.getLocalBounds().width));
         this.distanceText.text = s.distanceLabel ?? '';
-        this.distanceText.position.set(width - 10, y);
+        this.distanceText.position.set(this.config.width - 10, y - 6);
+        this.stageText.text = s.stageLabel ?? '';
+        this.stageText.position.set(this.config.width - 10, y + 13);
         const lives = Math.max(0, s.hearts - pendingHearts);
         const beat = this.pulse.heart;
         if (beat) g.circle(heartX, y, 23 - 10 * beat).stroke({ color: 0xffdf8b, width: 3, alpha: beat });
@@ -452,11 +531,12 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     }
 
     /** The fox: running (legs by the distance), stretched in a jump, low when ducking. */
-    private fox(g: Graphics, s: RunnerTrackState, alpha: number): void {
+    private fox(g: Graphics, s: RunnerTrackState, alpha: number, offset = 0): void {
         const { y: feet, vy = 0, waiting } = s.runner;
         const pose = s.over ? 'duck' : s.runner.pose;
         const distance = waiting ? this.approach : s.distance;
-        const { runnerX: x0, runnerW: w, runnerH, duckH, assets } = this.config;
+        const { runnerX, runnerW: w, runnerH, duckH, assets } = this.config;
+        const x0 = runnerX + offset;
         const elapsed = s.time - (s.runner.slideSince ?? -1);
         const slide = s.over ? 1 : pose === 'duck' ? slidePose(elapsed, s.runner.duck ?? 1) : 0;
         const h = runnerH + (duckH - runnerH) * slide;
@@ -569,22 +649,14 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         return Math.max(0, Math.min(1, (this.config.width + 20 - x) / 24, (x + width + 60) / 48));
     }
 
-    /** An acorn (cap and nut) or a pulsing extra life. */
+    /** A gold coin or a pulsing extra life. */
     private item(g: Graphics, kind: RunnerItemKind, x: number, y: number, time: number): void {
-        const { assets } = this.config;
-        if (kind === 'acorn') {
+        if (kind === 'coin') {
             const alpha = this.edgeAlpha(x, 0);
             if (!alpha) return;
             const glow = 0.25 + 0.08 * Math.sin(time * 5);
             g.circle(x, y, 14).fill({ color: 0xfff9a0, alpha: alpha * glow });
-            const nut = this.loadedTexture(assets.runnerAcornImage);
-            if (nut) {
-                g.context.setFillStyle({ alpha }).texture(nut, 0xffffff, x - 10, y - 13, 20, 26);
-            } else {
-                g.ellipse(x, y + 3, 8, 9).fill(assets.acorn).stroke({color:0x241439,width:2});
-                g.ellipse(x, y - 4, 9, 5).fill(assets.acornCap).stroke({color:0x241439,width:2});
-                g.rect(x - 1, y - 12, 2, 4).fill(0x241439);
-            }
+            this.coin(g, x, y, 22, alpha);
             return;
         }
         const size = 32 + Math.sin(time * 6) * 2;

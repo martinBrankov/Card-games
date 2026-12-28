@@ -36,6 +36,7 @@ export async function launchGame(id: GameId, injector: Injector, options: Launch
     const load = GAME_ENTRIES[id];
     if (!info || !load) throw new Error(`Няма игра „${id}“`);
     const entry = await load();
+    if (id === 'runner') await (await import('../emeraldPack')).loadEmeraldFonts();
     const asked = options.pack || info.defaultPack;
     const pack = RENAMED_PACKS[asked] ?? asked;
     const host = new ContainerGameHost(injector, info.rules.join('\n\n'));

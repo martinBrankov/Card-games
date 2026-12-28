@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Runner** — Kilometre chases and automatic captures, faster stages, coins and independent HUD pulses. The 14 hare frames are rendered from the existing Super Rabbit hero.glb and coat.webp (Running, jump, idle).
+
 - **Maze** — Pulsing destinations on each straight corridor, including backtracking. The star celebration waits for the animal to arrive.
 
 - **Alphabet** — Ю now uses ЮТИЯ and a dedicated transparent clothes iron illustration in all three modes.
