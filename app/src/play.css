@@ -52,6 +52,33 @@ body {
     transform: translate(-50%, 0);
 }
 
+.mode-preview {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: radial-gradient(ellipse at center, #363039, #101016);
+}
+.tabla-preview {
+    display: grid;
+    place-items: center;
+    background: url('/asset-packs/tabla/background@2x.webp') center / cover, #491d0b;
+}
+.preview-board {
+    position: relative;
+    width: min(98vw, 64dvh);
+    height: min(138vw, 80dvh);
+    background: url('/asset-packs/tabla/board.webp') center / 100% 100% no-repeat;
+}
+.preview-board i {
+    position: absolute;
+    width: 6%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    background-size: contain;
+}
+.preview-board .light { background-image: url('/asset-packs/tabla/checker-white@2x.webp') }
+.preview-board .dark { background-image: url('/asset-packs/tabla/checker-black@2x.webp') }
+
 /* „Игра с друг играч“ / „Игра с бот“ before a game with an online version (onlinePlay.ts) */
 .mode-dialog {
     position: fixed;
@@ -157,4 +184,22 @@ body {
     color: #f3e2b4;
     font: 600 14px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     text-align: center;
+}
+
+.table-contacts {
+    position: fixed;
+    top: max(4px, env(safe-area-inset-top));
+    left: 18%;
+    display: flex;
+    gap: 3px;
+    z-index: 8;
+}
+.table-contacts button {
+    border: 1px solid #ffdc93;
+    border-radius: 50%;
+    background: #241e19;
+    color: #ffdc93;
+    width: 32px;
+    height: 32px;
+    font: bold 16px Georgia, serif;
 }

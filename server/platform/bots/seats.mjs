@@ -221,7 +221,7 @@ export function matchmaker(game, pools, resolve) {
     }
     setInterval(() => {
         for (const [pool, group] of pools)
-            poll(pool, group).catch(() => {
+            if (!group.private) poll(pool, group).catch(() => {
                 /* A revoked pool cannot receive new seats. */
             });
     }, 1000).unref();

@@ -7,9 +7,9 @@ import { bundle, fake, freePort, key, service, until } from './service.mjs';
 async function tables(t, name, games, bots) {
     const people = new Map();
     const auth = await fake(t, (path, { token, game }) => {
-        const [player, only] = people.get(token) ?? [];
+        const [player, only, options] = people.get(token) ?? [];
         if (!player || only !== game) return { status: 403 };
-        return { token, operator: 'X', player, pool: 'p', name: player };
+        return { token, operator: 'X', player, pool: 'p', name: player, ...options };
     });
     const policy = await fake(t, () => ({ pool: 'p' }));
     const seats = await fake(t, () => bots);
@@ -19,12 +19,12 @@ async function tables(t, name, games, bots) {
         SERVICE_KEY: key('s'), BOT_KEY: key('b'), CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
     });
     /** Redeems a ticket and opens the socket of a player; `frames`: what came. */
-    return async (player, game, target = game) => {
+    return async (player, game, target = game, options = {}) => {
         const token = Buffer.from(player + '/' + game).toString('base64url').padEnd(43, '0').slice(0, 43);
-        people.set(token, [player, game]);
+        people.set(token, [player, game, options]);
         const res = await fetch(`http://127.0.0.1:${port}/games/${game}`, { method: 'POST', headers: { authorization: 'Bearer ' + token } });
         assert.equal(res.status, 200);
-        assert.match((await res.json()).url, new RegExp(`game=${game}&server=ws.*games%2F${game}$`));
+        assert.match((await res.json()).url, new RegExp(`game=${game}&server=ws.*games%2F${game}(?:&|$)`));
         const cookie = res.headers.get('set-cookie').split(';')[0];
         const frames = [];
         const socket = new WebSocket(`ws://127.0.0.1:${port}/games/${target}`, { headers: { cookie } });
@@ -79,4 +79,24 @@ test('bots sit down where the operator allows them and the player says yes', asy
     ann.send('table:bots', { yes: true });
     await until(() => ann.frames.filter((f) => f.type === 'table:view').length > 20);
     assert.ok(ann.frames.filter((f) => f.type === 'table:view').length > 20, 'the server moves the puck');
+});
+
+test('private tabla games exclude the public queue and start the agreed variant', async t => {
+    const sit = await tables(t,'tables',['tabla'],{enabled:true,delay:0});
+    const join = async (name,options) => {
+        const seat = await sit(name,'tabla','tabla',options);
+        seat.send('table:join');
+        return seat;
+    };
+    const room = {room:'friends',variant:'hyper'};
+    const a = await join('Ann',room);
+    const b = await join('Ben',{variant:'hyper'});
+    const c = await join('Chris',{room:'another',variant:'hyper'});
+    await until(()=>c.last('table:waiting'));
+    const d = await join('Dora',room);
+    await until(()=>d.last('table:view'));
+    assert.equal(a.last('table:start').players[1].name,'Dora');
+    assert.equal(b.last('table:start'),undefined);
+    assert.equal(c.last('table:start'),undefined);
+    assert.equal(d.last('table:view').context.position.checkers,3);
 });

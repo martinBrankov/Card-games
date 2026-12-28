@@ -1,7 +1,7 @@
 /** Tabla logic: rules checks and whole matches (the player moves at random, takes / drops doubles at random). Run with `node tools/check/logic.mjs tabla`. */
 import { TablaLogic } from '../../../src/game/tabla/TablaLogic';
 import { createContext, movesNow, reachFrom, step } from '../../../src/game/tabla/moves';
-import { applyStep, diceToPlay, initialPosition, legalPlays, nextSteps, singleMoves, winKind, type Position, type Side, type Step } from '../../../src/game/tabla/rules';
+import { applyStep, diceToPlay, initialPosition, legalPlays, nextSteps, singleMoves, winner, winKind, type Position, type Side, type Step } from '../../../src/game/tabla/rules';
 import type { TablaEmitted } from '../../../src/game/tabla/types';
 
 let failures = 0;
@@ -13,6 +13,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const empty = (): Position => ({ points: Array(26).fill(0), bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } });
 
 // ---- rules
+{
+    const nack = initialPosition('nack');
+    check('Nackgammon mirrors the extra back pair', nack.points[23] === 2 && nack.points[2] === -2 && nack.points[13] === 4 && nack.points[6] === 4);
+    const hyper = initialPosition('hyper');
+    check('three checkers on each side', hyper.points.reduce((n,x)=>n+Math.abs(x),0) === 6 && !winner(hyper));
+    const last = { ...empty(), checkers:3, off:{w:2,b:0} };
+    last.points[1] = 1;
+    check('bearing off the third checker wins', winner(applyStep(last,'w',singleMoves(last,'w',1)[0])) === 'w');
+}
 check('opening 3-1: 16 plays', legalPlays(initialPosition(), 'w', [3, 1]).length === 16);
 {
     const p = empty();

@@ -1,5 +1,6 @@
 import { BehaviorSubject, type Observable } from 'rxjs';
 import type { GameNetwork, GameNetworkOptions, NetState, WireMessage } from '../../game';
+import { roster } from './tableFriends';
 import { NetworkClient, RequestError } from './NetworkClient';
 
 /**
@@ -24,6 +25,9 @@ export class GameNetworkClient implements GameNetwork {
         this.state$ = this.state.asObservable();
         this.sent$ = this.client.events.on('sent');
         this.received$ = this.client.events.on('message');
+        if (options.url?.startsWith('wss://api.gamuko.com/games/') && !new URLSearchParams(location.search).has('private')) {
+            this.received$.subscribe(roster);
+        }
     }
 
     connect(): Promise<void> {

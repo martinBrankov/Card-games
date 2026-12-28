@@ -58,7 +58,7 @@ export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
         this.eventMode = 'none';
         this.onCommand('show', ({ values, roll }) => this.showValues(values, !!roll));
         this.onCommand('setUsed', (used) => this.dice.forEach((d, i) => {
-            if (this.config.whiteResin) d.cube.tint = used[i] ? 0xafb6bc : 0xffffff;
+            if (this.config.whiteResin) d.cube.tint = used[i] ? 0xbdb7a7 : 0xfff5d6;
             else d.root.alpha = used[i] ? 0.35 : 1;
         }));
         this.onCommand('hide', () => this.showValues([], false));

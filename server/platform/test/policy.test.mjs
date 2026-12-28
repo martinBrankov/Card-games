@@ -113,3 +113,37 @@ test('a server that starts from nothing gets its operators and their games back 
 test('the account e-mail of a name is the one the lobby makes (lobby/tests/supabase.test.ts has the same)', () => {
     assert.equal(emailFor(' Мартин_1 '), 'p9ab3c6966acd07d7ae265c9a0a77fb06@players.gamuko.com');
 });
+
+test('site account, table invitations and the per-game multiplayer switch', async t => {
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve:'P-256' });
+    const supabase = await fake(t, () => ({ keys:[{ ...publicKey.export({format:'jwk'}), kid:'k1' }] }));
+    const url = 'http://127.0.0.1:' + supabase.port;
+    const token = name => {
+        const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+        const head = part({alg:'ES256',kid:'k1'})+'.'+part({iss:url+'/auth/v1', aud:'authenticated',role:'authenticated',
+            sub:name, email:emailFor(name), user_metadata:{name}, exp:Date.now()/1000+120});
+        return head+'.'+sign('sha256',Buffer.from(head),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
+    };
+    const auth = await fake(t, (_,data)=>({game:data.game,ticket:'t'.repeat(43)}));
+    const p = await policy(t,folder(t),{SUPABASE_ADMINS:'1', SUPABASE_URL:url, AUTH_PORT:auth.port, PREVIEW_KEY:key('p'), SITE_OPERATOR:'a1'});
+    await p.api('POST','operators',{name:'Site',id:'a1'});
+    await allowChess(p,'a1');
+    const sync = (user,action,data={})=>p.ask('/v1/social',token(user),{action,game:'chess',...data},'POST');
+    assert.equal((await p.ask('/v1/social','bad',{action:'sync'},'POST')).status,401);
+    assert.equal((await sync('ann','sync')).body.available,true);
+    await sync('bob','sync');
+    await sync('ann','request',{name:'bob'});
+    await sync('bob','accept',{player:'ann'});
+    const {room} = (await sync('ann','create')).body;
+    assert.ok(room);
+    await sync('ann','invite',{room,player:'bob'});
+    const play = user => p.ask('/v1/play',token(user),{game:'chess',room},'POST');
+    assert.equal((await play('bob')).status,403);
+    assert.equal((await sync('bob','join',{room})).status,200);
+    assert.equal((await play('bob')).status,200);
+    assert.equal((await play('eve')).status,403);
+    const {flags} = (await p.api('GET','site/a1')).body;
+    assert.equal((await p.api('PUT','site/a1',{name:'flags',version:flags.version,value:{flags:{multiplayer:{all:true,games:{chess:false}}}}})).status,200);
+    assert.equal((await sync('ann','sync')).body.available,false);
+    assert.equal((await p.inner('/resolve',{operator:'a1',game:'chess'})).status,403);
+});

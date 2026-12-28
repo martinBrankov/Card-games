@@ -1,3 +1,4 @@
+import { inviteOpponent } from '../net/tableFriends';
 import type { AnyGame } from '../game/launch';
 import type { Stage } from '../Stage';
 import type { BelotGame, BelotTable } from '../../game/belot/BelotGame';
@@ -256,6 +257,11 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
             if (t?.dealer !== seat) dealer?.remove();
             else if (!dealer) portrait.insertAdjacentHTML('beforeend', '<span class="dealer" title="Раздава">Р</span>');
             if (!p) return;
+            if (t && location.search.includes('server=') && !location.search.includes('private=')) {
+                const face = portrait as HTMLElement;
+                face.style.pointerEvents = 'auto';
+                face.onclick = () => inviteOpponent(t.names[seat] ?? '');
+            }
             const fan = node.querySelector<HTMLElement>('.fan')!;
             const label = node.querySelector<HTMLElement>('.name')!;
             fan.hidden = label.hidden = !t;

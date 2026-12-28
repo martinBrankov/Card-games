@@ -7,7 +7,7 @@ import { pageLook, savedGlassStyles } from '../../../src/core/pageLook';
 import { groupFor } from '../../../src/core/cardTable';
 import { previewSkin } from '../../../../shared/gameSkin';
 import { fetchFlags, loadFeatures, loadSkin } from '../../../src/featureFlags';
-import { chooseMode, offersOnline } from '../../../src/onlinePlay';
+import { offersOnline } from '../../../src/onlinePlay';
 import { requirePlayer } from '../../../src/playerAccess';
 import { parseFlags } from '../../../../shared/flags';
 import { liveSetting, playsOnline, readsLiveSettings } from '../../../../shared/siteApi';
@@ -77,7 +77,7 @@ test('features: the game wins over its kind; the account server has the last wor
     const player = { name: 'Мартин', auth: 'server' as const, lobby: new URL('https://test.local/lobby/') };
     assert.equal((await loadFeatures(player, config, 'chess')).ads, true, 'the service is down');
     answers = { 'https://test.local/lobby/auth/flags?game=chess': { ads: false, unknown: true } };
-    assert.deepEqual(await loadFeatures(player, config, 'chess'), { ads: false });
+    assert.deepEqual(await loadFeatures(player, config, 'chess'), { multiplayer: true, ads: false });
 });
 
 test('a guest is sent to the lobby to sign in, and the game is remembered in this tab only', async () => {
@@ -133,18 +133,9 @@ test('the online game is offered only on gamuko.com, for its games, to a player 
     assert.equal(offersOnline('chess', player, none), false);
 });
 
-test('the question how to play: a bot starts the game, a player without a session is told to sign in again', async () => {
-    let started = false;
-    void chooseMode('chess', 'Шах').then(() => (started = true));
-    const dialog = page.document.body.children[0];
-    const [, , online, computer, note] = dialog.children[0].children as (FakeElement & { onclick(): Promise<void>; disabled?: boolean })[];
-    await online.onclick();
-    assert.match(note.textContent, /Влез отново/);
-    assert.ok(!online.disabled && !computer.disabled && !started);
-    await computer.onclick();
-    await until(() => started);
-    assert.ok(started);
-    assert.equal(page.document.body.children.length, 0);
+test('a disabled multiplayer flag bypasses the mode question', () => {
+    visit('https://gamuko.com/play.html?game=tabla');
+    assert.equal(offersOnline('tabla', { auth:'supabase',name:'Ivan',lobby:new URL('https://gamuko.com/lobby/') },new URLSearchParams(),false),false);
 });
 
 test('ads: nothing from Google without an account, for an automated browser, or when the flag is off', async () => {

@@ -1,3 +1,6 @@
+import { playsOnline } from '../../shared/siteApi';
+import { watchInvites } from '../../shared/social';
+import { gameInfo } from './core/game/catalog';
 import { activeSession, AUTH_MODES, SESSION_CHANNEL, type AuthMode, type Session } from '../../shared/playerSession';
 
 /** Do not continue evaluating a game entry while the browser is navigating away. */
@@ -52,10 +55,13 @@ export async function requirePlayer(): Promise<Player | null> {
     if (!initial) return signIn(lobby);
 
     const player = initial;
+    const stop = mode === 'supabase' && playsOnline()
+        ? watchInvites(true, id => gameInfo(id)?.name ?? id) : undefined;
     let leaving = false;
     function leave() {
         if (leaving) return;
         leaving = true;
+        stop?.();
         void signIn(lobby);
     }
 

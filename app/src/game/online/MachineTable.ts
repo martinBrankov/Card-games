@@ -46,7 +46,7 @@ export interface TableRules {
     names: TableGame['names'];
     logic(): { readonly definition: unknown };
     /** Input of the machine. */
-    input?: Record<string, unknown> | ((random: () => number) => Record<string, unknown>);
+    input?: Record<string, unknown> | ((random: () => number, variant?: string) => Record<string, unknown>);
     turns: readonly TurnState[];
     /** Games whose data and not their state says who plays: the relative seat (then `turns` is empty); null: nobody. */
     who?(context: any, state: string): number | null;
@@ -173,7 +173,7 @@ export class MachineTable implements TableCore {
     private begin(): void {
         this.frame = this.starter;
         this.masks = Array.from({ length: this.rules.seats }, () => new Mask(this.rules.hide ?? { seen: () => [] }, this.host.random));
-        const [snapshot, actions] = initialTransition(this.machine, { random: this.host.random, ...(typeof this.rules.input === 'function' ? this.rules.input(this.host.random) : this.rules.input) } as never);
+        const [snapshot, actions] = initialTransition(this.machine, { random: this.host.random, ...(typeof this.rules.input === 'function' ? this.rules.input(this.host.random, this.host.variant) : this.rules.input) } as never);
         this.commit(snapshot as AnyMachineSnapshot, actions as any[]);
     }
 

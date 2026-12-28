@@ -1,0 +1,263 @@
+import { PLATFORM_API } from './siteApi';
+import { supabaseAccessToken } from './supabaseAuth';
+
+interface Person { id: string; name: string; seen: number; known?: boolean }
+interface Invitation { id: string; name: string; game: string; variant: string }
+interface State {
+    friends: Person[];
+    requests: Person[];
+    invites: Invitation[];
+    inGame: boolean;
+    now: number;
+    available?: boolean;
+}
+interface Room { members: { player: string; status: string }[]; here: number }
+const messages: Record<number,string> = {
+    401: 'Влез отново в профила си.', 403: 'Тази възможност не е достъпна.',
+    404: 'Играчът не е намерен.', 409: 'Мястото е заето или поканата вече е обработена.',
+    429: 'Достигнат е лимитът за покани.',
+};
+
+export async function api<T = State>(action: string, data: object = {}): Promise<T> {
+    const token = await supabaseAccessToken();
+    if (!token) throw Error(messages[401]);
+    const response = await fetch(PLATFORM_API + (action === 'play' ? 'play' : 'social'), {
+        method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: JSON.stringify({ action, ...data }), signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw Error(messages[response.status] || 'Няма връзка. Опитай пак.');
+    return response.json();
+}
+
+export async function enter(game: string, variant?: string, room?: string) {
+    const { url } = await api<{ url: string }>('play', { game, variant, room });
+    if (!url.startsWith('https://')) throw Error('Невалиден адрес на играта.');
+    location.assign(url);
+}
+
+function label(tag: string, text: string) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+}
+
+export function popup(title: string) {
+    if (!document.getElementById('social-style')) {
+        const style = document.createElement('style');
+        style.id = 'social-style';
+        style.textContent = `
+        dialog.social{box-sizing:border-box;margin:auto;width:min(380px,92vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+          background:linear-gradient(#25252f,#0e0e14);border:1.5px solid #eac57b;border-radius:24px;padding:22px;color:#fff9ed;font:16px/1.35 system-ui;text-align:center;box-shadow:0 12px 50px #0009}
+        dialog.social::backdrop{background:#09071291;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+        .social h2{color:#fff4db;font:bold 25px Georgia,serif;margin:0 0 16px}
+        .social h2:before{content:'— ♠ —';display:block;color:#ffda8c;font:22px Georgia;margin-bottom:8px}
+        .social p{margin:8px 0;color:#ffdfab}.social p:empty{display:none}
+        .social button,.social input[type=search]{box-sizing:border-box;width:100%;margin:5px 0;padding:12px;border:1px solid #dbb878;border-radius:24px;background:#17171d;color:inherit;font:600 16px system-ui;cursor:pointer}
+        .social button.gold{background:linear-gradient(#ffdf96,#edb65f);color:#281b0c}
+        .social button:disabled{opacity:.55}.social section{margin:8px 0;padding:10px 0;border-top:1px solid #ffffff25;word-break:break-word}
+        .social small{display:block;color:#e3c88e}.social input[type=checkbox]{accent-color:#e4b85e;width:18px;height:18px}
+        .social label{display:flex;align-items:center;text-align:left;gap:8px;margin:12px 0}
+        `;
+        document.head.append(style);
+    }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'social';
+    dialog.setAttribute('aria-label', title);
+    const content = document.createElement('article');
+    const note = label('p','');
+    note.setAttribute('role','status');
+    dialog.append(label('h2',title), content, note);
+    dialog.onkeydown = e => e.stopPropagation();
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+    const button = (text: string, work: () => unknown, gold = false) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = text;
+        if (gold) btn.className = 'gold';
+        btn.onclick = async () => {
+            btn.disabled = true;
+            note.textContent = '';
+            try { await work(); }
+            catch (e) { note.textContent = (e as Error).message; }
+            finally { btn.disabled = false; }
+        };
+        return btn;
+    };
+    return { dialog, content, button, note };
+}
+
+export function presence(seen: number, now: number) {
+    const minutes = Math.floor((now - seen) / 60000);
+    if (now - seen < 35000) return '🟢 На линия';
+    if (minutes < 1) return 'Последно преди секунди';
+    return 'Последно преди ' + (minutes < 60 ? minutes + ' мин.' : minutes < 1440 ? Math.floor(minutes/60) + ' ч.' : Math.floor(minutes/1440) + ' д.');
+}
+
+function person(p: Person, now?: number) {
+    const row = label('section',p.name);
+    if (now) row.append(label('small',presence(p.seen,now)));
+    return row;
+}
+
+export function friendsMenu() {
+    const { dialog, content, button, note } = popup('Приятели');
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Име на играч';
+    search.maxLength = 48;
+    const results = document.createElement('article');
+    const list = document.createElement('article');
+    const setting = label('label','Получавай покани и по време на игра');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    setting.prepend(check);
+    const find = button('Търси',async () => {
+        if (search.value.trim().length < 2) throw Error('Въведи поне два знака.');
+        const people = await api<Person[]>('search',{query:search.value});
+        results.replaceChildren();
+        if (!people.length) results.append(label('p','Няма намерени играчи.'));
+        for (const p of people) {
+            const row = person(p);
+            if (!p.known) row.append(button('Предложи приятелство',async () => {
+                await api('request',{player:p.id});
+                row.replaceChildren(label('small','Изпратена покана до ' + p.name));
+            }));
+            else row.append(label('small','Приятел или изпратена покана'));
+            results.append(row);
+        }
+    },true);
+    search.onkeydown = e => { if (e.key === 'Enter') find.click(); };
+    content.append(search,find,results,setting,list,button('Назад',()=>dialog.close()));
+    check.disabled = true;
+    check.onchange = async () => {
+        check.disabled = true;
+        try { await api('settings',{inGame:check.checked}); }
+        catch (e) { check.checked = !check.checked; note.textContent = (e as Error).message; }
+        finally { check.disabled = false; }
+    };
+    const refresh = async () => {
+        const state = await api('sync');
+        if (!dialog.open) return;
+        check.checked = state.inGame;
+        check.disabled = false;
+        list.replaceChildren();
+        for (const p of state.requests) {
+            const row = person(p);
+            const answer = async (action: string) => { await api(action,{player:p.id}); await refresh(); };
+            row.append(label('small','Иска да сте приятели'),button('Приеми',()=>answer('accept'),true),button('Откажи',()=>answer('decline')));
+            list.append(row);
+        }
+        list.append(label('p','Приятели · ' + state.friends.length));
+        for (const p of state.friends) list.append(person(p,state.now));
+    };
+    const load = () => refresh().catch(e => note.textContent = e.message);
+    void load();
+    const timer = setInterval(load,12000);
+    dialog.addEventListener('close',()=>clearInterval(timer));
+}
+
+export async function privateTable(game: string, name: string, seats: number, variant?: string) {
+    const { room } = await api<{room:string}>('create',{game,variant});
+    const { dialog, content, button, note } = popup(name + ' · Лична маса');
+    const people = document.createElement('article');
+    const count = label('p','');
+    let leaving = false;
+    content.append(count,people,button('Отмени масата',()=>dialog.close()));
+    const refresh = async () => {
+        const [state, table] = await Promise.all([api('sync',{playing:true}),api<Room>('room',{room})]);
+        if (!dialog.open || leaving) return;
+        count.textContent = 'На масата · ' + table.here + ' / ' + seats;
+        if (table.here === seats) {
+            leaving = true;
+            try { await enter(game,variant,room); } catch (e) { leaving = false; throw e; }
+            return;
+        }
+        people.replaceChildren();
+        if (!state.friends.length) people.append(label('p','Добави приятел от профила си.'),button('Приятели',friendsMenu));
+        for (const p of state.friends) {
+            const row = person(p,state.now);
+            const status = table.members.find(m => m.player === p.id)?.status;
+            row.append(status ? label('small',status === 'joined' ? 'На масата' : status === 'pending' ? 'Поканен' : 'Отказал')
+                : button('Покани',async () => { await api('invite',{room,player:p.id}); await refresh(); }));
+            people.append(row);
+        }
+    };
+    const load = () => refresh().catch(e => note.textContent = e.message);
+    const timer = setInterval(load,4000);
+    dialog.addEventListener('close',()=>{ clearInterval(timer); if (!leaving) void api('cancel',{room}).catch(()=>{}); });
+    await load();
+}
+
+// A guest waits here until the whole party is ready. A cancelled table never falls back to public play.
+async function waitForRoom(room: string, game: string, variant: string, title: string) {
+    const { dialog, button, content, note } = popup(title);
+    const count = label('p','Чакаме другите играчи…');
+    const leave = button('Напусни',async () => {
+        await api('leave',{room});
+        dialog.close();
+    });
+    content.append(count,leave);
+    dialog.oncancel = e => { e.preventDefault(); leave.click(); };
+    let launching = false;
+    async function refresh() {
+        if (!dialog.open || launching) return;
+        try {
+            const state = await api<{here:number;seats:number}>('ready',{room});
+            if (!dialog.open || launching) return;
+            count.textContent = 'На масата · ' + state.here + ' / ' + state.seats;
+            if (state.here === state.seats) {
+                launching = true;
+                leave.disabled = true;
+                await enter(game,variant,room);
+            }
+        } catch (e) {
+            note.textContent = (e as Error).message;
+            leave.disabled = false;
+            leave.textContent = 'Затвори';
+            leave.onclick = () => dialog.close();
+            launching = false;
+        }
+    }
+    const timer = setInterval(refresh,4000);
+    dialog.addEventListener('close',()=>clearInterval(timer));
+    await refresh();
+}
+
+// Poll while a signed-in page is visible. Pending invitations stay server-side until answered.
+export function watchInvites(playing: boolean, gameName: (id:string)=>string, badge?: (count:number)=>void) {
+    let current: HTMLDialogElement | undefined;
+    let stopped = false;
+    let busy = false;
+    async function sync() {
+        if (stopped || busy || document.hidden) return;
+        busy = true;
+        try {
+            const state = await api('sync',{playing});
+            if (stopped || document.hidden) return;
+            badge?.(state.requests.length);
+            const invitation = state.invites[0];
+            if (!invitation) { current?.close(); return; }
+            if (current?.open && current.dataset.room === invitation.id) return;
+            current?.close();
+            const { id:room, game, name, variant } = invitation;
+            const { dialog, content, button } = popup('Покана за игра');
+            current = dialog;
+            dialog.dataset.room = room;
+            dialog.oncancel = e => e.preventDefault();
+            const join = button('Включи се',async () => {
+                await api('join',{room});
+                dialog.close();
+                await waitForRoom(room,game,variant,gameName(game));
+            },true);
+            content.append(label('p',name + ' те кани на ' + gameName(game)),join,
+                button('Откажи',async () => { await api('refuse',{room}); dialog.close(); }));
+        } catch { /* Retry on the next heartbeat. */ }
+        finally { busy = false; }
+    }
+    void sync();
+    const timer = setInterval(sync,10000);
+    document.addEventListener('visibilitychange',sync);
+    return () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange',sync); current?.close(); };
+}

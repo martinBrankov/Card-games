@@ -21,7 +21,7 @@ export const DEFAULT_TABLA_RULES: TablaRules = { target: 5, doubling: true, botD
 const die = (random: () => number) => 1 + Math.floor(random() * 6);
 
 export function createContext(input: TablaInput = {}): TablaContext {
-    const position = initialPosition();
+    const position = initialPosition(input.rules?.variant);
     return {
         rules: { ...DEFAULT_TABLA_RULES, ...input.rules },
         random: input.random ?? Math.random,
@@ -44,7 +44,7 @@ export function newMatch(ctx: TablaContext): TablaContext {
 
 /** A new game: checkers back, cube at 1. */
 export function newGame(ctx: TablaContext): Change {
-    const position = initialPosition();
+    const position = initialPosition(ctx.rules.variant);
     const context = { ...ctx, position, turnStart: position, dice: null, done: [], botPlan: [], cube: { value: 1, owner: null }, games: ctx.games + 1, result: null };
     return { context, events: [{ type: 'started', position, score: ctx.score }] };
 }

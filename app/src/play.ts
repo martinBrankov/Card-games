@@ -10,7 +10,7 @@ import { byId, linkMenu, linkSound, playControls, revealGame } from './playContr
 import { fetchFlags, loadFeatures, loadSkin } from './featureFlags';
 import { previewSkin } from '../../shared/gameSkin';
 import { DEFAULT_SKIN } from '../../shared/flags';
-import { chooseMode, offersOnline } from './onlinePlay';
+import { beforePlay, offersOnline } from './onlinePlay';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
@@ -44,10 +44,10 @@ const emerald = gameId === 'belot' && skin === 'emerald'
         return null;
     }) : null;
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
-// On gamuko.com a game with an online version asks first: against a player through our server, or the computer.
-if (!standalone && info && offersOnline(info.id, player, params)) {
+const online = offersOnline(info?.id ?? null,player,params,features?.multiplayer);
+if (info && !params.get('server') && (info.id === 'tabla' || online)) {
     revealGame();
-    await chooseMode(info.id, info.name, info.online);
+    await beforePlay(info.id,info.name,info.online,online);
 }
 
 // At a table of our server the page first looks for players: that is shown over the empty scene.
@@ -60,6 +60,10 @@ const ads = features ? GoogleAds.forPage({ allowed: features.ads }) : undefined;
 App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads, look })
     .then(async ({ app, game }) => {
         linkSound(app.injector.get(SOUND));
+        if (player?.auth === 'supabase' && params.has('server') && !params.has('private')) {
+            const { bindOpponents } = await import('./core/net/tableFriends');
+            bindOpponents(app.stage);
+        }
         if (emerald) (await emerald)?.mountEmerald(game, app.stage);
         revealGame();
     })

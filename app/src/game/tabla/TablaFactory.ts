@@ -55,7 +55,7 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
         const picture = (role: string): DeepPartial<ButtonAssets> => this.gold.pictureButton(role);
         const plate = this.plate;
         const text = (value: string, width: number, height = 36) => this.create(TextPlate, { width, height, texts: { text: value }, color: this.gold.cream, assets: { background: plate } });
-        const portrait = (role: string) => this.create(Portrait, { size: 60, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
+        const portrait = (role: string) => this.create(Portrait, { texts: { name: role === 'avatarPlayer' ? 'Ти' : this.config.botName }, size: 60, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
         // every button of a bar shows; the game hides whole bars
         const bar = (maxWidth: number, height: number, actions: { id: string; label?: string; assets: DeepPartial<ButtonAssets> }[]) =>
             this.create(ActionBar, { maxWidth, buttonHeight: height, gap: 12, font: 'serif', fontSize: 18, actions: actions.map((a) => ({ label: '', ...a })), visible: actions.map((a) => a.id) });

@@ -1,6 +1,7 @@
 import type { Position, Side, Step } from './rules';
 
 export interface TablaRules {
+    variant?: import('./rules').Variant;
     /** Points to win the match. */
     target: number;
     /** May the doubling cube be used („УДВОИ“). */

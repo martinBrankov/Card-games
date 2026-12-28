@@ -36,6 +36,8 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
         // A display name for the other players (the site's lobby name), optional.
         const name = typeof body.name === 'string' && /^[\p{L}\p{N}_-]{1,24}$/u.test(body.name) ? body.name : undefined;
         const identity = { operator, player, game, ...(name ? { name } : {}) };
+        if (preview && typeof body.room === 'string' && /^[a-f0-9-]{36}$/.test(body.room)) identity.room = body.room;
+        if (preview && game === 'tabla' && ['hyper','nack'].includes(body.variant)) identity.variant = body.variant;
         const { pool } = await resolve(identity);
         const ticket = random();
         tickets.set(ticket, { ...identity, pool, expires: Date.now() + 30000 });
@@ -55,10 +57,10 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
     const record = (redeem ? tickets : sessions).get(body.token);
     requireThat(record && record.expires > Date.now() && record.game === body.game, 403);
     if (redeem) tickets.delete(body.token);
-    const { pool } = await resolve({ operator: record.operator, game: record.game });
+    const { pool } = await resolve({ operator: record.operator, game: record.game, name:record.name });
     requireThat(pool === record.pool, 403);
     if (!redeem) return record;
     const token = random();
     sessions.set(token, { ...record, expires: Date.now() + 3600000 });
-    return { token };
+    return { token, room:record.room, variant:record.variant };
 });

@@ -32,8 +32,8 @@ export const TESTS: [string, () => void][] = [
         for (const id of FEATURE_IDS) assert(Object.hasOwn(published.flags, id), `flags.json has no entry for "${id}"`);
     }],
     ['flags: no entry → the default of the code, for everyone', () => {
-        equal(featuresFor(parseFlags({}), 'anyone'), { ads: FEATURES.ads.default }, 'empty file');
-        equal(featuresFor(parseFlags('nonsense'), null), { ads: FEATURES.ads.default }, 'not an object');
+        equal(featuresFor(parseFlags({}), 'anyone'), { multiplayer: true, ads: FEATURES.ads.default }, 'empty file');
+        equal(featuresFor(parseFlags('nonsense'), null), { multiplayer: true, ads: FEATURES.ads.default }, 'not an object');
     }],
     ['flags: the value for everyone applies to guests and to players outside every group', () => {
         assert(isOn(SAMPLE, 'ads', null), 'guest');

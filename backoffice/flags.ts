@@ -9,6 +9,7 @@ import {
     FEATURE_IDS, FEATURES, ID_PATTERN, MAX_GROUP_NAME, MAX_MEMBERS, memberKey, memberName, validMember,
     type FeatureId, type FlagRule, type FlagsConfig,
 } from '../shared/flags';
+import { GAMES } from '@app/core/game/catalog';
 import { button, el, field, form, modal } from './ui';
 
 /** Something a flag can have its own value for: a lobby category or a game. */
@@ -196,7 +197,9 @@ function editFlag(tab: FlagsTab, id: FeatureId) {
     all.add(new Option('Спрян', 'off'));
     all.value = rule.all ? 'on' : 'off';
     const categories = tab.categories.map(c => field(c.name, choice(c.id, Object.hasOwn(rule.categories, c.id) ? rule.categories[c.id] : undefined)));
-    const games = gamePicker(tab, rule.games);
+    const games = gamePicker(id === 'multiplayer'
+        ? { ...tab, games: tab.games.filter(game => GAMES.some(g => g.id === game.id && g.online)) }
+        : tab, rule.games);
     const groups = Object.entries(flags.groups).map(([group, { name, members }]) =>
         field(name + ' (' + members.length + ')', choice(group, Object.hasOwn(rule.groups, group) ? rule.groups[group] : undefined)));
     const operators = (tab.operators ?? []).map(o => field(o.name, choice(o.id, rule.operators && Object.hasOwn(rule.operators, o.id) ? rule.operators[o.id] : undefined)));

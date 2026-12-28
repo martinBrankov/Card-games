@@ -9,6 +9,7 @@ export interface TableIdentity {
 }
 
 export interface TableServerOptions {
+    variant?: string;
     random?: () => number;
     /** Multiplies every pause (tests). */
     pace?: number;
@@ -62,12 +63,14 @@ export class TableServer implements LocalServer {
     private waiting: Player[] = [];
     private readonly tables = new Set<Table>();
     private readonly random: () => number;
+    private readonly variant?: string;
     private readonly pace: number;
     private readonly patience: number;
     private readonly bots: () => { enabled: boolean; delay: number };
     private readonly tick: ReturnType<typeof setInterval>;
 
     constructor(readonly game: TableGame, options: TableServerOptions = {}) {
+        this.variant = options.variant;
         this.random = options.random ?? Math.random;
         this.pace = options.pace ?? 1;
         this.patience = options.patience ?? 3;
@@ -256,6 +259,7 @@ export class TableServer implements LocalServer {
         }
         const table = { seats, names: seats.map((p, i) => ({ name: p?.name ?? 'Бот ' + names[i], bot: !p })) } as Table;
         const host: TableHost = {
+            variant: this.variant,
             random: this.random,
             pace: this.pace,
             patience: this.patience,

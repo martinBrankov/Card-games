@@ -1,5 +1,6 @@
 import { machineTable } from '../online/MachineTable';
 import { across, turner } from '../online/turning';
+import { variantOf } from './rules';
 import { TablaLogic } from './TablaLogic';
 
 /** Points 1 … 24 (0 and 25 are off the board). */
@@ -11,6 +12,7 @@ const flip = (points: number[] | number) => (Array.isArray(points) ? [...points]
 export const online = machineTable({
     id: 'tabla',
     seats: 2,
+    input: (_, variant) => ({ rules: { variant: variantOf(variant) } }),
     names: ['Георги'],
     logic: () => new TablaLogic(),
     turns: [

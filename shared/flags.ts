@@ -24,6 +24,11 @@ export interface FeatureInfo {
  * (`loadFeatures`) or `flags.isOn('<id>', player)` in a server (`readFlags`); the backoffice lists it by itself.
  */
 export const FEATURES = {
+    multiplayer: {
+        name: 'Мултиплеър',
+        description: 'Онлайн маси, автоматично търсене и покани. При изключване играта започва с бот.',
+        default: true,
+    },
     ads: {
         name: 'Google реклами',
         description: 'Реклама на цял екран преди игра и при „Нова игра“ (play.html). Спряна = нищо не се зарежда от Google.',

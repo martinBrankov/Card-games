@@ -16,6 +16,7 @@ export interface TableGame {
 
 /** What a table gets from the server that runs it. */
 export interface TableHost {
+    readonly variant?: string;
     readonly random: () => number;
     /** Multiplies every pause (the tests play quickly). */
     readonly pace: number;

@@ -49,7 +49,7 @@ const played = new Map(
 /** Which bots the operators of a pool allow at its tables. */
 async function refreshBots(game, group) {
     const members = [...new Set(group.members.values())];
-    if (members.length) group.bots = await allowed(game, members);
+    if (!group.private && members.length) group.bots = await allowed(game, members);
 }
 if (tables)
     setInterval(() => {
@@ -79,26 +79,31 @@ const server = listen(port, async (route, authorization, body, res) => {
     const game = /^POST \/games\/([\w-]+)$/.exec(route)?.[1];
     requireThat(played.has(game), 404);
     requireThat(/^Bearer [\w-]{43}$/.test(authorization), 401);
-    const { token } = await auth('redeem', authorization.slice(7), game);
+    const { token, room, variant } = await auth('redeem', authorization.slice(7), game);
     res.setHeader('Set-Cookie', 'session=' + token + '; HttpOnly; SameSite=Strict; Max-Age=3600; Path=' + pathOf(game) + secure);
-    return { url: played.get(game).url };
+    const url = new URL(played.get(game).url);
+    if (room) url.searchParams.set('private','1');
+    if (variant) url.searchParams.set('variant',variant);
+    return { url: url.href };
 });
 
 // Bind a resume token to the authenticated player even within the same pool.
 function seatSignature(game, identity, token) {
     return createHmac('sha256', service)
-        .update(JSON.stringify([game, identity.pool, identity.operator, identity.player, token]))
+        .update(JSON.stringify([game, identity.pool, identity.room, identity.variant, identity.operator, identity.player, token]))
         .digest('base64url');
 }
 
 let sockets = 0;
 function attach(ws, identity, token, { game, pools, rated }) {
-    if (!pools.has(identity.pool)) {
-        const group = { connections: 0, members: new Map(), bots: { enabled: false, delay: 10 } };
-        group.engine = engines[game]({ random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
-        pools.set(identity.pool, group);
+    // Only the signed-in ticket determines the queue. Never take a room id from a websocket frame.
+    const pool = identity.room || identity.variant ? JSON.stringify([identity.pool, identity.room, identity.variant]) : identity.pool;
+    if (!pools.has(pool)) {
+        const group = { private: !!identity.room, connections: 0, members: new Map(), bots: { enabled: false, delay: 10 } };
+        group.engine = engines[game]({ variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
+        pools.set(pool, group);
     }
-    const group = pools.get(identity.pool);
+    const group = pools.get(pool);
     const socket = ++sockets;
     group.members.set(socket, identity.operator);
     if (tables) void refreshBots(game, group);

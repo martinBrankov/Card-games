@@ -7,7 +7,7 @@ import { TablaFactory, type TablaComponents } from './TablaFactory';
 import type { TablaLogic } from './TablaLogic';
 import { DEFAULT_TABLA_CONFIG, type TablaConfig } from './config';
 import { canDouble, movesNow, reachFrom, turnComplete, type Reach } from './moves';
-import { count, diceToPlay, type Side, type Step } from './rules';
+import { variantOf, count, diceToPlay, type Side, type Step } from './rules';
 import type { GameResult, TablaEmitted, TablaPhase } from './types';
 
 export interface TablaCommands {
@@ -82,7 +82,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
     }
 
     protected run(): void {
-        this.logic.start({ rules: this.config.rules });
+        this.logic.start({ rules: { ...this.config.rules, variant: this.config.rules.variant ?? variantOf(this.host.page.param('variant')) } });
     }
 
     protected teardown(): void {

@@ -3,7 +3,8 @@
 // operators.mjs, their games and shared tables in networks.mjs, the settings in site-store.mjs.
 import { randomBytes } from 'node:crypto';
 import { readGames } from '../../app/scripts/games.mjs';
-import { forOperator, parseFlags, withCategories } from '../../shared/flags.ts';
+import { socialStore, variantOf } from './social.mjs';
+import { isOn, forOperator, parseFlags, withCategories } from '../../shared/flags.ts';
 import { bannedGames, categoryAllowed, categoryMap, gameAllowed, operatorView, parseRules } from '../../shared/siteRules.ts';
 import { emailFor } from './account-email.mjs';
 import { serveBackoffice } from './backoffice-files.mjs';
@@ -142,6 +143,14 @@ function loadCatalog() {
     );
 }
 let games = loadCatalog();
+const seats = new Map(CATALOG.filter(g => g.online).map(g => [g.id,g.online]));
+function multiplayer(operator, game, name) {
+    return isOn(operatorFlags(operator), 'multiplayer', name, game);
+}
+const social = socialStore(process.env.POLICY_DB + '.social.sqlite', seats, (game,name) =>
+    enabled.has(game) && allowed(SITE_OPERATOR,game) && multiplayer(SITE_OPERATOR,game,name)
+    && !registry.stopped(SITE_OPERATOR) && networks.read().rows.some(r => r.operator === SITE_OPERATOR && r.game === game));
+
 
 function validId(id) {
     return typeof id === 'string' && /^[a-z0-9_-]{1,48}$/i.test(id);
@@ -191,14 +200,21 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         const row = rows.find((r) => r.operator === body.operator && r.game === body.game);
         const running = list().includes(body.operator) && !registry.stopped(body.operator);
         requireThat(game?.online && row && running && allowed(body.operator, body.game), 403);
+        if (seats.has(body.game)) requireThat(multiplayer(body.operator,body.game,body.name),403);
         return { version, pool: row.pool ? 'shared:' + row.pool : 'private:' + body.operator };
     }
     // A signed-in player of the site (any Supabase account) gets a one-time ticket for an online game of the site's
     // operator: the page then opens /games/<game>/enter#ticket, which hands it over to the game's server.
-    if (route === 'OPTIONS /v1/play') {
+    if (route === 'OPTIONS /v1/play' || route === 'OPTIONS /v1/social') {
         allowSite(req, res);
         res.writeHead(204);
         return res.end();
+    }
+    if (route === 'POST /v1/social') {
+        allowSite(req,res);
+        const account = await supabaseAccount(auth);
+        requireThat(account?.name && emailFor(account.name) === account.email,401);
+        return social.request({ id:account.id, name:account.name.trim().normalize('NFC') },body);
     }
     if (route === 'POST /v1/play') {
         allowSite(req, res);
@@ -208,8 +224,14 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         requireThat(process.env.PREVIEW_KEY, 503);
         // The lobby name goes with the ticket (the opponent sees it), only if it is the name the account was made for.
         const name = account.name && emailFor(account.name) === account.email ? account.name.trim().normalize('NFC') : undefined;
+        const privateRoom = body.room != null;
+        requireThat(!privateRoom || typeof body.room === 'string');
+        const room = privateRoom ? social.roomFor(body.room,account.id) : null;
+        requireThat(!room || room.game === body.game,403);
+        const variant = variantOf(body.game,room ? room.variant : body.variant);
+        if (seats.has(body.game)) requireThat(multiplayer(SITE_OPERATOR,body.game,name),403);
         const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
-            { operator: SITE_OPERATOR, player: account.id, game: body.game, name });
+            { operator: SITE_OPERATOR, player: account.id, game: body.game, name, variant, room: room?.id });
         return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
     }
     const who = await access(auth);

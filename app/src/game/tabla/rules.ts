@@ -11,7 +11,13 @@ export type Side = 'w' | 'b';
 export type From = number | 'bar';
 export type To = number | 'off';
 
+export type Variant = 'classic' | 'hyper' | 'nack';
+export function variantOf(value: unknown): Variant {
+    return value === 'hyper' || value === 'nack' ? value : 'classic';
+}
+
 export interface Position {
+    checkers?: number;
     /** Index 1 … 24: + white checkers, − black checkers (index 0 and 25 unused). */
     points: number[];
     bar: Record<Side, number>;
@@ -33,13 +39,16 @@ export function other(side: Side): Side {
 }
 
 /** The standard start: white 2 on 24, 5 on 13, 3 on 8, 5 on 6; black the mirror. */
-export function initialPosition(): Position {
+export function initialPosition(variant: Variant = 'classic'): Position {
     const points = Array(26).fill(0);
-    for (const [p, n] of [[24, 2], [13, 5], [8, 3], [6, 5]]) {
+    const layout = variant === 'hyper' ? [[24,1],[23,1],[22,1]]
+        : variant === 'nack' ? [[24,2],[23,2],[13,4],[8,3],[6,4]]
+        : [[24,2],[13,5],[8,3],[6,5]];
+    for (const [p, n] of layout) {
         points[p] = n;
         points[25 - p] = -n;
     }
-    return { points, bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } };
+    return { ...(variant === 'hyper' ? { checkers: 3 } : {}), points, bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } };
 }
 
 /** Checkers of `side` on a point. */
@@ -113,7 +122,7 @@ export function applyStep(pos: Position, side: Side, s: Step): Position {
         }
         points[s.to] += sign;
     }
-    return { points, bar, off };
+    return { ...pos, points, bar, off };
 }
 
 /** The dice to play: a double is played four times. */
@@ -216,7 +225,7 @@ export function pips(pos: Position, side: Side): number {
 
 /** The winner once one side has borne everything off. */
 export function winner(pos: Position): Side | null {
-    return pos.off.w === CHECKERS ? 'w' : pos.off.b === CHECKERS ? 'b' : null;
+    return pos.off.w === (pos.checkers ?? CHECKERS) ? 'w' : pos.off.b === (pos.checkers ?? CHECKERS) ? 'b' : null;
 }
 
 /** How a game was won: 1 normally, 2 „марс“ (the loser bore nothing off), 3 when also still on the bar or in the winner's home. */

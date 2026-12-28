@@ -1,6 +1,9 @@
 import { PLAYER_PAGES, SESSION_CHANNEL } from '../../../shared/playerSession';
 import { credentials, MAX_NAME, MAX_PASSWORD, type Session } from '../model/account';
-import { account, AccountError, changePassword, ExistingProfile, localProfiles, passwordChange, passwordMinimum, savedNames } from '../model/auth';
+import { gameInfo } from '@app/core/game/catalog';
+import { friendsMenu, watchInvites } from '../../../shared/social';
+import { playsOnline } from '../../../shared/siteApi';
+import { authMode, account, AccountError, changePassword, ExistingProfile, localProfiles, passwordChange, passwordMinimum, savedNames } from '../model/auth';
 import { h } from './dom';
 
 type Mode = 'login' | 'register' | 'logout' | 'change';
@@ -62,11 +65,19 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
     let pending = resumeGame();
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel(SESSION_CHANNEL) : null;
 
+    const social = authMode === 'supabase' && playsOnline();
+    let stop: (() => void) | undefined;
     function display(next: Session) {
+        stop?.();
+        stop = undefined;
         session = next;
         restoring = false;
         if (next) {
-            bar.replaceChildren(button(next.name, 'account-name', () => show('logout')));
+            const profile = button(next.name, 'account-name', () => show('logout'));
+            bar.replaceChildren(profile);
+            if (social) stop = watchInvites(false,id => gameInfo(id)?.name ?? id,n => {
+                profile.textContent = next.name + (n ? ' · ' + n : '');
+            });
         } else {
             bar.replaceChildren(button('Вход', 'account-login', () => show('login')),
                 button('Регистрация', 'account-primary', () => show('register')));
@@ -121,6 +132,7 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         switchMode.textContent = register ? 'Имаш профил? Влез' : 'Нямаш профил? Регистрирай се';
         fields.replaceChildren();
         if (action === 'logout') {
+            if (social) fields.append(button('Приятели', 'account-choice', friendsMenu));
             if (passwordChange) fields.append(button('Смени паролата', 'account-choice', () => show('change')));
         } else {
             if (change) info.textContent = localProfiles ? 'Промяната важи за „' + session?.name + '“ само в този браузър.'

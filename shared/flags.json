@@ -1,5 +1,6 @@
 {
     "flags": {
+        "multiplayer": { "all": true, "groups": {}, "categories": {}, "games": {} },
         "ads": {
             "all": true,
             "groups": {},
