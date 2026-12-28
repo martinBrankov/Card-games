@@ -107,12 +107,22 @@ check('…or behind it, from the other side', s.run.pearls.map((p) => p.colour).
 s = play(shotAt((scene([2, 0, 0, 3, 1])), 2, 0, true), 0.5);
 const pop = s.events.find((e) => e.type === 'popped');
 check('three of a colour pop, 10 points each', !!pop && pop.type === 'popped' && pop.pearls.length === MATCH && pop.points === MATCH * POINTS.pearl && s.run.pearls.map((p) => p.colour).join() === '2,3,1', s.run.pearls.map((p) => p.colour).join());
-check('…and leave a gap (different colours: nothing moves back)', s.run.pearls[1].s - s.run.pearls[0].s > GAP * 3.5);
+check('different colours collide once and close the gap without a chain', s.events.filter(e => e.type === 'impact').length === 1 && partEnd(s.run.pearls, 0) === 2 && s.run.points === MATCH * POINTS.pearl);
+for (let track = 0; track < TRACKS.length; track++) {
+    const run = scene([2, 0, 0, 0, 3, 1]);
+    run.track = track;
+    run.checks.push({ id: run.pearls[2].id, joined: false });
+    const moving = step(run, 0.1).run;
+    const head = moving.pearls[2].s;
+    const joined = play(moving, 0.4);
+    check(TRACKS[track].name + ': head travels back before contact', head < 1600 && head > 1600 - 3 * GAP && !joined.run.over &&
+        Math.abs(joined.run.pearls[2].s - (1600 - 3 * GAP)) < 0.01 && joined.events.filter(e => e.type === 'impact').length === 1);
+}
 s = play(shotAt((scene([1, 1, 0, 0, 1, 2])), 3, 0, true), 1.5);
 const pops = s.events.filter((e) => e.type === 'popped');
 check('same colours on both sides of the gap: the front is pulled back, they pop too – a chain ×2', pops.length === 2 && pops[1].type === 'popped' && pops[1].chain === 2 && pops[1].points === 3 * POINTS.pearl * 2 && s.run.pearls.map((p) => p.colour).join() === '2', s.run.pearls.map((p) => p.colour).join());
 s = play(shotAt((scene([1, 1, 0, 0, 2, 1])), 3, 0, true), 1.5);
-check('two of the colour on one side and the other colour there: no pull, no chain', s.events.filter((e) => e.type === 'popped').length === 1 && s.run.pearls.length === 4);
+check('two of the colour on one side and the other colour there: pull back without a chain', s.events.filter((e) => e.type === 'popped').length === 1 && s.run.pearls.length === 4);
 {
     // away from the three pearls: nothing else is on the track
     const run = scene([0, 1, 2]);

@@ -24,6 +24,7 @@ export type PearlSnakeEmitted =
     | { type: 'shot'; id: number; colour: number }
     | { type: 'inserted'; id: number }
     | { type: 'missed'; id: number }
+    | { type: 'impact'; x: number; y: number }
     | { type: 'popped'; pearls: PoppedPearl[]; chain: number; points: number }
     | { type: 'cleared'; bonus: number; score: number }
     | { type: 'reached' }

@@ -61,8 +61,8 @@ const bestKey = (mode: string) => `pearl-snake.best.${mode}`;
 
 /**
  * „Бисерна змия“: a snake of coloured pearls crawls along a groove towards the treasure; the shooter in the
- * middle fires pearls into it. Three or more of a colour that touch pop and the snake gets shorter; a gap with the
- * same colour on both sides pulls the front back (a chain). Four tracks, then again faster; the head at the
+ * middle fires pearls into it. Three or more of a colour that touch pop and the snake gets shorter; the front slides back
+ * on every pop, potentially triggering a chain. Four tracks, then again faster; the head at the
  * treasure loses the track. Aim by dragging, shoot by letting go; a tap on the shooter swaps its two pearls.
  * The game sends TICK every frame; the snake is `snake.ts`, the tracks `track.ts`, the machine `PearlSnakeLogic`.
  */
@@ -155,6 +155,7 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
         const on = <T extends PearlSnakeEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('stage', () => this.newStage());
         on('shot', () => this.notify('shot'));
+        on('impact', ({ x, y }) => this.field.commands.emit('burst', { x, y, color: 0xffdb82, count: 6, size: 2 }));
         on('popped', (e) => this.popped(e.pearls, e.chain));
         on('cleared', (e) => this.cleared(e.score));
         on('lost', (e) => this.lost(e.score));

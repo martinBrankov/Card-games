@@ -1,9 +1,9 @@
 /**
  * „Бисерна змия“: the snake of pearls and the shots – pure (no Pixi). A run is one track: the pearls lie along it
  * from the tail (index 0) to the head; the tail is pushed forward, every pearl it touches goes with it, pearls
- * after a gap stand. A shot that hits a pearl slides into the snake beside it and makes room; three or more of a
- * colour touching each other pop. When the pearls on both sides of a gap have the same colour, the front part is
- * pulled back to them – if that makes three, they pop too (a chain). The head at the treasure loses the run; no
+ * after a gap slide back. A shot that hits a pearl slides into the snake beside it and makes room; three or more of a
+ * colour touching each other pop. When a group pops between two parts, the front part is
+ * pulled back to the rear – if that makes three, they pop too (a chain). The head at the treasure loses the run; no
  * pearls left wins it. `step()` is called every frame with the time that passed.
  */
 import { BALL_R, FIELD, GAP, TRACKS, pointAt, type Pt, type Track } from './track';
@@ -32,7 +32,7 @@ export const MUZZLE = 18;
 export const RUSH = { speed: 260, ease: 140 };
 /** Near the treasure (past this fraction of the track) it crawls slower, by this factor. */
 export const SLOW = { from: 0.85, factor: 0.6 };
-/** A part pulled back to the same colour moves this fast, px/s. */
+/** A part pulled back across a gap moves this fast, px/s. */
 export const PULL = 320;
 /** A pearl that came in grows to its full room in this long, s. */
 export const GROW = 0.12;
@@ -106,6 +106,7 @@ export type SnakeEvent =
     | { type: 'shot'; id: number; colour: number }
     | { type: 'inserted'; id: number }
     | { type: 'missed'; id: number }
+    | { type: 'impact'; x: number; y: number }
     | { type: 'popped'; pearls: PoppedPearl[]; chain: number; points: number }
     | { type: 'cleared'; bonus: number }
     | { type: 'reached' };
@@ -278,12 +279,12 @@ function substep(r: Run, h: number, events: SnakeEvent[]): void {
         p.from = null;
         r.checks.push({ id: p.id, joined: false });
     }
-    const gaps = new Set<string>();
-    for (let i = 0; i + 1 < pearls.length; i++) if (!touching(pearls, i)) gaps.add(`${pearls[i].id}:${pearls[i + 1].id}`);
-    // the tail pushes; a part after a gap that has the same colour on both sides is pulled back
+    // Indices stay stable until flyShots. Pull every separated part, regardless of colour.
+    const gaps: number[] = [];
+    for (let i = 0; i + 1 < pearls.length; i++) if (!touching(pearls, i)) gaps.push(i);
     if (pearls.length) pearls[0].s += speedNow(r) * h;
-    for (let i = 0; i + 1 < pearls.length; i++) {
-        if (touching(pearls, i) || pearls[i].colour !== pearls[i + 1].colour || pearls[i].size < 1 || pearls[i + 1].size < 1) continue;
+    for (const i of gaps) {
+        if (touching(pearls, i) || pearls[i].size < 1 || pearls[i + 1].size < 1) continue;
         const end = partEnd(pearls, i + 1);
         for (let k = i + 1; k <= end; k++) pearls[k].s -= PULL * h;
     }
@@ -292,8 +293,13 @@ function substep(r: Run, h: number, events: SnakeEvent[]): void {
         const need = pearls[i].s + room(pearls, i);
         if (pearls[i + 1].s < need) pearls[i + 1].s = need;
     }
-    // where two parts met, look for three
-    for (let i = 0; i + 1 < pearls.length; i++) if (gaps.has(`${pearls[i].id}:${pearls[i + 1].id}`) && touching(pearls, i)) r.checks.push({ id: pearls[i].id, joined: true });
+    // Only a new same-colour seam can trigger a chain.
+    for (const i of gaps) {
+        if (!touching(pearls, i)) continue;
+        const rear = pearls[i], front = pearls[i + 1];
+        events.push({ type: 'impact', ...xy(pointAt(t, (rear.s + front.s) / 2)) });
+        if (rear.colour === front.colour) r.checks.push({ id: rear.id, joined: true });
+    }
     flyShots(r, t, h, events);
     popRuns(r, t, events);
     if (!r.pearls.length) {
