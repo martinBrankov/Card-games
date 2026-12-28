@@ -5,11 +5,6 @@ import { KIDS_LEVELS } from '../kids-kit/KidsKit';
 export interface KidsJigsawConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
         skip: string;
-        hint: string;
-        /** Pieces left: {n}. */
-        left: string;
-        lastOne: string;
-        missed: string;
         won: string;
     };
 }
@@ -28,10 +23,6 @@ export const DEFAULT_KIDS_JIGSAW_CONFIG: KidsJigsawConfig = {
             'Цялата картинка – „Браво!“, звезди и нова картинка.',
         ].join('\n'),
         skip: 'ДРУГА КАРТИНКА',
-        hint: 'Сложи парчетата в рамката',
-        left: 'Още {n} парчета',
-        lastOne: 'Последното парче!',
-        missed: 'Не е тук – опитай другаде',
         won: 'Браво!',
     },
 };

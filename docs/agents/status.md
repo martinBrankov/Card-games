@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Kids Jigsaw** — Removed the hint strip and its reserved space between the tray and the next picture button.
+
 - **Rails** — Top and bottom stations on a wider board. Transparent sod overlays reveal the meadow above exposed soil. Two coaches follow the locomotive by distance along the golden route. Tested 120 seeded puzzles and all three board sizes.
 
 - **Game headers** — Aligned menu and sound or pause with the lettering under the crest. Measured 140 shared headers and Belot’s separate layout at four viewport sizes. Added alignment checks to the browser play suite.

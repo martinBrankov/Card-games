@@ -22,9 +22,6 @@ export interface KidsJigsawOutput {
 
 type Emitted<T extends KidsJigsawEmitted['type']> = Extract<KidsJigsawEmitted, { type: T }>;
 
-/** A „not here“ stays in the line this long, ms. */
-const MISSED_MS = 1400;
-
 /**
  * „Пъзел от 4–9 парчета“: a jigsaw for small children on the table of Пъзел с парчета (`JigsawTable`). A piece
  * let go → DROP; on its own place it stays, on another it goes back to the tray (the loose pieces are laid out
@@ -34,7 +31,6 @@ export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawComma
     private readonly factory: KidsJigsawFactory;
     private logic!: KidsJigsawLogic;
     private wait: ReturnType<typeof setTimeout> | null = null;
-    private missedUntil = 0;
 
     constructor(settings: Settings<KidsJigsawConfig> | undefined, host: GameHost) {
         super('KidsJigsaw', DEFAULT_KIDS_JIGSAW_CONFIG, settings, host);
@@ -101,10 +97,7 @@ export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawComma
         on('missed', () => {
             // back to the tray with the other loose pieces
             p.table.commands.emit('scatter', this.logic.snapshot!.context.seed);
-            this.missedUntil = Date.now() + MISSED_MS;
-            this.showState();
             this.notify('missed');
-            this.afterDelay(MISSED_MS + 20, () => this.showState());
         });
         on('done', (e) => {
             p.table.commands.emit('setGhost', false);
@@ -121,15 +114,10 @@ export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawComma
     private showState(): void {
         const s = this.logic?.snapshot;
         if (!s) return;
-        const t = this.config.texts;
         const phase: KidsJigsawPhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
         this.showReplay(phase === 'done');
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.table.commands.emit('setInteractive', phase === 'playing');
-        const placed = s.context.placed.filter(Boolean).length;
-        const left = s.context.placed.length - placed;
-        const line = phase === 'done' ? '' : Date.now() < this.missedUntil ? t.missed : placed === 0 ? t.hint : left === 1 ? t.lastOne : t.left.replace('{n}', String(left));
-        this.p.hint.commands.emit('setText', line);
     }
 }

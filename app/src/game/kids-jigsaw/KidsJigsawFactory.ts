@@ -11,14 +11,13 @@ import { PICTURES, pictureRole } from './rules';
 export interface KidsJigsawComponents extends PuzzleScreen {
     table: JigsawTable;
     stars: TextPlate;
-    hint: TextPlate;
     tools: ActionBar;
 }
 
 const TITLE = 'kidsJigsawTitle';
 const BACKGROUND = GameFactory.backgroundRole('kids-jigsaw');
 
-/** Creates the „Пъзел от 4–9 парчета“ screen in the gold skin: the table of Пъзел с парчета (frame + tray), the stars won, the line and a new-picture button. */
+/** Creates the „Пъзел от 4–9 парчета“ screen in the gold skin: the table of Пъзел с парчета (frame + tray), the stars won and a new-picture button. */
 export class KidsJigsawFactory extends GameFactory<KidsJigsawConfig, KidsJigsawComponents, KidsJigsawLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Array.from({ length: PICTURES }, (_, i) => pictureRole(i)), KIDS_STAR, TITLE, BACKGROUND];
@@ -43,18 +42,17 @@ export class KidsJigsawFactory extends GameFactory<KidsJigsawConfig, KidsJigsawC
         const kit = this.kit;
         const table = this.create(JigsawTable, { width: 360, boardSize: 300, trayHeight: 190 });
         const stars = starPlate((type, settings) => this.create(type as never, settings as never) as never, kit, this.optionalAsset(KIDS_STAR));
-        const hint = kit.line(t.hint, 340, 22).asHint();
         const tools = kit.bar([{ id: 'SKIP', label: t.skip, gold: true }], { maxWidth: 260, fontSize: 16 });
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, table, stars, hint, tools,
+            backdrop, title, menu, banner, table, stars, tools,
             plates: [stars],
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
-            body: [table, hint, tools],
-            all: [backdrop, title, menu, stars, table, hint, tools, banner],
+            body: [table, tools],
+            all: [backdrop, title, menu, stars, table, tools, banner],
         };
     }
 
