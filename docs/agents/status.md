@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Morris: clip the frame and counters before scaling, sharing the resulting textures across the reserves and moving pieces.
+
 - Morris: fit a wider board and both reserves, sharing the player row with prompts on shorter screens.
 
 - Morris: centered player rows, removed captured-piece trays, placement prompt and resign/draw buttons. Kept the reserve rows and end-of-game restart.

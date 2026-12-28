@@ -54,7 +54,7 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName),
-            board: this.create(PathBoard, { size: 340, fields: boardFields(), pieceSize: 0.088, assets: { board: this.asset('morrisBoard'), pieces } }),
+            board: this.create(PathBoard, { size: 340, fields: boardFields(), pieceSize: 0.088, boardRadius: 0.05, discRadius: 0.485, assets: { board: this.asset('morrisBoard'), pieces } }),
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
             turn: this.create(TextPlate, { width: 188, height: 46, texts: { text: '' }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }).asHint(false),

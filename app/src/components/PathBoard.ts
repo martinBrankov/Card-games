@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
+import { Container, DOMAdapter, Graphics, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -25,6 +25,9 @@ export interface PathBoardConfig {
     fields: { x: number; y: number }[];
     /** A piece's picture as a part of `size`. */
     pieceSize: number;
+    /** Silhouettes for square pack textures, in fractions of the source side. */
+    boardRadius?: number;
+    discRadius?: number;
     assets: {
         /** The board picture (asset alias); null = fields drawn as circles. */
         board: string | null;
@@ -75,6 +78,7 @@ const DEFAULTS: PathBoardConfig = {
  * Origin = top-left of the picture.
  */
 export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, PathBoardOutput> {
+    private readonly silhouettes = new Map<string, Texture>();
     private readonly boardSprite = new Sprite();
     private readonly drawn = new Graphics();
     private readonly marksUnder = new Graphics();
@@ -87,6 +91,10 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
 
     constructor(settings?: Settings<PathBoardConfig>, context?: ComponentContext) {
         super('PathBoard', DEFAULTS, settings, context);
+        this.once('destroyed', () => {
+            for (const texture of this.silhouettes.values()) texture.destroy(true);
+            this.silhouettes.clear();
+        });
         this.addChild(this.drawn, this.boardSprite, this.marksUnder, this.rings, this.piecesLayer);
         this.eventMode = 'static';
         this.on('pointertap', (e: FederatedPointerEvent) => this.onTap(e));
@@ -138,9 +146,29 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
         this.drawMarks();
     }
 
+    /** Clip once before minification so the edge pixels never bleed into smaller sprites. */
+    private picture(alias: string, radius?: number, disc = false): Texture | null {
+        const original = this.context.assets.texture(alias);
+        if (!radius || !original?.source.resource) return original ?? null;
+        const key = [original.uid, radius, disc].join('/');
+        const cached = this.silhouettes.get(key);
+        if (cached) return cached;
+        const side = original.width;
+        const canvas = DOMAdapter.get().createCanvas(side, side) as HTMLCanvasElement;
+        const ctx = canvas.getContext('2d')!;
+        if (disc) ctx.arc(side / 2, side / 2, side * radius, 0, Math.PI * 2);
+        else ctx.roundRect(0, 0, side, side, side * radius);
+        ctx.clip();
+        ctx.drawImage(original.source.resource as CanvasImageSource, 0, 0, side, side);
+        const texture = Texture.from(canvas, true);
+        texture.source.autoGenerateMipmaps = true;
+        this.silhouettes.set(key, texture);
+        return texture;
+    }
+
     private makePiece(kind: string): Sprite {
         const alias = this.config.assets.pieces[kind];
-        const sprite = new Sprite((alias ? this.context.assets.texture(alias) : null) ?? undefined);
+        const sprite = new Sprite((alias ? this.picture(alias, this.config.discRadius, true) : null) ?? undefined);
         sprite.anchor.set(0.5);
         const side = this.config.size * this.config.pieceSize;
         sprite.setSize(side, side);
@@ -242,7 +270,7 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
     protected render(): void {
         const { size, assets } = this.config;
         this.hitArea = new Rectangle(0, 0, size, size);
-        const texture = assets.board ? this.context.assets.texture(assets.board) : null;
+        const texture = assets.board ? this.picture(assets.board, this.config.boardRadius) : null;
         this.boardSprite.visible = Boolean(texture);
         if (texture) {
             this.boardSprite.texture = texture;
