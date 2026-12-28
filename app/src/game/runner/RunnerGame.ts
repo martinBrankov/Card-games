@@ -141,7 +141,7 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
         on('ducked', () => this.notify('ducked'));
         on('jumped', () => this.notify('jumped'));
         on('picked', (e) => {
-            if (e.kind === 'acorn') p.track.commands.emit('collectAcorn', { x: e.x, y: e.y });
+            p.track.commands.emit('collectItem', { kind: e.kind, x: e.x, y: e.y });
             p.track.commands.emit('burst', { x: e.x, y: e.y, colour: e.kind === 'heart' ? 0xff5469 : 0xffe0b2 });
             this.notify(e.kind === 'heart' ? 'heart' : 'picked');
         });
