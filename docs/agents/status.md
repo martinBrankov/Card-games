@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Mahjong: crop the side rails of the background via an opt-in cover zoom. Other games keep their existing cover fit.
+
 - Runner: replaced the framed scoreboard with a maple branch under the counters. Checked narrow screens and animated coin collection.
 
 - Rails: brushed steel and four brass bolts for fixed track tiles. The train departs between two station buildings.

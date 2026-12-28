@@ -38,7 +38,7 @@ export class MahjongFactory extends GameFactory<MahjongConfig, MahjongComponents
         const plate = (heading: string) => this.create(TextPlate, { width: 122, height: 50, heading, color: gold.glow, fontScale: 0.4, assets: { background: gold.plate(), icon: null } });
         const extent = layoutExtent(layoutSpots(this.config.rules.layout ?? DEFAULT_MAHJONG_RULES.layout));
         return {
-            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
+            backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), coverZoom: 1.15, board: null } }),
             title: this.create(Picture, { image: this.asset('title'), width: 210 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             tilesLeft: plate(t.tiles),

@@ -18,6 +18,8 @@ export interface BackdropConfig {
          * a game's themed background, under its table; null or not loaded = only `background`.
          */
         cover?: string | null;
+        /** Extra zoom after fitting the cover, e.g. to hide a decorative rim. */
+        coverZoom?: number;
         /** Vertical crop alignment on wide screens, from top (0) to bottom (1). */
         wideCoverY?: number;
         /** A table picture centered on the background, scaled to fit or to cover (`boardFit`, keeps its shape). */
@@ -136,7 +138,7 @@ export class Backdrop extends Component<BackdropConfig, BackdropCommands, Backdr
         if (!texture) return;
         const { width, height } = this.config;
         const fullHeight = height + this.topInset;
-        const scale = Math.max(width / texture.width, fullHeight / texture.height);
+        const scale = Math.max(width / texture.width, fullHeight / texture.height) * Math.max(1, this.config.assets.coverZoom ?? 1);
         this.cover.texture = texture;
         this.cover.scale.set(scale);
         const alignY = width >= height * this.config.wideRatio ? (this.config.assets.wideCoverY ?? 0.5) : 0.5;
