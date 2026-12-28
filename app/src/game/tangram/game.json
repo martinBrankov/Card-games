@@ -11,6 +11,5 @@
         "Победа: фигурата е покрита изцяло от седемте парчета."
     ],
     "defaultPack": "gold",
-    "packFiles": ["gold/games/word-search/paper"],
     "deck": null
 }

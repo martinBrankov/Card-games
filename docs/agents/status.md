@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Tangram** — procedural stained wood, rounded bevels, engraved solution pattern and side layers below assembled faces.
+
 - **Rails** — the lower roof covers arriving cars. The route continues until the last carriage clears the station entrance before scoring.
 
 - **Online play** — Supabase-authenticated social API, private seat pools, friendship and deferred invitations in the profile, multiplayer flag, and three tabla opening layouts. Policy stores the graph in a SQLite sidecar beside POLICY_DB. See server/platform/README.md.
