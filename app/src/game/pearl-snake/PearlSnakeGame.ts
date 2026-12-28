@@ -8,7 +8,7 @@ import { DEFAULT_PEARL_SNAKE_CONFIG, type PearlSnakeConfig } from './config';
 import { PEARL_COLOURS, PearlSnakeFactory, type PearlSnakeComponents } from './PearlSnakeFactory';
 import type { PearlSnakeLogic } from './PearlSnakeLogic';
 import { MUZZLE, SLOW, aimHit, headProgress, type PoppedPearl, type Run, type SnakeMode } from './snake';
-import { BALL_R, FIELD, GAP, GROOVE, TRACKS, pointAt, type Pt, type Track } from './track';
+import { BALL_R, FIELD, GROOVE, TRACKS, pointAt, type Pt, type Track } from './track';
 import type { PearlSnakeContext, PearlSnakeEmitted, PearlSnakePhase } from './types';
 
 export interface PearlSnakeCommands {
@@ -38,12 +38,14 @@ const VIEW = { treasure: 1, burrow: 2, tail: 3, head: 4, shooter: 5, load: 6, ne
 const SHOOTER = { radius: 23, picture: 1.4, load: 2, next: { back: 15, radius: 6 } };
 /** A press this close to the shooter's middle is a tap on it (swap), px. */
 const SHOOTER_TAP = 30;
-/**
- * The head (its middle this far ahead of the front pearl's, × GAP) and the tail (its middle behind the last pearl), px:
- * both under the pearls, the front pearl over the back of the head, the last one over the tail's root.
- */
-const HEAD = { width: 47, height: 33, ahead: 1.04 };
-const TAIL = { width: 44, height: 25, behind: 0.9 };
+/** Sample the ends in the same direction as the scales. Their broad bases overlap
+ * the first and last scales, hiding the square ends even on tight bends. */
+function endStrip(width: number, height: number, start: number) {
+    const spine = Array.from({ length: 13 }, (_, i) => ({ x: start + width * i / 12, y: 0 }));
+    return { width, height, spine };
+}
+const HEAD = endStrip(42, 28, BALL_R - 8);
+const TAIL = endStrip(48, 25, -BALL_R + 7 - 48);
 /** The burrow and the treasure, px. */
 const BURROW = 46;
 const TREASURE = 48;
@@ -337,8 +339,8 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
         const end = pointAt(t, t.length);
         const start = pointAt(t, 0);
         f.emit('addBody', { id: VIEW.treasure, shape: { type: 'circle', radius: TREASURE / 2 }, x: end.x, y: end.y, picture: art('treasure'), color: 0xd8b040, edge: 0x6a4a10, layer: 1 });
-        f.emit('addBody', { id: VIEW.tail, shape: { type: 'box', width: TAIL.width, height: TAIL.height }, x: -100, y: -100, picture: art('tail'), color: 0x3a8a4a, edge: 0x1a3a20, layer: 1 });
-        f.emit('addBody', { id: VIEW.head, shape: { type: 'box', width: HEAD.width, height: HEAD.height }, x: -100, y: -100, picture: art('head'), color: 0x3a8a4a, edge: 0x1a3a20, layer: 1 });
+        f.emit('addBody', { id: VIEW.tail, shape: { type: 'box', width: TAIL.width, height: TAIL.height }, x: -100, y: -100, picture: art('tail'), spine: TAIL.spine, color: 0x3a8a4a, edge: 0x1a3a20, layer: 3 });
+        f.emit('addBody', { id: VIEW.head, shape: { type: 'box', width: HEAD.width, height: HEAD.height }, x: -100, y: -100, picture: art('head'), spine: HEAD.spine, color: 0x3a8a4a, edge: 0x1a3a20, layer: 3 });
         f.emit('addBody', { id: VIEW.burrow, shape: { type: 'circle', radius: BURROW / 2 }, x: start.x, y: start.y, angle: start.angle, picture: art('burrow'), color: 0x2a2418, edge: 0x6a5a40, layer: 3 });
         f.emit('addBody', { id: VIEW.shooter, shape: { type: 'circle', radius: SHOOTER.radius }, x: t.shooter.x, y: t.shooter.y, angle: this.aim + Math.PI / 2, picture: art('shooter'), pictureScale: SHOOTER.picture, color: 0xc9a24b, edge: 0x6a4a10, layer: 3 });
         this.shownLoad = '';
@@ -368,10 +370,20 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
         const pearls = run.pearls;
         const front = pearls[pearls.length - 1];
         const back = pearls[0];
-        const away = { id: 0, x: -200, y: -200, angle: 0 };
-        const head = front && front.s > -BALL_R ? pointAt(t, front.s + HEAD.ahead * GAP) : null;
-        const tail = back && back.s > 0 ? pointAt(t, back.s - TAIL.behind * GAP) : null;
-        return [head ? { ...head, id: VIEW.head } : { ...away, id: VIEW.head }, tail ? { ...tail, id: VIEW.tail } : { ...away, id: VIEW.tail }];
+        const pose = (id: number, s: number, colour: number, offsets: Pt[]): FieldPose => {
+            const at = pointAt(t, s);
+            const spine = offsets.map(offset => {
+                // Keep the emerging tail inside the burrow until its tip clears the entrance.
+                const d = id === VIEW.tail ? offset.x * Math.min(1, s / -offsets[0].x) : offset.x;
+                const sample = pointAt(t, s + d);
+                return { x: sample.x - at.x, y: sample.y - at.y };
+            });
+            return { id, x: at.x, y: at.y, spine, greenTint: PEARL_COLOURS[colour] };
+        };
+        return [
+            front && front.s > -BALL_R ? pose(VIEW.head, front.s, front.colour, HEAD.spine) : { id: VIEW.head, x: -200, y: -200 },
+            back && back.s > BALL_R ? pose(VIEW.tail, back.s, back.colour, TAIL.spine) : { id: VIEW.tail, x: -200, y: -200 },
+        ];
     }
 
     /** The shooter turned to the aim, its pearl in its mouth and the next one behind it. */

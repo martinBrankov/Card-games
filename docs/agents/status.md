@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Pearl Snake: curve the head and tail along the track, overlapping and matching their neighbouring scales.
+
 - Morris: clip the frame and counters before scaling, sharing the resulting textures across the reserves and moving pieces.
 
 - Morris: fit a wider board and both reserves, sharing the player row with prompts on shorter screens.

@@ -59,6 +59,8 @@ export interface FieldBody {
 
 /** Where a body is now (every frame). */
 export interface FieldPose {
+    /** Replace the green material of a strip, preserving highlights and other colours. */
+    greenTint?: number;
     spine?: FieldPoint[];
     id: number;
     x: number;
@@ -252,6 +254,7 @@ interface BodyView {
     /** A rolling ball's skin (it runs as the ball moves). */
     skin?: TilingSprite;
     strip?: RopeGeometry;
+    material?: Mesh;
 }
 
 /**
@@ -418,11 +421,12 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         const texture = this.loadedTexture(body.picture);
         const rolling = this.rollingBall(body);
         let strip: RopeGeometry | undefined;
+        let material: Mesh | undefined;
         if (rolling) {
             view.addChild(rolling.ball);
         } else if (texture && body.spine) {
             strip = new RopeGeometry({ width: this.boxOf(body.shape)[1], points: body.spine });
-            view.addChild(new Mesh({ texture, geometry: strip }));
+            material = view.addChild(new Mesh({ texture, geometry: strip }));
         } else if (texture) {
             if (body.ballRim !== undefined && body.shape.type === 'circle') {
                 const radius = body.shape.radius * (body.pictureScale ?? 1);
@@ -464,7 +468,7 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             clip = layer.addChild(new Graphics().rect(x, y, width, height).fill(0xffffff));
             view.mask = clip;
         }
-        this.bodies.set(body.id, { data: body, view, clip, strip, skin: rolling?.skin });
+        this.bodies.set(body.id, { data: body, view, clip, strip, material, skin: rolling?.skin });
     }
 
     /** A rolling ball: its skin under a round mask (a repeat's middle on top), its shade over it; null without a skin. */
@@ -500,6 +504,36 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         body.clip?.destroy();
     }
 
+    /** A finite palette of strip materials shared for the lifetime of this field. */
+    private readonly tints = new Map<string, Texture>();
+
+    private stripTint(source: Texture, colour: number): Texture {
+        const key = source.uid + '/' + colour;
+        const cached = this.tints.get(key);
+        if (cached) return cached;
+        const { width, height } = source;
+        const canvas = DOMAdapter.get().createCanvas(width, height) as HTMLCanvasElement;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(source.source.resource as CanvasImageSource, 0, 0, width, height);
+        const pixels = ctx.getImageData(0, 0, width, height);
+        const rgba = pixels.data;
+        const rgb = [colour >> 16, (colour >> 8) & 255, colour & 255];
+        const peak = Math.max(1, ...rgb);
+        for (let i = 0; i < rgba.length; i += 4) {
+            const green = rgba[i + 1];
+            const strength = Math.min(1, (green - Math.max(rgba[i], rgba[i + 2])) / 24);
+            if (strength <= 0) continue;
+            for (let c = 0; c < 3; c++) {
+                rgba[i + c] += strength * (green * rgb[c] / peak - rgba[i + c]);
+            }
+        }
+        ctx.putImageData(pixels, 0, 0);
+        const texture = Texture.from(canvas, true);
+        this.tints.set(key, texture);
+        this.once('destroyed', () => texture.destroy(true));
+        return texture;
+    }
+
     private move(poses: FieldPose[]): void {
         for (const pose of poses) {
             const body = this.bodies.get(pose.id);
@@ -507,6 +541,10 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
             if (body.strip && pose.spine) {
                 body.strip.points = pose.spine;
                 body.strip.update();
+                if (body.material && pose.greenTint !== undefined) {
+                    const source = this.loadedTexture(body.data.picture);
+                    if (source) body.material.texture = this.stripTint(source, pose.greenTint);
+                }
             }
             if (body.skin) {
                 // rolling: the skin runs as far as the ball went (its top moves forward round its middle)
