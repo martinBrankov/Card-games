@@ -94,7 +94,7 @@ for (const variant of ['tapa','dilbara']) test('private tabla games exclude the 
     const c = await join('Chris',{room:'another',variant});
     await until(()=>c.last('table:waiting'));
     const d = await join('Dora',room);
-    await until(()=>d.last('table:view'));
+    await until(()=>a.last('table:view') && d.last('table:view'));
     assert.equal(a.last('table:start').players[1].name,'Dora');
     assert.equal(b.last('table:start'),undefined);
     assert.equal(c.last('table:start'),undefined);
