@@ -35,6 +35,17 @@ export async function chooseMode(game: string, name: string, seats = 2, variant?
     });
 }
 
+/** The server did not say whether there is an online game: the player decides, instead of a bot game out of nowhere. */
+async function askAgain(name: string, message: string, seats = 2): Promise<boolean> {
+    const { dialog, content, button, note } = popup(name);
+    dialog.oncancel = e => e.preventDefault();
+    note.textContent = message;
+    return new Promise(resolve => {
+        const answer = (text: string, again: boolean) => button(text,()=>{ dialog.close(); resolve(again); },again);
+        content.append(answer('Опитай пак',true),answer(seats > 2 ? 'Игра с ботове' : 'Игра с бот',false));
+    });
+}
+
 export async function beforePlay(game: string, name: string, seats: number | undefined, online: boolean) {
     const preview = document.createElement('div');
     preview.className = game === 'tabla' ? 'mode-preview tabla-preview' : 'mode-preview';
@@ -44,13 +55,17 @@ export async function beforePlay(game: string, name: string, seats: number | und
     }
     document.body.append(preview);
     try {
-        const available = online ? api('sync',{game,playing:true}).then(s=>s.available).catch(()=>false) : false;
+        // True / false: the server's answer; a text: there was none.
+        const check = () => api('sync',{game,playing:true}).then(s=>!!s.available,(e: Error)=>e.message);
+        const available = online ? check() : false;
         const variant = game === 'tabla' ? await chooseVariant() : undefined;
         if (variant) {
             const url = new URL(location.href);
             url.searchParams.set('variant',variant);
             history.replaceState(history.state,'',url);
         }
-        if (await available) await chooseMode(game,name,seats,variant);
+        let answer: boolean | string = await available;
+        while (typeof answer === 'string' && await askAgain(name,'Онлайн играта не отговаря. ' + answer,seats)) answer = await check();
+        if (answer === true) await chooseMode(game,name,seats,variant);
     } finally { preview.remove(); }
 }

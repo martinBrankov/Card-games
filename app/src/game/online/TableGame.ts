@@ -68,8 +68,8 @@ export interface TableView {
 
 /** The first message of a table (`table:start`). */
 export interface TableStart {
-    /** The players by relative seat (0 = this player). */
-    players: { name: string; bot: boolean }[];
+    /** The players by relative seat (0 = this player); `contact`: the id on the site of one who can be asked for friendship. */
+    players: { name: string; bot: boolean; contact?: string }[];
     /** [the name in the game's texts, the player's name]. */
     names: [string, string][];
 }

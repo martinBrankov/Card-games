@@ -6,7 +6,15 @@ import { requireThat } from './http.mjs';
 
 export const variantOf = (game, value) => game === 'tabla' && ['dilbara', 'tapa'].includes(value) ? value : 'classic';
 
-export function socialStore(file, seats, enabled, clock = Date.now) {
+/** Who sits at a private table asks every 4 s; without a sign for this long they are away and hold no seat. */
+const HERE_MS = 30000;
+/** A bot-player answers like a person: a request for friendship or an invitation after a while (ms, from–to). */
+const FRIEND_MS = [15000, 120000],
+    INVITE_MS = [8000, 25000];
+/** The chance that a bot-player with this many friends accepts one more: a lonely one nearly always does. */
+export const friendChance = (friends) => friends === 0 ? 0.9 : Math.max(0.2, 0.6 - 0.08 * friends);
+
+export function socialStore(file, seats, enabled, clock = Date.now, random = Math.random) {
     const db = new DatabaseSync(file);
     db.exec(`
         PRAGMA journal_mode=WAL;
@@ -29,6 +37,10 @@ export function socialStore(file, seats, enabled, clock = Date.now) {
         );
         CREATE INDEX IF NOT EXISTS inbox ON invites(player,status);
     `);
+    // Columns that came after the first release.
+    for (const [table, column] of [['profiles', 'bot'], ['friends', 'answer'], ['invites', 'answer'], ['invites', 'seen'], ['rooms', 'seen'], ['rooms', 'started']])
+        if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === column))
+            db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
     const all = (sql, ...args) => db.prepare(sql).all(...args);
     const one = (sql, ...args) => db.prepare(sql).get(...args);
     const run = (sql, ...args) => db.prepare(sql).run(...args);
@@ -39,25 +51,60 @@ export function socialStore(file, seats, enabled, clock = Date.now) {
         requireThat(room && (room.owner === player || one("SELECT 1 FROM invites WHERE room=? AND player=? AND status='joined'", id, player)), 403);
         return room;
     };
-    const count = id => 1 + one("SELECT COUNT(*) AS n FROM invites WHERE room=? AND status='joined'", id).n;
+    const fresh = seen => seen > clock() - HERE_MS;
+    /** Seats that are taken: the host's own and the guests who are still there. */
+    const taken = id => 1 + one("SELECT COUNT(*) AS n FROM invites WHERE room=? AND status='joined' AND seen>?", id, clock() - HERE_MS).n;
+    /** How many are at the table now. A full table starts: from then on it is the same people's, whoever asks last. */
+    function present(room) {
+        const size = seats.get(room.game);
+        const { seen, started } = one('SELECT seen,started FROM rooms WHERE id=?', room.id);
+        if (started) return size;
+        const here = taken(room.id) - (fresh(seen) ? 0 : 1);
+        if (here >= size) {
+            run('UPDATE rooms SET started=1 WHERE id=?', room.id);
+            run("UPDATE invites SET status='full' WHERE room=? AND (status='pending' OR status='joined' AND seen<=?)", room.id, clock() - HERE_MS);
+        }
+        return here;
+    }
+    const between = ([from, to]) => Math.round(from + random() * (to - from));
+    /**
+     * Writes a profile. An account made again with an old name has a new id: the old profile gives the name up and is
+     * not found by a search any more (':' is in no name). A bot-player never takes a person's name.
+     */
+    function profile(id, name, seen, bot) {
+        let lookup = normalize(name);
+        if (bot && one('SELECT 1 FROM profiles WHERE lookup=? AND id<>?', lookup, id)) lookup = ':' + id;
+        run("UPDATE profiles SET lookup=':'||id WHERE lookup=? AND id<>?", lookup, id);
+        run('INSERT INTO profiles(id,name,lookup,seen,bot) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET seen=max(seen,excluded.seen), name=excluded.name, lookup=excluded.lookup', id, name, lookup, seen, bot);
+    }
+    /** The answers of the bot-players whose time has come. */
+    function answers() {
+        const now = clock();
+        for (const { sender, recipient } of all('SELECT sender,recipient FROM friends WHERE accepted=0 AND answer>0 AND answer<=?', now)) {
+            const { n } = one('SELECT COUNT(*) AS n FROM friends WHERE accepted=1 AND (sender=? OR recipient=?)', recipient, recipient);
+            run((random() < friendChance(n) ? 'UPDATE friends SET accepted=1' : 'DELETE FROM friends') + ' WHERE sender=? AND recipient=?', sender, recipient);
+        }
+        // Private tables have no bots: a bot-player is always busy.
+        run("UPDATE invites SET status='refused' WHERE status='pending' AND answer>0 AND answer<=?", now);
+    }
     const available = (game, name) => !!seats.get(game) && enabled(game, name);
     function request({ id, name }, body) {
         requireThat(typeof id === 'string' && name && typeof name === 'string', 403);
         const now = clock();
-        run('INSERT INTO profiles(id,name,lookup,seen) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET seen=excluded.seen, name=excluded.name, lookup=excluded.lookup', id,name,normalize(name),now);
+        profile(id,name,now,0);
+        answers();
         const { action, player, room, game } = body;
         if (action === 'search') {
             requireThat(typeof body.query === 'string' && body.query.trim().length >= 2 && body.query.length <= 48);
-            return all('SELECT id,name FROM profiles WHERE id<>? AND instr(lookup,?)>0 ORDER BY lookup LIMIT 20', id, normalize(body.query))
+            return all('SELECT id,name FROM profiles WHERE id<>? AND instr(lookup,?)>0 AND substr(lookup,1,1)<>char(58) ORDER BY lookup LIMIT 20', id, normalize(body.query))
                 .map(p => ({ ...p, known: !!pair(id, p.id) }));
         }
         if (action === 'request') {
-            const other = typeof player === 'string' ? one('SELECT id FROM profiles WHERE id=?', player)
-                : typeof body.name === 'string' && one('SELECT id FROM profiles WHERE lookup=?', normalize(body.name));
+            const other = typeof player === 'string' && one('SELECT id,bot FROM profiles WHERE id=?', player);
             requireThat(other && other.id !== id, 404);
             requireThat(!pair(id, other.id), 409);
             requireThat(one('SELECT COUNT(*) AS n FROM friends WHERE sender=? AND accepted=0', id).n < 50, 429);
-            run('INSERT INTO friends(sender,recipient) VALUES(?,?)', id,other.id);
+            run('INSERT INTO friends(sender,recipient,answer) VALUES(?,?,?)', id,other.id,other.bot ? now + between(FRIEND_MS) : 0);
         } else if (action === 'accept' || action === 'decline') {
             requireThat(typeof player === 'string');
             const change = action === 'accept' ? 'UPDATE friends SET accepted=1' : 'DELETE FROM friends';
@@ -67,21 +114,29 @@ export function socialStore(file, seats, enabled, clock = Date.now) {
             run('UPDATE profiles SET in_game=? WHERE id=?', Number(body.inGame),id);
         } else if (action === 'create') {
             requireThat(available(game,name),403);
-            run('DELETE FROM rooms WHERE expires<=?',now);
+            run('DELETE FROM rooms WHERE expires<=? OR (owner=? AND started=0 AND seen<=?)',now,id,now-HERE_MS);
             requireThat(one('SELECT COUNT(*) AS n FROM rooms WHERE owner=?', id).n < 20,429);
             const key = randomUUID();
-            run('INSERT INTO rooms VALUES(?,?,?,?,?)',key,id,game,variantOf(game,body.variant),now+7200000);
+            run('INSERT INTO rooms(id,owner,game,variant,expires,seen) VALUES(?,?,?,?,?,?)',key,id,game,variantOf(game,body.variant),now+7200000,now);
             return { room:key };
         } else if (action === 'ready' || action === 'leave') {
             requireThat(typeof room === 'string');
             const r = roomFor(room,id);
-            requireThat(available(r.game,name),403);
             if (action === 'leave') {
-                requireThat(r.owner !== id && count(room)<seats.get(r.game),409);
+                requireThat(r.owner !== id && !r.started,409);
                 run("UPDATE invites SET status='refused' WHERE room=? AND player=?",room,id);
                 return {};
             }
-            return { here:count(room), seats:seats.get(r.game) };
+            requireThat(available(r.game,name),403);
+            if (r.owner !== id && !r.started) {
+                const mine = one('SELECT seen FROM invites WHERE room=? AND player=?',room,id);
+                if (!fresh(mine.seen) && taken(room) >= seats.get(r.game)) {
+                    run("UPDATE invites SET status='full' WHERE room=? AND player=?",room,id);
+                    requireThat(false,403);
+                }
+                run('UPDATE invites SET seen=? WHERE room=? AND player=?',now,room,id);
+            }
+            return { here:present(r), seats:seats.get(r.game) };
         } else if (action === 'invite' || action === 'cancel' || action === 'room') {
             requireThat(typeof room === 'string');
             const r = roomFor(room,id);
@@ -91,30 +146,31 @@ export function socialStore(file, seats, enabled, clock = Date.now) {
                 return {};
             }
             requireThat(available(r.game,name),403);
+            run('UPDATE rooms SET seen=? WHERE id=?',now,room);
             if (action === 'invite') {
                 requireThat(typeof player === 'string' && pair(id,player)?.accepted,403);
-                const target = one('SELECT name FROM profiles WHERE id=?',player);
+                const target = one('SELECT name,bot FROM profiles WHERE id=?',player);
                 requireThat(available(r.game,target.name),403);
-                requireThat(count(room)<seats.get(r.game) && !one('SELECT 1 FROM invites WHERE room=? AND player=?',room,player),409);
-                run("INSERT INTO invites VALUES(?,?,'pending')",room,player);
+                requireThat(!r.started && taken(room)<seats.get(r.game) && !one('SELECT 1 FROM invites WHERE room=? AND player=?',room,player),409);
+                run("INSERT INTO invites(room,player,status,answer) VALUES(?,?,'pending',?)",room,player,target.bot ? now + between(INVITE_MS) : 0);
             }
-            return { members: all('SELECT player,status FROM invites WHERE room=?',room), here:count(room) };
+            return { members: all('SELECT player,status FROM invites WHERE room=?',room), here:present(r) };
         } else if (action === 'join' || action === 'refuse') {
             requireThat(typeof room === 'string');
             const r = one("SELECT r.* FROM rooms r JOIN invites i ON i.room=r.id WHERE r.id=? AND i.player=? AND i.status='pending' AND expires>?",room,id,now);
             requireThat(r,409);
             if (action === 'join') {
                 requireThat(available(r.game,name),403);
-                requireThat(count(room)<seats.get(r.game),409);
+                requireThat(fresh(r.seen) && !r.started && taken(room)<seats.get(r.game),409);
             }
-            run('UPDATE invites SET status=? WHERE room=? AND player=?',action === 'join'?'joined':'refused',room,id);
-            if (count(room) >= seats.get(r.game)) run("UPDATE invites SET status='full' WHERE room=? AND status='pending'",room);
+            run('UPDATE invites SET status=?, seen=? WHERE room=? AND player=?',action === 'join'?'joined':'refused',now,room,id);
+            present(r);
             return { game:r.game, variant:r.variant };
         } else requireThat(action === 'sync');
         const inGame = !!one('SELECT in_game FROM profiles WHERE id=?', id).in_game;
         const invites = body.playing && !inGame ? [] : all(`SELECT r.id,r.game,r.variant,p.name FROM invites i
             JOIN rooms r ON r.id=i.room JOIN profiles p ON p.id=r.owner
-            WHERE i.player=? AND i.status='pending' AND r.expires>? ORDER BY r.expires`,id,now)
+            WHERE i.player=? AND i.status='pending' AND r.expires>? AND r.seen>? ORDER BY r.expires DESC`,id,now,now-HERE_MS)
             .filter(r => available(r.game,name));
         const friends = all(`SELECT p.id,p.name,p.seen FROM friends f JOIN profiles p
             ON p.id=CASE WHEN f.sender=? THEN f.recipient ELSE f.sender END
@@ -124,8 +180,19 @@ export function socialStore(file, seats, enabled, clock = Date.now) {
     }
     function playableRoom(id, player) {
         const room = roomFor(id,player);
-        requireThat(count(id) === seats.get(room.game),409);
+        requireThat(present(room) >= seats.get(room.game),409);
         return room;
     }
-    return { request, roomFor: playableRoom, close: () => db.close() };
+    return {
+        request,
+        roomFor: playableRoom,
+        known: id => !!one('SELECT 1 FROM profiles WHERE id=?', id),
+        /** A bot-player somebody met at a table: a profile like any other, whose answers are given here. */
+        addBot: ({ id, name }) => profile(id, name, clock(), 1),
+        /** The bot-players among a player's friends whose presence is older than `ms`. */
+        botFriends: (id, ms = 20000) => all(`SELECT p.id FROM friends f JOIN profiles p ON p.id=CASE WHEN f.sender=? THEN f.recipient ELSE f.sender END
+            WHERE (f.sender=? OR f.recipient=?) AND f.accepted=1 AND p.bot=1 AND p.seen<=?`, id, id, id, clock() - ms).map(p => p.id),
+        seen: ids => ids.forEach(id => run('UPDATE profiles SET seen=? WHERE id=?', clock(), id)),
+        close: () => db.close(),
+    };
 }

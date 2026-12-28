@@ -151,6 +151,18 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
         requireThat(roster, 503);
         return roster.list({ filter, query, page });
     }
+    // For the site's friends (social.mjs): a persona by its id, and which of these are online.
+    if (route === 'POST /persona' || route === 'POST /presence') {
+        requireThat(matches(auth, 'Bearer ' + admin), 401);
+        requireThat(roster, 503);
+        if (route === 'POST /presence') {
+            requireThat(Array.isArray(body.ids) && body.ids.length <= 1000);
+            return { online: body.ids.filter((id) => roster.bots.get(id)?.online) };
+        }
+        const bot = roster.bots.get(body.id);
+        requireThat(bot, 404);
+        return { id: bot.id, name: bot.name };
+    }
     requireThat(matches(auth, 'Bearer ' + service), 401);
     // No roster: no persona sits anywhere, so there is nothing to release and nobody to seat (503 below).
     requireThat(roster || ['POST /admit', 'POST /move'].includes(route), 503);

@@ -200,7 +200,8 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         const row = rows.find((r) => r.operator === body.operator && r.game === body.game);
         const running = list().includes(body.operator) && !registry.stopped(body.operator);
         requireThat(game?.online && row && running && allowed(body.operator, body.game), 403);
-        if (seats.has(body.game)) requireThat(multiplayer(body.operator,body.game,body.name),403);
+        // The matchmaker (`table`) asks for players who sit already: each passed the flag with their own name.
+        if (seats.has(body.game) && !body.table) requireThat(multiplayer(body.operator,body.game,body.name),403);
         return { version, pool: row.pool ? 'shared:' + row.pool : 'private:' + body.operator };
     }
     // A signed-in player of the site (any Supabase account) gets a one-time ticket for an online game of the site's
@@ -214,6 +215,17 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         allowSite(req,res);
         const account = await supabaseAccount(auth);
         requireThat(account?.name && emailFor(account.name) === account.email,401);
+        const { action, player } = body;
+        if (process.env.BOT_ADMIN) {
+            const bots = (path, data) => post(address(process.env.BOT_PORT) + path, process.env.BOT_ADMIN, data);
+            if (action === 'request' && typeof player === 'string' && player.length <= 64 && !social.known(player)) {
+                const persona = await bots('/persona', { id:player }).catch(error => requireThat(error.status === 404,503));
+                if (persona) social.addBot(persona);
+            }
+            const ids = action === 'sync' ? social.botFriends(account.id) : [];
+            // Without an answer they only seem to have been away a little longer.
+            if (ids.length) await bots('/presence', { ids }).then(r => social.seen(r.online)).catch(() => undefined);
+        }
         return social.request({ id:account.id, name:account.name.trim().normalize('NFC') },body);
     }
     if (route === 'POST /v1/play') {

@@ -13,6 +13,8 @@ export interface BelotIdentity {
     /** The name and the rating the others see. */
     name?: string;
     rating?: number;
+    /** The player's id on the site, for a request for friendship; none for players of other operators. */
+    contact?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ export class BelotServer implements LocalServer, TableHost {
     /** The table of every player who sits at one. */
     private readonly tables = new Map<string, Table>();
     private readonly names = new Map<string, string>();
+    private readonly contacts = new Map<string, string>();
     /** The players' ratings (`identity.rating`, then `setRating`), by seat id. */
     private readonly ratings = new Map<string, number>();
     /** Told once when a match ends (the platform rates it). */
@@ -83,6 +86,7 @@ export class BelotServer implements LocalServer, TableHost {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
         if (identity.name) this.names.set(id, identity.name);
+        if (identity.contact) this.contacts.set(id, identity.contact);
         if (Number.isFinite(identity.rating)) this.ratings.set(id, identity.rating as number);
         return {
             receive: (frame) => {
@@ -128,6 +132,7 @@ export class BelotServer implements LocalServer, TableHost {
     private forget(id: string): void {
         if (this.peers.has(id) || this.tables.has(id)) return;
         this.names.delete(id);
+        this.contacts.delete(id);
         this.ratings.delete(id);
     }
 
@@ -175,6 +180,10 @@ export class BelotServer implements LocalServer, TableHost {
 
     name(id: string): string | undefined {
         return this.names.get(id);
+    }
+
+    contact(id: string): string | undefined {
+        return this.contacts.get(id);
     }
 
     rating(id: string): number | undefined {

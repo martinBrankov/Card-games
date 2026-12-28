@@ -125,14 +125,20 @@ test('site account, table invitations and the per-game multiplayer switch', asyn
         return head+'.'+sign('sha256',Buffer.from(head),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
     };
     const auth = await fake(t, (_,data)=>({game:data.game,ticket:'t'.repeat(43)}));
-    const p = await policy(t,folder(t),{SUPABASE_ADMINS:'1', SUPABASE_URL:url, AUTH_PORT:auth.port, PREVIEW_KEY:key('p'), SITE_OPERATOR:'a1'});
+    const bots = await fake(t, (path,{id,ids})=> path === '/presence' ? {online:ids} : id === 'persona-1' ? {id,name:'Гошо_77'} : {status:404});
+    const p = await policy(t,folder(t),{SUPABASE_ADMINS:'1', SUPABASE_URL:url, AUTH_PORT:auth.port, PREVIEW_KEY:key('p'), SITE_OPERATOR:'a1', BOT_PORT:bots.port, BOT_ADMIN:key('b')});
     await p.api('POST','operators',{name:'Site',id:'a1'});
     await allowChess(p,'a1');
     const sync = (user,action,data={})=>p.ask('/v1/social',token(user),{action,game:'chess',...data},'POST');
     assert.equal((await p.ask('/v1/social','bad',{action:'sync'},'POST')).status,401);
     assert.equal((await sync('ann','sync')).body.available,true);
     await sync('bob','sync');
-    await sync('ann','request',{name:'bob'});
+    await sync('ann','request',{player:'bob'});
+    // A bot-player from a table is asked like anybody; an id nobody has is not found.
+    assert.equal((await sync('ann','request',{player:'persona-1'})).status,200);
+    assert.deepEqual((await sync('ann','search',{query:'гошо'})).body.map(p=>[p.name,p.known]),[['Гошо_77',true]]);
+    assert.equal((await sync('ann','request',{player:'nobody'})).status,404);
+    assert.equal((await sync('ann','request',{name:'bob'})).status,404,'never by the shown name');
     await sync('bob','accept',{player:'ann'});
     const {room} = (await sync('ann','create')).body;
     assert.ok(room);
@@ -146,4 +152,9 @@ test('site account, table invitations and the per-game multiplayer switch', asyn
     assert.equal((await p.api('PUT','site/a1',{name:'flags',version:flags.version,value:{flags:{multiplayer:{all:true,games:{chess:false}}}}})).status,200);
     assert.equal((await sync('ann','sync')).body.available,false);
     assert.equal((await p.inner('/resolve',{operator:'a1',game:'chess'})).status,403);
+    // On for a group only: its players get bots too (the matchmaker asks without names).
+    const next = (await p.api('GET','site/a1')).body.flags.version;
+    assert.equal((await p.api('PUT','site/a1',{name:'flags',version:next,value:{flags:{multiplayer:{all:false,groups:{t:true}}},groups:{t:{name:'T',members:['ann']}}}})).status,200);
+    const resolve = async more => (await p.inner('/resolve',{operator:'a1',game:'chess',...more})).status;
+    assert.deepEqual([await resolve({name:'ann'}),await resolve({name:'bob'}),await resolve({table:true})],[200,403,200]);
 });

@@ -31,6 +31,8 @@ export interface ChessIdentity {
     botName?: string;
     name?: string;
     rating?: number;
+    /** The player's id on the site, for a request for friendship; none for players of other operators. */
+    contact?: string;
 }
 export interface OnlineView {
     opponentBot?: string;
@@ -44,6 +46,8 @@ export interface OnlineView {
     opponentLeft?: boolean;
     /** The opponent's name on the site (its lobby username), if the ticket carried one. */
     opponentName?: string;
+    /** The opponent's id on the site, if it can be asked for friendship. */
+    opponentContact?: string;
     /** The ratings of the player and of the opponent at this game, where the platform rates them. */
     rating?: number;
     opponentRating?: number;
@@ -61,6 +65,7 @@ export class ChessServer implements LocalServer {
     private readonly matches = new Map<string, Match>();
     /** The players' names from their tickets (`identity.name`), by seat id. */
     private readonly names = new Map<string, string>();
+    private readonly contacts = new Map<string, string>();
     /** The players' ratings (`identity.rating`, then `setRating`), by seat id. */
     private readonly ratings = new Map<string, number>();
     /** Told once when a game ends (the platform rates it). */
@@ -108,6 +113,7 @@ export class ChessServer implements LocalServer {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
         if (identity.name) this.names.set(id, identity.name);
+        if (identity.contact) this.contacts.set(id, identity.contact);
         if (Number.isFinite(identity.rating)) this.ratings.set(id, identity.rating as number);
         return {
             receive: (message) => {
@@ -122,6 +128,7 @@ export class ChessServer implements LocalServer {
                 this.forget(id);
                 if (!this.matches.has(id)) {
                     this.names.delete(id);
+                    this.contacts.delete(id);
                     this.ratings.delete(id);
                 }
             },
@@ -262,6 +269,7 @@ export class ChessServer implements LocalServer {
             const payload: OnlineView = { context, revision: match.revision, offer: match.offer, now, rematch: match.rematch,
                 opponentLeft: match.left === other(playerColor) || undefined,
                 opponentName: this.names.get(match.seats[other(playerColor)]),
+                opponentContact: this.contacts.get(match.seats[other(playerColor)]),
                 opponentBot: JSON.parse(match.seats[other(playerColor)])[2] ?? undefined,
                 rating: this.ratings.get(id), opponentRating: this.ratings.get(match.seats[other(playerColor)]) };
             this.peers.get(id)?.send({ type: 'chess:view', payload, ts: now });

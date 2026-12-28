@@ -6,6 +6,8 @@ export interface TableIdentity {
     operator: string;
     player: string;
     name?: string;
+    /** The player's id on the site, for a request for friendship; none for players of other operators. */
+    contact?: string;
 }
 
 export interface TableServerOptions {
@@ -22,6 +24,7 @@ export interface TableServerOptions {
 interface Player {
     id: string;
     name: string;
+    contact?: string;
     peer: ServerPeer | null;
     table: Table | null;
     seat: number;
@@ -37,7 +40,7 @@ interface Player {
 
 interface Table {
     seats: (Player | null)[];
-    names: { name: string; bot: boolean }[];
+    names: { name: string; bot: boolean; contact?: string }[];
     core: TableCore;
 }
 
@@ -154,7 +157,7 @@ export class TableServer implements LocalServer {
             if (old && old !== peer) old.send({ type: 'table:closed', payload: { reason: 'elsewhere' }, ts: Date.now() });
         }
         const name = String(identity.name ?? '').trim().slice(0, NAME_LENGTH) || 'Играч';
-        player = { id, name, peer, table: null, seat: 0, log: [], sent: 0, since: 0, offeredAt: 0, bots: null };
+        player = { id, name, contact: identity.contact, peer, table: null, seat: 0, log: [], sent: 0, since: 0, offeredAt: 0, bots: null };
         this.players.set(id, player);
         this.wait(player);
         this.waiting.push(player);
@@ -257,7 +260,7 @@ export class TableServer implements LocalServer {
                 [list[i], list[j]] = [list[j], list[i]];
             }
         }
-        const table = { seats, names: seats.map((p, i) => ({ name: p?.name ?? 'Бот ' + names[i], bot: !p })) } as Table;
+        const table = { seats, names: seats.map((p, i) => ({ name: p?.name ?? 'Бот ' + names[i], bot: !p, contact: p?.contact })) } as Table;
         const host: TableHost = {
             variant: this.variant,
             random: this.random,

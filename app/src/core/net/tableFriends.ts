@@ -4,33 +4,41 @@ import type { WireMessage } from '../../game/base/GameNetwork';
 import type { Stage } from '../Stage';
 import { api, popup } from '../../../../shared/social';
 
-let opponents: string[] = [];
+interface Opponent { name: string; /** The id on the site; none: cannot be asked for friendship. */ contact?: string }
+/** Everybody else at the table who is not a plain bot. */
+let opponents: Opponent[] = [];
 let redraw: (() => void) | undefined;
 
 /** Only the server's match roster is used. Local placeholders are never sent as requests. */
 export function roster({ type, payload }: WireMessage) {
     const previous = opponents;
-    const data = payload as { players?: {name:string; bot:boolean}[]; opponentName?:string; names?:Record<string,string>; seat?:number };
-    if (type === 'table:start') opponents = data.players?.slice(1).filter(p => !p.bot).map(p=>p.name) ?? [];
-    if (type === 'table:left' && payload) opponents = opponents.filter(n=>n !== (payload as {name:string}).name);
-    if (type === 'chess:view') opponents = data.opponentName ? [data.opponentName] : [];
-    if (type === 'belot:view') opponents = Object.values(data.names ?? {}).filter(Boolean);
+    const data = payload as { players?: {name:string; bot:boolean; contact?:string}[]; opponentName?:string; opponentContact?:string; names?:Record<string,string>; contacts?:Record<string,string> };
+    if (type === 'table:start') opponents = data.players?.slice(1).filter(p => !p.bot) ?? [];
+    if (type === 'table:left' && payload) opponents = opponents.filter(o=>o.name !== (payload as {name:string}).name);
+    if (type === 'chess:view') opponents = data.opponentName ? [{ name: data.opponentName, contact: data.opponentContact }] : [];
+    if (type === 'belot:view') opponents = Object.entries(data.names ?? {}).filter(([,name])=>name).map(([seat,name])=>({ name, contact: data.contacts?.[seat] }));
     if (['table:waiting','belot:waiting','chess:waiting','table:closed'].includes(type)) opponents = [];
-    if (previous.join(' ') !== opponents.join(' ')) redraw?.();
+    if (JSON.stringify(previous) !== JSON.stringify(opponents)) redraw?.();
 }
 
 export function inviteOpponent(name: string) {
-    if (!opponents.length) return;
-    if (!opponents.includes(name)) {
-        if (opponents.length === 1) return inviteOpponent(opponents[0]);
+    // A portrait may show more than the name (a rating): one opponent is meant anyway, of several the player chooses.
+    const opponent = opponents.find(o => o.name === name) ?? (opponents.length === 1 ? opponents[0] : undefined);
+    if (!opponent) {
+        const people = opponents.filter(o => o.contact);
+        if (!people.length) return;
         const {dialog, content, button} = popup('Играчи на масата');
-        for (const player of opponents) content.append(button(player,()=>{dialog.close(); inviteOpponent(player);}));
+        for (const player of people) content.append(button(player.name,()=>{dialog.close(); ask(player);}));
         content.append(button('Назад',()=>dialog.close()));
         return;
     }
+    if (opponent.contact) ask(opponent);
+}
+
+function ask({ name, contact }: Opponent) {
     const { dialog, content, button, note } = popup(name);
     const send = button('Предложи приятелство',async () => {
-        await api('request',{name});
+        await api('request',{player:contact});
         send.remove();
         note.textContent = 'Поканата за приятелство е изпратена.';
     },true);
@@ -49,7 +57,8 @@ export function bindOpponents(stage: Stage) {
     redraw = () => {
         strip.replaceChildren();
         if (hasPortrait(stage.root)) return;
-        for (const name of opponents) {
+        for (const { name, contact } of opponents) {
+            if (!contact) continue;
             const avatar = document.createElement('button');
             avatar.textContent = name.slice(0,1).toUpperCase();
             avatar.setAttribute('aria-label',name);

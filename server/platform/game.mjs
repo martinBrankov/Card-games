@@ -27,6 +27,8 @@ if (tables) {
         return numbers[next++] / 2 ** 32;
     };
 }
+/** Whose players have profiles on the site (friends, invitations): the operator of the site itself, as in policy.mjs. */
+const SITE_OPERATOR = process.env.SITE_OPERATOR || 'gamuko';
 const pathOf = (game) => '/games/' + game;
 const port = Number(process.env.GAME_PORT);
 const service = secret('SERVICE_KEY');
@@ -41,7 +43,7 @@ const played = new Map(
         url.searchParams.set('game', game);
         url.searchParams.set('server', socketUrl(port, game));
         const pools = new Map();
-        matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator }));
+        matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator, table: true }));
         return [game, { game, pools, rated: ratings(game), url: url.href }];
     }),
 );
@@ -199,6 +201,7 @@ server.on('upgrade', async (req, socket, head) => {
         const token = /(?:^|; *)session=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
         requireThat(token);
         const identity = await auth('inspect', token, place.game);
+        if (identity.operator === SITE_OPERATOR && identity.name) identity.contact = identity.player;
         // The player's rating at this game (chess, Belot): the opponent sees it, the matchmaker seats bots near it.
         const rating = await place.rated.of(identity);
         if (socket.destroyed) return;

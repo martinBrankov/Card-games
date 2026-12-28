@@ -85,7 +85,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Bot-players sit at the public chess and Belot tables of gamuko.com; tabla / santase are in their profiles for later and are played only in the background. After the first deploy the 500 Supabase accounts are made one per 12 s (~100 min): the floor of 40 online is reached gradually. Presence is not shown to players anywhere (no online list yet).
 - Open comment **#10** (tabla, `BackgammonBoard[0]`) has no text; asked Martin to write it or delete it.
 - **The offline check site (`tools/check/.site`, esbuild) shows Belot and chess without their table** (backdrop and title only, DOM controls unstyled) – also on `origin/main` before 2026-12-16; the smoke test passes because nothing throws. The real Vite build is fine (checked with `CHECK_SITE=<vite dist built with NODE_ENV=development>`). Not investigated yet; until then look at games through a Vite build, not `.site`.
-- **Code review 2026-12-28** ([review-2026-12-28.md](review-2026-12-28.md)): six open problems in the online play (friends, private tables, the `multiplayer` flag for a group).
+- **Code review 2026-12-28** ([review-2026-12-28.md](review-2026-12-28.md)): all six problems of the online play are fixed.
 - **Code review 2026-12-23** ([review-2026-12-23.md](review-2026-12-23.md), status at its top): every error is fixed since 24.12. E1 (tabla move marking) is published too. Open, because they are not errors: D (copied code), E2 / E3 (Belot, tabla and Santase online), E6, E7, B6, C1, C2, C4.
 - **Code review 2026-12-22** ([review-2026-12-22.md](review-2026-12-22.md), status table at its top): all architecture items fixed on 22.–23.12; open: B2 (copied code within the game families: Holdem / Omaha, Poker / Svara, Hearts / Spades, Chess / Dama, Billiards / Snooker, the sudoku family, board games vs Георги – a kit per family) and B3 (splitting the classes over 600 lines).
 
@@ -102,6 +102,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Tank Guard: overhead tank sprites pivot at the hull. Shots start at the visible muzzle in all four directions.
 
 - Tank Guard (tank-guard): new solo arcade game with five maps, GPT tank atlas and lobby banners, mobile and keyboard controls.
+
+- 2026-12-28 · **Fixed the six problems of the review of 28.12** (Martin: „Да, оправи и шестте проблема. За 5 бота може да приеме на рандом или да откаже приятелството, ако бота няма приятели вероятността да приеме да е по-висока“): details in [review-2026-12-28.md](review-2026-12-28.md). Bot-players can be friends: chance in `friendChance` (`server/platform/social.mjs`), presence from their day plan; they refuse private tables after a moment (no bots there). New browser test `lobby/test_social.py`.
 
 - Pearl Snake: curve the head and tail along the track, overlapping and matching their neighbouring scales.
 

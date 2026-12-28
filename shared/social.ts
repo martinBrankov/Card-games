@@ -18,14 +18,31 @@ const messages: Record<number,string> = {
     429: 'Достигнат е лимитът за покани.',
 };
 
+/** A refusal of the server (`status`) or no connection (0). */
+export class SocialError extends Error {
+    constructor(readonly status: number) { super(messages[status] || 'Няма връзка. Опитай пак.'); }
+}
+const statusOf = (e: unknown) => e instanceof SocialError ? e.status : 0;
+/** The last token: a page that closes has no time to ask for one. */
+let lastToken = '';
+
+/** Tells the server while the page closes. */
+function beacon(action: string, room: string) {
+    if (lastToken) void fetch(PLATFORM_API + 'social', {
+        method: 'POST', keepalive: true, headers: { authorization: 'Bearer ' + lastToken, 'content-type': 'application/json' },
+        body: JSON.stringify({ action, room }),
+    }).catch(() => {});
+}
+
 export async function api<T = State>(action: string, data: object = {}): Promise<T> {
     const token = await supabaseAccessToken();
-    if (!token) throw Error(messages[401]);
+    if (!token) throw new SocialError(401);
+    lastToken = token;
     const response = await fetch(PLATFORM_API + (action === 'play' ? 'play' : 'social'), {
         method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
         body: JSON.stringify({ action, ...data }), signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok) throw Error(messages[response.status] || 'Няма връзка. Опитай пак.');
+    }).catch(() => { throw new SocialError(0); });
+    if (!response.ok) throw new SocialError(response.status);
     return response.json();
 }
 
@@ -186,7 +203,13 @@ export async function privateTable(game: string, name: string, seats: number, va
     };
     const load = () => refresh().catch(e => note.textContent = e.message);
     const timer = setInterval(load,4000);
-    dialog.addEventListener('close',()=>{ clearInterval(timer); if (!leaving) void api('cancel',{room}).catch(()=>{}); });
+    const gone = () => { if (!leaving) beacon('cancel',room); };
+    addEventListener('pagehide',gone);
+    dialog.addEventListener('close',()=>{
+        clearInterval(timer);
+        removeEventListener('pagehide',gone);
+        if (!leaving) void api('cancel',{room}).catch(()=>{});
+    });
     await load();
 }
 
@@ -194,34 +217,45 @@ export async function privateTable(game: string, name: string, seats: number, va
 async function waitForRoom(room: string, game: string, variant: string, title: string) {
     const { dialog, button, content, note } = popup(title);
     const count = label('p','Чакаме другите играчи…');
+    let closed = false; // the table is gone: nothing to leave
+    let failed = false; // „Напусни“ did not reach the server: the next press closes all the same (the seat frees itself)
     const leave = button('Напусни',async () => {
-        await api('leave',{room});
+        try { if (!closed && !failed) await api('leave',{room}); }
+        catch (e) {
+            if (statusOf(e) !== 403 && statusOf(e) !== 409) { failed = true; leave.textContent = 'Затвори'; throw e; }
+        }
         dialog.close();
     });
     content.append(count,leave);
     dialog.oncancel = e => { e.preventDefault(); leave.click(); };
     let launching = false;
     async function refresh() {
-        if (!dialog.open || launching) return;
+        if (!dialog.open || launching || closed) return;
         try {
             const state = await api<{here:number;seats:number}>('ready',{room});
             if (!dialog.open || launching) return;
             count.textContent = 'На масата · ' + state.here + ' / ' + state.seats;
+            note.textContent = '';
+            failed = false;
+            leave.textContent = 'Напусни';
             if (state.here === state.seats) {
                 launching = true;
                 leave.disabled = true;
                 await enter(game,variant,room);
             }
         } catch (e) {
-            note.textContent = (e as Error).message;
-            leave.disabled = false;
-            leave.textContent = 'Затвори';
-            leave.onclick = () => dialog.close();
             launching = false;
+            leave.disabled = false;
+            // A lost connection passes: the seat is kept and the next check goes on. Only a refusal ends the waiting.
+            closed = statusOf(e) === 403;
+            note.textContent = closed ? 'Масата вече е закрита.' : (e as Error).message;
+            if (closed) leave.textContent = 'Затвори';
         }
     }
     const timer = setInterval(refresh,4000);
-    dialog.addEventListener('close',()=>clearInterval(timer));
+    const gone = () => { if (!launching && !closed) beacon('leave',room); };
+    addEventListener('pagehide',gone);
+    dialog.addEventListener('close',()=>{ clearInterval(timer); removeEventListener('pagehide',gone); });
     await refresh();
 }
 

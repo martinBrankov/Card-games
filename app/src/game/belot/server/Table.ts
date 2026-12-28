@@ -41,6 +41,8 @@ export interface TableView {
     bots: Partial<Record<Seat, string>>;
     /** The other players' names from the lobby, and everyone's ratings where the platform keeps them. */
     names?: Partial<Record<Seat, string>>;
+    /** The other players' ids on the site, of those who can be asked for friendship. */
+    contacts?: Partial<Record<Seat, string>>;
     ratings?: Partial<Record<Seat, number>>;
     /** Seats the server plays for: their time ran out or they left. */
     away?: Seat[];
@@ -88,6 +90,7 @@ export const TABLE_PACE: TablePace = { turn: 30_000, away: 1_200, trick: 950, sc
 export interface TableHost {
     connected(id: string): boolean;
     name(id: string): string | undefined;
+    contact(id: string): string | undefined;
     rating(id: string): number | undefined;
     send(id: string, view: TableView): void;
     /** The match is over and the table is free. `result`: null if nobody won; `brokenOff`: it ended without its last view. */
@@ -331,6 +334,7 @@ export class Table {
         return {
             bots: bySeat(botName),
             names: bySeat((id) => (this.seatOf(id) === seat ? undefined : this.host.name(id))),
+            contacts: bySeat((id) => (this.seatOf(id) === seat ? undefined : this.host.contact(id))),
             ratings: bySeat((id) => this.host.rating(id)),
             away: this.players.filter((id) => this.away.has(id)).map((id) => local(this.seatOf(id))),
             clock: this.clock ? { left: Math.max(0, this.clock.end - Date.now()), total: this.clock.total } : undefined,

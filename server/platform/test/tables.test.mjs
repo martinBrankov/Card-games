@@ -9,7 +9,7 @@ async function tables(t, name, games, bots) {
     const auth = await fake(t, (path, { token, game }) => {
         const [player, only, options] = people.get(token) ?? [];
         if (!player || only !== game) return { status: 403 };
-        return { token, operator: 'X', player, pool: 'p', name: player, ...options };
+        return { token, operator: 'gamuko', player, pool: 'p', name: player, ...options };
     });
     const policy = await fake(t, () => ({ pool: 'p' }));
     const seats = await fake(t, () => bots);
@@ -96,6 +96,7 @@ for (const variant of ['tapa','dilbara']) test('private tabla games exclude the 
     const d = await join('Dora',room);
     await until(()=>a.last('table:view') && d.last('table:view'));
     assert.equal(a.last('table:start').players[1].name,'Dora');
+    assert.equal(a.last('table:start').players[1].contact,'Dora','who can be asked for friendship');
     assert.equal(b.last('table:start'),undefined);
     assert.equal(c.last('table:start'),undefined);
     for (const seat of [a,d]) {

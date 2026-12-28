@@ -24,6 +24,7 @@ node lobby/check.mjs
 "$PY" lobby/test_account.py
 "$PY" lobby/test_password.py
 "$PY" lobby/test_remember.py
+"$PY" lobby/test_social.py
 "$PY" backoffice/test.py
 node --test server/lobby-auth/test.mjs
 # The platform's database and wallet need PostgreSQL's programs (PG_BIN, on Windows the usual folder) and the package pg

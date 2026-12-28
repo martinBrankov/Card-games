@@ -158,7 +158,7 @@ function personaSeat(engine, game, persona) {
             void act(v, current);
         },
     };
-    session = engine.connect(peer, { operator: '', player: persona.id, name: persona.name, rating: persona.rating });
+    session = engine.connect(peer, { operator: '', player: persona.id, contact: persona.id, name: persona.name, rating: persona.rating });
     session.receive({ type: game + ':join', ts: Date.now() });
 }
 
