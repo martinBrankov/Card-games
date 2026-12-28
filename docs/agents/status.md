@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Spider** — one upper-left rank and one centred suit per face, fitted to the visible area in long columns.
+
 - **3-5-8** — select a card then a pending recipient, with remaining counts and named incoming swaps. Tested both directions on mobile and the exchange rules.
 
 - **Spider** — dedicated large indices, double face-up spacing and compact indices for long columns. Checked all three suit modes, deal, undo and a 23-card column.

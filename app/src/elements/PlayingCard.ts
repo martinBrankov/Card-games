@@ -113,7 +113,7 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private drawnFaceFor = '';
     private exposedHeight?: number;
 
-    /** A covered solitaire card shows only its index, without a clipped second rank. */
+    /** Fit the suit inside the visible portion of a stacked card. */
     setExposedHeight(height?: number): void {
         if (this.exposedHeight === height) return;
         this.exposedHeight = height;
@@ -245,7 +245,7 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
         this.drawCardFace();
     }
 
-    /** Keep both marks in the exposed strip and repeat them on the uncovered card. */
+    /** One corner rank and one central suit, even in narrow solitaire columns. */
     private drawLargeIndex(): void {
         const { rank, suit } = this.config.card;
         const a = this.assets();
@@ -263,19 +263,15 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
             label.position.set(w * x, h * y);
             this.face.addChild(label);
         };
-        if (this.exposedHeight !== undefined && this.exposedHeight < h * 0.56) {
-            // In very tall columns the rank and suit share one line.
-            const y = -0.5 + this.exposedHeight / (2 * h);
-            const size = Math.min(0.5, this.exposedHeight / w);
-            mark(rank, -0.26, y, size, 0.38);
-            mark(SUIT_SYMBOL[suit], 0.19, y, size, 0.39);
-            return;
+        const visible = this.exposedHeight ?? h;
+        const rankSize = Math.min(0.5, visible / w);
+        mark(rank, -0.27, -0.5 + Math.min(0.19, visible / (2 * h)), rankSize, 0.37);
+        if (visible < h * 0.7) {
+            // Leave room for the rank when the next card covers the centre.
+            mark(SUIT_SYMBOL[suit], 0.15, -0.5 + visible * 0.55 / h, Math.min(0.66, visible / w), 0.47);
+        } else {
+            mark(SUIT_SYMBOL[suit], 0, 0.07, 0.91, 0.74);
         }
-        mark(rank, -0.285, -0.31, 0.49, 0.35);
-        mark(SUIT_SYMBOL[suit], -0.285, -0.065, 0.46, 0.34);
-        if (this.exposedHeight !== undefined) return;
-        mark(rank, 0.165, -0.10, 0.66, 0.55);
-        mark(SUIT_SYMBOL[suit], 0.165, 0.25, 0.70, 0.56);
     }
 
     private drawCardFace(): void {
