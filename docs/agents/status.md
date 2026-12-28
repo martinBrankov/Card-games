@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Tabla: show a red X for blocked continuations after a legal first step. Tested 2+5 in both orders.
+
 - **Tabla** — Classic, Tapa (pinned checkers) and Dilbara (same direction and ascending doubles), with per-variant online rotation. Loader stays until the game starts.
 
 - **Runner** — kilometre captures pause until CONTINUE. Autumn scoreboard with centred coin counter, baked with runner-hud.mjs.

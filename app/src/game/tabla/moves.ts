@@ -97,20 +97,21 @@ export function reachFrom(ctx: TablaContext, from: number | 'bar'): Reach[] {
     const add = (r: Reach) => {
         const at = out.findIndex((o) => o.to === r.to);
         if (at === -1) out.push(r);
-        else if (r.open && !out[at].open) out[at] = r;
+        else if (r.open && (!out[at].open || r.steps.length < out[at].steps.length)) out[at] = r;
     };
-    for (const die of [...new Set(diceLeft(ctx))]) {
-        const s = movesNow(ctx).find((m) => m.from === from && m.die === die);
-        if (s) add({ to: s.to, dice: [die], steps: [s], open: true });
-        else {
-            const to = landing(from, die, ctx.turn, ctx.rules.variant);
-            if (to !== 'off') add({ to, dice: [die], steps: [], open: false });
-        }
-    }
+    // Follow only legal prefixes. Show the first blocked landing, unless another order reaches it.
     const walk = (c: TablaContext, at: number | 'bar', steps: Step[]) => {
-        for (const s of movesNow(c).filter((m) => m.from === at)) {
+        const moves = movesNow(c).filter((m) => m.from === at);
+        for (const die of new Set(diceLeft(c))) {
+            const s = moves.find((m) => m.die === die);
+            const dice = [...steps.map((d) => d.die), die];
+            if (!s) {
+                const to = landing(at, die, c.turn, c.rules.variant);
+                if (to !== 'off') add({ to, dice, steps: [], open: false });
+                continue;
+            }
             const all = [...steps, s];
-            if (all.length >= 2) add({ to: s.to, dice: all.map((d) => d.die), steps: all, open: true });
+            add({ to: s.to, dice, steps: all, open: true });
             if (s.to !== 'off') walk(step(c, s.from, s.to).context, s.to, all);
         }
     };

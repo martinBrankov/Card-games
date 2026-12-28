@@ -82,6 +82,15 @@ check('opening 3-1: 16 plays', legalPlays(initialPosition(), 'w', [3, 1]).length
     const back = reachFrom(opening, 24);
     check('3-5 from 24: 19 is held by 5 black (red, not playable), 21 and on to 16 open', show(back) === '16:3+5 19!:5 21:3', show(back));
     check('the red place has no steps', back.find((r) => r.to === 19)!.steps.length === 0);
+    for (const dice of [[5, 2], [2, 5]] as [number, number][]) {
+        const start = at(dice);
+        const marks = reachFrom(start, 24);
+        check('only 2 starts, 17 blocked: red 2+5', show(marks) === '17!:2+5 19!:5 22:2' && marks.find(r => r.to === 17)?.steps.length === 0, show(marks));
+        start.position.points[17] = 0;
+        check('only 2 starts, 17 open: playable 2+5', show(reachFrom(start, 24)) === '17:2+5 19!:5 22:2');
+        start.position.points[22] = -2;
+        check('neither die starts: no sum', show(reachFrom(start, 24)) === '19!:5 22!:2');
+    }
     const moved = step(opening, 13, 10).context;
     check('after one die only the other one is shown', show(reachFrom(moved, 8)) === '3:5' && show(reachFrom(moved, 10)) === '5:5', `${show(reachFrom(moved, 8))} | ${show(reachFrom(moved, 10))}`);
     const doubles = at([2, 2]);
