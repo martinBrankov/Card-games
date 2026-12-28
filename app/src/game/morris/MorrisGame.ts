@@ -2,7 +2,7 @@ import { Subscription, timer } from 'rxjs';
 import { type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
-import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
+import { boardRoomAspect, fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { HAND_FIELD, MorrisFactory, type MorrisComponents } from './MorrisFactory';
 import type { MorrisLogic } from './MorrisLogic';
 import { DEFAULT_MORRIS_CONFIG, type MorrisConfig } from './config';
@@ -306,15 +306,21 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 76, 130, { outside: 0.14 });
+        // On shorter phones the prompt shares the player row. Keep the board fixed across turns.
+        const outside = 0.12;
+        const compact = boardRoomAspect(size, 74, 128) < 1 + 2 * outside;
+        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 74, compact ? 74 : 128, { outside });
         place(p.menu, 10, 8);
         if (!placeInTopRow(size, p.title, true)) place(p.title, 200, 32);
-        place(p.botPortrait, 121, inset + 38);
-        place(p.botName, 163, inset + 19);
-        place(p.playerPortrait, 121, bottom + 38);
-        place(p.playerName, 163, bottom + 19);
-        center(p.turn, bottom + 76);
-        center(p.buttons, bottom + 76);
+        place(p.botPortrait, 136, inset + 37);
+        place(p.botName, 178, inset + 18);
+        const split = compact && (p.turn.visible || this.phase() === 'over');
+        place(p.playerPortrait, split ? 37 : 136, bottom + 37);
+        place(p.playerName, split ? 78 : 178, bottom + 18);
+        for (const control of [p.turn, p.buttons]) {
+            if (compact) place(control, 207, bottom + 14);
+            else center(control, bottom + 74);
+        }
         place(p.banner, 200, middle);
     }
 
@@ -322,18 +328,18 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     private layoutWide(size: SceneSize): void {
         const p = this.parts;
         const { layoutWidth: bw, layoutHeight: bh } = p.board;
-        const H = Math.max(bh + 60, 560);
-        const { place, center } = fitFrame(size, { width: bw + 480, height: H });
+        const H = bh * 1.28;
+        const { place, center } = fitFrame(size, { width: bw + 360, height: H });
         const by = (H - bh) / 2;
-        const x0 = bw + 70;
-        const pc = x0 + 190;
+        const x0 = bw + 50;
+        const pc = x0 + 145;
         place(p.board, 30, by);
         place(p.banner, 30 + bw / 2, by + bh / 2);
         place(p.menu, x0, 12);
         if (!placeInTopRow(size, p.title, true)) place(p.title, pc + 30, 36);
         const row = (portrait: Placeable, name: Placeable, y: number) => {
-            place(portrait, pc - 79, y + 20);
-            place(name, pc - 37, y);
+            place(portrait, pc - 64, y + 20);
+            place(name, pc - 22, y);
         };
         row(p.botPortrait, p.botName, by + 60);
         center(p.turn, pc, H / 2 - 22);

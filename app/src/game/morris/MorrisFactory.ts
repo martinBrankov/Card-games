@@ -30,7 +30,7 @@ export function boardFields(): { x: number; y: number }[] {
     const step = (1 - 2 * BOARD_MARGIN) / 6;
     const points = COORDS.map(([c, r]) => ({ x: BOARD_MARGIN + c * step, y: BOARD_MARGIN + (6 - r) * step }));
     const hand = (y: number) => Array.from({ length: PIECES }, (_, i) => ({ x: 0.1 + i * 0.1, y }));
-    return [...points, ...hand(1.085), ...hand(-0.085)];
+    return [...points, ...hand(1.07), ...hand(-0.07)];
 }
 
 /** Creates the components (the gold skin, like Шах and Шашки) and the logic. */
@@ -46,7 +46,7 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
         const t = this.config.texts;
         const gold = this.gold;
         const pieces = this.pieceAssets;
-        const plate = (text: string) => this.create(TextPlate, { width: 150, height: 38, texts: { text }, color: gold.cream, assets: { background: gold.namePlate(), icon: null } });
+        const plate = (text: string) => this.create(TextPlate, { width: 120, height: 38, texts: { text }, color: gold.cream, assets: { background: gold.namePlate(), icon: null } });
         const portrait = (role: string) => this.create(Portrait, { size: 66, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: gold.glow } });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
@@ -57,9 +57,9 @@ export class MorrisFactory extends GameFactory<MorrisConfig, MorrisComponents, M
             board: this.create(PathBoard, { size: 340, fields: boardFields(), pieceSize: 0.088, assets: { board: this.asset('morrisBoard'), pieces } }),
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
-            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: '' }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }).asHint(false),
+            turn: this.create(TextPlate, { width: 188, height: 46, texts: { text: '' }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: pieces.w } }).asHint(false),
             buttons: this.create(ActionBar, {
-                maxWidth: 220,
+                maxWidth: 188,
                 buttonHeight: 46,
                 gap: 12,
                 font: 'serif',
