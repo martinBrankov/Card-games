@@ -1,5 +1,5 @@
 import {
-    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RabbitView, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, RabbitView, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, TrickHistory, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -190,6 +190,16 @@ export const COMPONENTS: LibraryEntry[] = [
     component('CardTable', ({ create }) => {
         const table = create(CardTable, { width: 280, height: 170, cardWidth: 70, texts: { hint: 'Плъзни карта нагоре' } });
         return [{ caption: 'маса за взятка', part: fixed(table, 280, 170, 0.5, 0.5) }];
+    }),
+    component('TrickHistory', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const history = make(TrickHistory, {
+            assets: gold?.cards ?? {},
+            texts: { title: 'Моите взятки', empty: 'Няма взятки', total: 'Общо', points: 'т.' },
+        });
+        history.commands.emit('add', { cards: [{ rank: 'A', suit: 'H' }, { rank: '10', suit: 'H' }], points: 21 });
+        history.commands.emit('open');
+        return [{ caption: 'Сантасе · спечелена взятка', part: history }];
     }),
     component('TrickArea', ({ create, gold }) => {
         const make = gold ? gold.create : create;
@@ -951,6 +961,11 @@ export const COMPONENTS: LibraryEntry[] = [
         view.commands.emit('frame', {
             phase: 'playing', time: 1, x: 250, h: 0, vx: 0, vy: 0, facing: 1, standing: 0, hearts: 2, carrots: 4, gems: 0, kills: 0, safe: 0, hurt: 0, hit: 0.2,
             end: 1400, level: 1, room: -1, pads: [{ x: 415, h: 135, w: 234 }], doors: [], relics: [0], coins: 12, crouching: false,
+            charge: { glide: 10, climb: 10, swing: 10, dive: 36 }, doorHeights: [], entrance: -1, zones: [],
+            scuba: false, weapon: 'bolt', bagOpen: false, mapOpen: false, testing: false, completed: 0, shots: [],
+            swimming: false, climbing: false, gliding: false, takeoff: 0, airJump: false,
+            ammo: { sling: 12, blaster: 18, bomb: 3, grenade: 5 }, refill: { sling: 0, blaster: 0, bomb: 0, grenade: 0 },
+            totals: { carrots: 5, gems: 1, kills: 1, end: 1400 },
             items: [{ kind: 'gem', x: 415, h: 200, taken: false }, { kind: 'carrot', x: 150, h: 56, taken: false }],
             foes: [{ x: 360, h: 0, fly: false, left: true, beaten: false }],
         });
@@ -965,14 +980,14 @@ export const COMPONENTS: LibraryEntry[] = [
                 { id: 2, kind: 'branch', x: 170, y: 0, w: 72, h: 212 },
                 { id: 3, kind: 'logs', x: 290, y: 214, w: 58, h: 26 },
             ],
-            items: [{ kind: 'acorn', x: 120, y: 200 }, { kind: 'acorn', x: 144, y: 226 }, { kind: 'acorn', x: 190, y: 230 }, { kind: 'acorn', x: 216, y: 230 }, { kind: 'leaf', x: 262, y: 70 }],
+            items: [{ kind: 'coin', x: 120, y: 200 }, { kind: 'coin', x: 144, y: 226 }, { kind: 'coin', x: 190, y: 230 }, { kind: 'coin', x: 216, y: 230 }, { kind: 'heart', x: 262, y: 70 }],
             distance: 900,
             time: 1,
             hearts: 2,
             maxHearts: 3,
             over: false,
         });
-        return [{ caption: 'есенна гора по залез · лисичката скача над пън, нисък клон, дънери, жълъди и златно листо, сърцата горе', part: track }];
+        return [{ caption: 'есенна гора по залез · лисичката скача над пън, нисък клон, дънери, монети и допълнителен живот', part: track }];
     }),
     component('ColouringBoard', ({ create }) => {
         // a little house of areas (the game's pictures are the same kind of data)

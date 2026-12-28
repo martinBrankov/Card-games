@@ -7,7 +7,7 @@ import type { CardTheme } from '../../../src/elements/base/look';
 
 test('Black Peter keeps its own face while an ordinary two of spades uses the table deck', () => {
     const context = defaultContext();
-    const table = { deck: new Map([['2S', Texture.WHITE]]) } as CardTheme;
+    const table = { deck: new Map<string, Texture>([['2S', Texture.WHITE]]) } as CardTheme;
     const theme = { ...context.theme, look: { ...context.theme.look, table } };
     const textures = (node: Container): Texture[] => node instanceof Sprite ? [node.texture] : node.children.flatMap(textures);
     for (const special of [true, false]) {
