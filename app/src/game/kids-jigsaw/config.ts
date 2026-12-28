@@ -4,7 +4,6 @@ import { KIDS_LEVELS } from '../kids-kit/KidsKit';
 /** Input layer of „Пъзел от 4–9 парчета“: texts (Bulgarian), the first level, the asset pack. */
 export interface KidsJigsawConfig extends PuzzleConfig {
     texts: PuzzleTexts & {
-        skip: string;
         won: string;
     };
 }
@@ -22,7 +21,6 @@ export const DEFAULT_KIDS_JIGSAW_CONFIG: KidsJigsawConfig = {
             'Малки (3+): 4 парчета и бледа картинка в рамката; средни (4+): 9 парчета с бледа картинка; големи (5+): 9 парчета без нея.',
             'Цялата картинка – „Браво!“, звезди и нова картинка.',
         ].join('\n'),
-        skip: 'ДРУГА КАРТИНКА',
         won: 'Браво!',
     },
 };

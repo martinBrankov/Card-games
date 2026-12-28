@@ -77,10 +77,7 @@ export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawComma
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
         this.listen(p.table.output.on('drop'), ({ piece, slot }) => this.logic.send({ type: 'DROP', piece, slot }));
-        this.listen(p.tools.output.on('action'), () => {
-            this.clearWait();
-            this.logic.send({ type: 'NEXT' });
-        });
+        this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends KidsJigsawEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', (e) => {
             this.level = e.level;
@@ -116,7 +113,6 @@ export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawComma
         if (!s) return;
         const phase: KidsJigsawPhase = s.hasTag('done') ? 'done' : 'playing';
         this.notify('phase', phase);
-        this.showReplay(phase === 'done');
         this.p.stars.commands.emit('setText', String(s.context.wins));
         this.p.table.commands.emit('setInteractive', phase === 'playing');
     }
