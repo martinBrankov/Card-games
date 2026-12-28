@@ -5,11 +5,6 @@ import { type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 const HARE_LEAD = 154;
-const followCamera = (capture = 0) => {
-    const t = Math.max(0, (capture - 0.68) / 0.32);
-    return t * t * (3 - 2 * t);
-};
-
 const counter = (fontSize: number) => new Text({
     resolution: 2,
     style: {
@@ -36,6 +31,7 @@ export interface RunnerTrackConfig {
         valley: string | null;
         trail: string | null;
         verge: string | null;
+        hud: string | null;
         runnerCoinImage: string | null;
         maple: string | null;
         pines: string | null;
@@ -124,6 +120,7 @@ const DEFAULTS: RunnerTrackConfig = {
         valley: null,
         trail: null,
         verge: null,
+        hud: null,
         runnerCoinImage: null,
         maple: null,
         pines: null,
@@ -186,9 +183,9 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     private readonly flights: (RunnerTrackCommands['collectItem'] & { age: number })[] = [];
     private readonly pulse = { heart: 0, coin: 0 };
     private readonly coinCount = counter(19);
-    private readonly distanceText = counter(21);
+    private readonly distanceText = counter(18);
     private readonly lifeCount = counter(19);
-    private readonly stageText = counter(13);
+    private readonly stageText = counter(12);
     private readonly view = new Container({ label: 'view' });
     private readonly clip = new Graphics();
     private readonly bursts: { x: number; y: number; colour: number; born: number }[] = [];
@@ -199,10 +196,10 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     constructor(settings?: Settings<RunnerTrackConfig>, context?: ComponentContext) {
         super('RunnerTrack', DEFAULTS, settings, context);
         this.view.addChild(this.back, this.scenery, this.things, this.lifeCount, this.coinCount, this.distanceText, this.stageText);
-        this.stageText.anchor.set(1, 0.5);
+        this.stageText.anchor.set(0.5);
         this.lifeCount.anchor.set(0, 0.5);
         this.coinCount.anchor.set(0.5);
-        this.distanceText.anchor.set(1, 0.5);
+        this.distanceText.anchor.set(0.5);
         this.addChild(this.land, this.view, this.clip, this.near);
         this.view.mask = this.clip;
         this.eventMode = 'static';
@@ -294,8 +291,8 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
             this.landedAt = s.time;
         }
         this.last = s;
-        // Follow the fox after contact. Carry camera travel across stages without awarding metres.
-        const camera = ((s.stage ?? 1) - 1 + followCamera(s.capture)) * HARE_LEAD;
+        // Keep the landscape moving as the fox closes the gap, then hold the catch.
+        const camera = ((s.stage ?? 1) - 1 + Math.min(1, (s.capture ?? 0) / 0.62)) * HARE_LEAD;
         const distance = this.approach + s.distance + camera;
         this.back.visible = this.scenery.visible = !this.landscape(distance);
         if (this.back.visible) this.drawScenery(distance);
@@ -311,8 +308,9 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     /** The hare clears the same ground obstacles as the fox, with room for its ears under branches. */
     private chase(g: Graphics, s: RunnerTrackState, alpha: number): void {
         const { assets, ground, runnerX, runnerW } = this.config;
-        const x = runnerX + HARE_LEAD;
         const t = s.capture;
+        const progress = Math.min(1, (t ?? 0) / 0.62);
+        const x = runnerX + HARE_LEAD + 22 * progress * (2 - progress);
         let lift = 0;
         let frame = Math.floor((s.runner.waiting ? this.approach : s.distance) / 14) % 8;
         if (t === undefined) {
@@ -326,13 +324,8 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
                 break;
             }
         } else {
-            // The rabbit turns to face the fox, then bounds away to start the next chase.
-            frame = 13;
-            if (t > 0.68) {
-                const u = (t - 0.68) / 0.32;
-                lift = 32 * 4 * u * (1 - u);
-                frame = 8 + Math.floor(u * 5);
-            }
+            // Run forward right up to contact and settle under the fox's forepaws.
+            frame = progress < 1 ? Math.floor(progress * 16) % 8 : 13;
         }
         const hare = this.loadedTexture(assets.hare[frame]);
         if (hare) {
@@ -345,17 +338,14 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         }
         if (t === undefined) return this.fox(g, s, alpha);
 
-        // A running leap, paws down on contact, then the camera follows the hare.
-        const u = Math.min(1, t / 0.4);
-        const follow = followCamera(t);
-        const reach = x - runnerX - runnerW - 11;
-        const offset = reach * (u - follow);
-        const pose = u < 1 ? 'jump' : follow > 0 ? 'run' : 'duck';
-        this.fox(g, { ...s, distance: s.distance + reach * follow,
+        const u = Math.max(0, (progress - 0.35) / 0.65);
+        const offset = (HARE_LEAD + 22 - runnerW - 6) * progress;
+        const pose = u === 0 ? 'run' : u < 1 ? 'jump' : 'duck';
+        this.fox(g, { ...s, distance: s.distance + offset,
             runner: { pose, safe: false, y: ground - 64 * 4 * u * (1 - u), vy: (2 * u - 1) * 600,
                 slideSince: s.time - 0.25, duck: 0.5 },
         }, 1, offset);
-        const burst = (t - 0.4) / 0.36;
+        const burst = (t - 0.62) / 0.36;
         if (burst >= 0 && burst <= 1) {
             for (let i = 0; i < 10; i++) {
                 const a = i * Math.PI / 5;
@@ -377,7 +367,9 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
     private drawCounters(g: Graphics, s: RunnerTrackState): void {
         const x = this.config.width / 2;
         const y = 35;
-        const heartX = 24;
+        const hud = this.loadedTexture(this.config.assets.hud);
+        if (hud) g.context.setFillStyle({ alpha: 1 }).texture(hud, 0xffffff, 0, 0, this.config.width, 70);
+        const heartX = 30;
         let pendingHearts = 0;
         for (const flight of this.flights) {
             const t = flight.age / 0.46;
@@ -407,17 +399,18 @@ export class RunnerTrack extends Component<RunnerTrackConfig, RunnerTrackCommand
         if (this.pulse.coin) g.circle(x, y, baseSize * (0.9 - 0.4 * this.pulse.coin)).stroke({ color: 0xffed91, width: 3, alpha: this.pulse.coin });
         this.coin(g, x, y, size);
         this.coinCount.text = String(count);
-        this.coinCount.position.set(x, y + size * 0.07);
+        this.coinCount.position.set(x, y);
         this.coinCount.scale.set(coinScale * Math.min(1, baseSize * 0.72 / this.coinCount.getLocalBounds().width));
         this.distanceText.text = s.distanceLabel ?? '';
-        this.distanceText.position.set(this.config.width - 10, y - 6);
+        this.distanceText.scale.set(Math.min(1, 92 / this.distanceText.getLocalBounds().width));
+        this.distanceText.position.set(this.config.width - 61, y - 8);
         this.stageText.text = s.stageLabel ?? '';
-        this.stageText.position.set(this.config.width - 10, y + 13);
+        this.stageText.position.set(this.config.width - 61, y + 10);
         const lives = Math.max(0, s.hearts - pendingHearts);
         const beat = this.pulse.heart;
         if (beat) g.circle(heartX, y, 23 - 10 * beat).stroke({ color: 0xffdf8b, width: 3, alpha: beat });
         this.heart(g, heartX, y, lives > 0, 28 * heartScale);
-        this.lifeCount.position.set(46, y);
+        this.lifeCount.position.set(50, y);
         this.lifeCount.text = '×' + lives;
     }
 

@@ -25,7 +25,7 @@ const leap = [
 ];
 const rest = [56,117,86,114, 75,143,99,143, 19, 3];
 
-function draw([hx,hy,sx,sy,bx,by,fx,fy,ears,tilt], lookBack) {
+function draw([hx,hy,sx,sy,bx,by,fx,fy,ears,tilt]) {
     const pitch = Math.atan2(sy-hy,sx-hx)*180/Math.PI;
     const length = Math.hypot(sx-hx,sy-hy);
     const paw = (x,y,w,angle,far) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="4.6" transform="rotate(${angle} ${x} ${y})" fill="url(#${far?'shade':'fur'})"/>`;
@@ -55,7 +55,7 @@ function draw([hx,hy,sx,sy,bx,by,fx,fy,ears,tilt], lookBack) {
     <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#eee7de"/><stop offset="1" stop-color="#988789"/></linearGradient>
     <linearGradient id="pink" x2="1" y2=".3"><stop stop-color="#b95851"/><stop offset=".65" stop-color="#ffa69b"/><stop offset="1" stop-color="#ffdbcd"/></linearGradient>
     </defs>
-    <g transform="${lookBack?'translate(160 0) scale(-1 1)':''}">
+    <g>
     ${legs(true)}
     <g transform="translate(${hx} ${hy}) rotate(${pitch})">
         <circle cx="-24" cy="-6" r="11" fill="url(#fur)" stroke="#87584a"/>
@@ -82,5 +82,5 @@ function draw([hx,hy,sx,sy,bx,by,fx,fy,ears,tilt], lookBack) {
     </g></g></svg>`;
 }
 for (const [i, pose] of [...stride,...leap,rest].entries()) {
-    await sharp(Buffer.from(draw(pose,i===13))).resize(160).webp({lossless:true}).toFile(folder+'hare'+String(i).padStart(2,'0')+'.webp');
+    await sharp(Buffer.from(draw(pose))).resize(160).webp({lossless:true}).toFile(folder+'hare'+String(i).padStart(2,'0')+'.webp');
 }

@@ -50,7 +50,7 @@ export interface RunnerContext {
     over: boolean;
 }
 
-export type RunnerEvent = { type: 'JUMP' } | { type: 'DUCK' } | { type: 'TICK'; dt: number } | { type: 'NEW_GAME'; level: string };
+export type RunnerEvent = { type: 'CONTINUE' } | { type: 'JUMP' } | { type: 'DUCK' } | { type: 'TICK'; dt: number } | { type: 'NEW_GAME'; level: string };
 
 export type RunnerEmitted =
     | { type: 'started'; level: string }
@@ -60,4 +60,4 @@ export type RunnerEmitted =
     | { type: 'hit'; hearts: number; kind: ObstacleKind }
     | { type: 'over'; score: number; metres: number };
 
-export type RunnerPhase = 'playing' | 'over';
+export type RunnerPhase = 'playing' | 'complete' | 'over';

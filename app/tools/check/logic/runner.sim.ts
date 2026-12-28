@@ -1,7 +1,7 @@
 /** „Безкрайно бягане“: waiting for the first tap, jumps and the air jump, ducking under a branch, hits and hearts, coins, the speed-up, and a bot that runs far. Run with `node tools/check/logic.mjs runner`. */
 import { slidePose } from '../../../src/components/slidePose';
 import { RunnerLogic } from '../../../src/game/runner/RunnerLogic';
-import { HEART_Y, advance, createContext, duck, jump, metres } from '../../../src/game/runner/moves';
+import { HEART_Y, advance, createContext, duck, jump, metres, nextStage, stageComplete } from '../../../src/game/runner/moves';
 import { STAGE_LENGTH, CATCH_SECONDS, FOX, GROUND, LEVELS, OBSTACLES, obstacleBox, foxBox, overlaps } from '../../../src/game/runner/rules';
 import type { RunnerContext } from '../../../src/game/runner/types';
 
@@ -86,7 +86,10 @@ for (const level of Object.keys(LEVELS)) {
         const caught = advance({ ...c, distance: finish - 1, nextIn: 0 }, DT).context;
         check(level + ' capture ' + stage, caught.distance === finish && caught.catchLeft > 0
             && !caught.obstacles.length && jump(caught).context === caught && duck(caught).context === caught);
-        const next = advance(caught, CATCH_SECONDS).context;
+        const paused = advance(caught, CATCH_SECONDS + DT).context;
+        check(level + ' waits at ' + stage, stageComplete(paused) && paused.stage === stage && paused.distance === finish
+            && advance(paused, 30).context === paused && jump(paused).context === paused && duck(paused).context === paused);
+        const next = advance(nextStage(paused).context, DT).context;
         check(level + ' faster stage ' + next.stage, next.stage === stage + 1 && next.distance > finish
             && next.speed > c.speed && next.coins === 54 && next.hearts === c.hearts && !next.over);
         c = next;
@@ -118,7 +121,8 @@ for (const level of Object.keys(LEVELS)) {
         logic.start({ level, seed: k * 31 + level.length });
         logic.send({ type: 'JUMP' });
         let frames = 0;
-        while (logic.snapshot!.hasTag('playing') && frames++ < 60 * 240) {
+        while (!logic.snapshot!.hasTag('over') && frames++ < 60 * 240) {
+            if (logic.snapshot!.hasTag('complete')) logic.send({ type: 'CONTINUE' });
             const move = bot(logic.snapshot!.context);
             if (move) logic.send({ type: move });
             logic.send({ type: 'TICK', dt: DT });

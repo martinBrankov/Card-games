@@ -39,6 +39,7 @@ const ART = {
     rock: 'runnerRock',
     branch: 'runnerBranch',
     verge: 'runnerVerge',
+    hud: 'runnerAutumnHud',
     coin: 'rabbitCoin',
     heart: 'rabbitHeart',
 } as const;
@@ -73,6 +74,7 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
             runnerH: FOX.h,
             duckH: FOX.duckH,
             assets: {
+                hud: art('hud'),
                 hare: HARE.map(role => this.optionalAsset(role)),
                 verge: art('verge'), runnerCoinImage: art('coin'), heartImage: art('heart'),
                 valley: art('valley'), trail: art('trail'),

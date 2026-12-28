@@ -112,7 +112,7 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
             distance: ctx.distance,
             speed: ctx.speed,
             stage: ctx.stage,
-            capture: ctx.catchLeft ? 1 - ctx.catchLeft / CATCH_SECONDS : undefined,
+            capture: this.phase === 'complete' ? 1 : ctx.catchLeft ? 1 - ctx.catchLeft / CATCH_SECONDS : undefined,
             stageLabel: this.config.texts.stage + ' ' + ctx.stage,
             time: ctx.time,
             hearts: ctx.hearts,
@@ -168,12 +168,24 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
     private showState(): void {
         const s = this.logic?.snapshot;
         if (!s) return;
-        const phase: RunnerPhase = s.hasTag('over') ? 'over' : 'playing';
+        const phase: RunnerPhase = s.hasTag('over') ? 'over' : s.hasTag('complete') ? 'complete' : 'playing';
         if (phase === this.phase) return;
         this.phase = phase;
         this.notify('phase', phase);
         this.p.track.commands.emit('setInteractive', phase === 'playing');
         this.p.tools.commands.emit('showOnly', phase === 'playing' ? ['DUCK', 'JUMP'] : []);
         this.p.again.visible = phase === 'over';
+        if (phase === 'complete') {
+            const t = this.config.texts;
+            const dialog = this.makeDialog({
+                title: t.caught,
+                message: t.nextStage.replace('{stage}', String(s.context.stage + 1)),
+                buttons: [{ value: 'continue', label: t.confirm, gold: true }],
+            });
+            dialog.configure({ dismissValue: null });
+            this.openDialog(dialog, value => {
+                if (value === 'continue') this.logic.send({ type: 'CONTINUE' });
+            });
+        }
     }
 }

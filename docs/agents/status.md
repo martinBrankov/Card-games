@@ -98,7 +98,9 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
-- **Runner** — independent little white bunny with 8 running frames, 5 jumping frames and a look back. Rebuild with `node app/scripts/runner-bunny.mjs` (sharp).
+- **Runner** — kilometre captures pause until CONTINUE. Autumn scoreboard with centred coin counter, baked with runner-hud.mjs.
+
+- **Runner** — independent little white bunny with 8 running frames, 5 jumping frames and a forward-facing catch. Rebuild with `node app/scripts/runner-bunny.mjs` (sharp).
 
 - **Tangram** — procedural stained wood, rounded bevels, engraved solution pattern and side layers below assembled faces.
 

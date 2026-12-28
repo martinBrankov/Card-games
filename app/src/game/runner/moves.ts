@@ -72,6 +72,16 @@ const remaining = (c: RunnerContext) => c.stage * STAGE_LENGTH - c.distance;
 // Leave time to land even after a double jump before the automatic pounce.
 const finishing = (c: RunnerContext) => remaining(c) <= 16 * METRE;
 
+export const stageComplete = (c: RunnerContext) => remaining(c) === 0 && !c.catchLeft && !c.over;
+
+export function nextStage(ctx: RunnerContext): Step {
+    if (!stageComplete(ctx)) return same(ctx);
+    const c = { ...ctx, stage: ctx.stage + 1 };
+    c.speed = speedLimit(c);
+    c.nextIn = c.speed * 0.65;
+    return { context: c, events: [] };
+}
+
 // Each stage is faster, approaching a playable limit. Keep obstacle gaps in seconds.
 function speedLimit(c: RunnerContext): number {
     const top = (LEVELS[c.level] ?? LEVELS.easy).top;
@@ -137,16 +147,12 @@ function spawn(c: RunnerContext): void {
 /** One small step of everything; false once the run is over. */
 function stepAll(c: RunnerContext, h: number, events: RunnerEmitted[]): void {
     const lv = LEVELS[c.level] ?? LEVELS.easy;
-    c.speed = Math.min(speedLimit(c), c.speed + lv.accel * h);
     if (c.catchLeft > 0) {
         c.catchLeft = Math.max(0, c.catchLeft - h);
-        if (!c.catchLeft) {
-            c.stage++;
-            c.speed = speedLimit(c);
-            c.nextIn = c.speed * 0.65;
-        }
+        if (c.catchLeft < 1e-9) c.catchLeft = 0;
         return;
     }
+    c.speed = Math.min(speedLimit(c), c.speed + lv.accel * h);
     const move = Math.min(remaining(c), c.speed * h);
     c.distance += move;
     for (const o of c.obstacles) o.x -= move;
@@ -197,10 +203,10 @@ function stepAll(c: RunnerContext, h: number, events: RunnerEmitted[]): void {
 }
 
 export function advance(ctx: RunnerContext, dt: number): Step {
-    if (ctx.over || dt <= 0) return same(ctx);
+    if (ctx.over || stageComplete(ctx) || dt <= 0) return same(ctx);
     const c: RunnerContext = { ...ctx, obstacles: ctx.obstacles.map((o) => ({ ...o })), items: ctx.items.map((i) => ({ ...i })), time: ctx.time + dt };
     const events: RunnerEmitted[] = [];
     if (c.waiting) return { context: c, events };
-    for (let left = dt; left > 1e-9 && !c.over; left -= STEP_S) stepAll(c, Math.min(STEP_S, left), events);
+    for (let left = dt; left > 1e-9 && !c.over && !stageComplete(c); left -= STEP_S) stepAll(c, Math.min(STEP_S, left), events);
     return { context: c, events };
 }
