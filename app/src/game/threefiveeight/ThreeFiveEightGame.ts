@@ -28,6 +28,7 @@ type Snapshot = NonNullable<ThreeFiveEightLogic['snapshot']>;
 type Emitted<T extends ThreeFiveEightEmitted['type']> = Extract<ThreeFiveEightEmitted, { type: T }>;
 
 const PHASES: ThreeFiveEightPhase[] = ['dealing', 'exchanging', 'trumping', 'discarding', 'playing', 'handOver', 'matchOver'];
+const OPPONENTS = ['west', 'east'] as const;
 const TRUMP_IDS = ['C', 'D', 'H', 'S', 'NT'] as const;
 
 /** The table is laid out on this design frame, scaled to fit the scene. */
@@ -61,6 +62,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     private readonly factory: ThreeFiveEightFactory;
     private parts!: ThreeFiveEightComponents;
     private logic!: ThreeFiveEightLogic;
+    private gift: CardData | null = null;
     private armedCard: string | null = null;
     /** Cards above your hand until you confirm: the kitty (dealer) or a card you got. */
     private staged: CardData[] = [];
@@ -143,23 +145,28 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     }
 
     private onAction(id: string): void {
+        if (id === 'west' || id === 'east') {
+            if (this.gift && this.logic.snapshot?.matches({ hand: 'playerGives' })) {
+                this.logic.send({ type: 'GIVE', card: this.gift, to: id });
+            }
+            return;
+        }
         if (id === 'CONFIRM') return this.confirm();
         if (id === 'NEW_MATCH' && this.logic.snapshot?.hasTag('matchOver')) this.parts.scores.commands.emit('reset');
         if (id === 'NEXT_HAND' || id === 'NEW_MATCH') this.logic.send({ type: id });
     }
 
-    /** Two taps on a card: give it (exchange) or play it. */
+    /** Only ordinary play uses a double tap. */
     private onCardTap(card: CardData): void {
         const snapshot = this.logic.snapshot;
-        if (!snapshot || snapshot.hasTag('discarding')) return;
+        if (!snapshot?.matches({ hand: 'playerMove' })) return;
         const code = cardCode(card);
         if (this.armedCard !== code) {
             this.armedCard = code;
             return;
         }
         this.armedCard = null;
-        if (snapshot.matches({ hand: 'playerGives' })) this.logic.send({ type: 'GIVE', card });
-        else this.logic.send({ type: 'PLAY', card });
+        this.logic.send({ type: 'PLAY', card });
     }
 
     /** „Потвърди“: the kitty swap is done (the cards above are laid down), or the swapped card goes into the hand. */
@@ -167,12 +174,17 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const snapshot = this.logic.snapshot;
         if (snapshot?.matches({ hand: 'playerDiscards' })) return this.logic.send({ type: 'DISCARD', cards: [...this.staged] });
         if (!snapshot?.matches({ hand: 'playerConfirms' })) return;
-        this.logic.send({ type: 'CONFIRM' });
         this.takeStaged();
+        this.logic.send({ type: 'CONFIRM' });
     }
 
     /** Kitty swap: a card picked above and one picked in the hand change places. */
     private onPick(where: 'hand' | 'stage', card: CardData | null): void {
+        if (where === 'hand' && this.logic.snapshot?.matches({ hand: 'playerGives' })) {
+            this.gift = card;
+            this.showRecipients();
+            return;
+        }
         if (!this.logic.snapshot?.matches({ hand: 'playerDiscards' })) return;
         if (where === 'hand') this.pickHand = card;
         else this.pickStage = card;
@@ -224,6 +236,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
      * (the card you must give back is lit in your hand) or the card you got back.
      */
     private onSwapped(swap: Swap): void {
+        this.gift = null;
         this.returnTo = swap.to === 'south' ? this.portraitPoint(swap.from) : null;
         const t = this.config.texts;
         const names = this.config.names;
@@ -357,6 +370,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
 
     private clearTable(): void {
         this.returnTo = null;
+        this.gift = null;
         this.armedCard = null;
         this.staged = [];
         this.pickHand = this.pickStage = null;
@@ -442,7 +456,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         watch(hintOf, (hint) => this.showHint(hint));
         watch(playableKey, () => this.refreshHand());
         watch((s) => (s.hasTag('playing') ? s.context.turn : giverOrNull(s)), (turn) => SEATS.forEach((seat) => this.parts.portraits[seat].commands.emit('setActive', seat === turn)));
-        watch((s) => SEATS.map((seat) => `${s.context.tricks[seat]}/${s.context.quotas[seat]}`).join(), () => this.showNames());
+        watch((s) => exchangeKey(s) + SEATS.map((seat) => `${s.context.tricks[seat]}/${s.context.quotas[seat]}`).join(), () => this.showNames());
         watch((s) => `${s.context.dealer}:${String(s.context.trump)}`, () => this.showDealer());
         watch((s) => s.hasTag('handOver') || s.hasTag('matchOver'), (over) => {
             fadeShown(this.parts.scores, over);
@@ -461,13 +475,31 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.reflow();
     }
 
-    /** A short instruction while the player must act (a banner that stays). */
+    private showRecipients(): void {
+        const { texts, names } = this.config;
+        const pending = this.logic.snapshot!.context.exchanges;
+        const players: string[] = [];
+        for (const id of OPPONENTS) {
+            const count = pending.filter((e) => e.from === 'south' && e.to === id).length;
+            if (!count) continue;
+            const label = `${names[id]} × ${count}`;
+            players.push(label);
+            this.parts.actions.commands.emit('setLabel', { id, label });
+            this.parts.actions.commands.emit('setEnabled', { id, enabled: !!this.gift });
+        }
+        const title = this.gift ? texts.chooseRecipient.replace('{card}', this.gift.rank + texts.suits[this.gift.suit]) : texts.giveHint;
+        this.showBanner({ title, subtitle: texts.drawing.replace('{players}', players.join(' · ')) });
+    }
+
     private showHint(hint: string | null): void {
         if (!hint) return;
-        const ctx = this.logic.snapshot!.context;
         const t = this.config.texts;
         if (hint === 'trump') this.flash({ title: t.trumpHint }, SWAP_MS);
-        else this.flash({ title: t.giveHint.replace('{name}', this.config.names[ctx.exchanges[0]?.to ?? 'east']) }, SWAP_MS);
+        else if (hint.startsWith('give:')) this.showRecipients();
+        else {
+            const { from } = this.logic.snapshot!.context.exchanges[0];
+            this.showBanner({ title: t.taking.replace('{from}', this.config.names[from]) });
+        }
     }
 
     /** Only legal cards can be tapped, and only when it is the player's move or gift. */
@@ -491,6 +523,11 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const ctx = this.logic.snapshot?.context;
         if (!ctx) return;
         for (const seat of SEATS) {
+            if (seat !== 'south' && this.logic.snapshot?.hasTag('exchanging')) {
+                const remaining = ctx.exchanges.filter((e) => (e.from === 'south' && e.to === seat) || (e.to === 'south' && e.from === seat)).length;
+                this.parts.portraits[seat].commands.emit('setName', remaining ? `${this.config.names[seat]} × ${remaining}` : this.config.names[seat]);
+                continue;
+            }
             const quota = ctx.quotas[seat];
             this.parts.portraits[seat].commands.emit('setName', quota ? `${this.config.names[seat]} ${ctx.tricks[seat]}/${quota}` : this.config.names[seat]);
         }
@@ -573,6 +610,9 @@ function phaseOf(snapshot: Snapshot): ThreeFiveEightPhase | null {
 
 /** Buttons for now: trump choice, „lay down“, next deal / new game. */
 function barsOf(snapshot: Snapshot): string[] {
+    if (snapshot.matches({ hand: 'playerGives' })) {
+        return OPPONENTS.filter((id) => snapshot.context.exchanges.some((e) => e.from === 'south' && e.to === id));
+    }
     if (snapshot.matches({ hand: 'playerTrump' })) return [...TRUMP_IDS];
     if (snapshot.matches({ hand: 'playerDiscards' }) || snapshot.matches({ hand: 'playerConfirms' })) return ['CONFIRM'];
     if (snapshot.hasTag('handOver')) return ['NEXT_HAND'];
@@ -580,13 +620,19 @@ function barsOf(snapshot: Snapshot): string[] {
     return [];
 }
 
+function exchangeKey(snapshot: Snapshot): string {
+    return snapshot.hasTag('exchanging') ? 'exchange:' + snapshot.context.exchanges.map((e) => e.from + e.to).join() : '';
+}
+
 function hintOf(snapshot: Snapshot): string | null {
+    if (snapshot.matches({ hand: 'botGives' }) && snapshot.context.exchanges[0]?.to === 'south') return exchangeKey(snapshot);
     if (snapshot.matches({ hand: 'playerGives' })) return `give:${snapshot.context.exchanges.length}`;
     if (snapshot.matches({ hand: 'playerTrump' })) return 'trump';
     return null;
 }
 
 function giverOrNull(snapshot: Snapshot): Seat | null {
+    if (snapshot.matches({ hand: 'playerConfirms' })) return snapshot.context.lastSwap?.from ?? null;
     return snapshot.hasTag('exchanging') ? giver(snapshot.context) : snapshot.hasTag('trumping') || snapshot.hasTag('discarding') ? snapshot.context.dealer : null;
 }
 

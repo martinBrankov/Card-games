@@ -42,7 +42,7 @@ export interface ThreeFiveEightContext {
 
 /** What the player can do. */
 export type ThreeFiveEightEvent =
-    | { type: 'GIVE'; card: CardData }
+    | { type: 'GIVE'; card: CardData; to?: Seat }
     | { type: 'TRUMP'; trump: Trump }
     | { type: 'DISCARD'; cards: CardData[] }
     | { type: 'CONFIRM' }

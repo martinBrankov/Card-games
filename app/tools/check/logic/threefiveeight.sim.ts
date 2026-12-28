@@ -1,6 +1,6 @@
 /** 3-5-8 logic: rules checks and full games (you play random legal cards, bots play theirs). Run with `node tools/check/logic.mjs threefiveeight`. */
 import { ThreeFiveEightLogic } from '../../../src/game/threefiveeight/ThreeFiveEightLogic';
-import { playableCards } from '../../../src/game/threefiveeight/moves';
+import { createContext, give, playableCards } from '../../../src/game/threefiveeight/moves';
 import { SEATS, exchangesFor, legalCards, quotasFor, winningPlay, DEFAULT_RULES, type Seat } from '../../../src/game/threefiveeight/rules';
 import type { ThreeFiveEightEmitted } from '../../../src/game/threefiveeight/types';
 import type { CardData, Rank, Suit } from '../../../src/components';
@@ -25,6 +25,16 @@ check('quotas 8 / 5 / 3', q.south === 8 && q.east === 5 && q.west === 3);
 const ex = exchangesFor({ south: 2, east: -1, west: -1 } as Record<Seat, number>);
 check('exchanges: 2 over → 1 to each under', ex.length === 2 && ex.every((e) => e.from === 'south') && ex.some((e) => e.to === 'east') && ex.some((e) => e.to === 'west'));
 check('exchanges: first deal none', exchangesFor(null).length === 0);
+
+const gift = {
+    ...createContext(), exchanges: ex,
+    hands: { south: [c('2H')], east: [c('KH')], west: [c('AH')] },
+};
+const picked = give(gift, c('2H'), 'west').context;
+check('choose the second recipient and take their highest heart', picked.lastSwap?.to === 'west' && picked.hands.south[0].rank === 'A');
+check('only the chosen exchange is consumed', picked.exchanges.length === 1 && picked.exchanges[0].to === 'east' && gift.exchanges.length === 2);
+check('a settled recipient cannot take another card', give(picked, c('AH'), 'west').context === picked);
+check('self exchange is rejected', give(gift, c('2H'), 'south').context === gift);
 
 // ---- whole games
 async function playGame(seed: number) {
@@ -55,7 +65,7 @@ async function playGame(seed: number) {
             continue;
         }
         if (s.matches({ hand: 'playerConfirms' })) logic.send({ type: 'CONFIRM' });
-        else if (s.matches({ hand: 'playerGives' })) logic.send({ type: 'GIVE', card: ctx.hands.south[Math.floor(random() * ctx.hands.south.length)] });
+        else if (s.matches({ hand: 'playerGives' })) logic.send({ type: 'GIVE', to: ctx.exchanges.filter((e) => e.from === 'south').at(-1)?.to, card: ctx.hands.south[Math.floor(random() * ctx.hands.south.length)] });
         else if (s.matches({ hand: 'playerTrump' })) logic.send({ type: 'TRUMP', trump: random() < 0.2 ? null : (['S', 'H', 'D', 'C'] as Suit[])[Math.floor(random() * 4)] });
         else if (s.matches({ hand: 'playerDiscards' })) {
             if (ctx.hands.south.length !== 20) handOk = false;

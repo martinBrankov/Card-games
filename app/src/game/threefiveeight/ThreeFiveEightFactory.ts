@@ -128,6 +128,8 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
             font: 'serif',
             fontSize: 15,
             actions: [
+                { id: 'west', label: this.config.names.west, assets: gold },
+                { id: 'east', label: this.config.names.east, assets: gold },
                 { id: 'CONFIRM', label: b.confirm, assets: gold },
                 { id: 'NEXT_HAND', label: b.nextHand, assets: gold },
                 { id: 'NEW_MATCH', label: b.newMatch, assets: gold },

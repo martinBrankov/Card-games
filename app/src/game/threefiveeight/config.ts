@@ -13,7 +13,9 @@ export interface ThreeFiveEightConfig {
         /** On the dealer's portrait when there are no trumps. */
         noTrumpsMark: string;
         buttons: { confirm: string; nextHand: string; newMatch: string };
-        /** `{name}`: who gets the card. */
+        chooseRecipient: string;
+        drawing: string;
+        taking: string;
         giveHint: string;
         trumpHint: string;
         /** The kitty above your hand: title and how to swap. */
@@ -51,11 +53,14 @@ export const DEFAULT_THREE_FIVE_EIGHT_CONFIG: ThreeFiveEightConfig = {
         noTrumps: 'Без коз',
         noTrumpsMark: 'БК',
         buttons: { confirm: 'Потвърди', nextHand: 'Следващо раздаване', newMatch: 'Нова игра' },
-        giveHint: 'Дай карта на {name}: докосни я 2 пъти',
+        giveHint: 'Избери карта',
+        chooseRecipient: 'На кого да дадеш {card}?',
+        drawing: 'Теглиш от {players}',
+        taking: '{from} тегли от теб',
         trumpHint: 'Вие раздавате: изберете коз',
         kittyHint: { title: 'Талонът', subtitle: 'Карта горе + карта от ръката = размяна. После „Потвърди“' },
-        receiveHint: { title: '{from} ви даде {given}', subtitle: 'Връщате {returned} – най-силната от боята' },
-        returnedHint: { title: '{to} ви върна {returned}', subtitle: '„Потвърди“ и картата влиза в ръката' },
+        receiveHint: { title: '{from} тегли от теб', subtitle: 'Получаваш {given} · Връщаш {returned}' },
+        returnedHint: { title: 'Теглиш от {to}', subtitle: 'Даваш {given} · Получаваш {returned}' },
         playHint: 'Карта се играе с 2 докосвания',
         gives: 'Давам карта',
         laysDown: 'Свалих',
@@ -74,6 +79,7 @@ export const DEFAULT_THREE_FIVE_EIGHT_CONFIG: ThreeFiveEightConfig = {
             'Отговаря се на боята; ако нямате – каквото искате. Взима най-високият коз или най-високата карта от боята.',
             'Точки: взети ръце минус задачата.',
             'От второто раздаване: който е бил над задачата, дава по карта за всяка ръка отгоре на онзи, който е бил под; той връща най-силната си карта от същата боя.',
+            'Избери карта от ръката си, после името на играча. Броят до името показва колко карти остават за размяна.',
             'Играта е 9 раздавания; печели този с най-много точки.',
         ].join('\n'),
     },

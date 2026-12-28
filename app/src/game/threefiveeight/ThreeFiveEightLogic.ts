@@ -29,7 +29,7 @@ import {
     type Step,
     type ThreeFiveEightInput,
 } from './moves';
-import { has, type Trump } from './rules';
+import { has, type Seat, type Trump } from './rules';
 import type { ThreeFiveEightContext, ThreeFiveEightEmitted, ThreeFiveEightEvent, ThreeFiveEightPhase } from './types';
 
 /** The bits of XState's `enqueue` that a Step needs. */
@@ -64,7 +64,8 @@ const machine = setup({
         noExchange: ({ context }) => giver(context) === null,
         playerMustConfirm: ({ context }) => context.awaitingConfirm,
         playerGives: ({ context }) => giver(context) === 'south',
-        playerMayGive: ({ context, event }) => event.type === 'GIVE' && giver(context) === 'south' && has(context.hands.south, event.card),
+        playerMayGive: ({ context, event }) => event.type === 'GIVE' && giver(context) === 'south' && has(context.hands.south, event.card)
+            && (event.to === undefined || context.exchanges.some((e) => e.from === 'south' && e.to === event.to)),
         playerDeals: ({ context }) => context.dealer === 'south',
         playerMayDiscard: ({ context, event }) => event.type === 'DISCARD' && context.dealer === 'south' && canDiscard(context, event.cards),
         playersTurn: ({ context }) => context.turn === 'south',
@@ -78,7 +79,7 @@ const machine = setup({
         resetMatch: assign(({ context }) => resetMatch(context)),
         startHand: enqueueActions(({ context, enqueue }) => commit(enqueue, startHand(context))),
         dealNext: enqueueActions(({ context, enqueue }) => commit(enqueue, dealNext(context))),
-        playerGives: enqueueActions(({ context, enqueue }, params: { card: CardData }) => commit(enqueue, give(context, params.card))),
+        playerGives: enqueueActions(({ context, enqueue }, params: { card: CardData; to?: Seat }) => commit(enqueue, give(context, params.card, params.to))),
         botGives: enqueueActions(({ context, enqueue }) => commit(enqueue, botGives(context))),
         confirmSwap: assign(({ context }) => confirmSwap(context)),
         playerChoosesTrump: enqueueActions(({ context, enqueue }, params: { trump: Trump }) => commit(enqueue, chooseTrumpStep(context, params.trump))),
@@ -129,7 +130,7 @@ const machine = setup({
 
                 playerGives: {
                     tags: 'exchanging',
-                    on: { GIVE: { guard: 'playerMayGive', target: 'exchanging', actions: { type: 'playerGives', params: ({ event }) => ({ card: event.card }) } } },
+                    on: { GIVE: { guard: 'playerMayGive', target: 'exchanging', actions: { type: 'playerGives', params: ({ event }) => ({ card: event.card, to: event.to }) } } },
                 },
 
                 botGives: {

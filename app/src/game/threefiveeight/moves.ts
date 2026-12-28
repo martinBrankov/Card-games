@@ -93,9 +93,12 @@ export function giver(ctx: ThreeFiveEightContext): Seat | null {
 }
 
 /** The giver hands `card` over; the taker returns the highest card of that suit (maybe the same one). */
-export function give(ctx: ThreeFiveEightContext, card: CardData): Step {
-    const [exchange, ...rest] = ctx.exchanges;
+export function give(ctx: ThreeFiveEightContext, card: CardData, to?: Seat): Step {
+    const from = giver(ctx);
+    const index = to === undefined ? 0 : ctx.exchanges.findIndex((e) => e.from === from && e.to === to);
+    const exchange = ctx.exchanges[index];
     if (!exchange || !has(ctx.hands[exchange.from], card)) return { context: ctx, events: [] };
+    const rest = ctx.exchanges.filter((_, i) => i !== index);
     const takerHand = [...ctx.hands[exchange.to], card];
     const returned = highestOf(takerHand, card.suit)!;
     const hands = {
