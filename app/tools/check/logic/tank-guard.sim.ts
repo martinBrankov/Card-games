@@ -9,14 +9,34 @@ function hit(b: Battle, x: number, y: number, enemy = false) {
     return tick({ ...b, phase: 'active', shots: [{ x, y, enemy, dir: 0 }] }, 0.005, idle);
 }
 const start = fresh();
-for (const [dir, [x, y]] of [[0, -1], [1, 0], [0, 1], [-1, 0]].entries()) {
+for (const [dir, [x, y]] of [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+].entries()) {
     const b = fresh();
-    b.tiles.fill(".");
+    b.tiles.fill('.');
     Object.assign(b.hero, { x: 6, y: 7, dir });
     const shot = tick(b, 0.001, { dir: -1, fire: true }).shots[0];
-    check(Math.hypot(shot.x - 6 - x * 0.671, shot.y - 7 - y * 0.671) < 1e-6, "muzzle alignment " + dir);
+    check(Math.hypot(shot.x - 6 - x * 0.671, shot.y - 7 - y * 0.671) < 1e-6, 'muzzle alignment ' + dir);
 }
 check(tick(start, 0.05, idle) === start, 'no attack before the first input');
+const driver = { ...idle, relative: true };
+const turned = tick(start, 0.04, { ...driver, turn: 1 });
+check(turned.hero.dir === 1 && turned.hero.x === 4 && turned.hero.y === 14, 'turn in place');
+const retreat = tick(turned, 0.05, { ...driver, dir: 2, fire: true });
+check(retreat.hero.x < 4 && retreat.hero.dir === 1 && retreat.shots.every((s) => s.dir === 1), 'reverse while facing forward');
+const blocked = tick(turned, 0.05, { ...driver, dir: 0 });
+check(blocked.hero.x === 4, 'solid brick stops the tank in 3D');
+const forward = tick(start, 0.06, { ...driver, dir: 0 });
+check(forward.hero.y < 14 && forward.hero.x === 4, 'move forward in the corridor');
+let switching = tick(forward, 0.06, { ...driver, turn: 3 });
+for (let i = 0; i < 5; i++) switching = tick(switching, 0.06, idle);
+check(
+    switching.hero.x === 4 && switching.hero.y === 13 && switching.hero.dir === 3,
+    'turning mid-step finishes the original tile',
+);
 const brick = hit(start, 1, 1);
 check(brick.tiles[14] === 'b' && hit(brick, 1, 1).tiles[14] === '.' && start.tiles[14] === 'B', 'two hits breach a wall');
 check(hit(start, 1, 4).tiles[53] === 'S', 'steel stops shots');

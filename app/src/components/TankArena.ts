@@ -4,7 +4,7 @@ import { Component, type ComponentContext } from './base/Component';
 
 type Point = { x: number; y: number };
 type Unit = Point & { dir: number; heavy: boolean; flash: number };
-interface Frame {
+export interface TankFrame {
     hero: Unit;
     foes: Unit[];
     level: number;
@@ -20,9 +20,9 @@ interface Frame {
     phase: string;
 }
 type Size = { width: number; height: number; topInset?: number };
-type Config = { assets: { atlas: string; tanks: string } };
-type Inputs = { control: { dir: number; fire: boolean }; confirm: void; pause: void };
-type Commands = { resize: Size; paint: { frame: Frame; best: number }; release: void };
+type Config = { assets: { atlas: string; tanks: string; sky: string } };
+type Inputs = { control: { relative: boolean; turn: number; dir: number; fire: boolean }; confirm: void; pause: void };
+type Commands = { resize: Size; paint: { frame: TankFrame; best: number }; release: void };
 const crops = [
     [31, 175, 680, 374],
     [738, 175, 680, 374],
@@ -60,11 +60,16 @@ export class TankArena extends Component<Config, Commands, Inputs> {
     private padY = 0;
     private padX = 0;
     private active = new Map<string, number>();
-    private frame?: Frame;
+    private frame?: TankFrame;
     private record = 0;
+    private corridor?: import('./TankCorridor').TankCorridor;
+    private in3D = false;
+    private previous = -1;
+    readonly sceneReady: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
-        super('TankArena', { assets: { atlas: '', tanks: '' } }, settings, context);
+        super('TankArena', { assets: { atlas: '', tanks: '', sky: '' } }, settings, context);
         this.addChild(this.screen);
+        this.sceneReady = this.prepare3D();
         this.eventMode = 'static';
         this.onCommand('resize', (s) => this.resizeArena(s));
         this.onCommand('paint', ({ frame, best }) => {
@@ -81,6 +86,14 @@ export class TankArena extends Component<Config, Commands, Inputs> {
                     Math.abs(y - this.boardY - (this.board * 15) / 26 - this.board * 0.11) < this.board * 0.07
                 )
                     this.notify('confirm');
+                return;
+            }
+            if (
+                this.corridor &&
+                Math.abs(x - this.w / 2) < this.pad * 0.46 &&
+                Math.abs(y - this.padY + this.pad * 0.73) < this.pad * 0.32
+            ) {
+                this.switchView();
                 return;
             }
             if (y < this.padY - this.pad * 1.1) return;
@@ -101,6 +114,10 @@ export class TankArena extends Component<Config, Commands, Inputs> {
         const down = (e: KeyboardEvent) => {
             if (e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement)?.closest?.('input,textarea,button,select'))
                 return;
+            if (e.code === 'KeyV' && !e.repeat && !this.overlay()) {
+                this.switchView();
+                return;
+            }
             if (e.code === 'KeyP' || e.code === 'Escape') {
                 if (!e.repeat) this.notify('pause');
                 return;
@@ -122,8 +139,40 @@ export class TankArena extends Component<Config, Commands, Inputs> {
             globalThis.removeEventListener?.('keydown', down);
             globalThis.removeEventListener?.('keyup', up);
             globalThis.removeEventListener?.('blur', blur);
+            this.corridor?.destroy();
             this.screen.texture.destroy(true);
         });
+    }
+    private async prepare3D() {
+        const image = this.loadedTexture(this.config.assets.sky)?.source.resource as HTMLImageElement;
+        if (!image || typeof WebGL2RenderingContext === 'undefined') return;
+        try {
+            const { TankCorridor } = await import('./TankCorridor');
+            if (this.destroyed) return;
+            this.corridor = new TankCorridor(image, () =>
+                queueMicrotask(() => {
+                    if (this.destroyed) return;
+                    this.corridor?.view.removeFromParent();
+                    this.corridor?.destroy();
+                    this.corridor = undefined;
+                    this.in3D = false;
+                    this.release();
+                    this.render();
+                }),
+            );
+            this.addChildAt(this.corridor.view, 0);
+            this.in3D = true;
+            this.release();
+            this.render();
+        } catch (error) {
+            console.warn('Tank corridor unavailable', error);
+        }
+    }
+    private switchView() {
+        if (!this.corridor) return;
+        this.in3D = !this.in3D;
+        this.release();
+        this.render();
     }
     private direction(x: number, y: number) {
         const a = x - this.padX,
@@ -141,7 +190,11 @@ export class TankArena extends Component<Config, Commands, Inputs> {
     }
     private report() {
         const values = [...this.active.values()];
-        this.notify('control', { dir: values.filter((k) => k >= 0 && k < 4).at(-1) ?? -1, fire: values.includes(4) });
+        const key = values.filter((k) => k >= 0 && k < 4).at(-1) ?? -1;
+        const turning = this.in3D && (key === 1 || key === 3);
+        const turn = turning && key !== this.previous ? (key === 1 ? 1 : -1) : 0;
+        this.previous = key;
+        this.notify('control', { relative: this.in3D, turn, dir: turning ? -1 : key, fire: values.includes(4) });
     }
     private release() {
         this.active.clear();
@@ -247,74 +300,126 @@ export class TankArena extends Component<Config, Commands, Inputs> {
             rect(l - (j % 2 ? u * 0.68 : 4), top - 4, u * 0.68 + 4, 7, gold);
             rect(l - 4, top - (j > 1 ? u * 0.68 : 4), 7, u * 0.68 + 4, gold);
         }
-        c.save();
-        c.translate(X + u * 0.5, Y + u * 0.5);
-        c.scale(u, u);
-        c.beginPath();
-        c.rect(-0.5, -0.5, 13, 15);
-        c.clip();
-        for (let i = 0; i < b.tiles.length; i++) {
-            const x = i % 13,
-                y = Math.floor(i / 13),
-                v = b.tiles[i];
-            rect(x - 0.5, y - 0.5, 0.98, 0.98, (x + y) % 2 ? '#242c37' : '#252f3b');
-            for (let k = 1; k <= 4; k++)
-                rect(
-                    x - 0.43 + ((i * 71 + k * 41) % 83) / 100,
-                    y - 0.42 + ((i * 53 + k * 31) % 81) / 100,
-                    0.085,
-                    0.065,
-                    '#121c2877',
+        if (this.corridor) this.corridor.view.visible = this.in3D;
+        if (this.in3D && this.corridor) {
+            c.clearRect(X, Y, B, H);
+            this.corridor.update(b, X, Y, B, H);
+            const cell = B * 0.0195,
+                mx = X + B * 0.022,
+                my = Y + B * 0.022;
+            rect(mx - 3, my - 3, 13 * cell + 6, 15 * cell + 6, '#ffe9ae', 4);
+            rect(mx - 2, my - 2, 13 * cell + 4, 15 * cell + 4, '#101929f5', 3);
+            const colors: Record<string, string> = { B: '#c27650', b: '#784532', S: '#9caac0', T: '#36734f', H: cyan };
+            b.tiles.forEach((v, i) => {
+                if (colors[v]) rect(mx + (i % 13) * cell, my + Math.floor(i / 13) * cell, cell - 0.4, cell - 0.4, colors[v]);
+            });
+            for (const t of b.foes) {
+                const x = mx + (t.x + 0.5) * cell,
+                    y = my + (t.y + 0.5) * cell;
+                circle(x, y, cell * 0.55, '#ff4245');
+                circle(
+                    x + Math.sin((t.dir * Math.PI) / 2) * cell * 0.54,
+                    y - Math.cos((t.dir * Math.PI) / 2) * cell * 0.54,
+                    cell * 0.2,
+                    white,
                 );
-            if (v === 'B' || v === 'S') icon(v === 'S' ? 4 : 3, x, y, 1.015);
-            if (v === 'b') {
-                c.save();
-                c.beginPath();
-                c.rect(x - 0.5, y, 0.99, 0.5);
-                c.rect(x - 0.5, y - 0.5, 0.45, 0.51);
-                c.clip();
-                icon(3, x, y, 1);
-                c.restore();
             }
-            if (v === 'H') icon(6, x, y, 1.02);
-        }
-        const unit = (t: Unit, i: number) => {
-            if (t.flash > 0 && Math.floor(t.flash * 30) % 2) return;
-            circle(t.x, t.y + 0.1, 0.44, '#04080ca8');
-            icon(i, t.x, t.y, 0.8, 1.1, (t.dir * Math.PI) / 2);
-        };
-        for (const t of b.foes) unit(t, t.heavy ? 2 : 1);
-        if (b.lives > 0) unit(b.hero, 0);
-        b.tiles.forEach((v, i) => {
-            if (v === 'T') {
-                c.globalAlpha = 0.82;
-                icon(5, i % 13, Math.floor(i / 13), 1.1);
-                c.globalAlpha = 1;
-            }
-        });
-        if (b.shield > 0 && b.lives > 0) {
-            c.strokeStyle = cyan;
-            c.lineWidth = 0.043;
+            for (const shot of b.shots)
+                circle(mx + (shot.x + 0.5) * cell, my + (shot.y + 0.5) * cell, cell * 0.21, shot.enemy ? '#ff8b67' : gold);
+            if (b.bonus) circle(mx + (b.bonus.x + 0.5) * cell, my + (b.bonus.y + 0.5) * cell, cell * 0.5, cyan);
+            c.save();
+            c.translate(mx + (b.hero.x + 0.5) * cell, my + (b.hero.y + 0.5) * cell);
+            c.rotate((b.hero.dir * Math.PI) / 2);
             c.beginPath();
-            c.arc(b.hero.x, b.hero.y, 0.59, 0, Math.PI * 2);
+            c.moveTo(0, -cell);
+            c.lineTo(0.79 * cell, 0.63 * cell);
+            c.lineTo(0, 0.35 * cell);
+            c.lineTo(-0.79 * cell, 0.63 * cell);
+            c.closePath();
+            c.fillStyle = gold;
+            c.fill();
+            c.strokeStyle = '#211508';
+            c.lineWidth = 1;
             c.stroke();
-        }
-        if (b.bonus) icon(8, b.bonus.x, b.bonus.y, 0.96 + 0.09 * Math.sin(b.time * 6));
-        for (const s of b.shots) {
-            circle(s.x, s.y, 0.185, s.enemy ? '#fc281c88' : '#ffc64588');
-            circle(s.x, s.y, 0.11, s.enemy ? '#ff6439' : gold);
-            circle(s.x, s.y, 0.065, '#fff');
-        }
-        for (const e of b.effects) {
-            if (e.age < 0.33) {
-                c.globalAlpha = 1 - e.age * 2.5;
-                icon(7, e.x, e.y, (e.points ? 1.85 : 0.82) * (0.55 + Math.sin(e.age * 9)));
-                c.globalAlpha = 1;
+            c.restore();
+            for (const e of b.effects) if (e.points) text('+' + e.points, w / 2, Y + H * 0.44 - e.age * u, u * 0.66, gold);
+        } else {
+            c.save();
+            c.translate(X + u * 0.5, Y + u * 0.5);
+            c.scale(u, u);
+            c.beginPath();
+            c.rect(-0.5, -0.5, 13, 15);
+            c.clip();
+            for (let i = 0; i < b.tiles.length; i++) {
+                const x = i % 13,
+                    y = Math.floor(i / 13),
+                    v = b.tiles[i];
+                rect(x - 0.5, y - 0.5, 0.98, 0.98, (x + y) % 2 ? '#242c37' : '#252f3b');
+                for (let k = 1; k <= 4; k++)
+                    rect(
+                        x - 0.43 + ((i * 71 + k * 41) % 83) / 100,
+                        y - 0.42 + ((i * 53 + k * 31) % 81) / 100,
+                        0.085,
+                        0.065,
+                        '#121c2877',
+                    );
+                if (v === 'B' || v === 'S') icon(v === 'S' ? 4 : 3, x, y, 1.015);
+                if (v === 'b') {
+                    c.save();
+                    c.beginPath();
+                    c.rect(x - 0.5, y, 0.99, 0.5);
+                    c.rect(x - 0.5, y - 0.5, 0.45, 0.51);
+                    c.clip();
+                    icon(3, x, y, 1);
+                    c.restore();
+                }
+                if (v === 'H') icon(6, x, y, 1.02);
             }
+            const unit = (t: Unit, i: number) => {
+                if (t.flash > 0 && Math.floor(t.flash * 30) % 2) return;
+                circle(t.x, t.y + 0.1, 0.44, '#04080ca8');
+                icon(i, t.x, t.y, 0.8, 1.1, (t.dir * Math.PI) / 2);
+            };
+            for (const t of b.foes) unit(t, t.heavy ? 2 : 1);
+            if (b.lives > 0) unit(b.hero, 0);
+            b.tiles.forEach((v, i) => {
+                if (v === 'T') {
+                    c.globalAlpha = 0.82;
+                    icon(5, i % 13, Math.floor(i / 13), 1.1);
+                    c.globalAlpha = 1;
+                }
+            });
+            if (b.shield > 0 && b.lives > 0) {
+                c.strokeStyle = cyan;
+                c.lineWidth = 0.043;
+                c.beginPath();
+                c.arc(b.hero.x, b.hero.y, 0.59, 0, Math.PI * 2);
+                c.stroke();
+            }
+            if (b.bonus) icon(8, b.bonus.x, b.bonus.y, 0.96 + 0.09 * Math.sin(b.time * 6));
+            for (const s of b.shots) {
+                circle(s.x, s.y, 0.185, s.enemy ? '#fc281c88' : '#ffc64588');
+                circle(s.x, s.y, 0.11, s.enemy ? '#ff6439' : gold);
+                circle(s.x, s.y, 0.065, '#fff');
+            }
+            for (const e of b.effects) {
+                if (e.age < 0.33) {
+                    c.globalAlpha = 1 - e.age * 2.5;
+                    icon(7, e.x, e.y, (e.points ? 1.85 : 0.82) * (0.55 + Math.sin(e.age * 9)));
+                    c.globalAlpha = 1;
+                }
+            }
+            c.restore();
+            for (const e of b.effects)
+                if (e.points) text('+' + e.points, X + (e.x + 0.5) * u, Y + (e.y + 0.3 - e.age * 1.6) * u, 0.56 * u, gold);
         }
-        c.restore();
-        for (const e of b.effects)
-            if (e.points) text('+' + e.points, X + (e.x + 0.5) * u, Y + (e.y + 0.3 - e.age * 1.6) * u, 0.56 * u, gold);
+        if (this.corridor) {
+            const r = this.pad,
+                sy = this.padY - r * 0.73;
+            rect(w / 2 - 0.41 * r, sy - 0.246 * r, r * 0.82, r * 0.492, gold, 7);
+            rect(w / 2 - 0.41 * r + 1, sy - 0.246 * r + 1, r * 0.82 - 2, r * 0.492 - 2, '#0c182b', 6);
+            text(this.in3D ? '2D' : '3D', w / 2, sy + 0.015 * r, 0.28 * r, white);
+        }
         this.controls(c, rect, circle);
         if (this.overlay()) {
             const cy = Y + H / 2;

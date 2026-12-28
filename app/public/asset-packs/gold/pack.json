@@ -287,6 +287,7 @@
     "cannonsFlagRed": "games/cannons/flag-red@2x.webp",
     "tankGuardAtlas": "games/tank-guard/atlas@2x.webp",
     "tankGuardUnits": "games/tank-guard/tanks@2x.webp",
+    "tankGuardSky": "games/tank-guard/sky@2x.webp",
     "pearlSnakeScales1": "games/pearl-snake/scales-1@2x.webp",
     "pearlSnakeScales2": "games/pearl-snake/scales-2@2x.webp",
     "pearlSnakeScales3": "games/pearl-snake/scales-3@2x.webp",

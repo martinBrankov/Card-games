@@ -29,7 +29,7 @@ export const RUNE_SAMPLE_ROLES = RUNE_SAMPLE_FACES.map((f) => runeFaceRole(f.col
 const KID_SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'hexagon'];
 const KID_BALLOONS = ['red', 'yellow', 'green', 'blue', 'purple', 'orange'];
 export const GOLD_BOARD_SAMPLE_ROLES = [
-    'tankGuardAtlas', 'tankGuardUnits', 'rabbitForest', 'rabbitGround', 'rabbitLedge', 'rabbitTree', 'rabbitBush', 'rabbitCarrot', 'rabbitGem', 'rabbitHeart', 'rabbitOgre', 'rabbitBat', 'rabbitGate',
+    'tankGuardAtlas', 'tankGuardUnits', 'tankGuardSky', 'rabbitForest', 'rabbitGround', 'rabbitLedge', 'rabbitTree', 'rabbitBush', 'rabbitCarrot', 'rabbitGem', 'rabbitHeart', 'rabbitOgre', 'rabbitBat', 'rabbitGate',
     'sudokuBoard', 'minesTray', 'minesTile', 'minesTileOpen', 'minesFlag', 'minesMine',
     'jewelsTray', 'jewelRuby', 'jewelEmerald', 'jewelSapphire', 'jewelTopaz', 'jewelAmethyst', 'jewelStar', 'jewelsSelected',
     'fifteenTray', 'fifteenTile', 'fifteenTileHome', 'hangmanKey', 'hangmanKeyHit', 'hangmanKeyMiss', 'hangmanStage3', 'hangmanWon',
@@ -947,7 +947,7 @@ export const COMPONENTS: LibraryEntry[] = [
     }),
     component('TankArena', ({ create, gold }) => {
         const make = gold ? gold.create : create;
-        const arena = make(TankArena, { assets: { atlas: gold ? 'gold/tankGuardAtlas' : '', tanks: gold ? 'gold/tankGuardUnits' : '' } });
+        const arena = make(TankArena, { assets: { atlas: gold ? 'gold/tankGuardAtlas' : '', tanks: gold ? 'gold/tankGuardUnits' : '', sky: gold ? 'gold/tankGuardSky' : '' } });
         const rows = ['.............', '.BB.TT.TT.BB.', '.BB.TT.TT.BB.', '.....SSS.....', '.b.........b.', '..BB.....BB..', '.............', 'S...TTTTT...S',
             '.............', '..BB.....BB..', '.............', '.BB..BBB..BB.', '.....B.B.....', '.....BHB.....', '.............'];
         const tank = (x: number, y: number, dir: number, heavy = false) => ({ x, y, dir, heavy, flash: 0 });

@@ -11,9 +11,9 @@ const maps = [
         '....T.S.T....',
         '.BB...B...BB.',
         '..B.B...B.B..',
-        '.T..B.S.B..T.',
-        '.............',
-        '.BB..BBB..BB.',
+        '.T....S.B..T.',
+        '...B.B.......',
+        '.BBB.BBB..BB.',
         '.....BHB.....',
     ],
     [
@@ -88,10 +88,19 @@ const maps = [
 export const dx = [0, 1, 0, -1],
     dy = [-1, 0, 1, 0];
 type Point = { x: number; y: number };
-type Tank = Point & { dir: number; steps: number; hp: number; heavy: boolean; reload: number; flash: number; think: number };
+type Tank = Point & {
+    dir: number;
+    travel: number;
+    steps: number;
+    hp: number;
+    heavy: boolean;
+    reload: number;
+    flash: number;
+    think: number;
+};
 type Shot = Point & { dir: number; enemy: boolean };
 type Effect = Point & { age: number; points: number };
-export type Controls = { dir: number; fire: boolean };
+export type Controls = { relative?: boolean; turn?: number; dir: number; fire: boolean };
 export type Battle = {
     tiles: string[];
     hero: Tank;
@@ -116,6 +125,7 @@ const tank = (x: number, y: number, dir: number, heavy = false): Tank => ({
     x,
     y,
     dir,
+    travel: dir,
     heavy,
     hp: heavy ? 2 : 1,
     steps: 0,
@@ -158,7 +168,7 @@ function vacant(b: Battle, x: number, y: number, self?: Tank) {
         (t) =>
             t === self ||
             (!near(t, { x, y }, 0.84) &&
-                !(Math.round(t.x + dx[t.dir] * t.steps) === x && Math.round(t.y + dy[t.dir] * t.steps) === y)),
+                !(Math.round(t.x + dx[t.travel] * t.steps) === x && Math.round(t.y + dy[t.travel] * t.steps) === y)),
     );
 }
 // Pick a shortest route, including brick walls the attacker can breach.
@@ -193,14 +203,15 @@ function drive(b: Battle, t: Tank, dt: number, input: Controls) {
     if (!t.steps && (enemy ? t.think <= 0 : input.dir >= 0)) {
         if (enemy) t.think = 0.2;
         const d = enemy ? hunt(b, t) : input.dir;
-        if (d >= 0) t.dir = d;
-        if (vacant(b, t.x + dx[t.dir], t.y + dy[t.dir], t)) t.steps = 1;
+        if (d >= 0 && (enemy || !input.relative)) t.dir = d;
+        t.travel = !enemy && input.relative && d === 2 ? (t.dir + 2) % 4 : t.dir;
+        if (vacant(b, t.x + dx[t.travel], t.y + dy[t.travel], t)) t.steps = 1;
     }
     if (t.steps) {
         const speed = enemy ? (t.heavy ? 1.05 : 1.55) + Math.min(1.35, b.level * 0.09) : 4.65;
         const delta = Math.min(t.steps, dt * speed);
-        t.x += dx[t.dir] * delta;
-        t.y += dy[t.dir] * delta;
+        t.x += dx[t.travel] * delta;
+        t.y += dy[t.travel] * delta;
         t.steps -= delta;
         if (!t.steps) {
             t.x = Math.round(t.x);
@@ -296,7 +307,7 @@ function step(b: Battle, dt: number, input: Controls) {
     if (b.phase === 'active' && !b.foes.length && !b.left) b.phase = 'clear';
 }
 export function tick(current: Battle, dt: number, input: Controls): Battle {
-    if (current.phase === 'ready' && !input.fire && input.dir < 0) return current;
+    if (current.phase === 'ready' && !input.fire && input.dir < 0 && !input.turn) return current;
     if (current.phase !== 'active' && current.phase !== 'ready') return current;
     const b: Battle = {
         ...current,
@@ -308,6 +319,7 @@ export function tick(current: Battle, dt: number, input: Controls): Battle {
         shots: current.shots.map((s) => ({ ...s })),
         effects: current.effects.map((e) => ({ ...e })),
     };
+    if (input.relative && input.turn) b.hero.dir = (b.hero.dir + input.turn + 4) % 4;
     // Keep even opposing projectiles inside their collision radius between samples.
     for (let left = Math.min(dt, 0.08); left > 0 && b.phase === 'active'; left -= 0.01) step(b, Math.min(0.01, left), input);
     return b;

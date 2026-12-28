@@ -7,9 +7,11 @@ import { TankLogic } from './TankLogic';
 
 type Config = { assetPack: string };
 class TankFactory extends GameFactory<Config, TankArena, TankLogic> {
-    protected readonly assetRoles = ['tankGuardAtlas', 'tankGuardUnits'];
+    protected readonly assetRoles = ['tankGuardAtlas', 'tankGuardUnits', 'tankGuardSky'];
     createComponents() {
-        return this.create(TankArena, { assets: { atlas: this.asset('tankGuardAtlas'), tanks: this.asset('tankGuardUnits') } });
+        return this.create(TankArena, {
+            assets: { atlas: this.asset('tankGuardAtlas'), tanks: this.asset('tankGuardUnits'), sky: this.asset('tankGuardSky') },
+        });
     }
     createLogic() {
         return new TankLogic();
@@ -20,6 +22,8 @@ export class TankGame extends Game<Config, { restart: void }, { effect: 'shot' |
     private factory: TankFactory;
     private view!: TankArena;
     private logic!: TankLogic;
+    private turn = 0;
+    private relative = false;
     private input = { dir: -1, fire: false };
     // Retain a quick tap even if both touch events arrive between animation frames.
     private tap = { dir: -1, fire: false };
@@ -38,6 +42,9 @@ export class TankGame extends Game<Config, { restart: void }, { effect: 'shot' |
         this.logic = this.factory.createLogic();
         this.host.scene.add(this.view);
         this.listen(this.view.output.on('control'), (input) => {
+            this.relative = input.relative;
+            if (input.turn) this.turn = input.turn;
+            if (!this.relative) this.turn = 0;
             this.input = input;
             if (input.dir >= 0) this.tap.dir = input.dir;
             if (input.fire) this.tap.fire = true;
@@ -64,6 +71,7 @@ export class TankGame extends Game<Config, { restart: void }, { effect: 'shot' |
                 this.host.storage.set(BEST, String(best));
             }
             if (frame.phase !== 'active') {
+                this.turn = 0;
                 this.tap = { dir: -1, fire: false };
                 this.view.commands.emit('release');
             }
@@ -78,13 +86,20 @@ export class TankGame extends Game<Config, { restart: void }, { effect: 'shot' |
             const dt = last ? (timestamp - last) / 1000 : 0;
             last = timestamp;
             if (this.host.menuOpen) {
+                this.turn = 0;
                 this.tap = { dir: -1, fire: false };
                 this.view.commands.emit('release');
                 return;
             }
             const phase = this.logic.snapshot?.context.phase;
-            const input = { dir: this.input.dir >= 0 ? this.input.dir : this.tap.dir, fire: this.input.fire || this.tap.fire };
-            if (dt && (phase === 'active' || (phase === 'ready' && (input.dir >= 0 || input.fire)))) {
+            const input = {
+                turn: this.turn,
+                relative: this.relative,
+                dir: this.input.dir >= 0 ? this.input.dir : this.tap.dir,
+                fire: this.input.fire || this.tap.fire,
+            };
+            if (dt && (phase === 'active' || (phase === 'ready' && (input.dir >= 0 || input.fire || input.turn)))) {
+                this.turn = 0;
                 this.tap = { dir: -1, fire: false };
                 this.logic.send({ type: 'frame', dt, input });
             }
