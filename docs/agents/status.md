@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Spider** — fixed suit position and size across overlaps, with more room between face-up cards.
+
 - **Spider** — one upper-left rank and one centred suit per face, fitted to the visible area in long columns.
 
 - **3-5-8** — select a card then a pending recipient, with remaining counts and named incoming swaps. Tested both directions on mobile and the exchange rules.
