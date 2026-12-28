@@ -33,6 +33,8 @@ export interface CardTheme {
     deck: Map<string, Texture>;
     portraits: Map<string, Texture>;
     title: HTMLCanvasElement;
+    /** Vertical centre of the lettering as a fraction of the full crest artwork. */
+    titleCenterY?: number;
     mark: Texture;
     icons: Map<string, Texture>;
     dialog: FillGradient;

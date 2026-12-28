@@ -306,6 +306,12 @@ body > #panel.modal {
 .card-table .play-options { right: 3cqw }
 
 /* Floating corners over the scene. The menu exposes fullscreen (and the sound, where the corner is the pause). */
-#play-controls.adventure { --bar: clamp(48px, 8dvh, 68px) }
 #play-controls.adventure #fullscreen, #play-controls.pauses #mute { display: none }
-.adventure :is(.play-navigation, .play-options) { --control: clamp(36px, 11.5cqw, 52px) }
+/* Centre the button hit areas on the lettering below the crest. */
+.adventure :is(.play-navigation, .play-options) {
+    --control: min(clamp(36px, 11.5cqw, 52px), var(--bar) * .75);
+    top: calc(env(safe-area-inset-top, 0px) + var(--bar) * .625 - var(--control) / 2);
+}
+#play-controls.card-table > .title-logo {
+    top: calc(env(safe-area-inset-top, 0px) + var(--bar) / 2);
+}

@@ -141,6 +141,32 @@ COLOURS = """async (png) => {
 }"""
 
 
+async def check_header(page, game: str) -> list[str]:
+    """The button centres line up with the lettering, excluding the crest."""
+    return await page.evaluate("""game => {
+      const table = [...document.querySelectorAll('#play > div')].find(el => el.shadowRoot?.querySelector('header'))?.shadowRoot;
+      if (table) {
+        const heading = table.querySelector('h1').getBoundingClientRect();
+        const buttons = ['#menu', '#sound'].map(id => table.querySelector(id).getBoundingClientRect());
+        return buttons.some(b => Math.abs(b.top + b.height / 2 - heading.top - heading.height / 2) > 2)
+          ? ['Belot title and buttons are not aligned'] : [];
+      }
+      if (!document.querySelector('#play-controls.adventure')) return [];
+      const layer = __PIXI_APP__.stage.getChildByLabel('play-controls', true);
+      const logo = layer.getChildByLabel('game-logo', true).getBounds();
+      const textY = logo.top + logo.height * (game === 'pinball' ? .64 : .72);
+      const errors = [];
+      for (const id of ['game-menu', 'mute', 'adventure-pause']) {
+        const button = layer.getChildByLabel(id, true);
+        if (!button?.visible) continue;
+        const b = button.getBounds();
+        if (Math.abs(b.top + b.height / 2 - textY) > 2) errors.push(id + ' not aligned with title');
+        if (b.left < logo.right && b.right > logo.left) errors.push(id + ' overlaps title');
+      }
+      return errors;
+    }""", game)
+
+
 async def play(page, errors: list[str], base: str, game: str) -> list[str]:
     """What is wrong with the game (an empty list when nothing is)."""
     rng = random.Random(game)
@@ -152,6 +178,7 @@ async def play(page, errors: list[str], base: str, game: str) -> list[str]:
     await page.evaluate(HELPERS)
     await page.wait_for_timeout(800)
 
+    problems += await check_header(page, game)
     problems += await open_menu(page)
 
     tapped = 0

@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Game headers** — Aligned menu and sound or pause with the lettering under the crest. Measured 140 shared headers and Belot’s separate layout at four viewport sizes. Added alignment checks to the browser play suite.
+
 - **Tabla** — White resin dice with beveled edges, inset pips and opaque gray used dice. Other games keep their existing dice.
 
 - **Rails** — Raised turf tiles, transparent golden tracks and sunlit meadow match the loading banner. The train and gold follow the same circular bends. Verified on mobile through arrival.

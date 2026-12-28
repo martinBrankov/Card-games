@@ -50,7 +50,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
     texture.source.autoGenerateMipmaps = true;
     const logo = icons.addChild(new Sprite(texture));
     logo.label = 'game-logo';
-    logo.anchor.set(0.5);
+    logo.anchor.set(0.5, cardTheme?.titleCenterY ?? 0.5);
     logo.eventMode = 'none';
     if (original) original.renderable = false;
     layer.once('destroyed', () => texture.destroy(true));
@@ -112,8 +112,13 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         const mute = nav.querySelector('#mute')?.getBoundingClientRect();
         const inset = Math.max(menu.right - canvas.left, mute?.width ? canvas.right - mute.left : 0);
         const room = Math.max(1, canvas.width - 2 * (inset + 5));
-        logo.scale.set(Math.min(room / logo.texture.width, menu.height * (adventure ? 1.18 : 1) / logo.texture.height) * stage.width / canvas.width);
-        logo.position.set(stage.width / 2, (menu.top + menu.height / 2 - canvas.top) * stage.height / canvas.height);
+        // The text shares the buttons’ centre. Reserve room above it for the emblem, including on short screens.
+        const rowY = menu.top + menu.height / 2;
+        const below = nav.getBoundingClientRect().bottom - rowY;
+        // The adventure row sits at 5/8 of the safe bar, leaving 3/8 below it.
+        const maxHeight = adventure ? Math.min(menu.height * 1.18, (below * 5 / 3 - 1) / logo.anchor.y, below / (1 - logo.anchor.y)) : menu.height;
+        logo.scale.set(Math.min(room / logo.texture.width, maxHeight / logo.texture.height) * stage.width / canvas.width);
+        logo.position.set(stage.width / 2, (rowY - canvas.top) * stage.height / canvas.height);
         if (header && edge) {
             header.clear().rect(0,0,stage.width,view.y).fill(blurred ? { color: 0xffffff } : { color: barTint.color, alpha: .8 });
             edge.clear().moveTo(0,view.y).lineTo(stage.width,view.y).stroke(cardTheme ? { color: 0xdebe6e, alpha: .28, width: 1 } : { color: 0xffffff, alpha: .24, width: 1 });

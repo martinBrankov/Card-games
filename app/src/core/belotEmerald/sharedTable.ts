@@ -99,6 +99,7 @@ async function title(name: string, p: Palette, gameId: string) {
     c.fillStyle = '#fff2ce';
     c.textBaseline = 'middle';
     const words = name.toUpperCase();
+    let titleCenterY = 0.5;
     const badge = p.adventure ? canvas(120, 120) : canvas(100, 100);
     if (p.adventure) {
         const index = adventures.indexOf(gameId);
@@ -109,6 +110,9 @@ async function title(name: string, p: Palette, gameId: string) {
         c.shadowOffsetY = 6;
         c.textAlign = 'center';
         c.font = '700 83px EmeraldLora, serif';
+        // Use cap height so accents and descenders do not move the whole row.
+        const metrics = c.measureText('Н');
+        titleCenterY = (62 + 94 + (metrics.actualBoundingBoxDescent - metrics.actualBoundingBoxAscent) / 2) / c.canvas.height;
         c.lineJoin = 'round';
         if (!p.pauses) {
             // many of these games are bright (children's, paper): a dark halo keeps the title readable there
@@ -185,12 +189,14 @@ async function title(name: string, p: Palette, gameId: string) {
     if (gameId === 'pinball') {
         const artwork = await loadPackManifest('gold').then(pack => image(pack.urls.pinballTitle)).catch(() => undefined);
         if (artwork) {
+            // The lettering occupies the lower part of the neon pinball logo.
+            titleCenterY = 0.64;
             c.canvas.width = artwork.width;
             c.canvas.height = artwork.height;
             c.drawImage(artwork, 0, 0);
         }
     }
-    return { title: c.canvas, mark: Texture.from(badge.canvas, true), icons };
+    return { title: c.canvas, titleCenterY, mark: Texture.from(badge.canvas, true), icons };
 }
 
 /** The Emerald table of a play page: Belot's deck, felt, portraits, crest and icons drawn in `palette`. */
