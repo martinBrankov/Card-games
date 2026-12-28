@@ -38,7 +38,7 @@ const groups: (Palette & { ids: string[] })[] = [
     // 3D adventures („3D приключения“): deep blue and gold.
     { ids: ['dragon-rider','dino-valley','reef-hunter','lost-island','pirate-seas','my-kingdom','ridge-rally','eagle-flight','last-light','star-voyage','wild-west','savanna','sky-bridges','super-rabbit'], pauses: true, ownBackground: true, light: '#305f82', mid: '#133754', dark: '#061527', dialog: [0x123956, 0x09233b, 0x061929], panel: 0x0b263e },
     // Physics and sports („Физика“): brick red.
-    { ids: ['billiards','snooker','air-hockey','pinball','mini-golf','merge','slingshot','cannons','snake','bricks','table-tennis','bowling','darts','basketball','penalties','curling','archery','fishing','flappy','space-shooter','forest-sprint','wild','runner'], ownBackground: true, light: '#b4553a', mid: '#873524', dark: '#2e100a', dialog: [0x61261a, 0x36150e, 0x2a100b], panel: 0x3f1911 },
+    { ids: ['billiards','snooker','air-hockey','pinball','mini-golf','merge','slingshot','cannons','snake','bricks','table-tennis','bowling','darts','basketball','penalties','curling','archery','fishing','flappy','tank-guard','space-shooter','forest-sprint','wild','runner'], ownBackground: true, light: '#b4553a', mid: '#873524', dark: '#2e100a', dialog: [0x61261a, 0x36150e, 0x2a100b], panel: 0x3f1911 },
     // Building and machines („Строене“): slate cyan.
     { ids: ['bridge-builder','cargo-truck','crane','quake','ramp','rails','draw-path','contraption'], ownBackground: true, light: '#3d7f99', mid: '#245a70', dark: '#0a1e28', dialog: [0x1a4151, 0x0e242d, 0x0b1c23], panel: 0x112a35 },
     // Children's games („Деца“): rose.

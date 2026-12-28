@@ -7,7 +7,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 | area | state |
 |---|---|
 | Repo | `app/` (the game), `design/` (design tool), `lobby/`, `server/` (game, platform and lobby-auth servers), `backoffice/`, `ai-team/`, `mcp/`; agent docs at the root. GPT's original pictures live in the branch `gpt-originals`, not in `main` (`ai-team/scripts/archive-gpt-originals.sh`) |
-| Games | 141 catalog games (`app/src/game/*/game.json`), each loaded on demand as its own chunk (`GAME_ENTRIES` → `import()`); 3D parts (Three.js, shared WebGL2 context through `SharedThreePass`) in Laurel Pass, Samurai, Forest Sprint, Дивият зов, the 3D adventures; standalone pages `sprint.html`, `wolf.html`, `samurai-stage.html` (`STANDALONE` in `check-architecture.mjs`) |
+| Games | 142 catalog games (`app/src/game/*/game.json`), each loaded on demand as its own chunk (`GAME_ENTRIES` → `import()`); 3D parts (Three.js, shared WebGL2 context through `SharedThreePass`) in Laurel Pass, Samurai, Forest Sprint, Дивият зов, the 3D adventures; standalone pages `sprint.html`, `wolf.html`, `samurai-stage.html` (`STANDALONE` in `check-architecture.mjs`) |
 | Libraries | exact versions in `app/package.json` + committed `package-lock.json` (pixi.js 8.23.0, three 0.180.0, xstate 5.33.5, rxjs 7.8.2); CI `npm ci`; `tools/check/setup.sh` clones the same tags |
 | Design tool | `design/`: Figma-like canvas with every element (19), component (27) and game (6), one page per package / game, undo / redo, pause + scenes, rendered by the real `app/src` classes; select (drill-down), move parts and frames, edit any `config` value, comment pins with replies; saves `design/data/design.json` to `main` through the GitHub API (token in ⚙); live at `/Card-games/design/` |
 | Elements | 19 elements (button, label, input, slider, toggle, dropdown, tabs, avatar, playing card, chip, turn timer…), all with showcase stories |
@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+
+- Tank Guard (tank-guard): new solo arcade game with five maps, GPT tank atlas and lobby banners, mobile and keyboard controls.
 
 - Pearl Snake: curve the head and tail along the track, overlapping and matching their neighbouring scales.
 

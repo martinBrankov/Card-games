@@ -181,6 +181,7 @@
                 { "id": "archery", "shape": "square", "mark": "🎯", "badge": "Ново" },
                 { "id": "fishing", "shape": "square", "mark": "🎣", "badge": "Ново" },
                 { "id": "flappy", "shape": "square", "mark": "🕊", "badge": "Ново" },
+                { "id": "tank-guard", "shape": "square", "mark": "✪", "badge": "Ново" },
                 { "id": "space-shooter", "shape": "square", "mark": "🚀", "badge": "Ново" },
                 { "id": "forest-sprint", "shape": "square", "mark": "🦊", "badge": "3D" },
                 { "id": "wild", "shape": "square", "mark": "🐺", "badge": "3D", "focus": "50% 5%" },

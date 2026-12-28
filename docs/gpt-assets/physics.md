@@ -298,6 +298,11 @@
 | `flappy/background` | `backgroundFlappy` | фон | 2:3 | цял | Ruins of an old hilltop fortress at dusk for a phone screen: broken stone columns and walls at the edges, swallows far away, a warm orange-blue sky; calm in the middle (the sky field goes there), no readable words, not the look of any known game |
 | `flappy/title` | `flappyTitle` | заглавие „ЛЕТЯЩО ПТИЧЕ“ | 3:2 широко | прозрачен | The title plate with the words „ЛЕТЯЩО ПТИЧЕ“ in the gold style of the other titles, a small swallow in flight on its side |
 
+## Танкова стража (tank-guard) · пакет gold – ✅
+
+- `tankGuardAtlas` в `gold/games/tank-guard/atlas@2x.webp` е прозрачен атлас от GPT, 1254 × 1254 px. Трите реда съдържат златен, червен и брониран танк, тухли, стомана и дървета, радиостанция, взрив и щит. Координатите за изрязване са в TankArena.ts.
+- Двата банера на GPT са в lobby/banners/tank-guard-{square,panorama}.webp. Решетката, прицелът и контролите са геометрия.
+
 ## Космически стрелец (`space-shooter`) · пакет `gold` – ✅ свързано в Gold и лобито на 13.12.2026
 
 Допълнителните изображения в Gold са `spaceShooterSector1` до `spaceShooterSector10` (портретни фонове), `spaceShooterLaser`, `spaceShooterPlasma`, `spaceShooterFire` (снаряди) и `spaceShooterTwin`, `spaceShooterShield`, `spaceShooterLife` (прозрачни медальони със златен ръб).
