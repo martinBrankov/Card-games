@@ -10,6 +10,9 @@ const check = (name: string, ok: boolean, info = '') => {
     console.log(`${ok ? '✓' : '✗'} ${name} ${info}`);
 };
 
+check('train and gold follow the circular bend', across(0, 1).every(({ x, y }) =>
+    Math.abs(Math.hypot(1 - x, y) - 0.5) < 1e-8));
+
 const edges = [{ x: 0.5, y: 0 }, { x: 1, y: 0.5 }, { x: 0.5, y: 1 }, { x: 0, y: 0.5 }];
 for (const from of [0, 1, 2, 3] as const) {
     for (const to of [0, 1, 2, 3] as const) {

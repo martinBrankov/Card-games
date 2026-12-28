@@ -26,6 +26,8 @@ export interface RailsOutput {
 type Emitted<T extends RailsEmitted['type']> = Extract<RailsEmitted, { type: T }>;
 
 const STORE = 'rails.solved';
+const TURF_VIEW = 4000;
+const SOIL_VIEW = 5000;
 const TILE_VIEW = 1000;
 const BOLT_VIEW = 2000;
 const TRAIN_VIEW = 3000;
@@ -151,9 +153,32 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         this.goldTime = 0;
         this.baseTracks = [];
         f.emit('setGuides', []);
+        // Fixed turf stays in place when the transparent track above it rotates.
+        const turf = this.factory.art('grass');
+        if (turf) {
+            // A recessed soil bed shows through the seams and below the last row.
+            for (let col = 0; col < board.width; col++) {
+                f.emit('addBody', {
+                    id: SOIL_VIEW + col, shape: { type: 'box', width: c * 0.96, height: c * board.height },
+                    x: this.centre(col).x, y: this.origin.y + c * (board.height / 2 + 0.065),
+                    color: 0x45370f, edge: 0x382706, layer: 0,
+                });
+            }
+            const shades = [0xfffaff, 0xf3faff, 0xfff1de, 0xe9f3f5];
+            const tints = board.tiles.map((_, i) => {
+                const pattern = (i * 13 + Math.floor(i / board.width) * 7) % 17;
+                f.emit('addBody', {
+                    id: TURF_VIEW + i, shape: { type: 'box', width: c, height: c }, ...this.centre(i),
+                    angle: (pattern % 4) * Math.PI / 2, mirror: pattern > 8,
+                    picture: turf, color: 0x729826, edge: 0x729826, layer: 0,
+                });
+                return { id: TURF_VIEW + i, tint: shades[Math.floor(pattern / 4) % shades.length] };
+            });
+            f.emit('tintBodies', tints);
+        }
         board.tiles.forEach((tile, i) => {
+            if (tile.kind === 'grass') return;
             const { x, y } = this.centre(i);
-            // No backing squares. Without artwork the track is drawn by drawTracks().
             const picture = this.factory.art(tile.kind);
             if (picture || tile.kind === 'rock') f.emit('addBody', { id: TILE_VIEW + i, shape: { type: 'box', width: c, height: c }, x, y, angle: (tile.turn * Math.PI) / 2, picture, color: 0x7a7268, edge: 0x4a5a2a, layer: 0 });
             if (tile.locked) f.emit('addBody', { id: BOLT_VIEW + i, shape: { type: 'circle', radius: c * 0.09 }, x: x - c * 0.32, y: y - c * 0.32, picture: this.factory.art('bolt'), color: 0xc9a24b, edge: 0x5a4010, layer: 2 });
@@ -254,14 +279,14 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         }
         const guides: FieldGuide[] = [
             ...this.baseTracks,
-            { points: visible, color: 0xffb000, width: c * 0.34, alpha: 0.25 },
-            { points: visible, color: 0xffc326, width: c * 0.22, alpha: 0.32 },
+            { points: visible, color: 0xffb000, width: c * 0.43, alpha: 0.25 },
+            { points: visible, color: 0xffc326, width: c * 0.32, alpha: 0.32 },
         ];
         for (const side of [-1, 1]) {
             const points = visible.map((p, i) => {
                 const a = line[Math.max(0, i - 1)];
                 const b = line[Math.min(line.length - 1, i + 1)];
-                const k = side * c * 0.086 / Math.hypot(b.x - a.x, b.y - a.y);
+                const k = side * c * 0.14 / Math.hypot(b.x - a.x, b.y - a.y);
                 return { x: p.x - (b.y - a.y) * k, y: p.y + (b.x - a.x) * k };
             });
             guides.push(
