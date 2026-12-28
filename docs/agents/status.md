@@ -98,6 +98,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- **Maze** — Pulsing destinations on each straight corridor, including backtracking. The star celebration waits for the animal to arrive.
+
 - **Alphabet** — Ю now uses ЮТИЯ and a dedicated transparent clothes iron illustration in all three modes.
 
 - **Kids** — Removed the remaining eight instruction strips and inline feedback text. All nine games retain their task visuals, audio, stars and menu rules.

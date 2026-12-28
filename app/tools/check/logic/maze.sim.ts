@@ -1,7 +1,7 @@
 /** „Лабиринт“: perfect mazes (every cell reached, one way between cells), steps, hedges, going back, straight corridors, the star, stars. Run with `node tools/check/logic.mjs maze`. */
 import { MazeLogic } from '../../../src/game/maze/MazeLogic';
 import { createContext, move } from '../../../src/game/maze/moves';
-import { LEVELS, WALL, makeMaze, passable, shortest, starsFor } from '../../../src/game/maze/rules';
+import { LEVELS, WALL, destinations, makeMaze, passable, shortest, starsFor } from '../../../src/game/maze/rules';
 
 let failures = 0;
 const check = (name: string, ok: boolean, info = '') => {
@@ -12,6 +12,7 @@ const check = (name: string, ok: boolean, info = '') => {
 for (const level of Object.keys(LEVELS)) {
     const { cols, rows } = LEVELS[level];
     let perfect = true;
+    let dots = true;
     let bounded = true;
     let lengths: number[] = [];
     for (let seed = 1; seed <= 100; seed++) {
@@ -31,8 +32,26 @@ for (const level of Object.keys(LEVELS)) {
             bounded &&= (r > 0 || walls[cell] & WALL.N) && (r < rows - 1 || walls[cell] & WALL.S) && (c > 0 || walls[cell] & WALL.W) && (c < cols - 1 || walls[cell] & WALL.E) ? true : false;
             if (c < cols - 1) bounded &&= !(walls[cell] & WALL.E) === !(walls[cell + 1] & WALL.W);
         }
-        lengths.push(shortest(walls, cols, 0, walls.length - 1).length - 1);
+        const goal = walls.length - 1;
+        const path = shortest(walls, cols, 0, goal);
+        lengths.push(path.length - 1);
+        for (let i = 0; i < path.length - 1;) {
+            const targets = destinations(walls, cols, path[i], goal);
+            const open = [1, -1, cols, -cols].filter(d => passable(walls, cols, path[i], path[i] + d));
+            dots &&= targets.length === open.length;
+            const next = targets.find(cell => path.indexOf(cell) > i);
+            if (next === undefined) {
+                dots = false;
+                break;
+            }
+            const j = path.indexOf(next);
+            dots &&= j - i === Math.abs(next % cols - path[i] % cols) + Math.abs(Math.floor(next / cols) - Math.floor(path[i] / cols));
+            if (next !== goal) dots &&= destinations(walls, cols, next, goal).includes(path[i]);
+            i = j;
+        }
+        dots &&= destinations(walls, cols, goal, goal).length === 0;
     }
+    check(level + ' · точки във всяка посока, връщане и достигане на звездата', dots);
     lengths = lengths.sort((a, b) => a - b);
     check(`${level} ${cols}×${rows}: perfect mazes closed at the edge`, perfect && bounded, `the way is ${lengths[0]}–${lengths[lengths.length - 1]} steps`);
 }

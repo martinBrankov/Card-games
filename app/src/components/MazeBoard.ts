@@ -28,6 +28,7 @@ export interface MazeBoardConfig {
 
 export interface MazeBoardCommands {
     setMaze: MazeLayout;
+    setTargets: number[];
     /** The way walked (the last cell is where the animal is). */
     setTrail: number[];
     /** A hedge in the way: the animal shakes. */
@@ -39,6 +40,7 @@ export interface MazeBoardCommands {
 export interface MazeBoardOutput {
     /** The cell under the finger (on press and whenever it changes while dragging). */
     reach: number;
+    arrived: void;
 }
 
 const DEFAULTS: MazeBoardConfig = {
@@ -61,6 +63,9 @@ const CONFETTI_MS = 1500;
 export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, MazeBoardOutput> {
     private readonly ground = new Graphics();
     private readonly trailLine = new Graphics();
+    private readonly targets = new Container({ label: 'destinations' });
+    private targetCells: number[] = [];
+    private motion?: ReturnType<typeof tween>;
     private readonly goalView = new Container({ label: 'goal' });
     private readonly heroView = new Container({ label: 'hero' });
     private readonly fx = new Container({ label: 'fx' });
@@ -77,10 +82,10 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
 
     constructor(settings?: Settings<MazeBoardConfig>, context?: ComponentContext) {
         super('MazeBoard', DEFAULTS, settings, context);
-        this.addChild(this.ground, this.trailLine, this.goalView, this.heroView, this.fx);
+        this.addChild(this.ground, this.trailLine, this.goalView, this.targets, this.heroView, this.fx);
         this.eventMode = 'static';
         this.on('pointerdown', (e: FederatedPointerEvent) => {
-            if (!this.touchOn) return;
+            if (!this.touchOn || this.motion) return;
             this.fingerId = e.pointerId;
             this.lastReach = -1;
             this.reach(e);
@@ -89,6 +94,7 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
         this.on('pointerup', () => (this.fingerId = null));
         this.on('pointerupoutside', () => (this.fingerId = null));
         this.onCommand('setMaze', (m) => this.setMaze(m));
+        this.onCommand('setTargets', (cells) => this.setTargets(cells));
         this.onCommand('setTrail', (t) => this.setTrail(t));
         this.onCommand('bump', () => this.bump());
         this.onCommand('celebrate', () => this.celebrate());
@@ -108,13 +114,23 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
     }
 
     override destroy(options?: Parameters<Container['destroy']>[0]): void {
+        this.motion?.stop();
         if (this.pulse) Ticker.shared.remove(this.pulse);
         super.destroy(options);
     }
 
     protected render(): void {
         this.hitArea = new Rectangle(0, 0, this.config.width, this.config.height);
-        if (this.layout) this.setMaze(this.layout);
+        if (this.layout) {
+            const { trail, targetCells, motion } = this;
+            this.setMaze(this.layout);
+            this.trail = trail;
+            const p = this.centre(trail[trail.length - 1]);
+            this.heroView.position.set(p.x, p.y);
+            this.drawTrail();
+            if (motion) this.notify('arrived');
+            else this.setTargets(targetCells);
+        }
     }
 
     private centre(cell: number): { x: number; y: number } {
@@ -131,6 +147,7 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
         if (c < 0 || c >= m.cols || r < 0 || r >= m.rows) return;
         const cell = r * m.cols + c;
         if (cell === this.lastReach) return;
+        if (e.type === 'pointerdown' && this.targetCells.includes(cell)) this.fingerId = null;
         this.lastReach = cell;
         this.notify('reach', cell);
     }
@@ -146,6 +163,11 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
     }
 
     private setMaze(m: MazeLayout): void {
+        this.glide++;
+        this.motion?.stop();
+        this.motion = undefined;
+        this.fingerId = null;
+        this.setTargets([]);
         this.layout = m;
         const { width, height, assets } = this.config;
         this.cell = Math.floor(Math.min((width - 16) / m.cols, (height - 16) / m.rows));
@@ -183,6 +205,13 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
                 age += ticker.deltaMS / 1000;
                 const k = 1 + Math.sin(age * 4) * 0.08;
                 this.goalView.scale.set(k);
+                const beat = (1 + Math.sin(age * 5.6)) / 2;
+                for (const dot of this.targets.children) {
+                    dot.scale.set(0.86 + beat * 0.26);
+                    dot.alpha = 0.72 + beat * 0.28;
+                    dot.children[0].scale.set(0.9 + beat * 0.55);
+                    dot.children[0].alpha = 0.65 - beat * 0.55;
+                }
             };
             Ticker.shared.add(this.pulse);
         }
@@ -193,6 +222,27 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
         const hp = this.centre(0);
         this.heroView.position.set(hp.x, hp.y);
         this.drawTrail();
+    }
+
+    /** The entire cell is tappable, independent of the animated dot size. */
+    private setTargets(cells: number[]): void {
+        this.targetCells = cells;
+        this.targets.removeChildren().forEach(dot => dot.destroy({ children: true }));
+        for (const cell of cells) {
+            const dot = this.targets.addChild(new Container({ label: 'destination-' + cell }));
+            const p = this.centre(cell);
+            dot.position.set(p.x, p.y);
+            const goal = cell === this.layout?.goal;
+            const r = this.cell * (goal ? 0.105 : 0.16);
+            const halo = goal ? this.cell * 0.35 : r * 1.52;
+            dot.addChild(new Graphics().circle(0, 0, halo).stroke({ color: 0x008fb9, width: 2.5 }));
+            dot.addChild(new Graphics()
+                .circle(0, r * 0.1, r * 1.16).fill(0x08628c)
+                .circle(0, 0, r * 1.12).fill(0xffffff)
+                .circle(0, 0, r * 0.9).fill(0x007adc)
+                .circle(0, -r * 0.14, r * 0.74).fill(0x00bff5)
+                .circle(-r * 0.25, -r * 0.4, r * 0.26).fill(0xffffff));
+        }
     }
 
     private drawTrail(): void {
@@ -209,6 +259,8 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
 
     /** The animal glides to the trail's end, cell by cell. */
     private setTrail(trail: number[]): void {
+        this.motion?.stop();
+        this.setTargets([]);
         const before = this.trail;
         this.trail = trail.slice();
         this.drawTrail();
@@ -225,7 +277,12 @@ export class MazeBoard extends Component<MazeBoardConfig, MazeBoardCommands, Maz
             for (const cell of cells) {
                 if (this.heroView.destroyed || glide !== this.glide) return;
                 const p = this.centre(cell);
-                await tween(this.heroView, { x: p.x, y: p.y }, STEP_MS, ease.linear).done;
+                this.motion = tween(this.heroView, { x: p.x, y: p.y }, STEP_MS, ease.linear);
+                await this.motion.done;
+            }
+            if (!this.destroyed && glide === this.glide) {
+                this.motion = undefined;
+                this.notify('arrived');
             }
         })();
     }

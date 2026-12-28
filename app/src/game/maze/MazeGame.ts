@@ -3,6 +3,7 @@ import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { destinations, starsFor } from './rules';
 import { MazeFactory, type MazeComponents } from './MazeFactory';
 import type { MazeLogic } from './MazeLogic';
 import { DEFAULT_MAZE_CONFIG, type MazeConfig } from './config';
@@ -78,6 +79,10 @@ export class MazeGame extends PuzzleGame<MazeConfig, MazeCommands, MazeOutput> {
         this.listen(p.maze.output.on('reach'), (cell) => this.logic.send({ type: 'MOVE', cell }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends MazeEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        const showChoices = () => {
+            const c = this.logic.snapshot!.context;
+            p.maze.commands.emit('setTargets', destinations(c.walls, c.cols, c.trail[c.trail.length - 1], c.goal));
+        };
         on('started', (e) => {
             this.level = e.level;
             this.clearWait();
@@ -85,6 +90,7 @@ export class MazeGame extends PuzzleGame<MazeConfig, MazeCommands, MazeOutput> {
             const c = this.logic.snapshot!.context;
             const art = this.factory.pictures(c.hero);
             p.maze.commands.emit('setMaze', { cols: c.cols, rows: c.rows, walls: c.walls, goal: c.goal, hero: art.hero, goalImage: art.goal });
+            showChoices();
         });
         on('moved', (e) => {
             p.maze.commands.emit('setTrail', e.trail);
@@ -94,10 +100,14 @@ export class MazeGame extends PuzzleGame<MazeConfig, MazeCommands, MazeOutput> {
             p.maze.commands.emit('bump');
             this.notify('bump');
         });
-        on('done', (e) => {
+        this.listen(p.maze.output.on('arrived'), () => {
+            const c = this.logic.snapshot!.context;
+            if (!c.done) return showChoices();
+            const stars = starsFor(c.steps, c.best);
+            this.showReplay(true);
             p.maze.commands.emit('celebrate');
-            this.showBanner({ title: starLine(e.stars), subtitle: t.won, tone: 'success' });
-            this.notify('done', { stars: e.stars });
+            this.showBanner({ title: starLine(stars), subtitle: t.won, tone: 'success' });
+            this.notify('done', { stars });
             this.clearWait();
             this.wait = setTimeout(() => {
                 this.wait = null;

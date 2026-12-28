@@ -77,6 +77,21 @@ export function passable(walls: number[], cols: number, a: number, b: number): b
     return !!st && (walls[a] & st.bit) === 0;
 }
 
+/** One tap target per open direction. Stop at the next turn, choice, dead end or star. */
+export function destinations(walls: number[], cols: number, at: number, goal: number): number[] {
+    const targets: number[] = [];
+    if (at === goal) return targets;
+    for (const { bit, back, dr, dc } of STEPS) {
+        if (walls[at] & bit) continue;
+        const stride = dr * cols + dc;
+        let cell = at + stride;
+        // Only a straight corridor has exactly the entry and opposite exit open.
+        while (cell !== goal && walls[cell] === (15 ^ (bit | back))) cell += stride;
+        targets.push(cell);
+    }
+    return targets;
+}
+
 /** The shortest way between two cells (cells, both ends included). */
 export function shortest(walls: number[], cols: number, from: number, to: number): number[] {
     const prev = new Map<number, number>([[from, -1]]);
