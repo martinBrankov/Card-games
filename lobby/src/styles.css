@@ -2174,15 +2174,21 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .house-anchor-expand:hover, .house-anchor-expand:focus-visible { background: #493720; color: white; }
 
 .house-anchor-box {
-    display: grid;
-    grid-template-columns: minmax(0, 320px) 44px;
-    align-items: center;
-    gap: 6px;
+    --banner-width: 320px;
+    /* Centre the banner unless the close control needs the space on narrow screens. */
+    width: min(var(--banner-width), 100% - 50px);
+    margin-left: auto;
+    margin-right: max(50px, (100% - var(--banner-width)) / 2);
     height: 84px;
 }
 .house-anchor-box .promo-banner { width: 100%; height: 100%; }
 
 .house-anchor-close {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: grid;
+    place-items: center;
     width: 44px;
     height: 44px;
     padding: 0;
@@ -2190,9 +2196,18 @@ html:has(.account-dialog[open]) { overflow: hidden; }
     border-radius: 50%;
     background: rgba(13, 13, 16, 0.86);
     color: var(--text);
-    font: 26px/1 system-ui, sans-serif;
     cursor: pointer;
 }
+.house-anchor-close::before, .house-anchor-close::after {
+    content: '';
+    grid-area: 1 / 1;
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transform: rotate(45deg);
+}
+.house-anchor-close::after { transform: rotate(-45deg); }
 .house-anchor-close:hover, .house-anchor-close:focus-visible { color: var(--accent); border-color: var(--accent); }
 
 /* the last links stay above the bar or the smaller tab */
@@ -2200,7 +2215,7 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .with-house-anchor .lobby-foot { padding-bottom: calc(122px + env(safe-area-inset-bottom)); }
 
 @media (min-width: 850px) {
-    .house-anchor-box { grid-template-columns: 728px 44px; height: 90px; }
+    .house-anchor-box { --banner-width: 728px; height: 90px; }
 }
 
 @media (max-width: 347px) {

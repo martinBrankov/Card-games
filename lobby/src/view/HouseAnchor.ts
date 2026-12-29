@@ -41,7 +41,7 @@ export class HouseAnchor {
             if (await google()) await new Promise(resolve => setTimeout(resolve, WAIT));
         }
         if (this.over) return;
-        const close = h('button', { class: 'house-anchor-close', type: 'button', 'aria-label': 'Затвори рекламата' }, '×');
+        const close = h('button', { class: 'house-anchor-close', type: 'button', 'aria-label': 'Затвори рекламата' });
         const box = h('div', { class: 'house-anchor-box', id: 'house-anchor-content' }, banner(), close);
         const expand = h('button', {
             class: 'house-anchor-expand', type: 'button', hidden: true, title: 'Покажи рекламата',
