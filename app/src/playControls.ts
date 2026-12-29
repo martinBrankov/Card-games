@@ -126,21 +126,22 @@ export function playControls(standalone = false, look: UiLook, showPause = true)
     // The Emerald table's header (round buttons, a bar) for the table and for glass: `card-table` is geometry only.
     if (look.tableLayout) controls.classList.add('card-table');
     controls.setAttribute('aria-label', 'Управление на играта');
+    const iconStroke = look.table?.palette.adventure ? 2.1 : 1.75;
     controls.innerHTML = `
         <div class="play-navigation">
             <a class="play-control" id="back" href="./lobby/" title="Към лобито" aria-label="Към лобито">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9"/></svg>
             </a>
             <button class="play-control" id="game-menu" type="button" aria-label="Меню на играта" title="Меню на играта" hidden>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.45" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="${iconStroke}" d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
         </div>
         <div class="play-options">
             <button class="play-control" id="mute" type="button" aria-label="Звук" title="Звук" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-width="1.45" d="M3 9h4l5-4v14l-5-4H3z"/>
-                    <path stroke-width="1.45" class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/>
-                    <path stroke-width="1.45" class="silent" d="m16 9 6 6m0-6-6 6"/>
+                    <path stroke-width="${iconStroke}" d="M3 9h4l5-4v14l-5-4H3z"/>
+                    <path stroke-width="${iconStroke}" class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/>
+                    <path stroke-width="${iconStroke}" class="silent" d="m16 9 6 6m0-6-6 6"/>
                 </svg>
             </button>
             <button class="play-control" id="fullscreen" type="button" title="Цял екран" aria-label="Цял екран"></button>
