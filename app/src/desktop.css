@@ -1,0 +1,88 @@
+.play-scenery {
+    display: none;
+}
+
+/* The stage already scales with viewport height at 3:5. Keep its controls and hit areas aligned. */
+@media (min-width: 760px) and (min-aspect-ratio: 4/5) {
+    .play-scenery {
+        display: block;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        background: #101117;
+    }
+
+    .play-scenery::before,
+    .play-scenery::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+
+    .play-scenery::before {
+        inset: -14px;
+        background: var(--art) center / cover no-repeat;
+        filter: blur(5px) saturate(.88);
+    }
+
+    .play-scenery::after {
+        background:
+            radial-gradient(ellipse at 50% 40%, transparent 20%, #05061066 75%, #050610bb),
+            linear-gradient(to bottom, #08081355, #07091626 48%, #08081188);
+    }
+
+    .play-scenery + #play {
+        box-shadow: 0 0 0 1px #ffdf984f, 0 0 28px #08070899, 0 0 100px 22px #09091470;
+    }
+
+    .ad-column {
+        position: absolute;
+        inset-block: 0;
+        width: max(0px, (100% - var(--game-width)) / 2);
+        display: grid;
+        place-items: center;
+        container-type: size;
+        z-index: 1;
+    }
+
+    .ad-column.left { left: 0; }
+    .ad-column.right { right: 0; }
+}
+
+/* Leave at least 48px clear on each side, including next to the game. */
+.ad-slot { display: none; }
+
+@container (min-width: 396px) and (min-height: 346px) {
+    .ad-slot { display: grid; width: 300px; height: 250px; }
+    .preview-ads .ad-slot::after { content: '300 × 250'; }
+}
+
+@container (min-width: 256px) and (min-height: 696px) {
+    .ad-slot { display: grid; width: 160px; height: 600px; }
+    .preview-ads .ad-slot::after { content: '160 × 600'; }
+}
+
+@container (min-width: 396px) and (min-height: 696px) {
+    .ad-slot { width: 300px; }
+    .preview-ads .ad-slot::after { content: '300 × 600'; }
+}
+
+.preview-ads .ad-slot {
+    align-content: center;
+    justify-items: center;
+    gap: 7px;
+    background: #0c101c99;
+    outline: 1px dashed #fff8;
+    border-radius: 12px;
+    color: #fff;
+    font: 500 14px system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.preview-ads .ad-slot::before {
+    content: 'РЕКЛАМА';
+    font-size: 11px;
+    letter-spacing: .18em;
+    color: #ffe2aa;
+}

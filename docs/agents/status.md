@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Shared play page keeps the portrait stage centered over each game’s lobby panorama. Use &adPreview=1 to preview the responsive side placements where ads are allowed. No new ad requests.
+
 - 2026-12-29 · **Everybody plays without an account** (Martin: „искам игрите които не са мултиплайерни да могат да се играят и без логин, мултиплеарните игри да могат да се играят и като гост“; also because AdSense is reviewing gamuko.com and saw only a sign-in). Game pages use `currentPlayer()` (null = guest), the lobby no longer stops a banner tap; only the showcase asks for a sign-in. Online, a guest gets a ticket through `POST /v1/guest` (`server/platform/guests.mjs`) for public tables, as „Гост_1234“; decisions: friends and private tables stay with accounts, guests are unrated. Hidden games (now the whole „Казино“) do not open by a direct address either (Martin: „да, блокирай казино игрите и с директен линк“): `app/src/hiddenGames.ts` reads the live lobby; showing them again in the backoffice opens them.
 
 - 2026-12-29 · **Google ads in the lobby** (Martin: „сложи и 4-те реклами“): under the spotlight, between the kinds (at most two), at the foot, and Google's own anchor at the bottom of the screen (`data-overlays`; AdSense does not allow our own sticky unit on a phone). `lobby/data/ads.json` holds the ad unit ids; they are still empty, so the first three places show only with `?ads=test` until Martin sends the `data-ad-slot` numbers. Same flag `ads` as the games; none beside the children's games. `lobby/test_ads.py`.
