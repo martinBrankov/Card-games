@@ -4,7 +4,8 @@
  * The number of columns follows the grid's width (`COLUMNS`): 4 on a phone, 6 on a tablet, 8 on a
  * desktop – the same shapes are packed again, so a „hero“ is the whole width of a phone and half of
  * a desktop. Each tile shows the banner picture closest to its shape (`pickBanner`), or a placeholder;
- * its small copy when that is sharp enough for the tile's size (`pictureUrl`), and so its logo.
+ * its small copy when that is sharp enough for the tile's size (`pictureUrl`). The name is
+ * always written, the games' logos (`<id>-logo.webp`) are not shown (Martin, 29.12.2026).
  *
  * Effects (CSS in styles.css): the tiles arrive in a wave (`Reveal`), their pictures zoom slowly and
  * a shine sweeps over them while they are on screen, they tilt towards the finger / mouse
@@ -38,8 +39,6 @@ interface TileView {
     /** The cell of the grid: the banner, its „i“ button and the text of its back. */
     box: HTMLElement;
     art: HTMLElement;
-    /** The logo (its picture is chosen with the tile's size), if the game has one. */
-    logo: HTMLImageElement | null;
     /** URL of the picture shown; null = placeholder, undefined = nothing yet. */
     shown: string | null | undefined;
 }
@@ -99,11 +98,6 @@ export class BentoGrid {
         const width = tile.w * cell + (tile.w - 1) * gap;
         const height = tile.h * cell + (tile.h - 1) * gap;
         const dpr = window.devicePixelRatio || 1;
-        // the logo box: at most ~3/4 of the width and ~4/5 of the height (styles.css .tile-logo)
-        if (view.logo) {
-            const logo = pictureUrl(view.game.banners, 'logo', width * 0.74, height * 0.86, dpr, 'contain');
-            if (logo && view.logo.getAttribute('src') !== logo) view.logo.src = logo;
-        }
         const banner = pickBanner(view.game.banners, width / height);
         const url = banner ? pictureUrl(view.game.banners, banner.kind, width, height, dpr) : null;
         if (url === view.shown) return;
@@ -124,7 +118,6 @@ export class BentoGrid {
 
     private makeTile(game: LobbyGame, i: number): TileView {
         const art = h('div', { class: 'tile-art placeholder' });
-        const logo = game.banners.logo ? h('img', { class: 'tile-logo', alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }) : null;
         const element = h(
             'a',
             { class: 'tile', href: gameUrl(game.id, this.version), 'data-game': game.id, 'data-leave': '', 'aria-label': `${game.name} – ${game.tagline}` },
@@ -136,16 +129,15 @@ export class BentoGrid {
             h(
                 'div',
                 { class: 'tile-text' },
-                logo,
                 h('span', { class: 'tile-name' }, game.name),
                 h('span', { class: 'tile-tagline' }, game.tagline),
             ),
         );
-        if (game.banners.logo) element.classList.add('has-logo');
+        element.style.setProperty('--letters', `${Math.max(...game.name.split(/[\s-]+/).map((word) => word.length))}`);
         element.style.setProperty('--tile-color', game.color);
         // every tile breathes and shines on its own beat
         element.style.setProperty('--beat', `${-((i * 3.7) % 17).toFixed(1)}s`);
         element.style.setProperty('--shine-delay', `${((i * 1.3) % 9).toFixed(1)}s`);
-        return { game, element, box: this.info.attach(game.id, game.name, element), art, logo, shown: undefined };
+        return { game, element, box: this.info.attach(game.id, game.name, element), art, shown: undefined };
     }
 }

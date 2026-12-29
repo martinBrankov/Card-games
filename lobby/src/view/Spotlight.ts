@@ -169,33 +169,27 @@ export class Spotlight {
         const dpr = window.devicePixelRatio || 1;
         const banner = pickBanner(game.banners, aspect);
         const url = banner && pictureUrl(game.banners, banner.kind, width, width / aspect, dpr);
-        // the logo: clamp(72px, 23vw, 190px) high, at most 55 % wide (styles.css → .spot-logo)
-        const logoHeight = Math.min(190, Math.max(72, window.innerWidth * 0.23));
-        const logo = pictureUrl(game.banners, 'logo', width * 0.55, logoHeight, dpr, 'contain');
         const art = url
             ? h('img', { class: 'spot-img', src: url, alt: '', decoding: 'async', draggable: 'false', loading: i < 2 ? 'eager' : 'lazy' })
             : h('div', { class: 'spot-img spot-placeholder' }, h('span', { class: 'tile-mark' }, game.mark));
         if (url && game.focus) art.style.objectPosition = game.focus;
-        const illustrated = game.badge === '3D' && !logo;
+        const illustrated = game.badge === '3D';
         const kicker = game.badge && !game.kind.startsWith(game.badge) ? `${game.badge} · ${game.kind}` : game.kind;
         const slide = h(
             'a',
             { class: illustrated ? 'spot-slide spot-cover' : 'spot-slide', href: gameUrl(game.id, this.version), 'data-leave': '', 'data-game': game.id, 'aria-label': `${game.name} – ${game.tagline}` },
             h('div', { class: 'spot-art' }, art),
             h('div', { class: 'spot-shade' }),
-            // a logo sits in the top-left corner; without one the name is written above the tagline
-            logo ? h('img', { class: 'spot-logo', src: logo, alt: game.name, decoding: 'async', draggable: 'false' }) : null,
             h(
                 'div',
                 { class: 'spot-text' },
                 h('span', { class: 'spot-kicker' }, kicker),
-                game.banners.logo ? null : h('span', { class: 'spot-name' }, game.name),
+                h('span', { class: 'spot-name' }, game.name),
                 h('span', { class: 'spot-tagline' }, game.tagline),
                 h('span', { class: 'spot-play' }, h('span', { class: 'spot-play-icon', 'aria-hidden': 'true' }, '▶'), this.play),
             ),
         );
         slide.style.setProperty('--tile-color', game.color);
-        if (game.banners.logo) slide.classList.add('has-logo');
         return slide;
     }
 }

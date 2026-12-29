@@ -1270,6 +1270,8 @@ body::after {
     font-size: clamp(26px, 7.5vw, 46px);
     font-weight: 700;
     line-height: 1.05;
+    /* the gold is a background: room for the tails of „д“ and „р“ */
+    padding-bottom: 0.16em;
     background: var(--gold-text);
     background-size: 300% 100%;
     -webkit-background-clip: text;
@@ -1311,39 +1313,6 @@ body::after {
         margin: 0;
         padding: 6px 12px;
         font-size: 13px;
-    }
-}
-
-/* a game with a logo (lobby/banners/<id>-logo.webp) shows it instead of its written name */
-.spot-logo {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    width: auto;
-    height: clamp(72px, 23vw, 190px);
-    max-width: 55%;
-    object-fit: contain;
-    object-position: left top;
-    transform-origin: left top;
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.75));
-}
-
-/* a soft dark corner behind the logo */
-.spot-slide.has-logo .spot-shade {
-    background:
-        radial-gradient(60% 75% at 0% 0%, rgba(7, 7, 9, 0.55) 0%, transparent 70%),
-        linear-gradient(90deg, rgba(7, 7, 9, 0.82) 0%, rgba(7, 7, 9, 0.35) 45%, transparent 70%),
-        linear-gradient(0deg, rgba(7, 7, 9, 0.9) 0%, transparent 55%);
-}
-
-.spot-slide.is-active .spot-logo {
-    animation: logo-in 0.9s var(--spring) 0.2s backwards;
-}
-
-@keyframes logo-in {
-    from {
-        opacity: 0;
-        transform: scale(0.72) translateY(10px);
     }
 }
 
@@ -1740,62 +1709,20 @@ body::after {
 }
 
 .tile-name {
-    font-size: clamp(13px, 11cqmin, 30px);
+    /* the longest word (--letters, BentoGrid.ts) stays on one line */
+    font-size: max(10px, min(clamp(13px, 11cqmin, 30px), (100cqw - 2 * var(--side, 12px)) / (var(--letters, 8) * 0.66)));
     font-weight: 700;
     line-height: 1.1;
     color: #fff3d6;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
     overflow-wrap: anywhere;
+    hyphens: auto;
     transition: text-shadow 0.3s ease, color 0.3s ease;
-}
-
-/* Fit the longest word of the title on one line on a two-column phone grid. */
-.tile[data-game="dino-valley"] .tile-name {
-    font-size: clamp(12px, 9.1cqmin, 30px);
 }
 
 .tilting .tile-name {
     color: #fff9e8;
     text-shadow: 0 0 12px rgba(240, 201, 110, 0.85), 0 1px 3px rgba(0, 0, 0, 0.8);
-}
-
-.tile-logo {
-    display: block;
-    width: auto;
-    height: auto;
-    max-width: 66cqw;
-    max-height: 48cqh;
-    margin: 0 auto 2px;
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
-}
-
-.tile.has-logo .tile-text {
-    align-items: center;
-    text-align: center;
-}
-
-/* full width, so a long line ends in „…“ instead of running over both edges */
-.tile.has-logo .tile-tagline {
-    align-self: stretch;
-}
-
-/* the logo already says the name: keep it for screen readers only */
-.tile.has-logo .tile-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-}
-
-.tile.has-logo.arrive .tile-logo {
-    animation: logo-in 0.9s var(--spring) backwards;
-    animation-delay: calc(var(--reveal-delay, 0ms) + 250ms);
-}
-
-.tilting .tile-logo {
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 12px rgba(240, 201, 110, 0.55));
 }
 
 .tile-tagline {
@@ -1824,30 +1751,12 @@ body::after {
     }
 }
 
-/* short tiles: the logo alone, filling almost the whole height */
-@container (max-height: 150px) {
-    .tile-logo {
-        max-width: 74cqw;
-        max-height: 84cqh;
-    }
-
-    .tile.has-logo .tile-text {
-        padding-top: 8px;
-    }
-
-    .tile.has-logo .tile-tagline {
-        display: none;
-    }
-}
-
-/* narrow tiles: the logo takes the whole width */
-@container (max-width: 149px) {
-    .tile-logo {
-        max-width: 94cqw;
-    }
-}
-
 @container (max-width: 120px) {
+    .tile-text {
+        --side: 6px;
+        padding-inline: 6px;
+    }
+
     .tile-badge {
         top: 8px;
         left: -36px;
@@ -1934,11 +1843,6 @@ body::after {
         left: 32px;
         bottom: 28px;
         max-width: 60%;
-    }
-
-    .spot-logo {
-        top: 20px;
-        left: 24px;
     }
 }
 
