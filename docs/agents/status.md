@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Online table dialogs now keep their borders within phone safe areas and scroll on short screens.
+
 - Ladders now waits for pawn selection and a validated landing-square tap after human rolls, including online. Bots keep their automatic walk.
 
 - 2026-12-29 · **The lobby in the black interface of the games** (Martin: „искам лобито на гамуко да е със черния интерфейс от игрите“). `lobby/src/styles.css`, `profile.css`, `privacy.html`: the greys and golds of `ONYX` / Belot's table instead of the green, Lora for titles and buttons, Manrope for texts (`build.mjs` copies `emerald/fonts` to `lobby/fonts`). The kinds' background pictures stay, blended to grey (`background-blend-mode: luminosity`); banners, the header's scenes and the logo keep their colours. `site/site.css` (the pages under `/igri/`, „the lobby's colours“) follows. The backoffice has its own look and is untouched.
