@@ -32,8 +32,26 @@
             linear-gradient(to bottom, #08081355, #07091626 48%, #08081188);
     }
 
+    .play-edge {
+        position: absolute;
+        z-index: 1;
+        top: -1%;
+        height: 102%;
+        width: min(22vw, 27dvh);
+        transform: scaleX(-1);
+        filter: blur(clamp(12px, 2.3dvh, 30px));
+        mask-image: linear-gradient(to right, #000 12%, #000b 30%, #0003 70%, transparent);
+    }
+
+    .play-edge.left { right: calc(50% + 30dvh - 4dvh); }
+    .play-edge.right {
+        left: calc(50% + 30dvh - 4dvh);
+        mask-image: linear-gradient(to left, #000 12%, #000b 30%, #0003 70%, transparent);
+    }
+
     .play-scenery + #play {
-        box-shadow: 0 0 0 1px #ffdf984f, 0 0 28px #08070899, 0 0 100px 22px #09091470;
+        mask-image: linear-gradient(to right, transparent, #000 min(1.3dvh, 12px),
+            #000 calc(100% - min(1.3dvh, 12px)), transparent);
     }
 
     .ad-column {
@@ -43,7 +61,7 @@
         display: grid;
         place-items: center;
         container-type: size;
-        z-index: 1;
+        z-index: 2;
     }
 
     .ad-column.left { left: 0; }
