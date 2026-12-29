@@ -1709,7 +1709,7 @@ body::after {
 }
 
 .tile-name {
-    /* the longest word (--letters, BentoGrid.ts) stays on one line */
+    /* the longer of the name's two lines (--letters, BentoGrid.ts) fits the banner */
     font-size: max(10px, min(clamp(13px, 11cqmin, 30px), (100cqw - 2 * var(--side, 12px)) / (var(--letters, 8) * 0.66)));
     font-weight: 700;
     line-height: 1.1;
@@ -1718,6 +1718,11 @@ body::after {
     overflow-wrap: anywhere;
     hyphens: auto;
     transition: text-shadow 0.3s ease, color 0.3s ease;
+}
+
+/* a line of the name (model/nameLines.ts) breaks only when it is wider than the banner */
+.name-line {
+    display: inline-block;
 }
 
 .tilting .tile-name {
@@ -1752,6 +1757,10 @@ body::after {
 }
 
 @container (max-width: 120px) {
+    .name-line {
+        display: inline;
+    }
+
     .tile-text {
         --side: 6px;
         padding-inline: 6px;

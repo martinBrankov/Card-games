@@ -14,6 +14,7 @@
 import { attachTilt } from '../fx/tilt';
 import type { Reveal } from '../fx/reveal';
 import { pickBanner, pictureUrl } from '../model/banners';
+import { nameLines } from '../model/nameLines';
 import { gameUrl, type LobbyGame } from '../model/lobby';
 import { pack, type Packed, type Tile } from '../model/packer';
 import { h } from './dom';
@@ -41,6 +42,11 @@ interface TileView {
     art: HTMLElement;
     /** URL of the picture shown; null = placeholder, undefined = nothing yet. */
     shown: string | null | undefined;
+}
+
+/** The name's lines as parts that stay whole: side by side where they fit, else one under the other. */
+export function nameParts(name: string): (HTMLElement | string)[] {
+    return nameLines(name).flatMap((line, i) => [i ? ' ' : '', h('span', { class: 'name-line' }, line)]);
 }
 
 export class BentoGrid {
@@ -129,11 +135,11 @@ export class BentoGrid {
             h(
                 'div',
                 { class: 'tile-text' },
-                h('span', { class: 'tile-name' }, game.name),
+                h('span', { class: 'tile-name' }, ...nameParts(game.name)),
                 h('span', { class: 'tile-tagline' }, game.tagline),
             ),
         );
-        element.style.setProperty('--letters', `${Math.max(...game.name.split(/[\s-]+/).map((word) => word.length))}`);
+        element.style.setProperty('--letters', `${Math.max(...nameLines(game.name).map((line) => line.length))}`);
         element.style.setProperty('--tile-color', game.color);
         // every tile breathes and shines on its own beat
         element.style.setProperty('--beat', `${-((i * 3.7) % 17).toFixed(1)}s`);

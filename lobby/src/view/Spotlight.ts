@@ -7,6 +7,7 @@
  * Every change is told to `onChange` (the header shows the scene of the game's kind).
  */
 import { pickBanner, pictureUrl } from '../model/banners';
+import { nameParts } from './BentoGrid';
 import { gameUrl, type LobbyGame } from '../model/lobby';
 import { reducedMotion } from '../fx/motion';
 import { h } from './dom';
@@ -184,7 +185,7 @@ export class Spotlight {
                 'div',
                 { class: 'spot-text' },
                 h('span', { class: 'spot-kicker' }, kicker),
-                h('span', { class: 'spot-name' }, game.name),
+                h('span', { class: 'spot-name' }, ...nameParts(game.name)),
                 h('span', { class: 'spot-tagline' }, game.tagline),
                 h('span', { class: 'spot-play' }, h('span', { class: 'spot-play-icon', 'aria-hidden': 'true' }, '▶'), this.play),
             ),

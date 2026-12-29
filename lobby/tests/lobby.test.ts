@@ -7,6 +7,7 @@ import configJson from '../data/lobby.json';
 import { pickBanner, pictureUrl } from '../src/model/banners';
 import { HEADER_TRANSITIONS, headerScenes, sceneForKind } from '../src/model/header';
 import { buildLobby, gameUrl, spotlightGames, withNewGames, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
+import { nameLines } from '../src/model/nameLines';
 import { pack, type PackItem, type Packed } from '../src/model/packer';
 import { candidates, parseShape, SHAPES, type Shape } from '../src/model/shapes';
 
@@ -295,6 +296,16 @@ export const TESTS: [string, () => void][] = [
             );
             equal([pickBanner(five, 16 / 10)?.kind, pickBanner(five, 21 / 8)?.kind], ['wide', 'panorama'], 'spotlight: phone, desktop');
             equal(pickBanner(undefined, 1), null, 'no set');
+        },
+    ],
+    [
+        'a name on two lines: the upper one is the shorter',
+        () => {
+            equal(nameLines('Мостове между острови').join('/'), 'Мостове/между острови', 'cut');
+            equal(nameLines('Блоков пъзел 10 × 10').join('/'), 'Блоков/пъзел 10 × 10', 'cut');
+            equal(nameLines('Не се сърди човече').join('/'), 'Не се/сърди човече', 'cut');
+            equal(nameLines('Праисторическата долина').join('/'), 'Праисторическата/долина', 'no better cut');
+            equal(nameLines('Белот').join('/'), 'Белот', 'cut');
         },
     ],
     [
