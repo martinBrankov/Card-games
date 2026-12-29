@@ -214,6 +214,8 @@ async function title(name: string, p: Palette, gameId: string) {
     if (gameId === 'pinball') {
         const artwork = await loadPackManifest('gold').then(pack => image(pack.urls.pinballTitle)).catch(() => undefined);
         if (artwork) {
+            // Classic lettering and stars sit on the centre line, without a crest above them.
+            titleCenterY = 0.5;
             c.canvas.width = artwork.width;
             c.canvas.height = artwork.height;
             c.drawImage(artwork, 0, 0);
