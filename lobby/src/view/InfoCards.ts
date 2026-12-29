@@ -24,14 +24,17 @@ export class InfoCards {
 
     /** A box for a banner with its „i“ button; the first box of a game also takes the game's text. */
     attach(id: string, name: string, tile: HTMLAnchorElement): HTMLElement {
-        const box = h('div', { class: 'tile-box' }, tile);
+        const box = h('div', { class: 'tile-box' });
+        // the box stays still and feels the pointer (fx/tilt.ts); what is in `turn` tilts together
+        const turn = h('div', { class: 'tile-turn' }, tile);
+        box.append(turn);
         const text = this.texts.get(id);
         if (!text) return box;
         const button = h('button', { class: 'tile-info', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Описание, правила и история: ${name}` }, h('span', { 'aria-hidden': 'true' }, 'i'));
         button.addEventListener('click', () => this.open(text, tile, button));
-        box.append(button);
+        turn.append(button);
         if (!text.closest('.tile-box')) {
-            box.append(text);
+            turn.append(text);
             // the browser shows the found text right after this event: turn the banner once it is done
             text.addEventListener('beforematch', () => setTimeout(() => this.open(text, tile, button)));
         }
@@ -47,7 +50,7 @@ export class InfoCards {
         if (this.busy || document.querySelector('.flip')) return;
         const home = text.parentElement!;
         const face = h('div', { class: `${tile.className} flip-face`, 'aria-hidden': 'true' });
-        face.classList.remove('pending', 'arrive', 'tilting', 'in-view');
+        face.classList.remove('pending', 'arrive', 'in-view');
         face.style.cssText = tile.style.cssText;
         face.style.gridArea = '';
         face.append(...[...tile.cloneNode(true).childNodes]);

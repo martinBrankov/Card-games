@@ -34,7 +34,7 @@ async def main() -> int:
             state = await page.evaluate("""() => {
                 const tiles = [...document.querySelectorAll('[data-page="all"] .tile-box')];
                 const casino = (box) => box.closest('[data-kind]').dataset.kind === 'casino';
-                return { without: tiles.filter((b) => !casino(b) && !b.querySelector('.tile-info + [data-about]')).map((b) => b.firstChild.dataset.game),
+                return { without: tiles.filter((b) => !casino(b) && !b.querySelector('.tile-info + [data-about]')).map((b) => b.querySelector('.tile').dataset.game),
                          left: !!document.getElementById('game-about'), overflow: document.documentElement.scrollWidth - innerWidth };
             }""")
             check(not state['without'] and not state['left'], f"{name}: every banner has its text on its back {state['without']}")
@@ -46,6 +46,21 @@ async def main() -> int:
             await button.scroll_into_view_if_needed()
             await page.wait_for_timeout(900)
             await page.screenshot(path=str(SHOTS / f'info-{name}-face.png'))
+            if name == 'desktop':
+                # the mouse on a corner of the banner tilts it: the button turns with it and stays inside
+                r = await page.locator('[data-page="all"] .tile[data-game="belot"]').bounding_box()
+                await page.mouse.move(r['x'] + 40, r['y'] + r['height'] - 40)
+                await page.mouse.move(r['x'] + 12, r['y'] + r['height'] - 12)
+                await page.wait_for_selector('.tile-box.tilting')
+                await page.wait_for_function("[...document.querySelectorAll('.tilting img')].every((i) => i.complete)")
+                await page.wait_for_timeout(500)
+                inside = await page.evaluate("""() => {
+                    const tile = document.querySelector('[data-page="all"] .tile[data-game="belot"]');
+                    const t = tile.getBoundingClientRect(), i = tile.parentElement.querySelector('.tile-info span').getBoundingClientRect();
+                    return !!tile.closest('.tilting') && i.left > t.left && i.right < t.right && i.top > t.top && t.right - i.right < 24;
+                }""")
+                check(inside, 'desktop: „i“ tilts together with its banner')
+                await page.screenshot(path=str(SHOTS / 'info-desktop-tilt.png'))
             await button.click()
             await page.wait_for_timeout(180)
             await page.screenshot(path=str(SHOTS / f'info-{name}-turn.png'))

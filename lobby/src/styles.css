@@ -1524,17 +1524,23 @@ body::after {
 }
 
 /* 3D only while it is tilted: a 3D transform makes a layer of its own, and 30 resting layers cost a phone every frame */
-.tile.tilting {
+.tile-turn {
+    height: 100%;
+    transition: transform 0.6s var(--ease-out);
+}
+
+/* the banner and its „i“ turn together inside the still box: a tilted corner that moves away from the mouse does not end the tilt */
+.tilting > .tile-turn {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
-    transition:
-        transform 0.08s linear,
-        border-color 0.25s ease,
-        box-shadow 0.25s ease;
+    transition: transform 0.08s linear;
+}
+
+.tilting .tile {
     border-color: var(--border-hover);
     box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(226, 184, 90, 0.3);
 }
 
-.tile:active {
+.tile-turn:has(> .tile:active) {
     scale: 0.97;
 }
 
@@ -1677,7 +1683,7 @@ body::after {
     pointer-events: none;
 }
 
-.tile.tilting .tile-gloss {
+.tilting .tile-gloss {
     opacity: 1;
     transform: translate(calc((var(--mx, 0.5) - 0.5) * 55%), calc((var(--my, 0.5) - 0.5) * 55%));
 }
@@ -1748,7 +1754,7 @@ body::after {
     font-size: clamp(12px, 9.1cqmin, 30px);
 }
 
-.tile.tilting .tile-name {
+.tilting .tile-name {
     color: #fff9e8;
     text-shadow: 0 0 12px rgba(240, 201, 110, 0.85), 0 1px 3px rgba(0, 0, 0, 0.8);
 }
@@ -1788,7 +1794,7 @@ body::after {
     animation-delay: calc(var(--reveal-delay, 0ms) + 250ms);
 }
 
-.tile.tilting .tile-logo {
+.tilting .tile-logo {
     filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 12px rgba(240, 201, 110, 0.55));
 }
 
@@ -2101,15 +2107,17 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 /* ── the back of a banner (view/InfoCards.ts) ────────────────── */
 
 .tile-box { position: relative; min-width: 0; }
-.tile-box > .tile { height: 100%; }
+.tile-turn > .tile { height: 100%; }
 /* the text stays in the page behind its banner; nothing of it is drawn until the banner is turned */
-.tile-box > .about { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.tile-turn > .about { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .tile-info { position: absolute; top: 0; right: 0; z-index: 7; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tile-info span { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid #ffda8b; border-radius: 50%; background: rgba(13, 13, 16, 0.82); color: #ffe3a3; font: italic 700 16px/1 var(--serif); transition: background 0.2s ease, color 0.2s ease; }
 .tile-info:hover span { background: #ffda8b; color: var(--on-accent); }
 .tile-info:focus-visible { outline: none; }
 .tile-info:focus-visible span { outline: 2px solid #fff1c8; outline-offset: 2px; }
-.tile.pending ~ .tile-info, .tile.turned, .tile.turned ~ .tile-info { visibility: hidden; }
+.tile.arrive ~ .tile-info { animation: tile-info-in 0.4s ease backwards; animation-delay: 0.9s; }
+@keyframes tile-info-in { from { opacity: 0; } }
+.tile.launching ~ .tile-info, .tile.pending ~ .tile-info, .tile.turned, .tile.turned ~ .tile-info { visibility: hidden; }
 
 .flip { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: transparent; color: var(--text); }
 .flip::backdrop { background: rgba(7, 7, 9, 0.74); animation: flip-shade 0.4s ease both; }

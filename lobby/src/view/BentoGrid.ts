@@ -63,7 +63,7 @@ export class BentoGrid {
             this.views.set(game.id, view);
             this.element.append(view.box);
             reveal.watch(view.element);
-            attachTilt(view.element);
+            attachTilt(view.box);
         });
         this.observer = new ResizeObserver(() => this.layout());
         this.observer.observe(this.element);
