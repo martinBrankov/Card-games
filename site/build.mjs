@@ -5,6 +5,7 @@
  *
  *   igri/index.html              all games by kind            igri/<kind slug>/index.html   the games of a kind
  *   igri/<slug>/index.html       description, rules and a tip  za-nas/index.html             about + questions
+ *   kontakti/index.html          contact address
  *   igri/site.css, robots.txt, sitemap.xml
  *
  * No scripts: search engines and AdSense read them as they are. Links are relative (they work on gamuko.com and under
@@ -84,14 +85,14 @@ export function pages(model = readSite(), adsense = adsenseTag(), version = 'loc
 <body>
 <header class="site-head wrap">
     <a class="brand" href="${up}lobby/">${esc(site.brand)}</a>
-    <nav aria-label="Основно меню"><a href="${up}igri/">Всички игри</a><a href="${up}za-nas/">За нас</a></nav>
+    <nav aria-label="Основно меню"><a href="${up}igri/">Всички игри</a><a href="${up}za-nas/">За нас</a><a href="${up}kontakti/">Контакти</a></nav>
 </header>
 <main class="wrap">
 ${trail.length > 1 ? `<nav class="crumbs" aria-label="Къде си">${trail.map(([name, to], i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(name)}</span>` : `<a href="${up}${to}">${esc(name)}</a>`)).join(' › ')}</nav>` : ''}
 ${body(up)}
 </main>
 <footer class="site-foot"><div class="wrap">
-    <a href="${up}lobby/">Към игрите</a>${kinds.map((k) => `<a href="${up}${kindPath(k)}">${esc(k.h1)}</a>`).join('')}<a href="${up}za-nas/">За нас</a><a href="${up}lobby/privacy.html">Поверителност и реклами</a>
+    <a href="${up}lobby/">Към игрите</a>${kinds.map((k) => `<a href="${up}${kindPath(k)}">${esc(k.h1)}</a>`).join('')}<a href="${up}za-nas/">За нас</a><a href="${up}kontakti/">Контакти</a><a href="${up}lobby/privacy.html">Поверителност и реклами</a>
 </div></footer>
 </body>
 </html>
@@ -131,6 +132,17 @@ ${kinds.map((k) => `<h2>${esc(k.h1)}</h2>\n${cards(k.games, up, 'h3')}`).join('\
 ${kindLinks(up)}
 <h2>Често задавани въпроси</h2>
 <div class="prose">${site.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join('\n')}</div>`,
+    });
+
+    const contact = layout({
+        path: 'kontakti/',
+        ...site.contact,
+        crumbs: [['Контакти', 'kontakti/']],
+        body: (up) => `<h1>${esc(site.contact.h1)}</h1>
+<div class="prose">${paragraphs(site.contact.intro)}</div>
+<p><a class="play" href="mailto:${esc(site.email)}">${esc(site.email)}</a></p>
+${site.contact.topics.map(([h, p]) => `<h2>${esc(h)}</h2>\n<div class="prose">${paragraphs([p])}</div>`).join('\n')}
+<p class="prose">Виж и <a href="${up}za-nas/">често задаваните въпроси</a> и <a href="${up}lobby/privacy.html">как пазим данните</a>.</p>`,
     });
 
     const kindPages = kinds.map((k) =>
@@ -193,7 +205,7 @@ ${g.tip ? `<h2>Съвет за начало</h2>\n<p class="tip prose">${esc(g.t
 ${cards(g.related, up, 'h3')}`,
         });
     });
-    return [all, about, ...kindPages, ...gamePages];
+    return [all, about, contact, ...kindPages, ...gamePages];
 }
 
 /** The AdSense account tag (app/src/core/ads/ads.json), as on the other pages; empty without an account. */
@@ -258,7 +270,7 @@ export function build(out) {
     const model = readSite();
     const version = (process.env.GITHUB_SHA ?? `local-${Date.now()}`).slice(0, 12);
     const list = pages(model, adsenseTag(), version);
-    for (const folder of ['igri', 'za-nas']) rmSync(join(out, folder), { recursive: true, force: true });
+    for (const folder of ['igri', 'za-nas', 'kontakti']) rmSync(join(out, folder), { recursive: true, force: true });
     for (const { path, html } of list) {
         const file = join(out, path, 'index.html');
         mkdirSync(dirname(file), { recursive: true });
