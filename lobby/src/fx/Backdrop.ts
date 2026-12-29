@@ -12,7 +12,7 @@ import type { Look } from './look';
 import { reducedMotion } from './motion';
 import { onScrolling } from './scrolling';
 
-const GOLD = '#e2b85a';
+const GOLD = '#ffda8b';
 const SUITS = ['♠', '♥', '♦', '♣'];
 const MAX_DPR = 1;
 /** Frames drawn per second at most. */

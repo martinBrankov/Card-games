@@ -64,7 +64,7 @@ export function pages(model = readSite(), adsense = adsenseTag(), version = 'loc
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b1a12">
+    <meta name="theme-color" content="#070709">
     ${adsense}
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}">

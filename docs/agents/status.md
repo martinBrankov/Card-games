@@ -99,6 +99,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-29 · **The lobby in the black interface of the games** (Martin: „искам лобито на гамуко да е със черния интерфейс от игрите“). `lobby/src/styles.css`, `profile.css`, `privacy.html`: the greys and golds of `ONYX` / Belot's table instead of the green, Lora for titles and buttons, Manrope for texts (`build.mjs` copies `emerald/fonts` to `lobby/fonts`). The kinds' background pictures stay, blended to grey (`background-blend-mode: luminosity`); banners, the header's scenes and the logo keep their colours. `site/site.css` (the pages under `/igri/`, „the lobby's colours“) follows. The backoffice has its own look and is untouched.
 - 2026-12-29 · **Profile page** `lobby/profile.html` instead of the profile window (Martin: „искам цялостна страница която ще бъде надграждана не попъп“): settings that exist today (sound, invitations during a game, ads), friends, password, sign-out. A new section = one entry in `lobby/src/view/profile/sections.ts`. `Account.ts` is only sign-in / registration now; the sound choice is in `shared/playerSettings.ts`. The Glass Lab preset is not there: it is a showcase tool and the skins are chosen in the backoffice. Ideas offered to Martin, not decided: avatar, recent / favourite games, statistics. Test: `lobby/test_profile.py`.
 
 - Brami uses four rotating product scenes with direct catalog links and responsive typography, shared by the lobby and operator preview.

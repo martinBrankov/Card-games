@@ -1,11 +1,11 @@
 /**
  * The room behind the lobby: every kind's picture (`lobby/banners/section-<kind>-panorama.webp`) as a
- * fixed layer that fills the screen, over the green glow and under the gold dust. The kind being looked
+ * fixed layer that fills the screen, in the black of the interface (styles.css), over the glow and under the gold dust. The kind being looked
  * at fades in and the others out: on a kind's tab it is that kind (it changes while the pages slide);
  * on „Всички“ it is the last section that reaches into the top half of the screen (an
  * IntersectionObserver: nothing is measured while scrolling), or the last one when the end of the page
  * is in sight (a short last section never gets that high) – none above the first one, so the title
- * and the spotlight keep the plain green room.
+ * and the spotlight keep the plain black room.
  *
  * A picture is loaded when its kind first shows, the rest a moment after the start.
  */

@@ -10,7 +10,7 @@
  * = the background of the kind's section), `header-<scene id>` (a scene of the header: `-panorama` + `-front`) or `lobby`
  * (`lobby-logo` = the title, `lobby-spark` / `lobby-divider` = the header's glint and ornament). Other files there (PROMPT.md…) are not published.
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { lobbyAbout, lobbyHead, lobbyIntro } from '../site/build.mjs';
@@ -95,6 +95,8 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
         logLevel: 'error',
     });
     writeFileSync(join(out, 'lobby.css'), ['styles.css', 'sponsor.css', 'profile.css'].map(file => readFileSync(join(LOBBY, 'src', file), 'utf8')).join('\n'));
+    // the fonts of the games' interface, beside lobby.css
+    cpSync(join(APP, 'public/asset-packs/emerald/fonts'), join(out, 'fonts'), { recursive: true });
     const adsense = adsenseTag();
     const page = (name) => readFileSync(join(LOBBY, name), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth).replace('<!--ADSENSE-->', adsense);
     // title, description and the text of the first page for search engines (site/data/site.json)
