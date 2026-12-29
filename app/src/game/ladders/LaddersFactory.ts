@@ -15,9 +15,8 @@ export interface LaddersComponents extends PuzzleScreen {
     tools: ActionBar;
 }
 
-/** GPT pictures in the `gold` pack: the board with its ladders and snakes, the two pawns, the dice of Табла (without them: drawn). */
-const DICE = [1, 2, 3, 4, 5, 6].map((n) => `die${n}`);
-const LADDERS_ART: readonly string[] = ['laddersBoard', 'laddersPawnRed', 'laddersPawnBlue', ...DICE];
+/** GPT pictures in the `gold` pack: the board with its ladders and snakes, and the two pawns. */
+const LADDERS_ART: readonly string[] = ['laddersBoard', 'laddersPawnRed', 'laddersPawnBlue'];
 /** Where the 10 × 10 squares are in `laddersBoard` (43 … 980 px of 1024 each way). */
 const BOARD_SQUARES = { left: 0.042, top: 0.042, right: 0.043, bottom: 0.043 };
 
@@ -51,7 +50,7 @@ export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents
             inset: BOARD_SQUARES,
             assets: { boardImage: this.asset('laddersBoard'), pawnImages: [this.asset('laddersPawnRed'), this.asset('laddersPawnBlue')] },
         });
-        const dice = this.create(Dice, { size: 64, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.asset(role)])) } });
+        const dice = this.create(Dice, { size: 64, whiteResin: true });
         const you = kit.plate('', 150);
         const bot = kit.plate('', 150);
         const status = kit.line('', 360, 26);

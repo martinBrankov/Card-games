@@ -18,8 +18,6 @@ export interface CrapsComponents extends PuzzleScreen {
     actions: ActionBar;
 }
 
-/** The dice faces of the gold pack (GPT, from Змии и стълби); without them drawn. */
-const DICE = [1, 2, 3, 4, 5, 6].map((n) => `die${n}`);
 const TITLE = 'crapsTitle';
 const BACKGROUND = GameFactory.backgroundRole('craps');
 /** The felt: its own size and how tall it may grow on a tall phone; the dice: their size and how much they grow with it. */
@@ -28,7 +26,7 @@ const TABLE = { width: 340, height: 170, most: 340, die: 76, dieGrow: 1.4 };
 /** Creates the „Зарове“ screen in the gold skin: the felt with the dice, the result, the three bets, the stake and „Хвърли“. */
 export class CrapsFactory extends GameFactory<CrapsConfig, CrapsComponents, CrapsLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DICE, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -44,7 +42,7 @@ export class CrapsFactory extends GameFactory<CrapsConfig, CrapsComponents, Crap
         const t = this.config.texts;
         const kit = this.kit;
         const table = this.create(TextPlate, { width: TABLE.width, height: TABLE.height, texts: { text: '' }, color: kit.gold.cream, fontScale: 0.2, assets: { background: kit.gold.plate(), icon: null } });
-        const dice = this.create(Dice, { size: TABLE.die, gap: 22, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.optionalAsset(role) ?? ''])) } });
+        const dice = this.create(Dice, { size: TABLE.die, gap: 22, whiteResin: true });
         const result = kit.line('', 370, 26).asHint(t.comeOut);
         const bank = kit.plate('', 170);
         const point = kit.plate('', 170);

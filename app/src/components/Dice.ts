@@ -31,6 +31,7 @@ export interface DiceOutput {
 }
 
 const ROLL_MS = 610;
+const RESIN_TINT = 0xfff5d6;
 const DEFAULTS: DiceConfig = { size: 44, gap: 10, assets: { faces: {} } };
 
 interface Die {
@@ -58,7 +59,7 @@ export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
         this.eventMode = 'none';
         this.onCommand('show', ({ values, roll }) => this.showValues(values, !!roll));
         this.onCommand('setUsed', (used) => this.dice.forEach((d, i) => {
-            if (this.config.whiteResin) d.cube.tint = used[i] ? 0xbdb7a7 : 0xfff5d6;
+            if (this.config.whiteResin) d.cube.tint = used[i] ? 0xbdb7a7 : RESIN_TINT;
             else d.root.alpha = used[i] ? 0.35 : 1;
         }));
         this.onCommand('hide', () => this.showValues([], false));
@@ -200,6 +201,7 @@ export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
                 shadow.ellipse(0, 0, size * (0.6 - j * 0.055), size * (0.26 - j * 0.028)).fill({ color: 0x140b04, alpha: 0.15 });
             }
             const cube = root.addChild(new Container());
+            if (this.config.whiteResin) cube.tint = RESIN_TINT;
             const core = this.config.whiteResin ? cube.addChild(new Graphics()) : undefined;
             const faces = faceValues(value).map((n) => {
                 const plane = cube.addChild(new Container({ label: `face-${n}` }));

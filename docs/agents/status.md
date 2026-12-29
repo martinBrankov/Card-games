@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- All six dice games use the beveled ivory dice from Табла without loading legacy face textures.
+
 - Online table dialogs now keep their borders within phone safe areas and scroll on short screens.
 
 - Ladders now waits for a single validated landing-square tap after human rolls, including online. Bots keep their automatic walk.

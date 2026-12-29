@@ -18,7 +18,6 @@ export interface EstatesComponents extends PuzzleScreen {
     actions: ActionBar;
 }
 
-const DICE = [1, 2, 3, 4, 5, 6].map((n) => `die${n}`);
 const TOKENS = ['estatesTokenGold', 'estatesTokenBlue'] as const;
 const TITLE = 'estatesTitle';
 const BACKGROUND = GameFactory.backgroundRole('estates');
@@ -26,7 +25,7 @@ const BACKGROUND = GameFactory.backgroundRole('estates');
 /** Creates the „Игра с имоти“ screen in the gold skin: the track with the dice in the middle, the money, the info line and the buttons. */
 export class EstatesFactory extends GameFactory<EstatesConfig, EstatesComponents, EstatesLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DICE, ...TOKENS, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...TOKENS, TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -52,7 +51,7 @@ export class EstatesFactory extends GameFactory<EstatesConfig, EstatesComponents
         const t = this.config.texts;
         const kit = this.kit;
         const board = this.create(TrackBoard, { perSide: 7, cell: 52, padding: 6, spaces: this.spaces(), assets: { tokenImages: TOKENS.map((r) => this.optionalAsset(r)) } });
-        const dice = this.create(Dice, { size: 46, gap: 14, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.optionalAsset(role) ?? ''])) } });
+        const dice = this.create(Dice, { size: 46, gap: 14, whiteResin: true });
         const you = kit.plate('', 126);
         const them = kit.plate('', 150);
         const round = kit.plate('', 112);

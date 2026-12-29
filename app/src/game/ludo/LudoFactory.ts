@@ -25,11 +25,10 @@ const PAWN_ROLES = ['pawnRed', 'pawnBlue', 'pawnGreen', 'pawnYellow'];
 const AVATARS = ['avatarPlayer', 'avatarLeft', 'avatarPartner', 'avatarRight'];
 /** Part of the board picture around the 11 × 11 grid (scripts/ludo/build.py uses the same number). */
 const BOARD_MARGIN = 0.045;
-const DIE_ROLES = [1, 2, 3, 4, 5, 6].map((n) => `die${n}`);
 
 /** Creates the components (the gold skin, like Шах and Табла) and the logic. */
 export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLogic> {
-    protected readonly assetRoles = ['ludoBoard', 'background', 'title', 'menuButton', 'buttonDark', 'buttonGold', 'label', ...AVATARS, ...PAWN_ROLES, ...DIE_ROLES];
+    protected readonly assetRoles = ['ludoBoard', 'background', 'title', 'menuButton', 'buttonDark', 'buttonGold', 'label', ...AVATARS, ...PAWN_ROLES];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): LudoLogic {
@@ -51,7 +50,7 @@ export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLog
                 pieceSize: 0.066,
                 assets: { board: this.asset('ludoBoard'), pieces: Object.fromEntries(KINDS.map((k, i) => [k, this.asset(PAWN_ROLES[i])])) },
             }),
-            dice: this.create(Dice, { size: 54, gap: 8, assets: { faces: Object.fromEntries(DIE_ROLES.map((role, i) => [i + 1, this.asset(role)])) } }),
+            dice: this.create(Dice, { size: 54, gap: 8, whiteResin: true }),
             turn: this.create(TextPlate, { width: 300, height: 42, texts: { text: t.yourRoll }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: this.asset(PAWN_ROLES[0]) } }).asHint(false),
             buttons: this.create(ActionBar, {
                 maxWidth: 260,

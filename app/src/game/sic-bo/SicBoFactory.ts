@@ -21,7 +21,6 @@ export interface SicBoComponents extends PuzzleScreen {
     actions: ActionBar;
 }
 
-const DICE = [1, 2, 3, 4, 5, 6].map((n) => `die${n}`);
 const TITLE = 'sicBoTitle';
 const BACKGROUND = GameFactory.backgroundRole('sic-bo');
 /** The felt: its own size and how tall it may grow on a tall phone; the dice: their size and how much they grow with it. */
@@ -30,7 +29,7 @@ const TABLE = { width: 340, height: 140, most: 340, die: 64, dieGrow: 1.4 };
 /** Creates the „Сик бо“ screen in the gold skin: the three dice on the felt, the bets, the stake and „Хвърли“. */
 export class SicBoFactory extends GameFactory<SicBoConfig, SicBoComponents, SicBoLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
-    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DICE, TITLE, BACKGROUND];
+    protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {
@@ -46,7 +45,7 @@ export class SicBoFactory extends GameFactory<SicBoConfig, SicBoComponents, SicB
         const t = this.config.texts;
         const kit = this.kit;
         const table = this.create(TextPlate, { width: TABLE.width, height: TABLE.height, texts: { text: '' }, color: kit.gold.cream, fontScale: 0.2, assets: { background: kit.gold.plate(), icon: null } });
-        const dice = this.create(Dice, { size: TABLE.die, gap: 16, assets: { faces: Object.fromEntries(DICE.map((role, i) => [i + 1, this.optionalAsset(role) ?? ''])) } });
+        const dice = this.create(Dice, { size: TABLE.die, gap: 16, whiteResin: true });
         const result = kit.line('', 370, 26).asHint(t.idle.replace('{n}', '0'));
         const bank = kit.plate('', 170);
         const win = kit.plate('', 170);
