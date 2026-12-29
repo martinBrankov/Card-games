@@ -52,6 +52,7 @@ export interface LadderBoardCommands {
     setLinks: LadderLink[];
     /** Pawns where they are (no animation). */
     setPawns: LadderPawn[];
+    choose: { id: string; square: number } | null;
     /** Walks a pawn square by square along `path`, then rides to `ride` (a ladder / snake), then reports `moved`. */
     move: { id: string; path: number[]; ride?: number };
 }
@@ -59,6 +60,8 @@ export interface LadderBoardCommands {
 export interface LadderBoardOutput {
     /** A `move` finished. */
     moved: string;
+    selected: string;
+    destination: number;
 }
 
 const DEFAULTS: LadderBoardConfig = {
@@ -83,19 +86,37 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
     private readonly numbers = new Container({ label: 'numbers' });
     private readonly linksLayer = new Graphics();
     private readonly pawnLayer = new Container({ label: 'pawns' });
+    private readonly marker = new Graphics({ label: 'ladder-choice' });
+    private choice: LadderBoardCommands['choose'] = null;
+    private selected = false;
     private links: LadderLink[] = [];
     private pawns = new Map<string, { view: Container; square: number; color: number }>();
     private queue: Promise<void> = Promise.resolve();
 
     constructor(settings?: Settings<LadderBoardConfig>, context?: ComponentContext) {
         super('LadderBoard', DEFAULTS, settings, context);
-        this.addChild(this.squares, this.picture, this.numbers, this.linksLayer, this.pawnLayer);
+        this.addChild(this.squares, this.picture, this.numbers, this.linksLayer, this.pawnLayer, this.marker);
+        this.marker.cursor = 'pointer';
+        this.marker.on('pointertap', () => {
+            if (!this.choice) return;
+            const { id, square } = this.choice;
+            if (!this.selected) {
+                this.selected = true;
+                this.drawChoice();
+                this.notify('selected', id);
+            } else {
+                this.choose(null);
+                this.notify('destination', square);
+            }
+        });
+        this.onCommand('choose', (choice) => this.choose(choice));
         this.onCommand('setLinks', (links) => {
             this.links = [...links];
             this.drawLinks();
         });
         this.onCommand('setPawns', (pawns) => this.setPawns(pawns));
         this.onCommand('move', (m) => {
+            this.choose(null);
             this.queue = this.queue.then(() => this.walk(m.id, m.path, m.ride));
         });
         this.render();
@@ -113,14 +134,15 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
     }
 
     get layoutHeight(): number {
-        return this.layoutWidth;
+        const atStart = [...this.pawns.values()].some(p => p.square === 0);
+        return this.layoutWidth + (atStart ? this.config.cell * 1.15 : 0);
     }
 
-    /** Centre of a square (1 = bottom left, rows wind back and forth); 0 = just left of square 1. */
+    /** Centre of a square (1 = bottom left, rows wind back and forth); 0 = start at the foot of square 1. */
     center(square: number): { x: number; y: number } {
         const { size, cell } = this.config;
         const { x: left, y: top } = this.box;
-        if (square <= 0) return { x: left - cell * 0.3, y: top + (size - 0.5) * cell };
+        if (square <= 0) return { x: left + cell * 0.5, y: this.layoutWidth + cell * 0.85 };
         const k = square - 1;
         const row = Math.floor(k / size);
         const col = row % 2 === 0 ? k % size : size - 1 - (k % size);
@@ -147,9 +169,44 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
             this.numbers.addChild(label);
         }
         if (!picture) g.rect(left, left, size * cell, size * cell).stroke({ color: assets.frame, width: 2 });
-        this.hitArea = new Rectangle(0, 0, W, W);
+        this.hitArea = new Rectangle(0, 0, W, this.layoutHeight);
         this.drawLinks();
         for (const [id, p] of this.pawns) this.place(id, p.square, false);
+        this.drawChoice();
+    }
+
+    private choose(choice: LadderBoardCommands['choose']): void {
+        this.choice = choice;
+        this.selected = false;
+        this.drawChoice();
+    }
+
+    /** Only the current target accepts taps, including when a bounce returns to the same square. */
+    private drawChoice(): void {
+        const g = this.marker.clear();
+        const pawn = this.choice && this.pawns.get(this.choice.id);
+        g.visible = !!pawn;
+        g.eventMode = pawn ? 'static' : 'none';
+        if (!pawn || !this.choice) return;
+        const c = this.config.cell;
+        const gold = 0xffdf67;
+        if (!this.selected) {
+            g.position.set(pawn.view.x, pawn.view.y - c * 0.26);
+            g.circle(0, 0, c * 0.48).stroke({ width: 4, color: 0x5b340f });
+            g.circle(0, 0, c * 0.48).stroke({ width: 2.4, color: gold });
+            // Keep the other pawn out of the hit area when sharing a cell.
+            const shared = pawn.square !== 0 && [...this.pawns.values()].some(p => p !== pawn && p.square === pawn.square);
+            const left = pawn.view.x < this.center(pawn.square).x;
+            g.hitArea = new Rectangle(shared && !left ? -c * 0.22 : -c * 0.56, -c * 0.56, shared ? c * 0.78 : c * 1.12, c * 1.12);
+        } else {
+            const { x, y } = this.center(this.choice.square);
+            g.position.set(x, y);
+            const r = c / 2;
+            g.roundRect(1 - r, 1 - r, c - 2, c - 2, 4).fill({ color: 0x10b45a, alpha: .48 }).stroke({ color: 0x07482d, width: 3 });
+            g.roundRect(2 - r, 2 - r, c - 4, c - 4, 3).stroke({ color: gold, width: 2 });
+            g.circle(0, 0, c * .17).fill(0x008746).stroke({ color: 0xffffff, width: 2 });
+            g.hitArea = new Rectangle(-r, -r, c, c);
+        }
     }
 
     private drawLinks(): void {
@@ -202,6 +259,7 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
 
     private setPawns(pawns: LadderPawn[]): void {
         for (const p of this.pawns.values()) p.view.destroy({ children: true });
+        this.choose(null);
         this.pawns.clear();
         for (const [index, p] of pawns.entries()) {
             const view = new Container({ label: `pawn-${p.id}` });
@@ -227,6 +285,7 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
             this.pawns.set(p.id, { view, square: p.square, color: p.color });
         }
         for (const p of pawns) this.place(p.id, p.square, false);
+        this.hitArea = new Rectangle(0, 0, this.layoutWidth, this.layoutHeight);
     }
 
     /** Puts a pawn on a square; two pawns on one square stand side by side. */
@@ -236,9 +295,9 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
         pawn.square = square;
         const others = [...this.pawns.entries()].filter(([other, p]) => other !== id && p.square === square);
         const c = this.center(square);
-        const shift = others.length ? this.config.cell * 0.18 : 0;
+        const shift = others.length ? this.config.cell * 0.24 : 0;
         const index = [...this.pawns.keys()].indexOf(id);
-        const x = c.x + (index % 2 ? shift : -shift);
+        const x = c.x + (square === 0 ? index * this.config.cell * 1.15 : index % 2 ? shift : -shift);
         if (!animate) {
             pawn.view.position.set(x, c.y);
             return Promise.resolve();
@@ -247,16 +306,19 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
     }
 
     private async walk(id: string, path: number[], ride?: number): Promise<void> {
+        const pawn = this.pawns.get(id);
+        if (!pawn) return;
         for (const square of path) {
-            if (this.destroyed) return;
-            const pawn = this.pawns.get(id);
-            if (pawn) {
-                // a little hop on every square
-                void tween(pawn.view.scale, { x: 1.18, y: 1.18 }, this.config.stepMs / 2, ease.outQuad).done.then(() => !pawn.view.destroyed && tween(pawn.view.scale, { x: 1, y: 1 }, this.config.stepMs / 2, ease.inQuad));
-            }
+            if (this.destroyed || this.pawns.get(id) !== pawn) return;
+            // a little hop on every square
+            void tween(pawn.view.scale, { x: 1.18, y: 1.18 }, this.config.stepMs / 2, ease.outQuad).done.then(() => !pawn.view.destroyed && tween(pawn.view.scale, { x: 1, y: 1 }, this.config.stepMs / 2, ease.inQuad));
             await this.place(id, square, true);
         }
-        if (ride !== undefined && !this.destroyed) await this.place(id, ride, true, this.config.rideMs);
-        if (!this.destroyed) this.notify('moved', id);
+        if (this.destroyed || this.pawns.get(id) !== pawn) return;
+        if (ride !== undefined) await this.place(id, ride, true, this.config.rideMs);
+        if (this.destroyed || this.pawns.get(id) !== pawn) return;
+        for (const [other, p] of this.pawns) this.place(other, p.square, false);
+        this.hitArea = new Rectangle(0, 0, this.layoutWidth, this.layoutHeight);
+        this.notify('moved', id);
     }
 }

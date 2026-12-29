@@ -33,7 +33,7 @@ const TRIES: Record<string, (c: any, state: string) => any[]> = {
     xiangqi: () => pairs(range(90), range(90)).map(([from, to]) => ({ type: 'MOVE', from, to })),
     halma: () => pairs(range(121), range(121)).map(([from, to]) => ({ type: 'MOVE', from, to })),
     shogi: () => pairs(range(81), range(81)).map(([from, to]) => ({ type: 'MOVE', move: { from, to, promote: false } })),
-    ladders: () => [{ type: 'ROLL' }],
+    ladders: (_, state) => state === 'choosing' ? range(100).map(i => ({ type: 'MOVE', square: i + 1 })) : [{ type: 'ROLL' }],
     dama: () => pairs(range(64), range(64)).map(([from, to]) => ({ type: 'MOVE', from, to })),
     morris: () => [...pairs([null, ...range(24)], range(24)).map(([from, to]) => ({ type: 'MOVE', from, to })), ...range(24).map((at) => ({ type: 'REMOVE', at }))],
     tabla: (c, state) =>

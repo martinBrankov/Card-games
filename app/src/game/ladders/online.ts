@@ -8,6 +8,6 @@ export const online = machineTable({
     seats: 2,
     names: ['Георги'],
     logic: () => new LaddersLogic(),
-    turns: [{ mine: 'player', theirs: 'bot' }],
+    turns: [{ mine: 'player', theirs: 'bot' }, { mine: 'choosing', theirs: 'waiting' }],
     turn: turner({ seats: 2, arrays: ['squares'], numbers: ['turn', 'winner', 'who'] }),
 });

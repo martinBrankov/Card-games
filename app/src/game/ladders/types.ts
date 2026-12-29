@@ -10,7 +10,7 @@ export interface LaddersContext {
 }
 
 /** DONE: the game has shown the move (the next turn waits for it). */
-export type LaddersEvent = { type: 'ROLL' } | { type: 'DONE' } | { type: 'NEW_GAME' };
+export type LaddersEvent = { type: 'ROLL' } | { type: 'MOVE'; square: number } | { type: 'DONE' } | { type: 'NEW_GAME' };
 
 export type LaddersEmitted =
     | { type: 'started' }
@@ -18,4 +18,4 @@ export type LaddersEmitted =
     | { type: 'moved'; who: 0 | 1; path: number[]; ride: number | null; to: number; again: boolean }
     | { type: 'won'; who: 0 | 1 };
 
-export type LaddersPhase = 'playerTurn' | 'botTurn' | 'moving' | 'over';
+export type LaddersPhase = 'playerTurn' | 'botTurn' | 'choosing' | 'waiting' | 'moving' | 'over';

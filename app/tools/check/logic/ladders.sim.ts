@@ -1,6 +1,6 @@
 /** „Змии и стълби“ logic: steps, bouncing from 100, ladders, snakes, a six, whole games, the machine. Run with `node tools/check/logic.mjs ladders`. */
 import { LaddersLogic } from '../../../src/game/ladders/LaddersLogic';
-import { createContext, roll } from '../../../src/game/ladders/moves';
+import { createContext, landing, roll } from '../../../src/game/ladders/moves';
 import { LINKS, advance } from '../../../src/game/ladders/rules';
 
 let failures = 0;
@@ -40,12 +40,18 @@ async function main(): Promise<void> {
     for (const type of ['rolled', 'moved', 'won'] as const) logic.on$(type).subscribe(() => seen.push(type));
     logic.start({ botDelay: 1, random: seeded(3) });
     logic.send({ type: 'ROLL' });
-    check('a roll waits to be shown', logic.snapshot?.hasTag('moving') === true && seen.join() === 'rolled,moved');
+    check('roll waits without moving', logic.snapshot?.hasTag('choosing') === true && seen.join() === 'rolled' && logic.snapshot.context.squares[0] === 0);
     logic.send({ type: 'ROLL' });
-    check('no second roll while moving', seen.filter((s) => s === 'rolled').length === 1);
+    logic.send({ type: 'MOVE', square: 2 });
+    logic.send({ type: 'DONE' });
+    check('wrong target, reroll and early DONE ignored', logic.snapshot!.hasTag('choosing') && seen.join() === 'rolled');
+    logic.send({ type: 'MOVE', square: 1 });
+    logic.send({ type: 'MOVE', square: 1 });
+    check('one move on valid target', logic.snapshot!.hasTag('moving') && seen.join() === 'rolled,moved' && logic.snapshot!.context.squares[0] === 1);
     for (let n = 0; n < 3000 && !logic.snapshot?.hasTag('over'); n++) {
         const s = logic.snapshot!;
         if (s.hasTag('moving')) logic.send({ type: 'DONE' });
+        else if (s.hasTag('choosing')) logic.send({ type: 'MOVE', square: landing(s.context) });
         else if (s.hasTag('playerTurn')) logic.send({ type: 'ROLL' });
         else await sleep(2);
     }
@@ -53,6 +59,18 @@ async function main(): Promise<void> {
     check('a whole game reaches 100', logic.snapshot?.hasTag('over') === true && seen.includes('won'));
     logic.send({ type: 'NEW_GAME' });
     check('NEW_GAME: both at the start', logic.snapshot!.context.squares.join() === '0,0');
+    logic.start({ squares: [1, 0], random: () => .4 });
+    logic.send({ type: 'ROLL' });
+    logic.send({ type: 'MOVE', square: 25 });
+    check('choose the ladder foot, not its top', logic.snapshot!.hasTag('choosing'));
+    logic.send({ type: 'MOVE', square: 4 });
+    check('then ride', logic.snapshot!.context.squares[0] === 25);
+    logic.start({ squares: [97, 0], random: () => .4 });
+    logic.send({ type: 'ROLL' });
+    check('no premature win', logic.snapshot!.context.winner === null);
+    logic.send({ type: 'MOVE', square: 100 });
+    logic.send({ type: 'DONE' });
+    check('win after touching 100 and completing the walk', logic.snapshot!.hasTag('over'));
     logic.stop();
 
     if (failures) {

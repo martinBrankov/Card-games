@@ -20,9 +20,25 @@ export function newGame(ctx: LaddersContext): Step {
     return { context: createContext({ botDelay: ctx.botDelay, random: ctx.random }), events: [{ type: 'started' }] };
 }
 
-/** Whoever is on turn rolls and moves; 100 wins, a six rolls again. */
+/** Store the die separately so a player can inspect the board before committing. */
+export function throwDie(ctx: LaddersContext, value = rollDie(ctx.random)): Step {
+    return { context: { ...ctx, lastRoll: value }, events: [{ type: 'rolled', who: ctx.turn, value }] };
+}
+
+export function landing(ctx: LaddersContext): number {
+    return advance(ctx.squares[ctx.turn], ctx.lastRoll!).landing;
+}
+
+/** Bots roll and move in one step. */
 export function roll(ctx: LaddersContext, value = rollDie(ctx.random)): Step {
     if (ctx.winner !== null) return { context: ctx, events: [] };
+    const die = throwDie(ctx, value);
+    const move = movePawn(die.context);
+    return { context: move.context, events: [...die.events, ...move.events] };
+}
+
+export function movePawn(ctx: LaddersContext): Step {
+    const value = ctx.lastRoll!;
     const who = ctx.turn;
     const a = advance(ctx.squares[who], value);
     const squares = [...ctx.squares] as [number, number];
@@ -30,7 +46,6 @@ export function roll(ctx: LaddersContext, value = rollDie(ctx.random)): Step {
     const won = a.to === LAST;
     const again = !won && value === 6;
     const events: LaddersEmitted[] = [
-        { type: 'rolled', who, value },
         { type: 'moved', who, path: a.path, ride: a.ride, to: a.to, again },
     ];
     if (won) events.push({ type: 'won', who });

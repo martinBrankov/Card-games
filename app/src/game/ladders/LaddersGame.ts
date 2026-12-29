@@ -5,6 +5,7 @@ import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { LaddersFactory, type LaddersComponents } from './LaddersFactory';
 import type { LaddersLogic } from './LaddersLogic';
 import { DEFAULT_LADDERS_CONFIG, type LaddersConfig } from './config';
+import { landing } from './moves';
 import { LINKS } from './rules';
 import type { LaddersEmitted, LaddersPhase } from './types';
 
@@ -25,14 +26,14 @@ type Emitted<T extends LaddersEmitted['type']> = Extract<LaddersEmitted, { type:
 const PAWNS = ['you', 'bot'] as const;
 
 /**
- * „Змии и стълби“ against Георги. A roll shows the die tumbling over the board, then the pawn walks
+ * „Змии и стълби“ against Георги. A roll shows the die tumbling over the board, then a player picks their pawn and destination before it walks
  * square by square (`LadderBoard.move`) and rides a ladder up or a snake down; when the board says
  * `moved` the logic hears DONE and the next turn (Георги's after a moment) begins.
  */
 export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, LaddersOutput> {
     private readonly factory: LaddersFactory;
     private logic!: LaddersLogic;
-    /** The walk waits for the die to land. */
+    private rolling = false;
     private pending: Emitted<'moved'> | null = null;
 
     constructor(settings: Settings<LaddersConfig> | undefined, host: GameHost) {
@@ -70,7 +71,7 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
 
     private phase(): LaddersPhase | null {
         const s = this.logic.snapshot;
-        return s ? (['playerTurn', 'botTurn', 'moving', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
+        return s ? (['playerTurn', 'botTurn', 'choosing', 'waiting', 'moving', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
     }
 
     protected wire(): void {
@@ -81,23 +82,40 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
             if (id === 'ROLL') this.logic.send({ type: 'ROLL' });
             if (id === 'NEW') this.newGame();
         });
-        this.listen(p.dice.output.on('landed'), () => this.walk());
+        this.listen(p.dice.output.on('landed'), () => {
+            this.rolling = false;
+            p.dice.commands.emit('hide');
+            if (this.pending) this.walk();
+            else this.showState();
+        });
+        this.listen(p.board.output.on('selected'), () => {
+            const ctx = this.logic.snapshot!.context;
+            p.status.commands.emit('setText', this.config.texts.selectSquare + ' ' + landing(ctx));
+        });
+        this.listen(p.board.output.on('destination'), (square) => this.logic.send({ type: 'MOVE', square }));
         this.listen(p.board.output.on('moved'), () => {
             p.dice.commands.emit('hide');
+            this.relayout();
             this.logic.send({ type: 'DONE' });
         });
         const on = <T extends LaddersEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('started', () => {
             this.hideBanner();
+            this.rolling = false;
             this.pending = null;
             p.dice.commands.emit('hide');
             p.board.commands.emit('setPawns', PAWNS.map((id, i) => ({ id, square: 0, color: this.config.colors[i] })));
+            this.relayout();
         });
         on('rolled', (e) => {
+            this.rolling = true;
             p.dice.commands.emit('show', { values: [e.value], roll: true });
             this.notify('rolled');
         });
-        on('moved', (e) => (this.pending = e));
+        on('moved', (e) => {
+            this.pending = e;
+            if (!this.rolling) this.walk();
+        });
         on('won', (e) => this.notify('won', { you: e.who === 0 }));
         this.listen(this.logic.state$, () => this.showState());
     }
@@ -108,6 +126,7 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
         if (!e) return;
         this.pending = null;
         const t = this.config.texts;
+        this.p.status.commands.emit('setText', '');
         this.p.board.commands.emit('move', { id: PAWNS[e.who], path: e.path, ride: e.ride ?? undefined });
         const up = e.ride !== null && e.ride > e.path[e.path.length - 1];
         if (e.ride !== null) {
@@ -124,11 +143,19 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
         this.p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW'] : ['ROLL']);
         const t = this.config.texts;
         const p = this.p;
-        p.you.commands.emit('setText', `● ${t.you} ${ctx.squares[0]}`);
-        p.bot.commands.emit('setText', `● ${t.bot} ${ctx.squares[1]}`);
+        if (phase !== 'moving') {
+            p.you.commands.emit('setText', `● ${t.you} ${ctx.squares[0]}`);
+            p.bot.commands.emit('setText', `● ${t.bot} ${ctx.squares[1]}`);
+        }
         p.you.commands.emit('setColor', this.config.colors[0]);
         p.bot.commands.emit('setColor', this.config.colors[1]);
         p.tools.commands.emit('setEnabled', { id: 'ROLL', enabled: phase === 'playerTurn' });
+        if (phase === 'choosing' && !this.rolling) {
+            p.board.commands.emit('choose', { id: PAWNS[0], square: landing(ctx) });
+            p.status.commands.emit('setText', ctx.lastRoll + ' · ' + t.selectPawn);
+        }
+        if (phase === 'waiting') p.status.commands.emit('setText', t.bot + ' · ' + ctx.lastRoll);
+        if (this.rolling) p.status.commands.emit('setText', '');
         if (phase === 'playerTurn') p.status.commands.emit('setText', t.yourTurn);
         if (phase === 'botTurn') p.status.commands.emit('setText', t.botTurn);
         if (phase === 'over' && ctx.winner !== null) {
