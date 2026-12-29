@@ -1,6 +1,6 @@
 import { groupFor } from './core/cardTable';
 import { pageLook, type CardTheme } from './core/pageLook';
-import { currentPlayer, signIn } from './playerAccess';
+import { currentPlayer, lobbyUrl, signIn } from './playerAccess';
 import './play.css';
 import { App } from './core/App';
 import { gameInfo } from './core/game/catalog';
@@ -11,6 +11,7 @@ import { fetchFlags, loadFeatures, loadSkin } from './featureFlags';
 import { previewSkin } from '../../shared/gameSkin';
 import { DEFAULT_SKIN } from '../../shared/flags';
 import { beforePlay, offersOnline } from './onlinePlay';
+import { gameHidden } from './hiddenGames';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
@@ -18,8 +19,15 @@ const standalone = typeof __SINGLE_GAME__ === 'string' ? __SINGLE_GAME__ : undef
 const gameId = standalone || params.get('game');
 // Everybody plays, signed in or as a guest (`player` null). The feature flags load while the sign-in is checked; they may differ per game (no ads in the children's games).
 const flags = standalone ? null : fetchFlags();
+const hidden = !standalone && gameId ? gameHidden(gameId, params) : false;
 const player = standalone ? null : await currentPlayer();
 const features = flags ? await loadFeatures(player, flags, gameInfo(gameId ?? '')?.id ?? null) : null;
+
+// A game that the backoffice hides does not open by its address either: back to the lobby.
+if (await hidden) {
+    location.replace(lobbyUrl());
+    await new Promise<never>(() => {});
+}
 
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');

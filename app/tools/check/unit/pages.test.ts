@@ -8,6 +8,7 @@ import { groupFor } from '../../../src/core/cardTable';
 import { previewSkin } from '../../../../shared/gameSkin';
 import { fetchFlags, loadFeatures, loadSkin } from '../../../src/featureFlags';
 import { offersOnline } from '../../../src/onlinePlay';
+import { gameHidden, hiddenIn } from '../../../src/hiddenGames';
 import { currentPlayer, requirePlayer } from '../../../src/playerAccess';
 import { parseFlags } from '../../../../shared/flags';
 import { liveSetting, playsOnline, readsLiveSettings } from '../../../../shared/siteApi';
@@ -78,6 +79,17 @@ test('features: the game wins over its kind; the account server has the last wor
     assert.equal((await loadFeatures(player, config, 'chess')).ads, true, 'the service is down');
     answers = { 'https://test.local/lobby/auth/flags?game=chess': { ads: false, unknown: true } };
     assert.deepEqual(await loadFeatures(player, config, 'chess'), { multiplayer: true, ads: false });
+});
+
+test('a game hidden in the lobby does not open by its address; a table of the platform does', async () => {
+    const lobby = { categories: [{ id: 'casino', hidden: true, games: [{ id: 'slots' }] }, { id: 'cards', games: [{ id: 'belot' }, { id: 'war', hidden: true }] }] };
+    assert.deepEqual(['slots', 'roulette', 'war', 'belot', 'chess', 'nothing'].map((id) => hiddenIn(lobby, id)), [true, true, true, false, false, false], 'roulette: not listed yet, its kind is hidden');
+    assert.equal(hiddenIn(null, 'slots'), false);
+    visit('https://gamuko.com/play.html?game=slots');
+    answers = { 'https://api.gamuko.com/site/lobby.json': lobby };
+    assert.equal(await gameHidden('slots', new URLSearchParams()), true);
+    assert.equal(await gameHidden('slots', new URLSearchParams('server=wss://api.gamuko.com/slots')), true, 'an open server is no ticket');
+    assert.equal(await gameHidden('slots', new URLSearchParams('server=wss://api.gamuko.com/games/slots')), false);
 });
 
 test('a guest plays without an account, also when the lobby does not answer', async () => {

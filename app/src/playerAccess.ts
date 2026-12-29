@@ -4,7 +4,7 @@ import { gameInfo } from './core/game/catalog';
 import { activeSession, AUTH_MODES, SESSION_CHANNEL, type AuthMode, type Session } from '../../shared/playerSession';
 
 /** The lobby of this deploy, for the version of the page. */
-function lobbyUrl(): URL {
+export function lobbyUrl(): URL {
     const lobby = new URL('./lobby/', location.href);
     const version = new URLSearchParams(location.search).get('v');
     if (version) lobby.searchParams.set('v', version);
