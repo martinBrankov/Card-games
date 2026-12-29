@@ -202,8 +202,6 @@ async function title(name: string, p: Palette, gameId: string) {
     if (gameId === 'pinball') {
         const artwork = await loadPackManifest('gold').then(pack => image(pack.urls.pinballTitle)).catch(() => undefined);
         if (artwork) {
-            // The lettering occupies the lower part of the neon pinball logo.
-            titleCenterY = 0.64;
             c.canvas.width = artwork.width;
             c.canvas.height = artwork.height;
             c.drawImage(artwork, 0, 0);

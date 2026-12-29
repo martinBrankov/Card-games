@@ -42,7 +42,9 @@
         width: max(0px, (100% - var(--game-width)) / 2);
         box-sizing: border-box;
         display: grid;
-        place-items: center;
+        /* Align both captions and both content rows, even with a short or missing ad. */
+        --content-top: max(48px, 50dvh - 285px);
+        place-items: start center;
         overflow: hidden;
         pointer-events: none;
         z-index: 4;
@@ -156,7 +158,7 @@
         background: linear-gradient(90deg, transparent, #caab6d99, transparent);
     }
     .wing-left aside::after { position: absolute; inset: auto 0 -18px; }
-    .wing-left aside { margin-top: 30px; }
+    .wing-left aside { margin-top: var(--content-top); }
     .wing-right { container-type: inline-size; }
     .wing-right aside {
         box-sizing: border-box;
@@ -164,14 +166,15 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) 36px;
         grid-template-rows: auto auto minmax(0, 1fr);
-        height: min(450px, 88dvh);
-        max-height: 88dvh;
+        margin-top: calc(var(--content-top) - 46px);
+        height: min(646px, 100dvh - var(--content-top) + 28px);
         overflow: auto;
         overscroll-behavior: contain;
-        padding: 12px;
+        padding: 0 12px;
         scrollbar-color: #b59562 transparent;
         text-shadow: 0 1px 5px #000;
     }
+    .wing-right .guide-bar { margin-top: 10px; }
     .wing-right aside > button { position: relative; grid-area: 1 / 2; align-self: center; }
     .wing-right h2 {
         grid-area: 1 / 1 / 2 / -1;

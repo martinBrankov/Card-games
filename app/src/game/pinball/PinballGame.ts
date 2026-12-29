@@ -30,6 +30,7 @@ const BEST_KEY = 'pinball.best';
 /** Views that are not bodies of the world: the kickers' pictures (over each triangle) and the plunger. */
 const KICKER_VIEW = 600000;
 const PLUNGER_VIEW = 600010;
+const READY_BALL = 600011;
 /** A ball almost still in the lane this long is launched again, s. */
 const LANE_REST_S = 1;
 
@@ -92,7 +93,7 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
 
     private targetLook(lit: boolean): Omit<FieldBody, 'id' | 'shape' | 'x' | 'y'> {
         // the picture lies (2 : 1), the targets stand on the left wall; lit = brighter
-        return { picture: this.factory.art('target'), pictureTurn: Math.PI / 2, pictureScale: 1.3, color: lit ? 0xf6dc95 : 0xb2223a, edge: 0xc9a24b, alpha: lit ? 1 : 0.75 };
+        return { picture: this.factory.art('target'), pictureTurn: Math.PI / 2, pictureScale: 1.05, color: lit ? 0xf6dc95 : 0xb2223a, edge: 0xc9a24b, alpha: lit ? 1 : 0.5 };
     }
 
     protected wire(): void {
@@ -116,7 +117,7 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         for (const t of this.table.targets) this.show(t, this.targetLook(false));
         // one flipper picture (big end = the pivot): the right one is turned half round, so flipped top ↔ bottom
         for (const side of ['left', 'right'] as const) this.show(this.table.flippers[side], { picture: art('flipper'), pictureScale: 1.06, flip: side === 'right', color: 0xf2ece0, edge: 0xc9a24b, layer: 2 });
-        if (art('plunger')) p.field.commands.emit('addBody', { id: PLUNGER_VIEW, shape: { type: 'box', width: 20, height: 42 }, x: PIN.start.x, y: PIN.height - 30, picture: art('plunger'), layer: 0 });
+        if (art('plunger')) p.field.commands.emit('addBody', { id: PLUNGER_VIEW, shape: { type: 'box', width: 20, height: 23 }, x: PIN.start.x, y: PIN.height - 22, picture: art('plunger'), layer: 0 });
 
         this.world.beforeStep = (h) => {
             for (const side of ['left', 'right'] as const) driveFlipper(this.table.flippers[side], side, this.up[side], h);
@@ -140,8 +141,16 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
             this.ball = null;
             for (const t of this.table.targets) this.restyle(t, this.targetLook(false));
         });
-        on('ready', () => p.hint.commands.emit('setText', this.config.texts.launch));
+        on('ready', () => {
+            p.hint.commands.emit('setText', this.config.texts.launch);
+            p.field.commands.emit('removeBody', READY_BALL);
+            p.field.commands.emit('addBody', {
+                id: READY_BALL, shape: { type: 'circle', radius: PIN.ball }, ...PIN.start,
+                picture: art('ball'), ballRim: 0xffffff, color: 0xd8dde3, layer: 3,
+            });
+        });
         on('launched', () => {
+            p.field.commands.emit('removeBody', READY_BALL);
             this.ball = launchBall(this.world, Math.random);
             this.show(this.ball, { picture: art('ball'), pictureScale: 1.06, ballRim: 0xffffff, color: 0xd8dde3, edge: 0x5a6068, layer: 3 });
             this.laneRest = 0;
@@ -150,7 +159,7 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         on('scored', (e) => {
             if (this.ball) this.field.commands.emit('floatText', {
                 x: this.ball.x, y: this.ball.y, text: `+${e.points}`,
-                color: e.bonus ? 0xffe256 : e.hit === 'kicker' ? 0xffa4ef : e.hit === 'target' ? 0xffba70 : 0x86ffff,
+                color: e.bonus ? 0xffe256 : e.hit === 'kicker' ? 0xffdca2 : e.hit === 'target' ? 0xffba70 : 0xfff4cf,
             });
             e.lit.forEach((on, i) => this.restyle(this.table.targets[i], this.targetLook(on)));
             if (e.bonus) {

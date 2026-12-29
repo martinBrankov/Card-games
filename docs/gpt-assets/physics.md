@@ -128,21 +128,21 @@
 
 ## Пинбол (`pinball`) · пакет `gold` (`gold/games/pinball/`) – ✅ готово (7.12.2026; десният флипер е същата картина, обърната отгоре надолу)
 
-Неонов дракон над нощен град в циан и магента. Кодът слага стените, бъмперите и флиперите върху полето.
+Класическа машина с дървен корпус. Полето следва координатите 300 × 540 на физическата маса. Кодът слага стените, бъмперите и флиперите върху полето.
 
 | код | какво | форма | фон | описание |
 |---|---|---|---|---|
-| `pinball/playfield` | полето | 9:16 | цял | Neon Japanese dragon and night skyline, striped sunset over Fuji |
-| `pinball/ball` | топче | 1:1 | прозрачен | A chrome steel pinball from above, perfectly round, mirror shine |
-| `pinball/bumper` | бъмпер | 1:1 | прозрачен | Chrome bumper, cyan LED rings, orange lightning bolt |
-| `pinball/flipper` | флипер | широк | прозрачен | White chrome bat, pivot left with luminous cyan arrows |
-| `pinball/kicker` | кикер | 1:1 | прозрачен | Right triangle with pink chevrons, vertical left edge |
-| `pinball/target` | мишена | широка | прозрачен | Orange illuminated target |
-| `pinball/rail` | релса | широка | прозрачен | Cyan neon steel rail |
-| `pinball/plunger` | пружина | вертикална | прозрачен | Steel spring with a magenta cap |
-| `pinball/background` | фон | 2:3 | цял | A dark arcade around a pinball cabinet for a phone screen: gold art deco lights, blue night; the middle calm |
-| `pinball/title` | заглавие „ПИНБОЛ“ | 3:1 | прозрачен | Chrome Cyrillic lettering and neon dragon |
-| `pinball/panel` | табло | широко | прозрачен | Indigo counter with cyan edges |
+| `pinball/playfield` | полето | 9:16 | цял | Dark teal enamel, winged star, inserts and apron |
+| `pinball/ball` | топче | 1:1 | прозрачен | Chrome steel ball |
+| `pinball/bumper` | бъмпер | 1:1 | прозрачен | Red cap, ivory insert and 100 points |
+| `pinball/flipper` | флипер | широк | прозрачен | Ivory bat, red rubber and a steel pivot |
+| `pinball/kicker` | кикер | 1:1 | прозрачен | Cream rubber over a red triangular plate |
+| `pinball/target` | мишена | широка | прозрачен | Amber lamp |
+| `pinball/rail` | релса | широка | прозрачен | Polished steel rail |
+| `pinball/plunger` | пружина | вертикална | прозрачен | Steel spring with a red cap |
+| `pinball/background` | фон | 2:3 | цял | Dark walnut grain |
+| `pinball/title` | заглавие „ПИНБОЛ“ | 3:1 | прозрачен | Cream Cyrillic lettering and gold stars |
+| `pinball/panel` | табло | широко | прозрачен | Black score window with a chrome rim |
 
 ## Търкалящите се топки на Билярд (10.12.2026) – ✅ нарисувано и свързано в Gold на 12.12.2026
 

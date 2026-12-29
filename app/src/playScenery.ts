@@ -66,6 +66,7 @@ export function gameGuide(game: GameInfo) {
         pages[index].tab.focus();
     };
     select(0);
+    open(true);
 
     const action = (name: string, path: string, run: () => void) => {
         const button = document.createElement('button');
