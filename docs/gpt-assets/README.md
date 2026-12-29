@@ -176,6 +176,22 @@
 2. При интеграция добави и файловете в `app/public/asset-packs/<пакет>/` и отбележи доставката тук. Комитни промените в `main`, изчакай успешния автоматичен билд и публикуването, после дай [актуалните линкове](../../AGENTS.md#publication).
 3. Рисувай **истински картини** (генерирани изображения), а не фигури с код: файловете 🟡 бяха направени с Python и изглеждат плоско до картините ✅.
 
+## Поръчка за Codex: осем размазани фона (29.12.2026) – ❌ чака GPT
+
+Тези фонове са в играта, но са само около 510 × 766 пиксела и на телефон изглеждат размазани. По-голям оригинал няма. Нужна е **същата сцена**, нарисувана в пълен размер: композицията, цветовете и спокойната среда не се менят. Мартин дава този текст на Codex:
+
+```
+Нарисувай отново осем фона в пълен размер. Вземи сегашната картинка от app/public/asset-packs/ за образец и запази същата сцена, композиция, цветове и тъмна, спокойна среда. Не уголемявай стария файл: нарисувай го наново с истински, ясен детайл.
+Размер: вертикално 2 : 3, възможно най-голям, най-малко 1024 × 1536. Без текст, без рамка, без прозрачност.
+Запиши всеки като PNG в ai-team/data/assets/gpt/<код>.png:
+- block-puzzle/background (образец gold/games/block-puzzle/background@2x.webp): deep indigo backdrop, glowing blue and violet glass cubes only along the edges, empty centre
+- bubbles/background (образец gold/games/bubbles/background@2x.webp): deep blue underwater scene, light rays from the surface, corals and seaweed in the bottom corners, small bubbles at the sides, empty centre
+- liquid-sort/background (образец gold/games/liquid-sort/background@2x.webp): dark teal alchemist room, dim window and softly lit flasks at the edges, empty centre
+- tabla/background (образец tabla/background@2x.webp): warm dark walnut wood seen from above, fine flowing grain, soft light in the middle
+- alphabet/background, counting/background, maze/background, animal-sounds/background (образци gold/games/<игра>/background@2x.webp): the same bright children's scene as the sample
+После пусни `python app/scripts/game-packs/import.py ai-team/data/assets/gpt <код>` за всеки от осемте кода и виж игрите на 390 × 844.
+```
+
 ## Поръчка за Codex: Супер Заек (25.12.2026) – ✅ вкарано
 
 Готова е [есенната опора](adventures.md#супер-заек-super-rabbit) `amberPillar`. Transparent maple root overhang with golden turf and rounded brown rocks, without honeycomb.

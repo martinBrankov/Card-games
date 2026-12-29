@@ -1,8 +1,9 @@
 import { Application, BitmapText, CanvasTextMetrics, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, UPDATE_PRIORITY, type ColorSource, type Ticker } from 'pixi.js';
+import { FrameWatch, sharpenTexts } from './sharpness';
 
 export interface StageOptions {
     background?: ColorSource;
-    /** Cap the device pixel ratio to save GPU on high-DPI phones. Default 2. */
+    /** Cap of the device pixel ratio. Default 3, the screens of most phones; a slow device goes down to 2 by itself. */
     maxResolution?: number;
     /**
      * Parts blur what lies behind them (glass panes, the Emerald header): the renderer keeps a back buffer.
@@ -10,6 +11,11 @@ export interface StageOptions {
      */
     backdrops?: boolean;
 }
+
+/** What a device that can't keep up at its full density draws at. */
+const SLOW_RESOLUTION = 2;
+/** Every so many frames the texts that are shown enlarged are looked for. */
+const SHARPEN_EVERY = 10;
 
 export type ResizeListener = (width: number, height: number) => void;
 
@@ -66,7 +72,7 @@ export class Stage {
         this.wantsBackdrops = Boolean(options.backdrops);
         if (RENDERABLES.some((type) => typeof type !== 'function')) throw new Error('Pixi renderables are missing');
         measureInPageLanguage();
-        const resolution = Math.min(window.devicePixelRatio || 1, options.maxResolution ?? 2);
+        const resolution = Math.min(window.devicePixelRatio || 1, options.maxResolution ?? 3);
 
         await this.app.init({
             resizeTo: host,
@@ -93,8 +99,23 @@ export class Stage {
 
         this.app.renderer.on('resize', (w: number, h: number) => this.notifyResize(w, h));
 
+        this.keepSharp();
+
         // Expose for the PixiJS devtools browser extension
         (globalThis as { __PIXI_APP__?: Application }).__PIXI_APP__ = this.app;
+    }
+
+    /** Draws enlarged texts with enough pixels, and fewer pixels of everything on a device that is too slow for them. */
+    private keepSharp(): void {
+        const { app } = this;
+        const watch = new FrameWatch();
+        let frame = 0;
+        app.ticker.add((ticker) => {
+            if (frame++ % SHARPEN_EVERY === 0) sharpenTexts(app.stage, app.renderer.resolution);
+            if (app.renderer.resolution > SLOW_RESOLUTION && watch.add(ticker.elapsedMS)) {
+                app.renderer.resize(this.width, this.height, SLOW_RESOLUTION);
+            }
+        });
     }
 
     /** Ask before every frame whether it may be drawn; a frame that may not leaves the last picture on the canvas. */

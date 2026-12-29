@@ -53,10 +53,10 @@ CASINO = {'slots': 'slots', 'roulette': 'roulette', 'wheel-of-fortune': 'wheel-o
 # y 94–1441 → the game's cloth 18…272 × 18…532 of 290 × 550 and ice 31…293 × 35…527 of 324 × 562)
 BOXES = {
     # Cushion noses at x=112/824, y=96/1585. Marks come from the physics coordinates.
-    'snooker/table': ((23, 3, 913, 1678), (640, 1152)),
+    'snooker/table': ((23, 3, 913, 1678), (890, 1602)),
     'billiards/table': ((128.3, 62.0, 896.7, 1468.0), (580, 1100)),
-    'air-hockey/table': ((52, 0, 970, 1536), (648, 1124)),
-    'plinko/board': ((0, 85.3, 1024, 1450.7), (720, 960)),
+    'air-hockey/table': ((52, 0, 970, 1536), (886, 1536)),
+    'plinko/board': ((0, 85.3, 1024, 1450.7), (1024, 1365)),
     'pinball/playfield': ((85.5, 0, 938.5, 1536), (600, 1080)),
     # Канонада: the carriage on the game's 46 × 32 box (CannonsGame.CARRIAGE) at 6 px a point: the wheel's hub
     # (measured: x 761.8, y 458.9, rim radius 462.3) at 52 % across and 14 px down, the rim 14 px round, so the
@@ -120,7 +120,7 @@ PICTURES = {
     **{f'morris/piece-{c}': (f'morris/pieces/{c}@2x.webp', 'square', 160) for c in ('white', 'black')},
     'laurel-pass/background': ('laurel-pass/background@2x.webp', 'narrow', 0),
     # Табла: rows of points along the top and bottom edge – a cut would break them, so the whole picture (cover-fit)
-    'tabla/background': ('tabla/background@2x.webp', 'full', 1024),
+    'tabla/background': ('tabla/background@2x.webp', 'full', 1536),
     **{f'{g}/background': (f'gold/games/{g}/background@2x.webp', 'narrow', 0) for g in GOLD_GAMES},
     # Прашка: one landscape for the whole screen, the range clear over it (10.12.2026) – a cut seam in its middle would show
     'slingshot/background': ('gold/games/slingshot/background@2x.webp', 'full', 1536),
@@ -176,7 +176,7 @@ PICTURES = {
     'slots/spin-button': (f'{G}/slots/spin-button@2x.webp', 'crop', 600),
     **{f'slots/symbol-{s}': (f'{G}/slots/symbol-{s}@2x.webp', 'square', 192) for s in ('cherry', 'lemon', 'bell', 'star', 'diamond', 'crown')},
     'roulette/wheel-ring': (f'{G}/roulette/wheel-ring@2x.webp', 'crop', 720),
-    'roulette/felt': (f'{G}/roulette/felt@2x.webp', 'full', 1024),
+    'roulette/felt': (f'{G}/roulette/felt@2x.webp', 'full', 1536),
     'roulette/ball': (f'{G}/roulette/ball@2x.webp', 'crop', 64),
     'roulette/chip': (f'{G}/roulette/chip@2x.webp', 'crop', 128),
     'roulette/dolly': (f'{G}/roulette/dolly@2x.webp', 'crop', 128),
@@ -209,7 +209,7 @@ BUILD = {
     **{f'build/{n}': (f'{G}/build/{n}@2x.webp', 'full', 256) for n in ('rock', 'water')},
     'build/flag': (f'{G}/build/flag@2x.webp', 'crop', 136),
     'build/truck': (f'{G}/build/truck@2x.webp', 'crop', 312),
-    **{f'build-fullscreen/{g}': (f'{G}/{g}/background@2x.webp', 'full', 1700) for g in BUILD_GAMES},
+    **{f'build-fullscreen/{g}': (f'{G}/{g}/background@2x.webp', 'full', 1986) for g in BUILD_GAMES},
     **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in BUILD_GAMES},
     # three times as big in the game since 10.12.2026 (84 × 78 px): from the full GPT picture again
     'quake/tank': (f'{G}/quake/tank@2x.webp', 'crop', 336),
@@ -271,7 +271,7 @@ KIDS = {
     **{f'shapes/{k}': (f'{G}/shapes/{k}@2x.webp', 'square', 256) for k in ('circle', 'square', 'triangle', 'star', 'heart', 'hexagon')},
     'shapes/board': (f'{G}/shapes/board@2x.webp', 'crop', 720),
     **{f'balloons/{c}': (f'{G}/balloons/{c}@2x.webp', 'crop', 160) for c in ('red', 'yellow', 'green', 'blue', 'purple', 'orange')},
-    'balloons/sky': (f'{G}/balloons/sky@2x.webp', 'full', 720),
+    'balloons/sky': (f'{G}/balloons/sky@2x.webp', 'full', 1024),
     **{f'{g}/title': (f'{G}/{g}/title@2x.webp', 'crop', 600) for g in ('pairs', 'shapes', 'balloons')},
 }
 PICTURES.update(KIDS)
@@ -294,12 +294,15 @@ for game, art in {
         PICTURES[f'{game}/{part}'] = (f'{G}/{game}/{part}@2x.webp', 'crop', size)
     PICTURES[f'{game}/background'] = (f'{G}/{game}/background@2x.webp', 'full', 1536)
 for part in ('valley', 'trail'):
-    PICTURES[f'runner/{part}'] = (f'{G}/runner/{part}@2x.webp', 'full', 1536)
+    PICTURES[f'runner/{part}'] = (f'{G}/runner/{part}@2x.webp', 'full', 2172)
 for part in ('maple', 'pines', 'ferns', 'berries', 'walk1', 'walk2', 'walk3', 'walk4', 'run1', 'run2', 'run3', 'run4', 'launch', 'float', 'dive', 'crouch'):
     size = 640 if part in ('maple', 'pines') else 384 if part in ('ferns', 'berries') else 192
     PICTURES[f'runner/{part}'] = (f'{G}/runner/{part}@2x.webp', 'crop', size)
+# the redrawn scenes (e65317c1) keep their whole 2 : 3 picture: no strip is cut out of the middle
+for game in ('block-puzzle', 'bubbles', 'liquid-sort'):
+    PICTURES[f'{game}/background'] = (f'{G}/{game}/background@2x.webp', 'full', 1536)
 PICTURES['colour-square/title'] = (f'{G}/colour-square/title@2x.webp', 'crop', 720)
-PICTURES['colour-square/board'] = (f'{G}/colour-square/board@2x.webp', 'full', 900)
+PICTURES['colour-square/board'] = (f'{G}/colour-square/board@2x.webp', 'full', 1254)
 PICTURES['colour-square/background'] = (f'{G}/colour-square/background@2x.webp', 'full', 1448)
 PICTURES['forest-sprint/title'] = (f'{G}/forest-sprint/title@2x.webp', 'crop', 720)
 PICTURES.update(BUILD)
