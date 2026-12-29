@@ -271,3 +271,49 @@ body {
     .house-break-badge + .house-break-brand { padding-top: 14px; }
     .house-break-title { font-size: 25px; }
 }
+
+/* The gears sit behind the panel, outside its scrollable content. */
+dialog.social.game-setup {
+    --crown: min(84px, 22vw, 21dvh);
+    padding: var(--crown) 0 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    max-height: 96dvh;
+    overflow: visible;
+}
+.game-setup::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--crown);
+    background: url('./setupGears.svg') center bottom / contain no-repeat;
+    filter: drop-shadow(0 3px 1px #633912) drop-shadow(0 0 15px #f4ae442e);
+    pointer-events: none;
+}
+.setup-panel {
+    position: relative;
+    box-sizing: border-box;
+    max-height: calc(96dvh - var(--crown));
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 21px 22px 22px;
+    background: radial-gradient(ellipse at 50% 0, #edb85317, transparent 64%), linear-gradient(#25252f,#0e0e14);
+    border: 1px solid #eac57b;
+    border-radius: 24px;
+    box-shadow: 0 16px 40px #0007, inset 0 1px #ffe4a344;
+}
+.game-setup .setup-panel h2::before {
+    content: 'НАСТРОЙКИ';
+    font: 700 11px/1.4 system-ui, sans-serif;
+    letter-spacing: .18em;
+    background: linear-gradient(90deg, transparent, #dbad64 calc(50% - 56px), transparent calc(50% - 56px) calc(50% + 56px), #dbad64 calc(50% + 56px), transparent) center / min(100%, 290px) 1px no-repeat;
+}
+@media (max-height: 390px) {
+    dialog.social.game-setup { --crown: 48px; }
+    .setup-panel { padding: 8px 14px; }
+    .game-setup .setup-panel h2 { margin-bottom: 4px; font-size: 21px; }
+    .game-setup .setup-panel h2::before { margin-bottom: 2px; }
+    .game-setup .setup-panel button { margin: 3px 0; padding: 9px; }
+}

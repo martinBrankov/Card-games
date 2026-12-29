@@ -23,6 +23,11 @@ export async function chooseVariant(): Promise<string> {
 /** `signIn`: given for a guest, who finds opponents too; a table with friends needs an account. */
 export async function chooseMode(game: string, name: string, seats = 2, variant?: string, signIn?: () => unknown): Promise<void> {
     const { dialog, content, button } = popup(name);
+    dialog.classList.add('game-setup');
+    const panel = document.createElement('div');
+    panel.className = 'setup-panel';
+    panel.append(...Array.from(dialog.children));
+    dialog.append(panel);
     dialog.oncancel = e => e.preventDefault();
     return new Promise(resolve => {
         const modes = () => content.replaceChildren(

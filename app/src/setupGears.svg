@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -54 220 84">
+  <style>
+    @keyframes turn { to { transform: rotate(360deg) } }
+    @media (prefers-reduced-motion: no-preference) {
+      .drive { animation: turn 36s linear infinite }
+      .idler { animation: turn 24s linear infinite reverse }
+    }
+  </style>
+  <defs>
+    <linearGradient id="brass" x2="0.35" y2="1">
+      <stop stop-color="#fff5bb"/><stop offset=".24" stop-color="#ecb354"/>
+      <stop offset=".49" stop-color="#ffdf91"/><stop offset=".82" stop-color="#a35b1b"/><stop offset="1" stop-color="#ffce71"/>
+    </linearGradient>
+    <radialGradient id="recess">
+      <stop stop-color="#442c1d"/><stop offset="1" stop-color="#100f17"/>
+    </radialGradient>
+    <path id="tooth" d="M-9 -34 L-6 -36 -5 -43 Q-5 -44 -4 -44 H4 Q5 -44 5 -43 L6 -36 9 -34Z"/>
+    <g id="quarter">
+      <use href="#tooth"/><use href="#tooth" transform="rotate(30)"/><use href="#tooth" transform="rotate(60)"/>
+    </g>
+    <g id="wheel" fill="url(#brass)" stroke="#ffdf95" stroke-width=".8">
+      <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+      <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+      <circle r="36"/><circle r="30" fill="url(#recess)" stroke="#79410d" stroke-width="2"/>
+      <circle r="27" fill="none"/>
+      <path d="M0 -29V29 M-25 -14.5L25 14.5 M-25 14.5L25 -14.5" stroke="url(#brass)" stroke-width="6"/>
+      <circle r="17"/>
+    </g>
+    <g id="small" fill="url(#brass)" stroke="#ffd889" stroke-width=".8">
+      <use href="#tooth" y="13"/><use href="#tooth" y="13" transform="rotate(45)"/>
+      <use href="#tooth" y="13" transform="rotate(90)"/><use href="#tooth" y="13" transform="rotate(135)"/>
+      <use href="#tooth" y="13" transform="rotate(180)"/><use href="#tooth" y="13" transform="rotate(225)"/>
+      <use href="#tooth" y="13" transform="rotate(270)"/><use href="#tooth" y="13" transform="rotate(315)"/>
+      <circle r="23"/><circle r="17" fill="url(#recess)"/>
+      <path d="M0 -18V18 M-18 0H18" stroke-width="4"/>
+      <circle r="9"/><circle r="5" fill="#382012"/>
+    </g>
+  </defs>
+  <g transform="translate(-63 19) rotate(-17)" opacity=".86"><g class="idler"><use href="#small"/></g></g>
+  <g transform="translate(63 19) rotate(17)" opacity=".86"><g class="idler"><use href="#small"/></g></g>
+  <g class="drive"><use href="#wheel"/></g>
+  <circle r="14" fill="#19151a" stroke="#925724" stroke-width="1.5"/>
+  <path fill="url(#brass)" d="M0 -10C-2 -6 -9 -3 -9 1C-9 6 -4 7 -1 4L-4 9H4L1 4C4 7 9 6 9 1C9 -3 2 -6 0 -10Z"/>
+</svg>
