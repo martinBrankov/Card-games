@@ -118,25 +118,37 @@ async function title(name: string, p: Palette, gameId: string) {
         const index = adventures.indexOf(gameId);
         const atlas = index < 0 ? undefined : await image('./asset-packs/adventures/art/icons.webp').catch(() => undefined);
         c.translate(480, 62);
-        c.shadowColor = '#001021';
-        c.shadowBlur = 14;
-        c.shadowOffsetY = 6;
         c.textAlign = 'center';
         c.font = '700 83px EmeraldLora, serif';
         // Use cap height so accents and descenders do not move the whole row.
         const metrics = c.measureText('Н');
         titleCenterY = (62 + 94 + (metrics.actualBoundingBoxDescent - metrics.actualBoundingBoxAscent) / 2) / c.canvas.height;
         c.lineJoin = 'round';
-        if (!p.pauses) {
-            // many of these games are bright (children's, paper): a dark halo keeps the title readable there
-            c.strokeStyle = '#0a0a0c99';
-            c.lineWidth = 16;
-            c.shadowColor = '#000';
-            c.shadowBlur = 22;
-            c.strokeText(words, 0, 94, 924);
+        // Soften only the backing, then taper it before the texture boundary on long titles.
+        c.save();
+        c.filter = 'blur(10px)';
+        c.strokeStyle = p.pauses ? '#001021c0' : '#08080ade';
+        c.lineWidth = 19;
+        c.strokeText(words, 0, 97, 924);
+        c.filter = 'none';
+        c.resetTransform();
+        c.globalCompositeOperation = 'destination-in';
+        for (const [x, y] of [[c.canvas.width, 0], [0, c.canvas.height]]) {
+            const fade = c.createLinearGradient(0, 0, x, y);
+            const edge = 24 / (x + y);
+            fade.addColorStop(0, 'transparent');
+            fade.addColorStop(edge, '#000');
+            fade.addColorStop(1 - edge, '#000');
+            fade.addColorStop(1, 'transparent');
+            c.fillStyle = fade;
+            c.fillRect(0, 0, c.canvas.width, c.canvas.height);
         }
-        c.strokeStyle = p.pauses ? '#041728a6' : '#0a0a0c';
-        c.lineWidth = 6;
+        c.restore();
+        c.strokeStyle = p.pauses ? '#0417289c' : '#0a0a0ca8';
+        c.lineWidth = 4;
+        c.shadowColor = '#000a';
+        c.shadowBlur = 9;
+        c.shadowOffsetY = 3;
         c.strokeText(words, 0, 94, 924);
         c.fillText(words, 0, 94, 924);
         const gold = c.createLinearGradient(0, -44, 0, 50);

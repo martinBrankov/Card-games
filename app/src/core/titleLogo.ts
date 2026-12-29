@@ -57,14 +57,14 @@ export async function titleLogo(name: string, glass = false) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = gold;
-    c.shadowColor = '#000';
-    c.shadowBlur = 5;
+    c.shadowColor = '#000b';
+    c.shadowBlur = 12;
     c.shadowOffsetY = 4;
     const lettering = (line: string, y: number) => {
         if (glass) {
             c.lineJoin = 'round';
-            c.lineWidth = 10;
-            c.strokeStyle = '#381808';
+            c.lineWidth = 6;
+            c.strokeStyle = '#381808b0';
             c.strokeText(line, x, y, width);
         }
         c.fillText(line, x, y, width);
