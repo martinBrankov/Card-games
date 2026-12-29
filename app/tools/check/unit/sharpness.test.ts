@@ -2,8 +2,8 @@
 import './dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Container, Text } from 'pixi.js';
-import { FrameWatch, sharpenTexts } from '../../../src/core/sharpness';
+import { Container, roundPixelsBitGl, Text } from 'pixi.js';
+import { FrameWatch, sharpenTexts, steadyRounding } from '../../../src/core/sharpness';
 
 function scene(scale: number, inner = 1) {
     const root = new Container();
@@ -21,23 +21,36 @@ test('a text in an enlarged part is drawn with the pixels it is shown with', () 
     assert.ok(text.resolution < 1.5 * 1.2 * 2 + 0.25);
 });
 
-test('a text that is not enlarged keeps the density of the renderer', () => {
-    const { root, text } = scene(0.97);
-    sharpenTexts(root, 2);
-    assert.equal(text.resolution, null);
+test('once its part stands still, a text has exactly the pixels it covers', () => {
+    for (const scale of [0.97, 1, 1.14, 2]) {
+        const { root, part, text } = scene(scale);
+        for (let i = 0; i < 3; i++) sharpenTexts(root, 2);
+        assert.ok(Math.abs((text.resolution ?? 2) - scale * 2) < 0.001, `scale ${scale}: ${text.resolution}`);
+        part.scale.set(scale * 0.5); // shrinking: nothing until it stops
+        sharpenTexts(root, 2);
+        assert.ok(Math.abs((text.resolution ?? 2) - scale * 2) < 0.001);
+    }
 });
 
-test('a text stays sharp when its part shrinks again, a hidden one waits', () => {
+test('a hidden text waits', () => {
     const { root, part, text } = scene(2);
     part.visible = false;
     sharpenTexts(root, 2);
     assert.equal(text.resolution, null);
-    part.visible = true;
-    sharpenTexts(root, 2);
-    assert.equal(text.resolution, 4);
-    part.scale.set(1);
-    sharpenTexts(root, 2);
-    assert.equal(text.resolution, 4);
+});
+
+test('a straight text is drawn on whole pixels, a tilted one is not', () => {
+    const { root, part, text } = scene(1);
+    sharpenTexts(root, 1);
+    assert.equal(text.roundPixels, true);
+    part.rotation = 0.2;
+    sharpenTexts(root, 1);
+    assert.equal(text.roundPixels, false);
+});
+
+test('the rounding of Pixi is moved off the half pixel', () => {
+    steadyRounding();
+    assert.match(roundPixelsBitGl.vertex.header, /\+ 0\.49\)/);
 });
 
 test('only a device that stays slow is slow', () => {

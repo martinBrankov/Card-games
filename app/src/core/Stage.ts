@@ -1,5 +1,5 @@
 import { Application, BitmapText, CanvasTextMetrics, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, UPDATE_PRIORITY, type ColorSource, type Ticker } from 'pixi.js';
-import { FrameWatch, sharpenTexts } from './sharpness';
+import { FrameWatch, sharpenTexts, steadyRounding } from './sharpness';
 
 export interface StageOptions {
     background?: ColorSource;
@@ -14,7 +14,7 @@ export interface StageOptions {
 
 /** What a device that can't keep up at its full density draws at. */
 const SLOW_RESOLUTION = 2;
-/** Every so many frames the texts that are shown enlarged are looked for. */
+/** Every so many frames the visible texts are checked for sharpness. */
 const SHARPEN_EVERY = 10;
 
 export type ResizeListener = (width: number, height: number) => void;
@@ -72,6 +72,7 @@ export class Stage {
         this.wantsBackdrops = Boolean(options.backdrops);
         if (RENDERABLES.some((type) => typeof type !== 'function')) throw new Error('Pixi renderables are missing');
         measureInPageLanguage();
+        steadyRounding();
         const resolution = Math.min(window.devicePixelRatio || 1, options.maxResolution ?? 3);
 
         await this.app.init({
@@ -105,7 +106,7 @@ export class Stage {
         (globalThis as { __PIXI_APP__?: Application }).__PIXI_APP__ = this.app;
     }
 
-    /** Draws enlarged texts with enough pixels, and fewer pixels of everything on a device that is too slow for them. */
+    /** Draws texts pixel for pixel, and fewer pixels of everything on a device that is too slow for them. */
     private keepSharp(): void {
         const { app } = this;
         const watch = new FrameWatch();
