@@ -111,6 +111,7 @@ export class MazeGame extends PuzzleGame<MazeConfig, MazeCommands, MazeOutput> {
             this.clearWait();
             this.wait = setTimeout(() => {
                 this.wait = null;
+                this.host.levelBreak?.();
                 this.logic.send({ type: 'NEXT' });
             }, NEXT_ROUND_MS);
         });

@@ -72,6 +72,11 @@ export interface GameHost {
     readonly menuOpen?: boolean;
     /** The next scene is still loading: nothing may move (`Game.sceneFrames`). */
     readonly sceneHeld?: boolean;
+    /**
+     * The next level begins by itself, without a button (those the page knows by their ids): a natural break,
+     * where the page may show an ad. `sceneHeld` is true while it does.
+     */
+    levelBreak?(): void;
     /** Resolves when the pictures of the built scene have arrived; the game's logic starts after it. */
     firstScene?(): Promise<void>;
     /**

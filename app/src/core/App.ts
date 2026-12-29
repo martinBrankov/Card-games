@@ -84,7 +84,10 @@ export class App {
         const gate = pictures ? new SceneGate(this.stage.app.stage, this.stage.ticker, onBusy ?? (() => undefined)) : null;
         if (gate) this.stage.drawWhen(gate.pass);
         const launched = await launchGame(info.id, this.injector.child(), { pack, pageMenu: Boolean(linkMenu), priority: pictures && gate ? { pictures, gate } : null });
-        if (ads?.enabled) launched.host.covered = () => ads.covering;
+        if (ads?.enabled) {
+            launched.host.covered = () => ads.covering;
+            if (!atServer(location.search)) launched.host.onLevelBreak = () => ads.next(`${info.id}-next`);
+        }
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
             controls ? controlRightInset(controls, this.stage, look) : undefined));

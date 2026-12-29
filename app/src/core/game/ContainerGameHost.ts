@@ -40,6 +40,8 @@ export class ContainerGameHost implements GameHost {
     priority: { pictures: PictureQueue; gate: SceneGate } | null = null;
     /** Something of the page covers the game (an ad): it stands still. */
     covered: (() => boolean) | null = null;
+    /** Hears that a level that goes on by itself is over (an ad may show). */
+    onLevelBreak: (() => void) | null = null;
     /** The page has its own menu button (set by `launchGame`). */
     pageMenu = false;
     /** Finds the game's table on the server (set by `launchGame` when the page asks for one). */
@@ -61,6 +63,10 @@ export class ContainerGameHost implements GameHost {
 
     get sceneHeld(): boolean {
         return (this.priority?.gate.held ?? false) || (this.covered?.() ?? false);
+    }
+
+    levelBreak(): void {
+        this.onLevelBreak?.();
     }
 
     async firstScene(): Promise<void> {

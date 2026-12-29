@@ -151,6 +151,7 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
             if (e.sunk) this.notify('sunk', { strokes: e.strokes, par: e.par });
             this.afterDelay(this.config.holeDoneMs, () => {
                 this.hideBanner();
+                this.host.levelBreak?.();
                 this.logic.send({ type: 'NEXT' });
             });
         });
