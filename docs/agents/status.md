@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- House banners adapt to the desktop side column independently of fixed Google unit dimensions.
+
 - Classic pinball artwork is aligned to the physics field. Desktop guide starts expanded and header menu/audio paths use thinner strokes.
 
 - Desktop guide and ad share caption styling. The lobby reopen tab matches the game edge tabs horizontally. Tile info uses a centered vector glyph.

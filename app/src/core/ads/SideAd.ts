@@ -27,38 +27,40 @@ export function mountSideAd(ads: GoogleAds, house: HouseBreak): void {
     const box = document.createElement('div');
     box.className = 'side-ad';
     panel.append(caption, box);
-    let shown: Size | null = null;
+    let requested = false;
     let pending = false;
-    let google = false;
+    let google: Size | null = null;
     let previous = '';
+
+    const sponsor = () => {
+        const link = house.link('side-ad', previous);
+        if (!link) return;
+        google = null;
+        previous = link.dataset.creative ?? '';
+        box.replaceChildren(link);
+        wing.classList.add('sponsor');
+    };
 
     const fit = () => {
         const width = wing.clientWidth;
         const height = wing.clientHeight;
-        const size = sideAdSize(width, height);
-        // Keep a loaded AdSense unit at its requested dimensions.
-        const fits = size && (!google || !shown ||
-            (width >= shown[0] + FROM_GAME + FRAME.width && height >= shown[1] + FRAME.height));
-        wing.classList.toggle('empty', !fits || !box.childElementCount);
-        if (!fits || pending || google || shown === size) return;
-        const first = !shown;
-        shown = size;
-        box.style.setProperty('--w', size[0] + 'px');
-        box.style.setProperty('--h', size[1] + 'px');
-        box.dataset.size = size.join('x');
-        if (first) void load();
+        // A sponsor can use the whole column. A Google unit must keep its original size and clearance.
+        const fits = google
+            ? width >= google[0] + FROM_GAME + FRAME.width && height >= google[1] + FRAME.height
+            : width >= 240 && height >= 316;
+        wing.classList.toggle('empty', !fits || pending || !box.childElementCount);
+        if (fits && !requested) void load(sideAdSize(width, height));
     };
 
-    const load = async () => {
-        pending = true;
-        google = await ads.display(box, shown!);
-        if (!google) {
-            const link = house.link('side-ad', previous);
-            if (link) {
-                previous = link.dataset.creative ?? '';
-                box.replaceChildren(link);
-            }
+    const load = async (size: Size | null) => {
+        requested = pending = true;
+        if (size) {
+            panel.style.setProperty('--clearance', FROM_GAME + 'px');
+            panel.style.setProperty('--w', size[0] + 'px');
+            box.style.setProperty('--h', size[1] + 'px');
+            if (await ads.display(box, size)) google = size;
         }
+        if (!google) sponsor();
         pending = false;
         fit();
         open(true);
@@ -70,13 +72,8 @@ export function mountSideAd(ads: GoogleAds, house: HouseBreak): void {
     ads.onSideRound = () => {
         if (pending || wing.classList.contains('empty') || performance.now() - last < 750) return;
         last = performance.now();
-        const link = house.link('side-ad', previous);
-        if (link) {
-            google = false;
-            previous = link.dataset.creative ?? '';
-            box.replaceChildren(link);
-            fit();
-        }
+        sponsor();
+        fit();
         open(true);
     };
 }

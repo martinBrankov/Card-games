@@ -43,6 +43,7 @@
         box-sizing: border-box;
         display: grid;
         /* Align both captions and both content rows, even with a short or missing ad. */
+        --trim: clamp(9px, 1.35dvh, 15px);
         --content-top: max(48px, 50dvh - 285px);
         place-items: start center;
         overflow: hidden;
@@ -52,18 +53,29 @@
         font: 15px/1.55 system-ui, sans-serif;
         --direction: -1;
     }
-    .wing-left { left: 0; padding-right: min(150px, 20vw); }
+    .wing-left { left: 0; container-type: inline-size; }
+    /* Center between the window edge and the outside of the brass trim. */
+    .wing-left aside { margin-right: var(--trim); }
+    .wing-left:not(.sponsor) aside {
+        margin-right: max(var(--trim), 2 * var(--clearance) + var(--w) - 100cqw);
+    }
+    .wing-left.sponsor aside { width: min(362px, 100cqw - 56px); }
+    .wing-left.sponsor .side-ad {
+        width: 100%;
+        height: min(600px, 100dvh - 66px);
+        container-type: size;
+    }
     .wing-right { right: 0; --direction: 1; }
     .wing::before {
         content: '';
         position: absolute;
         inset: 0;
-        margin-inline-end: clamp(9px, 1.35dvh, 15px);
+        margin-inline-end: var(--trim);
         background: linear-gradient(to right, #060608f5, #08080bd6 54%, #08080b80);
         opacity: 0;
         transition: opacity .32s;
     }
-    .wing-right::before { transform: scaleX(-1); margin: 0 0 0 clamp(9px, 1.35dvh, 15px); }
+    .wing-right::before { transform: scaleX(-1); margin: 0 0 0 var(--trim); }
     .wing.expanded::before { opacity: 1; }
     .wing aside {
         position: relative;
@@ -163,6 +175,7 @@
     .wing-right aside {
         box-sizing: border-box;
         width: min(386px, 100cqw - 32px);
+        margin-left: var(--trim);
         display: grid;
         grid-template-columns: minmax(0, 1fr) 36px;
         grid-template-rows: auto auto minmax(0, 1fr);
@@ -230,12 +243,16 @@
 .side-ad-link:hover .side-ad-action { filter: brightness(1.1); }
 .side-ad-link:focus-visible { outline: 3px solid #ffdf87; outline-offset: -3px; }
 
-.side-ad[data-size='160x600'] .side-ad-title { font-size: 20px; }
-.side-ad[data-size='160x600'] .side-ad-action { padding: 11px 12px; font-size: 13px; }
-.side-ad[data-size='300x250'] .side-ad-photo { height: 44%; }
-.side-ad[data-size='300x250'] .side-ad-brand { font-size: 12px; padding-top: 8px; }
-.side-ad[data-size='300x250'] .side-ad-title { padding: 8px 10px; font-size: 20px; }
-.side-ad[data-size='300x250'] .side-ad-action { padding: 9px 18px; font-size: 14px; }
+@container (width < 300px) {
+    .side-ad-title { font-size: 20px; }
+    .side-ad-action { padding: 11px 12px; font-size: 13px; }
+}
+@container (height < 460px) {
+    .side-ad-photo { height: min(50%, 100cqh - 145px); }
+    .side-ad-brand { font-size: 12px; padding-top: 8px; }
+    .side-ad-title { padding: 8px 10px; font-size: 18px; }
+    .side-ad-action { padding: 9px 14px; font-size: 13px; }
+}
 
 .guide-bar, .guide-bar [role=tablist] {
     display: flex;
