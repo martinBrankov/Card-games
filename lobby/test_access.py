@@ -47,7 +47,7 @@ async def check(base):
             other = await page.context.new_page()
             await other.goto(lobby)
             await other.locator('.account-name').click()
-            await other.locator('.account-dialog [type=submit]').click()
+            await other.get_by_role('button', name='Изход').click()
             await page.wait_for_url(lobby + '**')
             await expect(dialog).to_be_visible()
             await dialog.get_by_role('button', name='Затвори').click()

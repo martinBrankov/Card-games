@@ -1,0 +1,172 @@
+/* The player's profile page (profile.html): one column on a phone, the player and the menu beside the sections on a computer. */
+
+#profile { position: relative; z-index: 1; min-height: 100vh; }
+
+.profile-cover {
+    height: calc(env(safe-area-inset-top) + clamp(150px, 24vw, 260px));
+    padding: calc(env(safe-area-inset-top) + 12px) max(var(--pad), (100% - 1040px) / 2) 0;
+}
+.profile-cover::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: inherit;
+    background: linear-gradient(rgb(4 10 7 / 30%), rgb(4 10 7 / 30%)), var(--cover, none) center / cover;
+    mask-image: linear-gradient(#000 35%, transparent);
+}
+
+.profile-back, .profile-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background: rgb(5 21 14 / 90%);
+    color: #ffe3a0;
+    font: bold 16px var(--serif);
+    text-decoration: none;
+    cursor: pointer;
+}
+.profile-button.is-gold { background: var(--gold); color: var(--on-accent); }
+.profile-button.profile-exit { flex: none; border-color: #ffb6a5a6; color: #ffb6a5; }
+.profile-button:hover, .profile-back:hover { filter: brightness(1.15); }
+.profile-button:disabled { opacity: .55; }
+#profile :focus-visible { outline: 2px solid #ffdf91; outline-offset: 2px; }
+
+.profile-page {
+    display: grid;
+    gap: 18px;
+    max-width: 1040px;
+    margin: -56px auto 0;
+    padding: 0 var(--pad) 24px;
+}
+.profile-side { min-width: 0; }
+.profile-player { display: flex; align-items: center; gap: 16px; }
+.profile-player > div { min-width: 0; }
+.profile-player .account-avatar { width: 84px; height: 84px; font-size: 42px; border: 3px solid var(--bg); }
+.profile-player p { margin: 0; color: var(--muted); font: 14px system-ui, sans-serif; }
+.profile-player h1 { margin: 2px 0 0; font-size: 28px; line-height: 1.2; color: #ffdf95; overflow-wrap: anywhere; }
+
+.profile-menu { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.profile-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #c9a24b66;
+    border-radius: 22px;
+    background: rgb(16 36 26 / 80%);
+    color: var(--text);
+    font-weight: bold;
+    font-size: 15px;
+    text-decoration: none;
+}
+.profile-menu a:hover { border-color: var(--border-hover); color: #ffe3a0; }
+
+.profile-sections { display: grid; gap: 18px; min-width: 0; }
+.profile-section {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #c9a24b80;
+    border-radius: 20px;
+    background: linear-gradient(160deg, #193a2a, var(--panel) 60%);
+    scroll-margin-top: 14px;
+}
+.profile-section h2 { margin: 0 0 8px; font-size: 23px; color: #ffdf95; }
+.profile-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid #ffffff1c;
+}
+.profile-section h2 + div > .profile-row:first-child { border-top: 0; }
+label.profile-row { cursor: pointer; }
+.profile-row strong { display: block; font-size: 17px; }
+.profile-row small { display: block; margin-top: 3px; color: #d3c7a6; font: 14px/1.4 system-ui, sans-serif; }
+
+.profile-row input[role=switch] {
+    flex: none;
+    appearance: none;
+    position: relative;
+    width: 54px;
+    height: 32px;
+    margin: 0;
+    border: 1px solid #9a8b59;
+    border-radius: 16px;
+    background: #081c13;
+    cursor: pointer;
+    transition: background .2s;
+}
+.profile-row input[role=switch]::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #b9aa86;
+    transition: transform .2s, background .2s;
+}
+.profile-row input[role=switch]:checked { background: var(--gold); }
+.profile-row input[role=switch]:checked::after { transform: translateX(22px); background: var(--on-accent); }
+.profile-row input[role=switch]:disabled { opacity: .5; cursor: default; }
+
+.profile-status { margin: 8px 0; color: #ffdfab; font: 15px/1.4 system-ui, sans-serif; }
+.profile-status:empty { display: none; }
+
+.profile-password summary { min-height: 44px; padding: 10px 0; font-weight: bold; font-size: 17px; cursor: pointer; }
+.profile-password input[hidden] { display: none; }
+.profile-password form { max-width: 420px; padding: 4px 0 18px; }
+.profile-password .profile-reveal { display: flex; align-items: center; gap: 10px; min-height: 32px; font-weight: normal; }
+.profile-password .profile-reveal input { width: 20px; height: 20px; margin: 0; accent-color: #e4b85e; }
+
+.profile-friends input[type=search] {
+    width: 100%;
+    height: 46px;
+    padding: 0 16px;
+    border: 1px solid #9a8b59;
+    border-radius: 23px;
+    background: #081c13;
+    color: #fff7dd;
+    font: 16px system-ui, sans-serif;
+}
+.profile-friends > article { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; }
+.profile-friends > article > article { grid-column: 1 / -1; }
+.profile-friends button {
+    min-height: 44px;
+    margin: 10px 8px 0 0;
+    padding: 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--bg);
+    color: #ffdf95;
+    font: bold 15px var(--serif);
+    cursor: pointer;
+}
+.profile-friends > article > button { margin: 0; }
+.profile-friends button.gold { background: var(--gold); color: var(--on-accent); }
+.profile-friends section { margin-top: 12px; padding-top: 12px; border-top: 1px solid #ffffff1c; font-weight: bold; overflow-wrap: anywhere; }
+.profile-friends small { display: block; margin-top: 3px; color: #d3c7a6; font: 14px/1.4 system-ui, sans-serif; }
+.profile-friends article > p { margin: 18px 0 0; color: #d3c7a6; }
+
+.profile-offline { display: grid; justify-items: center; gap: 14px; padding: 30vh 20px 0; text-align: center; }
+.profile-offline a { color: #ffdf95; }
+
+@media (min-width: 860px) {
+    .profile-page { grid-template-columns: 270px 1fr; align-items: start; gap: 28px; }
+    .profile-side { position: sticky; top: 20px; }
+    .profile-player { flex-direction: column; align-items: flex-start; }
+    .profile-player .account-avatar { width: 112px; height: 112px; font-size: 56px; }
+    .profile-menu { flex-direction: column; }
+    .profile-section { padding: 24px 28px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:has(#profile) { scroll-behavior: smooth; }
+}

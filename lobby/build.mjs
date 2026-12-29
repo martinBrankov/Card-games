@@ -82,10 +82,10 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
     const banners = collectBanners(join(LOBBY, 'banners'), join(out, 'banners'), version, copyBanners);
 
     await esbuild.build({
-        entryPoints: [join(LOBBY, 'src/main.ts')],
+        entryPoints: { lobby: join(LOBBY, 'src/main.ts'), profile: join(LOBBY, 'src/profile.ts') },
         bundle: true,
         format: 'esm',
-        outfile: join(out, 'out/lobby.js'),
+        outdir: join(out, 'out'),
         alias: { '@app': join(APP, 'src') },
         define: { __BANNERS__: JSON.stringify(banners), __LOBBY_VERSION__: JSON.stringify(version) },
         minify: !!process.env.GITHUB_SHA,
@@ -93,10 +93,11 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
         target: 'es2022',
         logLevel: 'error',
     });
-    writeFileSync(join(out, 'lobby.css'), ['styles.css', 'sponsor.css'].map(file => readFileSync(join(LOBBY, 'src', file), 'utf8')).join('\n'));
+    writeFileSync(join(out, 'lobby.css'), ['styles.css', 'sponsor.css', 'profile.css'].map(file => readFileSync(join(LOBBY, 'src', file), 'utf8')).join('\n'));
     const adsense = adsenseTag();
     const page = (name) => readFileSync(join(LOBBY, name), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth).replace('<!--ADSENSE-->', adsense);
     writeFileSync(join(out, 'index.html'), page('index.html'));
+    writeFileSync(join(out, 'profile.html'), page('profile.html'));
     writeFileSync(join(out, 'privacy.html'), page('privacy.html'));
     writeFileSync(join(out, 'version.json'), JSON.stringify({ version, auth }));
     const { buildBackoffice } = await import('../backoffice/build.mjs');

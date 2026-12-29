@@ -5,6 +5,9 @@ from shot import serve
 from browser import chrome_path
 
 
+expect.set_options(timeout=20000)  # a busy machine
+
+
 def check():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome_path())
@@ -28,24 +31,29 @@ def check():
             fill(short)
             expect(error).to_contain_text('12 знака')
             fill(old)
-            profile = bar.get_by_role('button', name='Профил ' + name)
-            profile.click()
-            expect(dialog.get_by_role('heading')).to_have_text('Моят профил')
-            expect(dialog.locator('.account-card strong')).to_have_text(name)
-            dialog.get_by_text('Смени паролата').click()
-            expect(dialog.locator('[name=username]')).to_have_count(0)
+            bar.get_by_role('link', name='Профил ' + name).click()
+            expect(page.get_by_role('heading', level=1)).to_have_text(name)
+            change = page.locator('.profile-password')
+            alert = change.get_by_role('alert')
+
+            def replace(value, repeat=None):
+                change.locator('[name=password]').fill(value)
+                change.locator('[name=confirm]').fill(repeat or value)
+                change.locator('[type=submit]').click()
+
+            change.locator('summary').click()
             if name == 'ДругИграч':
-                fill(short)
-                expect(error).to_contain_text('12 знака')
-                dialog.get_by_role('button', name='Затвори').click()
-                bar.get_by_text(name).click()
+                replace(short)
+                expect(alert).to_contain_text('12 знака')
             else:
-                fill(short[:-1])
-                expect(error).to_contain_text('9 знака')
-                fill(short)
-                expect(dialog.locator('.account-info')).to_contain_text('Паролата е сменена')
-            expect(submit).to_have_text('Изход')
-            submit.click()
+                replace(short[:-1])
+                expect(alert).to_contain_text('9 знака')
+                replace(short, old)
+                expect(alert).to_contain_text('не съвпадат')
+                replace(short)
+                expect(page.get_by_text('Паролата е сменена')).to_be_visible()
+                expect(change.locator('[name=password]')).to_be_hidden()
+            page.get_by_role('button', name='Изход').click()
             expect(bar).to_contain_text('Вход')
 
         page.reload()

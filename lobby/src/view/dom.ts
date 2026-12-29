@@ -13,6 +13,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     return el;
 }
 
+/** A round gold badge with the first letter of the player's name. */
+export function initial(name: string): HTMLElement {
+    return h('span', { class: 'account-avatar', 'aria-hidden': 'true' }, ([...name][0] ?? '').toUpperCase());
+}
+
 /** „1 игра“, „21 игри“. */
 export function gamesCount(n: number): string {
     return `${n} ${n === 1 ? 'игра' : 'игри'}`;

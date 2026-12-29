@@ -82,6 +82,24 @@ function label(tag: string, text: string) {
     return el;
 }
 
+/** Makes buttons that wait for their work and tell its error in `note`. */
+export function workButton(note: HTMLElement) {
+    return (text: string, work: () => unknown, gold = false) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = text;
+        if (gold) btn.className = 'gold';
+        btn.onclick = async () => {
+            btn.disabled = true;
+            note.textContent = '';
+            try { await work(); }
+            catch (e) { note.textContent = (e as Error).message; }
+            finally { btn.disabled = false; }
+        };
+        return btn;
+    };
+}
+
 export function popup(title: string) {
     if (!document.getElementById('social-style')) {
         const style = document.createElement('style');
@@ -112,21 +130,7 @@ export function popup(title: string) {
     dialog.onclose = () => dialog.remove();
     document.body.append(dialog);
     dialog.showModal();
-    const button = (text: string, work: () => unknown, gold = false) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = text;
-        if (gold) btn.className = 'gold';
-        btn.onclick = async () => {
-            btn.disabled = true;
-            note.textContent = '';
-            try { await work(); }
-            catch (e) { note.textContent = (e as Error).message; }
-            finally { btn.disabled = false; }
-        };
-        return btn;
-    };
-    return { dialog, content, button, note };
+    return { dialog, content, button: workButton(note), note };
 }
 
 export function presence(seen: number, now: number) {
@@ -142,18 +146,21 @@ function person(p: Person, now?: number) {
     return row;
 }
 
-export function friendsMenu() {
-    const { dialog, content, button, note } = popup('Приятели');
+/** Invitations may also come while the player is in a game. */
+export async function saveInvitesInGame(on: boolean): Promise<void> {
+    await api('settings',{inGame:on});
+}
+
+/** Search, requests and the list of friends, kept fresh until `stop`: for the profile page and the window at a table. */
+export function friendsPanel(button: ReturnType<typeof workButton>, note: HTMLElement) {
+    const element = document.createElement('article');
+    let stopped = false;
     const search = document.createElement('input');
     search.type = 'search';
     search.placeholder = 'Име на играч';
     search.maxLength = 48;
     const results = document.createElement('article');
     const list = document.createElement('article');
-    const setting = label('label','Получавай покани и по време на игра');
-    const check = document.createElement('input');
-    check.type = 'checkbox';
-    setting.prepend(check);
     const find = button('Търси',async () => {
         if (search.value.trim().length < 2) throw Error('Въведи поне два знака.');
         const people = await api<Person[]>('search',{query:search.value});
@@ -170,19 +177,11 @@ export function friendsMenu() {
         }
     },true);
     search.onkeydown = e => { if (e.key === 'Enter') find.click(); };
-    content.append(search,find,results,setting,list,button('Назад',()=>dialog.close()));
-    check.disabled = true;
-    check.onchange = async () => {
-        check.disabled = true;
-        try { await api('settings',{inGame:check.checked}); }
-        catch (e) { check.checked = !check.checked; note.textContent = (e as Error).message; }
-        finally { check.disabled = false; }
-    };
+    search.setAttribute('aria-label',search.placeholder);
+    element.append(search,find,results,list);
     const refresh = async () => {
         const state = await api('sync');
-        if (!dialog.open) return;
-        check.checked = state.inGame;
-        check.disabled = false;
+        if (stopped) return;
         list.replaceChildren();
         for (const p of state.requests) {
             const row = person(p);
@@ -195,8 +194,16 @@ export function friendsMenu() {
     };
     const load = () => refresh().catch(e => note.textContent = e.message);
     void load();
-    const timer = setInterval(load,12000);
-    dialog.addEventListener('close',()=>clearInterval(timer));
+    const timer = setInterval(() => { if (!document.hidden) void load(); },12000);
+    return { element, stop: () => { stopped = true; clearInterval(timer); } };
+}
+
+/** The friends in a window over a table. */
+export function friendsMenu() {
+    const { dialog, content, button, note } = popup('Приятели');
+    const panel = friendsPanel(button,note);
+    content.append(panel.element,button('Назад',()=>dialog.close()));
+    dialog.addEventListener('close',panel.stop);
 }
 
 export async function privateTable(game: string, name: string, seats: number, variant?: string) {

@@ -1,22 +1,17 @@
 import { PLAYER_PAGES, SESSION_CHANNEL } from '../../../shared/playerSession';
 import { credentials, MAX_NAME, MAX_PASSWORD, type Session } from '../model/account';
 import { gameInfo } from '@app/core/game/catalog';
-import { friendsMenu, watchInvites } from '../../../shared/social';
+import { watchInvites } from '../../../shared/social';
 import { playsOnline } from '../../../shared/siteApi';
-import { authMode, account, AccountError, changePassword, ExistingProfile, localProfiles, passwordChange, passwordMinimum, savedNames } from '../model/auth';
-import { h } from './dom';
+import { authMode, account, AccountError, ExistingProfile, localProfiles, passwordMinimum, savedNames } from '../model/auth';
+import { h, initial } from './dom';
 
-type Mode = 'login' | 'register' | 'logout' | 'change';
+type Mode = 'login' | 'register';
 
 function button(label: string, style: string, click: () => void) {
     const element = h('button', { type: 'button', class: style }, label);
     element.onclick = click;
     return element;
-}
-
-/** A round gold badge with the first letter of the player's name. */
-function initial(name: string) {
-    return h('span', { class: 'account-avatar', 'aria-hidden': 'true' }, ([...name][0] ?? '').toUpperCase());
 }
 
 /** Consume only a same-site player address left by a direct visit to a game. */
@@ -31,7 +26,8 @@ function resumeGame(): string | null {
         if (!saved) return null;
         const target = new URL(saved);
         if (target.origin !== url.origin || target.username || target.password) return null;
-        return PLAYER_PAGES.some(page => new URL('../' + page, url).pathname === target.pathname) ? target.href : null;
+        const pages = [...PLAYER_PAGES.map(page => '../' + page), 'profile.html'];
+        return pages.some(page => new URL(page, url).pathname === target.pathname) ? target.href : null;
     } catch {
         return null;
     }
@@ -79,8 +75,9 @@ export function mountAccount(header: HTMLElement): void {
         restoring = false;
         if (next) {
             const name = h('span', { class: 'account-name' }, next.name);
-            const profile = button('', 'account-profile', () => show('logout'));
-            profile.append(initial(next.name), h('span', { class: 'account-label' }, h('small', {}, 'Профил'), ' ', name));
+            const version = new URLSearchParams(location.search).get('v');
+            const profile = h('a', { class: 'account-profile', href: 'profile.html' + (version ? '?v=' + encodeURIComponent(version) : '') },
+                initial(next.name), h('span', { class: 'account-label' }, h('small', {}, 'Профил'), ' ', name));
             bar.replaceChildren(profile);
             if (social) stop = watchInvites(false,id => gameInfo(id)?.name ?? id,n => {
                 name.textContent = next.name + (n ? ' · ' + n : '');
@@ -124,75 +121,61 @@ export function mountAccount(header: HTMLElement): void {
 
     function show(action: Mode, existing = false) {
         mode = action;
-        info.textContent = action === 'logout' ? 'Оставаш в профила си в този браузър, докато не избереш „Изход“.'
-            : pending && action === 'login' ? 'Влез в профила си или се регистрирай, за да продължиш.' : description;
+        info.textContent = pending && action === 'login' ? 'Влез в профила си или се регистрирай, за да продължиш.' : description;
         error.textContent = '';
         confirm.value = '';
         if (!existing) password.value = '';
         password.type = 'password';
         const register = action === 'register';
-        const change = action === 'change';
-        const minimum = passwordMinimum(session?.name ?? '', register ? 'register' : change ? 'change' : 'login');
-        title.textContent = change ? 'Нова парола' : action === 'logout' ? 'Моят профил' : register ? 'Регистрация' : 'Вход';
-        submit.textContent = change ? 'Запази паролата' : action === 'logout' ? 'Изход' : register ? 'Създай профил' : 'Влез';
-        submit.className = action === 'logout' ? 'account-exit' : 'account-primary';
-        switchMode.hidden = action === 'logout' || change;
+        const minimum = passwordMinimum('', action);
+        title.textContent = register ? 'Регистрация' : 'Вход';
+        submit.textContent = register ? 'Създай профил' : 'Влез';
         switchMode.textContent = register ? 'Имаш профил? Влез' : 'Нямаш профил? Регистрирай се';
         fields.replaceChildren();
-        if (action === 'logout') {
-            const name = session?.name ?? '';
-            fields.append(h('div', { class: 'account-card' }, initial(name), h('strong', {}, name)));
-            if (social) fields.append(button('Приятели', 'account-choice', friendsMenu));
-            if (passwordChange) fields.append(button('Смени паролата', 'account-choice', () => show('change')));
-        } else {
-            if (change) info.textContent = localProfiles ? 'Промяната важи за „' + session?.name + '“ само в този браузър.'
-                : 'Новата парола важи навсякъде. На другите устройства ще трябва да влезеш отново.';
-            if (localProfiles && action === 'login' && !existing) {
-                const profiles = h('div', { hidden: true });
-                fields.append(profiles);
-                void offerNames(profiles);
-            }
-            password.autocomplete = register || change ? 'new-password' : 'current-password';
-            const toggle = button('Покажи', 'account-toggle', () => {
-                const visible = password.type === 'text';
-                password.type = visible ? 'password' : 'text';
-                toggle.textContent = visible ? 'Покажи' : 'Скрий';
-            });
-            password.id = 'account-password';
-            const hint = h('small', {}, 'Поне ' + minimum + ' знака');
-            password.oninput = () => {
-                hint.textContent = password.value !== password.value.trim()
-                    ? 'Има интервал в началото или в края. Той ще е част от паролата.'
-                    : 'Поне ' + minimum + ' знака';
-            };
-            if (!change) fields.append(h('label', {}, 'Потребителско име', username, register ? h('small', {}, '3–24 букви, цифри, _ или -') : null));
-            fields.append(
-                h('div', {}, h('label', { for: password.id }, change ? 'Нова парола' : 'Парола'), h('div', { class: 'account-pass' }, password, toggle),
-                    register || change ? hint : null),
-            );
-            if (register || change) fields.append(h('label', {}, 'Повтори паролата', confirm));
+        if (localProfiles && action === 'login' && !existing) {
+            const profiles = h('div', { hidden: true });
+            fields.append(profiles);
+            void offerNames(profiles);
         }
+        password.autocomplete = register ? 'new-password' : 'current-password';
+        const toggle = button('Покажи', 'account-toggle', () => {
+            const visible = password.type === 'text';
+            password.type = visible ? 'password' : 'text';
+            toggle.textContent = visible ? 'Покажи' : 'Скрий';
+        });
+        password.id = 'account-password';
+        const hint = h('small', {}, 'Поне ' + minimum + ' знака');
+        password.oninput = () => {
+            hint.textContent = password.value !== password.value.trim()
+                ? 'Има интервал в началото или в края. Той ще е част от паролата.'
+                : 'Поне ' + minimum + ' знака';
+        };
+        fields.append(h('label', {}, 'Потребителско име', username, register ? h('small', {}, '3–24 букви, цифри, _ или -') : null));
+        fields.append(
+            h('div', {}, h('label', { for: password.id }, 'Парола'), h('div', { class: 'account-pass' }, password, toggle),
+                register ? hint : null),
+        );
+        if (register) fields.append(h('label', {}, 'Повтори паролата', confirm));
         if (!dialog.open) dialog.showModal();
         if (existing) {
             info.textContent = 'Този профил вече съществува. Натисни „Влез“ с паролата от първата регистрация.';
             submit.focus();
-        } else if (change) password.focus();
-        else if (action !== 'logout') username.focus();
+        } else username.focus();
     }
 
     form.onsubmit = async (event) => {
         event.preventDefault();
         if (busy) return;
-        const name = mode === 'change' ? session?.name ?? '' : username.value;
-        const minimum = passwordMinimum(name, mode === 'register' ? 'register' : mode === 'change' ? 'change' : 'login');
+        const name = username.value;
+        const minimum = passwordMinimum(name, mode);
         const user = credentials(name, password.value, minimum);
-        if (mode !== 'logout' && !user) {
+        if (!user) {
             error.textContent = !password.value.trim() || [...password.value].length < minimum
                 ? 'Въведи паролата си от поне ' + minimum + ' знака.'
                 : 'Името трябва да съдържа от 3 до 24 букви, цифри, долни черти или тирета.';
             return;
         }
-        if ((mode === 'register' || mode === 'change') && password.value !== confirm.value) {
+        if (mode === 'register' && password.value !== confirm.value) {
             error.textContent = 'Паролите не съвпадат.';
             confirm.focus();
             return;
@@ -207,19 +190,13 @@ export function mountAccount(header: HTMLElement): void {
         submit.textContent = 'Моля, изчакай…';
         let existing = false;
         try {
-            display(mode === 'change' ? await changePassword(session, password.value)
-                : await account(mode, user?.name, user?.password));
+            display(await account(mode, user.name, user.password));
             channel?.postMessage('changed');
-            if (mode === 'change') {
-                show('logout');
-                info.textContent = 'Паролата е сменена. Оставаш в профила си.';
-                return;
-            }
             const target = session && pending;
             pending = null;
             dialog.close();
             if (target) location.assign(target);
-            bar.querySelector('button')?.focus({ preventScroll: true });
+            bar.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
         } catch (reason) {
             if (reason instanceof ExistingProfile) existing = true;
             else error.textContent = reason instanceof AccountError ? reason.message : localProfiles

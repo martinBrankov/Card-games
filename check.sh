@@ -23,6 +23,7 @@ node lobby/check.mjs
 "$PY" lobby/shot.py --name smoke
 "$PY" lobby/test_account.py
 "$PY" lobby/test_password.py
+"$PY" lobby/test_profile.py
 "$PY" lobby/test_ads.py
 "$PY" lobby/test_remember.py
 "$PY" lobby/test_social.py

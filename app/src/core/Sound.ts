@@ -1,3 +1,4 @@
+import { saveSoundMuted, soundMuted } from '../../../shared/playerSettings';
 import type { GameSound } from '../game';
 import { SoundBank } from './SoundBank';
 
@@ -20,8 +21,6 @@ export type SoundName = 'click' | 'deal' | 'flip' | 'chip' | 'win' | 'lose' | 'e
 export const SOUND_NAMES: SoundName[] = ['click', 'deal', 'flip', 'chip', 'win', 'lose', 'error', 'tick', 'notify'];
 export const ANIMAL_VOICES: AnimalVoice[] = ['meow', 'woof', 'croak', 'oink', 'cheep', 'roar', 'moo', 'baa', 'quack', 'neigh', 'crow'];
 
-const STORAGE_KEY = 'card-games:muted';
-
 export class Sound {
     private ctx: AudioContext | null = null;
     private master: GainNode | null = null;
@@ -35,13 +34,7 @@ export class Sound {
     private readonly listeners = new Set<(muted: boolean) => void>();
 
     constructor() {
-        let stored = false;
-        try {
-            stored = localStorage.getItem(STORAGE_KEY) === '1';
-        } catch {
-            /* storage unavailable */
-        }
-        this._muted = stored;
+        this._muted = soundMuted();
     }
 
     get muted(): boolean {
@@ -51,11 +44,7 @@ export class Sound {
     set muted(v: boolean) {
         this._muted = v;
         this.refresh();
-        try {
-            localStorage.setItem(STORAGE_KEY, v ? '1' : '0');
-        } catch {
-            /* ignore */
-        }
+        saveSoundMuted(v);
         for (const fn of this.listeners) fn(v);
     }
 

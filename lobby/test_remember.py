@@ -49,7 +49,7 @@ def check(base):
         page = restart(30)
         expect(page.locator('.account-name')).to_have_text(NAME)
         page.locator('.account-name').click()
-        page.locator('.account-dialog [type=submit]').click()
+        page.get_by_role('button', name='Изход').click()
         expect(page.locator('.account-login')).to_be_visible()
         page.context.close()
 

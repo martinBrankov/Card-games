@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-29 · **Profile page** `lobby/profile.html` instead of the profile window (Martin: „искам цялостна страница която ще бъде надграждана не попъп“): settings that exist today (sound, invitations during a game, ads), friends, password, sign-out. A new section = one entry in `lobby/src/view/profile/sections.ts`. `Account.ts` is only sign-in / registration now; the sound choice is in `shared/playerSettings.ts`. The Glass Lab preset is not there: it is a showcase tool and the skins are chosen in the backoffice. Ideas offered to Martin, not decided: avatar, recent / favourite games, statistics. Test: `lobby/test_profile.py`.
+
 - Brami uses two minimalist studio-style saffron campaigns with responsive typography, shared by the lobby and operator preview.
 
 - 2026-12-29 · **Ads between levels in all games** (Martin: „при приключване на ниво да се показва реклама“): `core/ads/roundBreaks.ts` recognises the buttons for the next level / hand / game by their shared ids, so games do not know about ads (before: only values of dialogs, i.e. between levels only in Laurel Pass). The game stands still under an ad (`ContainerGameHost.covered`). No ads at a table with people. Not covered: levels that go on by themselves (mini golf, maze). Real ads wait for Google's approval of H5 Games Ads.
