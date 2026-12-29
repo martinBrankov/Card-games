@@ -26,7 +26,7 @@ async def check(base, *, server=False):
             await expect(alert).to_have_text('Паролите не съвпадат.')
             await confirm.fill(secret)
             await submit.click()
-            await expect(bar).to_have_text('Играч_01')
+            await expect(bar.locator('.account-name')).to_have_text('Играч_01')
             await page.reload()
             await bar.get_by_text('Играч_01').click()
             await submit.click()
@@ -69,7 +69,7 @@ async def check(base, *, server=False):
                 await expect(password).to_have_attribute('autocorrect', 'off')
                 await password.fill(' ' + secret + ' ')
             await password.press('Enter')
-            await expect(bar).to_have_text('Играч_01')
+            await expect(bar.locator('.account-name')).to_have_text('Играч_01')
             assert await page.evaluate('lobby.page.tab') == 'cards'
             if server:
                 # The two intentional HTTP errors above also appear in Chromium's console.

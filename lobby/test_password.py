@@ -28,7 +28,10 @@ def check():
             fill(short)
             expect(error).to_contain_text('12 знака')
             fill(old)
-            bar.get_by_text(name).click()
+            profile = bar.get_by_role('button', name='Профил ' + name)
+            profile.click()
+            expect(dialog.get_by_role('heading')).to_have_text('Моят профил')
+            expect(dialog.locator('.account-card strong')).to_have_text(name)
             dialog.get_by_text('Смени паролата').click()
             expect(dialog.locator('[name=username]')).to_have_count(0)
             if name == 'ДругИграч':
@@ -53,9 +56,9 @@ def check():
         expect(error).to_contain_text('Паролата не съвпада')
         dialog.locator('[name=password]').fill(short)
         submit.click()
-        expect(bar).to_have_text('Martin')
+        expect(bar.locator('.account-name')).to_have_text('Martin')
         page.reload()
-        expect(bar).to_have_text('Martin')
+        expect(bar.locator('.account-name')).to_have_text('Martin')
         browser.close()
         print('✓ authenticated change, minimums, rejected old password, sign-in and reload')
 

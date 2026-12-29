@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-29 · Lobby: the signed-in button now says „Профил“ (initial + name) and opens „Моят профил“ (friends on gamuko.com, password, sign-out as a quiet button). Martin asked for a way to reach his profile: before, only the name was shown and the window looked like a sign-out prompt.
+
 - Tank Guard: shared Three.js corridor camera, live minimap and relative controls. Switch back to 2D above pause or with V.
 
 - 2026-12-28 · Design tool: samples of `TankArena` (Tank Guard). Its missing entry made „Checks“ red, and the game server only takes commits with green checks.

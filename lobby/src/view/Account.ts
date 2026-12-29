@@ -14,6 +14,11 @@ function button(label: string, style: string, click: () => void) {
     return element;
 }
 
+/** A round gold badge with the first letter of the player's name. */
+function initial(name: string) {
+    return h('span', { class: 'account-avatar', 'aria-hidden': 'true' }, ([...name][0] ?? '').toUpperCase());
+}
+
 /** Consume only a same-site player address left by a direct visit to a game. */
 function resumeGame(): string | null {
     const url = new URL(location.href);
@@ -73,10 +78,12 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         session = next;
         restoring = false;
         if (next) {
-            const profile = button(next.name, 'account-name', () => show('logout'));
+            const name = h('span', { class: 'account-name' }, next.name);
+            const profile = button('', 'account-profile', () => show('logout'));
+            profile.append(initial(next.name), h('span', { class: 'account-label' }, h('small', {}, 'Профил'), ' ', name));
             bar.replaceChildren(profile);
             if (social) stop = watchInvites(false,id => gameInfo(id)?.name ?? id,n => {
-                profile.textContent = next.name + (n ? ' · ' + n : '');
+                name.textContent = next.name + (n ? ' · ' + n : '');
             });
         } else {
             bar.replaceChildren(button('Вход', 'account-login', () => show('login')),
@@ -126,12 +133,15 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         const register = action === 'register';
         const change = action === 'change';
         const minimum = passwordMinimum(session?.name ?? '', register ? 'register' : change ? 'change' : 'login');
-        title.textContent = change ? 'Нова парола' : action === 'logout' ? session?.name ?? '' : register ? 'Регистрация' : 'Вход';
+        title.textContent = change ? 'Нова парола' : action === 'logout' ? 'Моят профил' : register ? 'Регистрация' : 'Вход';
         submit.textContent = change ? 'Запази паролата' : action === 'logout' ? 'Изход' : register ? 'Създай профил' : 'Влез';
+        submit.className = action === 'logout' ? 'account-exit' : 'account-primary';
         switchMode.hidden = action === 'logout' || change;
         switchMode.textContent = register ? 'Имаш профил? Влез' : 'Нямаш профил? Регистрирай се';
         fields.replaceChildren();
         if (action === 'logout') {
+            const name = session?.name ?? '';
+            fields.append(h('div', { class: 'account-card' }, initial(name), h('strong', {}, name)));
             if (social) fields.append(button('Приятели', 'account-choice', friendsMenu));
             if (passwordChange) fields.append(button('Смени паролата', 'account-choice', () => show('change')));
         } else {
