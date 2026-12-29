@@ -9,7 +9,6 @@ export interface LaddersConfig extends PuzzleConfig {
         bot: string;
         roll: string;
         yourTurn: string;
-        selectPawn: string;
         selectSquare: string;
         botTurn: string;
         again: string;
@@ -32,7 +31,7 @@ export const DEFAULT_LADDERS_CONFIG: LaddersConfig = {
         levels: {},
         rules: [
             'Ти си с червения пул, Георги – със синия. Започвате преди поле 1.',
-            'Хвърли зара, докосни червената пионка и после осветеното поле.',
+            'Хвърли зара, докосни осветеното поле.',
             'Спреш ли в долния край на стълба – качваш се. На главата на змия – слизаш до опашката.',
             'Шестица – хвърляш пак. Печели първият точно на 100; ако хвърлянето мине 100, връщаш се назад с останалото.',
         ].join('\n'),
@@ -40,7 +39,6 @@ export const DEFAULT_LADDERS_CONFIG: LaddersConfig = {
         bot: 'ГЕОРГИ',
         roll: 'Хвърли',
         yourTurn: 'Твой ред – хвърли зара',
-        selectPawn: 'Избери пионката си',
         selectSquare: 'Избери поле',
         botTurn: 'Георги хвърля…',
         again: 'Шестица – още веднъж!',

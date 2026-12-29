@@ -52,7 +52,7 @@ export interface LadderBoardCommands {
     setLinks: LadderLink[];
     /** Pawns where they are (no animation). */
     setPawns: LadderPawn[];
-    choose: { id: string; square: number } | null;
+    choose: number | null;
     /** Walks a pawn square by square along `path`, then rides to `ride` (a ladder / snake), then reports `moved`. */
     move: { id: string; path: number[]; ride?: number };
 }
@@ -60,7 +60,6 @@ export interface LadderBoardCommands {
 export interface LadderBoardOutput {
     /** A `move` finished. */
     moved: string;
-    selected: string;
     destination: number;
 }
 
@@ -88,7 +87,6 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
     private readonly pawnLayer = new Container({ label: 'pawns' });
     private readonly marker = new Graphics({ label: 'ladder-choice' });
     private choice: LadderBoardCommands['choose'] = null;
-    private selected = false;
     private links: LadderLink[] = [];
     private pawns = new Map<string, { view: Container; square: number; color: number }>();
     private queue: Promise<void> = Promise.resolve();
@@ -98,16 +96,10 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
         this.addChild(this.squares, this.picture, this.numbers, this.linksLayer, this.pawnLayer, this.marker);
         this.marker.cursor = 'pointer';
         this.marker.on('pointertap', () => {
-            if (!this.choice) return;
-            const { id, square } = this.choice;
-            if (!this.selected) {
-                this.selected = true;
-                this.drawChoice();
-                this.notify('selected', id);
-            } else {
-                this.choose(null);
-                this.notify('destination', square);
-            }
+            const square = this.choice;
+            if (square === null) return;
+            this.choose(null);
+            this.notify('destination', square);
         });
         this.onCommand('choose', (choice) => this.choose(choice));
         this.onCommand('setLinks', (links) => {
@@ -177,36 +169,24 @@ export class LadderBoard extends Component<LadderBoardConfig, LadderBoardCommand
 
     private choose(choice: LadderBoardCommands['choose']): void {
         this.choice = choice;
-        this.selected = false;
         this.drawChoice();
     }
 
     /** Only the current target accepts taps, including when a bounce returns to the same square. */
     private drawChoice(): void {
         const g = this.marker.clear();
-        const pawn = this.choice && this.pawns.get(this.choice.id);
-        g.visible = !!pawn;
-        g.eventMode = pawn ? 'static' : 'none';
-        if (!pawn || !this.choice) return;
+        g.visible = this.choice !== null;
+        g.eventMode = g.visible ? 'static' : 'none';
+        if (this.choice === null) return;
         const c = this.config.cell;
         const gold = 0xffdf67;
-        if (!this.selected) {
-            g.position.set(pawn.view.x, pawn.view.y - c * 0.26);
-            g.circle(0, 0, c * 0.48).stroke({ width: 4, color: 0x5b340f });
-            g.circle(0, 0, c * 0.48).stroke({ width: 2.4, color: gold });
-            // Keep the other pawn out of the hit area when sharing a cell.
-            const shared = pawn.square !== 0 && [...this.pawns.values()].some(p => p !== pawn && p.square === pawn.square);
-            const left = pawn.view.x < this.center(pawn.square).x;
-            g.hitArea = new Rectangle(shared && !left ? -c * 0.22 : -c * 0.56, -c * 0.56, shared ? c * 0.78 : c * 1.12, c * 1.12);
-        } else {
-            const { x, y } = this.center(this.choice.square);
-            g.position.set(x, y);
-            const r = c / 2;
-            g.roundRect(1 - r, 1 - r, c - 2, c - 2, 4).fill({ color: 0x10b45a, alpha: .48 }).stroke({ color: 0x07482d, width: 3 });
-            g.roundRect(2 - r, 2 - r, c - 4, c - 4, 3).stroke({ color: gold, width: 2 });
-            g.circle(0, 0, c * .17).fill(0x008746).stroke({ color: 0xffffff, width: 2 });
-            g.hitArea = new Rectangle(-r, -r, c, c);
-        }
+        const { x, y } = this.center(this.choice);
+        g.position.set(x, y);
+        const r = c / 2;
+        g.roundRect(1 - r, 1 - r, c - 2, c - 2, 4).fill({ color: 0x10b45a, alpha: .48 }).stroke({ color: 0x07482d, width: 3 });
+        g.roundRect(2 - r, 2 - r, c - 4, c - 4, 3).stroke({ color: gold, width: 2 });
+        g.circle(0, 0, c * .17).fill(0x008746).stroke({ color: 0xffffff, width: 2 });
+        g.hitArea = new Rectangle(-r, -r, c, c);
     }
 
     private drawLinks(): void {

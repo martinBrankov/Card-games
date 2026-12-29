@@ -26,7 +26,7 @@ type Emitted<T extends LaddersEmitted['type']> = Extract<LaddersEmitted, { type:
 const PAWNS = ['you', 'bot'] as const;
 
 /**
- * „Змии и стълби“ against Георги. A roll shows the die tumbling over the board, then a player picks their pawn and destination before it walks
+ * „Змии и стълби“ against Георги. A roll shows the die tumbling over the board, then a player taps the destination before it walks
  * square by square (`LadderBoard.move`) and rides a ladder up or a snake down; when the board says
  * `moved` the logic hears DONE and the next turn (Георги's after a moment) begins.
  */
@@ -88,10 +88,6 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
             if (this.pending) this.walk();
             else this.showState();
         });
-        this.listen(p.board.output.on('selected'), () => {
-            const ctx = this.logic.snapshot!.context;
-            p.status.commands.emit('setText', this.config.texts.selectSquare + ' ' + landing(ctx));
-        });
         this.listen(p.board.output.on('destination'), (square) => this.logic.send({ type: 'MOVE', square }));
         this.listen(p.board.output.on('moved'), () => {
             p.dice.commands.emit('hide');
@@ -151,8 +147,9 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
         p.bot.commands.emit('setColor', this.config.colors[1]);
         p.tools.commands.emit('setEnabled', { id: 'ROLL', enabled: phase === 'playerTurn' });
         if (phase === 'choosing' && !this.rolling) {
-            p.board.commands.emit('choose', { id: PAWNS[0], square: landing(ctx) });
-            p.status.commands.emit('setText', ctx.lastRoll + ' · ' + t.selectPawn);
+            const square = landing(ctx);
+            p.board.commands.emit('choose', square);
+            p.status.commands.emit('setText', ctx.lastRoll + ' · ' + t.selectSquare + ' ' + square);
         }
         if (phase === 'waiting') p.status.commands.emit('setText', t.bot + ' · ' + ctx.lastRoll);
         if (this.rolling) p.status.commands.emit('setText', '');
