@@ -30,7 +30,12 @@ export class InfoCards {
         box.append(turn);
         const text = this.texts.get(id);
         if (!text) return box;
-        const button = h('button', { class: 'tile-info', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Описание, правила и история: ${name}` }, h('span', { 'aria-hidden': 'true' }, 'i'));
+        const icon = h('span', { 'aria-hidden': 'true' });
+        icon.innerHTML = `<svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor">
+            <circle cx="6.3" cy="1.6" r="1.6"/>
+            <path d="M1.5 6.3Q4 4.5 6 4.5Q7.5 4.5 6.9 6.5L5.1 12Q5 13 8.5 11.3L8.5 12.2Q6 14 3.8 14Q1.5 14 2.2 11.9L4 6.4Q4.2 5.9 1.5 7.2Z"/>
+        </svg>`;
+        const button = h('button', { class: 'tile-info', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Описание, правила и история: ${name}` }, icon);
         button.addEventListener('click', () => this.open(text, tile, button));
         turn.append(button);
         if (!text.closest('.tile-box')) {

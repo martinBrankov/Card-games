@@ -133,22 +133,23 @@
         transform: rotate(45deg);
     }
     .wing aside > button::after { transform: rotate(-45deg); }
-    .wing-left aside > span {
+    .wing-left aside > span, .wing-right h2 {
         color: #e4c797;
         font: 500 11px/20px system-ui;
         letter-spacing: .18em;
         text-transform: uppercase;
-    }
-    .wing-left aside > span {
-        position: absolute;
-        inset: var(--caption-center) 44px auto;
-        transform: translateY(-50%);
         display: flex;
         align-items: center;
         gap: 12px;
         justify-content: center;
     }
-    .wing-left aside > span::before, .wing-left aside > span::after, .wing-left aside::after {
+    .wing-left aside > span {
+        position: absolute;
+        inset: var(--caption-center) 44px auto;
+        transform: translateY(-50%);
+    }
+    .wing-left aside > span::before, .wing-left aside > span::after, .wing-left aside::after,
+    .wing-right h2::before, .wing-right h2::after {
         content: '';
         height: 1px;
         flex: 1;
@@ -172,8 +173,14 @@
         text-shadow: 0 1px 5px #000;
     }
     .wing-right aside > button { position: relative; grid-area: 1 / 2; align-self: center; }
-    .wing h2, .wing h3 { font-family: Georgia, serif; color: #ffdfa3; margin: 10px 0; }
-    .wing h2 { grid-area: 1 / 1; font-size: clamp(20px, 7cqw, 28px); overflow-wrap: anywhere; }
+    .wing-right h2 {
+        grid-area: 1 / 1 / 2 / -1;
+        margin: 0 44px;
+        text-align: center;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+    }
+    .wing h3 { font-family: Georgia, serif; color: #ffdfa3; margin: 10px 0; }
     .wing h3 { border-top: 1px solid #d9b76c55; padding-top: 16px; font-size: 20px; }
     .wing ol { padding-left: 24px; }
     .wing li { padding-left: 5px; margin-bottom: 12px; }
