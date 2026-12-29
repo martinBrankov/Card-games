@@ -210,8 +210,11 @@ export function linkSound(sound: Sound): void {
     show();
 }
 
+export let menuRestart: (() => void) | undefined;
+
 /** The same shortcut opens a native game menu or the shared rules menu. */
-export function linkMenu(open: () => void): void {
+export function linkMenu(open: () => void, restart?: () => void): void {
+    menuRestart = restart;
     const menu = byId<HTMLButtonElement>('game-menu');
     menu.onclick = open;
     menu.hidden = false;
@@ -258,6 +261,6 @@ export function standaloneMenu(game: { name: string; rules: readonly string[] },
     linkMenu(() => {
         dialog.showModal();
         show(false);
-    });
+    }, restart);
     return dialog;
 }

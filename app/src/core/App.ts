@@ -34,7 +34,7 @@ export interface AppOptions {
 export interface PlayOptions {
     /** Height reserved for floating page controls. Backgrounds still fill the canvas. */
     topInset?: () => number;
-    linkMenu?: (open: () => void) => void;
+    linkMenu?: (open: () => void, restart?: () => void) => void;
     controls?: HTMLElement;
     /** Element that receives the Pixi canvas. */
     stageHost: HTMLElement;
@@ -99,11 +99,17 @@ export class App {
         await launched.host.sceneReady();
         if (linkMenu) {
             // The page's menu button: the game's own menu (`Game.useMenu`), else the host's shared one.
+            const { game, host } = launched;
+            const blocked = () => controls?.inert || view.children.some(part => part instanceof Modal);
+            const restart = () => game.commands.emit('restart');
             linkMenu(() => {
-                if (controls?.inert || view.children.some(part => part instanceof Modal)) return;
-                const { game, host } = launched;
+                if (blocked()) return;
                 if (game.hasMenu) game.commands.send({ type: 'menu', payload: undefined });
-                else host.openRulesMenu(info.name, game.canRestartFromMenu ? () => game.commands.emit('restart') : undefined);
+                else host.openRulesMenu(info.name, game.canRestartFromMenu ? restart : undefined);
+            }, game.hasMenu || !game.canRestartFromMenu || atServer(location.search) ? undefined : () => {
+                if (blocked() || !game.canRestartFromMenu) return;
+                ads?.next(info.id + '-restart');
+                restart();
             });
         }
         if (controls) await mountSceneControls(controls, view, launched.host.content, this.stage, info.name, look);

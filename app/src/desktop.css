@@ -165,7 +165,7 @@
         scrollbar-color: #b59562 transparent;
         text-shadow: 0 1px 5px #000;
     }
-    .wing-right aside button { position: sticky; top: 0; float: right; }
+    .wing-right aside > button { position: sticky; top: 0; float: right; }
     .wing h2, .wing h3 { font-family: Georgia, serif; color: #ffdfa3; margin: 10px 0; }
     .wing h2 { font-size: 30px; overflow-wrap: anywhere; }
     .wing h3 { border-top: 1px solid #d9b76c55; padding-top: 16px; font-size: 20px; }
@@ -220,3 +220,40 @@
 .side-ad[data-size='300x250'] .side-ad-brand { font-size: 12px; padding-top: 8px; }
 .side-ad[data-size='300x250'] .side-ad-title { padding: 8px 10px; font-size: 20px; }
 .side-ad[data-size='300x250'] .side-ad-action { padding: 9px 18px; font-size: 14px; }
+
+.guide-actions {
+    display: grid;
+    gap: 10px;
+    margin: 20px 0;
+}
+.wing .guide-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #fff6e3;
+    width: 100%;
+    height: auto;
+    min-height: 46px;
+    padding: 9px 12px;
+    border-radius: 24px;
+    font: bold 16px/1.2 Georgia, serif;
+}
+.wing .guide-actions button:first-child {
+    background: linear-gradient(#48434a, #19181c);
+    border-color: #ffda84;
+}
+.wing .guide-actions button:is(:hover, :focus-visible, [aria-expanded=true]) {
+    background: #483724;
+    border-color: #ffda84;
+}
+.guide-actions svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
