@@ -99,6 +99,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Brami uses two art-directed saffron campaigns with responsive typography, shared by the lobby and operator preview.
 - Lobby inline placements default to 90% Google and 10% Brami, with house fallback on no fill. Operator campaigns live in the versioned lobby document (houseAds). Preview with ?ads=house.
 
 - Desktop backgrounds resolve relative to the page even when CSS lives in assets and are packaged by loaderIcons for all catalog games and individual distributions. The fallback pages for Forest Sprint and Wild use the same framed scenery.

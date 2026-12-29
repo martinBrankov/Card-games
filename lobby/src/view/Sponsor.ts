@@ -10,11 +10,15 @@ export function sponsorBanner(site: Sponsor, face: boolean, preview = false) {
         : h('strong', { class: 'promo-brand' }, site.name);
     const photo = (!preview && site.image) || (site.brami && art ? prefix + (face ? art.square : art.wide) : '');
     const title = face && site.brami && site.title === 'Козметика с шафран' ? 'Крем за лице с шафран' : site.title;
+    const campaign = site.brami && !site.image;
+    const headline = campaign && site.title === 'Козметика с шафран'
+        ? [face ? 'Крем за лице ' : 'Козметика ', h('em', {}, 'с шафран')]
+        : [title];
     const link = h('a', {
-        class: 'promo-link', href: site.url, rel: 'sponsored noopener noreferrer', target: '_blank',
+        class: 'promo-link', 'data-brami': campaign ? (face ? 'sun' : 'night') : null, href: site.url, rel: 'sponsored noopener noreferrer', target: '_blank',
         'aria-label': 'Реклама · ' + site.name + ' · ' + title + ' · ' + site.action,
     }, h('span', { class: 'promo-badge' }, 'Реклама'), brand,
-    h('span', { class: 'promo-title' }, title), h('span', { class: 'promo-action' }, site.action + ' →'));
+    h('span', { class: 'promo-title' }, ...headline), h('span', { class: 'promo-action' }, site.action + ' →'));
     if (photo) {
         const img = h('img', { class: 'promo-photo', src: photo, alt: '', referrerpolicy: 'no-referrer' });
         img.onerror = () => img.remove();

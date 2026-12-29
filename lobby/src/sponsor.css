@@ -109,3 +109,94 @@
     .promo-link .promo-logo, .promo-link .promo-brand { width: 84%; height: 56%; }
     .promo-link .promo-action { font-size: 10px; padding: .75em .95em; }
 }
+
+/* Brami. Keep the product labels in frame even on very shallow leaderboards. */
+.promo-banner [data-brami] {
+    --ink: #55214c;
+    --accent: #982954;
+    --paper: #ffecd7;
+    --glow: #f5b5a6;
+    color: var(--ink);
+    background: radial-gradient(ellipse at 38% 115%, var(--paper), transparent 70%),
+                linear-gradient(125deg, var(--glow), var(--paper) 28%, var(--glow) 85%);
+    isolation: isolate;
+    grid-template-columns: 22% 36% 24% 18%;
+}
+.promo-banner [data-brami=night] {
+    --ink: #fff4ea;
+    --accent: #ffca85;
+    --paper: #230e29;
+    --glow: #65235b;
+}
+[data-brami=night] .promo-logo { filter: brightness(0) invert(1); }
+[data-brami] .promo-badge { color: var(--ink); opacity: .8; font-size: 8px; }
+[data-brami] .promo-logo { width: 70%; height: 54%; margin: 0; }
+[data-brami] .promo-photo {
+    position: absolute;
+    grid-area: auto;
+    z-index: -1;
+    right: 0;
+    width: 150cqh;
+    object-fit: fill;
+    mix-blend-mode: normal;
+    mask-image: linear-gradient(90deg, transparent, black 28%);
+}
+[data-brami] .promo-title {
+    font: 400 min(3.2cqw,35cqh)/1.04 Georgia,serif;
+    letter-spacing: -.025em;
+    padding-bottom: .07em;
+}
+[data-brami] em { color: var(--accent); white-space: nowrap; }
+[data-brami] .promo-action {
+    font-size: min(1.6cqw,15px);
+    padding: .92em 1em;
+    background: linear-gradient(120deg,#78275d,#401333);
+    box-shadow: 0 4px 14px #25062533;
+}
+[data-brami=night] .promo-action {
+    background: linear-gradient(115deg,#ecc185,#fff3ca 40%,#efb475);
+    color: #381332;
+}
+.promo-banner [data-brami]:hover .promo-action { filter: brightness(1.09); }
+.promo-banner [data-brami=night]:hover .promo-action { background-color: #ffdfab; }
+@container (min-height: 180px) and (min-width: 501px) {
+    .promo-banner [data-brami] {
+        grid-template-areas: "brand title photo" "brand action photo";
+        grid-template-columns: 24% 37% 39%;
+        grid-template-rows: 61% 39%;
+    }
+    [data-brami] .promo-title { font-size: 4.7cqw; align-self: end; }
+    [data-brami] em { display: block; }
+    [data-brami] .promo-action { margin-bottom: 12px; }
+    [data-brami] .promo-logo { width: 69%; }
+}
+@container (max-width: 500px) {
+    .promo-banner [data-brami] {
+        grid-template-areas: "brand photo" "title photo" "action photo";
+        grid-template-columns: 51% 49%;
+        grid-template-rows: 36% 35% 29%;
+        padding: 0;
+    }
+    [data-brami] .promo-photo {
+        width: 100%;
+        object-fit: cover;
+        object-position: 12% center;
+        right: 0;
+        mask-image: linear-gradient(90deg, transparent 19%, black 57%);
+    }
+    [data-brami] .promo-logo { height: 56%; margin-top: 12px; }
+    [data-brami] .promo-title { font-size: 8.15cqw; }
+    [data-brami] em { display: block; }
+    [data-brami] .promo-action { font-size: 3.75cqw; padding: 1em; margin-bottom: 12px; }
+}
+@container (max-width: 500px) and (max-height: 130px) {
+    .promo-banner [data-brami] {
+        grid-template-areas: "brand title photo" "brand action photo";
+        grid-template-columns: 23% 39% 38%;
+        grid-template-rows: 58% 42%;
+    }
+    [data-brami] .promo-photo { width: 150cqh; right: 0; mask-image: linear-gradient(90deg, transparent, black 32%); }
+    [data-brami] .promo-logo { width: 86%; margin: 0; }
+    [data-brami] .promo-title { font-size: 5.65cqw; }
+    [data-brami] .promo-action { font-size: 3.1cqw; padding: .85em .55em; margin-bottom: 6px; }
+}
