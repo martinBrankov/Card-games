@@ -119,6 +119,8 @@ test('the bots` service answers while the database is away: plain bots, no bot-p
     });
     const { settings } = (await ask('/settings', admin, { operator: 'X' })).body;
     assert.equal((await ask('/settings', admin, { operator: 'X', game: 'chess', enabled: true, delay: 5, version: settings[0].version })).status, 200);
+    // Which games bot-players sit at comes from the registry; the backoffice shows their switch there.
+    assert.ok((await ask('/settings', admin, { operator: 'X' })).body.personas.includes('chess'));
     const admit = await ask('/admit', bots, { game: 'chess', members: ['X'] });
     assert.deepEqual([admit.body.enabled, admit.body.persona], [true, false]);
     for (const [path, body] of [['/seat', { game: 'chess', count: 1 }], ['/player', { game: 'chess', operator: 'X', player: 'p' }]])

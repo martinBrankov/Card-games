@@ -5,7 +5,7 @@
 // game's usual length), so their ratings and game counts move like anyone's and some of them are busy; a few stay free
 // in every game that has a server, for the people who come.
 import { randomUUID } from 'node:crypto';
-import { between, gameOf, makePersona, nameFor, nameKey, normal, ratingFor, weighted } from './personas.mjs';
+import { CORE_GAMES, between, gameOf, makePersona, nameFor, nameKey, normal, ratingFor, weighted } from './personas.mjs';
 import { planDay, sittingAt } from './schedule.mjs';
 import { rate, START } from './rating.mjs';
 import { SlowDown } from './accounts.mjs';
@@ -147,7 +147,7 @@ export class Roster {
                 bot.until = sitting[1];
             }
             // A seat nobody renewed: its game server is gone.
-            if (bot.busy?.kind === 'person' && bot.busy.lease < now) bot.busy = null;
+            if (bot.busy?.kind === 'person' && bot.busy.lease < now) this.free(bot);
             if (bot.busy?.kind === 'crowd' && bot.busy.until <= now) this.finishCrowdGame(bot.busy.match);
             // Out of its sitting: it goes once its game is over.
             if (!sitting && bot.online && !bot.busy) {
@@ -238,18 +238,21 @@ export class Roster {
     // ---- the game servers --------------------------------------------------------------------------------------
 
     /**
-     * `count` free personas online who play `game`, for people waiting at a table (rated near `rating`), or none if
-     * there are not that many. They are seated: no other table gets them until `release`.
+     * `count` free personas online for people waiting at a table of `game` (rated near `rating`), or none if there are
+     * not that many. Chess and Belot get those who play them; any other game prefers those who do, else anybody. They are seated: no other table gets them until `release`.
      */
     seat(game, count = 1, rating = START) {
         const now = this.now();
-        const candidates = [...this.bots.values()].filter((bot) => bot.online && !bot.busy && bot.until - now > 90_000 && gameOf(bot.persona, game));
+        const own = CORE_GAMES.includes(game);
+        const candidates = [...this.bots.values()].filter(
+            (bot) => bot.online && !bot.busy && bot.until - now > 90_000 && (!own || gameOf(bot.persona, game)),
+        );
         if (candidates.length < count) return [];
         const chosen = [];
         for (let n = 0; n < count; n++) {
             const weights = candidates.map((bot) => {
                 if (chosen.includes(bot)) return 0;
-                const like = bot.game === game ? 3 : 0.2 + gameOf(bot.persona, game).weight;
+                const like = bot.game === game ? 3 : 0.2 + (gameOf(bot.persona, game)?.weight ?? 0);
                 return like * Math.exp(-Math.abs((bot.ratings[game]?.rating ?? START) - rating) / 180);
             });
             const pickIndex = Number(weighted(this.random, Object.fromEntries(weights.map((w, i) => [i, w]))));
@@ -265,7 +268,13 @@ export class Roster {
     /** The persona left its table. */
     release(id) {
         const bot = this.bots.get(id);
-        if (bot?.busy?.kind === 'person') bot.busy = null;
+        if (bot?.busy?.kind === 'person') this.free(bot);
+    }
+
+    /** Up from the table; after a game that is not in its profile it goes back to one of its own. */
+    free(bot) {
+        bot.busy = null;
+        if (!gameOf(bot.persona, bot.game)) bot.game = this.chooseGame(bot);
     }
 
     /** The persona still sits at a table (a move, or a game server that outlived a restart of this service). */

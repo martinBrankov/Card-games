@@ -392,20 +392,18 @@ const BOT_HINTS: Record<string, string> = {
     belot: 'До трима ботове за маса с четирима участници.',
     associations: 'Допълва създадената стая до минималния брой участници. Водещият стартира играта.',
 };
-/** Games whose bots can pass for players (server/platform/bots/roster.mjs). */
-const PERSONA_GAMES = ['chess', 'belot'];
-
 async function botSettings(id: number) {
     if (!data.bots) {
         main.insertAdjacentHTML('beforeend', '<p>Услугата за ботове не е включена. Стартирай обновеното локално демо.</p>');
         return;
     }
-    const { settings: rules } = await api('bots', { operator: op });
+    // `personas`: the games whose bots can pass for players (server/platform/games.mjs).
+    const { settings: rules, personas: personaGames = [] } = await api('bots', { operator: op });
     if (id !== serial) return;
     main.insertAdjacentHTML(
         'beforeend',
         `<div class="card stack"><h2>Попълване на свободни места</h2>
-      <p>Първо търсим хора. В шах и белот след няколко секунди сяда свободен бот-играч: с име и рейтинг като човек, мисли като човек и е само на една маса. Ако няма свободен, след изчакването предлагаме бот с обозначение „Бот“. При спиране ботовете довършват започнатите партии.</p>
+      <p>Първо търсим хора. След няколко секунди сядат свободни ботове-играчи: с име като човек и само на една маса наведнъж. В шах и белот имат и рейтинг. В покер, холдем, омаха и свара няма ботове-играчи. Ако няма свободен, след изчакването предлагаме бот с обозначение „Бот“. При спиране ботовете довършват започнатите партии.</p>
       <small>В общи маси за шах и белот всички чакащи оператори трябва да разрешават ботове. Използва се най-дългото изчакване. В „Съзвучия“ важи настройката на създателя на стаята.</small>
       </div>`,
     );
@@ -418,7 +416,7 @@ async function botSettings(id: number) {
         card.dataset.entry = g.id;
         card.innerHTML = `<div class="between">${gameTitle(g)}${tag(reason(g) || (rule.enabled ? 'Включени' : 'Изключени'), reason(g) ? 'warn' : rule.enabled ? 'good' : '')}</div>
         <p>${BOT_HINTS[g.id] ?? 'Заемат празните места, ако играчът се съгласи да не чака хора.'}</p>
-        ${PERSONA_GAMES.includes(g.id) ? `<label class="row"><input class="bot-persona" type="checkbox" ${rule.persona ? 'checked' : ''}> Ботове-играчи: име и рейтинг като човек, без „Бот“</label>` : ''}
+        ${personaGames.includes(g.id) ? `<label class="row"><input class="bot-persona" type="checkbox" ${rule.persona ? 'checked' : ''}> Ботове-играчи: ${['chess', 'belot'].includes(g.id) ? 'име и рейтинг' : 'име'} като човек, без „Бот“</label>` : ''}
         <div class="between"><label>Изчакване в секунди <input class="bot-wait" type="number" min="1" max="60" required value="${rule.delay}"></label>
         <div class="row"><button class="delay" disabled>Запази</button><button class="toggle ${rule.enabled ? '' : 'primary'}" ${reason(g) && !rule.enabled ? 'disabled' : ''}>${rule.enabled ? 'Спри' : 'Пусни'} ботовете</button></div></div>
         ${reason(g) ? '<small>Играта е недостъпна. Провери „Игри и групи“ и „Ограничения“.</small>' : ''}`;

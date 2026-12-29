@@ -181,6 +181,28 @@ test('roster: seated at one table at a time, online by the plan, people rated wi
     await store.close();
 });
 
+test('roster: at a game outside its profile a persona sits like at any other, then goes back to its own games', async () => {
+    const store = await playersStore({ sqlite: ':memory:' });
+    const clock = Date.parse('2026-12-21T18:30:00Z');
+    const roster = new Roster({ store, seed: 'test', count: 60, floor: 20, live: ['chess', 'belot', 'tabla', 'curling'], now: () => clock,
+        random: seeded('tables'), log: { log() {}, error() {} } });
+    await roster.start();
+    await roster.making;
+    roster.tick();
+    const seated = roster.seat('curling', 3);
+    assert.equal(new Set(seated.map((p) => p.id)).size, 3);
+    for (const { id } of seated) {
+        const bot = roster.bots.get(id);
+        assert.deepEqual([bot.busy.kind, bot.game], ['person', 'curling']);
+        roster.touch(id, 'curling');
+        roster.release(id);
+        assert.equal(bot.busy, null);
+        assert.ok(bot.persona.games.some((g) => g.id === bot.game));
+        assert.equal(bot.ratings.curling, undefined, 'no rating at a game without ratings');
+    }
+    await store.close();
+});
+
 test('accounts: a sign-up like the lobby makes, a taken name, too many sign-ups, the session closed', async () => {
     const project = { url: 'https://example.supabase.co', key: 'publishable' };
     const calls = [];

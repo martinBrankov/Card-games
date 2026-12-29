@@ -44,6 +44,14 @@ interface Table {
     seats: (Player | null)[];
     names: { name: string; bot: boolean; contact?: string }[];
     core: TableCore;
+    /** Told once the table is gone: its bot-players are free again. */
+    done?: () => void;
+}
+
+/** A bot-player of the platform: it sits down under its own name, the game's own bot plays for it. */
+export interface TablePersona {
+    id: string;
+    name: string;
 }
 
 const BOT_NAMES = ['Иво', 'Рада', 'Марти', 'Деси', 'Крис', 'Нели', 'Филип', 'Ася', 'Виктор', 'Лора', 'Стефан', 'Яна'];
@@ -94,6 +102,21 @@ export class TableServer implements LocalServer {
         return this.waiting.length;
     }
 
+    /** Who waits for others, by id. */
+    get waitingIds(): string[] {
+        return this.waiting.map((p) => p.id);
+    }
+
+    /**
+     * Everybody who waits sits down with these bot-players, who take exactly the free seats; `done`: the table is gone.
+     * False: the numbers do not fit any more, nobody sat down.
+     */
+    seatPlayers(personas: readonly TablePersona[], done: () => void): boolean {
+        if (!this.waiting.length || !personas.length || this.waiting.length + personas.length !== this.game.seats) return false;
+        this.seat([...this.waiting], personas, done);
+        return true;
+    }
+
     connect(peer: ServerPeer, identity?: TableIdentity): ServerSession {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player]);
@@ -111,9 +134,8 @@ export class TableServer implements LocalServer {
 
     dispose(): void {
         clearInterval(this.tick);
-        for (const table of this.tables) table.core.dispose();
+        for (const table of this.tables) this.close(table);
         for (const player of this.players.values()) clearTimeout(player.gone);
-        this.tables.clear();
         this.players.clear();
         this.waiting = [];
     }
@@ -196,13 +218,15 @@ export class TableServer implements LocalServer {
         if (!table) return;
         table.seats[player.seat] = null;
         const rest = table.seats.filter((p) => p !== null);
-        if (!rest.length) {
-            table.core.dispose();
-            this.tables.delete(table);
-            return;
-        }
+        if (!rest.length) return this.close(table);
         for (const other of rest) this.send(other, 'table:left', { seat: this.relative(player.seat, other), name: player.name });
         table.core.seatLeft(player.seat);
+    }
+
+    private close(table: Table): void {
+        table.core.dispose();
+        this.tables.delete(table);
+        table.done?.();
     }
 
     private relative(seat: number, viewer: Player): number {
@@ -256,7 +280,8 @@ export class TableServer implements LocalServer {
         this.seat(ready.slice(0, this.game.seats));
     }
 
-    private seat(people: Player[]): void {
+    /** `personas`: whose names the seats without people carry, instead of „Бот …“. */
+    private seat(people: Player[], personas: readonly TablePersona[] = [], done?: () => void): void {
         this.waiting = this.waiting.filter((p) => !people.includes(p));
         const seats: (Player | null)[] = Array.from({ length: this.game.seats }, (_, i) => people[i] ?? null);
         const names = [...BOT_NAMES];
@@ -266,7 +291,13 @@ export class TableServer implements LocalServer {
                 [list[i], list[j]] = [list[j], list[i]];
             }
         }
-        const table = { seats, names: seats.map((p, i) => ({ name: p?.name ?? 'Бот ' + names[i], bot: !p, contact: p?.contact })) } as Table;
+        const guests = [...personas];
+        const nameOf = (p: Player | null, i: number) => {
+            if (p) return { name: p.name, bot: false, contact: p.contact };
+            const persona = guests.shift();
+            return persona ? { name: persona.name, bot: false, contact: persona.id } : { name: 'Бот ' + names[i], bot: true };
+        };
+        const table = { seats, names: seats.map(nameOf), done } as Table;
         const host: TableHost = {
             variant: this.variant,
             random: this.random,

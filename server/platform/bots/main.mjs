@@ -18,7 +18,9 @@ const admin = secret('BOT_ADMIN'),
     service = secret('BOT_KEY');
 const operators = JSON.parse(process.env.OPERATORS);
 const games = Object.keys(engineRegistry).filter((id) => engineRegistry[id].bots);
-/** Games with personas and ratings. */
+/** Games where personas sit down with people. */
+const SEATED = games.filter((id) => engineRegistry[id].personas);
+/** Those where they choose their own moves and everybody has a rating; elsewhere the game's own bot plays for them. */
 const RATED = ['chess', 'belot'];
 const names = ['Алекс', 'Крис', 'Сами', 'Дани', 'Мики', 'Саши', 'Ники', 'Вики'];
 const db = new DatabaseSync(process.env.BOT_DB);
@@ -52,7 +54,7 @@ async function open() {
         seed: process.env.PERSONA_SEED || 'gamuko',
         count: Number(process.env.PERSONAS ?? 0),
         floor: Number(process.env.PERSONA_FLOOR ?? 40),
-        live: (process.env.LIVE_GAMES || 'chess,belot').split(',').filter((g) => RATED.includes(g)),
+        live: (process.env.LIVE_GAMES || 'chess,belot').split(',').filter((g) => SEATED.includes(g)),
         operator: process.env.SITE_OPERATOR || 'gamuko',
         accounts: process.env.PERSONA_ACCOUNTS === 'supabase' ? createAccount : null,
     });
@@ -141,7 +143,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
             requireThat(update.run(Number(enabled), delay, Number(persona), operator, game, version).changes === 1, 409);
             void copyNow();
         }
-        return { settings: games.map((g) => read.get(operator, g)), personas: RATED };
+        return { settings: games.map((g) => read.get(operator, g)), personas: SEATED };
     }
     // Everyone who played, for the main admins: people and personas (the mark „бот“ is seen only here).
     if (route === 'POST /roster') {
@@ -169,7 +171,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
     if (route === 'POST /release' || route === 'POST /touch' || route === 'POST /rematch') {
         requireThat(text(body.id, 64));
         if (route === 'POST /release') roster.release(body.id);
-        if (route === 'POST /touch') roster.touch(body.id, RATED.includes(game) ? game : undefined);
+        if (route === 'POST /touch') roster.touch(body.id, SEATED.includes(game) ? game : undefined);
         return route === 'POST /rematch' ? { accept: roster.rematch(body.id) } : {};
     }
     requireThat(games.includes(game));
@@ -182,12 +184,12 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
         return {
             enabled: true,
             delay: Math.max(...settings.map((r) => r.delay)),
-            persona: roster !== null && RATED.includes(game) && settings.every((r) => r.persona),
+            persona: roster !== null && SEATED.includes(game) && settings.every((r) => r.persona),
             names: [0, 1, 2].map((i) => names[(start + i) % names.length]),
         };
     }
     if (route === 'POST /seat') {
-        requireThat(RATED.includes(game) && Number.isInteger(body.count) && body.count >= 1 && body.count <= 3);
+        requireThat(SEATED.includes(game) && Number.isInteger(body.count) && body.count >= 1 && body.count <= 3);
         const rating = Number.isFinite(body.rating) ? body.rating : undefined;
         return { personas: roster.seat(game, body.count, rating) };
     }
@@ -207,7 +209,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
     if (body.persona !== undefined) {
         requireThat(text(body.persona, 64));
         const persona = roster?.persona(body.persona);
-        requireThat(persona, 404);
+        requireThat(persona && RATED.includes(game), 404);
         roster.touch(body.persona, game);
         return game === 'chess' ? chessTurn(body.view, persona) : belotTurn(body.view, persona);
     }

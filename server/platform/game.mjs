@@ -1,4 +1,4 @@
-import { matchmaker, allowed, fillLobby, ratings } from './bots/seats.mjs';
+import { matchmaker, tablePersonas, allowed, fillLobby, ratings } from './bots/seats.mjs';
 import { isGuest } from './guests.mjs';
 import { flightWallet } from './flight-wallet.mjs';
 import { createHmac, randomFillSync, randomInt } from 'node:crypto';
@@ -45,6 +45,7 @@ const played = new Map(
         url.searchParams.set('server', socketUrl(port, game));
         const pools = new Map();
         matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator, table: true }));
+        if (tables) tablePersonas(game, pools);
         return [game, { game, pools, rated: ratings(game), url: url.href }];
     }),
 );
