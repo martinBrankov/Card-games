@@ -4,7 +4,7 @@
  *
  * Sources: app/src/game/<folder>/game.json (name, tagline, description, rules), lobby/data/lobby.json (kinds, order),
  * site/data/site.json (kinds, the common pages, `exclude` = kinds without pages) and site/data/games.json
- * (address `slug`, own text `about`, `tip`; an optional `description` replaces the one of game.json).
+ * (address `slug`, own text `about`, `tip`, `history`; an optional `description` replaces the one of game.json).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -94,10 +94,11 @@ function gamePage(game, own = {}, kind, site) {
         text: description,
         about: own.about ?? '',
         tip: own.tip ?? '',
+        history: own.history ?? '',
         rules: game.rules ?? [],
         online: game.online ?? 0,
         kind,
         /** Written for this site, not only the texts of the game. */
-        complete: Boolean(own.slug && own.about && own.tip),
+        complete: Boolean(own.slug && own.about && own.tip && own.history),
     };
 }

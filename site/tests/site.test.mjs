@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import test from 'node:test';
-import { pages, robots, sitemap } from '../build.mjs';
+import { lobbyAbout, pages, robots, sitemap } from '../build.mjs';
 import { readSite, ROOT, shorten, slugOf } from '../model.mjs';
 
 const model = readSite();
@@ -48,6 +48,14 @@ test('every link leads to a page and every picture exists', () => {
         }
 });
 
+test('the lobby holds description, rules and history of every game in its HTML', () => {
+    const html = lobbyAbout(model);
+    for (const game of model.games) {
+        const text = html.split(`data-about="${game.id}"`)[1]?.split('</article>')[0] ?? '';
+        for (const part of ['За играта', ...(game.rules.length ? ['Правила'] : []), ...(game.history ? ['История'] : [])]) assert.ok(text.includes(`<h4>${part}</h4>`), `${game.id}: ${part}`);
+    }
+});
+
 test('the sitemap lists every page, robots.txt names it', () => {
     const xml = sitemap('https://example.com', [...paths]);
     for (const path of paths) assert.ok(xml.includes(`<loc>https://example.com/${path}</loc>`));
@@ -63,5 +71,5 @@ test('texts: address from a name, shortening at a word', () => {
 
 test('games still without their own text (a note, not an error)', (t) => {
     const missing = model.games.filter((g) => !g.complete).map((g) => g.id);
-    if (missing.length) t.diagnostic(`add slug, about and tip in site/data/games.json: ${missing.join(', ')}`);
+    if (missing.length) t.diagnostic(`add slug, about, tip and history in site/data/games.json: ${missing.join(', ')}`);
 });

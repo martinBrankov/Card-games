@@ -16,6 +16,7 @@
  * (`leave.ts`).
  */
 import { leaveOnClick } from '../fx/leave';
+import { InfoCards } from './InfoCards';
 import { clamp, reducedMotion } from '../fx/motion';
 import { Reveal } from '../fx/reveal';
 import { watchScrolling } from '../fx/scrolling';
@@ -55,6 +56,8 @@ export class LobbyPage {
     private readonly pager: HTMLElement;
     private readonly bar: HTMLElement;
     private readonly reveal = new Reveal();
+    /** The texts behind the banners (description, rules, history), from index.html. */
+    private readonly info = new InfoCards();
     /** The kinds' pictures behind the page; `main.ts` mounts it. */
     readonly scenes: KindBackdrop;
     /** The title over the header's scenes. */
@@ -85,6 +88,7 @@ export class LobbyPage {
             this.tabRow.append(tab);
         });
         this.pages = [this.makePage(ALL, categories), ...categories.map((c) => this.makePage(c.id, [c]))];
+        this.info.drop();
         this.scenes = new KindBackdrop(categories);
         const end = h('div', { class: 'page-end', 'aria-hidden': 'true' });
         this.pages[0].element.querySelector('.page-inner')?.append(end);
@@ -152,7 +156,7 @@ export class LobbyPage {
             if (this.current >= 0 && this.pages[this.current]?.spotlight === spotlight) this.header.showKind(game.kindId);
         };
         const sections = categories.map((category) => {
-            const grid = new BentoGrid(category.games, this.version, this.reveal);
+            const grid = new BentoGrid(category.games, this.version, this.reveal, this.info);
             const title = h('h2', { class: 'kind-title' }, h('span', {}, category.name), h('span', { class: 'kind-count' }, gamesCount(category.games.length)));
             this.reveal.watch(title);
             const element = h('section', { class: 'kind', 'data-kind': category.id }, title, grid.element);

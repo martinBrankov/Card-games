@@ -16,6 +16,7 @@ import { pickBanner, pictureUrl } from '../model/banners';
 import { gameUrl, type LobbyGame } from '../model/lobby';
 import { pack, type Packed, type Tile } from '../model/packer';
 import { h } from './dom';
+import type { InfoCards } from './InfoCards';
 
 /** A tile of at least this many cells is „featured“ (running golden border). */
 const FEATURED_CELLS = 8;
@@ -34,6 +35,8 @@ export function gridFor(width: number): { columns: number; gap: number } {
 interface TileView {
     game: LobbyGame;
     element: HTMLAnchorElement;
+    /** The cell of the grid: the banner, its „i“ button and the text of its back. */
+    box: HTMLElement;
     art: HTMLElement;
     /** The logo (its picture is chosen with the tile's size), if the game has one. */
     logo: HTMLImageElement | null;
@@ -52,12 +55,13 @@ export class BentoGrid {
         private readonly games: readonly LobbyGame[],
         private readonly version: string | null,
         reveal: Reveal,
+        private readonly info: InfoCards,
     ) {
         this.element = h('div', { class: 'bento' });
         games.forEach((game, i) => {
             const view = this.makeTile(game, i);
             this.views.set(game.id, view);
-            this.element.append(view.element);
+            this.element.append(view.box);
             reveal.watch(view.element);
             attachTilt(view.element);
         });
@@ -87,7 +91,7 @@ export class BentoGrid {
     }
 
     private place(view: TileView, tile: Tile, cell: number, gap: number): void {
-        const style = view.element.style;
+        const style = view.box.style;
         style.gridColumn = `${tile.x + 1} / span ${tile.w}`;
         style.gridRow = `${tile.y + 1} / span ${tile.h}`;
         view.element.dataset.size = `${tile.w}x${tile.h}`;
@@ -142,6 +146,6 @@ export class BentoGrid {
         // every tile breathes and shines on its own beat
         element.style.setProperty('--beat', `${-((i * 3.7) % 17).toFixed(1)}s`);
         element.style.setProperty('--shine-delay', `${((i * 1.3) % 9).toFixed(1)}s`);
-        return { game, element, art, logo, shown: undefined };
+        return { game, element, box: this.info.attach(game.id, game.name, element), art, logo, shown: undefined };
     }
 }

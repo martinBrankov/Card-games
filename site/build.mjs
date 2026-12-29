@@ -187,6 +187,7 @@ ${shown ? `<img src="${up}lobby/banners/${shown.file}" width="${shown.width}" he
 <h2>За играта</h2>
 <div class="prose">${paragraphs([g.about, g.text])}</div>
 ${g.rules.length ? `<h2>${esc(g.name)}: правила и управление</h2>\n<ol class="rules prose">${g.rules.map((r) => `<li>${esc(r)}</li>`).join('\n')}</ol>` : ''}
+${g.history ? `<h2>История</h2>\n<div class="prose">${paragraphs([g.history])}</div>` : ''}
 ${g.tip ? `<h2>Съвет за начало</h2>\n<p class="tip prose">${esc(g.tip)}</p>` : ''}
 <h2>Още игри</h2>
 ${cards(g.related, up, 'h3')}`,
@@ -222,9 +223,25 @@ export function lobbyHead({ site } = readSite()) {
 export function lobbyIntro({ site, kinds } = readSite()) {
     return `<section id="site-intro" class="site-intro">
         <h2>${esc(site.all.h1)}</h2>
-        ${paragraphs(site.about.intro)}
+        <div class="site-intro-text">${paragraphs(site.about.intro)}</div>
         <ul>${[['Всички игри', 'igri/'], ...kinds.map((k) => [k.h1, `igri/${k.slug}/`])].map(([name, to]) => `<li><a href="../${to}">${esc(name)}</a></li>`).join('')}</ul>
     </section>`;
+}
+
+/**
+ * Description, rules and history of every game for the backs of the lobby's banners: in the HTML from the start, moved
+ * behind the banners by lobby/src/view/InfoCards.ts.
+ */
+export function lobbyAbout({ games } = readSite()) {
+    const article = (g) => `<article class="about" data-about="${esc(g.id)}" hidden="until-found">
+<h3>${esc(g.name)}</h3>
+<h4>За играта</h4>
+${paragraphs([g.about, g.text])}
+${g.rules.length ? `<h4>Правила</h4>\n<ol>${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>` : ''}
+${g.history ? `<h4>История</h4>\n${paragraphs([g.history])}` : ''}
+<p class="about-links"><a class="about-play" href="../play.html?game=${encodeURIComponent(g.id)}" rel="nofollow">Играй</a> <a href="../igri/${g.slug}/">Още за ${esc(g.name)}</a></p>
+</article>`;
+    return `<div id="game-about">\n${games.map(article).join('\n')}\n</div>`;
 }
 
 export function sitemap(origin, paths) {

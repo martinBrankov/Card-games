@@ -13,7 +13,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { lobbyHead, lobbyIntro } from '../site/build.mjs';
+import { lobbyAbout, lobbyHead, lobbyIntro } from '../site/build.mjs';
 
 const LOBBY = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(LOBBY, '../app');
@@ -98,7 +98,7 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
     const adsense = adsenseTag();
     const page = (name) => readFileSync(join(LOBBY, name), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth).replace('<!--ADSENSE-->', adsense);
     // title, description and the text of the first page for search engines (site/data/site.json)
-    writeFileSync(join(out, 'index.html'), page('index.html').replace('<!--SEO-->', () => lobbyHead()).replace('<!--INTRO-->', () => lobbyIntro()));
+    writeFileSync(join(out, 'index.html'), page('index.html').replace('<!--SEO-->', () => lobbyHead()).replace('<!--INTRO-->', () => lobbyIntro()).replace('<!--ABOUT-->', () => lobbyAbout()));
     writeFileSync(join(out, 'profile.html'), page('profile.html'));
     writeFileSync(join(out, 'privacy.html'), page('privacy.html'));
     writeFileSync(join(out, 'version.json'), JSON.stringify({ version, auth }));
