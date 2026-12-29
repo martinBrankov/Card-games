@@ -3,6 +3,7 @@ import './dom';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { GoogleAds } from '../../../src/core/ads/GoogleAds';
+import { sideAdSize } from '../../../src/core/ads/SideAd';
 import { actionBreak, atServer, dialogBreak } from '../../../src/core/ads/roundBreaks';
 import { pageLook, savedGlassStyles } from '../../../src/core/pageLook';
 import { groupFor } from '../../../src/core/cardTable';
@@ -256,6 +257,12 @@ test('ads: our own takes the place when Google has none, is blocked or is not as
     assert.equal(only.enabled, true);
     for (const search of ['', '?ads=off']) assert.equal(GoogleAds.forPage({ search, automated: true, house }).enabled, false);
     assert.equal(GoogleAds.forPage({ allowed: false, search: '?ads=house', house }).enabled, false);
+});
+
+test('ads: beside the game the largest size that leaves 150 px to it', () => {
+    for (const [width, height, size] of [[559, 892, '300,600'], [424, 720, '160,600'], [495, 640, '300,250'], [495, 280, null], [340, 900, null]] as const) {
+        assert.equal(sideAdSize(width, height)?.join() ?? null, size, `${width} x ${height}`);
+    }
 });
 
 test('ads: offered at the next level, hand or game, not within one and not at a table with people', () => {

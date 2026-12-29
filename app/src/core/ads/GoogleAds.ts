@@ -19,6 +19,8 @@ export interface GoogleAdsConfig {
     /** Wished time between two ads (`data-ad-frequency-hint`, e.g. "120s"). Google decides, never more often than every 30 s. */
     frequency: string;
     placements: AdPlacements;
+    /** The ad unit (`data-ad-slot`) beside the game on a computer (`SideAd.ts`); empty = our own only. */
+    side: string;
 }
 
 export const DEFAULTS: GoogleAdsConfig = {
@@ -26,6 +28,7 @@ export const DEFAULTS: GoogleAdsConfig = {
     test: false,
     frequency: '120s',
     placements: { preroll: true, next: true },
+    side: '',
 };
 
 /** `frequency` of ads.json in ms: also the least time between a full-screen ad and one of our own. */
@@ -59,6 +62,9 @@ const HOUSE_LATEST_MS = 1000;
 /** Google's answers after which our own ad does not come: an ad was shown, or it was too soon for one. */
 const NO_HOUSE = new Set(['viewed', 'dismissed', 'frequencyCapped']);
 
+/** A display unit without an answer after this long counts as empty. */
+const DISPLAY_TIMEOUT_MS = 8000;
+
 /** What Google reports when a break is over (`breakStatus`: viewed, dismissed, frequencyCapped, notReady…). */
 interface PlacementInfo {
     breakType: string;
@@ -78,8 +84,8 @@ interface AdConfig {
     preloadAdBreaks?: 'on' | 'auto';
     sound?: 'on' | 'off';
 }
-/** Google's queue: `adBreak(o)` and `adConfig(o)` are both `adsbygoogle.push(o)`. */
-type AdQueue = Array<AdBreak | AdConfig>;
+/** Google's queue: `adBreak(o)` and `adConfig(o)` are both `adsbygoogle.push(o)`; an empty object asks for the next display unit. */
+type AdQueue = Array<AdBreak | AdConfig | Record<string, never>>;
 
 /**
  * Full-screen Google ads at the natural breaks of a game, through AdSense H5 Games Ads
@@ -178,6 +184,29 @@ export class GoogleAds {
         });
     }
 
+    /** A display unit of `size` in `box`, beside the game. False = Google has none (nothing is left in `box`). */
+    async display(box: HTMLElement, [width, height]: readonly [number, number]): Promise<boolean> {
+        const { client, side } = this.config;
+        if (!client || !side || !(this.house?.asksGoogle(false) ?? true) || !(await this.load())) return false;
+        const unit = document.createElement('ins');
+        unit.className = 'adsbygoogle';
+        unit.style.cssText = `display:inline-block;width:${width}px;height:${height}px`;
+        Object.assign(unit.dataset, { adClient: client, adSlot: side });
+        box.append(unit);
+        const filled = await new Promise<boolean>((done) => {
+            const timer = setTimeout(done, DISPLAY_TIMEOUT_MS, false);
+            new MutationObserver((_, watch) => {
+                if (!unit.dataset.adStatus) return;
+                clearTimeout(timer);
+                watch.disconnect();
+                done(unit.dataset.adStatus === 'filled');
+            }).observe(unit, { attributes: true, attributeFilter: ['data-ad-status'] });
+            this.push({});
+        });
+        if (!filled) unit.remove();
+        return filled;
+    }
+
     private asksGoogle(): boolean {
         return this.config.client !== '' && (this.house?.asksGoogle() ?? true);
     }
@@ -224,7 +253,7 @@ export class GoogleAds {
         return this.loading;
     }
 
-    private push(call: AdBreak | AdConfig): void {
+    private push(call: AdQueue[number]): void {
         const page = window as unknown as { adsbygoogle?: AdQueue };
         (page.adsbygoogle ??= []).push(call);
     }

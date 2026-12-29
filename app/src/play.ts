@@ -8,6 +8,7 @@ import { GAMES, gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
 import { GoogleAds, FREQUENCY_MS } from './core/ads/GoogleAds';
 import { HouseBreak } from './core/ads/HouseBreak';
+import { mountSideAd } from './core/ads/SideAd';
 import { houseAds } from '../../shared/houseAds';
 import { byId, linkMenu, linkSound, playControls, revealGame, sceneLoader } from './playControls';
 import { PictureQueue } from './core/game/PictureQueue';
@@ -37,7 +38,7 @@ if (await hidden) {
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
 
-playScenery((info ?? GAMES[0]).id, features?.ads);
+playScenery((info ?? GAMES[0]).id);
 // The skin: the backoffice's choice for this game (Скинове), or the one asked for in the address.
 const skin = previewSkin(params) ?? (flags ? await loadSkin(flags, info?.id ?? null) : DEFAULT_SKIN);
 // The loader's picture comes with the page, then the first screen's, then the rest behind the game.
@@ -89,6 +90,7 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         }
         if (emerald) (await emerald)?.mountEmerald(game, app.stage);
         revealGame();
+        if (ads?.enabled && house) mountSideAd(ads, house);
     })
     .catch((error: unknown) => {
         // A game with a page of its own (Forest Sprint, Wild: Pixi may fail before their software renderer starts).

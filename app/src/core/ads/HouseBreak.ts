@@ -9,8 +9,11 @@ const OPEN_MS = 15_000;
 export interface HousePlace {
     /** The operator's settings have come (or will not). */
     readonly ready: Promise<void>;
-    /** Whether this place asks Google first; the share is the one of the lobby (`googlePercent`). */
-    asksGoogle(): boolean;
+    /**
+     * Whether a place asks Google first; the share is the one of the lobby (`googlePercent`).
+     * `fullScreen`: ours may be too soon after the last one, then Google is asked.
+     */
+    asksGoogle(fullScreen?: boolean): boolean;
     /** A full-screen ad of Google's was shown: ours keeps its distance from it. */
     googleShown(): void;
     /** Shows our ad and resolves when it is closed; null = none now (too soon, or no active sponsor). */
@@ -29,8 +32,8 @@ export class HouseBreak implements HousePlace {
         this.ready = settings.then((value) => void (this.settings = value), () => undefined);
     }
 
-    asksGoogle(): boolean {
-        return chooseGoogle(this.settings.googlePercent, this.due && this.sites.length > 0);
+    asksGoogle(fullScreen = true): boolean {
+        return chooseGoogle(this.settings.googlePercent, (this.due || !fullScreen) && this.sites.length > 0);
     }
 
     googleShown(): void {
@@ -41,36 +44,45 @@ export class HouseBreak implements HousePlace {
         }
     }
 
-    show(): Promise<void> | null {
+    /** An ad of one of the sponsors, its parts with the classes `<name>-badge`, `-photo`, `-brand`, `-title`, `-action`; null = no active one. */
+    link(name: string): HTMLAnchorElement | null {
         const { sites } = this;
-        if (!sites.length || !this.due) return null;
-        this.googleShown();
+        if (!sites.length) return null;
         const site = sites[Math.floor(Math.random() * sites.length)];
         const product = site.brami && !site.image ? bramiProducts[Math.floor(Math.random() * bramiProducts.length)] : undefined;
         const { title, action, href } = sponsorText(site, product);
         const photo = product ? new URL('banners/' + product.file, this.lobby).href : site.image;
+        const link = document.createElement('a');
+        Object.assign(link, { className: name + '-link', href, target: '_blank', rel: 'sponsored noopener noreferrer' });
+        const add = <K extends keyof HTMLElementTagNameMap>(tag: K, part: string, text = '') => {
+            const el = document.createElement(tag);
+            el.className = name + '-' + part;
+            el.textContent = text;
+            link.append(el);
+            return el;
+        };
+        add('span', 'badge', 'Реклама');
+        if (photo) {
+            const img = add('img', 'photo');
+            Object.assign(img, { alt: '', referrerPolicy: 'no-referrer', onerror: () => img.remove(), src: photo });
+        }
+        add('strong', 'brand', site.name);
+        add('span', 'title', title);
+        add('span', 'action', action + ' →');
+        return link;
+    }
 
+    show(): Promise<void> | null {
+        const link = this.due ? this.link('house-break') : null;
+        if (!link) return null;
+        this.googleShown();
         const dialog = document.createElement('dialog');
         dialog.className = 'house-break';
         dialog.setAttribute('aria-label', 'Реклама');
-        const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name: string, text = '') => {
-            const el = document.createElement(tag);
-            el.className = 'house-break-' + name;
-            el.textContent = text;
-            parent.append(el);
-            return el;
-        };
-        const link = add(dialog, 'a', 'link');
-        Object.assign(link, { href, target: '_blank', rel: 'sponsored noopener noreferrer' });
-        add(link, 'span', 'badge', 'Реклама');
-        if (photo) {
-            const img = add(link, 'img', 'photo');
-            Object.assign(img, { alt: '', referrerPolicy: 'no-referrer', onerror: () => img.remove(), src: photo });
-        }
-        add(link, 'strong', 'brand', site.name);
-        add(link, 'span', 'title', title);
-        add(link, 'span', 'action', action + ' →');
-        const close = add(dialog, 'button', 'close', 'Към играта');
+        const close = document.createElement('button');
+        close.className = 'house-break-close';
+        close.textContent = 'Към играта';
+        dialog.append(link, close);
         close.type = 'button';
         close.autofocus = true;
 

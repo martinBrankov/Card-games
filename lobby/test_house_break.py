@@ -1,6 +1,6 @@
-"""Our own full-screen ad in the games (app/src/core/ads/HouseBreak.ts). Run after building app/dist and its lobby, like test_access.py.
+"""Our own ads in the games: full screen (app/src/core/ads/HouseBreak.ts) and beside the game (SideAd.ts). Run after building app/dist and its lobby, like test_access.py.
 
-    python3 lobby/test_house_break.py [phone|wide|flat]...
+    python3 lobby/test_house_break.py [phone|wide|flat|google]...
 """
 import asyncio
 import functools
@@ -21,6 +21,46 @@ expect.set_options(timeout=15000)
 
 class Server(http.server.ThreadingHTTPServer):
     request_queue_size = 128  # a game asks for many files at once; the usual 5 refuses some
+
+
+# Google's script: no full-screen ad, but one for the unit beside the game (`filled`) or none
+FAKE_GOOGLE = """(() => {
+    const answer = (call) => {
+        if (call.adBreakDone) return call.adBreakDone({ breakStatus: 'notReady' });
+        const unit = document.querySelector('ins.adsbygoogle:not([data-ad-status])');
+        if (unit && !Object.keys(call).length) unit.dataset.adStatus = 'STATUS';
+    };
+    (window.adsbygoogle || []).forEach(answer);
+    window.adsbygoogle = { push: answer };
+})();"""
+
+
+async def with_google(base):
+    """A visitor to whom Google answers; nothing leaves the machine."""
+    async with async_playwright() as pw:
+        for status in ('filled', 'unfilled'):
+            browser, page, errors = await open_phone(pw, scale=1)
+            page.set_default_timeout(60000)
+            await page.set_viewport_size({'width': 1677, 'height': 892})
+            await page.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); Math.random = () => 0")
+            script = FAKE_GOOGLE.replace('STATUS', status)
+
+            async def answer(route):
+                await route.fulfill(content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}, body=script)
+
+            await page.route('https://pagead2.googlesyndication.com/**', answer)
+            await page.goto(base + 'play.html?game=sudoku', wait_until='commit')
+            await page.locator('dialog.house-break button').click(timeout=60000)
+            side = page.locator('.side-ad')
+            await expect(side.locator('ins' if status == 'filled' else 'a')).to_be_visible(timeout=60000)
+            await expect(side.locator('> *')).to_have_count(1)
+            if status == 'filled':
+                assert await side.locator('ins').evaluate('e => [e.offsetWidth, e.offsetHeight]') == [300, 600]
+                await page.set_viewport_size({'width': 1280, 'height': 720})
+                await expect(side).to_be_hidden()
+            assert not errors, set(errors)
+            await browser.close()
+            print('  ✓ google', status, flush=True)
 
 
 async def check(base):
@@ -55,10 +95,24 @@ async def check(base):
                     await page.wait_for_function("!document.body.classList.contains('game-loading') && !!window.game")
                     await expect(ad).to_have_count(0)
                     await page.evaluate("sessionStorage.removeItem('gamuko.adAt')")
+            # beside the game: only where a column of its size is free, 150 px away from the game
+            side = page.locator('.side-ad')
+            if name == 'wide':
+                await expect(side.locator('a')).to_have_attribute('rel', 'sponsored noopener noreferrer')
+                for width, height, kind in ((1677, 892, '300x600'), (1280, 720, '160x600'), (1366, 640, '300x250')):
+                    await page.set_viewport_size({'width': width, 'height': height})
+                    await expect(page.locator(f'.side-ad[data-size="{kind}"]')).to_be_visible()
+                    await page.wait_for_timeout(900)
+                    await page.screenshot(path=str(SHOTS / f'side-ad-{kind}.png'))
+                    ad_box, game_box = await side.bounding_box(), await page.locator('#play').bounding_box()
+                    assert ad_box['x'] - game_box['x'] - game_box['width'] >= 150 and ad_box['x'] + ad_box['width'] <= width, (kind, ad_box, game_box)
+                    assert ad_box['y'] >= 0 and ad_box['y'] + ad_box['height'] <= height, (kind, ad_box)
+                await page.set_viewport_size({'width': 900, 'height': 900})
+            await expect(side).to_be_hidden()
             assert not google and not errors, (google, set(errors))
             await browser.close()
             print('  ✓', name, flush=True)
-    print('✓ our full-screen ad: before a game, closed by its button, not twice in two minutes, none for children')
+    print('✓ our full-screen ad: before a game, closed by its button, not twice in two minutes, none for children; one beside the game on a computer')
 
 
 if __name__ == '__main__':
@@ -66,6 +120,8 @@ if __name__ == '__main__':
     server = Server(('127.0.0.1', 0), functools.partial(Quiet, directory=str(SITE)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
+        if len(sys.argv) < 2 or 'google' in sys.argv:
+            asyncio.run(with_google(f'http://127.0.0.1:{server.server_port}/'))
         asyncio.run(check(f'http://127.0.0.1:{server.server_port}/'))
     finally:
         server.shutdown()
