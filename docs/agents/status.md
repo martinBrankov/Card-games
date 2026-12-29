@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Private tables, guest QR invites, host-selected bots and live spectators — implementation `f8273bce`, [Claude review notes](private-tables-review.md).
+
 - Redrew the eight small backgrounds listed in docs/gpt-assets/README.md. The new 1024 × 1536 PNG sources live in ai-team/data/assets/gpt/<game>/background.png. The game packs use full-resolution WebP exports.
 - Desktop brass trim and panel offsets share a 4–6px width outside the game. Shared titles have a feathered shadow behind sharp lettering.
 
