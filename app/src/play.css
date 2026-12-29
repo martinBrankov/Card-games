@@ -211,3 +211,63 @@ body {
     height: 32px;
     font: bold 16px Georgia, serif;
 }
+
+/* our own full-screen ad, where Google has none (core/ads/HouseBreak.ts) */
+.house-break {
+    box-sizing: border-box;
+    width: min(92vw, 460px);
+    max-height: 94dvh;
+    padding: 0;
+    border: 0;
+    overflow: auto;
+    background: none;
+    text-align: center;
+}
+.house-break::backdrop { background: rgba(8, 8, 11, 0.88); }
+.house-break-link {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    overflow: hidden;
+    padding: 0 0 26px;
+    border-radius: 18px;
+    background: #f4ebe1;
+    color: #38252d;
+    text-decoration: none;
+}
+.house-break-badge {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    z-index: 1;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+.house-break-photo { display: block; width: 100%; height: min(52vh, 340px); object-fit: cover; object-position: 78% center; }
+.house-break-brand { padding: 0 16px; font: 400 17px/1 Georgia, serif; letter-spacing: 0.3em; text-transform: uppercase; }
+.house-break-badge + .house-break-brand { padding-top: 64px; }
+.house-break-title { padding: 0 16px; font: 400 29px/1.15 Georgia, serif; overflow-wrap: anywhere; }
+.house-break-action { padding: 12px 24px; border-radius: 24px; background: #38252d; color: #fff; font-size: 16px; }
+.house-break-close {
+    margin: 14px 0 4px;
+    padding: 13px 34px;
+    border: 1px solid rgba(255, 218, 139, 0.6);
+    border-radius: 26px;
+    background: #141418;
+    color: #f7e7bd;
+    font: 600 17px/1.2 system-ui, sans-serif;
+    cursor: pointer;
+}
+.house-break-close:focus-visible, .house-break-link:focus-visible { outline: 3px solid #dda436; outline-offset: -3px; }
+
+/* a phone on its side: the picture beside the words */
+@media (max-height: 560px) {
+    .house-break { width: min(92vw, 600px); }
+    .house-break-link { align-content: center; min-height: min(62vh, 260px); padding: 20px 0; }
+    .house-break-link:has(.house-break-photo) { padding-left: 46%; }
+    .house-break-photo { position: absolute; top: 0; left: 0; width: 46%; height: 100%; }
+    .house-break-badge + .house-break-brand { padding-top: 14px; }
+    .house-break-title { font-size: 25px; }
+}

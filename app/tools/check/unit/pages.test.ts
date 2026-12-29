@@ -207,6 +207,57 @@ test('ads: the game waits for the ad before it, once; a blocked script does not 
     await free;
 });
 
+test('ads: our own takes the place when Google has none, is blocked or is not asked', async () => {
+    type Break = { type?: string; adBreakDone?: (info: object) => void; beforeAd?: () => void };
+    const last = () => (globalThis as unknown as { adsbygoogle: Break[] }).adsbygoogle.filter((q) => q.type).at(-1)!;
+    const script = () => page.document.head.children.at(-1) as FakeElement & { onload(): void; onerror(): void };
+    let google = true, shown = 0, marked = 0;
+    const house = { ready: Promise.resolve(), asksGoogle: () => google, googleShown: () => void marked++, show: () => (shown++, sleep(5)) };
+
+    const ads = new GoogleAds({ client: 'ca-pub-1' }, house);
+    const start = ads.preroll();
+    await sleep(1);
+    script().onload();
+    await sleep(1);
+    last().adBreakDone!({ breakStatus: 'noAdPreloaded' });
+    await sleep(1);
+    assert.deepEqual([shown, ads.covering], [1, true], 'before the game');
+    await start;
+    assert.equal(ads.covering, false);
+
+    for (const [status, ours] of [['notReady', 1], ['frequencyCapped', 0], ['viewed', 0]] as const) {
+        shown = 0;
+        ads.next('new');
+        if (status === 'viewed') last().beforeAd!();
+        last().adBreakDone!({ breakStatus: status });
+        assert.equal(shown, ours, status);
+        await sleep(10);
+        assert.equal(ads.covering, false);
+    }
+    assert.equal(marked, 1);
+
+    google = false;
+    shown = 0;
+    ads.next('new');
+    assert.equal(shown, 1, 'its own share');
+    await sleep(10);
+
+    google = true;
+    shown = 0;
+    const blocked = new GoogleAds({ client: 'ca-pub-2' }, house);
+    const free = blocked.preroll();
+    await sleep(1);
+    script().onerror();
+    await free;
+    blocked.next('new');
+    await sleep(10);
+    assert.equal(shown, 2, 'a blocked script');
+    const only = GoogleAds.forPage({ search: '?ads=house', automated: true, house });
+    assert.equal(only.enabled, true);
+    for (const search of ['', '?ads=off']) assert.equal(GoogleAds.forPage({ search, automated: true, house }).enabled, false);
+    assert.equal(GoogleAds.forPage({ allowed: false, search: '?ads=house', house }).enabled, false);
+});
+
 test('ads: offered at the next level, hand or game, not within one and not at a table with people', () => {
     for (const value of ['next', 'new', 'restart', 'continue', 'level:3']) assert.equal(dialogBreak(value), true, value);
     for (const value of ['back', 'rules', 'resume']) assert.equal(dialogBreak(value), false, value);

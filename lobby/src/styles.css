@@ -2203,6 +2203,48 @@ html:has(.account-dialog[open]) { overflow: hidden; }
     background: var(--bg);
 }
 
+/* our own bar, when Google shows none (view/HouseAnchor.ts); under the dialogs */
+.house-anchor {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    justify-items: center;
+    padding: 5px 5px calc(5px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+}
+.house-anchor[hidden] { display: none; }
+
+.house-anchor-box {
+    display: grid;
+    grid-template-columns: minmax(0, 320px) 44px;
+    align-items: center;
+    gap: 6px;
+    height: 84px;
+}
+.house-anchor-box .promo-banner { width: 100%; height: 100%; }
+
+.house-anchor-close {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba(255, 218, 139, 0.45);
+    border-radius: 50%;
+    background: rgba(13, 13, 16, 0.86);
+    color: var(--text);
+    font: 26px/1 system-ui, sans-serif;
+    cursor: pointer;
+}
+.house-anchor-close:hover, .house-anchor-close:focus-visible { color: var(--accent); border-color: var(--accent); }
+
+/* the last links stay above the bar */
+.with-house-anchor .lobby-foot { padding-bottom: calc(122px + env(safe-area-inset-bottom)); }
+
+@media (min-width: 850px) {
+    .house-anchor-box { grid-template-columns: 728px 44px; height: 90px; }
+}
+
 @media (max-width: 347px) {
     .ad[data-ad="top"] {
         --ad-w: 300px;

@@ -4,7 +4,12 @@ import { GAME_CATEGORIES } from './core/game/categories.generated';
 /** Longer than for the flags: without an answer a hidden game would open. */
 const TIMEOUT_MS = 6000;
 
-interface SavedLobby { categories?: { id?: string; hidden?: boolean; games?: { id?: string; hidden?: boolean }[] }[] }
+export interface SavedLobby { houseAds?: unknown; categories?: { id?: string; hidden?: boolean; games?: { id?: string; hidden?: boolean }[] }[] }
+
+/** The live settings of the lobby, or null. */
+export async function liveLobby(): Promise<SavedLobby | null> {
+    return await liveSetting('lobby', TIMEOUT_MS) as SavedLobby | null;
+}
 
 /** True if the lobby does not show `game`: itself or its kind is hidden (a game it does not list yet: its built kind). */
 export function hiddenIn(lobby: SavedLobby | null, game: string): boolean {
@@ -18,7 +23,7 @@ export function hiddenIn(lobby: SavedLobby | null, game: string): boolean {
  * only). A table of the platform (`server=…/games/<game>`) opens: its server lets in only who has a ticket, and other
  * operators may offer a game that our own lobby hides.
  */
-export async function gameHidden(game: string, params: URLSearchParams): Promise<boolean> {
+export async function gameHidden(game: string, params: URLSearchParams, lobby = liveLobby()): Promise<boolean> {
     if ((params.get('server') ?? '').startsWith('wss://api.gamuko.com/games/')) return false;
-    return hiddenIn(await liveSetting('lobby', TIMEOUT_MS) as SavedLobby | null, game);
+    return hiddenIn(await lobby, game);
 }

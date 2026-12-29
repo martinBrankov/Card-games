@@ -1,5 +1,6 @@
 import { BehaviorSubject, distinctUntilChanged, type Observable } from 'rxjs';
 import settings from './ads.json';
+import type { HousePlace } from './HouseBreak';
 
 /** Where Google may show a full-screen ad. */
 export interface AdPlacements {
@@ -27,14 +28,19 @@ export const DEFAULTS: GoogleAdsConfig = {
     placements: { preroll: true, next: true },
 };
 
+/** `frequency` of ads.json in ms: also the least time between a full-screen ad and one of our own. */
+export const FREQUENCY_MS = parseInt(settings.frequency, 10) * 1000;
+
 /** What decides the ads of a page (`GoogleAds.forPage`). */
 export interface ForPageOptions {
     /** The feature flag `ads` for this player (shared/flags.ts); false = no ads, whatever the address says. */
     allowed?: boolean;
-    /** The page address' query (`?ads=test` / `?ads=off`). */
+    /** The page address' query (`?ads=test` / `?ads=off` / `?ads=house`). */
     search?: string;
     /** A browser driven by a program. */
     automated?: boolean;
+    /** Our own ads, for the places Google leaves empty. */
+    house?: HousePlace;
 }
 
 /** Google's tag for ads in HTML5 games (AdSense H5 Games Ads, the Ad Placement API). */
@@ -47,6 +53,11 @@ const TEST_FREQUENCY = '30s';
 const LOAD_TIMEOUT_MS = 5000;
 /** Longest wait for the end of a preroll once the script is there (a video ad with its countdown). */
 const PREROLL_TIMEOUT_MS = 45_000;
+
+/** Our own ad after a pressed button comes at once or not at all: later it would cut into the new round. */
+const HOUSE_LATEST_MS = 1000;
+/** Google's answers after which our own ad does not come: an ad was shown, or it was too soon for one. */
+const NO_HOUSE = new Set(['viewed', 'dismissed', 'frequencyCapped']);
 
 /** What Google reports when a break is over (`breakStatus`: viewed, dismissed, frequencyCapped, notReady…). */
 interface PlacementInfo {
@@ -80,7 +91,8 @@ type AdQueue = Array<AdBreak | AdConfig>;
  * await ads.preroll();               // then start the game
  * ads.next('bricks-next');           // the next level was chosen
  * ```
- * Without a publisher id it does nothing and loads nothing from Google.
+ * When Google has no ad (or its script is blocked) our own takes the place (`HouseBreak`).
+ * Without a publisher id nothing is loaded from Google.
  * While an ad covers the game `paused$` is true: core silences the sound and stops the stage.
  * The consent message of the EEA (GDPR) is Google's own, set up in AdSense → Privacy & messaging.
  */
@@ -93,28 +105,30 @@ export class GoogleAds {
     private prerolled = false;
     private soundOn = true;
 
-    constructor(config: Partial<GoogleAdsConfig> = {}) {
+    constructor(config: Partial<GoogleAdsConfig> = {}, private readonly house: HousePlace | null = null) {
         this.config = { ...DEFAULTS, ...config, placements: { ...DEFAULTS.placements, ...config.placements } };
     }
 
     /**
      * The ads of play.html: `ads.json`, changed by the page address –
-     * `?ads=test` shows Google's test ads (also before there is an account), `?ads=off` none.
+     * `?ads=test` shows Google's test ads (also before there is an account), `?ads=off` none,
+     * `?ads=house` only our own (also in an automated browser: nothing is asked of Google).
      * A browser driven by a program (`navigator.webdriver`: the checks, screenshots, the MCP tools) gets none
      * unless it asks for `?ads=test`: Google counts such views as invalid traffic, and the checks fail on its console errors.
      * `allowed: false` (the feature flag `ads` is off for this player) means none at all, test ads included.
      */
-    static forPage({ allowed = true, search = location.search, automated = navigator.webdriver === true }: ForPageOptions = {}): GoogleAds {
+    static forPage({ allowed = true, search = location.search, automated = navigator.webdriver === true, house }: ForPageOptions = {}): GoogleAds {
         const mode = new URLSearchParams(search).get('ads');
         if (!allowed) return new GoogleAds({ ...settings, client: '' });
+        if (mode === 'house') return new GoogleAds({ ...settings, client: '' }, house);
         if (mode === 'test') return new GoogleAds({ ...settings, client: settings.client || TEST_CLIENT, test: true, frequency: TEST_FREQUENCY });
         if (mode === 'off' || automated) return new GoogleAds({ ...settings, client: '' });
-        return new GoogleAds(settings);
+        return new GoogleAds(settings, house);
     }
 
-    /** False without a publisher id: every call is then a no-op. */
+    /** False without a publisher id and ads of our own: every call is then a no-op. */
     get enabled(): boolean {
-        return this.config.client !== '';
+        return this.config.client !== '' || !!this.house;
     }
 
     /** An ad covers the game now. */
@@ -129,31 +143,65 @@ export class GoogleAds {
     }
 
     /**
-     * An ad before the game, once per page. Resolves when the game may start:
-     * after the ad, at once when Google has none, without waiting when its script cannot load.
+     * An ad before the game, once per page. Resolves when the game may start: after the ad (Google's, else ours),
+     * at once when there is none.
      */
     async preroll(): Promise<void> {
         if (!this.enabled || !this.config.placements.preroll || this.prerolled) return;
         this.prerolled = true;
-        if (!(await this.load())) return;
-        this.paused.next(true);
-        await new Promise<void>((done) => {
-            const timer = setTimeout(done, PREROLL_TIMEOUT_MS);
-            this.push({ type: 'preroll', name: 'game-start', adBreakDone: () => (clearTimeout(timer), done()) });
-        });
-        this.paused.next(false);
+        if (this.house) await this.house.ready;
+        if (!this.asksGoogle() || !(await this.googlePreroll())) await this.showHouse();
     }
 
     /** An ad as the player begins the next round (`name` for the AdSense reports); the game goes on after it. */
     next(name: string): void {
         if (!this.enabled || !this.config.placements.next || this.paused.value) return;
-        void this.load();
+        if (!this.asksGoogle()) return void this.showHouse();
+        const pressed = Date.now();
+        const instead = () => {
+            if (Date.now() - pressed < HOUSE_LATEST_MS) void this.showHouse();
+        };
+        void this.load().then((loaded) => !loaded && instead());
+        let shown = false;
         this.push({
             type: 'next',
             name,
-            beforeAd: () => this.paused.next(true),
-            adBreakDone: () => this.paused.next(false),
+            beforeAd: () => {
+                shown = true;
+                this.house?.googleShown();
+                this.paused.next(true);
+            },
+            adBreakDone: (info) => {
+                this.paused.next(false);
+                if (!shown && !NO_HOUSE.has(info.breakStatus)) instead();
+            },
         });
+    }
+
+    private asksGoogle(): boolean {
+        return this.config.client !== '' && (this.house?.asksGoogle() ?? true);
+    }
+
+    /** False = Google had no ad and ours may come. */
+    private async googlePreroll(): Promise<boolean> {
+        if (!(await this.load())) return false;
+        this.paused.next(true);
+        const status = await new Promise<string>((done) => {
+            const timer = setTimeout(done, PREROLL_TIMEOUT_MS, 'frequencyCapped');
+            this.push({ type: 'preroll', name: 'game-start', adBreakDone: (info) => (clearTimeout(timer), done(info.breakStatus)) });
+        });
+        if (status === 'viewed' || status === 'dismissed') this.house?.googleShown();
+        this.paused.next(false);
+        return NO_HOUSE.has(status);
+    }
+
+    private async showHouse(): Promise<void> {
+        if (this.paused.value) return;
+        const closed = this.house?.show();
+        if (!closed) return;
+        this.paused.next(true);
+        await closed;
+        this.paused.next(false);
     }
 
     /** Adds Google's script once; true when it has loaded. Its queue takes calls before that. */

@@ -1,7 +1,8 @@
 import { planAds, type AdPlace, type LobbyAdsConfig } from '../model/ads';
-import { chooseGoogle, type HouseAds } from '../../../shared/houseAds';
+import { bramiProducts, chooseGoogle, type HouseAds } from '../../../shared/houseAds';
 import { h } from './dom';
-import { bramiProducts, sponsorBanner } from './Sponsor';
+import { HouseAnchor } from './HouseAnchor';
+import { sponsorBanner } from './Sponsor';
 import type { LobbyPage } from './LobbyPage';
 
 const SCRIPT_URL = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
@@ -33,11 +34,15 @@ export function mountAds(page: LobbyPage, { client, test, config, house, allowed
     }
 
     let variant = Math.floor(Math.random() * bramiProducts.length);
+    function banner() {
+        const site = sites[Math.floor(Math.random() * sites.length)];
+        const made = sponsorBanner(site, variant);
+        if (site.brami) variant = (variant + 1) % bramiProducts.length;
+        return made;
+    }
     function local(box: HTMLElement) {
         if (!sites.length) return box.remove();
-        const site = sites[Math.floor(Math.random() * sites.length)];
-        box.replaceChildren(sponsorBanner(site, variant));
-        if (site.brami) variant = (variant + 1) % bramiProducts.length;
+        box.replaceChildren(banner());
     }
 
     // Decide once per visible placement. Never replace a filled unit or queue a unit before the script loads.
@@ -79,11 +84,17 @@ export function mountAds(page: LobbyPage, { client, test, config, house, allowed
             if (!test) near.observe(box);
         }
     }
-    // The automatic anchor belongs to Google, outside our in-page inventory.
-    if (!config.anchor || !google) return;
-    if (test) document.body.append(h('aside', { class: 'ad-anchor-test', 'aria-label': 'Реклама' },
-        h('span', { class: 'ad-test' }, 'Лента на Google')));
+    // The bar at the bottom of the screen is Google's own; ours takes its place when Google shows none.
+    if (!config.anchor) return;
+    if (test) {
+        if (google) document.body.append(h('aside', { class: 'ad-anchor-test', 'aria-label': 'Реклама' },
+            h('span', { class: 'ad-test' }, 'Лента на Google')));
+        return;
+    }
+    const ours = sites.length ? new HouseAnchor({ google: google ? load : null, banner }) : null;
     page.watchTab(tab => {
-        if (!test && (page.pages[0].id === tab || allowed(tab))) void load();
+        const ads = page.pages[0].id === tab || allowed(tab);
+        if (ads && google) void load();
+        ours?.tab(ads);
     });
 }

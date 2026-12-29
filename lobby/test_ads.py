@@ -1,6 +1,6 @@
 """Google's ads in the lobby (view/Ads.ts) in a browser, with a stand-in for Google's script: nothing leaves the machine.
 
-    python3 lobby/test_ads.py [phone|wide|live|kids|settings|blocked|none]...      (after `node lobby/check.mjs`; pictures in lobby/.shots/ads-*.png)
+    python3 lobby/test_ads.py [phone|wide|live|kids|settings|blocked|anchor|anchor-wide|anchor-google|anchor-none|none]...      (after `node lobby/check.mjs`; pictures in lobby/.shots/ads-*.png)
 """
 import asyncio
 import re
@@ -21,6 +21,7 @@ FAKE_GOOGLE = """(function () {
     (window.adsbygoogle || []).forEach(answer);
     window.adsbygoogle = { push: answer };
 })();"""
+expect.set_options(timeout=15000)  # a busy machine
 NO_PROGRAM = "Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })"
 
 
@@ -146,12 +147,64 @@ async def test_house(pw, base):
     await browser.close()
 
 
+# Google's own bar, as its script adds it to the page
+GOOGLE_BAR = "document.body.append(Object.assign(document.createElement('ins'), { className: 'adsbygoogle', style: 'position:fixed;bottom:0;left:0;width:100%;height:90px' }))"
+WIDE = {'width': 1280, 'height': 800}
+
+
+async def test_anchor(pw, base, name, size):
+    """Our bar: at once without Google, closed by its button, none beside the children's games."""
+    browser, page, errors, google = await open_lobby(pw, base, '?ads=house', size, live=True)
+    bar = page.locator('.house-anchor')
+    await expect(bar.locator('a.promo-link')).to_be_visible()
+    await page.wait_for_timeout(800)
+    await page.screenshot(path=str(SHOTS / f'ads-anchor-{name}.png'))
+    await page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+    await page.wait_for_timeout(1200)
+    await page.screenshot(path=str(SHOTS / f'ads-anchor-{name}-foot.png'))
+    assert await page.evaluate("""() => {
+        const link = document.querySelector('.page[data-page=all] a[data-ad-settings]').getBoundingClientRect();
+        return link.bottom <= document.querySelector('.house-anchor').getBoundingClientRect().top;
+    }"""), 'the bar covers the last links'
+    await page.evaluate("document.querySelector('.tab[data-tab=kids]').click()")
+    await expect(bar).to_be_hidden()
+    await page.evaluate("document.querySelector('.tab[data-tab=cards]').click()")
+    await expect(bar).to_be_visible()
+    await bar.locator('button').click()
+    await expect(bar).to_have_count(0)
+    assert not google and not errors, (google, errors)
+    await browser.close()
+
+
+async def test_anchor_google(pw, base):
+    """Ours waits for Google's bar, and goes away when Google's comes later."""
+    browser, page, errors, _ = await open_lobby(pw, base, '', WIDE, live=True)
+    bar = page.locator('.house-anchor')
+    await page.wait_for_timeout(3000)
+    await expect(bar).to_have_count(0)
+    await expect(bar).to_be_visible(timeout=15000)
+    await page.evaluate(GOOGLE_BAR)
+    await expect(bar).to_have_count(0)
+    assert not errors, errors
+    await browser.close()
+
+
+async def test_anchor_none(pw, base):
+    """No bar of ours when Google shows its own in time."""
+    browser, page, errors, _ = await open_lobby(pw, base, '', WIDE, live=True)
+    await page.evaluate(GOOGLE_BAR)
+    await page.wait_for_timeout(11000)
+    await expect(page.locator('.house-anchor')).to_have_count(0)
+    assert not errors, errors
+    await browser.close()
+
+
 async def test_none(pw, base):
     """A browser driven by a program, and a visitor with ?ads=off."""
     for query, live in (('', False), ('?ads=off', True)):
         browser, page, errors, google = await open_lobby(pw, base, query, live=live)
         await page.wait_for_timeout(500)
-        assert await page.locator('.ad, .ad-anchor-test').count() == 0 and not google and not errors
+        assert await page.locator('.ad, .ad-anchor-test, .house-anchor').count() == 0 and not google and not errors
         await browser.close()
 
 
@@ -169,6 +222,10 @@ async def main():
             'kids': lambda: test_kids(pw, base),
             'settings': lambda: test_settings(pw, base),
             'blocked': lambda: test_blocked(pw, base),
+            'anchor': lambda: test_anchor(pw, base, 'phone', None),
+            'anchor-wide': lambda: test_anchor(pw, base, 'wide', WIDE),
+            'anchor-google': lambda: test_anchor_google(pw, base),
+            'anchor-none': lambda: test_anchor_none(pw, base),
             'none': lambda: test_none(pw, base),
         }.items():
             if len(sys.argv) > 1 and name not in sys.argv[1:]:

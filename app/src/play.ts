@@ -6,14 +6,16 @@ import { playScenery } from './playScenery';
 import { App } from './core/App';
 import { GAMES, gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
-import { GoogleAds } from './core/ads/GoogleAds';
+import { GoogleAds, FREQUENCY_MS } from './core/ads/GoogleAds';
+import { HouseBreak } from './core/ads/HouseBreak';
+import { houseAds } from '../../shared/houseAds';
 import { byId, linkMenu, linkSound, playControls, revealGame, sceneLoader } from './playControls';
 import { PictureQueue } from './core/game/PictureQueue';
 import { fetchFlags, loadFeatures, loadSkin } from './featureFlags';
 import { previewSkin } from '../../shared/gameSkin';
 import { DEFAULT_SKIN } from '../../shared/flags';
 import { beforePlay, offersOnline } from './onlinePlay';
-import { gameHidden } from './hiddenGames';
+import { gameHidden, liveLobby } from './hiddenGames';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
@@ -21,7 +23,8 @@ const standalone = typeof __SINGLE_GAME__ === 'string' ? __SINGLE_GAME__ : undef
 const gameId = standalone || params.get('game');
 // Everybody plays, signed in or as a guest (`player` null). The feature flags load while the sign-in is checked; they may differ per game (no ads in the children's games).
 const flags = standalone ? null : fetchFlags();
-const hidden = !standalone && gameId ? gameHidden(gameId, params) : false;
+const lobby = standalone ? null : liveLobby();
+const hidden = lobby && gameId ? gameHidden(gameId, params, lobby) : false;
 const player = standalone ? null : await currentPlayer();
 const features = flags ? await loadFeatures(player, flags, gameInfo(gameId ?? '')?.id ?? null) : null;
 
@@ -73,7 +76,9 @@ if (!standalone && info?.online && params.get('server')) revealGame();
 
 // AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.
-const ads = features ? GoogleAds.forPage({ allowed: features.ads }) : undefined;
+// Where Google has no ad, our own of the lobby's settings takes the place.
+const house = lobby && features?.ads ? new HouseBreak(lobby.then((live) => houseAds(live?.houseAds)), lobbyUrl(), FREQUENCY_MS) : undefined;
+const ads = features ? GoogleAds.forPage({ allowed: features.ads, house }) : undefined;
 
 App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads, look, pictures, onBusy: sceneLoader })
     .then(async ({ app, game }) => {

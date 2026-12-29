@@ -53,3 +53,22 @@ export function houseAds(value: unknown): HouseAds {
 export function chooseGoogle(percent: number, hasSponsors: boolean, draw = Math.random()): boolean {
     return percent > 0 && (!hasSponsors || draw * 100 < percent);
 }
+
+/** Brami's products: the pictures are `lobby/banners/<file>`, listed in the lobby's build as `banner` and `shape`. */
+export const bramiProducts = [
+    { name: 'Крем за лице', detail: 'с шафран', banner: 'brami', shape: 'square', file: 'brami-square.jpg', slug: 'krem-za-litse-s-shafran' },
+    { name: 'Шампоан', detail: 'с шафран', banner: 'brami', shape: 'wide', file: 'brami-wide.jpg', slug: 'shampoan-s-shafran' },
+    { name: 'Лосион за тяло', detail: 'с шафран', banner: 'brami-lotion', shape: 'wide', file: 'brami-lotion-wide.jpg', slug: 'krem-losion-za-tyalo-s-shafran' },
+    { name: 'Душ гел', detail: 'за мъже', banner: 'brami-shower', shape: 'wide', file: 'brami-shower-wide.jpg', slug: 'dush-gel-za-kosa-i-tyalo-za-mazhe' },
+] as const;
+
+/** What a sponsor's ad says and opens, with `product` in place of the general texts the operator left as they were. */
+export function sponsorText(site: Sponsor, product?: (typeof bramiProducts)[number]) {
+    const own = product && site.title === 'Козметика с шафран';
+    return {
+        product: own ? product : undefined,
+        title: own ? product.name + ' ' + product.detail : site.title,
+        href: product && site.url === 'https://www.brami.shop/' ? site.url + 'produkti/' + product.slug : site.url,
+        action: product && site.action === 'Виж продуктите' ? 'Виж продукта' : site.action,
+    };
+}

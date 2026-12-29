@@ -78,6 +78,7 @@ jobs:
           npm run build --prefix app
           LOBBY_AUTH=local node lobby/build.mjs app/dist/lobby
           python3 lobby/test_access.py
+          python3 lobby/test_house_break.py
           python3 lobby/test_admin.py
           python3 lobby/test_flags.py
 
