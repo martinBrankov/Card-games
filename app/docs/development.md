@@ -29,6 +29,37 @@ npm run preview    # пуска dist/
 
 Пренасочванията са във `vercel.json` и зависят от адреса (`has` / `missing` по host). На `gamuko.com` документацията, инструментите и бекофисът не се отварят, а водят към своя поддомейн. В GitHub Pages всичко остава на едно място. Онлайн игрите („Съзвучия“, „Полет“) се свързват със сървъра на Hetzner на адрес `wss://api.gamuko.com/<игра>`. Настройката му е в `server/deploy/README.md`.
 
+### Кой доставчик за какво е
+
+| какво | доставчик | къде се настройва |
+|---|---|---|
+| домейнът `gamuko.com` и DNS записите му | **GoDaddy**, купен на 18.12.2026, платен до 18.12.2027 | [godaddy.com](https://dcc.godaddy.com/control/portfolio/gamuko.com/settings?tab=dns) → `gamuko.com` → DNS |
+| сайтът: лоби, игри, документация, бекофис | **Vercel** (план Pro) | [vercel.com](https://vercel.com/dashboard) и `vercel.json` |
+| второ копие на сайта | **GitHub Pages** | `.github/workflows/deploy.yml` |
+| сървърът на онлайн игрите `api.gamuko.com` | **Hetzner Cloud**, машина `gamuko` (CPX12, Хелзинки) | [console.hetzner.com](https://console.hetzner.com) и `server/deploy/README.md` |
+| профилите на играчите и базата | **Supabase** | [supabase.com](https://supabase.com/dashboard) |
+| имейлът `info@gamuko.com` | **ImprovMX** (безплатен план) | [app.improvmx.com](https://app.improvmx.com) |
+
+### Имейлът info@gamuko.com
+
+Включен е на 29.12.2026. **Нямаме собствен пощенски сървър и отделна пощенска кутия.** ImprovMX приема писмата до `info@gamuko.com` и ги препраща към личния Gmail на Мартин. Личният адрес се настройва само в ImprovMX и не се пише в кода, документацията или сайта.
+
+В DNS на GoDaddy има три записа за пощата. Без тях писмата спират:
+
+| Type | Name | Value | Priority |
+|---|---|---|---|
+| MX | `@` | `mx1.improvmx.com` | 10 |
+| MX | `@` | `mx2.improvmx.com` | 20 |
+| TXT | `@` | `v=spf1 include:spf.improvmx.com ~all` | – |
+
+- **Само получаване.** От `info@gamuko.com` не може да се праща. Отговор от Gmail показва личния адрес. За пращане трябва платен план на ImprovMX или друга поща, например Zoho Mail (има безплатен план) или Google Workspace (платен). Личният абонамент Google AI Plus не поддържа собствен домейн.
+- **Ограничения на безплатния план:** 1 домейн, 25 адреса, 500 писма на ден.
+- **Нов адрес** (например `ads@gamuko.com`): добави го в ImprovMX. DNS записите не се променят.
+- **Смяна на доставчика:** замени двата MX записа и стойността на TXT записа с тези на новия. SPF записът трябва да остане само един.
+- **Проверка:** до `gamuko.com` в ImprovMX надписът **Forwarding** е зелен. После прати пробно писмо от друг адрес.
+
+Адресът се показва на страницата [Контакти](https://gamuko.com/kontakti/) (`email` в `site/data/site.json`) и в `lobby/privacy.html`. При промяна смени и двете места.
+
 ### Ботове-играчи в онлайн игрите
 
 Шахът и Белот онлайн имат **ботове, които се представят за хора**. Живеят в услугата за ботове на сървъра (`server/platform/bots/`):
