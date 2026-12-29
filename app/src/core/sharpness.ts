@@ -55,12 +55,13 @@ function sharpen(text: Text, density: number, needed: number): void {
     if (Math.abs(wanted - now) > 0.001) text.resolution = wanted;
 }
 
-/** Pixi copies `roundPixels` when a text is drawn for the first time: tell the copy too. */
+/** Pixi copies `roundPixels` when a text is drawn for the first time: tell the copy too and draw it again. */
 function snap(text: Text, whole: boolean): void {
     if (text.roundPixels === whole) return;
     text.roundPixels = whole;
     const drawn = (text as unknown as { _gpuData: Record<string, { roundPixels: 0 | 1 } | null> })._gpuData;
     for (const copy of Object.values(drawn)) if (copy) copy.roundPixels = whole ? 1 : 0;
+    text.onViewUpdate(); // a text that stands still would keep its old corners
 }
 
 /** Tells from the frame times whether the device is too slow for the density it draws at. */

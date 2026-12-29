@@ -43,9 +43,13 @@ test('a straight text is drawn on whole pixels, a tilted one is not', () => {
     const { root, part, text } = scene(1);
     sharpenTexts(root, 1);
     assert.equal(text.roundPixels, true);
+    text.didViewUpdate = false; // drawn: only a change draws it again
+    sharpenTexts(root, 1);
+    assert.equal(text.didViewUpdate, false);
     part.rotation = 0.2;
     sharpenTexts(root, 1);
     assert.equal(text.roundPixels, false);
+    assert.equal(text.didViewUpdate, true);
 });
 
 test('the rounding of Pixi is moved off the half pixel', () => {
