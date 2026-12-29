@@ -71,17 +71,21 @@ async def check(base):
             await page.route('https://pagead2.googlesyndication.com/**',
                              lambda route: route.fulfill(content_type='text/javascript', body=FAKE_GOOGLE))
 
-            # Sign up a local profile on the way into the game, as a player does.
+            # A guest gets the ads too; then sign up a local profile in the lobby.
             served['flags'] = flags(True)
-            await page.goto(play, wait_until='commit')
+            await page.goto(play)
+            await page.wait_for_function('!!window.game')
+            assert google, 'ads on for everyone: also for a guest'
+            google.clear()
+            await page.goto(base + 'lobby/')
             dialog = page.locator('.account-dialog')
-            await expect(dialog).to_be_visible()
-            await dialog.locator('.account-switch').click()
+            await page.locator('.account-bar').get_by_text('Регистрация').click()
             await dialog.locator('[name=username]').fill(PLAYER)
             for field in ('password', 'confirm'):
                 await dialog.locator('[name=' + field + ']').fill('only used for testing')
             await dialog.locator('[type=submit]').click()
-            await page.wait_for_url(play)
+            await expect(page.locator('.account-name')).to_have_text(PLAYER)
+            await page.goto(play)
             await page.wait_for_function('!!window.game')
             assert google, 'ads on for everyone: Google is asked'
             assert files, 'the page read flags.json'

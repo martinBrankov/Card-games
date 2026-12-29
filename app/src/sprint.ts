@@ -1,7 +1,7 @@
 import { titleLogo } from './core/titleLogo';
 import { gameInfo } from './core/game/catalog';
 import { dialogCrest } from './core/dialogCrest';
-import { requirePlayer } from './playerAccess';
+import { currentPlayer } from './playerAccess';
 // Standalone player for embedded browsers. The simulation and both renderers
 // are shared with the catalog entry. No stage, asset manifest or GPU-to-GPU copy.
 import { linkSound, playControls, revealGame, standaloneMenu } from './playControls';
@@ -12,7 +12,7 @@ import { ASSET_PACKS_URL } from './core/game/assetPacks';
 import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
 import { act, fresh, tick, score, type Action } from './game/forest-sprint/moves';
-await requirePlayer();
+await currentPlayer();
 
 const sound = new Sound();
 sound.autoUnlock();

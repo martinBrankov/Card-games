@@ -1,3 +1,4 @@
+import { createReadStream } from 'node:fs';
 import { loaderIcons } from './scripts/loader-icons.mjs';
 import { resolve } from 'node:path';
 import ts from 'typescript';
@@ -118,6 +119,13 @@ function gameRegistry(): Plugin {
             this.emitFile({ type: 'asset', fileName: 'games.json', source: gamesJson() });
         },
         configureServer(server) {
+            // In production the lobby build serves these same desktop panoramas.
+            server.middlewares.use('/lobby/banners', (req, res, next) => {
+                const file = /^[/]([a-z0-9-]+-(?:panorama|wide)[.]webp)$/.exec(req.url ?? '');
+                if (!file) return next();
+                res.setHeader('Content-Type', 'image/webp');
+                createReadStream(resolve('../lobby/banners', file[1])).on('error', next).pipe(res);
+            });
             const regenerate = (file: string) => {
                 if (file.endsWith('game.json') || file.endsWith('entry.ts')) writeGameRegistry();
             };

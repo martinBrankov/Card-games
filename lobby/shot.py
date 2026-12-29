@@ -49,10 +49,19 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128  # a lobby asks for many pictures at once; with the default 5 Windows refuses some files
+
+    def handle_error(self, request, client_address):
+        """The browser drops a download when the page is left: nothing to report."""
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
+
+
 def serve() -> str:
     if not (SITE / 'index.html').exists():
         raise SystemExit('No site: run `node lobby/check.mjs` (or `node lobby/build.mjs`) first.')
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(SITE)))
+    server = Server(('127.0.0.1', 0), functools.partial(Quiet, directory=str(SITE)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return f'http://127.0.0.1:{server.server_address[1]}/'
 

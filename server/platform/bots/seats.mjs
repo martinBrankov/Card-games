@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { address, post } from '../http.mjs';
+import { isGuest } from '../guests.mjs';
 
 const call = (path, data, timeout) => post(address(process.env.BOT_PORT) + path, process.env.BOT_KEY, data, timeout);
 /** A chess bot stays at a finished table this long for a new game, then leaves. */
@@ -230,13 +231,13 @@ export function matchmaker(game, pools, resolve) {
 /**
  * Rated games (chess, Belot): a player's rating before they sit down, and every finished game reported to the bots'
  * service, which rates both sides – people and personas alike – and gives the new ratings back. Plain bots („Бот …“)
- * play unrated games.
+ * and guests play unrated games.
  */
 export function ratings(game) {
     const rated = process.env.BOT_PORT && ['chess', 'belot'].includes(game);
     /** The rating of a player who connects (undefined: not rated here or the service is away). */
     async function of(identity) {
-        if (!rated) return undefined;
+        if (!rated || isGuest(identity.player)) return undefined;
         try {
             const { rating } = await call('/player', { game, operator: identity.operator, player: identity.player, name: identity.name }, 5000);
             return rating;
@@ -249,7 +250,7 @@ export function ratings(game) {
         if (!rated || engine.onResult) return;
         const player = (seatId) => {
             const [operator, id, botName] = JSON.parse(seatId);
-            return botName ? null : { operator, player: id };
+            return botName || isGuest(id) ? null : { operator, player: id };
         };
         const report = async (seats, score) => {
             const sides = seats.map((side) => side.map(player));

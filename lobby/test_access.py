@@ -20,17 +20,20 @@ async def check(base):
             await page.goto(lobby)
             dialog = page.locator('.account-dialog')
             submit = dialog.locator('[type=submit]')
-            await page.locator('[data-page="all"] .spot-slide.is-active').click()
+            # A guest plays: from the lobby and from a direct address, single-player and multiplayer games.
+            await page.locator('[data-page="all"] .tile[data-game="sudoku"]').click()
+            await page.wait_for_url(base + 'play.html?game=sudoku**')
+            await page.wait_for_function('!!window.game')
+            for path in ('play.html?game=belot&v=test', 'sprint.html', 'wolf.html'):
+                await page.goto(base + path)
+                await page.wait_for_function("!document.body.classList.contains('game-loading')")
+                await page.wait_for_timeout(500)
+                await expect(page).to_have_url(base + path)
+            # The showcase is for players only.
+            await page.goto(base + 'showcase.html', wait_until='commit')
+            await page.wait_for_url(lobby + '**')
             await expect(dialog).to_be_visible()
-            await expect(dialog.locator('.account-info')).to_contain_text('за да играеш')
-            await dialog.get_by_role('button', name='Затвори').click()
-            await expect(dialog).to_be_hidden()
-            await expect(page).to_have_url(lobby)
-            for path in ('sprint.html', 'wolf.html', 'showcase.html', 'play.html?game=belot&v=test'):
-                await page.goto(base + path, wait_until='commit')
-                await page.wait_for_url(lobby + '**')
-                await expect(dialog).to_be_visible()
-                await expect(submit).to_have_text('Влез')
+            await expect(submit).to_have_text('Влез')
 
             await dialog.locator('.account-switch').click()
             await dialog.locator('[name=username]').fill('Играч_01')
@@ -38,7 +41,8 @@ async def check(base):
             for field in ('password', 'confirm'):
                 await dialog.locator('[name=' + field + ']').fill(secret)
             await submit.click()
-            await page.wait_for_url(base + 'play.html?game=belot&v=test')
+            await page.wait_for_url(base + 'showcase.html')
+            await page.goto(base + 'play.html?game=belot&v=test')
             await page.wait_for_function('!!window.game')
             other = await page.context.new_page()
             await other.goto(lobby)
@@ -49,15 +53,16 @@ async def check(base):
             await dialog.get_by_role('button', name='Затвори').click()
             tile = page.locator('[data-page="all"] .tile[data-game="belot"]')
             target = urljoin(lobby, await tile.get_attribute('href'))
-            await tile.click()
-            await expect(dialog).to_be_visible()
+            await page.locator('.account-login').click()
             await dialog.locator('.account-choice').click()
             await dialog.locator('[name=password]').fill(secret)
             await submit.click()
+            await expect(page.locator('.account-name')).to_have_text('Играч_01')
+            await tile.click()
             await page.wait_for_url(target)
             await page.wait_for_function('!!window.game')
             assert not errors, errors
-            print('✓ guest blocked on banners and direct URLs, registration, return to game, cross-tab logout and login')
+            print('✓ guest plays from banners and direct URLs, showcase asks for sign-in and returns, registration, cross-tab logout and login')
         finally:
             await browser.close()
 

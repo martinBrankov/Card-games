@@ -1,7 +1,7 @@
 import { titleLogo } from './core/titleLogo';
 import { gameInfo } from './core/game/catalog';
 import { dialogCrest } from './core/dialogCrest';
-import { requirePlayer } from './playerAccess';
+import { currentPlayer } from './playerAccess';
 import { createWorld, type ValleyRenderer } from './components/wild/World';
 import { Interface } from './components/wild/interface';
 import { fresh, pause, tick } from './game/wild/moves';
@@ -12,7 +12,7 @@ import { linkSound, playControls, revealGame, standaloneMenu } from './playContr
 import { pageLook } from './core/pageLook';
 import { previewSkin } from '../../shared/gameSkin';
 import { Sound } from './core/Sound';
-await requirePlayer();
+await currentPlayer();
 
 const sound = new Sound();
 sound.autoUnlock();

@@ -10,6 +10,7 @@ import { emailFor } from './account-email.mjs';
 import { serveBackoffice } from './backoffice-files.mjs';
 import { TABLE_GAMES, engineRegistry, launchUrl } from './games.mjs';
 import { post, address, listen, matches, requireThat, secret } from './http.mjs';
+import { guestOf, limiter } from './guests.mjs';
 import { networkStore } from './networks.mjs';
 import { operatorRegistry } from './operators.mjs';
 import { GLOBAL, NAMES, siteStore } from './site-store.mjs';
@@ -151,6 +152,8 @@ const social = socialStore(process.env.POLICY_DB + '.social.sqlite', seats, (gam
     enabled.has(game) && allowed(SITE_OPERATOR,game) && multiplayer(SITE_OPERATOR,game,name)
     && !registry.stopped(SITE_OPERATOR) && networks.read().rows.some(r => r.operator === SITE_OPERATOR && r.game === game));
 
+/** Guests have no sign-in that would slow a flood down. */
+const guestCalls = limiter(60, 60000);
 
 function validId(id) {
     return typeof id === 'string' && /^[a-z0-9_-]{1,48}$/i.test(id);
@@ -206,7 +209,7 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
     }
     // A signed-in player of the site (any Supabase account) gets a one-time ticket for an online game of the site's
     // operator: the page then opens /games/<game>/enter#ticket, which hands it over to the game's server.
-    if (route === 'OPTIONS /v1/play' || route === 'OPTIONS /v1/social') {
+    if (['OPTIONS /v1/play', 'OPTIONS /v1/social', 'OPTIONS /v1/guest'].includes(route)) {
         allowSite(req, res);
         res.writeHead(204);
         return res.end();
@@ -227,6 +230,21 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
             if (ids.length) await bots('/presence', { ids }).then(r => social.seen(r.online)).catch(() => undefined);
         }
         return social.request({ id:account.id, name:account.name.trim().normalize('NFC') },body);
+    }
+    // A visitor without an account: may a game be played online (`check`), and a ticket for a public table (`play`).
+    // No friends, invitations or private tables: those belong to accounts.
+    if (route === 'POST /v1/guest') {
+        allowSite(req, res);
+        guestCalls(req);
+        const guest = guestOf(body.guest);
+        requireThat(['check', 'play'].includes(body.action));
+        const available = social.available(body.game);
+        if (body.action === 'check') return { available };
+        requireThat(available, 403);
+        requireThat(process.env.PREVIEW_KEY, 503);
+        const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
+            { operator: SITE_OPERATOR, player: guest.id, game: body.game, name: guest.name, variant: variantOf(body.game, body.variant) });
+        return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
     }
     if (route === 'POST /v1/play') {
         allowSite(req, res);

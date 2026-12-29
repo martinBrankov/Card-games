@@ -31,7 +31,7 @@ export const FEATURES = {
     },
     ads: {
         name: 'Google реклами',
-        description: 'Реклама на цял екран преди игра и при „Нова игра“ (play.html). Спряна = нищо не се зарежда от Google.',
+        description: 'Реклама на цял екран преди игра и при „Нова игра“ (play.html) и рекламите в лобито. Спряна = нищо не се зарежда от Google.',
         default: true,
     },
 } satisfies Record<string, FeatureInfo>;
