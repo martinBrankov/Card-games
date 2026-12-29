@@ -10,48 +10,30 @@
         inset: 0;
         overflow: hidden;
         pointer-events: none;
-        background: #101117;
+        background:
+            radial-gradient(ellipse at 50% 40%, transparent 20%, #05061066 75%, #050610bb),
+            linear-gradient(to bottom, #08081370, #07091655 48%, #08081199),
+            var(--art) center / cover no-repeat #101117;
     }
 
+    /* Matching brass trim outside the two edges of the portrait stage. */
     .play-scenery::before,
     .play-scenery::after {
         content: '';
         position: absolute;
-        inset: 0;
-    }
-
-    .play-scenery::before {
-        inset: -14px;
-        background: var(--art) center / cover no-repeat;
-        filter: blur(5px) saturate(.88);
-    }
-
-    .play-scenery::after {
+        inset-block: 0;
+        width: clamp(9px, 1.35dvh, 15px);
         background:
-            radial-gradient(ellipse at 50% 40%, transparent 20%, #05061066 75%, #050610bb),
-            linear-gradient(to bottom, #08081355, #07091626 48%, #08081188);
+            linear-gradient(to bottom, #ffdc8838, transparent 22%, #34170055 46%, #ffe49730 74%, #2c11004d),
+            linear-gradient(to right, #241607, #f8d78a 10%, #99611e 24%, #39220f 32%,
+                #20150d 58%, #744616 62%, #ffdf87 75%, #fff1be 82%, #b97828 91%, #321704 100%);
+        box-shadow: -5px 0 15px #08050180;
     }
 
-    .play-edge {
-        position: absolute;
-        z-index: 1;
-        top: -1%;
-        height: 102%;
-        width: min(22vw, 27dvh);
+    .play-scenery::before { right: calc((100% + var(--game-width)) / 2); }
+    .play-scenery::after {
+        left: calc((100% + var(--game-width)) / 2);
         transform: scaleX(-1);
-        filter: blur(clamp(12px, 2.3dvh, 30px));
-        mask-image: linear-gradient(to right, #000 12%, #000b 30%, #0003 70%, transparent);
-    }
-
-    .play-edge.left { right: calc(50% + 30dvh - 4dvh); }
-    .play-edge.right {
-        left: calc(50% + 30dvh - 4dvh);
-        mask-image: linear-gradient(to left, #000 12%, #000b 30%, #0003 70%, transparent);
-    }
-
-    .play-scenery + #play {
-        mask-image: linear-gradient(to right, transparent, #000 min(1.3dvh, 12px),
-            #000 calc(100% - min(1.3dvh, 12px)), transparent);
     }
 
     .ad-column {

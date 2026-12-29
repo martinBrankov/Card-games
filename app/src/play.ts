@@ -4,7 +4,6 @@ import { currentPlayer, lobbyUrl, signIn } from './playerAccess';
 import './play.css';
 import './desktop.css';
 import { App } from './core/App';
-import type { Stage } from './core/Stage';
 import { gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
 import { GoogleAds } from './core/ads/GoogleAds';
@@ -93,8 +92,6 @@ const ads = features ? GoogleAds.forPage({ allowed: features.ads }) : undefined;
 App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads, look })
     .then(async ({ app, game }) => {
         linkSound(app.injector.get(SOUND));
-        const scene = document.querySelector<HTMLElement>('.play-scenery');
-        if (scene) blendEdges(scene, app.stage);
         if (player?.auth === 'supabase' && params.has('server') && !params.has('private')) {
             const { bindOpponents } = await import('./core/net/tableFriends');
             bindOpponents(app.stage);
@@ -118,35 +115,3 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         byId('stage').replaceChildren(pre);
         revealGame();
     });
-
-/** Extend a narrow sample of each edge into the panorama, without copying the entire game every frame. */
-function blendEdges(scene: HTMLElement, stage: Stage) {
-    const edges = ['left', 'right'].map((side) => {
-        const strip = document.createElement('canvas');
-        strip.width = 16;
-        strip.height = 96;
-        strip.className = 'play-edge ' + side;
-        scene.append(strip);
-        return strip.getContext('2d');
-    });
-    let next = 0;
-    stage.onResize(() => {
-        next = 0;
-        for (const ctx of edges) if (ctx) ctx.globalAlpha = 1;
-    });
-    // After Pixi's render (-25), before the browser clears the WebGL drawing buffer.
-    stage.ticker.add(() => {
-        const now = performance.now();
-        if (now < next) return;
-        next = now + 1500;
-        const source = stage.canvas;
-        if (!scene.clientWidth || !source.width || !source.height) return;
-        const width = Math.max(1, Math.round(source.width * 0.045));
-        edges.forEach((ctx, i) => {
-            if (!ctx) return;
-            ctx.drawImage(source, i ? source.width - width : 0, 0, width, source.height, 0, 0, ctx.canvas.width, ctx.canvas.height);
-            // Average subsequent samples so moving objects do not flash in the margins.
-            ctx.globalAlpha = 0.28;
-        });
-    }, undefined, -30);
-}
