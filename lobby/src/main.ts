@@ -9,20 +9,34 @@
  */
 import { GAMES } from '@app/core/game/catalog';
 import { liveSetting } from '../../shared/siteApi';
+import { isOn, parseFlags } from '../../shared/flags';
+import bundledFlags from '../../shared/flags.json';
+import { activeSession, type AuthMode } from '../../shared/playerSession';
+import adsJson from '../data/ads.json';
 import configJson from '../data/lobby.json';
 import { Backdrop } from './fx/Backdrop';
 import { Look } from './fx/look';
 import { watchScrolling } from './fx/scrolling';
+import { adsMode } from './model/ads';
 import { pictureUrl } from './model/banners';
 import { headerScenes } from './model/header';
 import { buildLobby, LOBBY_ART_ID, withNewGames, type LobbyConfig } from './model/lobby';
 import { mountAccount } from './view/Account';
+import { mountAds } from './view/Ads';
 import { LobbyPage } from './view/LobbyPage';
 
 // Preview is scoped to the editor tab. Public visits use the live settings, else the built configuration.
 const preview = new URLSearchParams(location.search).get('preview');
 const draft = preview && window.parent !== window ? sessionStorage.getItem('lobby.preview.' + preview) : null;
-const live = draft ? null : await liveSetting('lobby') as LobbyConfig | null;
+// the flags and the player decide the ads; asked for together with the lobby, so the page does not wait longer
+const [live, liveFlags, player] = draft ? [null, null, null] : await Promise.all([
+    liveSetting('lobby') as Promise<LobbyConfig | null>,
+    liveSetting('flags'),
+    Promise.race([
+        activeSession(document.documentElement.dataset.auth as AuthMode, new URL('./', location.href)).catch(() => null),
+        new Promise<null>((resolve) => setTimeout(resolve, 1500, null)),
+    ]),
+]);
 const config: LobbyConfig = draft ? JSON.parse(draft) : Array.isArray(live?.categories) ? withNewGames(live, configJson) : configJson;
 const version = new URLSearchParams(location.search).get('v');
 const categories = buildLobby(GAMES, config, __BANNERS__);
@@ -47,6 +61,16 @@ const page = new LobbyPage(root, categories, config, version, {
 });
 page.scenes.mount(document.body);
 if (!draft) mountAccount(page.header.element);
+const flags = parseFlags(liveFlags ?? bundledFlags);
+const client = document.querySelector<HTMLMetaElement>('meta[name="google-adsense-account"]')?.content ?? '';
+const ads = draft ? 'off' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
+if (ads !== 'off') mountAds(page, {
+    client,
+    test: ads === 'test',
+    config: adsJson,
+    // the flag's value for a kind of games, as its games have it (`kids`: none)
+    allowed: (kind) => isOn({ ...flags, categoryOf: { probe: kind } }, 'ads', player?.name, 'probe'),
+});
 if (!categories.length) {
     const message = document.createElement('p');
     message.style.textAlign = 'center';

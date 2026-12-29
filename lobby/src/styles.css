@@ -2074,3 +2074,78 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .lobby-foot { position: relative; z-index: 1; padding: 10px 16px 28px; text-align: center; }
 .lobby-foot a { color: #d3c7a6; font: 14px/1.4 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 .lobby-foot a:hover, .lobby-foot a:focus-visible { color: var(--accent); }
+
+/* ── Google's ads (view/Ads.ts) ──────────────────────────────── */
+
+/* the place is kept before the ad comes, so the games do not jump; sizes of AdSense units */
+.ad {
+    --ad-w: 300px;
+    --ad-h: 250px;
+    display: grid;
+    place-items: center;
+    min-height: var(--ad-h);
+    margin: 28px 0;
+}
+
+.ad[data-ad="top"] {
+    --ad-w: 320px;
+    --ad-h: 100px;
+}
+
+.ad .adsbygoogle,
+.ad-test {
+    display: inline-block;
+    width: var(--ad-w);
+    height: var(--ad-h);
+}
+
+/* Google has no ad for the place: no empty hole */
+.ad:has([data-ad-status="unfilled"]) {
+    display: none;
+}
+
+.ad-test {
+    display: grid;
+    place-items: center;
+    background: #f4f4f1;
+    color: #222;
+    font: 600 14px system-ui, sans-serif;
+}
+
+.ad-anchor-test {
+    --ad-w: 320px;
+    --ad-h: 50px;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg);
+}
+
+@media (max-width: 347px) {
+    .ad[data-ad="top"] {
+        --ad-w: 300px;
+    }
+}
+
+@media (min-width: 780px) {
+    .ad,
+    .ad[data-ad="top"],
+    .ad-anchor-test {
+        --ad-w: 728px;
+        --ad-h: 90px;
+    }
+}
+
+@media (min-width: 1020px) {
+    .ad[data-ad="top"] {
+        --ad-w: 970px;
+    }
+
+    .ad[data-ad="between"] {
+        --ad-w: 970px;
+        --ad-h: 250px;
+    }
+}

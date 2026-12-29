@@ -64,6 +64,7 @@ export class LobbyPage {
     private pressed = -1;
     private frame = 0;
     private settleTimer = 0;
+    private onTab: ((id: string) => void) | null = null;
 
     constructor(
         root: HTMLElement,
@@ -117,6 +118,12 @@ export class LobbyPage {
     /** The current tab's id (`all` or a kind's id). */
     get tab(): string {
         return this.pages[Math.max(0, this.current)].id;
+    }
+
+    /** Calls `listener` with the current tab now and whenever another one is settled on. */
+    watchTab(listener: (id: string) => void): void {
+        this.onTab = listener;
+        listener(this.tab);
     }
 
     /** The sections of the „Всички“ page (one grid per kind). */
@@ -239,6 +246,7 @@ export class LobbyPage {
         });
         this.header.showKind(page.spotlight.current?.kindId);
         sessionStorage.setItem(STORAGE_KEY, page.id);
+        this.onTab?.(page.id);
         const hash = page.id === ALL ? '' : `#${page.id}`;
         if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
         // a new page starts at its top
