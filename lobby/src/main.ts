@@ -24,6 +24,7 @@ import { headerScenes } from './model/header';
 import { buildLobby, LOBBY_ART_ID, withNewGames, type LobbyConfig } from './model/lobby';
 import { mountAccount } from './view/Account';
 import { mountAds } from './view/Ads';
+import { mountAdSettings } from './view/adSettings';
 import { LobbyPage } from './view/LobbyPage';
 
 // Preview is scoped to the editor tab. Public visits use the live settings, else the built configuration.
@@ -65,6 +66,7 @@ if (!draft) mountAccount(page.header.element);
 const flags = parseFlags(liveFlags ?? bundledFlags);
 const client = document.querySelector<HTMLMetaElement>('meta[name="google-adsense-account"]')?.content ?? '';
 const ads = draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
+mountAdSettings(root);
 if (ads !== 'off') mountAds(page, {
     client: ads === 'house' ? '' : client,
     house: houseAds(config.houseAds),

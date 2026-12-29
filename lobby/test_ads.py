@@ -1,6 +1,6 @@
 """Google's ads in the lobby (view/Ads.ts) in a browser, with a stand-in for Google's script: nothing leaves the machine.
 
-    python3 lobby/test_ads.py [phone|wide|live|kids|blocked|none]...      (after `node lobby/check.mjs`; pictures in lobby/.shots/ads-*.png)
+    python3 lobby/test_ads.py [phone|wide|live|kids|settings|blocked|none]...      (after `node lobby/check.mjs`; pictures in lobby/.shots/ads-*.png)
 """
 import asyncio
 import re
@@ -93,6 +93,32 @@ async def test_kids(pw, base):
     await browser.close()
 
 
+# Google's consent message for a visitor from Europe (gdprApplies) or from elsewhere
+CONSENT = """window.shown = 0;
+window.__tcfapi = (command, version, answer) => answer({ gdprApplies: EUROPE }, true);
+googlefc.showRevocationMessage = () => { shown++; };
+googlefc.callbackQueue.forEach(entry => entry.CONSENT_API_READY?.());"""
+
+
+async def test_settings(pw, base):
+    """„Настройки за реклами“: the message again where there is one, else the privacy page."""
+    for europe in (True, False):
+        browser, page, errors, _ = await open_lobby(pw, base)
+        await page.evaluate(CONSENT.replace('EUROPE', str(europe).lower()))
+        link = page.locator('.page[data-page=all] a[data-ad-settings]')
+        await link.scroll_into_view_if_needed()
+        if europe:
+            await page.wait_for_timeout(800)
+            await page.screenshot(path=str(SHOTS / 'ads-settings.png'))
+        await link.click()
+        if europe:
+            assert await page.evaluate('shown') == 1 and 'privacy' not in page.url
+        else:
+            await page.wait_for_url('**/privacy.html#ads')
+        assert not errors, errors
+        await browser.close()
+
+
 async def test_blocked(pw, base):
     browser, page, _, google = await open_lobby(pw, base, live=True, blocked=True)
     await expect(page.locator('.page[data-page=all] .ad[data-ad=top] a.promo-link')).to_be_visible()
@@ -140,6 +166,7 @@ async def main():
             'house': lambda: test_house(pw, base),
             'live': lambda: test_live(pw, base),
             'kids': lambda: test_kids(pw, base),
+            'settings': lambda: test_settings(pw, base),
             'blocked': lambda: test_blocked(pw, base),
             'none': lambda: test_none(pw, base),
         }.items():
