@@ -15,7 +15,7 @@ interface Room { members: { player: string; status: string }[]; here: number }
 const messages: Record<number,string> = {
     401: 'Влез отново в профила си.', 403: 'Тази възможност не е достъпна.',
     404: 'Играчът не е намерен.', 409: 'Мястото е заето или поканата вече е обработена.',
-    429: 'Достигнат е лимитът за покани.',
+    429: 'Твърде много опити. Опитай пак след малко.',
 };
 
 /** A refusal of the server (`status`) or no connection (0). */
@@ -34,20 +34,44 @@ function beacon(action: string, room: string) {
     }).catch(() => {});
 }
 
-export async function api<T = State>(action: string, data: object = {}): Promise<T> {
-    const token = await supabaseAccessToken();
-    if (!token) throw new SocialError(401);
-    lastToken = token;
-    const response = await fetch(PLATFORM_API + (action === 'play' ? 'play' : 'social'), {
-        method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
-        body: JSON.stringify({ action, ...data }), signal: AbortSignal.timeout(12000),
+async function ask<T>(path: string, body: object, token?: string): Promise<T> {
+    const response = await fetch(PLATFORM_API + path, {
+        method: 'POST', headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'content-type': 'application/json' },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(12000),
     }).catch(() => { throw new SocialError(0); });
     if (!response.ok) throw new SocialError(response.status);
     return response.json();
 }
 
-export async function enter(game: string, variant?: string, room?: string) {
-    const { url } = await api<{ url: string }>('play', { game, variant, room });
+export async function api<T = State>(action: string, data: object = {}): Promise<T> {
+    const token = await supabaseAccessToken();
+    if (!token) throw new SocialError(401);
+    lastToken = token;
+    return ask<T>(action === 'play' ? 'play' : 'social', { action, ...data }, token);
+}
+
+const GUEST = 'gamuko.guest';
+let guestSecret = '';
+/** The secret of this browser's guest: the server makes the guest's id and name („Гост_1234“) from it. */
+function guestKey(): string {
+    try { guestSecret ||= localStorage.getItem(GUEST) ?? ''; } catch { /* storage is off: a guest of this page */ }
+    if (!/^[a-f0-9]{64}$/.test(guestSecret)) {
+        guestSecret = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2,'0')).join('');
+        try { localStorage.setItem(GUEST,guestSecret); } catch { /* as above */ }
+    }
+    return guestSecret;
+}
+
+/** Whether `game` can be played online now, by the signed-in player or by a guest. */
+export async function onlineAvailable(game: string, guest: boolean): Promise<boolean> {
+    if (!guest) return !!(await api('sync',{game,playing:true})).available;
+    return !!(await ask<{ available?: boolean }>('guest',{action:'check',game,guest:guestKey()})).available;
+}
+
+/** Opens the online game: a public table, or the private table `room` (never for a guest). */
+export async function enter(game: string, variant?: string, room?: string, guest = false) {
+    const { url } = guest ? await ask<{ url: string }>('guest',{action:'play',game,variant,guest:guestKey()})
+        : await api<{ url: string }>('play', { game, variant, room });
     if (!url.startsWith('https://')) throw Error('Невалиден адрес на играта.');
     location.assign(url);
 }

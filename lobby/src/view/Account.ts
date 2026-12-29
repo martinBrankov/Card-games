@@ -37,8 +37,8 @@ function resumeGame(): string | null {
     }
 }
 
-/** The native dialog keeps the pager inert and supports Escape. */
-export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
+/** The account buttons and their dialog. Nobody has to sign in: a guest opens every game. */
+export function mountAccount(header: HTMLElement): void {
     const bar = h('div', { class: 'account-bar' });
     const dialog = h('dialog', { class: 'account-dialog', 'aria-labelledby': 'account-title' });
     const title = h('h2', { id: 'account-title' });
@@ -125,7 +125,7 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
     function show(action: Mode, existing = false) {
         mode = action;
         info.textContent = action === 'logout' ? 'Оставаш в профила си в този браузър, докато не избереш „Изход“.'
-            : pending && action === 'login' ? 'Влез в профила си или се регистрирай, за да играеш.' : description;
+            : pending && action === 'login' ? 'Влез в профила си или се регистрирай, за да продължиш.' : description;
         error.textContent = '';
         confirm.value = '';
         if (!existing) password.value = '';
@@ -237,15 +237,6 @@ export function mountAccount(header: HTMLElement, pager: HTMLElement): void {
         pending = null;
         username.value = password.value = confirm.value = '';
     };
-    // The spotlight consumes swipe clicks first. Prevent the parent's launch effect for guests.
-    pager.addEventListener('click', event => {
-        const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-leave]');
-        // An early tap can use the player page's own session check while restoration is in progress.
-        if (!link || event.defaultPrevented || restoring || session) return;
-        event.preventDefault();
-        pending = link.href;
-        show('login');
-    });
     if (channel) channel.onmessage = refresh;
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
     window.addEventListener('pageshow', (event) => { if (event.persisted) void refresh(); });

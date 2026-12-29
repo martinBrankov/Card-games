@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { emailFor } from '../account-email.mjs';
+import { guestOf, isGuest, limiter } from '../guests.mjs';
 import { GLOBAL, siteStore } from '../site-store.mjs';
 import { fake, folder, freePort, key, service, sleep, until } from './service.mjs';
 
@@ -112,6 +113,41 @@ test('a server that starts from nothing gets its operators and their games back 
 
 test('the account e-mail of a name is the one the lobby makes (lobby/tests/supabase.test.ts has the same)', () => {
     assert.equal(emailFor(' Мартин_1 '), 'p9ab3c6966acd07d7ae265c9a0a77fb06@players.gamuko.com');
+});
+
+test('a guest gets a ticket for a public table of a multiplayer game, and nothing that belongs to accounts', async t => {
+    const auth = await fake(t, (_,data)=>({game:data.game,ticket:'t'.repeat(43)}));
+    const p = await policy(t,folder(t),{AUTH_PORT:auth.port, PREVIEW_KEY:key('p'), SITE_OPERATOR:'a1'});
+    await p.api('POST','operators',{name:'Site',id:'a1'});
+    await allowChess(p,'a1');
+    const guest = '5'.repeat(64);
+    const ask = data => p.ask('/v1/guest',null,{action:'play',game:'chess',guest,...data});
+    assert.deepEqual((await ask({action:'check'})).body,{available:true});
+    assert.match((await ask({room:'r1',name:'ann',player:'ann'})).body.url,/#t{43}$/);
+    const {body} = auth.asked.at(-1);
+    assert.deepEqual([body.player,body.name,body.operator,body.room],[guestOf(guest).id,guestOf(guest).name,'a1',undefined],'the browser chooses neither id, name nor room');
+    for (const [data,status] of [[{guest:'x'},400],[{guest:undefined},400],[{action:'sync'},400],[{game:'belot'},403],[{game:'flight'},403],[{game:undefined},403]])
+        assert.equal((await ask(data)).status,status,JSON.stringify(data));
+    for (const path of ['/v1/social','/v1/play']) assert.equal((await p.ask(path,null,{action:'sync',game:'chess',guest})).status,401,path);
+    const {flags} = (await p.api('GET','site/a1')).body;
+    await p.api('PUT','site/a1',{name:'flags',version:flags.version,value:{flags:{multiplayer:{all:true,games:{chess:false}}}}});
+    assert.deepEqual((await ask({action:'check'})).body,{available:false});
+    assert.equal((await ask({})).status,403,'switched off');
+});
+
+test('guests: the same browser is the same guest; an address may not ask without end', () => {
+    const [a,b] = [guestOf('a'.repeat(64)),guestOf('b'.repeat(64))];
+    assert.deepEqual(a,guestOf('a'.repeat(64)));
+    assert.notEqual(a.id,b.id);
+    assert.ok(isGuest(a.id) && !isGuest('3f0c1f5e-0000-4000-8000-000000000000'));
+    assert.match(a.name,/^Гост_\d{4}$/);
+    let now = 0;
+    const call = limiter(2,1000,()=>now), from = ip => ({headers:{'x-forwarded-for':ip}});
+    call(from('1')); call(from('1'));
+    assert.throws(()=>call(from('9, 1')),{status:429},'an address the caller wrote itself does not count');
+    call(from('2'));
+    now = 1000;
+    call(from('1'));
 });
 
 test('site account, table invitations and the per-game multiplayer switch', async t => {

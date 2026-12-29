@@ -8,7 +8,7 @@ import { groupFor } from '../../../src/core/cardTable';
 import { previewSkin } from '../../../../shared/gameSkin';
 import { fetchFlags, loadFeatures, loadSkin } from '../../../src/featureFlags';
 import { offersOnline } from '../../../src/onlinePlay';
-import { requirePlayer } from '../../../src/playerAccess';
+import { currentPlayer, requirePlayer } from '../../../src/playerAccess';
 import { parseFlags } from '../../../../shared/flags';
 import { liveSetting, playsOnline, readsLiveSettings } from '../../../../shared/siteApi';
 import { sleep, until } from './app';
@@ -80,7 +80,18 @@ test('features: the game wins over its kind; the account server has the last wor
     assert.deepEqual(await loadFeatures(player, config, 'chess'), { multiplayer: true, ads: false });
 });
 
-test('a guest is sent to the lobby to sign in, and the game is remembered in this tab only', async () => {
+test('a guest plays without an account, also when the lobby does not answer', async () => {
+    const went: URL[] = [];
+    for (const answer of [undefined, 404, { auth: 'nobody' }, { auth: 'server' }]) {
+        visit('https://test.local/play.html?game=chess');
+        (globalThis.location as unknown as { replace(url: URL): void }).replace = (url) => went.push(url);
+        answers = answer === undefined ? {} : { 'https://test.local/lobby/version.json': answer, 'https://test.local/lobby/auth/session': 'null' };
+        assert.equal(await currentPlayer(), null);
+    }
+    assert.equal(went.length, 0);
+});
+
+test('a page only for players sends a guest to the lobby to sign in and is remembered in this tab only', async () => {
     const went: URL[] = [];
     for (const answer of [undefined, 404, { auth: 'nobody' }, { auth: 'server' }]) {
         visit('https://test.local/play.html?game=chess&v=abc1234');
@@ -104,7 +115,7 @@ test('a signed-in player plays; signing out elsewhere closes the game', async ()
     const went: URL[] = [];
     (globalThis.location as unknown as { replace(url: URL): void }).replace = (url) => went.push(url);
     answers = { 'https://test.local/lobby/version.json': { auth: 'server' }, 'https://test.local/lobby/auth/session': { name: 'Мартин', stamp: 's1' } };
-    const player = await requirePlayer();
+    const player = await currentPlayer();
     assert.deepEqual([player?.name, player?.auth], ['Мартин', 'server']);
     poll();
     await sleep(5);
@@ -118,7 +129,7 @@ test('a signed-in player plays; signing out elsewhere closes the game', async ()
     assert.equal(went.length, 1, 'leaves once');
 });
 
-test('the online game is offered only on gamuko.com, for its games, to a player with an account', () => {
+test('the online game is offered only on gamuko.com, for its games, to accounts of the site and guests', () => {
     const player = { name: 'Мартин', auth: 'supabase' as const, lobby: new URL('https://gamuko.com/lobby/') };
     const none = new URLSearchParams();
     visit('https://gamuko.com/play.html?game=chess');
@@ -126,11 +137,12 @@ test('the online game is offered only on gamuko.com, for its games, to a player 
     assert.equal(offersOnline('belot', player, none), true);
     assert.equal(offersOnline('sudoku', player, none), false);
     assert.equal(offersOnline(null, player, none), false);
-    assert.equal(offersOnline('chess', null, none), false);
+    assert.equal(offersOnline('chess', null, none), true, 'a guest');
     assert.equal(offersOnline('chess', { ...player, auth: 'local' }, none), false);
     assert.equal(offersOnline('chess', player, new URLSearchParams('server=wss://api.gamuko.com/chess')), false, 'already there');
     visit('https://martinbrankov.github.io/Card-games/play.html');
     assert.equal(offersOnline('chess', player, none), false);
+    assert.equal(offersOnline('chess', null, none), false);
 });
 
 test('a disabled multiplayer flag bypasses the mode question', () => {

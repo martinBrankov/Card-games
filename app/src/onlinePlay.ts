@@ -1,12 +1,13 @@
 import { playsOnline } from '../../shared/siteApi';
-import { api, enter, popup, privateTable } from '../../shared/social';
+import { enter, onlineAvailable, popup, privateTable } from '../../shared/social';
 import type { Player } from './playerAccess';
 import { GAMES } from './core/game/catalog';
 
 export const ONLINE_GAMES: readonly string[] = GAMES.filter(g => g.online).map(g => g.id);
 
+/** An online game against people: for players with an account of the site and for guests (null). */
 export function offersOnline(game: string | null, player: Player | null, params: URLSearchParams, enabled = true): boolean {
-    return enabled && !!game && ONLINE_GAMES.includes(game) && !params.get('server') && player?.auth === 'supabase' && playsOnline();
+    return enabled && !!game && ONLINE_GAMES.includes(game) && !params.get('server') && (!player || player.auth === 'supabase') && playsOnline();
 }
 
 export async function chooseVariant(): Promise<string> {
@@ -19,14 +20,15 @@ export async function chooseVariant(): Promise<string> {
     });
 }
 
-export async function chooseMode(game: string, name: string, seats = 2, variant?: string): Promise<void> {
+/** `signIn`: given for a guest, who finds opponents too; a table with friends needs an account. */
+export async function chooseMode(game: string, name: string, seats = 2, variant?: string, signIn?: () => unknown): Promise<void> {
     const { dialog, content, button } = popup(name);
     dialog.oncancel = e => e.preventDefault();
     return new Promise(resolve => {
         const modes = () => content.replaceChildren(
             button('Мултиплеър',()=>content.replaceChildren(
-                button('Автоматично търсене',()=>enter(game,variant),true),
-                button('Създай маса',()=>privateTable(game,name,seats,variant)),
+                button('Автоматично търсене',()=>enter(game,variant,undefined,!!signIn),true),
+                signIn ? button('Влез, за да играеш с приятели',signIn) : button('Създай маса',()=>privateTable(game,name,seats,variant)),
                 button('Назад',modes),
             ),true),
             button(seats > 2 ? 'Игра с ботове' : 'Игра с бот',()=>{ dialog.close(); resolve(); }),
@@ -46,7 +48,7 @@ async function askAgain(name: string, message: string, seats = 2): Promise<boole
     });
 }
 
-export async function beforePlay(game: string, name: string, seats: number | undefined, online: boolean) {
+export async function beforePlay(game: string, name: string, seats: number | undefined, online: boolean, signIn?: () => unknown) {
     const preview = document.createElement('div');
     preview.className = game === 'tabla' ? 'mode-preview tabla-preview' : 'mode-preview';
     if (game === 'tabla') {
@@ -56,7 +58,7 @@ export async function beforePlay(game: string, name: string, seats: number | und
     document.body.append(preview);
     try {
         // True / false: the server's answer; a text: there was none.
-        const check = () => api('sync',{game,playing:true}).then(s=>!!s.available,(e: Error)=>e.message);
+        const check = () => onlineAvailable(game,!!signIn).catch((e: Error)=>e.message);
         const available = online ? check() : false;
         const variant = game === 'tabla' ? await chooseVariant() : undefined;
         if (variant) {
@@ -66,6 +68,6 @@ export async function beforePlay(game: string, name: string, seats: number | und
         }
         let answer: boolean | string = await available;
         while (typeof answer === 'string' && await askAgain(name,'Онлайн играта не отговаря. ' + answer,seats)) answer = await check();
-        if (answer === true) await chooseMode(game,name,seats,variant);
+        if (answer === true) await chooseMode(game,name,seats,variant,signIn);
     } finally { preview.remove(); }
 }

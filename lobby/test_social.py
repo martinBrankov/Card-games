@@ -146,6 +146,22 @@ def check_no_answer(open_site):
     print('  ✓ no answer about the online game: the player is asked; switched off: the game starts')
 
 
+def check_visitor(open_site):
+    site = open_site()
+    site.answers.update(check={'available': True}, play=429)
+    site.page.evaluate("() => { social.beforePlay('chess', 'Шах', 2, true, () => { globalThis.signIn = true; }); }")
+    site.button('Мултиплеър').click()
+    expect(site.button('Създай маса')).to_have_count(0)
+    site.button('Автоматично търсене').click()
+    expect(site.page.get_by_text('Твърде много опити')).to_be_visible()
+    check, play = site.asked
+    assert (check['action'], play['action'], play['game']) == ('check', 'play', 'chess'), site.asked
+    assert check['guest'] == play['guest'] and len(play['guest']) == 64, 'the same guest'
+    site.button('Влез, за да играеш с приятели').click()
+    site.page.wait_for_function('() => globalThis.signIn')
+    print('  ✓ without an account: an opponent is searched as a guest, a table with friends asks for a sign-in')
+
+
 def check_friend(open_site):
     site = open_site()
     say = lambda payload: site.page.evaluate("p => social.roster({ type: 'chess:view', payload: p })", payload)
@@ -168,7 +184,7 @@ def main():
         script = bundle.read_text(encoding='utf-8')
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome_path())
-        for check in (check_guest, check_host, check_no_answer, check_friend):
+        for check in (check_guest, check_host, check_no_answer, check_visitor, check_friend):
             check(lambda: Site(browser, script))
         browser.close()
     print('✓ friends and private tables in the browser')

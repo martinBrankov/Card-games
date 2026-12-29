@@ -1,6 +1,6 @@
 import { groupFor } from './core/cardTable';
 import { pageLook, type CardTheme } from './core/pageLook';
-import { requirePlayer } from './playerAccess';
+import { currentPlayer, signIn } from './playerAccess';
 import './play.css';
 import { App } from './core/App';
 import { gameInfo } from './core/game/catalog';
@@ -16,9 +16,9 @@ const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
 const standalone = typeof __SINGLE_GAME__ === 'string' ? __SINGLE_GAME__ : undefined;
 const gameId = standalone || params.get('game');
-// The feature flags load while the sign-in is checked; they may differ per game (no ads in the children's games).
+// Everybody plays, signed in or as a guest (`player` null). The feature flags load while the sign-in is checked; they may differ per game (no ads in the children's games).
 const flags = standalone ? null : fetchFlags();
-const player = standalone ? null : await requirePlayer();
+const player = standalone ? null : await currentPlayer();
 const features = flags ? await loadFeatures(player, flags, gameInfo(gameId ?? '')?.id ?? null) : null;
 
 const pack = standalone ? null : params.get('pack');
@@ -47,7 +47,7 @@ document.title = `${info?.name ?? 'Игра'} · Card Games`;
 const online = offersOnline(info?.id ?? null,player,params,features?.multiplayer);
 if (info && !params.get('server') && (info.id === 'tabla' || online)) {
     // The preview sits above the loader. Keep the loader until the stage and controls are ready.
-    await beforePlay(info.id,info.name,info.online,online);
+    await beforePlay(info.id,info.name,info.online,online,player ? undefined : signIn);
 }
 
 // At a table of our server the page first looks for players: that is shown over the empty scene.

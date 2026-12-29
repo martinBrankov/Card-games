@@ -1,4 +1,5 @@
 import { matchmaker, allowed, fillLobby, ratings } from './bots/seats.mjs';
+import { isGuest } from './guests.mjs';
 import { flightWallet } from './flight-wallet.mjs';
 import { createHmac, randomFillSync, randomInt } from 'node:crypto';
 import { acceptUpgrade } from '../associations/ws.ts';
@@ -201,7 +202,7 @@ server.on('upgrade', async (req, socket, head) => {
         const token = /(?:^|; *)session=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
         requireThat(token);
         const identity = await auth('inspect', token, place.game);
-        if (identity.operator === SITE_OPERATOR && identity.name) identity.contact = identity.player;
+        if (identity.operator === SITE_OPERATOR && identity.name && !isGuest(identity.player)) identity.contact = identity.player;
         // The player's rating at this game (chess, Belot): the opponent sees it, the matchmaker seats bots near it.
         const rating = await place.rated.of(identity);
         if (socket.destroyed) return;

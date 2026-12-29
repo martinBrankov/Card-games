@@ -185,6 +185,7 @@ export function socialStore(file, seats, enabled, clock = Date.now, random = Mat
     }
     return {
         request,
+        available,
         roomFor: playableRoom,
         known: id => !!one('SELECT 1 FROM profiles WHERE id=?', id),
         /** A bot-player somebody met at a table: a profile like any other, whose answers are given here. */
