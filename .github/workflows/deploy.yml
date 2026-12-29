@@ -43,6 +43,9 @@ jobs:
       - name: Build the lobby
         run: node lobby/build.mjs app/dist/lobby
 
+      - name: Build the pages about the games (descriptions, rules, sitemap)
+        run: node --test site/tests/site.test.mjs && node site/build.mjs app/dist
+
       - name: Test the AI Team model
         run: node --test ai-team/tests/model.test.mjs
 

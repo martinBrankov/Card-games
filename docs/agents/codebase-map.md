@@ -18,6 +18,7 @@ app/                                    THE GAME (its own project; paths in the 
   docs/                                 human docs (Bulgarian; shown on the site under #/guide)
 design/                                 THE DESIGN TOOL (own project, see the last section)
 lobby/                                  THE LOBBY (own project: every game as banners by kind; see its section)
+site/                                   static pages about the games for people and search engines (/igri/, /za-nas/, robots.txt, sitemap.xml): model.mjs (data), build.mjs (HTML), data/*.json (texts), tests; keywords in README.md
 backoffice/                             THE ONE BACKOFFICE (built into /lobby/backoffice/ by lobby/build.mjs; also served by server/platform/policy.mjs): site sections + operator sections (section „Backoffice“)
 shared/                                 code + data used by app, lobby, backoffice and servers: social.ts (friends, invitations, private tables), playerSession.ts (`AuthMode` local / server / supabase, `activeSession`), supabaseAuth.ts + supabase.json (player accounts on Supabase Auth, see app/docs/lobby.md; `supabaseAccount` = id / name / `app_metadata.admin`), adminGate.ts (admin lock of the docs + backoffice), flags.ts + flags.json, siteRules.ts (the global limits: games / categories on or off for all operators with exceptions per operator; `operatorView` hides them in an operator's lobby), adminGate.ts
 server/                                 Node servers (lobby-auth, platform, associations, flight) + flags.mjs (feature flags for servers)

@@ -2068,6 +2068,13 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .account-dialog .account-choice:focus-visible { outline-offset: -3px; }
 
 /* the link to the privacy page at the foot of every tab */
+/* the text about the site at the end of „Всички“ (site/build.mjs lobbyIntro) */
+.site-intro { position: relative; z-index: 1; max-width: 1040px; margin: 36px auto 8px; padding: 0 var(--pad, 16px); color: #d3c7a6; font: 16px/1.6 system-ui, sans-serif; }
+.page .site-intro { padding: 0; }
+.site-intro h2 { margin: 0 0 8px; color: #ffdc8d; font: 700 24px/1.25 var(--serif); }
+.site-intro p { max-width: 68ch; margin: 0 0 14px; }
+.site-intro ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.site-intro li a { display: block; padding: 10px 16px; border: 1px solid rgba(201, 162, 75, 0.5); border-radius: 99px; color: #e2b85a; text-decoration: none; }
 .lobby-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; padding: 10px 16px 28px; }
 .lobby-foot a { padding: 12px 0; color: #d3c7a6; font: 14px/1.4 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 .lobby-foot a:hover, .lobby-foot a:focus-visible { color: var(--accent); }

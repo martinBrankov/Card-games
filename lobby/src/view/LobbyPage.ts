@@ -88,9 +88,14 @@ export class LobbyPage {
         this.scenes = new KindBackdrop(categories);
         const end = h('div', { class: 'page-end', 'aria-hidden': 'true' });
         this.pages[0].element.querySelector('.page-inner')?.append(end);
+        // the text about the site is in index.html (also for search engines); here it closes the first tab
+        const intro = document.getElementById('site-intro');
+        if (intro) this.pages[0].element.querySelector('.page-inner')?.append(intro);
         // the privacy page (ads, cookies, accounts) and the consent for ads (adSettings.ts) at the foot of every tab
         for (const page of this.pages)
-            page.element.querySelector('.page-inner')?.append(h('footer', { class: 'lobby-foot' }, 
+            page.element.querySelector('.page-inner')?.append(h('footer', { class: 'lobby-foot' },
+                h('a', { href: '../igri/' }, 'Описания и правила'),
+                h('a', { href: '../za-nas/' }, 'За нас'),
                 h('a', { href: 'privacy.html' }, 'Поверителност и реклами'),
                 h('a', { href: 'privacy.html#ads', 'data-ad-settings': '' }, 'Настройки за реклами')));
         this.scenes.watch(this.pages[0].sections.map((s) => ({ kind: s.category.id, element: s.element })), end);

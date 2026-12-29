@@ -19,6 +19,7 @@ app/tools/check/all.sh
 node design/typecheck.mjs
 node design/build.mjs
 "$PY" design/shot.py --name smoke
+node --test site/tests/site.test.mjs
 node lobby/check.mjs
 "$PY" lobby/shot.py --name smoke
 "$PY" lobby/test_account.py
