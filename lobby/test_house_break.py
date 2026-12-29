@@ -56,6 +56,9 @@ async def with_google(base):
             await expect(side.locator('> *')).to_have_count(1)
             if status == 'filled':
                 assert await side.locator('ins').evaluate('e => [e.offsetWidth, e.offsetHeight]') == [300, 600]
+                await page.wait_for_timeout(900)  # it slides in
+                ad_box, game_box = await side.bounding_box(), await page.locator('#play').bounding_box()
+                assert ad_box['x'] >= 0 and game_box['x'] - ad_box['x'] - ad_box['width'] >= 150, (ad_box, game_box)  # Google's distance
                 await page.set_viewport_size({'width': 1280, 'height': 720})
                 await expect(side).to_be_hidden()
             assert not errors, set(errors)
@@ -95,18 +98,18 @@ async def check(base):
                     await page.wait_for_function("!document.body.classList.contains('game-loading') && !!window.game")
                     await expect(ad).to_have_count(0)
                     await page.evaluate("sessionStorage.removeItem('gamuko.adAt')")
-            # beside the game: only where a column of its size is free, 150 px away from the game
+            # our own ad fills the free column to the left of the game, never over it; none on a narrow window
             side = page.locator('.side-ad')
             if name == 'wide':
                 await expect(side.locator('a')).to_have_attribute('rel', 'sponsored noopener noreferrer')
-                for width, height, kind in ((1677, 892, '300x600'), (1280, 720, '160x600'), (1366, 640, '300x250')):
+                for width, height in ((1677, 892), (1280, 720), (1366, 640)):
                     await page.set_viewport_size({'width': width, 'height': height})
-                    await expect(page.locator(f'.side-ad[data-size="{kind}"]')).to_be_visible()
+                    await expect(side.locator('a')).to_be_visible()
                     await page.wait_for_timeout(900)
-                    await page.screenshot(path=str(SHOTS / f'side-ad-{kind}.png'))
+                    await page.screenshot(path=str(SHOTS / f'side-ad-{width}x{height}.png'))
                     ad_box, game_box = await side.bounding_box(), await page.locator('#play').bounding_box()
-                    assert ad_box['x'] - game_box['x'] - game_box['width'] >= 150 and ad_box['x'] + ad_box['width'] <= width, (kind, ad_box, game_box)
-                    assert ad_box['y'] >= 0 and ad_box['y'] + ad_box['height'] <= height, (kind, ad_box)
+                    assert ad_box['x'] >= 0 and ad_box['x'] + ad_box['width'] <= game_box['x'], (width, ad_box, game_box)
+                    assert ad_box['y'] >= 0 and ad_box['y'] + ad_box['height'] <= height, (width, ad_box)
                 await page.set_viewport_size({'width': 900, 'height': 900})
             await expect(side).to_be_hidden()
             assert not google and not errors, (google, set(errors))
