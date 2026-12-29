@@ -38,9 +38,10 @@ async def open_lobby(pw, base, query='', size=None, live=False, blocked=False, s
 
     async def with_slots(route):
         code = (SITE / 'out/lobby.js').read_text(encoding='utf8')
-        code, n = re.subn(r'slots: \{ top: [^}]*\}', 'slots: { top: "111", between: "222", bottom: "333" }', code, count=1)
+        code, n = re.subn(r'slots:\s*\{\s*top:[^}]*\}', 'slots: { top: "111", between: "222", bottom: "333" }', code, count=1)
         assert n == 1, 'ads.json not found in the bundle'
-        code = code.replace('googlePercent: 90,', 'googlePercent: 100,')
+        code, n = re.subn(r'googlePercent:\s*\d+', 'googlePercent: 100', code)  # minified in CI
+        assert n, 'googlePercent not found in the bundle'
         await route.fulfill(content_type='text/javascript', body=code)
 
     await page.route('https://pagead2.googlesyndication.com/**', answer)
