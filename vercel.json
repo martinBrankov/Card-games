@@ -71,6 +71,7 @@
     { "source": "/lobby/backoffice", "destination": "/lobby/backoffice/", "permanent": true },
     { "source": "/team", "destination": "/team/", "permanent": true },
     { "source": "/za-nas", "destination": "/za-nas/", "permanent": true },
+    { "source": "/kontakti", "destination": "/kontakti/", "permanent": true },
     { "source": "/igri", "destination": "/igri/", "permanent": true },
     { "source": "/igri/:page([a-z0-9-]+)", "destination": "/igri/:page/", "permanent": true }
   ],

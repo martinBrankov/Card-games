@@ -139,3 +139,26 @@ test('a page opened anew gets the table as it is, without the announcements befo
     assert.equal(views[0].whole, true);
     assert.deepEqual(views[0].events ?? [], []);
 });
+
+test('bot-players of the platform meet people like people: profile, record, results, and free again afterwards', async (t) => {
+    const { server, outcomes, quits, clients: [a] } = tables(t, ludoOnline, 60_000, 0.01, ['a']);
+    const record = { rating: 1300, wins: 5, losses: 2, leaves: 1, drops: 0 };
+    const personas = ['x', 'y', 'z'].map((id) => ({ id, name: 'Име ' + id, record }));
+    let free = 0;
+    assert.equal(server.seatPlayers(personas.slice(1), () => free++), false, 'they take exactly the free seats');
+    a.accepts = false;
+    assert.equal(server.seatPlayers(personas, () => free++), true);
+    assert.deepEqual(a.last('match:found').players[0], { name: 'Име x', record });
+    assert.equal(a.last('match:off').own, true);
+    assert.deepEqual([free, server.waitingIds, server.avoids(idOf('a')[0], JSON.stringify(['', 'x']))], [1, idOf('a'), true]);
+    a.accepts = true;
+    server.seatPlayers(personas, () => free++);
+    assert.equal(a.last('table:start'), undefined, 'they look at the player first');
+    await until(() => a.last('table:start'));
+    assert.deepEqual(a.last('table:start').players.map((p: any) => p.bot), [false, false, false, false]);
+    assert.equal(server.openTable({ operator: 'o', player: 'a' })!.opponents.length, 3);
+    assert.equal(free, 1);
+    a.send('match:leave');
+    assert.deepEqual([outcomes[0].lost, outcomes[0].against!.length], [idOf('a'), 3]);
+    assert.deepEqual([quits, free, server.roomCount], [[[idOf('a')[0], 'leave']], 2, 0]);
+});

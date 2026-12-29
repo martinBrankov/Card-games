@@ -70,3 +70,21 @@ test('campaigns are validated and saved only for the chosen operator', async () 
         assert.throws(() => checkValue('lobby', { ...lobby, houseAds: bad }), { status: 400 });
     }
 });
+
+test('existing site lobby upgrades old categories on read without changing other operators', async () => {
+    const store = siteStore({ sqlite: ':memory:' });
+    await store.start(['gamuko', 'partner']);
+    const old = {
+        categories: [
+            {id:'more', name:'Други', games:[{id:'sky-bridges', hidden:true}]},
+            {id:'adventures', name:'3D приключения', games:[]},
+        ],
+    };
+    for (const scope of ['gamuko', 'partner']) await store.save(scope, 'lobby', old, 1, 'admin');
+    const site = store.read('gamuko', 'lobby');
+    assert.equal(site.version, 2);
+    assert.deepEqual(site.value.categories[1].games, old.categories[0].games);
+    assert.deepEqual(site.value.categories[0].games, []);
+    assert.deepEqual(store.read('partner','lobby').value, old);
+    await store.close();
+});

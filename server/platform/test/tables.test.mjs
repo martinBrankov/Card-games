@@ -17,12 +17,12 @@ async function tables(t, name, games, bots) {
         if (path === '/player') return { id: body.player, rating: 1200, record: RECORD };
         if (path === '/outcome') return { records: [...body.won, ...body.lost, ...body.drew].map(() => RECORD) };
         if (path === '/quit') return { record: RECORD };
-        return bots;
+        return typeof bots === 'function' ? bots(path, body) : bots;
     });
     const port = await freePort();
     await service(t, bundle(t, name, games), port, {
         GAME_PORT: port, AUTH_PORT: auth.port, POLICY_PORT: policy.port, BOT_PORT: seats.port,
-        SERVICE_KEY: key('s'), BOT_KEY: key('b'), CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
+        SERVICE_KEY: key('s'), BOT_KEY: key('b'), PERSONA_SEARCH_MS: '0-1', CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
     });
     /** Redeems a ticket and opens the socket of a player; `frames`: what came. */
     const sit = async (player, game, target = game, { accepts = true, ...options } = {}) => {
@@ -94,6 +94,42 @@ test('bots sit down where the operator allows them and the player says yes', asy
     ann.send('table:bots', { yes: true });
     await until(() => ann.frames.filter((f) => f.type === 'table:view').length > 20);
     assert.ok(ann.frames.filter((f) => f.type === 'table:view').length > 20, 'the server moves the puck');
+});
+
+test('bot-players take the free seats like people, without a question, and are free again when the table is gone', async (t) => {
+    const calls = [];
+    let free = [];
+    const sit = await tables(t, 'tables', ['hearts', 'poker'], (path, body) => {
+        calls.push([path, body]);
+        if (path === '/seat') return { personas: free.length >= body.count ? free.slice(0, body.count) : [] };
+        return path === '/admit' ? { enabled: true, delay: 5, persona: true } : {};
+    });
+    const names = ['Гошо_77', 'Mimi', 'Rook_12'];
+    free = names.map((name, i) => ({ id: 'persona-' + i, name, rating: 1200 }));
+    const ann = await sit('ann', 'hearts');
+    ann.send('table:join');
+    await until(() => ann.last('table:view'));
+    assert.equal(ann.last('table:botOffer'), undefined, 'nobody asks');
+    const others = ann.last('table:start').players.slice(1);
+    assert.deepEqual(others.map((p) => p.name).sort(), [...names].sort());
+    assert.ok(others.every((p) => p.bot === false && p.contact.startsWith('persona-')));
+    assert.ok(!calls.some(([path]) => path === '/release'));
+    ann.send('table:leave');
+    await until(() => calls.filter(([path]) => path === '/release').length === 3);
+    assert.deepEqual(calls.filter(([path]) => path === '/release').map(([, b]) => b.id).sort(), free.map((p) => p.id));
+
+    // None at a game with stakes; without enough free ones the player is asked about plain bots.
+    const seats = calls.filter(([path]) => path === '/seat').length;
+    const bob = await sit('bob', 'poker');
+    bob.send('table:join');
+    await until(() => bob.last('table:botOffer'));
+    assert.equal(calls.filter(([path]) => path === '/seat').length, seats);
+    free = [];
+    const eve = await sit('eve', 'hearts');
+    eve.send('table:join');
+    await until(() => eve.last('table:botOffer'));
+    assert.ok(eve.last('table:botOffer'));
+    assert.equal(eve.last('table:start'), undefined);
 });
 
 for (const variant of ['tapa','dilbara']) test('private tabla games exclude the public queue and start ' + variant, async t => {

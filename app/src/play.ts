@@ -50,7 +50,11 @@ let table: CardTheme | null = null;
 if (palette && info && skin === 'emerald') {
     try {
         const { prepareTable } = await import('./core/belotEmerald/sharedTable');
-        table = await prepareTable(palette, info.name, info.id, pictures);
+        // Online tables skip the lobby gate. Avoid delaying their connection for a cosmetic lookup.
+        const kinds = params.has('server') ? undefined : (await lobby)?.categories;
+        const category = params.has('server') ? (await flags)?.categoryOf?.[info.id]
+            : kinds?.find(c => c.games?.some(g => g.id === info.id))?.id;
+        table = await prepareTable(palette, info.name, info.id, pictures, category);
     } catch (error) {
         console.error('Card table could not load', error);
     }

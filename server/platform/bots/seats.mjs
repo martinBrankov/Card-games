@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { address, post } from '../http.mjs';
 import { isGuest } from '../guests.mjs';
-import { TABLE_GAMES } from '../games.mjs';
+import { TABLE_GAMES, engineRegistry } from '../games.mjs';
 
 const call = (path, data, timeout) => post(address(process.env.BOT_PORT) + path, process.env.BOT_KEY, data, timeout);
 /** A chess bot stays at a finished table this long for a new game, then leaves. */
@@ -175,9 +175,19 @@ function personaSeat(engine, game, persona) {
 }
 
 /** The personas one of these players has just looked away from. */
-const shunned = (engine, ids) => [...met].filter((id) => ids.some((other) => engine.avoids?.(other, JSON.stringify(['', id, undefined]))));
+const shunned = (engine, ids, key = ['', undefined]) =>
+    [...met].filter((id) => ids.some((other) => engine.avoids?.(other, JSON.stringify([key[0], id, ...key.slice(1)]))));
 /** The personas seated lately (few: they are asked about only while somebody avoids them). */
 const met = new Set();
+function remember({ id }) {
+    met.add(id);
+    setTimeout(() => met.delete(id), 600000).unref();
+}
+/** The usual rating of the people who wait. */
+function ratingOf(engine, ids) {
+    const known = ids.map((id) => engine.ratingOf?.(id)).filter(Number.isFinite);
+    return known.length ? known.reduce((a, b) => a + b, 0) / known.length : undefined;
+}
 
 export function matchmaker(game, pools, resolve) {
     if (!process.env.BOT_PORT || !['belot', 'chess'].includes(game)) return;
@@ -218,13 +228,10 @@ export function matchmaker(game, pools, resolve) {
             // First a persona, if a free one plays this game now: it sits down like a person who was looking too.
             if (policy.persona && Date.now() - since >= group.search && Date.now() - group.tried >= 3000) {
                 group.tried = Date.now();
-                const known = ids.map((id) => group.engine.ratingOf?.(id)).filter(Number.isFinite);
-                const rating = known.length ? known.reduce((a, b) => a + b, 0) / known.length : undefined;
-                const { personas = [] } = await call('/seat', { game, count: size - ids.length, rating, avoid: shunned(group.engine, ids) }).catch(() => ({}));
+                const { personas = [] } = await call('/seat', { game, count: size - ids.length, rating: ratingOf(group.engine, ids), avoid: shunned(group.engine, ids) }).catch(() => ({}));
                 if (personas.length && personas.length === size - ids.length && (await stillHere())) {
                     for (const persona of personas) {
-                        met.add(persona.id);
-                        setTimeout(() => met.delete(persona.id), 600000).unref();
+                        remember(persona);
                         personaSeat(group.engine, game, persona);
                     }
                     group.queue = null;
@@ -252,6 +259,55 @@ export function matchmaker(game, pools, resolve) {
             if (!group.private || group.privateBots) poll(pool, group).catch(() => {
                 /* A revoked pool cannot receive new seats. */
             });
+    }, 1000).unref();
+}
+
+/**
+ * The common tables (app/src/game/online): whoever has looked for a few seconds gets free personas at the empty seats. The
+ * game's own bot plays for them at the table, so all there is to do here is to hold them (`/touch`) until they are free
+ * again (`/release`: somebody looked for other players, or the table is gone). Without enough free ones the table asks about plain bots, as before.
+ */
+export function tablePersonas(game, pools) {
+    if (!process.env.BOT_PORT || !engineRegistry[game]?.personas) return;
+    async function poll(pool, group) {
+        const { engine } = group;
+        const ids = engine.waitingIds;
+        const snapshot = JSON.stringify(ids);
+        if (!ids.length || group.queue !== snapshot) {
+            group.queue = ids.length ? snapshot : null;
+            group.next = Date.now() + randomInt(SEARCH_MS[0], (SEARCH_MS[1] ?? SEARCH_MS[0]) + 1);
+            return;
+        }
+        if (group.checking || !group.bots.enabled || !group.bots.persona || Date.now() < group.next) return;
+        group.checking = true;
+        try {
+            const { personas = [] } = await call('/seat', { game, count: engine.game.seats - ids.length, rating: ratingOf(engine, ids), avoid: shunned(engine, ids, ['']) }).catch(() => ({}));
+            const release = () => {
+                for (const { id } of personas) call('/release', { id }).catch(() => undefined);
+            };
+            let keep;
+            const same = pools.get(pool) === group && snapshot === JSON.stringify(engine.waitingIds);
+            const seated = same && engine.seatPlayers(personas, () => {
+                clearInterval(keep);
+                release();
+            });
+            if (!seated) {
+                release();
+                group.next = Date.now() + 3000;
+                return;
+            }
+            personas.forEach(remember);
+            keep = setInterval(() => {
+                for (const { id } of personas) call('/touch', { id, game }).catch(() => undefined);
+            }, 120000);
+            keep.unref();
+            group.queue = null;
+        } finally {
+            group.checking = false;
+        }
+    }
+    setInterval(() => {
+        for (const [pool, group] of pools) if (!group.private) poll(pool, group).catch(() => undefined);
     }, 1000).unref();
 }
 

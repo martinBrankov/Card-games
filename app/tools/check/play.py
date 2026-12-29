@@ -154,7 +154,7 @@ async def check_header(page, game: str) -> list[str]:
       if (!document.querySelector('#play-controls.adventure')) return [];
       const layer = __PIXI_APP__.stage.getChildByLabel('play-controls', true);
       const logo = layer.getChildByLabel('game-logo', true).getBounds();
-      const textY = logo.top + logo.height * (game === 'pinball' ? .5 : .72);
+      const textY = logo.top + logo.height * (game === 'pinball' ? .654 : .72);
       const errors = [];
       for (const id of ['game-menu', 'mute', 'adventure-pause']) {
         const button = layer.getChildByLabel(id, true);

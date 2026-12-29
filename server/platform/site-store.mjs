@@ -14,7 +14,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseFlags } from '../../shared/flags.ts';
 import { validHouseAds } from '../../shared/houseAds.ts';
-import { parseRules } from '../../shared/siteRules.ts';
+import { currentCategories, parseRules } from '../../shared/siteRules.ts';
 import { repoFile } from './files.mjs';
 import {
     copies, databaseSettings, LOGIN, makeLogin, openDatabase, savedLogin, saveLogin, writeWhole, wrongPassword,
@@ -181,7 +181,11 @@ export function siteStore({ file, snapshot, connection = databaseSettings, sqlit
     }
 
     function read(scope, name) {
-        return rows.get(scope + '/' + name) ?? { value: fromFiles(scope, name), version: 0, updatedAt: null, updatedBy: 'files' };
+        const row = rows.get(scope + '/' + name);
+        if (!row) return { value: fromFiles(scope, name), version: 0, updatedAt: null, updatedBy: 'files' };
+        if (name === 'lobby' && (scope === GLOBAL || scope === (process.env.SITE_OPERATOR || 'gamuko')))
+            return { ...row, value: currentCategories(row.value) };
+        return row;
     }
 
     /** Keeps the settings as they are now for a start without the database. */

@@ -100,6 +100,7 @@ export class LobbyPage {
             page.element.querySelector('.page-inner')?.append(h('footer', { class: 'lobby-foot' },
                 h('a', { href: '../igri/' }, 'Описания и правила'),
                 h('a', { href: '../za-nas/' }, 'За нас'),
+                h('a', { href: '../kontakti/' }, 'Контакти'),
                 h('a', { href: 'privacy.html' }, 'Поверителност и реклами'),
                 h('a', { href: 'privacy.html#ads', 'data-ad-settings': '' }, 'Настройки за реклами')));
         this.scenes.watch(this.pages[0].sections.map((s) => ({ kind: s.category.id, element: s.element })), end);

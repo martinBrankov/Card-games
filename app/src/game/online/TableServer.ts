@@ -60,16 +60,40 @@ interface Choice {
 
 type Loss = 'left' | 'time';
 
+interface Contestant {
+    id: string;
+    seat: number;
+}
+
 interface Table {
     seats: (Player | null)[];
     names: { name: string; bot: boolean; contact?: string }[];
     core: TableCore;
-    /** People at the start of this game: with one there is nobody to win against. */
+    /** People and bot-players at the start of this game: with one there is nobody to win against. */
     people: number;
     /** The result of this game is known: what happens after it changes nobody's record. */
     settled: boolean;
     choice?: Choice;
     empty?: ReturnType<typeof setTimeout>;
+    /** The bot-players by seat: the game's own bot plays for them. */
+    personas: (Guest | null)[];
+}
+
+/** A bot-player of the platform: it sits down under its own name and record, the game's own bot plays for it. */
+export interface TablePersona {
+    id: string;
+    name: string;
+    record?: PlayerRecord;
+}
+
+/** A bot-player who was found for somebody or sits at a table. */
+interface Guest {
+    /** Its id in results, like a player's. */
+    id: string;
+    persona: TablePersona;
+    /** Those who came together, and what to do once they are free again. */
+    party: { done: () => void };
+    timer?: ReturnType<typeof setTimeout>;
 }
 
 const BOT_NAMES = ['Иво', 'Рада', 'Марти', 'Деси', 'Крис', 'Нели', 'Филип', 'Ася', 'Виктор', 'Лора', 'Стефан', 'Яна'];
@@ -102,6 +126,8 @@ export class TableServer implements LocalServer {
     private readonly players = new Map<string, Player>();
     private readonly records = new Map<string, PlayerRecord>();
     private waiting: Player[] = [];
+    /** The bot-players who were found and have not sat down yet. */
+    private readonly guests = new Map<string, Guest>();
     private readonly tables = new Set<Table>();
     private readonly random: () => number;
     private readonly variant?: string;
@@ -125,8 +151,10 @@ export class TableServer implements LocalServer {
             {
                 card: (id) => this.card(id),
                 tell: (id, type, payload) => this.tell(this.players.get(id), type, payload),
-                seat: (people) => this.seat(people.map((id) => this.players.get(id)!)),
-                back: (rest, by, gone) => {
+                seat: (people) => this.seat(people),
+                back: (all, by, gone) => {
+                    this.release(all);
+                    const rest = all.filter((id) => this.players.has(id));
                     const again = [...rest, ...(gone ? [] : [by])].map((id) => this.players.get(id)!);
                     if (!gone) this.wait(this.players.get(by)!);
                     this.waiting = [...again.slice(0, rest.length), ...this.waiting, ...again.slice(rest.length)];
@@ -160,6 +188,42 @@ export class TableServer implements LocalServer {
         return { left: seated.table.core.clock(seated.seat), opponents: this.opponents(seated) };
     }
 
+    /** A waiting player's rating, if known. */
+    ratingOf(id: string): number | undefined {
+        return this.records.get(id)?.rating;
+    }
+
+    /** One of the two looked for somebody else a moment ago. */
+    avoids(a: string, b: string): boolean {
+        return this.matchmaking.avoids(a, b);
+    }
+
+    /** The people who may sit down together with bot-players now, by id; the first in the queue is always there. */
+    get waitingIds(): string[] {
+        const group: string[] = [];
+        for (const { id } of this.waiting) if (!group.some((other) => this.avoids(id, other))) group.push(id);
+        return group.slice(0, this.game.seats - 1);
+    }
+
+    /**
+     * `waitingIds` meet these bot-players, who take exactly the free seats; `done`: they are free again (somebody looked
+     * for other players, or the table is gone). False: the numbers do not fit any more, nobody met.
+     */
+    seatPlayers(personas: readonly TablePersona[], done: () => void): boolean {
+        const people = this.waitingIds;
+        if (!people.length || !personas.length || people.length + personas.length !== this.game.seats) return false;
+        const party = { done };
+        const guests = personas.map((persona): Guest => ({ id: JSON.stringify(['', persona.id]), persona, party }));
+        for (const guest of guests) {
+            this.guests.set(guest.id, guest);
+            // it looks at the others like a person, and plays with everybody
+            guest.timer = setTimeout(() => this.matchmaking.answer(guest.id, true), (1200 + Math.random() * 3800) * this.pace);
+        }
+        this.meet([...people, ...guests.map((guest) => guest.id)]);
+        this.tellWaiting();
+        return true;
+    }
+
     connect(peer: ServerPeer, identity?: TableIdentity): ServerSession {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player]);
@@ -180,6 +244,7 @@ export class TableServer implements LocalServer {
         this.matchmaking.dispose();
         for (const table of this.tables) this.close(table);
         for (const player of this.players.values()) this.stopTimers(player);
+        this.release([...this.guests.keys()]);
         this.players.clear();
         this.records.clear();
         this.waiting = [];
@@ -314,9 +379,10 @@ export class TableServer implements LocalServer {
         const counts = this.running(table) && !table.settled && table.people > 1;
         const out = table.core.out?.(seat) ?? false;
         table.seats[seat] = null;
-        const winners = counts && !out ? this.winners(table, seat, others) : [];
+        const rest = this.contestants(table);
+        const winners = counts && !out ? this.winners(table, seat, rest) : [];
         if (counts) {
-            const against = others.filter((p) => !this.partners(seat, p.seat)).map((p) => p.id);
+            const against = rest.filter((p) => !this.partners(seat, p.seat)).map((p) => p.id);
             this.onOutcome?.({ won: winners.map((p) => p.id), lost: [player.id], drew: [], against });
             if (why === 'left' && !out) this.onQuit?.(player.id, 'leave');
         }
@@ -335,7 +401,13 @@ export class TableServer implements LocalServer {
     }
 
     private opponents(player: Player): string[] {
-        return this.others(player).filter((p) => !this.partners(player.seat, p.seat)).map((p) => p.name);
+        const { seats, personas, names } = player.table!;
+        return names.flatMap(({ name }, seat) => (seat !== player.seat && (seats[seat] || personas[seat]) && !this.partners(player.seat, seat) ? [name] : []));
+    }
+
+    /** Everybody whose games are counted: the people and the bot-players at the table. */
+    private contestants(table: Table): Contestant[] {
+        return table.seats.flatMap((p, seat) => { const one = p ?? table.personas[seat]; return one ? [{ id: one.id, seat }] : []; });
     }
 
     private partners(a: number, b: number): boolean {
@@ -352,18 +424,32 @@ export class TableServer implements LocalServer {
         clearTimeout(table.choice?.timer);
         table.core.dispose();
         this.tables.delete(table);
+        for (const party of new Set(table.personas.map((guest) => guest?.party))) party?.done();
+    }
+
+    /** These bot-players do not sit down after all. */
+    private release(ids: string[]): void {
+        const parties = new Set<Guest['party']>();
+        for (const id of ids) {
+            const guest = this.guests.get(id);
+            if (!guest) continue;
+            clearTimeout(guest.timer);
+            this.guests.delete(id);
+            parties.add(guest.party);
+        }
+        for (const party of parties) party.done();
     }
 
     // ---------------------------------------------------------------- the opponents left
 
     /** Who has won now that `seat` is free: the people who still play, if they are all on one side and not on that one. */
-    private winners(table: Table, seat: number, rest: Player[]): Player[] {
+    private winners(table: Table, seat: number, rest: Contestant[]): Contestant[] {
         const active = rest.filter((p) => !table.core.out?.(p.seat));
         const oneSide = active.every((p) => p === active[0] || this.partners(p.seat, active[0].seat));
         return active.length && oneSide && !this.partners(seat, active[0].seat) ? active : [];
     }
 
-    private offerBot(table: Table, seat: number, winners: Player[], asked: Player[], question: Choice['question']): void {
+    private offerBot(table: Table, seat: number, winners: Contestant[], asked: Player[], question: Choice['question']): void {
         table.settled = true;
         table.core.pause();
         const ms = CHOICE_MS * this.pace;
@@ -421,7 +507,8 @@ export class TableServer implements LocalServer {
     }
 
     private card(id: string): MetPlayer {
-        return { name: this.players.get(id)?.name ?? 'Играч', record: this.records.get(id) };
+        const guest = this.guests.get(id)?.persona;
+        return guest ? { name: guest.name, record: guest.record } : { name: this.players.get(id)?.name ?? 'Играч', record: this.records.get(id) };
     }
 
     // ---------------------------------------------------------------- waiting
@@ -450,10 +537,9 @@ export class TableServer implements LocalServer {
     }
 
     private meet(ids: string[]): void {
-        const people = ids.map((id) => this.players.get(id)!);
-        this.waiting = this.waiting.filter((p) => !people.includes(p));
-        if (this.meets && people.length > 1) this.matchmaking.propose(ids);
-        else this.seat(people);
+        this.waiting = this.waiting.filter((p) => !ids.includes(p.id));
+        if (this.meets && ids.length > 1) this.matchmaking.propose(ids);
+        else this.seat(ids);
     }
 
     /** Asks whoever has waited long enough whether bots may take the free seats. */
@@ -483,7 +569,14 @@ export class TableServer implements LocalServer {
         this.tellWaiting();
     }
 
-    private seat(people: Player[]): void {
+    /** `ids`: people and bot-players; the seats left over are for plain bots. */
+    private seat(ids: string[]): void {
+        const people = ids.flatMap((id) => this.players.get(id) ?? []);
+        const guests = ids.flatMap((id) => this.guests.get(id) ?? []);
+        for (const guest of guests) {
+            clearTimeout(guest.timer);
+            this.guests.delete(guest.id);
+        }
         const seats: (Player | null)[] = Array.from({ length: this.game.seats }, (_, i) => people[i] ?? null);
         const names = [...BOT_NAMES];
         for (const list of [seats, names]) {
@@ -492,9 +585,14 @@ export class TableServer implements LocalServer {
                 [list[i], list[j]] = [list[j], list[i]];
             }
         }
+        const personas = seats.map((p) => (p ? null : guests.shift() ?? null));
         const table = {
-            seats, people: people.length, settled: false,
-            names: seats.map((p, i) => ({ name: p?.name ?? 'Бот ' + names[i], bot: !p, contact: p?.contact })),
+            seats, personas, people: ids.length, settled: false,
+            names: seats.map((p, i) => {
+                if (p) return { name: p.name, bot: false, contact: p.contact };
+                const persona = personas[i]?.persona;
+                return persona ? { name: persona.name, bot: false, contact: persona.id } : { name: 'Бот ' + names[i], bot: true };
+            }),
         } as Table;
         const everybody = () => table.seats.filter((p): p is Player => p !== null);
         const host: TableHost = {
@@ -502,7 +600,7 @@ export class TableServer implements LocalServer {
             random: this.random,
             pace: this.pace,
             turnMs: this.turnMs,
-            people: people.length,
+            people: ids.length,
             isHuman: (seat) => table.seats[seat] !== null,
             isPresent: (seat) => Boolean(table.seats[seat]?.peer),
             send: (seat, type, payload) => {
@@ -514,7 +612,7 @@ export class TableServer implements LocalServer {
             forfeit: (seat) => this.dismiss(table.seats[seat], 'time'),
             finish: (winners) => {
                 if (winners && !table.settled && table.people > 1) {
-                    const ids = (test: (seat: number) => boolean) => everybody().filter((p) => test(p.seat)).map((p) => p.id);
+                    const ids = (test: (seat: number) => boolean) => this.contestants(table).filter((p) => test(p.seat)).map((p) => p.id);
                     const draw = !winners.length;
                     this.onOutcome?.({ won: ids((s) => winners.includes(s)), lost: ids((s) => !draw && !winners.includes(s)), drew: draw ? ids(() => true) : [] });
                 }
@@ -523,7 +621,7 @@ export class TableServer implements LocalServer {
             },
             begin: () => {
                 table.settled = false;
-                table.people = everybody().length;
+                table.people = this.contestants(table).length;
                 for (const player of everybody()) this.tellPlaying(player);
             },
         };

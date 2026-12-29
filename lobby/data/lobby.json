@@ -1,5 +1,6 @@
 {
     "title": "Игри",
+    "categoryRevision": 1,
     "allLabel": "Всички",
     "defaultShape": "square",
     "play": "Играй",
@@ -105,7 +106,8 @@
                 { "id": "slide-merge", "shape": "square", "mark": "◎", "badge": "Ново" },
                 { "id": "pearl-snake", "shape": "square", "mark": "◉", "badge": "Ново" },
                 { "id": "hangman", "shape": "square", "mark": "А" },
-                { "id": "mahjong", "shape": "hero", "mark": "🀄︎" }
+                { "id": "mahjong", "shape": "hero", "mark": "🀄︎" },
+                { "id": "bulls-cows", "shape": "square", "mark": "🐂", "badge": "Ново" }
             ]
         },
         {
@@ -126,7 +128,6 @@
                 { "id": "gomoku", "shape": "square", "mark": "✚" },
                 { "id": "tic-tac-toe", "shape": "square", "mark": "✕", "badge": "Ново" },
                 { "id": "connect-four", "shape": "square", "mark": "◉", "badge": "Ново" },
-                { "id": "bulls-cows", "shape": "square", "mark": "🐂", "badge": "Ново" },
                 { "id": "dominoes", "shape": "wide", "mark": "🁫", "badge": "Ново" },
                 { "id": "halma", "shape": "square", "mark": "✡", "badge": "Ново" },
                 { "id": "xiangqi", "shape": "tall", "mark": "帥", "badge": "Ново" },
@@ -154,7 +155,10 @@
                 { "id": "wild-west", "shape": "square", "mark": "🐎", "badge": "3D", "focus": "50% 5%" },
                 { "id": "savanna", "shape": "square", "mark": "🦁", "badge": "3D", "focus": "50% 5%" },
                 { "id": "sky-bridges", "shape": "square", "mark": "🧱", "badge": "3D" },
-                { "id": "super-rabbit", "shape": "square", "mark": "🐰", "badge": "Ново" }
+                { "id": "super-rabbit", "shape": "square", "mark": "🐰", "badge": "Ново" },
+                { "id": "forest-sprint", "shape": "square", "mark": "🦊", "badge": "3D" },
+                { "id": "wild", "shape": "square", "mark": "🐺", "badge": "3D", "focus": "50% 5%" },
+                { "id": "tank-guard", "shape": "square", "mark": "✪", "badge": "Ново" }
             ]
         },
         {
@@ -170,7 +174,6 @@
                 { "id": "merge", "shape": "square", "mark": "◎" },
                 { "id": "slingshot", "shape": "landscape", "mark": "➶" },
                 { "id": "cannons", "shape": "square", "mark": "✹", "badge": "Ново" },
-                { "id": "snake", "shape": "square", "mark": "§", "badge": "Ново" },
                 { "id": "bricks", "shape": "square", "mark": "▭", "badge": "Ново" },
                 { "id": "table-tennis", "shape": "square", "mark": "🏓", "badge": "Ново" },
                 { "id": "bowling", "shape": "square", "mark": "🎳", "badge": "Ново" },
@@ -180,12 +183,7 @@
                 { "id": "curling", "shape": "square", "mark": "◉", "badge": "Ново" },
                 { "id": "archery", "shape": "square", "mark": "🎯", "badge": "Ново" },
                 { "id": "fishing", "shape": "square", "mark": "🎣", "badge": "Ново" },
-                { "id": "flappy", "shape": "square", "mark": "🕊", "badge": "Ново" },
-                { "id": "tank-guard", "shape": "square", "mark": "✪", "badge": "Ново" },
-                { "id": "space-shooter", "shape": "square", "mark": "🚀", "badge": "Ново" },
-                { "id": "forest-sprint", "shape": "square", "mark": "🦊", "badge": "3D" },
-                { "id": "wild", "shape": "square", "mark": "🐺", "badge": "3D", "focus": "50% 5%" },
-                { "id": "runner", "shape": "square", "mark": "🦊", "badge": "Ново" }
+                { "id": "flappy", "shape": "square", "mark": "🕊", "badge": "Ново" }
             ]
         },
         {
@@ -200,7 +198,8 @@
                 { "id": "ramp", "shape": "square", "mark": "⟋" },
                 { "id": "rails", "shape": "wide", "mark": "╬" },
                 { "id": "draw-path", "shape": "square", "mark": "✎" },
-                { "id": "contraption", "shape": "square", "mark": "⚙" }
+                { "id": "contraption", "shape": "square", "mark": "⚙" },
+                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "badge": "Ново" }
             ]
         },
         {
@@ -225,8 +224,10 @@
             "color": "#2b2d5a",
             "rest": true,
             "games": [
-                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "badge": "Ново" },
-                { "id": "associations", "shape": "tall", "mark": "✧", "badge": "Онлайн" }
+                { "id": "associations", "shape": "tall", "mark": "✧", "badge": "Онлайн" },
+                { "id": "snake", "shape": "square", "mark": "§", "badge": "Ново" },
+                { "id": "runner", "shape": "square", "mark": "🦊", "badge": "Ново" },
+                { "id": "space-shooter", "shape": "square", "mark": "🚀", "badge": "Ново" }
             ]
         }
     ]

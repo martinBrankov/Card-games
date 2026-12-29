@@ -1,4 +1,6 @@
 import { loadPackManifest } from '../game/assetPacks';
+import { categoryMark } from './categoryMark';
+import { GAME_CATEGORIES } from '../game/categories.generated';
 import { adventureTheme } from './adventure';
 import { FillGradient, Rectangle, Texture } from 'pixi.js';
 import type { PictureQueue } from '../game/PictureQueue';
@@ -101,12 +103,9 @@ async function portraits(pictures?: PictureQueue) {
     })));
 }
 
-// Same row-major atlas order as the mission buttons. No extra download for other games.
-const adventures = ['savanna','wild-west','star-voyage','last-light','eagle-flight','ridge-rally',
-    'my-kingdom','lost-island','reef-hunter','dino-valley','dragon-rider'];
-async function title(name: string, p: Palette, gameId: string) {
+async function title(name: string, p: Palette, gameId: string, category: string) {
     await loadEmeraldFonts();
-    const mark = await svg(100,100,'<use href="#mark"/>',p);
+    const mark = await svg(100,100,categoryMark(category),p);
     const c = p.adventure ? canvas(960, 208) : canvas(768, 160);
     c.font = '700 110px EmeraldLora, serif';
     c.fillStyle = '#fff2ce';
@@ -115,42 +114,53 @@ async function title(name: string, p: Palette, gameId: string) {
     let titleCenterY = 0.5;
     const badge = p.adventure ? canvas(120, 120) : canvas(100, 100);
     if (p.adventure) {
-        const index = adventures.indexOf(gameId);
-        const atlas = index < 0 ? undefined : await image('./asset-packs/adventures/art/icons.webp').catch(() => undefined);
-        c.translate(480, 62);
-        c.textAlign = 'center';
-        c.font = '700 83px EmeraldLora, serif';
-        // Use cap height so accents and descenders do not move the whole row.
-        const metrics = c.measureText('Н');
-        titleCenterY = (62 + 94 + (metrics.actualBoundingBoxDescent - metrics.actualBoundingBoxAscent) / 2) / c.canvas.height;
-        c.lineJoin = 'round';
-        // Soften only the backing, then taper it before the texture boundary on long titles.
-        c.save();
-        c.filter = 'blur(10px)';
-        c.strokeStyle = p.pauses ? '#001021c0' : '#08080ade';
-        c.lineWidth = 19;
-        c.strokeText(words, 0, 97, 924);
-        c.filter = 'none';
-        c.resetTransform();
-        c.globalCompositeOperation = 'destination-in';
-        for (const [x, y] of [[c.canvas.width, 0], [0, c.canvas.height]]) {
-            const fade = c.createLinearGradient(0, 0, x, y);
-            const edge = 24 / (x + y);
-            fade.addColorStop(0, 'transparent');
-            fade.addColorStop(edge, '#000');
-            fade.addColorStop(1 - edge, '#000');
-            fade.addColorStop(1, 'transparent');
-            c.fillStyle = fade;
-            c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+        // The cabinet uses its own lettering. Leave room above it for the same emblem.
+        const artwork = gameId === 'pinball'
+            ? await loadPackManifest('gold').then(pack => image(pack.urls.pinballTitle)).catch(() => undefined)
+            : undefined;
+        if (artwork) {
+            c.canvas.height = 100 + artwork.height;
+            titleCenterY = (100 + artwork.height / 2) / c.canvas.height;
+            c.drawImage(artwork, (c.canvas.width - artwork.width) / 2, 100);
+            c.translate(480, 62);
+            c.shadowColor = '#000a';
+            c.shadowOffsetY = 3;
+        } else {
+            c.translate(480, 62);
+            c.textAlign = 'center';
+            c.font = '700 83px EmeraldLora, serif';
+            // Use cap height so accents and descenders do not move the whole row.
+            const metrics = c.measureText('Н');
+            titleCenterY = (62 + 94 + (metrics.actualBoundingBoxDescent - metrics.actualBoundingBoxAscent) / 2) / c.canvas.height;
+            c.lineJoin = 'round';
+            // Soften only the backing, then taper it before the texture boundary on long titles.
+            c.save();
+            c.filter = 'blur(10px)';
+            c.strokeStyle = p.pauses ? '#001021c0' : '#08080ade';
+            c.lineWidth = 19;
+            c.strokeText(words, 0, 97, 924);
+            c.filter = 'none';
+            c.resetTransform();
+            c.globalCompositeOperation = 'destination-in';
+            for (const [x, y] of [[c.canvas.width, 0], [0, c.canvas.height]]) {
+                const fade = c.createLinearGradient(0, 0, x, y);
+                const edge = 24 / (x + y);
+                fade.addColorStop(0, 'transparent');
+                fade.addColorStop(edge, '#000');
+                fade.addColorStop(1 - edge, '#000');
+                fade.addColorStop(1, 'transparent');
+                c.fillStyle = fade;
+                c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+            }
+            c.restore();
+            c.strokeStyle = p.pauses ? '#0417289c' : '#0a0a0ca8';
+            c.lineWidth = 4;
+            c.shadowColor = '#000a';
+            c.shadowBlur = 9;
+            c.shadowOffsetY = 3;
+            c.strokeText(words, 0, 94, 924);
+            c.fillText(words, 0, 94, 924);
         }
-        c.restore();
-        c.strokeStyle = p.pauses ? '#0417289c' : '#0a0a0ca8';
-        c.lineWidth = 4;
-        c.shadowColor = '#000a';
-        c.shadowBlur = 9;
-        c.shadowOffsetY = 3;
-        c.strokeText(words, 0, 94, 924);
-        c.fillText(words, 0, 94, 924);
         const gold = c.createLinearGradient(0, -44, 0, 50);
         gold.addColorStop(0, '#fff3ac');
         gold.addColorStop(.54, '#ffd677');
@@ -166,33 +176,7 @@ async function title(name: string, p: Palette, gameId: string) {
         }
         // A separate transparent emblem keeps the title's text and shadow out of the menu.
         badge.translate(60, 60);
-        badge.fillStyle = badge.strokeStyle = gold;
-        if (atlas) badge.drawImage(atlas, index % 4 * 128, Math.floor(index / 4) * 128, 128, 128, -56, -56, 112, 112);
-        else if (gameId === 'pirate-seas') {
-            badge.lineWidth = 6;
-            badge.lineCap = 'round';
-            badge.beginPath();
-            for (let i = 0; i < 8; i++) {
-                badge.rotate(Math.PI / 4);
-                badge.moveTo(0, 0);
-                badge.lineTo(0, 53);
-            }
-            badge.moveTo(38, 0);
-            badge.arc(0, 0, 38, 0, Math.PI * 2);
-            badge.stroke();
-            badge.beginPath();
-            badge.arc(0, 0, 11, 0, Math.PI * 2);
-            badge.fill();
-        } else if (!p.pauses) badge.drawImage(mark, -46, -52, 92, 92);
-        else {
-            badge.beginPath();
-            badge.moveTo(0, -46);
-            badge.lineTo(38, 0);
-            badge.lineTo(0, 46);
-            badge.lineTo(-38, 0);
-            badge.closePath();
-            badge.fill();
-        }
+        badge.drawImage(mark, -46, -52, 92, 92);
         c.drawImage(badge.canvas, -60, -60);
     } else {
         const scale = Math.min(1, 750/(c.measureText(words).width+132));
@@ -211,23 +195,13 @@ async function title(name: string, p: Palette, gameId: string) {
         glyph.drawImage(await svg(64,64,icon(id).replace('currentColor','#ffffff'),p),0,0);
         icons.set(id, Texture.from(glyph.canvas, true));
     }));
-    if (gameId === 'pinball') {
-        const artwork = await loadPackManifest('gold').then(pack => image(pack.urls.pinballTitle)).catch(() => undefined);
-        if (artwork) {
-            // Classic lettering and stars sit on the centre line, without a crest above them.
-            titleCenterY = 0.5;
-            c.canvas.width = artwork.width;
-            c.canvas.height = artwork.height;
-            c.drawImage(artwork, 0, 0);
-        }
-    }
     return { title: c.canvas, titleCenterY, mark: Texture.from(badge.canvas, true), icons };
 }
 
 /** The Emerald table of a play page: Belot's deck, felt, portraits, crest and icons drawn in `palette`. */
-export async function prepareTable(palette: Palette, name: string, gameId = '', pictures?: PictureQueue): Promise<CardTheme> {
+export async function prepareTable(palette: Palette, name: string, gameId = '', pictures?: PictureQueue, category = GAME_CATEGORIES[gameId]): Promise<CardTheme> {
     const [surface, cards, faces, logo, world] = await Promise.all([
-        felt(palette), deck(palette), portraits(pictures), title(name, palette, gameId),
+        felt(palette), deck(palette), portraits(pictures), title(name, palette, gameId, category),
         palette.adventure ? adventureTheme(gameId, palette.world) : undefined,
     ]);
     if (world) return { palette, felt: surface, deck: cards, portraits: faces, ...world, ...logo };

@@ -1,6 +1,6 @@
 /** The static pages of the site. Run: node --test site/tests/site.test.mjs */
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import test from 'node:test';
 import { lobbyAbout, pages, robots, sitemap } from '../build.mjs';
@@ -41,7 +41,7 @@ test('every link leads to a page and every picture exists', () => {
     const external = new Set(['lobby/', 'lobby/privacy.html', 'play.html', 'igri/site.css']);
     for (const { path, html } of list)
         for (const [, href] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-            if (/^(https?:|data:)/.test(href)) continue;
+            if (/^(https?:|data:|mailto:)/.test(href)) continue;
             const target = posix.join(path, href.split('?')[0]);
             if (target.startsWith('lobby/banners/')) assert.ok(existsSync(join(ROOT, target)), `${path} → ${href}`);
             else assert.ok(paths.has(target) || external.has(target), `${path} → ${href}`);
@@ -54,6 +54,13 @@ test('the lobby holds description, rules and history of every game in its HTML',
         const text = html.split(`data-about="${game.id}"`)[1]?.split('</article>')[0] ?? '';
         for (const part of ['За играта', ...(game.rules.length ? ['Правила'] : []), ...(game.history ? ['История'] : [])]) assert.ok(text.includes(`<h4>${part}</h4>`), `${game.id}: ${part}`);
     }
+});
+
+test('the contact page shows the address, every page and the privacy page lead to it', () => {
+    const { email } = model.site;
+    assert.ok(list.find((p) => p.path === 'kontakti/').html.includes(`<a class="play" href="mailto:${email}">${email}</a>`));
+    for (const { path, html } of list) assert.match(html, /href="(\.\.\/)+kontakti\/"/, path);
+    assert.ok(readFileSync(join(ROOT, 'lobby/privacy.html'), 'utf8').includes(`mailto:${email}`));
 });
 
 test('the sitemap lists every page, robots.txt names it', () => {

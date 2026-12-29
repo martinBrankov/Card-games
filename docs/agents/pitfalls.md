@@ -239,3 +239,5 @@ Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part
 - **A web font of the lobby found late holds the `load` event for 5–13 s** (2026-12-29): the browser meets the `@font-face` files only when the script has drawn text, and `load` then waits for the banners queued meanwhile (`test_ads.py` timed out). `lobby/index.html` and `profile.html` preload the fonts; add a new font there too, with exactly the URL of `styles.css`.
 
 - **A phone stops a page that is not on the screen**, timers and sockets with it: whoever sends an invitation link from a messenger is „away“ for minutes. Presence limits of seconds and links tied to one socket break exactly when a link is shared (2026-12-29: `HOST_MS`, `resume:<key>`).
+
+- **A page opened in the middle of an online game gets the data, not the announcements before it** (2026-12-29: 18 of 41 games came back with an empty table). A game that lays its table out from `started` / `dealt` / `moved` needs `this.listen(this.logic.resumed$, …)` too. Check a new table game by reloading its page during a round.

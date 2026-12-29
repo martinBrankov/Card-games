@@ -249,6 +249,23 @@ export const TESTS: [string, () => void][] = [
         },
     ],
     [
+        'lobby: move old default placements once, preserving visibility, custom banners and later overrides',
+        () => {
+            const saved = structuredClone(config);
+            delete saved.categoryRevision;
+            const games = (data: LobbyConfig, id: string) => data.categories.find(c => c.id === id)!.games;
+            const snooker = games(saved, 'physics').find(g => g.id === 'snooker')!;
+            games(saved, 'physics').splice(games(saved, 'physics').indexOf(snooker), 1);
+            games(saved, 'more').push({ ...snooker, hidden: true, shape: 'tower' });
+            const updated = withNewGames(saved, config);
+            equal(games(updated, 'physics').filter(g => g.id === 'snooker'), [{ ...snooker, hidden: true, shape: 'tower' }], 'saved banner');
+            const more = games(updated, 'more');
+            assert(!more.some(g => g.id === 'snooker'), 'no duplicate');
+            more.push(games(updated, 'physics').pop()!);
+            equal(withNewGames(updated, config), updated, 'operator can move it back');
+        },
+    ],
+    [
         'lobby: a new game goes to its own kind in a saved lobby that does not know it',
         () => {
             const kind = (id: string, games: LobbyConfig['categories'][number]['games'], rest = false) => ({ id, name: id, color: '', rest, games });

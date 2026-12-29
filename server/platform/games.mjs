@@ -9,23 +9,26 @@ const TABLES = {
         word-board go mancala ladders dots`,
     arcade: 'billiards snooker cannons curling penalties air-hockey table-tennis',
 };
+/** Bets with chips: no bot-players there, only bots marked „Бот“ (Martin: never in games with stakes). */
+const STAKES = ['poker', 'holdem', 'omaha', 'svara'];
 const PORTS = { tables: 13, arcade: 14 };
 const shared = Object.entries(TABLES).flatMap(([process, list]) =>
     list.split(/\s+/).map((entry) => {
         const [id, folder = id] = entry.split(':');
-        return [id, { process, folder, port: PORTS[process], bots: true }];
+        return [id, { process, folder, port: PORTS[process], bots: true, personas: !STAKES.includes(id) }];
     }),
 );
 
 /**
  * Stable public offsets for locally deployed game processes. Shared by launch and orchestration. `engine`: a server of
- * its own in the game's folder (`<game>/server`), else the common tables. `bots`: bots may take free seats.
+ * its own in the game's folder (`<game>/server`), else the common tables. `bots`: bots may take free seats; `personas`:
+ * also bot-players, who pass for people (bots/roster.mjs).
  */
 export const engineRegistry = {
     associations: { engine: 'AssociationsServer', port: 2, bots: true },
     flight: { engine: 'FlightServer', port: 3 },
-    chess: { engine: 'ChessServer', port: 9, bots: true },
-    belot: { engine: 'BelotServer', port: 10, bots: true },
+    chess: { engine: 'ChessServer', port: 9, bots: true, personas: true },
+    belot: { engine: 'BelotServer', port: 10, bots: true, personas: true },
     ...Object.fromEntries(shared),
 };
 /** The games at the common tables. */
