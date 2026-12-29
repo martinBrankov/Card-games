@@ -118,6 +118,7 @@ test('private host chooses one bot and the game waits for the remaining human se
     const host = await join('ann');
     const guest = await join('guest-a',{display:'Моят гост!'});
     await until(()=>guest.last('table:waiting'));
+    assert.equal(guest.last('table:waiting').here,3,'the bot has its seat already: one more person is missing');
     assert.equal(host.last('table:start'),undefined);
     await join('bob');
     await until(()=>host.last('table:start'));

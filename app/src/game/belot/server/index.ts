@@ -165,7 +165,8 @@ export class BelotServer implements LocalServer, TableHost {
     }
 
     private updateWaiting(): void {
-        const count = this.waiting.size;
+        // The bots of a private table have their seats already.
+        const count = Math.min(SEATS.length, this.waiting.size + (this.options.privateBots ?? 0));
         for (const id of this.waiting) this.push(id, 'belot:waiting', { count });
     }
 

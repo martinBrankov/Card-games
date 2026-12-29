@@ -216,6 +216,46 @@ def check_link(open_site):
     print('  ✓ private invitation link, QR code and anonymous seat')
 
 
+def check_watch(open_site):
+    site = open_site()
+    link = '12345678-1234-4321-8123-123456789abc'
+    sockets, asked = [], []
+
+    def serve(ws):
+        def receive(message):
+            asked.append(message)
+            if isinstance(message, str):
+                ws.send(link)
+        sockets.append(ws)
+        ws.on_message(receive)
+
+    site.page.route_web_socket('**/watch', serve)
+    site.page.evaluate("""() => {
+        const bus = () => { const all = []; return { signals$: { subscribe: s => all.push(s.next ?? s) }, emit: type => all.forEach(f => f({ type })) }; };
+        window.game = { commands: bus(), output: bus() };
+        const ticker = { add() {}, remove() {} };
+        window.share = social.broadcaster({ app: { canvas: document.createElement('canvas'), ticker } }, game, 'bricks');
+        share();
+    }""")
+    site.button('Започни споделяне').click()
+    field = site.page.get_by_label('Линк за гледане')
+    expect(field).to_have_value(site.url + 'play.html?game=bricks#watch=' + link)
+    site.button('Към играта').click()
+    badge = site.page.locator('.watch-live')
+    site.page.evaluate("game.output.emit('lost')")  # one ball of three
+    expect(badge).to_have_text('● На живо · 0')
+    sockets[0].close(code=1011)
+    expect(badge).to_have_text('● Свързване…')
+    site.page.clock.run_for(2100)
+    expect(badge).to_have_text('● На живо · 0')
+    assert asked[0].startswith('publish:') and asked[1] == asked[0].replace('publish', 'resume'), asked
+    site.page.evaluate("game.output.emit('over')")
+    expect(badge).to_have_count(0)
+    site.page.clock.run_for(5000)
+    assert len(sockets) == 2
+    print('  ✓ a lost connection takes the same spectator link back; the end of the game ends it')
+
+
 def main():
     with TemporaryDirectory() as folder:
         bundle = Path(folder) / 'social.js'
@@ -223,7 +263,7 @@ def main():
         script = bundle.read_text(encoding='utf-8')
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome_path())
-        for check in (check_guest, check_host, check_link, check_no_answer, check_visitor, check_friend):
+        for check in (check_guest, check_host, check_link, check_watch, check_no_answer, check_visitor, check_friend):
             check(lambda: Site(browser, script))
         browser.close()
     print('✓ friends and private tables in the browser')

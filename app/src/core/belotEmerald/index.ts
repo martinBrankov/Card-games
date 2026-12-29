@@ -409,6 +409,8 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
         if (!state) return;
         const t = state;
         ctx.fillText('Ние ' + t.points.us + '  ·  Те ' + t.points.them,w/2,78);
+        ctx.font = 'bold 18px system-ui';
+        ctx.fillText(contractName(),w/2,108);
         const drawCard = (code:string,x:number,y:number) => {
             ctx.fillStyle = '#fff9e9';
             ctx.beginPath();
@@ -424,6 +426,9 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
             ctx.fillStyle = t.turn === seat ? '#ffcd56' : '#fff';
             ctx.font = 'bold 18px system-ui';
             ctx.fillText(t.names[seat],w/2+dx*152,h/2+dy*150-55*Math.abs(dx),135);
+            ctx.fillStyle = '#ffe2a0';
+            ctx.font = '15px system-ui';
+            ctx.fillText(t.notes[seat] ?? '',w/2+dx*152,h/2+dy*150-55*Math.abs(dx)+20,135);
             const play = t.trick.find(p=>p.seat === seat);
             if (play) drawCard(cardCode(play.card),w/2+dx*67,h/2+dy*62);
         });

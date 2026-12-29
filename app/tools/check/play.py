@@ -242,6 +242,10 @@ async def open_menu(page) -> list[str]:
     if not back:
         return ['the menu did not open']
     await page.wait_for_timeout(400)  # it slides in
+    # Belot's own table is HTML: its menu gets the page's items separately from the menus of the scene.
+    panel = page.locator('main.bidding ~ dialog #panel, #modal[open] #panel')
+    if await panel.count() and not await panel.get_by_text('Сподели за гледане').count():
+        return ['„Сподели за гледане“ is missing in the menu']
     back = await page.evaluate(BACK) or back
     await page.touchscreen.tap(back['x'], back['y'])
     return ['the menu did not close'] if await until(page, False) else []

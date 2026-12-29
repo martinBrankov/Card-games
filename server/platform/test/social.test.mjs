@@ -208,3 +208,35 @@ test('only the host starts a full manual table and controls its reserved bots', 
     assert.equal(store.roomFor(room,'owner').bots,1);
     assert.throws(()=>act('owner','removeBot',{room}),{status:409});
 });
+
+test('the host may leave the page to send the link: the table and its guests wait for them', t => {
+    const { at, store, act, befriend } = world(t);
+    befriend('owner','friend');
+    const {room,code} = act('owner','create',{game:'ludo',manual:true});
+    act('owner','invite',{room,player:'friend'});
+    at.now += 120000;
+    const join = (id,display) => act(id,'joinLink',{game:'ludo',code,display});
+    assert.equal(act('guest-a','linkStatus',{game:'ludo',code}).open,true);
+    join('guest-a','Иван');
+    assert.equal(act('guest-a','ready',{room}).here,1,'the host is away, and it shows');
+    assert.equal(act('friend').invites.length,1);
+    act('friend','join',{room});
+    assert.equal(act('guest-a','ready',{room}).started,false);
+    assert.equal(act('owner','room',{room}).here,3,'back at the table');
+    act('owner','start',{room});
+    assert.equal(store.roomFor(room,'guest-a').display,'Иван');
+    // who does not come back loses the table
+    const next = act('owner','create',{game:'ludo',manual:true});
+    act('guest-b','joinLink',{game:'ludo',code:next.code,display:'Б'});
+    at.now += 301000;
+    assert.throws(()=>act('guest-b','linkStatus',{game:'ludo',code:next.code}),{status:410});
+    assert.throws(()=>act('guest-b','ready',{room:next.room}),{status:403});
+});
+
+test('a guest`s name can be seen', t => {
+    const { act } = world(t);
+    const {code} = act('owner','create',{game:'ludo',manual:true});
+    for (const display of ['\u200b','\u2060\u200d'])
+        assert.throws(()=>act('guest-a','joinLink',{game:'ludo',code,display}),{status:400});
+    act('guest-a','joinLink',{game:'ludo',code,display:'🙂'});
+});

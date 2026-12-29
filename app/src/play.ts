@@ -96,14 +96,17 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
             bindOpponents(app.stage);
         }
         let drawTable: ((ctx: CanvasRenderingContext2D)=>void) | undefined;
-        if (!standalone && info && look.navigation) {
+        let share: (()=>void) | undefined;
+        if (!standalone && info) {
             let open: (()=>void) | undefined;
-            look.navigation.share = async ()=>{
+            share = async ()=>{
                 open ??= (await import('./core/spectate')).broadcaster(app.stage,game,info.id,drawTable);
                 open();
             };
         }
-        if (emerald) drawTable = (await emerald)?.mountEmerald(game, app.stage,look.navigation?.share);
+        // The menus of the scene take it from the page's look; Belot's own table has no such look.
+        if (look.navigation) look.navigation.share = share;
+        if (emerald) drawTable = (await emerald)?.mountEmerald(game, app.stage,share);
         revealGame();
         panels?.mount(info ?? GAMES[0]);
     })

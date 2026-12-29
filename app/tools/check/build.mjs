@@ -87,8 +87,9 @@ for (const page of PAGES) {
         css.push(join(ROOT, 'src/playControls.css'), join(emerald, 'fonts.css'));
     }
     for (const file of css) copyFileSync(file, join(SITE, basename(file)));
+    // In the head, as Vite puts them: a page may replace its whole body (core/spectate.ts).
     const links = css.map((file) => `<link rel="stylesheet" href="${basename(file)}">`).join('');
-    writeFileSync(join(SITE, page), html.replace(match[0], `${links}<script type="module" src="${out}"></script>`));
+    writeFileSync(join(SITE, page), html.replace('</head>', `${links}</head>`).replace(match[0], `<script type="module" src="${out}"></script>`));
 }
 
 // The test page uses the same icons and loader stylesheet as the published game.

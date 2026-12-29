@@ -227,7 +227,9 @@ export class TableServer implements LocalServer {
     }
 
     private tellWaiting(): void {
-        for (const p of this.waiting) p.peer?.send({ type: 'table:waiting', payload: { here: this.waiting.length, seats: this.game.seats }, ts: Date.now() });
+        // The bots of a private table have their seats already.
+        const here = this.waiting.length + this.game.seats - this.humans;
+        for (const p of this.waiting) p.peer?.send({ type: 'table:waiting', payload: { here, seats: this.game.seats }, ts: Date.now() });
     }
 
     /** Asks whoever has waited long enough whether bots may take the free seats. */

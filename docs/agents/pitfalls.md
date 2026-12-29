@@ -237,3 +237,5 @@ Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part
 - **A replaced `.glb` under the same address meets new code beside the old model** (GitHub Pages lets a browser keep files for 10 minutes and more). Put the file's version in its address (`?v=<hash>`: Laurel, `rabbitModels.ts`), and never let a missing clip throw inside `frame`: the whole scene stops, not only the hero.
 
 - **A web font of the lobby found late holds the `load` event for 5–13 s** (2026-12-29): the browser meets the `@font-face` files only when the script has drawn text, and `load` then waits for the banners queued meanwhile (`test_ads.py` timed out). `lobby/index.html` and `profile.html` preload the fonts; add a new font there too, with exactly the URL of `styles.css`.
+
+- **A phone stops a page that is not on the screen**, timers and sockets with it: whoever sends an invitation link from a messenger is „away“ for minutes. Presence limits of seconds and links tied to one socket break exactly when a link is shared (2026-12-29: `HOST_MS`, `resume:<key>`).

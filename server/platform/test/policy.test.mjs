@@ -253,3 +253,83 @@ test('spectators only receive frames, cannot publish or reuse an ended link', as
     late.send(code);
     assert.equal((await once(late,'close'))[0],4001);
 });
+
+/** The relay of the spectators on a server of its own, with short waits. */
+async function relay(t, options) {
+    const { WebSocket } = await import('ws');
+    const { createServer } = await import('node:http');
+    const { spectators } = await import('../spectators.mjs');
+    const port = await freePort();
+    const server = createServer().listen(port,'127.0.0.1');
+    await new Promise(done=>server.once('listening',done));
+    t.after(()=>{ server.closeAllConnections(); server.close(); });
+    spectators(server,['https://gamuko.com'],port,options);
+    /** Sends `first` and keeps what comes back in `got`, and the reason of the end in `ended`. */
+    return async (first, address = '1.1.1.1') => {
+        const ws = new WebSocket('ws://127.0.0.1:'+port+'/v1/watch',{origin:'https://gamuko.com',headers:{'x-forwarded-for':address}});
+        t.after(()=>ws.terminate());
+        const peer = {ws,got:[],ended:undefined,refused:false};
+        ws.on('message',(data,binary)=>peer.got.push(binary ? data : String(data)));
+        ws.on('close',reason=>{ peer.ended = reason; });
+        ws.on('error',()=>{ peer.refused = true; });
+        await until(()=>ws.readyState === WebSocket.OPEN || peer.refused);
+        if (!peer.refused && first) ws.send(first);
+        return peer;
+    };
+}
+
+test('a publisher who lost the connection takes the same link back; „stop“ ends it', async t => {
+    const connect = await relay(t,{away:400,beatMs:50});
+    const key = '11111111-2222-4333-8444-555555555555';
+    const picture = Buffer.from([255,216,255,7]);
+    const host = await connect('publish:'+key);
+    await until(()=>host.got.length);
+    const code = host.got[0];
+    assert.notEqual(code,key);
+    assert.equal((await (async()=>{ const v = await connect(key); await until(()=>v.ended); return v; })()).ended,4001,'the key is not a link');
+    const viewer = await connect(code);
+    await until(()=>host.got.includes('viewers:1'));
+    host.ws.terminate();
+    await until(()=>viewer.got.includes('paused'));
+    const late = await connect(code);
+    await until(()=>late.got.includes('paused'));
+    const back = await connect('resume:'+key);
+    await until(()=>back.got.includes('viewers:2'));
+    assert.equal(back.got[0],code,'the same link');
+    back.ws.send(picture);
+    await until(()=>viewer.got.length === 2 && late.got.length === 2);
+    assert.deepEqual(viewer.got[1],picture);
+    // a second connection of the publisher takes over from one that hangs
+    const third = await connect('resume:'+key);
+    await until(()=>back.ended);
+    assert.equal(viewer.ended,undefined);
+    third.ws.close();
+    await until(()=>viewer.ended && late.ended);
+    assert.deepEqual([viewer.ended,late.ended],[4001,4001]);
+    const over = await connect('resume:'+key);
+    await until(()=>over.ended);
+    assert.equal(over.ended,4001);
+});
+
+test('a publisher who does not come back ends the link', async t => {
+    const connect = await relay(t,{away:100,beatMs:50});
+    const host = await connect('publish:11111111-2222-4333-8444-555555555555');
+    await until(()=>host.got.length);
+    const viewer = await connect(host.got[0]);
+    await until(()=>host.got.length === 2);
+    host.ws.terminate();
+    await until(()=>viewer.ended);
+    assert.equal(viewer.ended,4001);
+});
+
+test('one address cannot take all the places of the spectators', async t => {
+    const connect = await relay(t);
+    const first = await Promise.all(Array.from({length:40},()=>connect('publish')));
+    assert.ok(first.every(p=>!p.refused));
+    assert.equal((await connect('publish')).refused,true);
+    assert.equal((await connect('publish','2.2.2.2')).refused,false);
+    first[0].ws.close();
+    await until(()=>first[0].ended);
+    await sleep(50);
+    assert.equal((await connect('publish')).refused,false);
+});

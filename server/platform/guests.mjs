@@ -15,7 +15,10 @@ export function guestOf(secret) {
 
 export const isGuest = (player) => typeof player === 'string' && player.startsWith(PREFIX);
 
-/** At most `count` requests per address in `ms`; the address is the one our proxy (Caddy) saw, the last it adds. */
+/** Where a request comes from: the address our proxy (Caddy) saw, the last it adds. */
+export const addressOf = (req) => String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim() || req.socket?.remoteAddress;
+
+/** At most `count` requests per address in `ms`. */
 export function limiter(count, ms, clock = Date.now) {
     const calls = new Map();
     let since = clock();
@@ -24,7 +27,7 @@ export function limiter(count, ms, clock = Date.now) {
             calls.clear();
             since = clock();
         }
-        const from = String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim() || req.socket?.remoteAddress;
+        const from = addressOf(req);
         const n = (calls.get(from) ?? 0) + 1;
         calls.set(from, n);
         requireThat(n <= count, 429);
