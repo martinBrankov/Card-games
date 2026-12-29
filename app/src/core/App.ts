@@ -14,6 +14,8 @@ import { Showcase } from './showcase/Showcase';
 import { stories } from './showcase/stories';
 import { GAMES, gameInfo } from './game/catalog';
 import { launchGame, type AnyGame } from './game/launch';
+import type { PictureQueue } from './game/PictureQueue';
+import { SceneGate } from './game/SceneGate';
 import type { GoogleAds } from './ads/GoogleAds';
 
 /** Values of a game dialog's buttons that begin the next round – a natural break for an ad. */
@@ -45,6 +47,10 @@ export interface PlayOptions {
     ads?: GoogleAds;
     /** The page's UI material (`pageLook`): every part gets it through the theme. Left out = classic. */
     look?: UiLook;
+    /** The page's pictures by priority: the first screen, then the rest behind the game. Left out = every pack is loaded whole. */
+    pictures?: PictureQueue;
+    /** The scene the player went to is still loading: the page shows its loader over the last one. */
+    onBusy?: (busy: boolean) => void;
 }
 
 /**
@@ -68,7 +74,7 @@ export class App {
         return { app, game };
     }
 
-    private async bootGame({ stageHost, game, pack, topInset, linkMenu, controls, ads, look = CLASSIC_LOOK }: PlayOptions): Promise<AnyGame> {
+    private async bootGame({ stageHost, game, pack, topInset, linkMenu, controls, ads, look = CLASSIC_LOOK, pictures, onBusy }: PlayOptions): Promise<AnyGame> {
         // Google answers about the preroll while the stage and the game's code load.
         const preroll = ads?.preroll();
         this.stage = await Stage.create(stageHost, { backdrops: Boolean(look.glass || look.table) });
@@ -76,7 +82,9 @@ export class App {
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
         if (ads?.enabled) this.wireAds(ads, info.id);
-        const launched = await launchGame(info.id, this.injector.child(), { pack, pageMenu: Boolean(linkMenu) });
+        const gate = pictures ? new SceneGate(this.stage.app.stage, this.stage.ticker, onBusy ?? (() => undefined)) : null;
+        if (gate) this.stage.drawWhen(gate.pass);
+        const launched = await launchGame(info.id, this.injector.child(), { pack, pageMenu: Boolean(linkMenu), priority: pictures && gate ? { pictures, gate } : null });
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
             controls ? controlRightInset(controls, this.stage, look) : undefined));
@@ -96,6 +104,14 @@ export class App {
             });
         }
         if (controls) await mountSceneControls(controls, view, launched.host.content, this.stage, info.name, look);
+        if (gate && pictures) {
+            // Two frames: the logic has drawn its first state and asked for its models.
+            for (let i = 0; i < 2; i++) {
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+                await gate.clear();
+            }
+            pictures.open();
+        }
         return launched.game;
     }
 

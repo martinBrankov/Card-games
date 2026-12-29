@@ -13,6 +13,13 @@ export async function emeraldPortraits(): Promise<string> {
     return (await loadPackManifest(PACK)).urls.emeraldPortraits;
 }
 
+/** The portraits are in the browser's cache: a page that shows them with CSS (Belot) waits for this before it is revealed. */
+export async function portraitsReady(): Promise<void> {
+    const sheet = new Image();
+    sheet.src = await emeraldPortraits();
+    await sheet.decode();
+}
+
 let fonts: Promise<void> | null = null;
 /** Load the table's fonts into the page once (a missing font keeps the fallback font). */
 export function loadEmeraldFonts(): Promise<void> {

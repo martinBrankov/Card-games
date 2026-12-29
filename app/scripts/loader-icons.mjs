@@ -44,6 +44,10 @@ export function loaderIcons(singleGame) {
                     if (!path) return;
                     const url = new URL(path, document.baseURI);
                     if (params.has('v')) url.searchParams.set('v', params.get('v'));
+                    // Before the scripts and everything the game needs: the loader is what the player sees first.
+                    const first = new Image();
+                    first.fetchPriority = 'high';
+                    first.src = url.href;
                     icon.style.backgroundImage = 'url("' + url.href + '")';
                 })();
             </script>`);

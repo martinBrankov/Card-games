@@ -1,5 +1,5 @@
 import { addToLevel } from '../base/GameStorage';
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import type { FieldBody, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -71,7 +71,7 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
         this.logic.start({ level });
         this.drawTable();
         let last: number | null = null;
-        this.loop = animationFrames().subscribe(({ timestamp }) => {
+        this.loop = this.sceneFrames().subscribe(({ timestamp }) => {
             const dt = last === null ? 0 : Math.min(MAX_FRAME, Math.max(0, (timestamp - last) / 1000));
             last = timestamp;
             this.frame(dt);

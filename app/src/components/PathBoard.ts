@@ -1,5 +1,5 @@
 import { Container, DOMAdapter, Graphics, Rectangle, Sprite, Texture, type FederatedPointerEvent } from 'pixi.js';
-import { ease, tween, type Settings } from '../elements';
+import { ease, paintFrom, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 /** A piece on a field. `kind` picks its picture (for example a colour). */
@@ -149,7 +149,7 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
     /** Clip once before minification so the edge pixels never bleed into smaller sprites. */
     private picture(alias: string, radius?: number, disc = false): Texture | null {
         const original = this.context.assets.texture(alias);
-        if (!radius || !original?.source.resource) return original ?? null;
+        if (!radius || !original) return original ?? null;
         const key = [original.uid, radius, disc].join('/');
         const cached = this.silhouettes.get(key);
         if (cached) return cached;
@@ -159,8 +159,8 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
         if (disc) ctx.arc(side / 2, side / 2, side * radius, 0, Math.PI * 2);
         else ctx.roundRect(0, 0, side, side, side * radius);
         ctx.clip();
-        ctx.drawImage(original.source.resource as CanvasImageSource, 0, 0, side, side);
         const texture = Texture.from(canvas, true);
+        paintFrom(original, texture, (image) => ctx.drawImage(image, 0, 0, side, side));
         texture.source.autoGenerateMipmaps = true;
         this.silhouettes.set(key, texture);
         return texture;

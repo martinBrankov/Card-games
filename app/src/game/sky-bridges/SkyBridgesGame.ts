@@ -1,5 +1,4 @@
 import { AdventureDialog } from '../base/AdventureDialog';
-import { animationFrames } from 'rxjs';
 import type { VoxelView } from '../../components';
 import type { GameSettings } from '../base/GameEntry';
 import { Game } from '../base/Game';
@@ -81,7 +80,7 @@ export class SkyBridgesGame extends Game<SkyBridgesConfig, { restart: void }, Ou
         });
         this.logic.start(this.seed());
         let last = 0;
-        this.listen(animationFrames(), ({ timestamp }) => {
+        this.listen(this.sceneFrames(), ({ timestamp }) => {
             this.dt = last ? Math.min(MAX_DT, (timestamp - last) / 1000) : 0;
             last = timestamp;
             if (this.host.menuOpen) {

@@ -1,4 +1,4 @@
-import { Subscription, filter, type Observable } from 'rxjs';
+import { Subscription, animationFrames, filter, type Observable } from 'rxjs';
 import { SignalBus, mergeConfig, type PayloadArgs, type Settings, type SignalMap } from '../../components';
 import { GameLogic } from './GameLogic';
 import type { GameTable } from './GameTable';
@@ -86,6 +86,8 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
         if (table) this.sitAt(table);
         const visibleSize$ = this.host.scene.size$.pipe(filter((size) => size.width > 0 && size.height > 0));
         this.listen(visibleSize$, (size) => this.layout(size));
+        await this.host.firstScene?.();
+        if (this.destroyed) return;
         this.state = 'running';
         this.run();
     }
@@ -145,6 +147,11 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
     /** React to a stream for the lifetime of the game. */
     protected listen<T>(stream: Observable<T>, handler: (value: T) => void): void {
         this.subscriptions.add(stream.subscribe(handler));
+    }
+
+    /** Every frame of the screen, except while the scene waits for its pictures (`GameHost.sceneHeld`). */
+    protected sceneFrames(): ReturnType<typeof animationFrames> {
+        return animationFrames().pipe(filter(() => !this.host.sceneHeld));
     }
 
     /**

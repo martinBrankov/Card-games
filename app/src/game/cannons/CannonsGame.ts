@@ -1,4 +1,4 @@
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import type { FieldArea, FieldGuide, FieldPoint, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -184,7 +184,7 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
     private startLoop(): void {
         this.loop?.unsubscribe();
         let last: number | null = null;
-        this.loop = animationFrames().subscribe(({ timestamp }) => {
+        this.loop = this.sceneFrames().subscribe(({ timestamp }) => {
             const dt = last === null ? 0 : Math.min(MAX_FRAME, Math.max(0, (timestamp - last) / 1000));
             last = timestamp;
             this.frame(dt);

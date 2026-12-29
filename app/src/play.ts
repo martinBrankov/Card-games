@@ -6,7 +6,8 @@ import { App } from './core/App';
 import { gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
 import { GoogleAds } from './core/ads/GoogleAds';
-import { byId, linkMenu, linkSound, playControls, revealGame } from './playControls';
+import { byId, linkMenu, linkSound, playControls, revealGame, sceneLoader } from './playControls';
+import { PictureQueue } from './core/game/PictureQueue';
 import { fetchFlags, loadFeatures, loadSkin } from './featureFlags';
 import { previewSkin } from '../../shared/gameSkin';
 import { DEFAULT_SKIN } from '../../shared/flags';
@@ -25,12 +26,14 @@ const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
 // The skin: the backoffice's choice for this game (Скинове), or the one asked for in the address.
 const skin = previewSkin(params) ?? (flags ? await loadSkin(flags, info?.id ?? null) : DEFAULT_SKIN);
+// The loader's picture comes with the page, then the first screen's, then the rest behind the game.
+const pictures = new PictureQueue();
 const palette = groupFor(gameId ?? '');
 let table: CardTheme | null = null;
 if (palette && info && skin === 'emerald') {
     try {
         const { prepareTable } = await import('./core/belotEmerald/sharedTable');
-        table = await prepareTable(palette, info.name, info.id);
+        table = await prepareTable(palette, info.name, info.id, pictures);
     } catch (error) {
         console.error('Card table could not load', error);
     }
@@ -39,7 +42,11 @@ if (palette && info && skin === 'emerald') {
 const look = pageLook(gameId, table, skin);
 const topInset = playControls(Boolean(standalone), look, gameId !== 'super-rabbit');
 const emerald = gameId === 'belot' && skin === 'emerald'
-    ? import('./core/belotEmerald').catch(error => {
+    ? Promise.all([
+        import('./core/belotEmerald'),
+        // its own HTML shows them: part of the first screen
+        import('./core/emeraldPack').then(pack => pack.portraitsReady()).catch(error => console.warn('Portraits', error)),
+    ]).then(([table]) => table).catch(error => {
         console.error('Belot table could not load', error);
         return null;
     }) : null;
@@ -57,7 +64,7 @@ if (!standalone && info?.online && params.get('server')) revealGame();
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.
 const ads = features ? GoogleAds.forPage({ allowed: features.ads }) : undefined;
 
-App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads, look })
+App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads, look, pictures, onBusy: sceneLoader })
     .then(async ({ app, game }) => {
         linkSound(app.injector.get(SOUND));
         if (player?.auth === 'supabase' && params.has('server') && !params.has('private')) {

@@ -1,4 +1,4 @@
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import type { FlightPlane, Modal, Settings } from '../../components';
 import { isTopRowTitle, type Placeable } from '../base/FrameLayout';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -75,7 +75,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.logic.start({ balance: loadBank(this.host.storage, BANK_KEY) });
         this.p.sky.commands.emit('setCaption', { big: '', small: this.config.texts.connecting });
         void this.connectRoom();
-        this.loop = animationFrames().subscribe(() => this.frame());
+        this.loop = this.sceneFrames().subscribe(() => this.frame());
     }
 
     /** Do not cancel a live stake. A finished private round may skip the results pause. */

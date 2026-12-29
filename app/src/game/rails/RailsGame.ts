@@ -1,5 +1,5 @@
 import { readJson, writeJson } from '../base/GameStorage';
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import type { FieldGuide, FieldPose, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { Vec } from '../physics/vec';
@@ -98,7 +98,7 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
         this.logic.start({ mode, solved: this.load() });
         this.loop?.unsubscribe();
         let last: number | null = null;
-        this.loop = animationFrames().subscribe(({ timestamp }) => {
+        this.loop = this.sceneFrames().subscribe(({ timestamp }) => {
             const dt = last === null ? 0 : Math.min(MAX_FRAME, Math.max(0, (timestamp - last) / 1000));
             last = timestamp;
             this.frame(dt);

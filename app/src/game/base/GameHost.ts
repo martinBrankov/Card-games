@@ -21,6 +21,8 @@ export interface AssetPackRequest {
     roles: readonly string[];
     /** Roles loaded only when the pack has them (e.g. card faces: without them the cards are drawn). */
     optional?: readonly string[];
+    /** Roles whose pixels a component reads while it is built (a 3D texture, an atlas): loaded before the game is built, never later. */
+    eager?: readonly string[];
 }
 
 /** What was loaded from a pack. */
@@ -68,6 +70,10 @@ export interface GameHost {
     readonly rulesText?: string;
     /** A local simulation can wait while the host's menu is open. */
     readonly menuOpen?: boolean;
+    /** The next scene is still loading: nothing may move (`Game.sceneFrames`). */
+    readonly sceneHeld?: boolean;
+    /** Resolves when the pictures of the built scene have arrived; the game's logic starts after it. */
+    firstScene?(): Promise<void>;
     /**
      * The page has its own menu button (play.html's header): a game with a menu hides its MENU button and opens
      * its menu on the `menu` command instead (`Game.useMenu`).
@@ -76,7 +82,8 @@ export interface GameHost {
     /** Build a component with its dependencies injected (theme, assets, overlay…). */
     create<S, T extends AnyComponent>(type: ComponentClass<S, T>, settings?: S): T;
     /**
-     * Load the asked roles of an asset pack (as `packAsset(pack, role)`); resolves when all are ready.
+     * Load the asked roles of an asset pack (as `packAsset(pack, role)`); resolves when a game can be built with them:
+     * every texture has its size. On a play page the pictures themselves come by priority (first the visible ones).
      * Components created afterwards use the pack's theme (colors, fonts), if it has one.
      */
     loadPack(request: AssetPackRequest): Promise<LoadedPack>;

@@ -1,5 +1,5 @@
 import { readJson, readNumber } from '../base/GameStorage';
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import type { FieldArea, FieldBody, FieldDecor, FieldGuide, FieldPoint, FieldTrim, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { Vec } from '../physics/vec';
@@ -485,7 +485,7 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         this.showGuides();
         this.notify('test');
         let last: number | null = null;
-        this.loop = animationFrames().subscribe(({ timestamp }) => {
+        this.loop = this.sceneFrames().subscribe(({ timestamp }) => {
             const dt = last === null ? 0 : Math.min(MAX_FRAME, Math.max(0, (timestamp - last) / 1000));
             last = timestamp;
             this.frame(dt);

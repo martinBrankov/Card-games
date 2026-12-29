@@ -1,5 +1,5 @@
 import { Container, DOMAdapter, Graphics, Mesh, RopeGeometry, Point, Rectangle, Sprite, Text, Texture, TilingSprite, type FederatedPointerEvent, type FederatedWheelEvent, type PointData } from 'pixi.js';
-import { Label, ease, tween, type Settings } from '../elements';
+import { Label, ease, paintFrom, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 /** The shape of a body on the field (the same as the physics world's). */
@@ -514,21 +514,23 @@ export class PhysicsField extends Component<PhysicsFieldConfig, PhysicsFieldComm
         const { width, height } = source;
         const canvas = DOMAdapter.get().createCanvas(width, height) as HTMLCanvasElement;
         const ctx = canvas.getContext('2d')!;
-        ctx.drawImage(source.source.resource as CanvasImageSource, 0, 0, width, height);
-        const pixels = ctx.getImageData(0, 0, width, height);
-        const rgba = pixels.data;
-        const rgb = [colour >> 16, (colour >> 8) & 255, colour & 255];
-        const peak = Math.max(1, ...rgb);
-        for (let i = 0; i < rgba.length; i += 4) {
-            const green = rgba[i + 1];
-            const strength = Math.min(1, (green - Math.max(rgba[i], rgba[i + 2])) / 24);
-            if (strength <= 0) continue;
-            for (let c = 0; c < 3; c++) {
-                rgba[i + c] += strength * (green * rgb[c] / peak - rgba[i + c]);
-            }
-        }
-        ctx.putImageData(pixels, 0, 0);
         const texture = Texture.from(canvas, true);
+        paintFrom(source, texture, (image) => {
+            ctx.drawImage(image, 0, 0, width, height);
+            const pixels = ctx.getImageData(0, 0, width, height);
+            const rgba = pixels.data;
+            const rgb = [colour >> 16, (colour >> 8) & 255, colour & 255];
+            const peak = Math.max(1, ...rgb);
+            for (let i = 0; i < rgba.length; i += 4) {
+                const green = rgba[i + 1];
+                const strength = Math.min(1, (green - Math.max(rgba[i], rgba[i + 2])) / 24);
+                if (strength <= 0) continue;
+                for (let c = 0; c < 3; c++) {
+                    rgba[i + c] += strength * (green * rgb[c] / peak - rgba[i + c]);
+                }
+            }
+            ctx.putImageData(pixels, 0, 0);
+        });
         this.tints.set(key, texture);
         this.once('destroyed', () => texture.destroy(true));
         return texture;

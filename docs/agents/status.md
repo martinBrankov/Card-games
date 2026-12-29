@@ -99,6 +99,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-29 · **Priority loading in every game** (Martin: „искам да имаме приоритетно зареждане на ресурсите … промяната да важи за всички игри“): the loader's picture, then the first screen, then the rest behind the game; a level that is not there yet shows the loader over the blurred, darkened last scene. One mechanism for all games (`PictureQueue`, `SceneGate`, `elements/base/pending.ts`; `app/docs/architecture.md` „Приоритетно зареждане“). The portraits (`emerald/players.webp`, was a 2.7 MB PNG in every game) load only where they are seen. Measured in Chrome at 10 Mbps, all 142 games: before the first screen 1.5 MB on average instead of 4.9, Super Rabbit 3 MB instead of 36. Laurel Pass's soldiers and the pirates' other ships load behind the first screen; until then the drawn ones stand in. The missions now wait for the models of their first view instead of showing the drawn shapes.
 - 2026-12-29 · Lobby: the signed-in button now says „Профил“ (initial + name) and opens „Моят профил“ (friends on gamuko.com, password, sign-out as a quiet button). Martin asked for a way to reach his profile: before, only the name was shown and the window looked like a sign-out prompt.
 
 - Tank Guard: shared Three.js corridor camera, live minimap and relative controls. Switch back to 2D above pause or with V.

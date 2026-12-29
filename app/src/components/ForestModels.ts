@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { sceneNeeds } from '../elements/base/pending';
 import versions from './forest-assets.json';
 import { SprintFox } from './SprintFox';
 
@@ -26,7 +27,7 @@ export class ForestModels {
 
     /** @param folder the forest-sprint pack's address (`host.packUrl`); '' = no models, the drawn shapes stay */
     constructor(private scene: T.Scene, private readonly folder = '') {
-        if (folder) for (const [id, hash] of Object.entries(versions)) void this.load(id as Model, String(hash));
+        if (folder) for (const [id, hash] of Object.entries(versions)) sceneNeeds(this.load(id as Model, String(hash)));
     }
 
     /** Bake file axes once. Props use a unit box, with the origin at the base. */

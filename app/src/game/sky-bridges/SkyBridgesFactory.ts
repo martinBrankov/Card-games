@@ -10,6 +10,7 @@ export const ATLAS_ROLE = 'skyBridgesBlocks';
 export class SkyBridgesFactory extends GameFactory<SkyBridgesConfig, VoxelView, SkyBridgesLogic> {
     protected readonly assetRoles = [];
     protected readonly optionalAssetRoles = [ATLAS_ROLE];
+    protected readonly eagerAssetRoles = [ATLAS_ROLE];
 
     createComponents(): VoxelView {
         const { dig, place, unavailable } = this.config.texts;

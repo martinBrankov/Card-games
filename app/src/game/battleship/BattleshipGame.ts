@@ -1,4 +1,4 @@
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import { type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -132,7 +132,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
     private run$(): void {
         this.frames?.unsubscribe();
         let last = 0;
-        this.frames = animationFrames().subscribe(({ elapsed }) => {
+        this.frames = this.sceneFrames().subscribe(({ elapsed }) => {
             const dt = Math.min(0.06, (elapsed - last) / 1000);
             last = elapsed;
             if (!this.dialog && !this.host.page.hidden) this.advance(dt);

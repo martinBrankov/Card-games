@@ -1,5 +1,5 @@
 import type { GameKey } from '../base/GameStorage';
-import { Subscription, animationFrames, from, interval, switchMap, timer } from 'rxjs';
+import { Subscription, from, interval, switchMap, timer } from 'rxjs';
 import type { Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -565,7 +565,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
             if (shown) {
                 p.advisor.alpha = p.hint.alpha = 0;
                 const duration = this.note ? NOTE_MS : Math.max(5200, shown.length * 72);
-                const frames = p.field.sceneReady ? from(p.field.sceneReady).pipe(switchMap(() => animationFrames())) : animationFrames();
+                const frames = p.field.sceneReady ? from(p.field.sceneReady).pipe(switchMap(() => this.sceneFrames())) : this.sceneFrames();
                 this.advisorTimer = frames.subscribe(({ elapsed }) => {
                     p.advisor.alpha = p.hint.alpha = Math.max(0, Math.min(1, elapsed / 250, (duration - elapsed) / 450));
                     if (elapsed >= duration) {
@@ -600,7 +600,7 @@ export class LaurelPassGame extends Game<LaurelPassConfig, LaurelPassCommands, L
         this.parts.threat.commands.emit('setText', line);
         this.parts.threat.visible = this.parts.rival.visible = true;
         this.placeThreat(0);
-        this.threatTimer = animationFrames().subscribe(({ elapsed }) => {
+        this.threatTimer = this.sceneFrames().subscribe(({ elapsed }) => {
             if (elapsed >= 3000) {
                 this.threatTimer?.unsubscribe();
                 this.nextThreat();

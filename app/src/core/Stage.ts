@@ -1,4 +1,4 @@
-import { Application, BitmapText, CanvasTextMetrics, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, type ColorSource, type Ticker } from 'pixi.js';
+import { Application, BitmapText, CanvasTextMetrics, Container, Graphics, HTMLText, Mesh, NineSliceSprite, ParticleContainer, Text, TilingSprite, UPDATE_PRIORITY, type ColorSource, type Ticker } from 'pixi.js';
 
 export interface StageOptions {
     background?: ColorSource;
@@ -95,6 +95,18 @@ export class Stage {
 
         // Expose for the PixiJS devtools browser extension
         (globalThis as { __PIXI_APP__?: Application }).__PIXI_APP__ = this.app;
+    }
+
+    /** Ask before every frame whether it may be drawn; a frame that may not leaves the last picture on the canvas. */
+    drawWhen(allowed: () => boolean): void {
+        const { app } = this;
+        const draw = app.render.bind(app);
+        app.ticker.remove(app.render, app);
+        // Pixi also draws by itself after a resize: the same question there.
+        app.render = () => {
+            if (allowed()) draw();
+        };
+        app.ticker.add(app.render, app, UPDATE_PRIORITY.LOW);
     }
 
     get width(): number {

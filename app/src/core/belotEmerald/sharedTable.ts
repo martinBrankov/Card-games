@@ -1,6 +1,7 @@
 import { loadPackManifest } from '../game/assetPacks';
 import { adventureTheme } from './adventure';
 import { FillGradient, Rectangle, Texture } from 'pixi.js';
+import type { PictureQueue } from '../game/PictureQueue';
 import type { CardTheme, Colours, Palette } from '../../elements/base/look';
 import { card, icon, suits } from './cards';
 import template from './table.html?raw';
@@ -79,13 +80,25 @@ async function felt(p: Palette) {
     return Texture.from(c.canvas, true);
 }
 
-async function portraits() {
-    const img = await image(await emeraldPortraits());
-    return new Map(['Partner','Left','Right','Player'].map((role,i) => {
-        const c = canvas(240,240);
-        c.drawImage(img, (i%2)*img.width/2, Math.floor(i/2)*img.height/2, img.width/2,img.height/2,0,0,240,240);
-        return ['avatar'+role, Texture.from(c.canvas,true)];
+/** With `pictures` the sheet is downloaded only when a portrait is on the screen (most games show none), else at once. */
+async function portraits(pictures?: PictureQueue) {
+    let sheet: Promise<HTMLImageElement> | undefined;
+    const load = () => (sheet ??= emeraldPortraits().then(image).catch((error: unknown) => {
+        sheet = undefined; // tried again
+        throw error;
     }));
+    return new Map(await Promise.all(['Partner','Left','Right','Player'].map(async (role,i) => {
+        const c = canvas(240,240);
+        const texture = Texture.from(c.canvas,true);
+        const paint = async () => {
+            const img = await load();
+            c.drawImage(img, (i%2)*img.width/2, Math.floor(i/2)*img.height/2, img.width/2,img.height/2,0,0,240,240);
+            texture.source.update();
+        };
+        if (pictures) pictures.add(texture.source, paint, 'portraits', true);
+        else await paint();
+        return ['avatar'+role, texture] as const;
+    })));
 }
 
 // Same row-major atlas order as the mission buttons. No extra download for other games.
@@ -200,9 +213,9 @@ async function title(name: string, p: Palette, gameId: string) {
 }
 
 /** The Emerald table of a play page: Belot's deck, felt, portraits, crest and icons drawn in `palette`. */
-export async function prepareTable(palette: Palette, name: string, gameId = ''): Promise<CardTheme> {
+export async function prepareTable(palette: Palette, name: string, gameId = '', pictures?: PictureQueue): Promise<CardTheme> {
     const [surface, cards, faces, logo, world] = await Promise.all([
-        felt(palette), deck(palette), portraits(), title(name, palette, gameId),
+        felt(palette), deck(palette), portraits(pictures), title(name, palette, gameId),
         palette.adventure ? adventureTheme(gameId, palette.world) : undefined,
     ]);
     if (world) return { palette, felt: surface, deck: cards, portraits: faces, ...world, ...logo };

@@ -1,5 +1,5 @@
 import { readNumber } from '../base/GameStorage';
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import type { FieldArea, FieldGuide, FieldPoint, FieldPose, Modal, PhysicsField, Settings, TextPlate } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -169,7 +169,7 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
     private startLoop(): void {
         this.loop?.unsubscribe();
         let last: number | null = null;
-        this.loop = animationFrames().subscribe(({ timestamp }) => {
+        this.loop = this.sceneFrames().subscribe(({ timestamp }) => {
             const dt = last === null ? 0 : Math.min(MAX_FRAME, Math.max(0, (timestamp - last) / 1000));
             last = timestamp;
             this.frame(dt);

@@ -1,5 +1,4 @@
 import { AdventureDialog } from '../base/AdventureDialog';
-import { animationFrames } from 'rxjs';
 import { setup, assign } from 'xstate';
 import { defineGame, type GameSettings } from '../base/GameEntry';
 import { ExpeditionView } from '../../components/ExpeditionView';
@@ -99,7 +98,7 @@ export class ExpeditionGame extends Game<Config, { restart: void }, { point: Mod
             }
         });
         this.logic.start(this.mode);
-        this.listen(animationFrames(), ({ timestamp }) => {
+        this.listen(this.sceneFrames(), ({ timestamp }) => {
             this.dt = last ? Math.min(0.08, (timestamp - last) / 1000) : 0;
             last = timestamp;
             if (this.host.menuOpen) return;

@@ -4,7 +4,7 @@ import { RabbitReef } from './RabbitReef';
 import { RabbitMap } from './RabbitMap';
 import { atmosphere } from './RabbitAtmosphere';
 import { Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
-import type { Settings } from '../elements';
+import { afterFirstScreen, paintFrom, pictureReady, sceneNeeds, type Settings } from '../elements';
 import { GlassPanes } from '../elements/base/glass';
 import { Component, type ComponentContext } from './base/Component';
 import { fontFamily } from '../elements/base/theme';
@@ -176,7 +176,7 @@ const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(h
  * the fingers (they answer to a mouse too). It draws the run it is given and says what is held and pressed; the rules are the game's.
  */
 export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, RabbitViewOutput> {
-    declare readonly sceneReady?: Promise<void>;
+    private models?: Promise<void>;
     private readonly scenery = this.addChild(new Container());
     private readonly far = this.scenery.addChild(new Container());
     private readonly trees = this.scenery.addChild(new Container());
@@ -239,6 +239,7 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private readonly keys = new Set<Key>();
     private readonly fingers = new Map<number, Key>();
     private touch = false;
+    private modelsAsked = false;
     private readonly keysWidth: number;
     private pads: Pad[] = [];
     private readonly aquatic: RabbitReef;
@@ -314,7 +315,14 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         this.onCommand('frame', (run) => this.follow(run));
         this.listenToFingers();
         this.listenToKeys();
-        if (this.config.models) this.sceneReady = Promise.all([this.loadHero(), this.loadEnemies()]).then(() => { if (!this.destroyed) this.showKeys(); });
+        // The oak map shows no models: they come behind it, or as soon as a level is entered (`follow`).
+        void afterFirstScreen().then(() => this.loadModels());
+    }
+
+    /** The 3D rabbit and the enemies, once. */
+    private loadModels(): Promise<void> {
+        if (!this.config.models || this.destroyed) return Promise.resolve();
+        return (this.models ??= Promise.all([this.loadHero(), this.loadEnemies()]).then(() => this.showKeys()));
     }
 
     /** The keys, for a while, where there is a mouse and no finger. */
@@ -397,18 +405,20 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
             const canvas = document.createElement('canvas');
             const w = canvas.width = original.width, h = canvas.height = original.height;
             const ctx = canvas.getContext('2d')!;
-            ctx.drawImage(original.source.resource as CanvasImageSource, 0, 0, w, h);
-            ctx.globalCompositeOperation = 'destination-in';
-            for (const [direction, a, b] of [[0, horizontal, horizontal], [1, top, bottom]]) {
-                const gradient = ctx.createLinearGradient(0, 0, direction ? 0 : w, direction ? h : 0);
-                if (a) gradient.addColorStop(0, 'transparent');
-                gradient.addColorStop(a, '#fff');
-                gradient.addColorStop(1 - b, '#fff');
-                if (b) gradient.addColorStop(1, 'transparent');
-                ctx.fillStyle = gradient;
-                ctx.fillRect(0, 0, w, h);
-            }
             texture = Texture.from(canvas);
+            paintFrom(original, texture, (image) => {
+                ctx.drawImage(image, 0, 0, w, h);
+                ctx.globalCompositeOperation = 'destination-in';
+                for (const [direction, a, b] of [[0, horizontal, horizontal], [1, top, bottom]]) {
+                    const gradient = ctx.createLinearGradient(0, 0, direction ? 0 : w, direction ? h : 0);
+                    if (a) gradient.addColorStop(0, 'transparent');
+                    gradient.addColorStop(a, '#fff');
+                    gradient.addColorStop(1 - b, '#fff');
+                    if (b) gradient.addColorStop(1, 'transparent');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, w, h);
+                }
+            });
             this.blends.set(id, texture);
         }
         sprite.texture = texture;
@@ -631,7 +641,9 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
     private async loadHero(): Promise<void> {
         try {
             const { RabbitHero } = await import('./RabbitHero');
-            const hero = await RabbitHero.load(this.config.models, this.loadedTexture(this.config.assets.glider ?? null)?.source.resource as HTMLImageElement, () => {
+            const glider = this.loadedTexture(this.config.assets.glider ?? null);
+            await pictureReady(glider);
+            const hero = await RabbitHero.load(this.config.models, glider?.source.resource as HTMLImageElement, () => {
                 this.standIn.visible = true;
             });
             if (this.destroyed) {
@@ -896,6 +908,12 @@ export class RabbitView extends Component<RabbitViewConfig, RabbitViewCommands, 
         const run = this.run;
         if (!run) return;
         this.mapView.visible = run.mapOpen || run.phase === 'won';
+        // Behind the map nothing is seen: hidden, its pictures are not waited for.
+        this.scenery.visible = this.world.visible = !this.mapView.visible;
+        if (!run.mapOpen && !this.modelsAsked) {
+            this.modelsAsked = true;
+            sceneNeeds(this.loadModels());
+        }
         if (this.mapView.visible) {
             this.help.visible = false;
             this.controlsShade = null;

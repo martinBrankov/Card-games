@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { sceneNeeds } from '../../elements/base/pending';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Animal } from './valley';
 
@@ -35,7 +36,7 @@ export class WildModels {
         const loader = new GLTFLoader();
         for (const kind of folder ? (Object.keys(files) as Kind[]) : []) {
             const url = folder + files[kind] + '.glb?v=2';
-            void loader.loadAsync(url).then(
+            sceneNeeds(loader.loadAsync(url).then(
                 (asset) => {
                     if (this.destroyed) return release(asset);
                     skin(asset.scene);
@@ -46,7 +47,7 @@ export class WildModels {
                     invalidate();
                 },
                 (error) => console.warn('Using lightweight ' + kind, error),
-            );
+            ));
         }
     }
 

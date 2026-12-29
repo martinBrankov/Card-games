@@ -1,4 +1,3 @@
-import { animationFrames } from 'rxjs';
 import { TankArena, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import { GameFactory } from '../base/GameFactory';
@@ -8,6 +7,7 @@ import { TankLogic } from './TankLogic';
 type Config = { assetPack: string };
 class TankFactory extends GameFactory<Config, TankArena, TankLogic> {
     protected readonly assetRoles = ['tankGuardAtlas', 'tankGuardUnits', 'tankGuardSky'];
+    protected readonly eagerAssetRoles = this.assetRoles;
     createComponents() {
         return this.create(TankArena, {
             assets: { atlas: this.asset('tankGuardAtlas'), tanks: this.asset('tankGuardUnits'), sky: this.asset('tankGuardSky') },
@@ -82,7 +82,7 @@ export class TankGame extends Game<Config, { restart: void }, { effect: 'shot' |
         });
         this.logic.start(undefined);
         let last = 0;
-        this.listen(animationFrames(), ({ timestamp }) => {
+        this.listen(this.sceneFrames(), ({ timestamp }) => {
             const dt = last ? (timestamp - last) / 1000 : 0;
             last = timestamp;
             if (this.host.menuOpen) {

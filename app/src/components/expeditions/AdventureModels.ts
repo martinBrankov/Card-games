@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { sceneNeeds } from '../../elements/base/pending';
 import versions from './assets.json';
 
 const available: Record<string, string> = versions;
@@ -233,7 +234,7 @@ export class AdventureModels {
         this.pending.add(id);
         if (!this.folder) return;
         const url = this.folder + id + '.glb?v=' + available[id];
-        void this.loader
+        sceneNeeds(this.loader
             .loadAsync(url)
             .then(({ scene }) => {
                 if (this.dead) {
@@ -250,7 +251,7 @@ export class AdventureModels {
             })
             .catch(() => {
                 if (!this.dead) console.warn('Using built-in model for ' + id);
-            });
+            }));
     }
     animate(holder: T.Group, t: number, walk: number) {
         this.animation.get(holder)?.(t, walk);

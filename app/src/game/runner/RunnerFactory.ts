@@ -50,6 +50,8 @@ const TITLE = 'runnerTitle';
 export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, RunnerLogic> {
     protected readonly assetRoles = PUZZLE_ROLES;
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, ...HARE, ...Object.values(ART)];
+    /** The run starts with the page and its pictures change every few frames: it never stops for one. */
+    protected readonly eagerAssetRoles = [...HARE, ...Object.values(ART)];
     private kitCache: PuzzleKit | null = null;
 
     private get kit(): PuzzleKit {

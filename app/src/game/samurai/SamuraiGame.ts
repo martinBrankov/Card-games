@@ -1,4 +1,3 @@
-import { animationFrames } from 'rxjs';
 import { SamuraiView, type SamuraiTexts, type Settings } from '../../components';
 import { SAMURAI_TEXTS } from './config';
 import { Game } from '../base/Game';
@@ -14,6 +13,7 @@ class Factory extends GameFactory<Config, SamuraiView, SamuraiLogic> {
     protected readonly assetRoles = ['castle', 'lake', 'warrior', 'title', ...ranks.map((_, i) => String(i)), 'palm'].map(
         (id) => 'samurai' + id,
     );
+    protected readonly eagerAssetRoles = this.assetRoles;
     createComponents() {
         return this.create(SamuraiView, { art: this.assetRoles.map((role) => this.asset(role)), bets, pay, offers, tiers, ranks, texts: this.config.texts });
     }
@@ -54,7 +54,7 @@ export class SamuraiGame extends Game<Config, { restart: void }, { spin: void; w
         this.logic.start({ seed: seed() });
         let last = 0,
             phase = 'idle';
-        this.listen(animationFrames(), ({ timestamp }) => {
+        this.listen(this.sceneFrames(), ({ timestamp }) => {
             const dt = Math.min(0.09, (timestamp - last) / 1000);
             last = timestamp;
             if (this.host.menuOpen) return;

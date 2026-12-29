@@ -1,5 +1,5 @@
 import { readJson, writeJson } from '../base/GameStorage';
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import type { FieldArea, FieldDecor, FieldPoint, FieldPose, Modal, Settings } from '../../components';
 import { BUILD_BLEED, reach, scatter, standing, topEdges } from '../build-kit/dressing';
 import type { GameHost } from '../base/GameHost';
@@ -219,7 +219,7 @@ export class CargoTruckGame extends PuzzleGame<CargoTruckConfig, CargoTruckComma
     private startLoop(): void {
         this.loop?.unsubscribe();
         let last: number | null = null;
-        this.loop = animationFrames().subscribe(({ timestamp }) => {
+        this.loop = this.sceneFrames().subscribe(({ timestamp }) => {
             const dt = last === null ? 0 : Math.min(MAX_FRAME, Math.max(0, (timestamp - last) / 1000));
             last = timestamp;
             this.frame(dt);

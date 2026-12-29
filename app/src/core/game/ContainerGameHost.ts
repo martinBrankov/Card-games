@@ -1,4 +1,4 @@
-import { Assets, Container } from 'pixi.js';
+import { Assets, Container, getResolutionOfUrl } from 'pixi.js';
 import { BehaviorSubject } from 'rxjs';
 import { Backdrop, Component, Lobby, Modal, type Buildable } from '../../components';
 import type { Theme } from '../../elements';
@@ -9,9 +9,11 @@ import type { GameTable } from '../../game/base/GameTable';
 import type { GamePage, GameStorage } from '../../game/base/GameStorage';
 import { browserPage, browserStorage } from './browserPage';
 import { GameNetworkClient } from '../net/GameNetworkClient';
+import type { PictureQueue } from './PictureQueue';
+import type { SceneGate } from './SceneGate';
 import type { Injector } from '../di/Injector';
 import { THEME } from '../di/tokens';
-import { ASSET_PACKS_URL, RENAMED_PACKS, loadPackManifest, packTheme } from './assetPacks';
+import { ASSET_PACKS_URL, RENAMED_PACKS, loadPackManifest, packTheme, type AssetPackManifest } from './assetPacks';
 
 /** Pictures drawn from SVG are rasterized at this resolution (sharp on phone screens). */
 const SVG_RESOLUTION = 2;
@@ -34,6 +36,8 @@ export class ContainerGameHost implements GameHost {
     private readonly injector: Injector;
 
     menuOpen = false;
+    /** A play page loads the visible pictures first (`App.play`); without it a pack is loaded whole. */
+    priority: { pictures: PictureQueue; gate: SceneGate } | null = null;
     /** The page has its own menu button (set by `launchGame`). */
     pageMenu = false;
     /** Finds the game's table on the server (set by `launchGame` when the page asks for one). */
@@ -51,6 +55,14 @@ export class ContainerGameHost implements GameHost {
             remove: (...components) => this.remove(components),
             size$: this.size.asObservable(),
         };
+    }
+
+    get sceneHeld(): boolean {
+        return this.priority?.gate.held ?? false;
+    }
+
+    async firstScene(): Promise<void> {
+        await this.priority?.gate.clear();
     }
 
     get look(): { glass: boolean; table: boolean; tableLayout: boolean } {
@@ -88,19 +100,31 @@ export class ContainerGameHost implements GameHost {
         dialog.output.on('closed').subscribe(() => dialog.destroy({ children: true }));
     }
 
-    async loadPack({ pack, roles, optional = [] }: AssetPackRequest): Promise<LoadedPack> {
+    async loadPack({ pack, roles, optional = [], eager = [] }: AssetPackRequest): Promise<LoadedPack> {
         const manifest = await loadPackManifest(pack);
         const missing = roles.filter((role) => !manifest.assets[role]);
         if (missing.length) throw new Error(`Пакетът „${pack}“ няма: ${missing.join(', ')}`);
 
-        const wanted = [...roles, ...optional.filter((role) => manifest.assets[role])];
+        const wanted = [...new Set([...roles, ...optional.filter((role) => manifest.assets[role])])];
         const toLoad = wanted.map((role) => ({ alias: packAsset(pack, role), src: manifest.urls[role] })).filter((asset) => !Assets.cache.has(asset.alias));
+        if (this.priority) await this.queuePictures(pack, manifest, toLoad, new Set(eager.map((role) => packAsset(pack, role))));
         if (toLoad.length) await Assets.load(toLoad.map((a) => ({ ...a, data: a.src.endsWith('.svg') ? { resolution: SVG_RESOLUTION } : undefined })));
 
         if (manifest.theme) this.injector.value(THEME, { ...this.injector.get(THEME), ...packTheme(manifest) } as Theme);
         const loaded: LoadedPack = { pack, skin: manifest.skin ?? null, roles: new Set(wanted) };
         this.packs.set(pack, loaded);
         return loaded;
+    }
+
+    /** Gives the pictures of known size their empty textures and takes them out of `toLoad`; what stays is loaded at once. */
+    private async queuePictures(pack: string, manifest: AssetPackManifest, toLoad: { alias: string; src: string }[], eager: ReadonlySet<string>): Promise<void> {
+        const { PICTURE_SIZES } = await import('./pictureSizes.generated');
+        const sizes = PICTURE_SIZES[RENAMED_PACKS[pack] ?? pack] ?? {};
+        for (const asset of toLoad.splice(0)) {
+            const size = sizes[manifest.assets[asset.alias.slice(pack.length + 1)]];
+            if (!size || eager.has(asset.alias)) toLoad.push(asset);
+            else Assets.cache.set(asset.alias, this.priority!.pictures.texture(asset.src, size[0], size[1], getResolutionOfUrl(asset.src)));
+        }
     }
 
     network(options: GameNetworkOptions): GameNetwork {

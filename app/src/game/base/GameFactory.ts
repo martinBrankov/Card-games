@@ -17,6 +17,9 @@ export abstract class GameFactory<Config extends GameConfigWithAssets, Component
     /** Roles used when the pack has them (card faces…); without them the components draw their own. */
     protected readonly optionalAssetRoles: readonly string[] = [];
 
+    /** Roles whose pixels the components read while they are built (`AssetPackRequest.eager`). */
+    protected readonly eagerAssetRoles: readonly string[] = [];
+
     constructor(
         protected readonly host: GameHost,
         protected readonly config: Config,
@@ -24,7 +27,7 @@ export abstract class GameFactory<Config extends GameConfigWithAssets, Component
 
     /** The pack to load before `createComponents()` (chosen in the game config). */
     get assetPack(): AssetPackRequest {
-        return { pack: this.config.assetPack, roles: this.assetRoles, optional: this.optionalAssetRoles };
+        return { pack: this.config.assetPack, roles: this.assetRoles, optional: this.optionalAssetRoles, eager: this.eagerAssetRoles };
     }
 
     /** Every component of the game, configured, not on the scene yet. */

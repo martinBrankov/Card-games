@@ -24,6 +24,8 @@ export interface LaunchOptions {
     pack?: string | null;
     /** The page has its own menu button (play.html): games hide theirs (`GameHost.pageMenu`). */
     pageMenu?: boolean;
+    /** The visible pictures first, the others behind the game (`ContainerGameHost.priority`). */
+    priority?: ContainerGameHost['priority'];
 }
 
 /**
@@ -41,6 +43,7 @@ export async function launchGame(id: GameId, injector: Injector, options: Launch
     const pack = RENAMED_PACKS[asked] ?? asked;
     const host = new ContainerGameHost(injector, info.rules.join('\n\n'));
     host.pageMenu = Boolean(options.pageMenu);
+    host.priority = options.priority ?? null;
     const server = host.page.param('server');
     if (info.online && server && /^wss?:\/\//.test(server) && !OWN_TABLES.has(id)) {
         host.findTable = async () => {

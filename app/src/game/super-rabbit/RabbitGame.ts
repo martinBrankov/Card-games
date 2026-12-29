@@ -1,4 +1,3 @@
-import { animationFrames } from 'rxjs';
 import { RABBIT_KIT, RabbitView, type Settings } from '../../components';
 import { AdventureDialog } from '../base/AdventureDialog';
 import { memoryStorage, type GameStorage } from '../base/GameStorage';
@@ -15,14 +14,17 @@ const WON = 'super-rabbit.savedForest';
 const SAVE = 'super-rabbit.door.v1';
 const slot = (level: number) => level === 1 ? SAVE : SAVE + '.' + level;
 const roles = RABBIT_KIT.map(key => key[0].toUpperCase() + key.slice(1));
+/** 0 = the first forest and what every level uses, 1–4 = the region of a later level. */
+const regionOf = (role: string) => 1 + ['Amber', 'Glacier', 'Lagoon', 'Tempest'].findIndex((region) => role.startsWith(region));
 type Config = { assetPack: string };
 
 const fill = (text: string, values: Record<string, number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 
 class RabbitFactory extends GameFactory<Config, RabbitView, RabbitLogic> {
     protected readonly assetRoles = [];
-    protected readonly optionalAssetRoles = [...roles, 'Forest', 'Ground', 'Ledge', 'Tree', 'Bush', 'Carrot', 'Gem', 'Heart', 'Ogre', 'Bat', 'Gate', 'Door', 'Coin', 'Key', 'Acorn', 'Feather', 'Moon', 'Sun',
-        'Magic', 'Ember', 'EmberLedge', 'Moss', 'MossLedge', 'Frost', 'FrostLedge', 'Shade', 'ShadeLedge', 'Scarab', 'ScarabLedge'].map((name) => 'rabbit' + name);
+    // In the order they load behind the game: the first forest, then the four regions as the player reaches them.
+    protected readonly optionalAssetRoles = ['Forest', 'Ground', 'Ledge', 'Tree', 'Bush', 'Carrot', 'Gem', 'Heart', 'Ogre', 'Bat', 'Gate', 'Door', 'Coin', 'Key', 'Acorn', 'Feather', 'Moon', 'Sun',
+        'Magic', 'Ember', 'EmberLedge', 'Moss', 'MossLedge', 'Frost', 'FrostLedge', 'Shade', 'ShadeLedge', 'Scarab', 'ScarabLedge', ...[...roles].sort((a, b) => regionOf(a) - regionOf(b))].map((name) => 'rabbit' + name);
     createComponents() {
         const art = (name: string) => this.optionalAsset('rabbit' + name);
         return this.create(RabbitView, {
@@ -131,7 +133,7 @@ export class RabbitGame extends Game<Config, { restart: void }, { jump: void; sw
             else if (context.phase !== 'won') this.showDialog(context);
         });
         let last = 0;
-        this.listen(animationFrames(), ({ timestamp }) => {
+        this.listen(this.sceneFrames(), ({ timestamp }) => {
             const dt = last ? Math.min(0.09, (timestamp - last) / 1000) : 0;
             last = timestamp;
             if (!this.host.menuOpen && this.current.phase === 'won' && revival < 5.2) {

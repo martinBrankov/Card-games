@@ -1,4 +1,4 @@
-import { animationFrames, type Subscription } from 'rxjs';
+import { type Subscription } from 'rxjs';
 import type { FieldBody, PhysicsField, SignalMap } from '../../components';
 import { PuzzleGame, type PuzzleConfig } from '../puzzle-kit/PuzzleGame';
 import type { Body, StepEvents, World } from './World';
@@ -33,7 +33,7 @@ export abstract class PhysicsGame<C extends PuzzleConfig, Cmd extends SignalMap 
     protected startLoop(): void {
         this.loop?.unsubscribe();
         let last: number | null = null;
-        this.loop = animationFrames().subscribe(({ timestamp }) => {
+        this.loop = this.sceneFrames().subscribe(({ timestamp }) => {
             const dt = last === null ? 0 : Math.min(MAX_FRAME, Math.max(0, (timestamp - last) / 1000));
             last = timestamp;
             this.frame(dt);

@@ -86,7 +86,7 @@ test('one colour for every game: „Оникс“ in the table, the menus and Be
 
 test('the build of one game takes its own files, the page`s and what game.json borrows, and nothing of the other games', () => {
     const { files, manifests } = packFiles({ id: 'kakuro', defaultPack: 'gold', packFiles: ['gold/games/sudoku/board'] }, PACKS);
-    for (const file of ['emerald/players.png', 'emerald/fonts/Lora_700Bold.woff', 'gold/games/sudoku/board@2x.webp']) assert.ok(files.includes(file), file);
+    for (const file of ['emerald/players.webp', 'emerald/fonts/Lora_700Bold.woff', 'gold/games/sudoku/board@2x.webp']) assert.ok(files.includes(file), file);
     assert.ok(files.some((file) => file.startsWith('sfx/')));
     assert.deepEqual(files.filter((file) => /^gold\/games\/(?!kakuro\/|sudoku\/board)/.test(file)), []);
     assert.deepEqual(Object.keys(manifests).sort(), ['emerald', 'gold']);

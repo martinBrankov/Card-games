@@ -10,6 +10,18 @@ export function revealGame() {
     }));
 }
 
+/** The loader of the page again, over the blurred and darkened last scene: the one the player went to is still loading. */
+export function sceneLoader(busy: boolean) {
+    if (document.body.classList.contains('game-loading')) return; // the page's own loader is still there
+    const shown = document.getElementById('scene-loader');
+    if (!busy) return shown?.remove();
+    if (shown || !loader) return;
+    const over = loader.cloneNode(true) as HTMLElement;
+    over.id = 'scene-loader';
+    document.body.append(over);
+}
+const loader = document.getElementById('game-loader');
+
 export function byId<T extends HTMLElement>(id: string): T {
     const el = document.getElementById(id);
     if (!el) throw new Error(`#${id} missing in play.html`);

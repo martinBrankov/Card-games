@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { afterFirstScreen } from '../elements/base/pending';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import versions from './laurel-assets.json';
 
@@ -150,7 +151,10 @@ export class LaurelModels {
         private changed: () => void,
         private readonly folder = '',
     ) {
-        if (folder) for (const [id, hash] of Object.entries(versions)) void this.load(id, hash);
+        // The soldiers march in later than the map: they load behind the first screen, the sprites stand in until then.
+        if (folder) void afterFirstScreen().then(() => {
+            for (const [id, hash] of Object.entries(versions)) if (!this.disposed) void this.load(id, hash);
+        });
     }
     private async load(id: string, hash: string) {
         let source: T.Group | undefined;

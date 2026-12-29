@@ -1,6 +1,7 @@
 import { Horizon } from './Horizon';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { afterFirstScreen, sceneNeeds } from '../../elements/base/pending';
 import { seaSurface } from './SeaSurface';
 import { AdventureModels } from './AdventureModels';
 import { islands } from './voyage';
@@ -79,8 +80,8 @@ export class VoyageScene {
         this.target.add(light);
         const loader = new GLTFLoader();
 
-        for (const id of voyage ? ['schooner', 'chest', 'island', 'sloop', 'dinghy'] : []) {
-            void loader
+        const bring = (id: string) =>
+            loader
                 .loadAsync(voyage + id + '.glb')
                 .then(({ scene }) => {
                     if (this.dead) return release(scene);
@@ -93,6 +94,12 @@ export class VoyageScene {
                         this.failed();
                     }
                 });
+        // The ship and the islands are the first view; the other ships and the treasures come behind it.
+        if (voyage) {
+            for (const id of ['schooner', 'island']) sceneNeeds(bring(id));
+            void afterFirstScreen().then(() => {
+                for (const id of ['chest', 'sloop', 'dinghy']) if (!this.dead) void bring(id);
+            });
         }
     }
     /** Use the mission positions, including any treasures still waiting off the current course. */

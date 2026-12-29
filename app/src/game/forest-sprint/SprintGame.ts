@@ -1,5 +1,4 @@
 import { readNumber } from '../base/GameStorage';
-import { animationFrames } from 'rxjs';
 import { SprintView, type Settings, type SprintTexts } from '../../components';
 import { SPRINT_TEXTS } from './config';
 import { Game } from '../base/Game';
@@ -69,7 +68,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
         this.logic.start({ seed: Math.floor(Math.random() * 4294967296) });
         let last = 0,
             previous = this.logic.snapshot!.context;
-        this.listen(animationFrames(), ({ timestamp }) => {
+        this.listen(this.sceneFrames(), ({ timestamp }) => {
             const dt = last ? Math.min(0.1, (timestamp - last) / 1000) : 0;
             last = timestamp;
             if (this.host.menuOpen) return;

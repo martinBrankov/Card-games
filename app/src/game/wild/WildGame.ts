@@ -1,4 +1,3 @@
-import { animationFrames } from 'rxjs';
 import { setup, assign } from 'xstate';
 import type { Settings } from '../../components';
 import { WildView } from '../../components/WildView';
@@ -68,7 +67,7 @@ export class WildGame extends Game<Config, { restart: void }, { hunt: void; win:
         });
         this.listen(this.logic.state$, (s) => this.view.commands.emit('frame', s.context));
         this.logic.start(undefined);
-        this.listen(animationFrames(), ({ timestamp }) => {
+        this.listen(this.sceneFrames(), ({ timestamp }) => {
             this.dt = last ? Math.min(0.08, (timestamp - last) / 1000) : 0;
             last = timestamp;
             if (this.host.menuOpen) return;
