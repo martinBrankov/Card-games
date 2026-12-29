@@ -28,6 +28,7 @@ export abstract class GameLogic<TMachine extends AnyStateMachine> {
     private playing: Subscription | null = null;
     private readonly snapshots = new ReplaySubject<SnapshotFrom<TMachine>>(1);
     private readonly emitted = new Subject<EmittedFrom<TMachine>>();
+    private readonly resumes = new Subject<SnapshotFrom<TMachine>['context']>();
 
     /** The machine itself: the server runs it for a table of people (`game/online`). */
     get definition(): TMachine {
@@ -36,6 +37,12 @@ export abstract class GameLogic<TMachine extends AnyStateMachine> {
 
     /** The current snapshot on subscribe, then every change. */
     readonly state$: Observable<SnapshotFrom<TMachine>> = this.snapshots.asObservable();
+
+    /**
+     * The page opened anew in the middle of a game at a table: its data. A game that shows what the machine announces
+     * lays its table out from this (the announcements before it do not come again).
+     */
+    readonly resumed$: Observable<SnapshotFrom<TMachine>['context']> = this.resumes.asObservable();
 
     /** Announcements of one type. Subscribe before `start()` to catch the first ones. */
     on$<K extends EmittedFrom<TMachine>['type']>(type: K): Observable<Extract<EmittedFrom<TMachine>, { type: K }>> {
@@ -66,8 +73,9 @@ export abstract class GameLogic<TMachine extends AnyStateMachine> {
         // the functions of the data (a shuffle, a random number) do not travel: the guards get the local ones
         const [first] = initialTransition(this.machine as AnyStateMachine, input as never);
         const functions = Object.fromEntries(Object.entries((first as AnyMachineSnapshot).context as object).filter(([, v]) => typeof v === 'function'));
-        this.playing = table.views$.subscribe(({ state, context, events }) => {
+        this.playing = table.views$.subscribe(({ state, context, events, whole }) => {
             this.seen = (this.machine as AnyStateMachine).resolveState({ value: state, context: { ...functions, ...(this.keep ? (this.keep(this.seen?.context ?? null, context as never) as object) : context) } } as never) as AnyMachineSnapshot;
+            if (whole) this.resumes.next(this.seen.context as SnapshotFrom<TMachine>['context']);
             for (const event of events) this.emitted.next(event as EmittedFrom<TMachine>);
             this.snapshots.next(this.seen as SnapshotFrom<TMachine>);
         });
@@ -110,5 +118,6 @@ export abstract class GameLogic<TMachine extends AnyStateMachine> {
         this.stop();
         this.snapshots.complete();
         this.emitted.complete();
+        this.resumes.complete();
     }
 }

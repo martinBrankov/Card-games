@@ -146,6 +146,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const logic = this.logic;
         this.listen(logic.on$('handStarted'), (e) => this.onHandStarted(e));
         this.listen(logic.on$('stage'), (e) => this.onStage(e));
@@ -155,6 +156,17 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
         this.listen(logic.on$('dropped'), (e) => this.onDropped(e));
         this.listen(logic.on$('gameOver'), (e) => this.onGameOver(e));
         this.listen(logic.on$('newGame'), (e) => this.onNewGame(e));
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed({ active, dealer, hands, pot, balances, result }: Snapshot['context']): void {
+        const p = this.parts;
+        this.clearTable();
+        for (const seat of active) (seat === 'you' ? p.playerHand : p.opponentHands[seat]).commands.emit('setCards', hands[seat]);
+        p.seats[dealer].commands.emit('setStatus', this.config.texts.dealer);
+        p.pot.commands.emit('setAmount', pot);
+        this.showBalances(balances);
+        if (result) this.onSettled({ type: 'handSettled', result, balances });
     }
 
     private showBalances(balances: Record<Seat, number>): void {

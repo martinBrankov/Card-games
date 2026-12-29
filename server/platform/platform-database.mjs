@@ -89,6 +89,8 @@ create table if not exists platform.ratings (
     games integer not null default 0, wins integer not null default 0, draws integer not null default 0,
     losses integer not null default 0, updated_at timestamptz not null default now(), primary key (player, game)
 );
+alter table platform.ratings add column if not exists leaves integer not null default 0;
+alter table platform.ratings add column if not exists drops integer not null default 0;
 create table if not exists platform.matches (
     id bigserial primary key, game text not null, played_at timestamptz not null default now(), players json not null,
     result json not null

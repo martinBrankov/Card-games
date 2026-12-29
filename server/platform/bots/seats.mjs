@@ -1,11 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { address, post } from '../http.mjs';
 import { isGuest } from '../guests.mjs';
+import { TABLE_GAMES } from '../games.mjs';
 
 const call = (path, data, timeout) => post(address(process.env.BOT_PORT) + path, process.env.BOT_KEY, data, timeout);
 /** A chess bot stays at a finished table this long for a new game, then leaves. */
 const TABLE_MS = 60000;
 /** Every wait of a persona is multiplied by this (tests make them quick). */
+const ALONE_MS = 20000;
 const PACE = Number(process.env.PERSONA_PACE || 1);
 /** How long „looking for an opponent“ takes before a persona sits down (ms, from–to). */
 const SEARCH_MS = (process.env.PERSONA_SEARCH_MS || '3000-9000').split('-').map(Number);
@@ -19,8 +21,9 @@ export async function allowed(game, members) {
     }
 }
 
-// A seat sees only its own public protocol projection. Decisions re-enter the regular command validator.
-function seat(engine, game, botName) {
+// A seat sees only its own public protocol projection. Decisions re-enter the regular command validator. `player`: the
+// seat the engine keeps for this bot (an opponent left).
+function seat(engine, game, botName, player = randomUUID()) {
     let timer,
         session,
         revision,
@@ -71,7 +74,7 @@ function seat(engine, game, botName) {
             timer = setTimeout(act, randomInt(650, 1750));
         },
     };
-    session = engine.connect(peer, { operator: '', player: randomUUID(), botName });
+    session = engine.connect(peer, { operator: '', player, botName });
     session.receive({ type: game + ':join', ts: Date.now() });
 }
 
@@ -139,8 +142,14 @@ function personaSeat(engine, game, persona) {
     const peer = {
         send({ type, payload: v }) {
             if (closed) return;
-            if (type === 'belot:expired') return stop();
+            if (type === 'belot:expired' || type === 'match:off' || type === 'match:end') return stop();
+            // It looks at the others like a person, and plays with everybody.
+            if (type === 'match:found') {
+                clearTimeout(searching);
+                return later(Math.min(wait(1200, 5000), v.ms * 0.7), () => session.receive({ type: 'match:answer', payload: { yes: true }, ts: Date.now() }));
+            }
             if (type !== game + ':view') return;
+            clearTimeout(searching);
             const current = (revision = v.revision);
             if (game === 'chess') {
                 const color = v.context.rules.playerColor;
@@ -159,9 +168,16 @@ function personaSeat(engine, game, persona) {
             void act(v, current);
         },
     };
-    session = engine.connect(peer, { operator: '', player: persona.id, contact: persona.id, name: persona.name, rating: persona.rating });
+    session = engine.connect(peer, { operator: '', player: persona.id, contact: persona.id, name: persona.name, rating: persona.rating, record: persona.record });
+    // Whoever waited went away meanwhile: it does not hold a place in the queue.
+    const searching = setTimeout(stop, ALONE_MS);
     session.receive({ type: game + ':join', ts: Date.now() });
 }
+
+/** The personas one of these players has just looked away from. */
+const shunned = (engine, ids) => [...met].filter((id) => ids.some((other) => engine.avoids?.(other, JSON.stringify(['', id, undefined]))));
+/** The personas seated lately (few: they are asked about only while somebody avoids them). */
+const met = new Set();
 
 export function matchmaker(game, pools, resolve) {
     if (!process.env.BOT_PORT || !['belot', 'chess'].includes(game)) return;
@@ -204,9 +220,13 @@ export function matchmaker(game, pools, resolve) {
                 group.tried = Date.now();
                 const known = ids.map((id) => group.engine.ratingOf?.(id)).filter(Number.isFinite);
                 const rating = known.length ? known.reduce((a, b) => a + b, 0) / known.length : undefined;
-                const { personas = [] } = await call('/seat', { game, count: size - ids.length, rating }).catch(() => ({}));
+                const { personas = [] } = await call('/seat', { game, count: size - ids.length, rating, avoid: shunned(group.engine, ids) }).catch(() => ({}));
                 if (personas.length && personas.length === size - ids.length && (await stillHere())) {
-                    for (const persona of personas) personaSeat(group.engine, game, persona);
+                    for (const persona of personas) {
+                        met.add(persona.id);
+                        setTimeout(() => met.delete(persona.id), 600000).unref();
+                        personaSeat(group.engine, game, persona);
+                    }
                     group.queue = null;
                     return;
                 }
@@ -236,42 +256,62 @@ export function matchmaker(game, pools, resolve) {
 }
 
 /**
- * Rated games (chess, Belot): a player's rating before they sit down, and every finished game reported to the bots'
- * service, which rates both sides – people and personas alike – and gives the new ratings back. Plain bots („Бот …“)
- * and guests play unrated games.
+ * Every player's games at one game, counted by the bots' service: people and personas alike, guests and plain bots
+ * („Бот …“) not. The engine says who won, lost, left or lost the connection and gets the new records back.
  */
 export function ratings(game) {
-    const rated = process.env.BOT_PORT && ['chess', 'belot'].includes(game);
-    /** The rating of a player who connects (undefined: not rated here or the service is away). */
+    const counted = process.env.BOT_PORT && ['chess', 'belot', ...TABLE_GAMES].includes(game);
+    /** The rating and the record of a player who connects ({}: not counted or the service is away). */
     async function of(identity) {
-        if (!rated || isGuest(identity.player)) return undefined;
+        if (!counted || isGuest(identity.player)) return {};
         try {
-            const { rating } = await call('/player', { game, operator: identity.operator, player: identity.player, name: identity.name }, 5000);
-            return rating;
+            const { rating, record } = await call('/player', { game, operator: identity.operator, player: identity.player, name: identity.name }, 5000);
+            return { rating, record };
         } catch {
-            return undefined;
+            return {};
         }
     }
-    /** Hooks the engine's results to the service (once per engine). */
+    /** Hooks the engine to the service (once per engine). */
     function watch(engine) {
-        if (!rated || engine.onResult) return;
-        const player = (seatId) => {
-            const [operator, id, botName] = JSON.parse(seatId);
-            return botName || isGuest(id) ? null : { operator, player: id };
+        if (!counted || engine.watched) return;
+        engine.watched = true;
+        const read = (seatId) => {
+            const [operator, player, botName] = JSON.parse(seatId);
+            return { seatId, operator, player, plain: !!botName, guest: isGuest(player) };
         };
-        const report = async (seats, score) => {
-            const sides = seats.map((side) => side.map(player));
-            if (sides.flat().some((p) => !p)) return;
+        const known = (list) => list.filter((p) => !p.guest);
+        const send = (list) => list.map(({ operator, player }) => ({ operator, player }));
+        const keep = (seatId, record) => {
+            if (!record) return;
+            engine.setRecord(seatId, record);
+            engine.setRating?.(seatId, record.rating);
+        };
+        async function report(result) {
+            const [won, lost, drew, against] = [result.won, result.lost, result.drew, result.against ?? []].map((list) => list.map(read));
+            const everybody = [...won, ...lost, ...drew, ...against];
+            if (everybody.some((p) => p.plain)) return;
+            const players = [won, lost, drew].flatMap(known);
+            if (!players.length) return;
             try {
-                const { ratings: next } = await call('/result', { game, sides, score }, 8000);
-                seats.forEach((side, i) => side.forEach((seatId, j) => next?.[i]?.[j] !== undefined && engine.setRating?.(seatId, next[i][j])));
-            } catch {
-                /* the game stays unrated */
+                const rated = !everybody.some((p) => p.guest);
+                const { records } = await call('/outcome', { game, won: send(known(won)), lost: send(known(lost)), drew: send(known(drew)), against: send(known(against)), rated }, 8000);
+                players.forEach((p, i) => keep(p.seatId, records[i]));
+            } catch (error) {
+                console.error('result of ' + game + ' not counted', error.message);
             }
-        };
-        engine.onResult = (r) => {
-            if (game === 'chess') void report([[r.white], [r.black]], r.winner === null ? 0.5 : r.winner === 'w' ? 1 : 0);
-            else void report(r.teams, r.winner === 0 ? 1 : 0);
+        }
+        engine.onOutcome = report;
+        if (game === 'chess') {
+            engine.onResult = ({ white, black, winner }) =>
+                void report(winner === null ? { won: [], lost: [], drew: [white, black] } : { won: [winner === 'w' ? white : black], lost: [winner === 'w' ? black : white], drew: [] });
+            engine.onBotSeat = ({ player, botName }) => seat(engine, game, botName, player);
+        } else if (game === 'belot') engine.onResult = ({ teams, winner }) => void report({ won: teams[winner], lost: teams[1 - winner], drew: [] });
+        engine.onQuit = (seatId, how) => {
+            const who = read(seatId);
+            if (who.plain || who.guest) return;
+            call('/quit', { game, who: { operator: who.operator, player: who.player }, how }, 8000)
+                .then(({ record }) => keep(seatId, record))
+                .catch((error) => console.error('player who left ' + game + ' not counted', error.message));
         };
     }
     return { of, watch };

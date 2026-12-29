@@ -7,7 +7,7 @@ import { HAND_FIELD, MorrisFactory, type MorrisComponents } from './MorrisFactor
 import type { MorrisLogic } from './MorrisLogic';
 import { DEFAULT_MORRIS_CONFIG, type MorrisConfig } from './config';
 import { movablePoints, removablePoints, targetsOf } from './moves';
-import { COUNT, PIECES, stage, type Color, type Outcome } from './rules';
+import { COUNT, PIECES, stage, type Color, type Outcome, type Position } from './rules';
 import type { MorrisEmitted, MorrisPhase } from './types';
 
 export interface MorrisCommands {
@@ -157,11 +157,32 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
 
     private bindAnnouncements(): void {
         const on = <T extends MorrisEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx.position));
         on('started', () => this.onStarted());
         on('moved', (e) => this.onMoved(e));
         on('removed', (e) => this.onRemoved(e));
         on('drawDeclined', () => this.flash({ title: this.config.texts.drawDeclined }));
         on('gameOver', (e) => this.onGameOver(e.result, e.playerColor));
+    }
+
+    /** The page opened in the middle of a game: the board as it is. */
+    private onResumed({ board, hand }: Position): void {
+        this.onStarted();
+        this.ids.clear();
+        const pieces: { id: string; kind: Color; field: number }[] = [];
+        for (const color of ['w', 'b'] as const) {
+            const all = this.hands[color];
+            this.hands[color] = all.slice(0, hand[color]);
+            pieces.push(...this.hands[color].map((id, i) => ({ id, kind: color, field: HAND_FIELD[color] + i })));
+            const placed = all.slice(hand[color]);
+            board.forEach((piece, point) => {
+                if (piece !== color) return;
+                const id = placed.pop()!;
+                this.ids.set(point, id);
+                pieces.push({ id, kind: color, field: point });
+            });
+        }
+        this.parts.board.commands.emit('setPieces', pieces);
     }
 
     private onStarted(): void {

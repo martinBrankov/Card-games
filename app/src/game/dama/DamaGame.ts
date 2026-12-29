@@ -152,10 +152,17 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
 
     private bindAnnouncements(): void {
         const on = <T extends DamaEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         on('started', (e) => this.onStarted(e));
         on('moved', (e) => this.onMoved(e));
         on('drawDeclined', () => this.flash({ title: this.config.texts.drawDeclined }));
         on('gameOver', (e) => this.onGameOver(e.result, e.playerColor));
+    }
+
+    /** The page opened in the middle of a game: the board as it is. */
+    private onResumed({ position, lastMove, rules }: Snapshot['context']): void {
+        this.onStarted({ type: 'started', position, playerColor: rules.playerColor });
+        this.parts.board.commands.emit('setLastMove', lastMove && { from: lastMove.from, to: lastMove.to });
     }
 
     private onStarted({ position }: Emitted<'started'>): void {

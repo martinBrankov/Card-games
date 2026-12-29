@@ -1,7 +1,19 @@
 export interface PanelButton {
     text: string;
     primary?: boolean;
+    /** The question stays open: only this button is spent. */
+    stays?: boolean;
     work(): void;
+}
+
+export interface QuestionLook {
+    /** Closed by this name only (`close(name)`). */
+    name?: string;
+    busy?: boolean;
+    content?: HTMLElement[];
+    /** The time to answer, shown in the last line; then the question goes away. */
+    ms?: number;
+    countdown?(seconds: number): string;
 }
 
 /**
@@ -10,7 +22,11 @@ export interface PanelButton {
  */
 export class TablePanel {
     private dialog: HTMLElement | null = null;
-    private readonly notes = document.createElement('div');
+    private name = '';
+    private readonly status = document.createElement('p');
+    private clock?: ReturnType<typeof setInterval>;
+    /** One place for the lines of every panel of the page. */
+    private readonly notes = document.querySelector('.table-notes') ?? document.createElement('div');
     private readonly lines = new Map<string, { node: HTMLElement; timer?: ReturnType<typeof setTimeout> }>();
 
     constructor() {
@@ -19,8 +35,9 @@ export class TablePanel {
         document.body.append(this.notes);
     }
 
-    ask(title: string, text: string, buttons: PanelButton[], busy = false): void {
+    ask(title: string, text: string, buttons: PanelButton[], look: QuestionLook = {}): void {
         this.close();
+        this.name = look.name ?? '';
         const dialog = document.createElement('div');
         dialog.className = 'mode-dialog';
         dialog.setAttribute('role', 'dialog');
@@ -32,29 +49,53 @@ export class TablePanel {
         heading.textContent = title;
         const message = document.createElement('p');
         message.textContent = text;
-        card.append(heading, message);
-        if (busy) {
+        card.append(heading, ...(text ? [message] : []), ...(look.content ?? []));
+        if (look.busy) {
             const spinner = document.createElement('div');
             spinner.className = 'table-spinner';
             card.append(spinner);
         }
-        for (const { text: label, primary, work } of buttons) {
+        for (const { text: label, primary, stays, work } of buttons) {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = primary ? 'mode-choice primary' : 'mode-choice';
             button.textContent = label;
             button.onclick = () => {
-                if (this.dialog === dialog) this.close();
+                if (stays) button.disabled = true;
+                else if (this.dialog === dialog) this.close();
                 work();
             };
             card.append(button);
+        }
+        this.status.className = 'mode-note';
+        this.status.textContent = '';
+        if (look.ms !== undefined) {
+            const end = Date.now() + look.ms;
+            const clock = document.createElement('p');
+            clock.className = 'match-clock';
+            const step = () => {
+                const left = Math.ceil((end - Date.now()) / 1000);
+                if (left <= 0 && this.dialog === dialog) return this.close();
+                clock.textContent = look.countdown?.(left) ?? String(left);
+            };
+            step();
+            this.clock = setInterval(step, 250);
+            card.append(clock, this.status);
         }
         dialog.append(card);
         document.body.append(dialog);
         this.dialog = dialog;
     }
 
-    close(): void {
+    /** One line in the open question. */
+    say(text: string): void {
+        this.status.textContent = text;
+    }
+
+    /** `name`: only that question. */
+    close(name?: string): void {
+        if (name !== undefined && name !== this.name) return;
+        clearInterval(this.clock);
         this.dialog?.remove();
         this.dialog = null;
     }
@@ -92,6 +133,6 @@ export class TablePanel {
     destroy(): void {
         this.close();
         for (const slot of [...this.lines.keys()]) this.note(null, slot);
-        this.notes.remove();
+        if (!this.notes.childElementCount) this.notes.remove();
     }
 }

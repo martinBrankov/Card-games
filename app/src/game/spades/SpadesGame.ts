@@ -163,6 +163,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
     // ---------------------------------------------------------------- logic → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const on = <T extends SpadesEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('dealt', (e) => this.onDealt(e));
         on('bid', (e) => this.onBid(e));
@@ -171,6 +172,15 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         on('handScored', (e) => this.onHandScored(e));
         on('gameOver', (e) => this.onGameOver(e));
         on('newGame', () => this.clearTable());
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed({ hands, trick }: Snapshot['context']): void {
+        this.clearTable();
+        this.parts.hand.commands.emit('setSelectMode', 'single');
+        this.parts.hand.commands.emit('setCards', hands.south);
+        for (const { seat, card } of trick) this.parts.trick.commands.emit('place', { slot: seat, card });
+        this.bidValue = estimateBid(hands.south);
     }
 
     private clearTable(): void {

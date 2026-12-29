@@ -209,6 +209,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const on = <T extends ThreeFiveEightEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('shuffled', () => this.clearTable());
         on('cardDealt', (e) => this.onCardDealt(e));
@@ -221,6 +222,21 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         on('handEnded', (e) => this.onHandEnded(e.result));
         on('matchEnded', (e) => this.onMatchEnded(e.winners));
         on('tableCleared', () => this.clearTable());
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed(ctx: Snapshot['context']): void {
+        this.clearTable();
+        const coming = ctx.dealQueue.map(({ to, card }) => to + cardCode(card));
+        const dealt = (to: Seat | 'kitty', cards: CardData[]) => cards.filter((card) => !coming.includes(to + cardCode(card)));
+        const hand = dealt('south', ctx.hands.south);
+        // the kitty the dealer has just taken lies above the hand
+        const taken = this.logic.snapshot?.matches({ hand: 'playerDiscards' }) ? hand.splice(-ctx.rules.kitty) : [];
+        this.parts.hand.commands.emit('setCards', sortHand(hand));
+        this.parts.kitty.commands.emit('setCards', dealt('kitty', ctx.kitty));
+        if (taken.length) this.onKittyTaken({ type: 'kittyTaken', seat: 'south', cards: taken });
+        if (ctx.awaitingConfirm && ctx.lastSwap) this.onSwapped(ctx.lastSwap);
+        for (const { seat, card } of ctx.trick) this.parts.trick.commands.emit('place', { slot: seat, card });
     }
 
     private onCardDealt({ to, card }: Emitted<'cardDealt'>): void {

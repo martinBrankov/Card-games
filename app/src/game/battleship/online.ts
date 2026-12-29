@@ -22,6 +22,7 @@ export const online = machineTable({
     solo: {
         tag: 'placing',
         ready: 'START',
+        setup: true,
         merge: (context, parts) => ({
             context: { ...context, placements: parts[0]?.context.placements ?? randomFleet(context.random), botShips: parts[1]?.context.placements ?? randomFleet(context.random) },
             event: { type: 'START' },

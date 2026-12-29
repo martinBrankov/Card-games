@@ -1,4 +1,5 @@
 import { START_AGAIN } from './MachineTable';
+import { winnersOf } from './winners';
 import type { TableCore, TableGame, TableHost, TableView } from './TableGame';
 
 /** A game that never stops between moves (air hockey, table tennis), for two people: one small object per game. */
@@ -27,8 +28,6 @@ const TICK_MS = 16;
 const FRAME_MS = 33;
 const MAX_TICK_S = 0.05;
 const SERVE_MS = 12_000;
-/** A person who does not touch the screen this long gives the place to a bot. */
-const STILL_MS = 40_000;
 const REMATCH_MS = 30_000;
 const IDLE_MS = 180_000;
 
@@ -45,7 +44,9 @@ export class ArcadeTable<S> implements TableCore {
     private shown = 0;
     private readonly touched = [0, 0];
     private waitingSince = 0;
-    private over = false;
+    /** The game has ended. */
+    over = false;
+    private paused = false;
     private left = false;
     private ending?: ReturnType<typeof setTimeout>;
     private rematch?: ReturnType<typeof setTimeout>;
@@ -61,14 +62,33 @@ export class ArcadeTable<S> implements TableCore {
     private begin(): void {
         this.stop();
         this.votes.clear();
+        if (this.over) this.host.begin();
         this.over = false;
         if (!this.host.isHuman(this.frame)) this.frame = 1 - this.frame;
         this.state = this.rules.create(this.host.random);
         this.last = this.shown = Date.now();
         this.touched.fill(this.last);
         this.waitingSince = this.last;
-        this.show([{ type: 'started', level: 'medium' }]);
+        this.publish([{ type: 'started', level: 'medium' }]);
         this.loop = setInterval(() => this.tick(), TICK_MS);
+    }
+
+    pause(): void {
+        this.paused = true;
+        this.stop();
+    }
+
+    show(seat: number): void {
+        this.send(seat, [], true);
+    }
+
+    /** Both play all the time: whoever does not touch the screen for the time of a move loses. */
+    clock(seat: number): number | null {
+        return this.over || this.paused ? null : Math.max(0, this.touched[seat] + this.stillMs - Date.now());
+    }
+
+    private get stillMs(): number {
+        return this.host.turnMs * this.host.pace;
     }
 
     private stop(): void {
@@ -83,6 +103,7 @@ export class ArcadeTable<S> implements TableCore {
     }
 
     message(seat: number, type: string, payload: any): void {
+        if (this.paused) return;
         const event = payload?.event;
         if (type !== 'table:event' || !event || typeof event.type !== 'string') return;
         this.touched[seat] = Date.now();
@@ -99,7 +120,7 @@ export class ArcadeTable<S> implements TableCore {
         if (here.every((s) => this.votes.has(s))) return this.again();
         for (const s of here) if (!this.votes.has(s)) this.host.send(s, 'table:hurry', { restart: true, ms: REMATCH_MS * this.host.pace });
         this.rematch ??= setTimeout(() => {
-            for (const s of this.people()) if (!this.votes.has(s)) this.host.dismiss(s, 'over');
+            for (const s of this.people()) if (!this.votes.has(s)) this.host.dismiss(s);
             if (this.people().length) this.again();
         }, REMATCH_MS * this.host.pace);
     }
@@ -117,8 +138,8 @@ export class ArcadeTable<S> implements TableCore {
         const now = Date.now();
         const dt = Math.min(MAX_TICK_S, (now - this.last) / 1000);
         this.last = now;
-        for (const seat of this.people()) if (now - this.touched[seat] > STILL_MS) this.host.dismiss(seat, 'idle');
-        if (!this.people().length || this.over || dt <= 0) return;
+        for (const seat of this.people()) if (!this.over && !this.paused && now - this.touched[seat] > this.stillMs) this.host.forfeit(seat);
+        if (this.paused || !this.people().length || this.over || dt <= 0) return;
         const waits = this.rules.waitsFor?.(this.state) ?? null;
         if (waits === null) this.waitingSince = now;
         else if (now - this.waitingSince > SERVE_MS) {
@@ -126,19 +147,23 @@ export class ArcadeTable<S> implements TableCore {
             this.apply(this.rules.serveFor!(this.state, waits));
         }
         this.apply(this.rules.tick(this.state, dt, this.people().length > 1));
-        if (!this.over && now - this.shown >= FRAME_MS) this.show([]);
+        if (!this.over && now - this.shown >= FRAME_MS) this.publish([]);
     }
 
     private apply({ state, events }: { state: S; events: any[] }): void {
         this.state = state;
-        if (!this.over && this.rules.over(state)) {
+        const ended = !this.over && this.rules.over(state);
+        if (ended) {
             this.over = true;
             clearInterval(this.loop);
             this.ending = setTimeout(() => {
-                for (const s of this.people()) this.host.dismiss(s, 'over');
+                for (const s of this.people()) this.host.dismiss(s);
             }, IDLE_MS * this.host.pace);
         }
-        if (events.length) this.show(events);
+        if (events.length) this.publish(events);
+        if (!ended) return;
+        const winners = winnersOf(this.rules.id, this.rules.view(state, false).context);
+        this.host.finish(winners?.map((side) => (side ? 1 - this.frame : this.frame)) ?? null);
     }
 
     seatLeft(): void {
@@ -149,18 +174,28 @@ export class ArcadeTable<S> implements TableCore {
             this.state = this.rules.turn(this.state);
             this.frame = people[0];
         }
+        if (this.paused) {
+            this.paused = false;
+            this.last = Date.now();
+            this.touched.fill(this.last);
+            this.waitingSince = this.last;
+            this.loop = setInterval(() => this.tick(), TICK_MS);
+        }
         if (this.votes.size && people.every((s) => this.votes.has(s))) this.again();
     }
 
-    private show(events: any[]): void {
+    private publish(events: any[]): void {
         this.shown = Date.now();
-        for (const seat of this.people()) {
-            const own = seat === this.frame;
-            const { state, context } = this.rules.view(this.state, !own);
-            const view: TableView = { state, context, events: own ? events : this.rules.turnEvents(events), turn: null };
-            if (events.some((e) => e.type === 'started' || this.rules.loud.includes(e.type))) this.host.send(seat, 'table:view', view);
-            else this.host.stream(seat, 'table:view', view);
-        }
+        const kept = events.some((e) => e.type === 'started' || this.rules.loud.includes(e.type));
+        for (const seat of this.people()) this.send(seat, events, kept);
+    }
+
+    private send(seat: number, events: any[], kept: boolean): void {
+        const own = seat === this.frame;
+        const { state, context } = this.rules.view(this.state, !own);
+        const view: TableView = { state, context, events: own ? events : this.rules.turnEvents(events), turn: null };
+        if (kept) this.host.send(seat, 'table:view', view);
+        else this.host.stream(seat, 'table:view', view);
     }
 }
 

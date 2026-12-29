@@ -127,6 +127,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const logic = this.logic;
         this.listen(logic.on$('dealt'), (e) => this.onDealt(e));
         this.listen(logic.on$('played'), (e) => this.onPlayed(e));
@@ -134,6 +135,14 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         this.listen(logic.on$('skipped'), ({ seat }) => this.note(seat, fill(this.config.texts.skip, { name: this.config.names[seat] })));
         this.listen(logic.on$('reshuffled'), () => this.syncDiscard());
         this.listen(logic.on$('roundOver'), (e) => this.onRoundOver(e));
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed({ hands, discard, drawPile }: Snapshot['context']): void {
+        const p = this.parts;
+        p.hand.commands.emit('setCards', hands[HUMAN].map(view));
+        p.discard.commands.emit('setCards', discard.map(view));
+        p.drawPile.commands.emit('setCount', drawPile.length);
     }
 
     private onDealt({ hands, top, drawCount }: Extract<RunesEmitted, { type: 'dealt' }>): void {

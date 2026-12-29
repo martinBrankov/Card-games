@@ -2,6 +2,7 @@ import type { LocalServer, ServerPeer, ServerSession, WireMessage } from '../../
 import { agreeDraw, applyMove, createContext, end, timeout, timeLeft } from '../moves';
 import { findMove, other, type Color, type EndReason } from '../rules';
 import type { ChessContext } from '../types';
+import { CHOICE_MS, DROP_MS, Matchmaking, TURN_MS, type MetPlayer, type OpenTable, type PlayerRecord } from '../../online/meeting';
 
 interface Match {
     seats: Record<Color, string>;
@@ -16,6 +17,8 @@ interface Match {
     deadline?: ReturnType<typeof setTimeout>;
     /** The end of the current game was reported (`onResult`). */
     reported?: boolean;
+    /** The opponent left: this side has won and is asked whether a bot plays on; nothing moves until the answer. */
+    choice?: { winner: Color; name: string; until: number };
 }
 /** A finished game, for the ratings: the seats' ids and the winner (null: a draw). */
 export interface ChessResult {
@@ -31,6 +34,8 @@ export interface ChessIdentity {
     botName?: string;
     name?: string;
     rating?: number;
+    /** Their games so far; none for a guest or a plain bot. */
+    record?: PlayerRecord;
     /** The player's id on the site, for a request for friendship; none for players of other operators. */
     contact?: string;
 }
@@ -53,12 +58,26 @@ export interface OnlineView {
     opponentRating?: number;
 }
 
+export interface ChessOptions {
+    /** A private room: its two people chose each other already. */
+    private?: boolean;
+    privateBots?: number;
+    /** Multiplies every pause (tests). */
+    pace?: number;
+}
+
+const parts = (id: string): [string, string, string?] => JSON.parse(id);
+const botName = (id: string): string | undefined => parts(id)[2] ?? undefined;
+/** Not a plain bot and not one of the platform's bot-players. */
+const isPerson = (id: string): boolean => parts(id)[0] !== '';
+
 /**
  * One instance per operator pool. Only the authenticated gateway supplies player identities.
- * A player waits for an opponent (`chess:join`); a bot takes the seat only after the player agreed (`chess:botOffer` →
- * `chess:bot`, or `chess:wait` to keep waiting). A finished game stays at the table: `chess:rematch` from both sides
- * starts a new one with the colours swapped; `chess:leave` leaves the table (an unfinished game is lost) and waits
- * for a new opponent.
+ * A player waits for an opponent (`chess:join`); the two who are found meet first (`online/meeting.ts`); a bot takes
+ * the seat only after the player agreed (`chess:botOffer` → `chess:bot`, or `chess:wait` to keep waiting). A finished
+ * game stays at the table: `chess:rematch` from both sides starts a new one with the colours swapped. `chess:leave`
+ * leaves the table (an unfinished game is lost, the opponent may go on with a bot) and waits for a new opponent;
+ * `match:leave` leaves for good. A lost connection keeps the seat until the player's own move runs out of time.
  */
 export class ChessServer implements LocalServer {
     private readonly peers = new Map<string, ServerPeer>();
@@ -68,31 +87,75 @@ export class ChessServer implements LocalServer {
     private readonly contacts = new Map<string, string>();
     /** The players' ratings (`identity.rating`, then `setRating`), by seat id. */
     private readonly ratings = new Map<string, number>();
+    private readonly records = new Map<string, PlayerRecord>();
+    /** Lost connections that are not counted yet. */
+    private readonly dropping = new Map<string, ReturnType<typeof setTimeout>>();
     /** Told once when a game ends (the platform rates it). */
     onResult?: (result: ChessResult) => void;
-    private waiting: string | null = null;
-    /** The waiting player was asked about a bot / agreed to one. */
-    private botOffered = false;
-    private botAccepted = false;
-    /** When the waiting player started waiting, or last said „keep waiting“: the bots' delay counts from here. */
+    /** Told when somebody leaves an unfinished game or loses the connection during it. */
+    onQuit?: (id: string, how: 'leave' | 'drop') => void;
+    /** Seats a plain bot with this identity at a table whose opponent left; without it nobody is asked. */
+    onBotSeat?: (bot: { player: string; botName: string }) => void;
+    private waiting: string[] = [];
+    /** The waiting players who were asked about a bot / agreed to one. */
+    private readonly offered = new Set<string>();
+    private readonly agreed = new Set<string>();
+    /** When the first waiting player started waiting, or last said „keep waiting“: the bots' delay counts from here. */
     waitingSince = 0;
+    private readonly pace: number;
+    private readonly matchmaking: Matchmaking;
 
+    constructor(private readonly options: ChessOptions = {}) {
+        this.pace = options.pace ?? 1;
+        this.matchmaking = new Matchmaking(
+            {
+                card: (id): MetPlayer => ({ name: this.names.get(id) ?? 'Играч', record: this.records.get(id) }),
+                tell: (id, type, payload) => this.tell(id, type, payload),
+                seat: ([white, black]) => this.seat(white, black),
+                back: (rest, by, gone) => {
+                    this.waiting = [...rest, ...this.waiting, ...(gone ? [] : [by])];
+                    this.search();
+                    this.pairUp();
+                },
+                again: () => this.pairUp(),
+            },
+            this.pace
+        );
+    }
+
+    /** The one the matchmaker looks a bot for: who waits longest. */
     get waitingIds(): string[] {
-        return this.waiting ? [this.waiting] : [];
+        return this.waiting.slice(0, 1);
     }
 
     /** The waiting player agreed to play a bot (the matchmaker seats one only then). */
     get botWanted(): boolean {
-        return this.waiting !== null && this.botAccepted;
+        return this.waiting.length > 0 && this.agreed.has(this.waiting[0]);
     }
 
     /** Asks the waiting player whether a bot may take the seat; true if the question went out now. */
     offerBot(): boolean {
-        const peer = this.waiting ? this.peers.get(this.waiting) : undefined;
-        if (!peer || this.botOffered) return false;
-        this.botOffered = true;
+        const [id] = this.waiting;
+        const peer = id && this.peers.get(id);
+        if (!peer || this.offered.has(id)) return false;
+        this.offered.add(id);
         peer.send({ type: 'chess:botOffer', ts: Date.now() });
         return true;
+    }
+
+    /** The two do not meet for now: one of them has just looked for somebody else. */
+    avoids(a: string, b: string): boolean {
+        return this.matchmaking.avoids(a, b);
+    }
+
+    /** The unfinished game of a player who may be away from it. */
+    openTable({ operator, player }: Pick<ChessIdentity, 'operator' | 'player'>): OpenTable | null {
+        const id = JSON.stringify([operator, player, undefined]);
+        const match = this.matches.get(id);
+        if (!match || match.context.result) return null;
+        const color = match.seats.w === id ? 'w' : 'b';
+        const turn = match.context.position.turn === color && !match.choice;
+        return { left: turn ? timeLeft(match.context, Date.now()) : null, opponents: this.opponents(match, id) };
     }
 
     get roomCount(): number {
@@ -109,12 +172,17 @@ export class ChessServer implements LocalServer {
         this.ratings.set(id, rating);
     }
 
+    setRecord(id: string, record: PlayerRecord): void {
+        if (this.peers.has(id) || this.matches.has(id)) this.records.set(id, record);
+    }
+
     connect(peer: ServerPeer, identity?: ChessIdentity): ServerSession {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
         if (identity.name) this.names.set(id, identity.name);
         if (identity.contact) this.contacts.set(id, identity.contact);
         if (Number.isFinite(identity.rating)) this.ratings.set(id, identity.rating as number);
+        if (identity.record) this.records.set(id, identity.record);
         return {
             receive: (message) => {
                 const error = this.handle(id, peer, message);
@@ -123,23 +191,82 @@ export class ChessServer implements LocalServer {
             close: () => {
                 if (this.peers.get(id) !== peer) return;
                 this.peers.delete(id);
-                if (this.waiting === id) this.wait(null);
+                this.matchmaking.gone(id);
+                this.stopWaiting(id);
+                this.away(id);
                 this.closeTable(id);
                 this.forget(id);
-                if (!this.matches.has(id)) {
-                    this.names.delete(id);
-                    this.contacts.delete(id);
-                    this.ratings.delete(id);
-                }
+                this.forgetPlayer(id);
             },
         };
     }
 
-    /** Sets the waiting player (null: nobody), with a fresh bot question. */
-    private wait(id: string | null): void {
-        this.waiting = id;
-        this.botOffered = this.botAccepted = false;
-        this.waitingSince = Date.now();
+    /** What is kept of a player who neither sits here nor is connected. */
+    private forgetPlayer(id: string): void {
+        if (this.peers.has(id) || this.matches.has(id)) return;
+        for (const list of [this.names, this.contacts, this.ratings, this.records]) list.delete(id);
+    }
+
+    private tell(id: string, type: string, payload?: unknown): void {
+        this.peers.get(id)?.send({ type, payload, ts: Date.now() });
+    }
+
+    private opponent(match: Match, id: string): string {
+        return match.seats[match.seats.w === id ? 'b' : 'w'];
+    }
+
+    private opponents(match: Match, id: string): string[] {
+        const other = this.opponent(match, id);
+        return [botName(other) ?? this.names.get(other) ?? 'Съперник'];
+    }
+
+    private tellPlaying(match: Match): void {
+        for (const id of Object.values(match.seats)) {
+            if (this.matches.get(id) === match) this.tell(id, 'match:play', { on: !match.context.result, opponents: this.opponents(match, id) });
+        }
+    }
+
+    /** The connection is lost during a game: the opponent hears about it, the player's clock goes on. */
+    private away(id: string): void {
+        const match = this.matches.get(id);
+        if (!match || match.context.result || match.choice) return;
+        const other = this.opponent(match, id);
+        this.tell(other, 'match:away', { name: this.names.get(id) ?? 'Съперникът' });
+        if (!botName(other)) this.dropping.set(id, setTimeout(() => (this.dropping.delete(id), this.onQuit?.(id, 'drop')), DROP_MS * this.pace));
+    }
+
+    // ---------------------------------------------------------------- waiting
+
+    private stopWaiting(id: string): void {
+        if (this.waiting[0] === id) this.waitingSince = Date.now();
+        this.waiting = this.waiting.filter((other) => other !== id);
+        this.offered.delete(id);
+        this.agreed.delete(id);
+    }
+
+    private search(): void {
+        for (const id of this.waiting) this.tell(id, 'chess:waiting');
+    }
+
+    private pairUp(): void {
+        const two = this.matchmaking.gather(this.waiting, 2);
+        if (!two) return;
+        for (const id of two) this.stopWaiting(id);
+        if (this.options.private || this.options.privateBots || two.some(botName)) this.seat(two[0], two[1]);
+        else this.matchmaking.propose(two);
+        this.pairUp();
+    }
+
+    private seat(w: string, b: string): void {
+        const match: Match = { seats: { w, b }, context: this.newContext(), revision: 0 };
+        this.matches.set(w, match);
+        this.matches.set(b, match);
+        this.push(match);
+        this.tellPlaying(match);
+    }
+
+    private newContext(): ChessContext {
+        return createContext({ rules: { time: TURN_MS * this.pace } });
     }
 
     /**
@@ -159,38 +286,95 @@ export class ChessServer implements LocalServer {
         const match = this.matches.get(id);
         if (!match || !match.context.result) return;
         if (Object.values(match.seats).some((seat) => this.peers.has(seat) && this.matches.get(seat) === match)) return;
-        for (const seat of Object.values(match.seats)) if (this.matches.get(seat) === match) this.matches.delete(seat);
+        for (const seat of Object.values(match.seats)) if (this.matches.get(seat) === match) {
+            this.matches.delete(seat);
+            this.forgetPlayer(seat);
+        }
     }
 
     private join(id: string, peer: ServerPeer): void {
+        const back = !this.peers.has(id);
         this.peers.set(id, peer);
-        const existing = this.matches.get(id);
-        if (existing) return this.push(existing);
-        if (!this.waiting || this.waiting === id) {
-            if (this.waiting !== id) this.wait(id);
-            peer.send({ type: 'chess:waiting', ts: Date.now() });
-            return;
-        }
-        const match: Match = { seats: { w: this.waiting, b: id }, context: createContext(), revision: 0 };
-        this.wait(null);
-        this.matches.set(match.seats.w, match);
-        this.matches.set(id, match);
-        this.push(match);
-    }
-
-    /** Leaves the table: an unfinished game is lost, the opponent is told; then the player waits for a new one. */
-    private leave(id: string, peer: ServerPeer): void {
+        clearTimeout(this.dropping.get(id));
+        this.dropping.delete(id);
         const match = this.matches.get(id);
         if (match) {
-            const color = match.seats.w === id ? 'w' : 'b';
-            if (!match.context.result) match.context = end(match.context, other(color), 'resign', Date.now()).context;
-            match.left = color;
-            match.revision++;
-            this.matches.delete(id);
             this.push(match);
-            this.forget(match.seats[other(color)]);
+            this.tellPlaying(match);
+            if (match.choice) this.ask(match);
+            else if (back) this.tell(this.opponent(match, id), 'match:back', { name: this.names.get(id) ?? 'Съперникът' });
+            return;
         }
-        this.join(id, peer);
+        if (this.matchmaking.has(id)) return;
+        if (!this.waiting.includes(id)) {
+            if (!this.waiting.length) this.waitingSince = Date.now();
+            this.waiting.push(id);
+        }
+        this.tell(id, 'chess:waiting');
+        this.pairUp();
+    }
+
+    /** Leaves the table: an unfinished game is lost, and the opponent is told or asked whether a bot plays on. */
+    private leave(id: string): void {
+        this.matchmaking.gone(id);
+        this.stopWaiting(id);
+        clearTimeout(this.dropping.get(id));
+        this.dropping.delete(id);
+        const match = this.matches.get(id);
+        if (!match) return;
+        const color = match.seats.w === id ? 'w' : 'b';
+        const opponent = this.opponent(match, id);
+        this.matches.delete(id);
+        if (match.context.result || match.choice) {
+            match.choice = undefined;
+            return this.stop(match, color);
+        }
+        if (!botName(opponent)) this.onQuit?.(id, 'leave');
+        this.report(match, other(color), 'resign');
+        if (!isPerson(opponent) || !this.onBotSeat) return this.stop(match, color);
+        clearTimeout(match.deadline);
+        const ms = CHOICE_MS * this.pace;
+        match.choice = { winner: other(color), name: this.names.get(id) ?? 'Съперникът', until: Date.now() + ms };
+        match.deadline = setTimeout(() => this.choose(match, false), ms);
+        this.ask(match);
+    }
+
+    private ask({ seats, choice }: Match): void {
+        if (choice) this.tell(seats[choice.winner], 'match:left', { name: choice.name, why: 'left', won: true, ms: Math.max(0, choice.until - Date.now()) });
+    }
+
+    /** The answer of the one who stayed: on with a bot in the seat, or the game is over. */
+    private choose(match: Match, bot: boolean): void {
+        if (!match.choice) return;
+        const left = other(match.choice.winner);
+        match.choice = undefined;
+        if (!bot) return this.stop(match, left);
+        const player = 'seat-' + Math.random().toString(36).slice(2);
+        const seat = JSON.stringify(['', player, 'Алекс']);
+        match.seats[left] = seat;
+        this.matches.set(seat, match);
+        match.offer = undefined;
+        match.context = { ...match.context, turnStartedAt: Date.now(), clocks: { w: match.context.rules.time, b: match.context.rules.time } };
+        match.revision++;
+        this.push(match);
+        this.tellPlaying(match);
+        this.onBotSeat?.({ player, botName: 'Алекс' });
+    }
+
+    /** `left` has left for good: the game, if it still went on, is over. */
+    private stop(match: Match, left: Color): void {
+        if (!match.context.result) match.context = end(match.context, other(left), 'resign', Date.now()).context;
+        match.left = left;
+        match.revision++;
+        this.push(match);
+        this.tellPlaying(match);
+        this.forget(match.seats[other(left)]);
+    }
+
+    private report(match: Match, winner: Color | null, reason: EndReason): void {
+        if (match.reported) return;
+        match.reported = true;
+        this.onResult?.({ white: match.seats.w, black: match.seats.b, winner, reason });
     }
 
     private handle(id: string, peer: ServerPeer, message: WireMessage): string | undefined {
@@ -198,19 +382,40 @@ export class ChessServer implements LocalServer {
             this.join(id, peer);
             return;
         }
-        if (message.type === 'chess:leave') {
-            if (this.peers.get(id) !== peer) return 'join';
-            this.leave(id, peer);
+        if (this.peers.get(id) !== peer) return 'join';
+        const yes = (message.payload as { yes?: unknown } | undefined)?.yes === true;
+        if (message.type === 'chess:leave' || message.type === 'match:leave') {
+            this.leave(id);
+            if (message.type === 'chess:leave') this.join(id, peer);
+            else {
+                this.peers.delete(id);
+                this.forgetPlayer(id);
+            }
+            return;
+        }
+        if (message.type === 'match:answer') {
+            this.matchmaking.answer(id, yes);
             return;
         }
         if (message.type === 'chess:bot' || message.type === 'chess:wait') {
-            if (this.waiting !== id || this.peers.get(id) !== peer) return 'join';
-            if (message.type === 'chess:bot') this.botAccepted = this.botOffered;
-            else this.wait(id);
+            if (!this.waiting.includes(id)) return 'join';
+            if (message.type === 'chess:bot') {
+                if (this.offered.has(id)) this.agreed.add(id);
+            } else {
+                this.offered.delete(id);
+                this.agreed.delete(id);
+                this.waitingSince = Date.now();
+            }
+            return;
+        }
+        if (message.type === 'match:bot') {
+            const asked = this.matches.get(id);
+            if (asked?.choice && asked.seats[asked.choice.winner] === id) this.choose(asked, yes);
             return;
         }
         const match = this.matches.get(id);
-        if (!match || this.peers.get(id) !== peer) return 'join';
+        if (!match) return 'join';
+        if (match.choice) return 'over';
         const now = Date.now();
         const ctx = match.context;
         const color = match.seats.w === id ? 'w' : 'b';
@@ -242,23 +447,25 @@ export class ChessServer implements LocalServer {
      */
     private rematch(match: Match, color: Color, id: string, peer: ServerPeer): string | undefined {
         if (match.left) {
-            this.leave(id, peer);
+            this.leave(id);
+            this.join(id, peer);
             return;
         }
         if (match.rematch === other(color)) {
             clearTimeout(match.deadline);
             match.seats = { w: match.seats.b, b: match.seats.w };
-            match.context = createContext();
+            match.context = this.newContext();
             match.offer = match.rematch = undefined;
             match.reported = false;
         } else match.rematch = color;
         match.revision++;
         this.push(match);
+        if (!match.context.result) this.tellPlaying(match);
         return;
     }
 
     private push(match: Match): void {
-        clearTimeout(match.deadline);
+        if (!match.choice) clearTimeout(match.deadline);
         const now = Date.now();
         for (const playerColor of ['w', 'b'] as const) {
             const id = match.seats[playerColor];
@@ -270,17 +477,15 @@ export class ChessServer implements LocalServer {
                 opponentLeft: match.left === other(playerColor) || undefined,
                 opponentName: this.names.get(match.seats[other(playerColor)]),
                 opponentContact: this.contacts.get(match.seats[other(playerColor)]),
-                opponentBot: JSON.parse(match.seats[other(playerColor)])[2] ?? undefined,
+                opponentBot: botName(match.seats[other(playerColor)]),
                 rating: this.ratings.get(id), opponentRating: this.ratings.get(match.seats[other(playerColor)]) };
             this.peers.get(id)?.send({ type: 'chess:view', payload, ts: now });
         }
-        if (match.context.result && !match.reported) {
-            match.reported = true;
-            const { winner, reason } = match.context.result;
-            this.onResult?.({ white: match.seats.w, black: match.seats.b, winner, reason });
-        }
+        const { result } = match.context;
+        if (result && !match.reported) this.report(match, result.winner, result.reason);
+        if (result) this.tellPlaying(match);
         if (match.context.result) for (const seat of Object.values(match.seats)) this.forget(seat);
-        if (!match.context.result)
+        if (!match.context.result && !match.choice)
             match.deadline = setTimeout(
                 () => {
                     match.context = timeout(match.context, Date.now()).context;
@@ -293,8 +498,10 @@ export class ChessServer implements LocalServer {
 
     dispose(): void {
         for (const match of this.matches.values()) clearTimeout(match.deadline);
+        for (const timer of this.dropping.values()) clearTimeout(timer);
+        this.matchmaking.dispose();
         this.peers.clear();
         this.matches.clear();
-        this.waiting = null;
+        this.waiting = [];
     }
 }

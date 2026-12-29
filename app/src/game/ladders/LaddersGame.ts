@@ -95,12 +95,18 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
             this.logic.send({ type: 'DONE' });
         });
         const on = <T extends LaddersEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        const setPawns = (squares: readonly number[]) => p.board.commands.emit('setPawns', PAWNS.map((id, i) => ({ id, square: squares[i], color: this.config.colors[i] })));
+        // the page opened in the middle of a game
+        this.listen(this.logic.resumed$, ({ squares }) => {
+            setPawns(squares);
+            this.relayout();
+        });
         on('started', () => {
             this.hideBanner();
             this.rolling = false;
             this.pending = null;
             p.dice.commands.emit('hide');
-            p.board.commands.emit('setPawns', PAWNS.map((id, i) => ({ id, square: 0, color: this.config.colors[i] })));
+            setPawns([0, 0]);
             this.relayout();
         });
         on('rolled', (e) => {

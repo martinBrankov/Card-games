@@ -1,7 +1,7 @@
 // The common tables (app/src/game/online) behind the real gateway: many games in one process, people and bots at them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bundle, fake, freePort, key, service, until } from './service.mjs';
+import { bundle, fake, freePort, key, service, sleep, until } from './service.mjs';
 
 /** Starts the process of these games. `bots`: what the operators allow. */
 async function tables(t, name, games, bots) {
@@ -12,14 +12,20 @@ async function tables(t, name, games, bots) {
         return { token, operator: 'gamuko', player, pool: 'p', name: player, ...options };
     });
     const policy = await fake(t, () => ({ pool: 'p' }));
-    const seats = await fake(t, () => bots);
+    const RECORD = { rating: 1200, wins: 3, losses: 1, leaves: 2, drops: 0 };
+    const seats = await fake(t, (path, body) => {
+        if (path === '/player') return { id: body.player, rating: 1200, record: RECORD };
+        if (path === '/outcome') return { records: [...body.won, ...body.lost, ...body.drew].map(() => RECORD) };
+        if (path === '/quit') return { record: RECORD };
+        return bots;
+    });
     const port = await freePort();
     await service(t, bundle(t, name, games), port, {
         GAME_PORT: port, AUTH_PORT: auth.port, POLICY_PORT: policy.port, BOT_PORT: seats.port,
         SERVICE_KEY: key('s'), BOT_KEY: key('b'), CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
     });
     /** Redeems a ticket and opens the socket of a player; `frames`: what came. */
-    return async (player, game, target = game, options = {}) => {
+    const sit = async (player, game, target = game, { accepts = true, ...options } = {}) => {
         const token = Buffer.from(player + '/' + game).toString('base64url').padEnd(43, '0').slice(0, 43);
         people.set(token, [player, game, options]);
         const res = await fetch(`http://127.0.0.1:${port}/games/${game}`, { method: 'POST', headers: { authorization: 'Bearer ' + token } });
@@ -28,7 +34,11 @@ async function tables(t, name, games, bots) {
         const cookie = res.headers.get('set-cookie').split(';')[0];
         const frames = [];
         const socket = new WebSocket(`ws://127.0.0.1:${port}/games/${target}`, { headers: { cookie } });
-        socket.onmessage = (e) => frames.push(JSON.parse(e.data));
+        socket.onmessage = (e) => {
+            const frame = JSON.parse(e.data);
+            frames.push(frame);
+            if (frame.type === 'match:found' && accepts) socket.send(JSON.stringify({ type: 'match:answer', payload: { yes: true } }));
+        };
         let state = '';
         socket.onopen = () => (state = 'open');
         socket.onclose = () => (state = 'closed');
@@ -41,8 +51,13 @@ async function tables(t, name, games, bots) {
             last: (type) => frames.filter((f) => f.type === type).at(-1)?.payload,
             send: (type, payload = {}) => socket.send(JSON.stringify({ type, payload })),
             close: () => socket.close(),
+            /** What the lobby asks. */
+            table: async () => (await fetch(`http://127.0.0.1:${port}/games/${target}`, { headers: { cookie } })).json(),
         };
     };
+    /** What the bots' service was told, by path. */
+    sit.told = (path) => seats.asked.filter((a) => a.path === path).map((a) => a.body);
+    return sit;
 }
 
 test('two people meet at a table, each game apart, and the game goes on after a lost connection', async (t) => {
@@ -125,4 +140,49 @@ test('private host chooses one bot and the game waits for the remaining human se
     const players = host.last('table:start').players;
     assert.equal(players.filter(p=>p.bot).length,1);
     assert.ok(players.some(p=>p.name==='Моят гост!'));
+});
+
+test('the two who are found see each other`s games first; who leaves loses, the other one may play on with a bot', async (t) => {
+    const sit = await tables(t, 'tables', ['tic-tac-toe'], { enabled: false, delay: 10 });
+    const ann = await sit('ann', 'tic-tac-toe', 'tic-tac-toe', { accepts: false });
+    const bob = await sit('bob', 'tic-tac-toe');
+    ann.send('table:join');
+    bob.send('table:join');
+    await until(() => ann.last('match:accepted'));
+    assert.deepEqual(ann.last('match:found').players, [{ name: 'bob', record: { rating: 1200, wins: 3, losses: 1, leaves: 2, drops: 0 } }]);
+    assert.equal(ann.last('match:found').ms, 10000);
+    assert.equal(ann.last('table:start'), undefined, 'not before both accept');
+    assert.deepEqual(await ann.table(), { table: null });
+    ann.send('match:answer', { yes: false });
+    await until(() => ann.last('match:off') && bob.last('match:off'));
+    assert.deepEqual([ann.last('match:off').own, bob.last('match:off')], [true, { own: false, name: 'ann' }]);
+    // Bob gets somebody else
+    const eve = await sit('eve', 'tic-tac-toe');
+    eve.send('table:join');
+    await until(() => bob.last('table:view') && eve.last('table:view'));
+    assert.equal(ann.last('table:start'), undefined);
+    // away for a while: the lobby knows, a new page shows the same game
+    eve.close();
+    await until(() => bob.last('match:away'));
+    const { table } = await eve.table();
+    assert.deepEqual(table.opponents, ['bob']);
+    assert.ok(table.left === null || (table.left > 20000 && table.left <= 30000), 'the time for a move is 30 s');
+    const back = await sit('eve', 'tic-tac-toe');
+    back.send('table:join');
+    await until(() => back.last('table:view') && bob.last('match:back'));
+    assert.ok(back.last('table:view'));
+    assert.equal(back.last('table:waiting'), undefined);
+    // gone for good
+    back.send('match:leave');
+    await until(() => bob.last('match:left') && sit.told('/quit').length);
+    assert.equal(bob.last('match:left').won, true);
+    assert.ok(bob.last('match:left').ms > 14000 && bob.last('match:left').ms <= 15000);
+    const [result] = sit.told('/outcome');
+    assert.deepEqual([result.won, result.lost, result.rated], [[{ operator: 'gamuko', player: 'bob' }], [{ operator: 'gamuko', player: 'eve' }], true]);
+    assert.deepEqual(sit.told('/quit').map((q) => [q.who.player, q.how]), [['eve', 'leave']]);
+    bob.send('match:bot', { yes: true });
+    await until(() => bob.frames.at(-1).type !== 'match:left');
+    bob.send('match:leave');
+    await sleep(200);
+    assert.equal(sit.told('/outcome').length, 1, 'the rest with a bot changes nothing');
 });

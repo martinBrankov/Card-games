@@ -1,7 +1,8 @@
 import type { CardData } from '../../../components';
 import type { LocalServer, ServerPeer, ServerSession, WireMessage } from '../../base/GameNetwork';
 import { SEATS, type Call } from '../rules';
-import { TABLE_PACE, Table, botName, type BelotResult, type TableHost, type TablePace, type TableView } from './Table';
+import { CHOICE_MS, DROP_MS, Matchmaking, type MetPlayer, type OpenTable, type Outcome, type PlayerRecord } from '../../online/meeting';
+import { TABLE_PACE, Table, botName, isPerson, type BelotResult, type TableHost, type TablePace, type TableView } from './Table';
 
 export { TABLE_PACE, type BelotResult, type Said, type TablePace, type TableView } from './Table';
 
@@ -13,15 +14,26 @@ export interface BelotIdentity {
     /** The name and the rating the others see. */
     name?: string;
     rating?: number;
+    /** Their games so far; none for a guest or a plain bot. */
+    record?: PlayerRecord;
     /** The player's id on the site, for a request for friendship; none for players of other operators. */
     contact?: string;
 }
 
+/** One team is gone: the people of the other have won and say whether the match goes on with bots. */
+interface Choice {
+    asked: Set<string>;
+    name: string;
+    until: number;
+    timer: ReturnType<typeof setTimeout>;
+}
+
 /**
  * One instance per operator pool: the players who wait and the tables. Only the authenticated gateway supplies
- * identities. `belot:join` waits for four people (`belot:waiting` → how many there are) or goes back to the player's
- * table; plain bots take seats only beside those who agreed (`belot:botOffer` → `belot:bot`, or `belot:wait` to keep
- * waiting); `belot:leave` leaves the table and waits for a new one. The match itself is `Table`.
+ * identities. `belot:join` waits for four people (`belot:waiting` → how many there are; the four meet first,
+ * `online/meeting.ts`) or goes back to the player's table; plain bots take seats only beside those who agreed (`belot:botOffer` → `belot:bot`, or `belot:wait` to keep
+ * waiting); `belot:leave` leaves the table – an unfinished match is lost – and waits for a new one, `match:leave` leaves
+ * for good. The match itself is `Table`.
  */
 export class BelotServer implements LocalServer, TableHost {
     private readonly peers = new Map<string, ServerPeer>();
@@ -35,12 +47,42 @@ export class BelotServer implements LocalServer, TableHost {
     private readonly contacts = new Map<string, string>();
     /** The players' ratings (`identity.rating`, then `setRating`), by seat id. */
     private readonly ratings = new Map<string, number>();
+    private readonly records = new Map<string, PlayerRecord>();
+    private readonly choices = new Map<Table, Choice>();
+    /** Lost connections that are not counted yet. */
+    private readonly dropping = new Map<string, ReturnType<typeof setTimeout>>();
+    private readonly matchmaking: Matchmaking;
+    /** Told when somebody has lost or won before the end of a match. */
+    onOutcome?: (outcome: Outcome) => void;
+    /** Told when somebody leaves an unfinished match or loses the connection during it. */
+    onQuit?: (id: string, how: 'leave' | 'drop') => void;
     /** Told once when a match ends (the platform rates it). */
     onResult?: (result: BelotResult) => void;
     /** When somebody last said „keep waiting“: the bots' delay counts from here. */
     waitingSince = 0;
 
-    constructor(private readonly options: { privateBots?: number; random?: () => number; pace?: Partial<TablePace> } = {}) {}
+    constructor(private readonly options: { private?: boolean; privateBots?: number; random?: () => number; pace?: Partial<TablePace>; meetPace?: number } = {}) {
+        this.matchmaking = new Matchmaking(
+            {
+                card: (id): MetPlayer => ({ name: this.names.get(id) ?? 'Играч', record: this.records.get(id) }),
+                tell: (id, type, payload) => this.push(id, type, payload),
+                seat: (people) => this.seat(people),
+                back: (rest, by, gone) => {
+                    const waiting = [...rest, ...this.waiting, ...(gone ? [] : [by])];
+                    this.waiting.clear();
+                    for (const id of waiting) this.waiting.add(id);
+                    this.gather();
+                },
+                again: () => this.gather(),
+            },
+            this.wait
+        );
+    }
+
+    /** Multiplies the times around the match (tests). */
+    private get wait(): number {
+        return this.options.meetPace ?? 1;
+    }
 
     // ---------------------------------------------------------------- for the matchmaker
 
@@ -80,6 +122,22 @@ export class BelotServer implements LocalServer, TableHost {
         if (this.peers.has(id)) this.ratings.set(id, rating);
     }
 
+    setRecord(id: string, record: PlayerRecord): void {
+        if (this.peers.has(id) || this.tables.has(id)) this.records.set(id, record);
+    }
+
+    /** The two do not meet for now: one of them has just looked for somebody else. */
+    avoids(a: string, b: string): boolean {
+        return this.matchmaking.avoids(a, b);
+    }
+
+    /** The unfinished match of a player who may be away from it. */
+    openTable({ operator, player }: Pick<BelotIdentity, 'operator' | 'player'>): OpenTable | null {
+        const id = JSON.stringify([operator, player, undefined]);
+        const table = this.tables.get(id);
+        return table && !table.over ? { left: this.choices.has(table) ? null : table.timeLeft(id), opponents: this.opponents(table, id) } : null;
+    }
+
     // ---------------------------------------------------------------- connections
 
     connect(peer: ServerPeer, identity?: BelotIdentity): ServerSession {
@@ -88,6 +146,7 @@ export class BelotServer implements LocalServer, TableHost {
         if (identity.name) this.names.set(id, identity.name);
         if (identity.contact) this.contacts.set(id, identity.contact);
         if (Number.isFinite(identity.rating)) this.ratings.set(id, identity.rating as number);
+        if (identity.record) this.records.set(id, identity.record);
         return {
             receive: (frame) => {
                 const error = this.handle(id, peer, frame);
@@ -96,8 +155,9 @@ export class BelotServer implements LocalServer, TableHost {
             close: () => {
                 if (this.peers.get(id) !== peer) return;
                 this.peers.delete(id);
+                this.matchmaking.gone(id);
                 this.stopWaiting(id);
-                this.tables.get(id)?.disconnected();
+                this.away(id);
                 this.forget(id);
                 this.updateWaiting();
             },
@@ -108,11 +168,19 @@ export class BelotServer implements LocalServer, TableHost {
         if (frame.type === 'belot:join') return this.join(id, peer);
         if (this.peers.get(id) !== peer) return 'join';
         if (frame.type === 'belot:leave') {
-            const table = this.tables.get(id);
-            this.tables.delete(id);
-            table?.leave(id);
+            this.leave(id, 'left');
             return this.join(id, peer);
         }
+        const yes = (frame.payload as { yes?: unknown } | undefined)?.yes === true;
+        if (frame.type === 'match:leave') {
+            this.leave(id, 'left');
+            this.peers.delete(id);
+            this.forget(id);
+            this.updateWaiting();
+            return;
+        }
+        if (frame.type === 'match:answer') return void this.matchmaking.answer(id, yes);
+        if (frame.type === 'match:bot') return this.choose(id, yes);
         if (this.waiting.has(id) && (frame.type === 'belot:bot' || frame.type === 'belot:wait')) return this.answer(id, frame.type === 'belot:bot');
         const table = this.tables.get(id);
         if (!table) return 'join';
@@ -134,20 +202,126 @@ export class BelotServer implements LocalServer, TableHost {
         this.names.delete(id);
         this.contacts.delete(id);
         this.ratings.delete(id);
+        this.records.delete(id);
+    }
+
+    // ---------------------------------------------------------------- leaving a match
+
+    private away(id: string): void {
+        const table = this.tables.get(id);
+        if (!table) return;
+        table.disconnected();
+        if (table.over || !this.tables.has(id)) return;
+        for (const other of table.playing()) if (other !== id) this.push(other, 'match:away', { name: this.names.get(id) ?? 'Играч' });
+        if (this.counts(table)) this.dropping.set(id, setTimeout(() => (this.dropping.delete(id), this.onQuit?.(id, 'drop')), DROP_MS * this.wait));
+    }
+
+    private back(id: string): void {
+        clearTimeout(this.dropping.get(id));
+        this.dropping.delete(id);
+    }
+
+    /** The match counts: nobody has won it yet and both teams have somebody who is not a plain bot. */
+    private counts(table: Table): boolean {
+        const teams = new Set(table.players.filter((id) => !botName(id)).map((id) => table.team(id)));
+        return !table.over && !table.settled && teams.size === 2;
+    }
+
+    private opponents(table: Table, id: string): string[] {
+        return table.players.filter((other) => table.team(other) !== table.team(id)).map((other) => botName(other) ?? this.names.get(other) ?? 'Играч');
+    }
+
+    private tellPlaying(table: Table, on: boolean): void {
+        for (const id of table.players) if (this.tables.get(id) === table) this.push(id, 'match:play', { on, opponents: this.opponents(table, id) });
+    }
+
+    /** The player leaves for good; an unfinished match is lost. A whole team gone: the others have won. */
+    private leave(id: string, why: 'left' | 'time'): void {
+        this.matchmaking.gone(id);
+        this.stopWaiting(id);
+        this.back(id);
+        const table = this.tables.get(id);
+        if (!table) return;
+        const counts = this.counts(table);
+        this.tables.delete(id);
+        const rest = table.playing().filter((other) => other !== id);
+        const rivals = rest.filter((other) => table.team(other) !== table.team(id));
+        const won = counts && rivals.length > 0 && rivals.length === rest.length;
+        if (counts) {
+            this.onOutcome?.({ won: won ? rivals : [], lost: [id], drew: [], against: rivals });
+            if (why === 'left') this.onQuit?.(id, 'leave');
+        }
+        if (won) {
+            table.settled = true;
+            table.pause();
+        }
+        table.leave(id);
+        const choice = this.choices.get(table);
+        if (choice) return this.decided(table, choice, id);
+        const people = rivals.filter(isPerson);
+        if (won && people.length) {
+            const ms = CHOICE_MS * this.wait;
+            const asked: Choice = { asked: new Set(people), name: this.names.get(id) ?? 'Играч', until: Date.now() + ms,
+                timer: setTimeout(() => [...asked.asked].forEach((other) => this.choose(other, false)), ms) };
+            this.choices.set(table, asked);
+            for (const other of people) this.ask(other, asked);
+        } else for (const other of rest) this.push(other, 'match:gone', { name: this.names.get(id) ?? 'Играч', why });
+    }
+
+    private ask(id: string, { name, until }: Choice): void {
+        this.push(id, 'match:left', { name, why: 'left', won: true, ms: Math.max(0, until - Date.now()) });
+    }
+
+    /** The answer of one who stayed: on with bots in the free seats, or away from the table as a winner. */
+    private choose(id: string, yes: boolean): undefined {
+        const table = this.tables.get(id);
+        const choice = table && this.choices.get(table);
+        if (!table || !choice?.asked.has(id)) return;
+        if (yes) return this.decided(table, choice, id);
+        this.push(id, 'match:end', { won: true, why: 'left' });
+        this.leave(id, 'left');
+    }
+
+    private decided(table: Table, choice: Choice, id: string): undefined {
+        choice.asked.delete(id);
+        if (choice.asked.size) return;
+        clearTimeout(choice.timer);
+        this.choices.delete(table);
+        if (table.playing().some(isPerson)) table.resume();
     }
 
     // ---------------------------------------------------------------- waiting for four
 
     private join(id: string, peer: ServerPeer): undefined {
+        const back = !this.peers.has(id);
         this.peers.set(id, peer);
         const table = this.tables.get(id);
-        if (table) return void table.sit(id);
+        if (table) {
+            this.back(id);
+            table.sit(id);
+            this.push(id, 'match:play', { on: !table.over, opponents: this.opponents(table, id) });
+            const choice = this.choices.get(table);
+            if (choice?.asked.has(id)) this.ask(id, choice);
+            for (const other of table.playing()) if (back && other !== id) this.push(other, 'match:back', { name: this.names.get(id) ?? 'Играч' });
+            return;
+        }
+        if (this.matchmaking.has(id)) return;
         this.waiting.add(id);
         if (this.options.privateBots) this.agreed.add(id);
+        this.gather();
+    }
+
+    /** Four who may play together: people, or those who agreed to bots with the bots. */
+    private gather(): void {
         const people = this.waitingIds.filter((other) => !botName(other));
         const withBots = this.waitingIds.filter((other) => this.agreed.has(other) || botName(other));
-        const four = [people, withBots].find((group) => group.length >= SEATS.length);
-        if (four) this.seat(four.slice(0, SEATS.length));
+        const four = this.matchmaking.gather(people, SEATS.length) ?? this.matchmaking.gather(withBots, SEATS.length);
+        if (four) {
+            const met = this.options.private || this.options.privateBots || four.filter((id) => !botName(id)).length < 2;
+            for (const id of four) this.stopWaiting(id);
+            if (met || four.some(botName)) this.seat(four);
+            else this.matchmaking.propose(four);
+        }
         this.updateWaiting();
     }
 
@@ -158,6 +332,7 @@ export class BelotServer implements LocalServer, TableHost {
             this.tables.set(id, table);
         }
         table.start();
+        this.tellPlaying(table, true);
     }
 
     private stopWaiting(id: string): void {
@@ -196,7 +371,16 @@ export class BelotServer implements LocalServer, TableHost {
         this.push(id, 'belot:view', view);
     }
 
+    late(id: string): void {
+        this.push(id, 'match:end', { won: false, why: 'time' });
+        this.leave(id, 'time');
+        this.forget(id);
+    }
+
     over(table: Table, result: BelotResult | null, brokenOff: boolean): void {
+        if (!brokenOff) this.tellPlaying(table, false);
+        clearTimeout(this.choices.get(table)?.timer);
+        this.choices.delete(table);
         for (const id of table.players) {
             if (this.tables.get(id) !== table) continue;
             this.tables.delete(id);
@@ -208,6 +392,9 @@ export class BelotServer implements LocalServer, TableHost {
 
     dispose(): void {
         for (const table of new Set(this.tables.values())) table.dispose();
+        for (const { timer } of this.choices.values()) clearTimeout(timer);
+        for (const timer of this.dropping.values()) clearTimeout(timer);
+        this.matchmaking.dispose();
         for (const list of [this.tables, this.peers, this.waiting, this.offered, this.agreed]) list.clear();
     }
 }

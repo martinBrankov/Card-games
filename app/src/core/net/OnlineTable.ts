@@ -130,13 +130,13 @@ export class OnlineTable implements GameTable {
             return this.panel.close();
         }
         if (type === 'table:view') return this.take(payload as TableView);
-        if (type === 'table:left') return this.panel.note(`${payload.name} напусна. Бот продължава вместо него.`, 'line', 5_000);
+        if (type === 'table:left') return this.panel.note(`${payload.name} ${payload.why === 'time' ? 'не игра навреме' : 'напусна'} и губи.`, 'line', 5_000);
         if (type === 'table:ask') return this.panel.ask('Предложение', 'Другият играч предлага реми. Приемаш ли?', [
             { text: 'Приемам', primary: true, work: () => this.network.send('table:answer', { yes: true }) },
             { text: 'Играем нататък', work: () => this.network.send('table:answer', { yes: false }) },
         ]);
         if (type === 'table:hurry') return this.panel.countdown(payload.restart ? 'Другите искат нова игра. Чакат те още' : 'Другите чакат теб още', payload.ms, 'line');
-        if (type === 'table:playing') return this.panel.ask('Играта още върви', 'Ако търсиш нова игра, напускаш тази маса и бот играе вместо теб.', [
+        if (type === 'table:playing') return this.panel.ask('Играта още върви', 'Ако търсиш нова игра, напускаш тази маса и губиш.', [
             { text: 'Оставам', primary: true, work: () => undefined },
             { text: 'Напускам', work: () => this.goodbye(() => this.page.again()) },
         ]);
@@ -180,7 +180,7 @@ export class OnlineTable implements GameTable {
     private search(here: number): void {
         const missing = this.seats - here;
         const text = this.seats === 2 ? 'Търсим ти съперник…' : `На масата: ${here} от ${this.seats}. ${missing === 1 ? 'Чакаме още един играч' : `Чакаме още ${missing} играчи`}…`;
-        this.panel.ask(this.seats === 2 ? 'Съперник' : 'Маса', text, [{ text: 'Отказ', work: () => this.goodbye(() => this.page.leave()) }], true);
+        this.panel.ask(this.seats === 2 ? 'Съперник' : 'Маса', text, [{ text: 'Отказ', work: () => this.goodbye(() => this.page.leave()) }], { busy: true });
     }
 
     private offerBots(here: number): void {
@@ -199,11 +199,12 @@ export class OnlineTable implements GameTable {
         this.closed = true;
         const text =
             reason === 'elsewhere' ? 'Влезе в играта от друго място.'
-            : reason === 'idle' ? 'Не игра дълго време и бот зае мястото ти.'
+            : reason === 'time' ? 'Времето за хода ти изтече. Губиш играта.'
+            : reason === 'won' ? 'Съперникът напусна. Печелиш автоматично.'
             : reason === 'lost' ? 'Връзката прекъсна за дълго и масата продължи без теб.'
             : 'Масата приключи.';
         this.network.destroy();
-        this.panel.ask('Край на масата', text, [
+        this.panel.ask(reason === 'won' ? 'Печелиш!' : 'Край на масата', text, [
             { text: 'Нова маса', primary: true, work: () => this.page.again() },
             { text: 'Изход', work: () => this.page.leave() },
         ]);

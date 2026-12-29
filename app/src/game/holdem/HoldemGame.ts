@@ -145,6 +145,7 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const logic = this.logic;
         this.listen(logic.on$('shuffled'), ({ deck }) => this.onShuffled(deck));
         this.listen(logic.on$('handStarted'), ({ dealer }) => this.onHandStarted(dealer));
@@ -156,6 +157,29 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
         this.listen(logic.on$('tableCleared'), () => this.onTableCleared());
         this.listen(logic.on$('gameOver'), (e) => this.onGameOver(e.won));
         this.listen(logic.on$('newGame'), () => this.onNewGame());
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed(ctx: Snapshot['context']): void {
+        const p = this.parts;
+        this.cancelDelays();
+        this.pendingCards.length = 0;
+        this.onShuffled(ctx.deck);
+        this.onHandStarted(ctx.dealer);
+        for (const hand of [...p.holes, p.board]) hand.commands.emit('setCards', []);
+        ctx.hole.forEach((cards, seat) => {
+            if (ctx.out[seat] || ctx.folded[seat]) return;
+            for (const card of cards) p.holes[seat].commands.emit('add', { card, faceDown: seat !== 0 });
+        });
+        for (const card of ctx.board) p.board.commands.emit('add', { card });
+        const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+        p.pot.commands.emit('setAmount', sum(ctx.committed) - sum(ctx.bets));
+        ctx.bets.forEach((amount, seat) => {
+            p.bets[seat].commands.emit('setAmount', amount);
+            const kind = ctx.last[seat];
+            if (kind === 'smallBlind' || kind === 'bigBlind') this.placeMarker(kind, seat);
+            this.showStatus(seat, kind, amount);
+        });
     }
 
     private onShuffled(deck: readonly CardData[]): void {

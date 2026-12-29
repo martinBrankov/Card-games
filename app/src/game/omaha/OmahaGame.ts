@@ -146,6 +146,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const logic = this.logic;
         this.listen(logic.on$('handStarted'), ({ dealer }) => this.onHandStarted(dealer));
         this.listen(logic.on$('dealt'), (e) => this.onDealt(e));
@@ -156,6 +157,25 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         this.listen(logic.on$('tableCleared'), () => this.onTableCleared());
         this.listen(logic.on$('gameOver'), (e) => this.onGameOver(e.won));
         this.listen(logic.on$('newGame'), () => this.onNewGame());
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed(ctx: Snapshot['context']): void {
+        const p = this.parts;
+        this.cancelDelays();
+        this.onHandStarted(ctx.dealer);
+        ctx.hole.forEach((cards, seat) => {
+            p.holes[seat].commands.emit('setCards', []);
+            if (ctx.out[seat] || ctx.folded[seat]) return;
+            for (const card of cards) p.holes[seat].commands.emit('add', { card, faceDown: seat !== 0 });
+        });
+        this.boardCards = [...ctx.board];
+        p.board.commands.emit('setCards', this.boardCards);
+        if (ctx.board.length) p.street.commands.emit('setText', this.config.texts.streets[STREET_BY_BOARD[ctx.board.length] ?? 'river']);
+        ctx.bets.forEach((amount, seat) => {
+            p.bets[seat].commands.emit('setAmount', amount);
+            this.note(seat, ctx.last[seat], amount);
+        });
     }
 
     private onHandStarted(dealer: number): void {

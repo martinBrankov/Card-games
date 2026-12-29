@@ -7,6 +7,7 @@ import { cardCode } from '../../../src/components';
 import type { GameNetwork, NetState, ServerSession, WireMessage } from '../../../src/game/base/GameNetwork';
 import { BelotOnline } from '../../../src/game/belot/BelotOnline';
 import { chooseCall, chooseCard } from '../../../src/game/belot/bot';
+import type { Outcome } from '../../../src/game/online/meeting';
 import { DEFAULT_BELOT_CONFIG } from '../../../src/game/belot/config';
 import { onlineBase } from '../../../src/game/belot/tableView';
 import { BelotServer, type BelotIdentity, type BelotResult, type TablePace, type TableView } from '../../../src/game/belot/server';
@@ -21,10 +22,12 @@ class Player {
     readonly session: ServerSession;
     /** Plays its turns like the computer opponent. */
     plays = false;
+    /** The answer to the players who were found; null: none. */
+    accepts: boolean | null = true;
     private seen = 0;
 
     constructor(server: BelotServer, readonly identity: BelotIdentity) {
-        this.session = server.connect({ send: (frame) => { this.frames.push(frame); if (this.plays) setTimeout(() => this.act(), 0); } }, identity);
+        this.session = server.connect({ send: (frame) => { this.frames.push(frame); if (frame.type === 'match:found' && this.accepts !== null) this.ask('match:answer', { yes: this.accepts }); if (this.plays) setTimeout(() => this.act(), 0); } }, identity);
     }
     get id(): string {
         return JSON.stringify([this.identity.operator, this.identity.player, this.identity.botName]);
@@ -34,6 +37,10 @@ class Player {
     }
     get view(): TableView {
         return this.views.at(-1)!;
+    }
+    /** What came with the last message of this kind. */
+    last(type: string): any {
+        return this.frames.filter((f) => f.type === type).at(-1)?.payload;
     }
     has(type: string): boolean {
         return this.frames.some((f) => f.type === type && !f.replyTo);
@@ -57,16 +64,20 @@ class Player {
     }
 }
 
-function tableOf(t: TestContext, pace: Partial<TablePace> = {}, identities: BelotIdentity[] = person('Ана', 'Борис', 'Вера', 'Георги')) {
+function tableOf(t: TestContext, pace: Partial<TablePace> = {}, identities: BelotIdentity[] = person('Ана', 'Борис', 'Вера', 'Георги'), meetPace = 1) {
     let seed = 7;
     const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const server = new BelotServer({ random, pace: { ...PACE, ...pace } });
+    const server = new BelotServer({ random, pace: { ...PACE, ...pace }, meetPace });
     t.after(() => server.dispose());
     const results: BelotResult[] = [];
+    const outcomes: Outcome[] = [];
+    const quits: [string, string][] = [];
+    server.onOutcome = (outcome) => outcomes.push(outcome);
+    server.onQuit = (id, how) => quits.push([id, how]);
     server.onResult = (result) => results.push(result);
     const players = identities.map((identity) => new Player(server, identity));
     for (const player of players) player.ask('belot:join');
-    return { server, results, players };
+    return { server, results, outcomes, quits, players };
 }
 const person = (...names: string[]): BelotIdentity[] => names.map((name, i) => ({ operator: 'gamuko', player: 'p' + i, name, rating: 1200 + i }));
 const persona = (...names: string[]): BelotIdentity[] => names.map((name) => ({ operator: '', player: name, name, rating: 1500 }));
@@ -124,36 +135,75 @@ test('a whole match: both teams see the same score, announcements are said once,
     assert.equal(server.ratingOf(ana.id), 1216);
 });
 
-test('the time runs out: the server passes and plays for the player until they are back', async (t) => {
-    const { players: [ana, ...others] } = tableOf(t, { turn: 150 });
-    for (const player of others) { player.plays = true; player.act(); }
-    await until(() => !!ana.view.away?.length);
-    assert.deepEqual(ana.view.away, ['south']);
-    assert.deepEqual(others[0].view.away, ['west']);
-    assert.equal(others[0].views.find((v) => v.lastCall)!.lastCall!.call, 'PASS', 'no bid in the name of somebody who is away');
-    await until(() => ana.views.some((v) => v.phase === 'handOver'), 20_000);
-    assert.ok(ana.views.some((v) => v.phase === 'handOver'), 'the others finish the hand');
-    assert.equal(ana.ask('belot:back'), undefined);
-    assert.deepEqual(ana.view.away, []);
+test('the time runs out: the player has lost and is away from the table, the others play on with a bot', async (t) => {
+    const { server, outcomes, quits, players: [ana, boris, vera, georgi] } = tableOf(t, { turn: 400 });
+    for (const player of [boris, vera, georgi]) { player.plays = true; player.act(); }
+    await until(() => ana.has('match:end'));
+    assert.deepEqual(ana.last('match:end'), { won: false, why: 'time' });
+    assert.deepEqual(outcomes, [{ won: [], lost: [ana.id], drew: [], against: [boris.id, georgi.id] }]);
+    assert.deepEqual(quits, [], 'too slow is a loss, not a game that was left');
+    assert.deepEqual(boris.last('match:gone'), { name: 'Ана', why: 'time' });
+    assert.deepEqual(boris.view.away, ['west']);
+    await until(() => boris.views.some((v) => v.phase === 'handOver'), 20_000);
+    assert.ok(boris.views.some((v) => v.phase === 'handOver'), 'the others finish the hand');
+    assert.equal(server.openTable({ operator: 'gamuko', player: 'p0' }), null);
 });
 
-test('whoever leaves looks for another table; the others finish with a bot in the seat, and the one who left never wins', async (t) => {
-    const { server, results, players } = tableOf(t);
+test('whoever leaves loses and looks for another table; the others finish with a bot in the seat', async (t) => {
+    const { server, results, outcomes, quits, players } = tableOf(t);
     const [ana, ...others] = players;
     ana.ask('belot:leave');
     assert.deepEqual(server.waitingIds, [ana.id]);
+    assert.deepEqual(outcomes[0].lost, [ana.id]);
+    assert.deepEqual(quits, [[ana.id, 'leave']]);
     const before = ana.views.length;
     for (const player of others) { player.plays = true; player.act(); }
     await until(() => results.length > 0, 60_000);
     assert.equal(ana.views.length, before, 'nothing more from the table that was left');
     assert.deepEqual(others[0].view.away, ['west']);
-    const [{ teams, winner }] = results;
-    assert.equal(teams[0].includes(ana.id), winner === 1);
-    assert.ok(teams[0].includes(players[2].id) && teams[1].length === 2);
+    const [{ teams }] = results;
+    assert.deepEqual(teams, [[players[2].id], [players[1].id, players[3].id]], 'who left has lost already');
+});
+
+test('a whole team left: the others have won and say whether they play on with bots', async (t) => {
+    const { server, results, outcomes, players: [ana, boris, vera, georgi] } = tableOf(t, {}, undefined, 0.02);
+    ana.ask('match:leave');
+    assert.equal(boris.has('match:left'), false, 'the partner still plays');
+    vera.ask('match:leave');
+    assert.deepEqual(outcomes[1], { won: [boris.id, georgi.id], lost: [vera.id], drew: [], against: [boris.id, georgi.id] });
+    assert.equal(boris.last('match:left').won, true);
+    assert.equal(boris.ask('belot:bid', { revision: boris.view.revision, call: 'PASS' }), 'stale', 'the match waits for the answer');
+    boris.ask('match:bot', { yes: true });
+    // no answer in time: away as a winner
+    await until(() => georgi.has('match:end'));
+    assert.deepEqual(georgi.last('match:end'), { won: true, why: 'left' });
+    assert.equal(server.roomCount, 1, 'Борис plays on');
+    boris.ask('match:leave');
+    assert.equal(server.roomCount, 0);
+    assert.deepEqual([outcomes.length, results.length], [2, 0], 'the match was decided already');
+});
+
+test('the four who are found see each other`s games first; who refuses waits for others', (t) => {
+    const { server, players } = tableOf(t, {}, person('Ана', 'Борис', 'Вера'));
+    const record = { rating: 1300, wins: 4, losses: 2, leaves: 1, drops: 3 };
+    const georgi = new Player(server, { operator: 'gamuko', player: 'g', name: 'Георги', record });
+    georgi.accepts = null;
+    georgi.ask('belot:join');
+    const [ana] = players;
+    assert.deepEqual(ana.last('match:found').players.at(-1), { name: 'Георги', record });
+    assert.equal(ana.views.length, 0, 'nobody plays before everybody has accepted');
+    assert.deepEqual(ana.last('match:accepted'), { count: 3, of: 4 });
+    georgi.ask('match:answer', { yes: false });
+    assert.deepEqual([ana.last('match:off'), georgi.last('match:off')], [{ own: false, name: 'Георги' }, { own: true }]);
+    assert.deepEqual(server.waitingIds, [...players.map((p) => p.id), georgi.id], 'the three wait before the one who refused');
+    const [dora] = [new Player(server, { operator: 'gamuko', player: 'd', name: 'Дора' })];
+    dora.ask('belot:join');
+    assert.equal(ana.views.length, 1, 'the three got a new fourth');
+    assert.deepEqual(server.waitingIds, [georgi.id]);
 });
 
 test('a lost connection keeps the seat; with nobody left the match is broken off as a loss', async (t) => {
-    const { server, results, players: [ana, ...bots] } = tableOf(t, {}, [...person('Ана'), ...persona('Gogata_83', 'Мария_Варна', 'Super_Player')]);
+    const { server, results, outcomes, quits, players: [ana, ...bots] } = tableOf(t, {}, [...person('Ана'), ...persona('Gogata_83', 'Мария_Варна', 'Super_Player')]);
     assert.deepEqual(ana.view.bots, {}, 'a bot-player is not told from a person');
     assert.deepEqual(ana.view.names, { east: 'Gogata_83', north: 'Мария_Варна', west: 'Super_Player' });
     const cards = ana.view.hand;
@@ -163,6 +213,7 @@ test('a lost connection keeps the seat; with nobody left the match is broken off
     assert.deepEqual(again.view.hand, cards);
     await sleep(PACE.empty * 2);
     assert.equal(server.roomCount, 1, 'back in time');
+    assert.equal(server.openTable(ana.identity)!.opponents.length, 2, 'the lobby knows about the match');
     again.session.close();
     await until(() => results.length > 0);
     assert.deepEqual(results, [{ teams: [[ana.id, bots[1].id], [bots[0].id, bots[2].id]], winner: 1 }]);
@@ -173,8 +224,8 @@ test('a lost connection keeps the seat; with nobody left the match is broken off
     boris.ask('belot:join');
     for (const bot of bots) bot.ask('belot:join');
     boris.ask('belot:leave');
-    assert.equal(results.length, 2);
-    assert.equal(results[1].winner, 1);
+    assert.deepEqual(outcomes.at(-1)!.lost, [boris.id]);
+    assert.deepEqual(quits.at(-1), [boris.id, 'leave']);
 });
 
 test('bots sit only beside those who agreed; who waits for people goes on waiting', (t) => {
@@ -238,6 +289,9 @@ function client(t: TestContext, server: BelotServer) {
     };
     let error: string | undefined;
     const watch = received.pipe(filter((f) => !!f.replyTo)).subscribe((f) => (error = f.error));
+    // what the panel of the page does (core/net/MatchPanel)
+    const meet = received.pipe(filter((f) => f.type === 'match:found')).subscribe(() => session.receive({ type: 'match:answer', payload: { yes: true }, ts: 0 }));
+    t.after(() => meet.unsubscribe());
     t.after(() => watch.unsubscribe());
     const network = {
         kind: 'mock', state$, connect: async () => open(), destroy: () => session.close(),
@@ -261,8 +315,8 @@ function client(t: TestContext, server: BelotServer) {
     return { online, log, open, lose };
 }
 
-test('the online side of the game: the search, the question about bots, the table, its own time running out', async (t) => {
-    const server = new BelotServer({ pace: { ...PACE, turn: 150, away: 20 } });
+test('the online side of the game: the search, the question about bots, the table, a lost connection', async (t) => {
+    const server = new BelotServer({ pace: PACE });
     t.after(() => server.dispose());
     const { online, log, open, lose } = client(t, server);
     await sleep(1);
@@ -281,12 +335,6 @@ test('the online side of the game: the search, the question about bots, the tabl
     online.send('bid', { call: 'DOUBLE' });
     await sleep(1);
     assert.equal(log.at(-1), 'notice: Действието не е прието');
-    // nothing is played: the server takes over and the game asks; back again on the answer
-    await until(() => log.includes('ask: away'));
-    assert.ok(online.table!.away!.includes('south'));
-    online.answer('away');
-    assert.deepEqual(online.table!.away, []);
-    assert.equal(online.question, null);
     // a lost connection: the line stays over the table, and the same table goes on
     log.length = 0;
     const { hand } = online.table!;

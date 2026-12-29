@@ -108,7 +108,15 @@ def check_client(browser, game):
         page.wait_for_timeout(200)
     else:
         raise AssertionError((game, errors, replies[:2]))
+    if game=='chess':
+        rival.wait_for_function("framesReceived.some(f=>f.type==='match:found')",timeout=5000)
+        assert 'error' not in send(rival,'match:answer',yes=True)
+        page.get_by_role('button',name='Приемам').click()
     if game in ('belot','chess'):
+        for _ in range(25):
+            if any(f.get('type')==game+':view' for f in replies):
+                break
+            page.wait_for_timeout(200)
         assert any(f.get('type')==game+':view' for f in replies)
         page.wait_for_timeout(450)
     page.screenshot(path=str(root / f'.build/{game}.png'))
@@ -184,6 +192,9 @@ def belot_check(browser):
     pages=[connect(browser,op,'belot','seat'+str(i)) for i,op in enumerate('XZXZ')]
     for page in pages:
         send(page,'belot:join')
+    for page in pages:
+        page.wait_for_function("framesReceived.some(f=>f.type==='match:found')",timeout=3000)
+        assert 'error' not in send(page,'match:answer',yes=True)
     def view(page,revision):
         return page.wait_for_function("""n=>framesReceived.filter(f=>f.type==='belot:view')
             .map(f=>f.payload).find(v=>v.revision===n)""",arg=revision,timeout=5000).json_value()
@@ -256,6 +267,7 @@ def bot_check(ui,browser,nch):
     x=rated('X_same-id', lambda r: r['games']==2)['ratings']['chess']
     z=rated('Z_same-id', lambda r: r['games']==2)['ratings']['chess']
     assert (x['wins'],x['losses'],z['wins'],z['losses'])==(1,1,1,1) and x['rating']>1200>z['rating'], (x,z)
+    assert (x['leaves'],z['leaves'])==(0,1), (x,z)
     call(host+'/v1/roster',keys['N'],{'filter':'all'},401)
     # The player keeps waiting (the bots' delay of 10 s counts from now), then the operator switches bots on.
     assert 'error' not in send(nch,'chess:wait')
@@ -270,7 +282,10 @@ def bot_check(ui,browser,nch):
     rules={r['game']:r['enabled'] for r in call(endpoint,admin,{'operator':'X'})['settings']}
     # off until the operator allows them; at the common tables on from the start (the player is asked first)
     assert not any(rules[g] for g in ['chess','belot','associations']) and rules['santase'] and rules['billiards'], rules
-    # A bot-player sits down like a person: a name and a rating, no „Бот“, no question first.
+    # A bot-player sits down like a person: a name and a rating, no „Бот“, no question first; the two meet like people.
+    met=nch.wait_for_function("framesReceived.find(f=>f.type==='match:found')?.payload",timeout=9000).json_value()
+    assert isinstance(met['players'][0]['record']['wins'],int), met
+    assert 'error' not in send(nch,'match:answer',yes=True)
     nch.wait_for_function("framesReceived.some(f=>f.type==='chess:view' && f.payload.opponentName)",timeout=9000)
     v=nch.evaluate("framesReceived.find(f=>f.type==='chess:view').payload")
     assert not v.get('opponentBot') and isinstance(v.get('opponentRating'),int) and v.get('rating')==1200, v
@@ -280,7 +295,7 @@ def bot_check(ui,browser,nch):
     assert bot and bot['bot'] and bot['online'] and bot['busy']=='person' and bot['game']=='chess', bot
     assert not roster('people', v['opponentName']), 'a bot-player is no person in the list'
     assert 'error' not in send(nch,'chess:move',**{'from':12,'to':28,'revision':0})
-    nch.wait_for_function("framesReceived.some(f=>f.payload?.revision===2)",timeout=8000)
+    nch.wait_for_function("framesReceived.some(f=>f.payload?.revision===2)",timeout=20000)
     assert 'error' not in send(nch,'chess:resign',revision=2)
     rated('N_same-id', lambda r: r['losses']==1 and r['rating']<=1200)
     # After the game it leaves the table or asks for another game, like a person.
@@ -306,6 +321,8 @@ def bot_check(ui,browser,nch):
     call(endpoint,admin,config('belot'))
     alone=connect(browser,'N','belot','alone')
     send(alone,'belot:join')
+    alone.wait_for_function("framesReceived.some(f=>f.type==='match:found')",timeout=12000)
+    assert 'error' not in send(alone,'match:answer',yes=True)
     v=alone.wait_for_function("framesReceived.find(f=>f.type==='belot:view')?.payload",timeout=12000).json_value()
     assert v['bots']=={} and len(v['names'])==3 and len(v['ratings'])==4 and v['ratings']['south']==1200, v
     assert not alone.evaluate("framesReceived.some(f=>f.type==='belot:botOffer')")
@@ -489,6 +506,14 @@ def check(browser):
     xch, nch, zch = [connect(browser, op, 'chess') for op in 'XNZ']
     for page in [xch, nch, zch]:
         assert 'error' not in send(page, 'chess:join')
+    # The two who were found see each other's record and accept.
+    for page in [xch, zch]:
+        page.wait_for_function("framesReceived.some(f=>f.type==='match:found')", timeout=3000)
+        met = page.evaluate("framesReceived.find(f=>f.type==='match:found').payload")
+        assert met['players'][0]['record'] == {'rating':1200,'wins':0,'losses':0,'leaves':0,'drops':0}, met
+        assert not page.evaluate("framesReceived.some(f=>f.type==='chess:view')")
+    for page in [xch, zch]:
+        assert 'error' not in send(page, 'match:answer', yes=True)
     assert nch.evaluate("framesReceived.some(f=>f.type==='chess:waiting') && !framesReceived.some(f=>f.type==='chess:view')")
     def move(page, start, end, revision):
         return send(page, 'chess:move', **{'from':start, 'to':end, 'revision':revision})
@@ -510,8 +535,10 @@ def check(browser):
     zch.wait_for_function("framesReceived.some(f=>f.payload?.rematch==='w')", timeout=3000)
     assert 'error' not in send(zch, 'chess:rematch', revision=zch.evaluate(last + '.revision'))
     zch.wait_for_function(f"(() => {{ const v = {last}; return !v.context.result && v.context.rules.playerColor === 'w'; }})()", timeout=3000)
-    # Leaving the table: the opponent is told, the player who left waits for a new one.
+    # Leaving the table is a loss: the opponent is asked about a bot, the player who left waits for a new one.
     assert 'error' not in send(zch, 'chess:leave')
+    xch.wait_for_function("framesReceived.some(f=>f.type==='match:left' && f.payload.won)", timeout=3000)
+    assert 'error' not in send(xch, 'match:bot', yes=False)
     xch.wait_for_function("framesReceived.some(f=>f.payload?.opponentLeft)", timeout=3000)
     assert zch.evaluate("framesReceived.filter(f=>f.type!=='chess:view' && !f.replyTo).at(-1).type") == 'chess:waiting'
     print('OK Chess pool, legal moves, side, revision, reconnect, resignation, new game by both, leaving the table')

@@ -27,8 +27,7 @@ const HURRY_MS = 10_000;
 
 /**
  * Belot through our server (`server/`, BelotServer): looks for a table, sends the player's commands and tells the game
- * what to show. It asks the player what only they can decide: bots in the free seats, taking the cards back after
- * their time ran out.
+ * what to show. It asks the player whether bots may take the free seats.
  */
 export class BelotOnline {
     /** The last table from the server; null while there is none. */
@@ -36,7 +35,9 @@ export class BelotOnline {
     /** The open question, and the line shown while there is no table. */
     question: BelotQuestion | null = null;
     status = '';
-    private asked: 'bots' | 'away' | null = null;
+    private asked: 'bots' | null = null;
+    /** The server took the player from the table: only a new page looks for another one. */
+    private ended = false;
     private hurry?: ReturnType<typeof setTimeout>;
     private readonly subscriptions = new Subscription();
 
@@ -52,9 +53,10 @@ export class BelotOnline {
         listen<{ count: number }>('belot:waiting', ({ count }) => this.search(count));
         listen('belot:botOffer', () => this.ask('bots'));
         listen('belot:expired', () => this.join());
+        listen('match:end', () => { this.ended = true; clearTimeout(this.hurry); this.dismiss(); });
         this.subscriptions.add(this.network.state$.subscribe((state) => {
             // Back from a lost connection the table goes on; after a match only the player asks for another one.
-            if (state === 'open' && this.table?.phase !== 'matchOver') this.join();
+            if (state === 'open' && !this.ended && this.table?.phase !== 'matchOver') this.join();
             if (state === 'reconnecting') this.standby(this.texts.reconnecting);
         }));
         void this.network.connect().catch(() => this.offline());
@@ -91,17 +93,15 @@ export class BelotOnline {
         const asked = this.asked;
         this.asked = this.question = null;
         if (!asked) return;
-        const command = asked === 'away' ? 'belot:back' : value === 'bots' ? 'belot:bot' : 'belot:wait';
+        const command = value === 'bots' ? 'belot:bot' : 'belot:wait';
         void this.network.request(command).catch(() => undefined);
     }
 
     private show(view: TableView): void {
         const previous = this.table;
         this.table = view;
-        const away = view.phase !== 'matchOver' && !!view.away?.includes('south');
-        if (this.asked && !(this.asked === 'away' && away)) this.dismiss();
+        this.dismiss();
         this.on.table(view, previous);
-        if (away) this.ask('away');
         clearTimeout(this.hurry);
         const left = view.turn === 'south' ? (view.clock?.left ?? 0) : 0;
         if (left > HURRY_MS) this.hurry = setTimeout(() => this.on.notice(this.texts.hurry.replace('{n}', String(HURRY_MS / 1000))), left - HURRY_MS);
@@ -111,7 +111,7 @@ export class BelotOnline {
     private search(count: number): void {
         this.table = null;
         clearTimeout(this.hurry);
-        if (this.asked === 'away' || !count) this.dismiss();
+        if (!count) this.dismiss();
         this.standby(this.texts.searching + (count ? ' · ' + this.texts.found.replace('{n}', String(count)) : '…'), true);
     }
 
@@ -124,7 +124,7 @@ export class BelotOnline {
         this.on.standby(text, clear);
     }
 
-    private ask(about: 'bots' | 'away'): void {
+    private ask(about: 'bots'): void {
         if (this.asked) return;
         this.asked = about;
         const { title, message, yes, no } = this.texts.questions[about];

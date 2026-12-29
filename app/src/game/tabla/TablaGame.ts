@@ -193,6 +193,11 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
             if (opening) this.onOpening(opening);
             opening = null;
         });
+        // the page opened in the middle of a game
+        this.listen(this.logic.resumed$, (ctx) => {
+            this.parts.board.commands.emit('setPosition', ctx.position);
+            if (ctx.dice) this.parts.dice.commands.emit('show', { values: diceToPlay(ctx.dice) });
+        });
         on('started', (e) => {
             opening = null;
             this.hideBanner();

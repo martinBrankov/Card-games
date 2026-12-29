@@ -75,6 +75,8 @@ export class MancalaGame extends PuzzleGame<MancalaConfig, MancalaCommands, Manc
         this.listen(p.board.output.on('played'), () => this.logic.send({ type: 'DONE' }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends MancalaEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
+        // the page opened in the middle of a game
+        this.listen(this.logic.resumed$, (ctx) => p.board.commands.emit('setPits', ctx.board));
         on('started', (e) => {
             this.hideBanner();
             p.board.commands.emit('setPits', e.board);

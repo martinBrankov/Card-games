@@ -236,6 +236,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const on = <T extends BridgeEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('shuffled', () => this.clearTable());
         on('cardDealt', (e) => this.onCardDealt(e));
@@ -256,6 +257,21 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
             this.notify('handEnd', { win: e.score.ns > 0, score: e.score });
         });
         on('tableCleared', () => this.clearTable());
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed({ hands, dealQueue, dummyShown, contract, trick }: Snapshot['context']): void {
+        this.clearTable();
+        const coming = dealQueue.map(({ to, card }) => to + cardCode(card));
+        const dealt = (seat: Seat) => hands[seat].filter((card) => !coming.includes(seat + cardCode(card)));
+        this.parts.hand.commands.emit('setCards', this.sorted(dealt('south')));
+        for (const seat of SEATS) {
+            if (seat === 'south') continue;
+            this.counts[seat] = dealt(seat).length;
+            this.parts.portraits[seat].commands.emit('setBacks', this.counts[seat]);
+        }
+        if (dummyShown && contract) this.onDummyShown({ type: 'dummyShown', seat: dummyOf(contract), cards: hands[dummyOf(contract)] });
+        for (const { seat, card } of trick) this.parts.trick.commands.emit('place', { slot: seat, card });
     }
 
     private counts: Record<Seat, number> = { north: 0, east: 0, west: 0, south: 0 };

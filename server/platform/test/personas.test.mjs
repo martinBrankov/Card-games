@@ -161,12 +161,22 @@ test('roster: seated at one table at a time, online by the plan, people rated wi
     const start = (await roster.player({ ...human, external: human.player, game: 'chess' })).rating;
     assert.equal(start, 1200);
     const personaRating = roster.bots.get(persona).ratings.chess?.rating ?? 1200;
-    const [[mine], [theirs]] = await roster.result('chess', [[human], [{ operator: '', player: persona }]], 1);
+    const [{ rating: mine }, { rating: theirs }] = await roster.outcome('chess', { won: [human], lost: [{ operator: '', player: persona }], drew: [] });
     assert.ok(mine > start && theirs < personaRating + 1);
     const row = await store.find('gamuko', human.player);
     assert.equal(row.id, human.player);
     assert.equal(row.ratings.chess.rating, mine);
     assert.equal(row.bot, false);
+    // the record: a loss for leaving, counts without a rating where a guest played, every quit once
+    const friend = { operator: 'gamuko', player: '4b0a6a8e-0f43-4d73-9a52-1f2b3c4d5e6f', name: 'Friend' };
+    const [left] = await roster.outcome('ludo', { won: [], lost: [human], drew: [], against: [friend] });
+    assert.deepEqual([left.losses, left.rating < 1200], [1, true]);
+    const [beaten] = await roster.outcome('ludo', { won: [], lost: [friend], drew: [], rated: false });
+    assert.deepEqual([beaten.losses, beaten.rating], [1, 1200], 'against a guest the rating stays');
+    await Promise.all([roster.quit('ludo', human, 'leave'), roster.quit('ludo', human, 'drop'), roster.quit('ludo', human, 'drop')]);
+    const { record } = await roster.player({ ...human, external: human.player, game: 'ludo' });
+    assert.deepEqual([record.wins, record.losses, record.leaves, record.drops], [0, 1, 1, 2]);
+    assert.equal((await roster.player({ ...human, external: human.player, game: 'chess' })).record.leaves, 0, 'for this game only');
     const listed = await roster.list({ filter: 'people' });
     assert.equal(listed.rows[0].name, 'Martin');
     assert.equal((await roster.list({ filter: 'bots' })).total, 60);

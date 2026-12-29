@@ -2,7 +2,7 @@
 // уникално ИД независимо бот или нормален играч е“; „в базата такива потребители се маркират като ботове, това е видимо
 // единствено за администратора“): `players` (a unique id, the operator and its own id for the player, the name,
 // `bot` – seen only by the backoffice's main admins – and, for a bot, its persona), `ratings` (per player and game) and
-// `matches` (the rated games people played). The site's players keep the id of their account (Supabase); players of
+// `matches` (the rated games people played); `leaves` and `drops`: games left before the end, connections lost during one. The site's players keep the id of their account (Supabase); players of
 // other operators get a new one; bots get the id of the account made for them (bots/accounts.mjs) or a new one.
 //
 // Where: the Supabase database (platform-database.mjs) once its login is on the server ($PLATFORM_STATE/database.json,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, operator TEXT NOT NULL,
     last_seen TEXT, UNIQUE (operator, external));
 CREATE TABLE IF NOT EXISTS ratings (player TEXT NOT NULL, game TEXT NOT NULL, rating INTEGER NOT NULL,
     games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, draws INTEGER NOT NULL DEFAULT 0,
-    losses INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (player, game));
+    losses INTEGER NOT NULL DEFAULT 0, leaves INTEGER NOT NULL DEFAULT 0, drops INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (player, game));
 CREATE TABLE IF NOT EXISTS matches (id INTEGER PRIMARY KEY, game TEXT NOT NULL, played_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     players TEXT NOT NULL, result TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS players_bot ON players (bot, name_key);`;
@@ -28,9 +28,9 @@ const PAGE = 50;
 /** A name search for `LIKE`: lower case, its wildcards (% _) and the escape (\) taken literally. */
 const likeText = (query) => String(query ?? '').toLowerCase().replace(/[\\%_]/g, (c) => '\\' + c);
 
-/** The ratings of player `id` among rating rows: game → { rating, games, wins, draws, losses }. */
+/** The ratings of player `id` among rating rows: game → { rating, games, wins, draws, losses, leaves, drops }. */
 const ratingsFor = (id, ratings) => Object.fromEntries(ratings.filter((r) => String(r.player) === String(id))
-    .map((r) => [r.game, { rating: r.rating, games: r.games, wins: r.wins, draws: r.draws, losses: r.losses }]));
+    .map((r) => [r.game, { rating: r.rating, games: r.games, wins: r.wins, draws: r.draws, losses: r.losses, leaves: r.leaves ?? 0, drops: r.drops ?? 0 }]));
 
 /** A row as the services use it: booleans, parsed JSON, a ratings map. */
 function shape(row, ratings = []) {
@@ -73,9 +73,9 @@ async function postgres(settings) {
         },
         async saveRatings(rows) {
             for (const r of rows) {
-                await pool.query(`insert into platform.ratings (player, game, rating, games, wins, draws, losses) values ($1, $2, $3, $4, $5, $6, $7)
-                    on conflict (player, game) do update set rating = $3, games = $4, wins = $5, draws = $6, losses = $7, updated_at = now()`,
-                [r.player, r.game, r.rating, r.games, r.wins, r.draws, r.losses]);
+                await pool.query(`insert into platform.ratings (player, game, rating, games, wins, draws, losses, leaves, drops) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                    on conflict (player, game) do update set rating = $3, games = $4, wins = $5, draws = $6, losses = $7, leaves = $8, drops = $9, updated_at = now()`,
+                [r.player, r.game, r.rating, r.games, r.wins, r.draws, r.losses, r.leaves ?? 0, r.drops ?? 0]);
             }
         },
         async addMatch(game, players, result) {
@@ -108,9 +108,9 @@ async function postgres(settings) {
                 await client.query('begin');
                 await add(true);
                 await add(false);
-                await client.query(`insert into platform.ratings (player, game, rating, games, wins, draws, losses)
-                    select p.id, r.game, r.rating, r.games, r.wins, r.draws, r.losses
-                    from json_to_recordset($1::json) as r(operator text, external text, game text, rating int, games int, wins int, draws int, losses int)
+                await client.query(`insert into platform.ratings (player, game, rating, games, wins, draws, losses, leaves, drops)
+                    select p.id, r.game, r.rating, r.games, r.wins, r.draws, r.losses, coalesce(r.leaves, 0), coalesce(r.drops, 0)
+                    from json_to_recordset($1::json) as r(operator text, external text, game text, rating int, games int, wins int, draws int, losses int, leaves int, drops int)
                     join platform.players p using (operator, external) on conflict do nothing`, [JSON.stringify(ratings)]);
                 await client.query(`insert into platform.matches (game, played_at, players, result) select game, played_at, players, result
                     from json_to_recordset($1::json) as r(game text, played_at timestamptz, players json, result json)`, [JSON.stringify(matches)]);
@@ -130,6 +130,8 @@ async function sqlite(file) {
     const { DatabaseSync } = await import('node:sqlite');
     const db = new DatabaseSync(file);
     db.exec(SQLITE_SCHEMA);
+    for (const column of ['leaves', 'drops'])
+        if (!db.prepare('PRAGMA table_info(ratings)').all().some((c) => c.name === column)) db.exec(`ALTER TABLE ratings ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
     const ratingsOf = (ids) => (ids.length ? db.prepare(`SELECT * FROM ratings WHERE player IN (${ids.map(() => '?').join(',')})`).all(...ids) : []);
     return {
         kind: 'sqlite',
@@ -153,10 +155,10 @@ async function sqlite(file) {
             db.prepare('UPDATE players SET last_seen = ? WHERE id = ?').run(new Date().toISOString(), id);
         },
         async saveRatings(rows) {
-            const upsert = db.prepare(`INSERT INTO ratings (player, game, rating, games, wins, draws, losses) VALUES (?, ?, ?, ?, ?, ?, ?)
+            const upsert = db.prepare(`INSERT INTO ratings (player, game, rating, games, wins, draws, losses, leaves, drops) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (player, game) DO UPDATE SET rating = excluded.rating, games = excluded.games, wins = excluded.wins,
-                draws = excluded.draws, losses = excluded.losses, updated_at = CURRENT_TIMESTAMP`);
-            for (const r of rows) upsert.run(r.player, r.game, r.rating, r.games, r.wins, r.draws, r.losses);
+                draws = excluded.draws, losses = excluded.losses, leaves = excluded.leaves, drops = excluded.drops, updated_at = CURRENT_TIMESTAMP`);
+            for (const r of rows) upsert.run(r.player, r.game, r.rating, r.games, r.wins, r.draws, r.losses, r.leaves ?? 0, r.drops ?? 0);
         },
         async addMatch(game, players, result) {
             db.prepare('INSERT INTO matches (game, players, result) VALUES (?, ?, ?)').run(game, JSON.stringify(players), JSON.stringify(result));

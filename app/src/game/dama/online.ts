@@ -1,4 +1,5 @@
 import { machineTable } from '../online/MachineTable';
+import { TURN_MS } from '../online/meeting';
 import { turner } from '../online/turning';
 import { DamaLogic } from './DamaLogic';
 import { agreeDraw } from './moves';
@@ -18,7 +19,7 @@ export const online = machineTable({
     renew: (context) => ({ ...context, rules: { ...context.rules, playerColor: swap(context.rules.playerColor) } }),
     anytime: ['RESIGN'],
     offer: { event: 'OFFER_DRAW', agree: (context) => agreeDraw(context, Date.now()), state: 'over', declined: { type: 'drawDeclined' } },
-    view: (view) => ({ ...view, context: { ...view.context, now: Date.now() } }),
-    // the machine has its own clock, and time out loses
-    turnMs: 600_000,
+    // the table's clock counts here (`TURN_MS` for a move): the machine's own, for the whole game, never ends
+    input: { rules: { time: 86_400_000 } },
+    view: (view) => ({ ...view, context: { ...view.context, clocks: { w: TURN_MS, b: TURN_MS }, now: Date.now() } }),
 });

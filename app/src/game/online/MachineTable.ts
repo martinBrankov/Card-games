@@ -1,5 +1,6 @@
 import { initialTransition, transition, type AnyMachineSnapshot, type AnyStateMachine } from 'xstate';
 import { Mask, type Hiding } from './hiding';
+import { winnersOf } from './winners';
 import type { TableCore, TableGame, TableHost, TableView } from './TableGame';
 
 /** A state of the machine where somebody has to play: its name when it is the player, and when it is somebody else. */
@@ -16,9 +17,11 @@ export interface SoloPhase {
     tag: string;
     /** The event that says „I am ready“; it is not sent to the machine before everybody is. */
     ready: string;
+    /** It is a preparation and not a move: whoever is slow gets a ready one instead of losing. */
+    setup?: boolean;
     /**
      * Puts the parts together: by relative seat of the table's own side (0 = the machine's player) what each made and
-     * the event they were ready with; null: a bot, or somebody who was too slow.
+     * the event they were ready with; null: a bot, or somebody who was too slow or left.
      */
     merge(context: any, parts: ({ context: any; event: any } | null)[]): { context: any; event: any };
 }
@@ -90,8 +93,7 @@ export interface TableRules {
     restart?: readonly string[];
     /** `rotate` (default): the next seat starts a new game; `keep`: the game changes the starter by itself. */
     starter?: 'rotate' | 'keep';
-    /** Time for one turn, ms. */
-    turnMs?: number;
+    teams?: boolean;
 }
 
 export interface Seen {
@@ -110,8 +112,8 @@ export const RESTARTS = ['NEW_GAME', 'NEW_MATCH', 'NEW_ROUND'];
 /** The client asked for `logic.start()` again: the machine starts from its beginning. */
 export const START_AGAIN = '@start';
 
-const TURN_MS = 60_000;
-const SOLO_MS = 90_000;
+/** Time to prepare before the first move (`SoloPhase.setup`). */
+const SETUP_MS = 90_000;
 /** How long the others are waited for: after an animation, for the next hand, for a new game. */
 const ANIMATION_MS = 7_000;
 const NEXT_MS = 20_000;
@@ -119,8 +121,8 @@ const CONFIRM_MS = 1_200;
 const REMATCH_MS = 30_000;
 /** After a finished game the table stays this long. */
 const IDLE_MS = 180_000;
-/** A turn may not be stretched with half moves and take-backs beyond this many times its length. */
-const LONGEST_TURN = 3;
+/** Every accepted step gives a new time; a turn of many steps may not take longer than this many times. */
+const LONGEST_TURN = 6;
 
 type Handle = ReturnType<typeof setTimeout>;
 
@@ -150,19 +152,18 @@ export class MachineTable implements TableCore {
     private turnStarted = 0;
     private turnKey = '';
     private readonly votes = new Map<number, any>();
-    /** People whose current turn a bot plays (they were too slow). */
-    private auto: number | null = null;
-    private readonly strikes: number[];
     private masks: Mask[] = [];
     private solo: { snapshots: Map<number, AnyMachineSnapshot>; ready: Map<number, any> } | null = null;
     private offer: { from: number; to: number } | null = null;
     private readonly offered = new Set<number>();
     private left = false;
     private disposed = false;
+    private paused = false;
+    /** The end of this game was told (`host.finish`). */
+    private told = false;
 
     constructor(private readonly rules: TableRules, private readonly host: TableHost) {
         this.machine = rules.logic().definition as AnyStateMachine;
-        this.strikes = Array(rules.seats).fill(0);
     }
 
     start(): void {
@@ -187,7 +188,7 @@ export class MachineTable implements TableCore {
     // ---------------------------------------------------------------- what the players send
 
     message(seat: number, type: string, payload: any): void {
-        if (this.disposed) return;
+        if (this.disposed || this.paused) return;
         if (type === 'table:answer') return this.answer(seat, payload?.yes === true);
         if (type !== 'table:event') return;
         const raw = payload?.event;
@@ -203,10 +204,8 @@ export class MachineTable implements TableCore {
             if (this.can(this.snapshot, event)) this.vote(seat, event, /DONE/.test(event.type) ? ANIMATION_MS : NEXT_MS, false);
             return;
         }
-        if (this.auto === seat) return;
         if (actor === seat) {
             if (!this.can(this.snapshot, event)) return this.sendView(seat, []); // the screen may be behind: show it how things are
-            this.strikes[seat] = 0;
             const asked = this.rival(seat) ? this.rules.intercept?.(this.snapshot.context, event) : null;
             return asked ? this.put(asked) : this.step(event);
         }
@@ -304,7 +303,7 @@ export class MachineTable implements TableCore {
         }
         if (this.voteTimer) return;
         this.voteTimer = setTimeout(() => {
-            if (restart) for (const s of this.people()) if (!this.votes.has(s)) this.host.dismiss(s, 'over');
+            if (restart) for (const s of this.people()) if (!this.votes.has(s)) this.host.dismiss(s);
             if (!this.disposed) this.carry(event, restart);
         }, ms * this.host.pace);
     }
@@ -328,7 +327,6 @@ export class MachineTable implements TableCore {
         const solo = this.solo!;
         const own = solo.snapshots.get(seat);
         if (!own || solo.ready.has(seat) || !this.can(own, event)) return;
-        this.strikes[seat] = 0;
         if (event.type === this.rules.solo!.ready) {
             solo.ready.set(seat, event);
             this.sendView(seat, [], true);
@@ -393,7 +391,7 @@ export class MachineTable implements TableCore {
     }
 
     private byBot(seat: number): boolean {
-        return this.auto === seat || !this.host.isHuman(seat);
+        return !this.host.isHuman(seat);
     }
 
     private resolve(value: any, context: any): AnyMachineSnapshot {
@@ -425,7 +423,6 @@ export class MachineTable implements TableCore {
             return before !== this.frame;
         }
         const actor = this.actor;
-        if (this.auto !== null && actor !== this.auto) this.auto = null;
         if (actor === null) return false;
         if (!this.byBot(actor)) this.moveFrame(actor);
         else if (actor === this.frame) this.moveFrame(this.beside(actor));
@@ -459,6 +456,10 @@ export class MachineTable implements TableCore {
         const viewers = this.people();
         const seen = viewers.map((s) => this.rules.turn(events, s - frame + this.rules.seats));
         viewers.forEach((s, i) => this.sendView(s, seen[i]));
+        if (this.isOver === this.told) return;
+        this.told = this.isOver;
+        if (this.told) this.host.finish(winnersOf(this.rules.id, this.snapshot.context)?.map((rel) => (rel + this.frame) % this.rules.seats) ?? null);
+        else this.host.begin();
     }
 
     /** The machine's own pauses (a bot thinking, a card on its way, the trick on the table). */
@@ -517,51 +518,71 @@ export class MachineTable implements TableCore {
         this.turnKey = key;
         clearTimeout(this.turnTimer);
         if (!key) return;
-        const ms = (key === 'solo' ? SOLO_MS : key === 'over' ? IDLE_MS : this.rules.turnMs ?? TURN_MS) * this.host.pace;
+        const ms = (key === 'over' ? IDLE_MS : key === 'solo' && this.rules.solo!.setup ? SETUP_MS : this.host.turnMs) * this.host.pace;
         this.deadline = Math.min(now + ms, this.turnStarted + ms * LONGEST_TURN);
         this.turnTimer = setTimeout(() => this.late(key, human), Math.max(1, this.deadline - now));
     }
 
     private late(key: string, seat: number | null): void {
         if (key === 'over') {
-            for (const s of this.people()) this.host.dismiss(s, 'over');
+            for (const s of this.people()) this.host.dismiss(s);
             return;
         }
-        if (key === 'solo') {
-            for (const s of this.people()) if (!this.solo?.ready.has(s)) this.strikes[s]++;
-            this.soloDone(true);
-            return this.dropIdle();
-        }
-        this.strikes[seat!]++;
-        this.dropIdle();
-        if (this.disposed || !this.host.isHuman(seat!)) return;
-        this.auto = seat;
-        this.settle();
-        this.schedule();
+        if (key !== 'solo') return this.host.forfeit(seat!);
+        if (this.rules.solo!.setup) return this.soloDone(true);
+        const late = this.people().filter((s) => !this.solo!.ready.has(s));
+        for (const s of late) if (!this.disposed && this.host.isHuman(s)) this.host.forfeit(s);
     }
 
-    private dropIdle(): void {
-        for (const s of this.people()) if (this.strikes[s] >= this.host.patience) this.host.dismiss(s, 'idle');
+    pause(): void {
+        this.paused = true;
+        this.clearTimers();
+        clearTimeout(this.turnTimer);
+        clearTimeout(this.voteTimer);
+        this.voteTimer = undefined;
     }
 
     seatLeft(seat: number): void {
         if (this.disposed) return;
+        const resumed = this.paused;
+        this.paused = false;
         this.left = true;
         if (this.offer && (this.offer.from === seat || this.offer.to === seat)) this.offer = null;
         this.votes.delete(seat);
         if (!this.people().length) return;
-        if (this.solo) return this.soloDone(false);
-        if (this.settle()) this.schedule();
+        if (resumed) this.turnKey = ''; // a new clock
+        if (this.solo) {
+            this.watchTurn();
+            return this.soloDone(false);
+        }
+        if (this.settle() || resumed) this.schedule();
         this.watchTurn();
+        for (const s of this.people()) this.sendView(s, []);
         // somebody may have been waiting only for them
         const [first] = this.votes;
         if (first && this.voters().every((s) => this.votes.has(s))) this.carry(first[1], this.isOver);
-        for (const s of this.people()) this.sendView(s, []);
+    }
+
+    get over(): boolean {
+        return this.isOver;
+    }
+
+    show(seat: number): void {
+        this.sendView(seat, [], false, true);
+    }
+
+    clock(seat: number): number | null {
+        const playing = this.solo ? !this.solo.ready.has(seat) : this.actor === seat;
+        return playing && !this.paused && !this.isOver ? Math.max(0, this.deadline - Date.now()) : null;
+    }
+
+    out(seat: number): boolean {
+        return !this.isOver && (this.rules.out?.(this.snapshot.context) ?? []).some((rel) => (rel + this.frame) % this.rules.seats === seat);
     }
 
     // ---------------------------------------------------------------- what the players see
 
-    private sendView(seat: number, events: any[], waiting = false): void {
+    private sendView(seat: number, events: any[], waiting = false, whole?: boolean): void {
         if (!this.host.isHuman(seat)) return;
         const own = this.solo?.snapshots.get(seat);
         const by = seat - this.frame + this.rules.seats;
@@ -580,6 +601,7 @@ export class MachineTable implements TableCore {
             turn: actor === null ? null : (actor - seat + this.rules.seats) % this.rules.seats,
             clock,
             waiting: ready || undefined,
+            whole,
         };
         const before = this.rules.before?.(message);
         if (before) this.host.send(seat, 'table:view', before);
@@ -591,5 +613,5 @@ const emitted = (actions: any[]): any[] => actions.filter((a) => a.type === 'xst
 
 /** A game of the server from its rules. */
 export function machineTable(rules: TableRules): TableGame & { readonly rules: TableRules } {
-    return { id: rules.id, seats: rules.seats, names: rules.names, rules, create: (host) => new MachineTable(rules, host) };
+    return { id: rules.id, seats: rules.seats, names: rules.names, teams: rules.teams, rules, create: (host) => new MachineTable(rules, host) };
 }

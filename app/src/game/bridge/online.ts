@@ -10,6 +10,7 @@ const SEATS = ['south', 'west', 'north', 'east'];
 export const online = machineTable({
     id: 'bridge',
     seats: 4,
+    teams: true,
     names: ['Георги', 'Иван', 'Елена'],
     logic: () => new BridgeLogic(),
     turn: turner({ seats: 4, words: [SEATS, ['ns', 'ew']], keys: { total: (total, by) => (by % 2 ? -total : total) } }),
@@ -20,7 +21,6 @@ export const online = machineTable({
     // the declarer plays the dummy's cards too
     onTurn: (context, state) => SEATS.indexOf(state === 'botCall' ? callerAfter(context.dealer, context.calls) : controllerOf(context.contract, context.turn)),
     over: ['handOver'],
-    turnMs: 90_000,
     hide: {
         seen: (context, events) => [
             context.hands.south,

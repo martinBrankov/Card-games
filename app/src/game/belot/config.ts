@@ -52,7 +52,7 @@ export interface BelotConfig {
             away: string;
             leave: string;
             /** Bots in the free seats; the player's time ran out. */
-            questions: Record<'bots' | 'away', { title: string; message: string; yes: string; no?: string }>;
+            questions: Record<'bots', { title: string; message: string; yes: string; no?: string }>;
             /** Added to the rules. */
             rules: string;
         };
@@ -80,9 +80,8 @@ export const DEFAULT_BELOT_CONFIG: BelotConfig = {
             leave: 'Напусни масата',
             questions: {
                 bots: { title: 'Няма достатъчно играчи', message: 'Да играеш ли с ботове, вместо да чакаш?', yes: 'Игра с ботове', no: 'Чакай играчи' },
-                away: { title: 'Времето ти изтече', message: 'Играем вместо теб, докато се върнеш.', yes: 'Продължи играта' },
             },
-            rules: 'Онлайн: за всеки ход имаш 30 секунди. Изтекат ли или напуснеш масата, вместо теб играе бот. Партия, която си напуснал, не ти се брои за победа.',
+            rules: 'Онлайн: за всеки ход имаш 30 секунди. Изтекат ли или напуснеш масата, губиш играта и вместо теб играе бот.',
         },
         us: 'Ние',
         them: 'Те',

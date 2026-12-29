@@ -25,7 +25,9 @@ const PAGE = 50;
 const spare = (game, online) => Math.max(TABLE[game] === 4 ? 6 : 3, Math.ceil(online * 0.3));
 
 /** A rating row from scratch. */
-const fresh = (rating = START) => ({ rating, games: 0, wins: 0, draws: 0, losses: 0 });
+const fresh = (rating = START) => ({ rating, games: 0, wins: 0, draws: 0, losses: 0, leaves: 0, drops: 0 });
+/** What the other players see before a game. */
+const recordOf = ({ rating, wins, losses, leaves = 0, drops = 0 } = fresh()) => ({ rating, wins, losses, leaves, drops });
 
 export class Roster {
     /**
@@ -239,11 +241,11 @@ export class Roster {
 
     /**
      * `count` free personas online who play `game`, for people waiting at a table (rated near `rating`), or none if
-     * there are not that many. They are seated: no other table gets them until `release`.
+     * there are not that many; `avoid`: ids that are not wanted now. They are seated: no other table gets them until `release`.
      */
-    seat(game, count = 1, rating = START) {
+    seat(game, count = 1, rating = START, avoid = []) {
         const now = this.now();
-        const candidates = [...this.bots.values()].filter((bot) => bot.online && !bot.busy && bot.until - now > 90_000 && gameOf(bot.persona, game));
+        const candidates = [...this.bots.values()].filter((bot) => bot.online && !bot.busy && !avoid.includes(bot.id) && bot.until - now > 90_000 && gameOf(bot.persona, game));
         if (candidates.length < count) return [];
         const chosen = [];
         for (let n = 0; n < count; n++) {
@@ -259,7 +261,7 @@ export class Roster {
             bot.busy = { kind: 'person', game, lease: now + LEASE_MS };
             bot.game = game;
         }
-        return chosen.map((bot) => ({ id: bot.id, name: bot.name, rating: bot.ratings[game]?.rating ?? START }));
+        return chosen.map((bot) => ({ id: bot.id, name: bot.name, rating: bot.ratings[game]?.rating ?? START, record: recordOf(bot.ratings[game]) }));
     }
 
     /** The persona left its table. */
@@ -300,36 +302,73 @@ export class Roster {
         }
         await this.store.seen(row.id);
         this.people.set(row.id, { id: row.id, name: row.name, game, at: this.now() });
-        return { id: row.id, rating: row.ratings[game]?.rating ?? START, row };
+        return { id: row.id, rating: row.ratings[game]?.rating ?? START, record: recordOf(row.ratings[game]), row };
+    }
+
+    /** The rating row of a player of a game server: a persona by its id, a person by the operator's own; null: nobody. */
+    async entry(game, { operator, player, name }) {
+        const bot = operator === '' ? this.bots.get(player) : null;
+        if (bot) return { bot, entry: (bot.ratings[game] ??= fresh()) };
+        if (operator === '') return null;
+        const { row } = await this.player({ operator, external: player, name, game });
+        return { row, entry: row.ratings[game] ?? fresh() };
+    }
+
+    async saveEntries(game, players) {
+        for (const p of players) if (p.bot) this.dirty.add(p.bot.id + '\n' + game);
+        await this.store.saveRatings(players.filter((p) => p.row).map((p) => ({ player: p.row.id, game, ...p.entry })));
     }
 
     /**
-     * A rated game is over. `sides`: two lists of players `{ operator, player }` (operator '' = a persona, player = its
-     * id); `score`: the first side's result. Returns the new ratings, in the same shape.
+     * A game with a result for some of its people: `won`, `lost`, `drew`, and `against` = the opponents of somebody who
+     * lost while the others play on. Everybody's games are counted; the ratings move only where both sides are known
+     * (`rated`: no guest took part). Returns the new records in the order won, lost, drew. One after another: two
+     * results of the same player may not read the same row.
      */
-    async result(game, sides, score) {
-        const resolved = [];
-        for (const side of sides) {
-            const list = [];
-            for (const { operator, player, name } of side) {
-                const bot = operator === '' ? this.bots.get(player) : null;
-                if (bot) list.push({ bot, entry: (bot.ratings[game] ??= fresh()) });
-                else if (operator === '') return null; // not one of ours: unrated
-                else {
-                    const { row } = await this.player({ operator, external: player, name, game });
-                    list.push({ row, entry: row.ratings[game] ?? fresh() });
-                }
+    outcome(game, result) {
+        const work = (this.counting ?? Promise.resolve()).then(() => this.settle(game, result));
+        this.counting = work.catch(() => undefined);
+        return work;
+    }
+
+    async settle(game, { won, lost, drew, against = [], rated = true }) {
+        const read = async (list) => Promise.all(list.map((p) => this.entry(game, p)));
+        const [winners, losers, equal, rivals] = [await read(won), await read(lost), await read(drew), await read(against)];
+        const entries = (list) => list.filter(Boolean).map((p) => p.entry);
+        const whole = (...lists) => rated && lists.every((list) => list.length && list.every(Boolean));
+        const move = (list, changes) => list.forEach((p, i) => (p.entry.rating += changes[i]));
+        if (whole(winners, losers)) {
+            const [up, down] = rate([entries(winners), entries(losers)], 1);
+            move(winners, up);
+            move(losers, down);
+        } else if (whole(losers, rivals)) move(losers, rate([entries(losers), entries(rivals)], 0)[0]);
+        else if (equal.length === 2 && whole(equal)) {
+            const [[a], [b]] = rate(equal.map((p) => [p.entry]), 0.5);
+            move(equal, [a, b]);
+        }
+        for (const [list, kind] of [[winners, 'wins'], [losers, 'losses'], [equal, 'draws']])
+            for (const p of list.filter(Boolean)) {
+                p.entry.games++;
+                p.entry[kind]++;
             }
-            resolved.push(list);
-        }
-        const changes = this.apply(game, resolved, score);
-        const people = resolved.flat().filter((p) => p.row);
-        await this.store.saveRatings(people.map((p) => ({ player: p.row.id, game, ...p.entry })));
-        if (people.length) {
-            await this.store.addMatch(game, resolved.map((side) => side.map((p) => ({ id: (p.bot ?? p.row).id, name: (p.bot ?? p.row).name, bot: !!p.bot }))),
-                { score, changes });
-        }
-        return resolved.map((side) => side.map((p) => p.entry.rating));
+        const all = [...winners, ...losers, ...equal];
+        await this.saveEntries(game, all.filter(Boolean));
+        const seen = (list) => list.filter(Boolean).map((p) => ({ id: (p.bot ?? p.row).id, name: (p.bot ?? p.row).name, bot: !!p.bot }));
+        if (all.some((p) => p?.row)) await this.store.addMatch(game, [seen(winners), seen(losers), seen(equal)], { won: winners.length, lost: losers.length, drew: equal.length });
+        return all.map((p) => p && recordOf(p.entry));
+    }
+
+    /** Somebody left an unfinished game (`leave`) or lost the connection during it (`drop`). */
+    quit(game, player, how) {
+        const work = (this.counting ?? Promise.resolve()).then(async () => {
+            const p = await this.entry(game, player);
+            if (!p) return null;
+            p.entry[how === 'drop' ? 'drops' : 'leaves'] = (p.entry[how === 'drop' ? 'drops' : 'leaves'] ?? 0) + 1;
+            await this.saveEntries(game, [p]);
+            return recordOf(p.entry);
+        });
+        this.counting = work.catch(() => undefined);
+        return work;
     }
 
     // ---- the backoffice ------------------------------------------------------------------------------------------

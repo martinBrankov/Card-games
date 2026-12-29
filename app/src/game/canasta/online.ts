@@ -13,5 +13,4 @@ export const online = machineTable({
     hide: {
         seen: ({ table: t }, events) => [t.hands.you, t.melds, t.redThrees, t.pile, (t.out || t.ended) && t.hands, events],
     },
-    turnMs: 90_000,
 });

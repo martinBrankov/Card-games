@@ -59,7 +59,10 @@ if (tables)
         for (const { game, pools } of played.values()) for (const group of pools.values()) void refreshBots(game, group);
     }, BOTS_MS).unref();
 
-const server = listen(port, async (route, authorization, body, res) => {
+const sessionOf = (req) => /(?:^|; *)session=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
+const poolOf = (identity) => identity.room || identity.variant ? JSON.stringify([identity.pool, identity.room, identity.variant]) : identity.pool;
+
+const server = listen(port, async (route, authorization, body, res, req) => {
     // the proxy sends /games/<game>/enter to /enter of a process with one game
     const enter = /^GET \/games\/([\w-]+)\/enter$/.exec(route)?.[1] ?? (route === 'GET /enter' ? GAMES[0] : undefined);
     if (enter) {
@@ -78,6 +81,17 @@ const server = listen(port, async (route, authorization, body, res) => {
           .then(async r => {if (!r.ok) throw Error(); location.replace((await r.json()).url)})
           .catch(() => document.body.textContent='Невалиден или изтекъл билет.');
         </script>`);
+    }
+    // The lobby asks whether the player of this session still has an unfinished game here.
+    const asked = /^GET \/games\/([\w-]+)$/.exec(route)?.[1];
+    if (asked) {
+        res.setHeader('Access-Control-Allow-Origin', client.origin);
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
+        requireThat(played.has(asked), 404);
+        const token = sessionOf(req);
+        requireThat(token, 401);
+        const identity = await auth('inspect', token, asked);
+        return { table: played.get(asked).pools.get(poolOf(identity))?.engine.openTable?.(identity) ?? null };
     }
     const game = /^POST \/games\/([\w-]+)$/.exec(route)?.[1];
     requireThat(played.has(game), 404);
@@ -100,10 +114,10 @@ function seatSignature(game, identity, token) {
 let sockets = 0;
 function attach(ws, identity, token, { game, pools, rated }) {
     // Only the signed-in ticket determines the queue. Never take a room id from a websocket frame.
-    const pool = identity.room || identity.variant ? JSON.stringify([identity.pool, identity.room, identity.variant]) : identity.pool;
+    const pool = poolOf(identity);
     if (!pools.has(pool)) {
         const group = { privateBots: identity.privateBots ?? 0, private: !!identity.room, connections: 0, members: new Map(), bots: { enabled: false, delay: 10 } };
-        group.engine = engines[game]({ privateBots: group.privateBots, variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
+        group.engine = engines[game]({ private: group.private, privateBots: group.privateBots, variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
         pools.set(pool, group);
     }
     const group = pools.get(pool);
@@ -199,16 +213,16 @@ server.on('upgrade', async (req, socket, head) => {
         const place = played.get(/^\/games\/([\w-]+)$/.exec(req.url)?.[1]);
         requireThat(req.headers.host === '127.0.0.1:' + port && place && !head.length);
         requireThat(!req.headers.origin || req.headers.origin === client.origin);
-        const token = /(?:^|; *)session=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
+        const token = sessionOf(req);
         requireThat(token);
         const identity = await auth('inspect', token, place.game);
         if (identity.room && isGuest(identity.player) && identity.display) identity.name = identity.display;
         if (identity.operator === SITE_OPERATOR && identity.name && !isGuest(identity.player)) identity.contact = identity.player;
-        // The player's rating at this game (chess, Belot): the opponent sees it, the matchmaker seats bots near it.
-        const rating = await place.rated.of(identity);
+        // The player's games so far at this game: the others see them before they play, the matchmaker seats bots near the rating.
+        const known = await place.rated.of(identity);
         if (socket.destroyed) return;
         const ws = acceptUpgrade(req, socket, { maxMessage: 16384, heartbeat: 25000 });
-        if (ws) attach(ws, rating === undefined ? identity : { ...identity, rating }, token, place);
+        if (ws) attach(ws, { ...identity, ...known }, token, place);
     } catch {
         socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     }

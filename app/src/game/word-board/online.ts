@@ -16,5 +16,4 @@ export const online = machineTable({
         ...view,
         context: { ...view.context, bag: view.context.bag.map(() => '?'), racks: { ...view.context.racks, bot: view.context.racks.bot.map(() => '?') } },
     }),
-    turnMs: 120_000,
 });

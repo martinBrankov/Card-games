@@ -10,5 +10,4 @@ export const online = machineTable({
     logic: () => new GoLogic(),
     turns: [{ mine: 'player', theirs: 'bot' }],
     turn: turner({ seats: 2, words: [['won', 'lost'], ['black', 'white']], marks: ['board', 'ko', 'owner', 'turn', 'passed', 'player', 'first'] }),
-    turnMs: 90_000,
 });

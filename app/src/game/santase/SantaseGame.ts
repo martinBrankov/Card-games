@@ -162,12 +162,13 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
     private addToHand(side: Side, card: CardData, from?: { x: number; y: number }): void {
         const hand = this.handOf(side);
         const index = side === 'player' ? sortedIndex(hand.cardData, card) : undefined;
-        hand.commands.emit('add', { card, from, flip: side === 'player', index });
+        hand.commands.emit('add', { card, from, flip: side === 'player' && from !== undefined, index });
     }
 
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const on = <T extends SantaseEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('shuffled', (e) => this.parts.talon.commands.emit('setCards', { stock: [...e.deck], trump: null }));
         on('cardDealt', (e) => this.takeFromTalon(e.to, e.card));
@@ -181,6 +182,24 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         on('handEnded', (e) => this.onHandEnded(e.result, e.matchPoints));
         on('matchEnded', (e) => this.onMatchEnded(e.winner));
         on('tableCleared', () => this.clearTable());
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed(ctx: Snapshot['context']): void {
+        const p = this.parts;
+        this.clearTable();
+        const coming = ctx.dealQueue.map((step) => step.card);
+        const dealt = (side: Side) => ctx.hands[side].filter((card) => !coming.some((c) => cardCode(c) === cardCode(card)));
+        const mine = dealt('player');
+        for (const card of mine) this.addToHand('player', card);
+        p.botHand.commands.emit('setCards', dealt('bot'));
+        // the cards still to be dealt lie on top, the first one uppermost
+        p.talon.commands.emit('setCards', { stock: [...ctx.stock, ...coming.reverse()], trump: coming.length ? null : ctx.trump });
+        if (ctx.closedBy) p.talon.commands.emit('close');
+        for (const { card } of ctx.trick) p.table.commands.emit('place', { card });
+        p.playerSeat.commands.emit('setScore', ctx.matchPoints.player);
+        p.botSeat.commands.emit('setScore', ctx.matchPoints.bot);
+        if (ctx.result) this.onHandEnded(ctx.result, ctx.matchPoints);
     }
 
     private takeFromTalon(to: Side, card: CardData): void {

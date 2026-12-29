@@ -169,6 +169,7 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
     // ---------------------------------------------------------------- logic → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const on = <T extends HeartsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         on('dealt', (e) => this.onDealt(e));
         on('passed', (e) => this.onPassed(e));
@@ -177,6 +178,14 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
         on('handScored', (e) => this.onHandScored(e));
         on('gameOver', (e) => this.onGameOver(e));
         on('newGame', () => this.clearTable());
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed({ hands, trick }: Snapshot['context']): void {
+        this.clearTable();
+        this.parts.hand.commands.emit('setSelectMode', this.logic.snapshot?.hasTag('passing') ? 'multi' : 'single');
+        this.parts.hand.commands.emit('setCards', hands.south);
+        for (const { seat, card } of trick) this.parts.trick.commands.emit('place', { slot: seat, card });
     }
 
     private clearTable(): void {

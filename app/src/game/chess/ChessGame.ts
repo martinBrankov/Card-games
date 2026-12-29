@@ -160,7 +160,11 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.notify('phase', phase);
         if (ctx.result) this.onGameOver(ctx.result, me);
         else if (check) this.flash({ title: this.config.texts.check });
-        if (view.opponentLeft) this.showBanner({ title: 'Съперникът напусна масата', subtitle: '„Нова игра“ търси друг играч', tone: 'info' });
+        if (view.opponentLeft) {
+            const { result } = view.context;
+            const walkover = result?.reason === 'resign' && result.winner === me;
+            this.showBanner({ title: walkover ? 'Печелиш! Съперникът напусна' : 'Съперникът напусна масата', subtitle: '„Нова игра“ търси друг играч', tone: walkover ? 'success' : 'info' });
+        }
         else if (view.rematch === me) this.showBanner({ title: 'Чакаме съперника', subtitle: 'Новата игра започва, когато и той приеме', tone: 'info' });
         if (asked) this.offerRematch();
     }
@@ -448,7 +452,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         if (!this.rulesNext) return;
         this.rulesNext = false;
         this.openMenu(
-            this.network ? 'Белите започват. За всеки ход имаш 1 минута – часовникът тръгва отначало след всеки ход.' : this.config.texts.rules
+            this.network ? 'Белите започват. За всеки ход имаш 30 секунди. Изтекат ли или напуснеш масата, губиш.' : this.config.texts.rules
         );
     }
 

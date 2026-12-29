@@ -41,7 +41,7 @@ test('the list: people and bots apart, the search takes % and _ as they are, pag
     assert.deepEqual([page.total, page.rows.length], [4, 1]);
     const rating = { player: '1', game: 'chess', rating: 1210, games: 1, wins: 1, draws: 0, losses: 0 };
     await store.saveRatings([rating, { ...rating, rating: 1225, games: 2 }]);
-    assert.deepEqual((await store.list({ query: 'a_b' })).rows[0].ratings, { chess: { rating: 1225, games: 2, wins: 1, draws: 0, losses: 0 } });
+    assert.deepEqual((await store.list({ query: 'a_b' })).rows[0].ratings, { chess: { rating: 1225, games: 2, wins: 1, draws: 0, losses: 0, leaves: 0, drops: 0 } });
     assert.deepEqual((await store.bots()).map((b) => [b.name, b.bot, b.profile.skill]), [['bot', true, 0.5]]);
     await store.close();
 });

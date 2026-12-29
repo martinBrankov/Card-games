@@ -15,5 +15,4 @@ export const online = machineTable({
     logic: () => new ShogiLogic(),
     turns: [{ mine: 'player', theirs: 'bot' }],
     turn: turner({ seats: 2, words: [['won', 'lost'], ['sente', 'gote']], keys: { board: flip, captured: (piece) => -piece, from: far, to: far } }),
-    turnMs: 90_000,
 });

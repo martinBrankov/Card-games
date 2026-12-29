@@ -44,7 +44,7 @@ export interface TableView {
     /** The other players' ids on the site, of those who can be asked for friendship. */
     contacts?: Partial<Record<Seat, string>>;
     ratings?: Partial<Record<Seat, number>>;
-    /** Seats the server plays for: their time ran out or they left. */
+    /** Seats the server plays for: they left or their time ran out. */
     away?: Seat[];
     /** The time of this turn, or for reading the score (ms): what is left of it when this was sent. */
     clock?: { left: number; total: number };
@@ -73,7 +73,7 @@ export interface BelotResult {
 
 /** How long things take at an online table (ms). */
 export interface TablePace {
-    /** A player's time for a call or a card; then the server plays for them until they are back. */
+    /** A player's time for a call or a card; whoever lets it run out loses and leaves the table. */
     turn: number;
     /** The server's move for a player who is away. */
     away: number;
@@ -84,7 +84,7 @@ export interface TablePace {
     /** A table where no person is connected any more waits this long for one to come back. */
     empty: number;
 }
-export const TABLE_PACE: TablePace = { turn: 30_000, away: 1_200, trick: 950, score: 20_000, empty: 60_000 };
+export const TABLE_PACE: TablePace = { turn: 30_000, away: 1_200, trick: 950, score: 20_000, empty: 180_000 };
 
 /** What a table asks of the server: who is there, what the others see of them, and who gets what. */
 export interface TableHost {
@@ -93,6 +93,8 @@ export interface TableHost {
     contact(id: string): string | undefined;
     rating(id: string): number | undefined;
     send(id: string, view: TableView): void;
+    /** The player's time ran out: the server takes them from the table (`leave`). */
+    late(id: string): void;
     /** The match is over and the table is free. `result`: null if nobody won; `brokenOff`: it ended without its last view. */
     over(table: Table, result: BelotResult | null, brokenOff: boolean): void;
 }
@@ -106,20 +108,22 @@ export const isPerson = (id: string): boolean => parts(id)[0] !== '';
 
 /**
  * One online match for four. The rules are the pure steps of `moves.ts`; this class decides when they happen: every
- * turn has a clock, and whoever lets it run out (or leaves) is played for by the server, so the other three always
- * finish their match. A player who comes back takes their cards again.
+ * turn has a clock, and whoever lets it run out or leaves has lost: the server plays their cards, so the other three can
+ * finish their match. A lost connection keeps the seat, only the clock goes on.
  */
 export class Table {
     private revision = 0;
     private phase: BelotPhase = 'bidding';
     private ctx: BelotContext;
-    private readonly away = new Set<string>();
     private readonly left = new Set<string>();
     /** Who has read the score of the last hand. */
     private readonly ready = new Set<string>();
     /** Said with the card just played; it goes out once. */
     private said?: Said;
     private timer?: ReturnType<typeof setTimeout>;
+    private paused = false;
+    /** The result is known already (the opponents left): the rest of the match changes no ratings. */
+    settled = false;
     private emptyTimer?: ReturnType<typeof setTimeout>;
     /** The running clock of a turn or of the score: when it ends and how long it is. */
     private clock: { end: number; total: number } | null = null;
@@ -147,8 +151,7 @@ export class Table {
 
     /** A player's command; the error code if it cannot be done now. */
     command(id: string, type: string, input: { revision?: number; call?: Call; card?: CardData } = {}): string | undefined {
-        if (type === 'belot:back') return this.back(id);
-        if (input?.revision !== this.revision) return 'stale';
+        if (this.paused || input?.revision !== this.revision) return 'stale';
         const seat = this.seatOf(id);
         if (this.phase === 'handOver' && type === 'belot:next') {
             this.ready.add(id);
@@ -164,7 +167,6 @@ export class Table {
             if (!card) return 'card';
             this.played(playCard(this.ctx, seat, card));
         } else return 'command';
-        this.away.delete(id);
         this.publish();
         return;
     }
@@ -172,8 +174,7 @@ export class Table {
     /** The player is connected (again): the table as it is, their cards in their own hands. */
     sit(id: string): void {
         clearTimeout(this.emptyTimer);
-        if (this.away.has(id)) this.back(id);
-        else this.show(id);
+        this.show(id);
     }
 
     /** The player's connection is gone; the clock of their turn goes on. */
@@ -186,23 +187,42 @@ export class Table {
     /** The player leaves for good: the server plays their cards to the end of the match. */
     leave(id: string): void {
         this.left.add(id);
-        this.away.add(id);
         if (!this.people().length) return this.breakOff();
+        if (this.paused) return;
         if (this.phase === 'handOver') this.dealWhenRead();
-        this.changed(id);
-    }
-
-    /** The player takes their cards back from the server. */
-    private back(id: string): undefined {
-        if (this.left.has(id) || !this.away.delete(id)) return;
-        this.changed(id);
-    }
-
-    /** Who plays for this seat changed: a new clock if it is its turn, else only the news. */
-    private changed(id: string): void {
-        if (this.turnId === id) this.publish();
+        if (this.turnId === id) this.publish(); // the server plays at once
         else this.showAll();
     }
+
+    /** The clocks stop: the players left are asked whether the match goes on. */
+    pause(): void {
+        this.paused = true;
+        clearTimeout(this.timer);
+    }
+
+    resume(): void {
+        this.paused = false;
+        this.publish();
+    }
+
+    get over(): boolean {
+        return this.phase === 'matchOver';
+    }
+
+    /** The time left for this player's move, ms; null: it is not their turn. */
+    timeLeft(id: string): number | null {
+        return this.turnId === id && this.clock ? Math.max(0, this.clock.end - Date.now()) : null;
+    }
+
+    /** Everybody still at the table except the plain bots. */
+    playing(): string[] {
+        return this.players.filter((id) => !botName(id) && !this.left.has(id));
+    }
+
+    team(id: string): Team {
+        return teamOf(this.seatOf(id));
+    }
+
 
     /** The people still at the table (not those who left). */
     private people(): string[] {
@@ -238,9 +258,9 @@ export class Table {
         if (declared || belot) this.said = { seat, declarations: declared?.declarations.map((d) => d.kind) ?? [], belot };
     }
 
-    /** The server's move for a player who is away: it never bids for somebody who may come back. */
-    private playFor(id: string): void {
-        if (this.phase === 'bidding') this.called(this.left.has(id) ? botCall(this.ctx) : makeCall(this.ctx, this.ctx.turn, 'PASS'));
+    /** The server's move for a player who has left. */
+    private playFor(): void {
+        if (this.phase === 'bidding') this.called(botCall(this.ctx));
         else this.played(botPlay(this.ctx));
         this.publish();
     }
@@ -257,7 +277,7 @@ export class Table {
 
     /** The next deal, once everybody who sits here has read the score (plain bots do not read). */
     private dealWhenRead(): void {
-        const reads = (id: string) => !botName(id) && !this.away.has(id) && this.host.connected(id);
+        const reads = (id: string) => !botName(id) && !this.left.has(id) && this.host.connected(id);
         if (this.players.every((id) => !reads(id) || this.ready.has(id))) this.nextHand();
     }
 
@@ -275,10 +295,10 @@ export class Table {
 
     private finish(winner: Team | null, brokenOff = false): void {
         this.dispose();
-        // Who left does not win with the cards the server played for them.
-        const team = (side: Team) => this.players.filter((id) => teamOf(this.seatOf(id)) === side && !(side === winner && this.left.has(id)));
+        // Who left has lost already, whatever the server did with their cards.
+        const team = (side: Team) => this.players.filter((id) => teamOf(this.seatOf(id)) === side && !this.left.has(id));
         const teams: [string[], string[]] = [team('us'), team('them')];
-        this.host.over(this, winner && teams.every((side) => side.length) ? { teams, winner: winner === 'us' ? 0 : 1 } : null, brokenOff);
+        this.host.over(this, winner && !this.settled && teams.every((side) => side.length) ? { teams, winner: winner === 'us' ? 0 : 1 } : null, brokenOff);
     }
 
     // ---------------------------------------------------------------- time and views
@@ -299,12 +319,9 @@ export class Table {
         if (this.phase === 'matchOver') return;
         if (this.phase === 'handOver') return this.countDown(this.pace.score, () => this.nextHand());
         if (!id) this.timer = setTimeout(() => this.takeTrick(), this.pace.trick);
-        else if (this.away.has(id)) this.timer = setTimeout(() => this.playFor(id), this.pace.away);
+        else if (this.left.has(id)) this.timer = setTimeout(() => this.playFor(), this.pace.away);
         else
-            this.countDown(this.pace.turn, () => {
-                this.away.add(id);
-                this.playFor(id);
-            });
+            this.countDown(this.pace.turn, () => this.host.late(id));
     }
 
     private countDown(total: number, then: () => void): void {
@@ -336,7 +353,7 @@ export class Table {
             names: bySeat((id) => (this.seatOf(id) === seat ? undefined : this.host.name(id))),
             contacts: bySeat((id) => (this.seatOf(id) === seat ? undefined : this.host.contact(id))),
             ratings: bySeat((id) => this.host.rating(id)),
-            away: this.players.filter((id) => this.away.has(id)).map((id) => local(this.seatOf(id))),
+            away: this.players.filter((id) => this.left.has(id)).map((id) => local(this.seatOf(id))),
             clock: this.clock ? { left: Math.max(0, this.clock.end - Date.now()), total: this.clock.total } : undefined,
             played: [...ctx.won.us, ...ctx.won.them],
             revision: this.revision,

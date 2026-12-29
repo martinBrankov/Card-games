@@ -60,7 +60,7 @@ for (const { arcade: rules } of [airHockey, tableTennis] as { arcade: any }[]) {
 }
 
 async function table(game: typeof airHockey | typeof tableTennis): Promise<void> {
-    const server = new TableServer(game, { pace: 0.02 });
+    const server = new TableServer(game, { pace: 0.02, private: true });
     const got: any[][] = [[], []];
     const sessions = [0, 1].map((i) => {
         const session = server.connect({ send: (m) => void got[i].push(m) }, { operator: '', player: String(i), name: 'Играч' + i });
@@ -71,6 +71,10 @@ async function table(game: typeof airHockey | typeof tableTennis): Promise<void>
     const views = (i: number) => got[i].filter((m) => m.type === 'table:view').length;
     check(views(0) > 10 && views(1) > 10, `${game.id}: both screens get pictures (${views(0)} and ${views(1)} in 0,7 s)`);
     sessions[0].receive({ type: 'table:leave', ts: 0 });
+    const still = views(1);
+    await new Promise((r) => setTimeout(r, 100));
+    check(got[1].some((m) => m.type === 'match:left' && m.payload.won) && views(1) === still, `${game.id}: the one who stays has won and is asked about a bot`);
+    sessions[1].receive({ type: 'match:bot', payload: { yes: true }, ts: 0 });
     const before = views(1);
     await new Promise((r) => setTimeout(r, 400));
     check(got[1].some((m) => m.type === 'table:left') && views(1) > before + 5, `${game.id}: the game goes on with a bot when one leaves`);

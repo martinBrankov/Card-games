@@ -18,7 +18,7 @@ const admin = secret('BOT_ADMIN'),
     service = secret('BOT_KEY');
 const operators = JSON.parse(process.env.OPERATORS);
 const games = Object.keys(engineRegistry).filter((id) => engineRegistry[id].bots);
-/** Games with personas and ratings. */
+/** Games with personas. */
 const RATED = ['chess', 'belot'];
 const names = ['Алекс', 'Крис', 'Сами', 'Дани', 'Мики', 'Саши', 'Ники', 'Вики'];
 const db = new DatabaseSync(process.env.BOT_DB);
@@ -189,18 +189,24 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
     if (route === 'POST /seat') {
         requireThat(RATED.includes(game) && Number.isInteger(body.count) && body.count >= 1 && body.count <= 3);
         const rating = Number.isFinite(body.rating) ? body.rating : undefined;
-        return { personas: roster.seat(game, body.count, rating) };
+        const avoid = Array.isArray(body.avoid) ? body.avoid.filter((id) => text(id, 64)) : [];
+        return { personas: roster.seat(game, body.count, rating, avoid) };
     }
     if (route === 'POST /player') {
-        requireThat(RATED.includes(game) && validPlayer(body));
-        const { id, rating } = await roster.player({ operator: body.operator, external: body.player, name: body.name, game });
-        return { id, rating };
+        requireThat(validPlayer(body));
+        const { id, rating, record } = await roster.player({ operator: body.operator, external: body.player, name: body.name, game });
+        return { id, rating, record };
     }
-    if (route === 'POST /result') {
-        const { sides, score } = body;
-        requireThat(RATED.includes(game) && [0, 0.5, 1].includes(score) && Array.isArray(sides) && sides.length === 2 &&
-            sides.every((side) => Array.isArray(side) && side.length >= 1 && side.length <= 2 && side.every(validPlayer)));
-        return { ratings: await roster.result(game, sides, score) };
+    // A game with a result (roster.outcome), and somebody who left one or lost the connection: the new records.
+    if (route === 'POST /outcome') {
+        const { won, lost, drew, against, rated } = body;
+        const lists = [won, lost, drew, against];
+        requireThat(typeof rated === 'boolean' && lists.every((list) => Array.isArray(list) && list.length <= 8 && list.every(validPlayer)));
+        return { records: await roster.outcome(game, { won, lost, drew, against, rated }) };
+    }
+    if (route === 'POST /quit') {
+        requireThat(validPlayer(body.who) && ['leave', 'drop'].includes(body.how));
+        return { record: await roster.quit(game, body.who, body.how) };
     }
     requireThat(route === 'POST /move', 404);
     // A persona: its own choice and thinking time; the plain bots answer at once (the seat waits a fixed while).

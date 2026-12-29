@@ -1,8 +1,8 @@
 /**
  * Every game whose rules are a machine, played at a table of the server by simulated people (`game/online`): a full
  * table of people who play random legal moves (chosen on their own screen's data, by the machine's guards), then one
- * person with bots. Checked: the game ends, everybody sees the same game from their side, exactly the person on turn may
- * play, and nobody gets a card they may not see.
+ * person with bots. Checked: the game ends and says who won, everybody sees the same game from their side, exactly the
+ * person on turn may play, and nobody gets a card they may not see. `node tools/check/logic.mjs online` plays all of them.
  */
 import { TableServer } from '../../../src/game/online/TableServer';
 import type { TableGame, TableView } from '../../../src/game/online/TableGame';
@@ -41,7 +41,7 @@ const TRIES: Record<string, (c: any, state: string) => any[]> = {
             ? [{ type: 'COMMIT' }, ...pairs(['bar', ...range(26)], ['off', ...range(26)]).map(([from, to]) => ({ type: 'STEP', from, to }))]
             : [{ type: 'ROLL' }, { type: 'TAKE' }, ...(Math.random() < 0.1 ? [{ type: 'DOUBLE' }] : [])],
     santase: (c) => [...c.hands.player.map((card: any) => ({ type: 'PLAY', card })), { type: 'EXCHANGE_TRUMP' }, ...(Math.random() < 0.1 ? [{ type: 'CLOSE' }] : [])],
-    dominoes: (c) => (Math.random() < 0.7 ? pairs(c.hands.player, ['left', 'right']).map(([t, end]) => ({ type: 'PLAY', id: `${t.a}${t.b}`, end })) : [{ type: 'DRAW' }, { type: 'PASS' }]),
+    dominoes: (c) => [...pairs(c.hands.player, ['left', 'right']).map(([t, end]) => ({ type: 'PLAY', id: `${t.a}${t.b}`, end })), { type: 'DRAW' }, { type: 'PASS' }],
     'word-board': (c) => [c.bag.length >= 7 && Math.random() < 0.4 ? { type: 'EXCHANGE' } : { type: 'PASS' }],
     estates: () => (Math.random() < 0.8 ? [{ type: 'ROLL', dice: [6, 6] }, { type: 'BUY' }] : [{ type: 'ROLL', dice: [6, 6] }, { type: 'SKIP' }]),
     rummy: (c) => (c.step === 'draw' ? [{ type: 'DRAW', from: 'stock' }, { type: 'DRAW', from: 'discard' }] : c.hands.you.flatMap((card: any) => [{ type: 'KNOCK', card }, { type: 'DISCARD', card }])),
@@ -77,7 +77,7 @@ const TRIES: Record<string, (c: any, state: string) => any[]> = {
 const SHARED = ['DONE', 'NEXT', 'NEXT_HAND', 'NEXT_ROUND', 'NEXT_GAME', 'CONFIRM', 'FLIP', 'WAR'];
 /** A long game counts as played after so many views; one without a sign of life for so long is stuck, ms. */
 const ENOUGH = 350;
-const STUCK = 8_000;
+const STUCK = 12_000;
 
 const leaf = (v: any): string => (typeof v === 'string' ? v : leaf(Object.values(v)[0]));
 let failed = 0;
@@ -96,13 +96,18 @@ interface Client {
 }
 
 function play(game: TableGame, rules: any, people: number): Promise<{ ended: boolean; views: number; moves: number }> {
-    const server = new TableServer(game, { pace: PACE, patience: Infinity, bots: () => ({ enabled: true, delay: 0 }) });
+    const server = new TableServer(game, { pace: PACE, turnMs: 60_000 / PACE, bots: () => ({ enabled: true, delay: 0 }) });
     const machine = rules.logic().definition;
     const clients: Client[] = [];
     let moves = 0;
     let table: any;
     return new Promise((resolve) => {
         let settled = false;
+        let results = 0;
+        server.onOutcome = ({ won, lost, drew }) => {
+            results++;
+            if (won.length + lost.length + drew.length !== people || (won.length && drew.length)) fail(`${game.id}: result ${won.length}/${lost.length}/${drew.length} for ${people} people`);
+        };
         const finish = (ended: boolean) => {
             if (settled) return;
             settled = true;
@@ -132,6 +137,15 @@ function play(game: TableGame, rules: any, people: number): Promise<{ ended: boo
                         client.snapshot = machine.resolveState({ value: view.state, context: { random: Math.random, shuffle: (c: any) => c, ...view.context } });
                         if (table) check(game, rules, view, client.seat, table, client.snapshot);
                         const over = (rules.over ?? ['over', 'gameOver', 'matchOver']).some((t: string) => client.snapshot.hasTag(t));
+                        if (over && people > 1 && !results) {
+                            // the result comes right after the last view
+                            settled = true;
+                            return void setTimeout(() => {
+                                if (!results) fail(`${game.id}: over without a result`);
+                                settled = false;
+                                finish(true);
+                            });
+                        }
                         if (over || client.count > ENOUGH) return finish(true);
                         const mark = client.count;
                         setTimeout(() => {
@@ -193,12 +207,15 @@ function check(game: TableGame, rules: any, view: TableView, seat: number, table
 }
 
 async function main(): Promise<void> {
+    // a game's id, or a part of them all („2/4“)
     const only = process.argv[2];
-    const list = Object.values(games).filter((g: any) => !only || g.id === only) as (TableGame & { rules: any })[];
+    const [part, parts] = /^\d+\/\d+$/.test(only ?? '') ? only.split('/').map(Number) : [];
+    const list = Object.values(games).filter((g: any, i) => !only || (parts ? i % parts === part - 1 : g.id === only)) as (TableGame & { rules: any })[];
     const lines: string[] = [];
     let next = 0;
     await Promise.all(
-        range(3).map(async () => {
+        // they mostly wait for each other's timers
+        range(4).map(async () => {
             while (next < list.length) {
                 const game = list[next++];
                 const started = Date.now();

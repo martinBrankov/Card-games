@@ -10,6 +10,8 @@ export interface TableGame {
     readonly seats: number;
     /** The names the game's own texts use for the opponents, by relative seat 1 … seats-1 („Георги“, „Мария“ …). */
     readonly names: readonly (string | readonly string[])[];
+    /** Partners sit opposite each other: seats 0 and 2 against 1 and 3. */
+    readonly teams?: boolean;
     /** A new table; `start()` is called once everybody has a seat. */
     create(host: TableHost): TableCore;
 }
@@ -20,8 +22,8 @@ export interface TableHost {
     readonly random: () => number;
     /** Multiplies every pause (the tests play quickly). */
     readonly pace: number;
-    /** So many turns in a row not played: the seat goes to a bot. */
-    readonly patience: number;
+    /** Time for a move, ms (before `pace`): whoever lets it run out loses. */
+    readonly turnMs: number;
     /** A person has this seat (also while they reconnect); otherwise the game's own bot plays it. */
     isHuman(seat: number): boolean;
     /** The person of this seat is connected right now. */
@@ -30,18 +32,34 @@ export interface TableHost {
     send(seat: number, type: string, payload: unknown): void;
     /** The same without keeping it: pictures of a moving game, where only the newest one counts. */
     stream(seat: number, type: string, payload: unknown): void;
-    /** The person did not play or left: a bot takes over the seat. */
-    dismiss(seat: number, reason: 'idle' | 'over'): void;
+    /** The game is over and nobody started another one: the person goes. */
+    dismiss(seat: number): void;
+    /** The person's time ran out: they lose and leave the table. The core may be paused or disposed after this. */
+    forfeit(seat: number): void;
+    /** The game ended; `winners`: their seats (none: a draw), null: unknown. */
+    finish(winners: number[] | null): void;
+    /** The same people started another game. */
+    begin(): void;
     /** How many people sat down when the table was made. */
     readonly people: number;
 }
 
 /** The game at one table. */
 export interface TableCore {
+    /** The game has ended: whoever leaves now loses nothing. */
+    readonly over: boolean;
     start(): void;
     message(seat: number, type: string, payload: unknown): void;
-    /** The person of this seat is gone; `host.isHuman(seat)` is already false. */
+    /** Nothing moves until `seatLeft`: the people decide whether the game goes on with a bot. */
+    pause(): void;
+    /** The person of this seat is gone; `host.isHuman(seat)` is already false. The game goes on with a bot. */
     seatLeft(seat: number): void;
+    /** The whole game as it is now, for a page that opens anew. */
+    show(seat: number): void;
+    /** The time left for this seat's move, ms; null: it is not their turn. */
+    clock(seat: number): number | null;
+    /** The seat plays no more (without chips) and only watches. */
+    out?(seat: number): boolean;
     dispose(): void;
 }
 
@@ -62,6 +80,8 @@ export interface TableView {
     hold?: number;
     /** Shown at once even while a change before it is still waited for (the sweeping beside a sliding stone). */
     pass?: boolean;
+    /** The game as it is, for a page that opened anew: nothing before it was shown. */
+    whole?: boolean;
     /** This player is ready and waits for the others. */
     waiting?: boolean;
 }

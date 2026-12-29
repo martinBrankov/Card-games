@@ -109,6 +109,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const logic = this.logic;
         this.listen(logic.on$('dealt'), (e) => this.onDealt(e));
         this.listen(logic.on$('placed'), (e) => this.onPlaced(e));
@@ -116,6 +117,19 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         this.listen(logic.on$('tie'), (e) => this.onTie(e));
         this.listen(logic.on$('collected'), (e) => this.onCollected(e));
         this.listen(logic.on$('ended'), (e) => this.onEnded(e));
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed({ decks, table, stake, score, comparisons }: Snapshot['context']): void {
+        const p = this.parts;
+        p.table.commands.emit('clear');
+        for (const side of ['you', 'georgi'] as const) {
+            const card = table[side];
+            if (card) p.table.commands.emit('place', { slot: side, card, stack: true });
+        }
+        this.showCounts({ you: decks.you.length, georgi: decks.georgi.length });
+        this.showScore(score, comparisons);
+        p.stake.commands.emit('setText', this.config.texts.stake(stake.length));
     }
 
     private showCounts(counts: Counts): void {

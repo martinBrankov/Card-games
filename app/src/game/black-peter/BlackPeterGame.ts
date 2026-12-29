@@ -136,11 +136,18 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     // ---------------------------------------------------------------- logic announcements → components
 
     private bindAnnouncements(): void {
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         const logic = this.logic;
         this.listen(logic.on$('dealt'), (e) => this.onDealt(e));
         this.listen(logic.on$('drew'), (e) => this.onDrew(e));
         this.listen(logic.on$('pairsOut'), (e) => this.onPairsOut(e));
         this.listen(logic.on$('gameOver'), (e) => this.onGameOver(e));
+    }
+
+    /** The page opened in the middle of a game: the table as it is. */
+    private onResumed({ hands, discarded }: Snapshot['context']): void {
+        this.tell(this.parts.hand, 'setCards', hands[HUMAN]);
+        this.tell(this.parts.discard, 'setCards', discarded);
     }
 
     private onDealt({ hands }: Extract<BlackPeterEmitted, { type: 'dealt' }>): void {

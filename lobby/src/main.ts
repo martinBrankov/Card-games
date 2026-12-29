@@ -26,6 +26,7 @@ import { mountAccount } from './view/Account';
 import { mountAds } from './view/Ads';
 import { mountAdSettings } from './view/adSettings';
 import { LobbyPage } from './view/LobbyPage';
+import { mountOpenTables } from './view/OpenTables';
 
 // Preview is scoped to the editor tab. Public visits use the live settings, else the built configuration.
 const preview = new URLSearchParams(location.search).get('preview');
@@ -62,7 +63,10 @@ const page = new LobbyPage(root, categories, config, version, {
     look,
 });
 page.scenes.mount(document.body);
-if (!draft) mountAccount(page.header.element);
+if (!draft) {
+    mountAccount(page.header.element);
+    mountOpenTables((id) => GAMES.find((game) => game.id === id)?.name ?? 'Игра');
+}
 const flags = parseFlags(liveFlags ?? bundledFlags);
 const client = document.querySelector<HTMLMetaElement>('meta[name="google-adsense-account"]')?.content ?? '';
 const ads = draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });

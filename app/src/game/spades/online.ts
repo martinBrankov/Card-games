@@ -9,6 +9,7 @@ const SEATS = ['south', 'west', 'north', 'east'];
 export const online = machineTable({
     id: 'spades',
     seats: 4,
+    teams: true,
     names: ['Георги', 'Иван', 'Мария'],
     logic: () => new SpadesLogic(),
     turn: turner({ seats: 4, words: [SEATS, ['us', 'them']] }),

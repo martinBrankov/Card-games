@@ -129,6 +129,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     private bindAnnouncements(): void {
         const on = <T extends LudoEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
         this.listen(this.parts.dice.output.on('landed'), () => this.parts.buttons.commands.emit('setEnabled', { id: 'ROLL', enabled: true }));
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx));
         on('started', (e) => this.onStarted(e));
         on('rolled', (e) => this.onRolled(e));
         on('moved', (e) => this.onMoved(e));
@@ -136,6 +137,12 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
             if (e.player === this.human) this.flash({ title: this.config.texts.noMove });
         });
         on('gameOver', (e) => this.onGameOver(e));
+    }
+
+    /** The page opened in the middle of a game: the board as it is. */
+    private onResumed({ pieces, dice }: Snapshot['context']): void {
+        this.onStarted({ type: 'started', pieces, humanSeat: this.human });
+        if (dice !== null) this.parts.dice.commands.emit('show', { values: [dice] });
     }
 
     private onStarted({ pieces }: Emitted<'started'>): void {
