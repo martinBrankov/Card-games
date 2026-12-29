@@ -86,16 +86,51 @@
     .wing > button {
         position: absolute;
         pointer-events: auto;
-        width: 36px;
-        height: 66px;
-        top: calc(50% - 33px);
-        font: 34px/1 Georgia, serif;
-        border-radius: 0 16px 16px 0;
+        width: 26px;
+        height: 96px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0;
+        border-radius: 0 13px 13px 0;
         left: 0;
         border-left: none;
     }
-    .wing-right > button { left: auto; right: 0; border-radius: 16px 0 0 16px; border: 1px solid #dbb57385; border-right: none; }
-    .wing-left aside > button { position: absolute; right: 0; top: -46px; }
+    /* Mirror the tab and its chevron, keeping a 44px hit area on either edge. */
+    .wing-right > button { left: auto; right: 0; transform: translateY(-50%) scaleX(-1); }
+    .wing > button::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 44px; }
+    .wing > button::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 8px;
+        height: 8px;
+        border: solid currentColor;
+        border-width: 2px 2px 0 0;
+        transform: translate(-65%, -50%) rotate(45deg);
+    }
+    .wing-left aside { --caption-center: -28px; }
+    .wing.wing-left aside > button {
+        position: absolute;
+        right: 0;
+        top: var(--caption-center);
+        transform: translateY(-50%);
+        background: transparent;
+        border: none;
+        font-size: 0;
+    }
+    .wing-left aside > button::before, .wing-left aside > button::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 16px;
+        height: 2px;
+        border-radius: 1px;
+        background: currentColor;
+        transform: rotate(45deg);
+    }
+    .wing-left aside > button::after { transform: rotate(-45deg); }
     .wing-left aside > span, .wing-right small {
         color: #e4c797;
         font: 500 11px/20px system-ui;
@@ -104,7 +139,8 @@
     }
     .wing-left aside > span {
         position: absolute;
-        inset: -38px 44px auto;
+        inset: var(--caption-center) 44px auto;
+        transform: translateY(-50%);
         display: flex;
         align-items: center;
         gap: 12px;

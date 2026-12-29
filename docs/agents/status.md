@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Desktop side tabs are slimmer and taller with 44px hit areas. The unframed ad close icon shares the caption centerline.
+
 - Lobby house anchor slides down to a reopen tab. Google takeover and kids exclusions still apply.
 
 - Shared desktop panels now include both software fallback pages (forest-sprint and wild), with side-only sponsor changes on restart.
