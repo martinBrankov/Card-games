@@ -209,7 +209,13 @@ test('the platform`s database', { skip, concurrency: false }, async (all) => {
         const timer = setInterval(async () => (answer = await player()), 100);
         await until(() => answer.status === 200);
         clearInterval(timer);
-        assert.deepEqual(answer.body, { id: uuid(5), rating: 1200 });
+        const record = { rating: 1200, wins: 0, losses: 0, leaves: 0, drops: 0 };
+        assert.deepEqual(answer.body, { id: uuid(5), rating: 1200, record });
+        const who = { operator: 'gamuko', player: uuid(5) };
+        await ask('/quit', gameKey, { game: 'chess', who, how: 'leave' });
+        await ask('/quit', gameKey, { game: 'chess', who, how: 'drop' });
+        await ask('/outcome', gameKey, { game: 'chess', won: [], lost: [who], drew: [], against: [], rated: false });
+        assert.deepEqual((await player()).body.record, { ...record, losses: 1, leaves: 1, drops: 1 }, 'kept in the database');
         assert.equal(existsSync(env.PLAYERS_DB), false);
         assert.equal((await ask('/settings', adminKey, { operator: 'X', game: 'chess', enabled: true, delay: 7, version: 1 })).status, 200);
         const { stats } = (await ask('/roster', adminKey, {})).body;

@@ -27,7 +27,7 @@ export class GameNetworkClient implements GameNetwork {
         this.state$ = this.state.asObservable();
         this.sent$ = this.client.events.on('sent');
         this.received$ = this.client.events.on('message');
-        if (options.url && /\/games\/[\w-]+$/.test(options.url)) {
+        if (options.url) {
             this.match = new MatchPanel(this);
             this.received$.subscribe((message) => this.match!.receive(message));
         }

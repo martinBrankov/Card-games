@@ -60,7 +60,8 @@ for (const { arcade: rules } of [airHockey, tableTennis] as { arcade: any }[]) {
 }
 
 async function table(game: typeof airHockey | typeof tableTennis): Promise<void> {
-    const server = new TableServer(game, { pace: 0.02, private: true });
+    // nobody touches the screen here: the time without a touch may not run out
+    const server = new TableServer(game, { pace: 0.02, turnMs: 60_000_000, private: true });
     const got: any[][] = [[], []];
     const sessions = [0, 1].map((i) => {
         const session = server.connect({ send: (m) => void got[i].push(m) }, { operator: '', player: String(i), name: 'Играч' + i });

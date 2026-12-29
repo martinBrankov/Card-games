@@ -95,10 +95,10 @@ def check_client(browser, game):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.on('websocket', lambda ws: ws.on('framereceived', lambda f: replies.append(json.loads(f))))
-    ticket = launch('X', game, player='seat2' if game=='belot' else 'same-id')['ticket']
-    if game=='chess':
-        rival=connect(browser,'Z','chess','rival')
-        send(rival,'chess:join')
+    ticket = launch('X', game, player='client')['ticket']
+    rivals = [connect(browser, 'Z', game, f'rival{i}') for i in range({'chess': 1, 'belot': 3}.get(game, 0))]
+    for rival in rivals:
+        assert 'error' not in send(rival, game+':join')
     page.goto(f'http://127.0.0.1:{port}/enter#{ticket}')
     page.wait_for_url('**/play.html?**')
     page.wait_for_selector('canvas', state='attached', timeout=10000)  # Belot's own table covers it
@@ -108,9 +108,10 @@ def check_client(browser, game):
         page.wait_for_timeout(200)
     else:
         raise AssertionError((game, errors, replies[:2]))
-    if game=='chess':
+    for rival in rivals:
         rival.wait_for_function("framesReceived.some(f=>f.type==='match:found')",timeout=5000)
         assert 'error' not in send(rival,'match:answer',yes=True)
+    if rivals:
         page.get_by_role('button',name='Приемам').click()
     if game in ('belot','chess'):
         for _ in range(25):
@@ -548,6 +549,9 @@ def check(browser):
     bot_check(ui,browser,nch)
     operator_check(ui)
     if '--web' in sys.argv:
+        # whoever still waits from the checks before would meet these players
+        for page in [p for context in browser.contexts for p in context.pages if p != ui]:
+            page.close()
         for game in ['associations', 'flight', 'chess', 'belot']:
             check_client(browser, game)
 
