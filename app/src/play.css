@@ -305,10 +305,10 @@ dialog.social.game-setup {
     box-shadow: 0 16px 40px #0007, inset 0 1px #ffe4a344;
 }
 .game-setup .setup-panel h2::before {
-    content: 'НАСТРОЙКИ';
+    content: 'ОПЦИИ';
     font: 700 11px/1.4 system-ui, sans-serif;
     letter-spacing: .18em;
-    background: linear-gradient(90deg, transparent, #dbad64 calc(50% - 56px), transparent calc(50% - 56px) calc(50% + 56px), #dbad64 calc(50% + 56px), transparent) center / min(100%, 290px) 1px no-repeat;
+    background: linear-gradient(90deg, transparent, #dbad64 calc(50% - 40px), transparent calc(50% - 40px) calc(50% + 40px), #dbad64 calc(50% + 40px), transparent) center / min(100%, 290px) 1px no-repeat;
 }
 @media (max-height: 390px) {
     dialog.social.game-setup { --crown: 48px; }
