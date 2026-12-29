@@ -2,14 +2,11 @@ import { groupFor } from './core/cardTable';
 import { pageLook, type CardTheme } from './core/pageLook';
 import { currentPlayer, lobbyUrl, signIn } from './playerAccess';
 import './play.css';
-import { gameGuide, playScenery } from './playScenery';
+import { playScenery } from './playScenery';
 import { App } from './core/App';
 import { GAMES, gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
-import { GoogleAds, FREQUENCY_MS } from './core/ads/GoogleAds';
-import { HouseBreak } from './core/ads/HouseBreak';
-import { mountSideAd } from './core/ads/SideAd';
-import { houseAds } from '../../shared/houseAds';
+import { webPanels } from './playPanels';
 import { byId, linkMenu, linkSound, playControls, revealGame, sceneLoader } from './playControls';
 import { PictureQueue } from './core/game/PictureQueue';
 import { fetchFlags, loadFeatures, loadSkin } from './featureFlags';
@@ -78,8 +75,8 @@ if (!standalone && info?.online && params.get('server')) revealGame();
 // AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.
 // Where Google has no ad, our own of the lobby's settings takes the place.
-const house = lobby && features?.ads ? new HouseBreak(lobby.then((live) => houseAds(live?.houseAds)), lobbyUrl(), FREQUENCY_MS) : undefined;
-const ads = features ? GoogleAds.forPage({ allowed: features.ads, house }) : undefined;
+const panels = features && lobby ? webPanels(features.ads, lobby) : undefined;
+const ads = panels?.ads;
 
 App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads, look, pictures, onBusy: sceneLoader })
     .then(async ({ app, game }) => {
@@ -90,8 +87,7 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         }
         if (emerald) (await emerald)?.mountEmerald(game, app.stage);
         revealGame();
-        if (!standalone && info) gameGuide(info);
-        if (ads?.enabled && house) mountSideAd(ads, house);
+        panels?.mount(info ?? GAMES[0]);
     })
     .catch((error: unknown) => {
         // A game with a page of its own (Forest Sprint, Wild: Pixi may fail before their software renderer starts).
@@ -108,5 +104,4 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         pre.textContent = `Грешка при стартиране:\n${String((error as Error)?.stack ?? error)}`;
         byId('stage').replaceChildren(pre);
         revealGame();
-        if (!standalone && info) gameGuide(info);
     });

@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Shared desktop panels now include both software fallback pages (forest-sprint and wild), with side-only sponsor changes on restart.
+
 - Desktop player: collapsible left sponsor slot, rotating house creatives at round breaks, and a separate right game guide.
 
 - All six dice games use the beveled ivory dice from Табла without loading legacy face textures.

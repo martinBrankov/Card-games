@@ -1,3 +1,4 @@
+import { softwarePanels } from './playPanels';
 import { playScenery } from './playScenery';
 import { titleLogo } from './core/titleLogo';
 import { gameInfo } from './core/game/catalog';
@@ -13,8 +14,10 @@ import { ASSET_PACKS_URL } from './core/game/assetPacks';
 import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
 import { act, fresh, tick, score, type Action } from './game/forest-sprint/moves';
-await currentPlayer();
+const player = await currentPlayer();
 playScenery('forest-sprint');
+const info = gameInfo('forest-sprint')!;
+const nextRound = softwarePanels(info, player);
 
 const sound = new Sound();
 sound.autoUnlock();
@@ -26,7 +29,8 @@ const el = (id: string) => document.getElementById(id)!;
 const track = el('track'),
     go = el('go') as HTMLButtonElement;
 let state = fresh(Math.floor(Math.random() * 4294967296));
-const menu = standaloneMenu(gameInfo('forest-sprint')!, dialogCrest(), () => {
+const menu = standaloneMenu(info, dialogCrest(), () => {
+    nextRound();
     state = fresh(Math.floor(Math.random() * 4294967296));
     sound.ambience(null);
     display();
@@ -83,6 +87,7 @@ function input(action: Action) {
     if (menu.open) return;
     const before = state;
     state = act(state, action);
+    if (before.phase === 'over' && state.phase === 'running') nextRound();
     if (state.vy > 0 && before.vy <= 0) sound.play('jump');
     if (state.slide && !before.slide) sound.play('dash');
     sound.ambience(state.phase === 'running' ? 'wind' : null);

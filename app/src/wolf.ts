@@ -1,3 +1,4 @@
+import { softwarePanels } from './playPanels';
 import { playScenery } from './playScenery';
 import { titleLogo } from './core/titleLogo';
 import { gameInfo } from './core/game/catalog';
@@ -13,8 +14,10 @@ import { linkSound, playControls, revealGame, standaloneMenu } from './playContr
 import { pageLook } from './core/pageLook';
 import { previewSkin } from '../../shared/gameSkin';
 import { Sound } from './core/Sound';
-await currentPlayer();
+const player = await currentPlayer();
 playScenery('wild');
+const info = gameInfo('wild')!;
+const nextRound = softwarePanels(info, player);
 
 const sound = new Sound();
 sound.autoUnlock();
@@ -26,12 +29,14 @@ const page = document.querySelector('main')!;
 let state = fresh();
 let last = 0;
 let dirty = true;
-const menu = standaloneMenu(gameInfo('wild')!, dialogCrest(), () => {
+const menu = standaloneMenu(info, dialogCrest(), () => {
+    nextRound();
     state = fresh();
     dirty = true;
 });
 const hud = new Interface((action) => {
     if (menu.open) return;
+    if (action === 'restart') nextRound();
     state = action === 'restart' ? fresh() : pause(state);
     dirty = true;
 }, dialogCrest(() => { dirty = true; }), WILD_TEXTS, look);
