@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Lobby house anchor slides down to a reopen tab. Google takeover and kids exclusions still apply.
+
 - Shared desktop panels now include both software fallback pages (forest-sprint and wild), with side-only sponsor changes on restart.
 
 - Desktop player: collapsible left sponsor slot, rotating house creatives at round breaks, and a separate right game guide.

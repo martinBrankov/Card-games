@@ -14,7 +14,7 @@ export interface HouseAnchorOptions {
 /**
  * Our own bar at the bottom of the screen, for a visitor to whom Google shows none.
  * Google's bar always wins: ours is never put over it, and goes away for the visit when Google's comes later.
- * Closing it holds until the page is opened again; nothing is stored.
+ * Collapsing keeps the same banner mounted until the visitor expands it again.
  */
 export class HouseAnchor {
     private bar?: HTMLElement;
@@ -42,8 +42,23 @@ export class HouseAnchor {
         }
         if (this.over) return;
         const close = h('button', { class: 'house-anchor-close', type: 'button', 'aria-label': 'Затвори рекламата' }, '×');
-        close.onclick = () => this.end();
-        this.bar = h('aside', { class: 'house-anchor', 'aria-label': 'Реклама' }, h('div', { class: 'house-anchor-box' }, banner(), close));
+        const box = h('div', { class: 'house-anchor-box', id: 'house-anchor-content' }, banner(), close);
+        const expand = h('button', {
+            class: 'house-anchor-expand', type: 'button', hidden: true, title: 'Покажи рекламата',
+            'aria-label': 'Покажи рекламата', 'aria-controls': box.id, 'aria-expanded': 'true',
+        });
+        const bar = h('aside', { class: 'house-anchor', 'aria-label': 'Реклама' }, box, expand);
+        const toggle = (open: boolean) => {
+            const focused = bar.contains(document.activeElement);
+            bar.classList.toggle('collapsed', !open);
+            box.inert = !open;
+            expand.hidden = open;
+            expand.setAttribute('aria-expanded', String(open));
+            if (focused) (open ? close : expand).focus({ preventScroll: true });
+        };
+        close.onclick = () => toggle(false);
+        expand.onclick = () => toggle(true);
+        this.bar = bar;
         document.body.append(this.bar);
         this.update();
     }
