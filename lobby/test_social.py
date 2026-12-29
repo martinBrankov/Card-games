@@ -177,6 +177,45 @@ def check_friend(open_site):
     print('  ✓ friendship is asked by the id from the server, never by a name')
 
 
+def check_link(open_site):
+    site = open_site()
+    code = '12345678-1234-4321-8123-123456789abc'
+    site.answers.update(sync=state(), create={'room': 'room-1', 'code': code}, room={'members': [], 'here': 1, 'manual': True, 'bots': 0})
+    site.page.evaluate("() => { void social.chooseMode('curling', 'Кърлинг'); }")
+    site.button('Мултиплеър').click()
+    site.button('Създай маса').click()
+    field = site.page.get_by_label('Линк за покана')
+    expect(field).to_have_value(site.url + 'play.html?game=curling#join=' + code)
+    expect(site.page.locator('.room-share img')).to_be_visible()
+    expect(site.button('Старт')).to_be_disabled()
+    site.button('Приятели').click()
+    expect(site.page.locator('dialog').last.get_by_label('Линк за покана')).to_have_value(field.first.input_value())
+    site.button('Назад').last.click()
+    site.answers['room'].update(here=2, seats=2, bots=1)
+    site.page.clock.run_for(2600)
+    expect(site.button('Старт')).to_be_enabled()
+    assert 'start' not in site.actions()
+    site.button('Отмени масата').click()
+    site.wait_for('cancel')
+    visitor = open_site()
+    visitor.answers.update(joinLink={'room': 'room-1', 'variant': 'classic'}, ready={'here': 2, 'seats': 2, 'started': False})
+    visitor.page.evaluate("code => social.sharedInvitation('curling','Кърлинг',code,true,true,new URL(location.href),()=>{})", code)
+    assert visitor.actions() == ['linkStatus']
+    visitor.page.get_by_label('Име за тази маса').fill('Иван 7!')
+    visitor.button('Присъедини се като гост').click()
+    expect(visitor.page.get_by_text('На масата · 2 / 2 · Чакаме домакина')).to_be_visible()
+    visitor.button('Напусни').click()
+    visitor.wait_for('leave')
+    assert visitor.actions() == ['linkStatus', 'joinLink', 'ready', 'leave']
+    assert len({call['guest'] for call in visitor.asked}) == 1
+    expired = open_site()
+    expired.answers.update(linkStatus=410)
+    expired.page.evaluate("code => social.sharedInvitation('curling','Кърлинг',code,true,true,new URL(location.href),()=>{})", code)
+    expect(expired.page.get_by_text('Играта приключи.')).to_be_visible()
+    expect(expired.page.get_by_label('Име за тази маса')).to_have_count(0)
+    print('  ✓ private invitation link, QR code and anonymous seat')
+
+
 def main():
     with TemporaryDirectory() as folder:
         bundle = Path(folder) / 'social.js'
@@ -184,7 +223,7 @@ def main():
         script = bundle.read_text(encoding='utf-8')
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome_path())
-        for check in (check_guest, check_host, check_no_answer, check_visitor, check_friend):
+        for check in (check_guest, check_host, check_link, check_no_answer, check_visitor, check_friend):
             check(lambda: Site(browser, script))
         browser.close()
     print('✓ friends and private tables in the browser')

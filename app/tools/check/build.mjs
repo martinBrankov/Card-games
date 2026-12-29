@@ -82,6 +82,7 @@ for (const page of PAGES) {
     const css = [...readFileSync(entry, 'utf8').matchAll(/^import '(\.[^']+\.css)';/gm)].map((m) => resolve(dirname(entry), m[1]));
     if (page === 'play.html') {
         const emerald = join(ROOT, 'src/core/belotEmerald');
+        copyFileSync(join(ROOT, 'src/setupGears.svg'), join(SITE, 'setupGears.svg'));
         // the table's portraits and fonts come from the emerald asset pack (copied with the others)
         css.push(join(ROOT, 'src/playControls.css'), join(emerald, 'fonts.css'));
     }

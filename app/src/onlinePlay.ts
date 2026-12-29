@@ -1,5 +1,5 @@
 import { playsOnline } from '../../shared/siteApi';
-import { enter, onlineAvailable, popup, privateTable } from '../../shared/social';
+import { checkInvitation, setupPopup, joinSharedTable, SocialError, enter, onlineAvailable, popup, privateTable } from '../../shared/social';
 import type { Player } from './playerAccess';
 import { GAMES } from './core/game/catalog';
 
@@ -22,18 +22,16 @@ export async function chooseVariant(): Promise<string> {
 
 /** `signIn`: given for a guest, who finds opponents too; a table with friends needs an account. */
 export async function chooseMode(game: string, name: string, seats = 2, variant?: string, signIn?: () => unknown): Promise<void> {
-    const { dialog, content, button } = popup(name);
-    dialog.classList.add('game-setup');
-    const panel = document.createElement('div');
-    panel.className = 'setup-panel';
-    panel.append(...Array.from(dialog.children));
-    dialog.append(panel);
+    const { dialog, content, button } = setupPopup(name);
     dialog.oncancel = e => e.preventDefault();
     return new Promise(resolve => {
         const modes = () => content.replaceChildren(
             button('Мултиплеър',()=>content.replaceChildren(
                 button('Автоматично търсене',()=>enter(game,variant,undefined,!!signIn),true),
-                signIn ? button('Влез, за да играеш с приятели',signIn) : button('Създай маса',()=>privateTable(game,name,seats,variant)),
+                signIn ? button('Влез, за да играеш с приятели',signIn) : button('Създай маса',async ()=>{
+                    const { sharePanel } = await import('./core/roomShare');
+                    await privateTable(game,name,seats,variant,sharePanel);
+                }),
                 button('Назад',modes),
             ),true),
             button(seats > 2 ? 'Игра с ботове' : 'Игра с бот',()=>{ dialog.close(); resolve(); }),
@@ -75,4 +73,60 @@ export async function beforePlay(game: string, name: string, seats: number | und
         while (typeof answer === 'string' && await askAgain(name,'Онлайн играта не отговаря. ' + answer,seats)) answer = await check();
         if (answer === true) await chooseMode(game,name,seats,variant,signIn);
     } finally { preview.remove(); }
+}
+
+/** Opening a link is read-only until the visitor chooses to take a seat. */
+export async function sharedInvitation(game: string, name: string, code: string, guest: boolean, enabled: boolean, lobby: URL, login: () => unknown) {
+    const { dialog, content, button, note } = setupPopup(name,'ЛИЧНА МАСА');
+    const back = () => location.replace(lobby);
+    dialog.oncancel = e => { e.preventDefault(); back(); };
+    const exit = button('Към лобито',back);
+    if (enabled && /^[a-f0-9-]{36}$/.test(code)) {
+        note.textContent = 'Проверяваме поканата…';
+        try { await checkInvitation(game,code,guest); }
+        catch (e) {
+            note.textContent = (e as Error).message;
+            content.append(exit);
+            return;
+        }
+        note.textContent = '';
+        const input = document.createElement('input');
+        input.placeholder = 'Име за тази маса';
+        input.setAttribute('aria-label',input.placeholder);
+        input.maxLength = 24;
+        input.setAttribute('autocomplete','nickname');
+        input.className = 'room-name';
+        const join = button(guest ? 'Присъедини се като гост' : 'Присъедини се',async ()=>{
+            if (guest && !input.value.trim()) {
+                input.focus();
+                throw Error('Въведи име за масата.');
+            }
+            try { await joinSharedTable(game,code,name,guest,input.value.trim()); }
+            catch (e) {
+                if (!(e instanceof SocialError)) throw e;
+                if (e.status === 410) {
+                    content.replaceChildren(exit);
+                    note.textContent = 'Играта приключи.';
+                } else if (e.status === 409) note.textContent = 'Масата е пълна или домакинът не е на линия.';
+                else if (e.status === 403) note.textContent = 'Поканата е изтекла или масата е недостъпна.';
+                else throw e;
+            }
+        },true);
+        if (guest) {
+            input.onkeydown = e => { if (e.key === 'Enter') join.click(); };
+            content.append(input,join,button('Вход с профил',()=>{
+                try { sessionStorage.setItem('gamuko.joinAfterLogin',code); } catch { /* explicit join instead */ }
+                return login();
+            }));
+        } else {
+            content.append(join);
+            try {
+                if (sessionStorage.getItem('gamuko.joinAfterLogin') === code) {
+                    sessionStorage.removeItem('gamuko.joinAfterLogin');
+                    join.click();
+                }
+            } catch { /* explicit join instead */ }
+        }
+    } else note.textContent = 'Поканата е невалидна или онлайн играта е изключена.';
+    content.append(exit);
 }

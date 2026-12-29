@@ -40,7 +40,7 @@ export class BelotServer implements LocalServer, TableHost {
     /** When somebody last said „keep waiting“: the bots' delay counts from here. */
     waitingSince = 0;
 
-    constructor(private readonly options: { random?: () => number; pace?: Partial<TablePace> } = {}) {}
+    constructor(private readonly options: { privateBots?: number; random?: () => number; pace?: Partial<TablePace> } = {}) {}
 
     // ---------------------------------------------------------------- for the matchmaker
 
@@ -143,6 +143,7 @@ export class BelotServer implements LocalServer, TableHost {
         const table = this.tables.get(id);
         if (table) return void table.sit(id);
         this.waiting.add(id);
+        if (this.options.privateBots) this.agreed.add(id);
         const people = this.waitingIds.filter((other) => !botName(other));
         const withBots = this.waitingIds.filter((other) => this.agreed.has(other) || botName(other));
         const four = [people, withBots].find((group) => group.length >= SEATS.length);

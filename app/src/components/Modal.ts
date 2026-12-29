@@ -167,6 +167,7 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 buttons.splice(buttons.findIndex(b => b.value === dismiss), 1);
                 buttons.unshift({ value: dismiss, label: nav.resumeLabel, glyph: 'play' });
             }
+            if (nav.share) buttons.push({ value: 'table-share', label: 'Сподели за гледане', glyph: 'share' });
             if (nav.sound) buttons.push({ value: 'table-sound', label: nav.sound.label(), glyph: 'sound' });
             if (full) buttons.push({ value: 'table-full', label: full, glyph: document.fullscreenElement ? 'shrink' : 'full' });
             buttons.push({ value: 'table-home', label: nav.homeLabel, glyph: 'home' });
@@ -399,10 +400,11 @@ export class Modal extends Component<ModalConfig, ModalCommands, ModalOutput> {
                 if (b.value === 'table-sound') {
                     this.uiLook.navigation?.sound?.toggle();
                     this.render();
-                } else if (b.value === 'table-full' || b.value === 'table-home') {
+                } else if (b.value === 'table-full' || b.value === 'table-home' || b.value === 'table-share') {
                     this.close(this.config.dismissValue ?? 'back');
                     const nav = this.uiLook.navigation;
                     if (b.value === 'table-full') nav?.fullscreen();
+                    else if (b.value === 'table-share') nav?.share?.();
                     else nav?.home();
                 } else this.close(b.value);
             });

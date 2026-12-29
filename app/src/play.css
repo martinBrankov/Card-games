@@ -305,7 +305,7 @@ dialog.social.game-setup {
     box-shadow: 0 16px 40px #0007, inset 0 1px #ffe4a344;
 }
 .game-setup .setup-panel h2::before {
-    content: 'ОПЦИИ';
+    content: attr(data-caption);
     font: 700 11px/1.4 system-ui, sans-serif;
     letter-spacing: .18em;
     background: linear-gradient(90deg, transparent, #dbad64 calc(50% - 40px), transparent calc(50% - 40px) calc(50% + 40px), #dbad64 calc(50% + 40px), transparent) center / min(100%, 290px) 1px no-repeat;
@@ -316,4 +316,73 @@ dialog.social.game-setup {
     .game-setup .setup-panel h2 { margin-bottom: 4px; font-size: 21px; }
     .game-setup .setup-panel h2::before { margin-bottom: 2px; }
     .game-setup .setup-panel button { margin: 3px 0; padding: 9px; }
+}
+
+/* Only one crown above the stacked modal dialogs. */
+.game-setup:has(~ .game-setup[open])::before { visibility: hidden; }
+.room-share img {
+    display: block;
+    margin: 12px auto;
+    width: min(100%, clamp(148px, 24dvh, 204px));
+    border-radius: 10px;
+    image-rendering: pixelated;
+}
+.social .room-share p { color: #eee5d7; font-size: 14px; }
+.room-name, .room-share input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #dbb87855;
+    border-radius: 10px;
+    color: #ffe4a8;
+    background: #0e0e14;
+    font: 14px system-ui;
+    text-overflow: ellipsis;
+}
+.room-name { margin-bottom: 8px; padding: 14px; font-size: 16px; }
+.room-roster, .room-controls:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.room-roster span {
+    padding: 4px 10px;
+    color: #ffe4a8;
+    background: #eabe6814;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+.social .room-controls button { flex: 1 1 90px; padding-inline: 5px; font-size: 14px; }
+.private-table button:disabled { opacity: .48; }
+.private-table .setup-panel { padding-block: 14px; }
+.private-table h2 { margin-bottom: 6px; }
+.watch-screen {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0,1fr) auto auto;
+    place-items: center;
+    gap: 10px;
+    padding: 8px 0 max(12px,env(safe-area-inset-bottom));
+    color: #ffda8c;
+    background: radial-gradient(ellipse at center,#28222c,#0d0d10);
+}
+.watch-screen img { width: 100%; height: 100%; object-fit: contain; }
+.watch-screen div:first-child { font: bold 26px Georgia,serif; }
+.watch-screen a { color: #fff4db; padding: 9px 26px; border: 1px solid #dbb878; border-radius: 22px; text-decoration: none; }
+.watch-live {
+    position: fixed;
+    inset: max(2px, env(safe-area-inset-top)) auto auto 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    padding: 3px 12px;
+    border-radius: 16px;
+    color: white;
+    background: #951c35;
+    border: 1px solid #efb476;
+    font: 600 12px system-ui;
+    cursor: pointer;
 }

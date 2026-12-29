@@ -11,10 +11,13 @@ interface State {
     now: number;
     available?: boolean;
 }
-interface Room { members: { player: string; status: string }[]; here: number }
+interface Room {
+    manual: boolean; started: boolean; seats: number; bots: number;
+    roster: {name:string; guest:number}[];
+    members: { player: string; status: string }[]; here: number }
 const messages: Record<number,string> = {
     401: 'Влез отново в профила си.', 403: 'Тази възможност не е достъпна.',
-    404: 'Играчът не е намерен.', 409: 'Мястото е заето или поканата вече е обработена.',
+    410: 'Играта приключи.', 404: 'Играчът не е намерен.', 409: 'Мястото е заето или поканата вече е обработена.',
     429: 'Твърде много опити. Опитай пак след малко.',
 };
 
@@ -27,7 +30,14 @@ const statusOf = (e: unknown) => e instanceof SocialError ? e.status : 0;
 let lastToken = '';
 
 /** Tells the server while the page closes. */
-function beacon(action: string, room: string) {
+function beacon(action: string, room: string, guest = false) {
+    if (guest) {
+        void fetch(PLATFORM_API + 'guest', {
+            method:'POST', keepalive:true, headers:{'content-type':'application/json'},
+            body:JSON.stringify({action,room,guest:guestKey()}),
+        }).catch(()=>{});
+        return;
+    }
     if (lastToken) void fetch(PLATFORM_API + 'social', {
         method: 'POST', keepalive: true, headers: { authorization: 'Bearer ' + lastToken, 'content-type': 'application/json' },
         body: JSON.stringify({ action, room }),
@@ -68,9 +78,9 @@ export async function onlineAvailable(game: string, guest: boolean): Promise<boo
     return !!(await ask<{ available?: boolean }>('guest',{action:'check',game,guest:guestKey()})).available;
 }
 
-/** Opens the online game: a public table, or the private table `room` (never for a guest). */
+/** Opens the online game: a public table, or the private table `room`. */
 export async function enter(game: string, variant?: string, room?: string, guest = false) {
-    const { url } = guest ? await ask<{ url: string }>('guest',{action:'play',game,variant,guest:guestKey()})
+    const { url } = guest ? await ask<{ url: string }>('guest',{action:room ? 'privatePlay' : 'play',game,variant,room,guest:guestKey()})
         : await api<{ url: string }>('play', { game, variant, room });
     if (!url.startsWith('https://')) throw Error('Невалиден адрес на играта.');
     location.assign(url);
@@ -199,59 +209,137 @@ export function friendsPanel(button: ReturnType<typeof workButton>, note: HTMLEl
 }
 
 /** The friends in a window over a table. */
-export function friendsMenu() {
-    const { dialog, content, button, note } = popup('Приятели');
+export function friendsMenu(invitation?: HTMLElement) {
+    const { dialog, content, button, note } = setupPopup('Приятели','ЛИЧНА МАСА');
     const panel = friendsPanel(button,note);
+    if (invitation) content.append(invitation);
     content.append(panel.element,button('Назад',()=>dialog.close()));
     dialog.addEventListener('close',panel.stop);
+    return dialog;
 }
 
-export async function privateTable(game: string, name: string, seats: number, variant?: string) {
-    const { room } = await api<{room:string}>('create',{game,variant});
-    const { dialog, content, button, note } = popup(name + ' · Лична маса');
+export function setupPopup(title: string, caption = 'ОПЦИИ') {
+    const view = popup(title);
+    const panel = document.createElement('div');
+    panel.className = 'setup-panel';
+    view.dialog.querySelector('h2')!.dataset.caption = caption;
+    view.dialog.classList.add('game-setup');
+    panel.append(...Array.from(view.dialog.children));
+    view.dialog.append(panel);
+    return view;
+}
+
+export async function privateTable(game: string, name: string, seats: number, variant?: string,
+    share?: (game: string, code: string) => HTMLElement) {
+    const { room, code } = await api<{room:string;code?:string}>('create',{game,variant,manual:true});
+    const { dialog, content, button, note } = setupPopup(name, 'ЛИЧНА МАСА');
+    dialog.classList.add('private-table');
     const people = document.createElement('article');
     const count = label('p','');
-    let leaving = false;
-    content.append(count,people,button('Отмени масата',()=>dialog.close()));
-    const refresh = async () => {
-        const [state, table] = await Promise.all([api('sync',{playing:true}),api<Room>('room',{room})]);
-        if (!dialog.open || leaving) return;
-        count.textContent = 'На масата · ' + table.here + ' / ' + seats;
-        if (table.here === seats) {
-            leaving = true;
-            try { await enter(game,variant,room); } catch (e) { leaving = false; throw e; }
-            return;
-        }
-        people.replaceChildren();
-        if (!state.friends.length) people.append(label('p','Добави приятел от профила си.'),button('Приятели',friendsMenu));
-        for (const p of state.friends) {
-            const row = person(p,state.now);
-            const status = table.members.find(m => m.player === p.id)?.status;
-            row.append(status ? label('small',status === 'joined' ? 'На масата' : status === 'pending' ? 'Поканен' : 'Отказал')
-                : button('Покани',async () => { await api('invite',{room,player:p.id}); await refresh(); }));
-            people.append(row);
-        }
+    count.setAttribute('aria-live','polite');
+    const roster = document.createElement('div');
+    roster.className = 'room-roster';
+    let leaving = false, started = false, busy = false;
+    const play = async () => {
+        leaving = true;
+        try { await enter(game,variant,room); } catch (e) { leaving = false; throw e; }
     };
-    const load = () => refresh().catch(e => note.textContent = e.message);
-    const timer = setInterval(load,4000);
-    const gone = () => { if (!leaving) beacon('cancel',room); };
+    const start = button('Старт',async () => {
+        if (leaving) return;
+        if (!started) await api('start',{room});
+        started = true;
+        await play();
+    },true);
+    const changeBots = async (action: string) => {
+        try { await api(action,{room}); }
+        catch (e) {
+            if (statusOf(e) === 403) throw Error('Ботовете не са достъпни за тази игра.');
+            throw e;
+        }
+        await refresh();
+    };
+    const add = button('+ Добави бот',()=>changeBots('addBot'));
+    const remove = button('− Махни бот',()=>changeBots('removeBot'));
+    const controls = document.createElement('div');
+    controls.className = 'room-controls';
+    controls.append(add,remove,start);
+    start.disabled = add.disabled = true;
+    remove.hidden = true;
+    content.append(count,roster,controls);
+    if (code && share) content.append(share(game,code));
+    let friends: HTMLDialogElement | undefined;
+    content.append(button('Приятели',()=>{
+        friends = friendsMenu(code && share ? share(game,code) : undefined);
+    }),people,button('Отмени масата',()=>dialog.close()));
+    const refresh = async () => {
+        if (busy || leaving || !dialog.open) return;
+        busy = true;
+        try {
+            const [state, table] = await Promise.all([api('sync',{playing:true}),api<Room>('room',{room})]);
+            if (!dialog.open || leaving) return;
+            seats = table.seats ?? seats;
+            count.textContent = 'На масата · ' + table.here + ' / ' + seats;
+            const full = table.here === seats;
+            controls.hidden = !table.manual;
+            if (!table.manual && full) return await play(); // previous server during a rolling update
+            started = !!table.started;
+            start.disabled = !full;
+            add.hidden = full;
+            add.disabled = full;
+            remove.hidden = !table.bots || started;
+            roster.replaceChildren(label('span','Ти'));
+            for (const p of table.roster ?? []) roster.append(label('span',p.name + (p.guest ? ' · гост' : '')));
+            for (let i=0;i<table.bots;i++) roster.append(label('span','Бот ' + (i+1)));
+            people.replaceChildren();
+            for (const p of state.friends) {
+                const row = person(p,state.now);
+                const status = table.members.find(m => m.player === p.id)?.status;
+                if (status || !full) row.append(status ? label('small',status === 'joined' ? 'На масата' : status === 'pending' ? 'Поканен' : 'Отказал')
+                    : button('Покани',async () => { await api('invite',{room,player:p.id}); await refresh(); }));
+                people.append(row);
+            }
+        } finally { busy = false; }
+    };
+    const load = () => refresh().catch(e => {
+        if (statusOf(e) === 403 || statusOf(e) === 410) {
+            clearInterval(timer);
+            friends?.close();
+            content.replaceChildren(button('Затвори',()=>dialog.close()));
+            note.textContent = 'Играта приключи.';
+        } else note.textContent = e.message;
+    });
+    const timer = setInterval(load,2500);
+    const gone = () => { if (!leaving && !started) beacon('cancel',room); };
     addEventListener('pagehide',gone);
     dialog.addEventListener('close',()=>{
         clearInterval(timer);
         removeEventListener('pagehide',gone);
-        if (!leaving) void api('cancel',{room}).catch(()=>{});
+        if (!leaving && !started) void api('cancel',{room}).catch(()=>{});
     });
     await load();
 }
 
+function seatRequest<T>(guest: boolean, action: string, data: object) {
+    return guest ? ask<T>('guest',{action,...data,guest:guestKey()}) : api<T>(action,data);
+}
+
+export function checkInvitation(game: string, code: string, guest: boolean) {
+    return seatRequest(guest,'linkStatus',{game,code});
+}
+
+export async function joinSharedTable(game: string, code: string, title: string, guest: boolean, display: string) {
+    const {room,variant} = await seatRequest<{room:string;variant:string}>(guest,'joinLink',{game,code,display});
+    await waitForRoom(room,game,variant,title,guest);
+}
+
 // A guest waits here until the whole party is ready. A cancelled table never falls back to public play.
-async function waitForRoom(room: string, game: string, variant: string, title: string) {
-    const { dialog, button, content, note } = popup(title);
+async function waitForRoom(room: string, game: string, variant: string, title: string, guest = false) {
+    const { dialog, button, content, note } = setupPopup(title,'ЛИЧНА МАСА');
     const count = label('p','Чакаме другите играчи…');
     let closed = false; // the table is gone: nothing to leave
     let failed = false; // „Напусни“ did not reach the server: the next press closes all the same (the seat frees itself)
     const leave = button('Напусни',async () => {
-        try { if (!closed && !failed) await api('leave',{room}); }
+        try { if (!closed && !failed) await seatRequest(guest,'leave',{room}); }
         catch (e) {
             if (statusOf(e) !== 403 && statusOf(e) !== 409) { failed = true; leave.textContent = 'Затвори'; throw e; }
         }
@@ -263,28 +351,30 @@ async function waitForRoom(room: string, game: string, variant: string, title: s
     async function refresh() {
         if (!dialog.open || launching || closed) return;
         try {
-            const state = await api<{here:number;seats:number}>('ready',{room});
+            const state = await seatRequest<{here:number;seats:number;started?:boolean;bots?:number}>(guest,'ready',{room});
             if (!dialog.open || launching) return;
             count.textContent = 'На масата · ' + state.here + ' / ' + state.seats;
             note.textContent = '';
             failed = false;
             leave.textContent = 'Напусни';
-            if (state.here === state.seats) {
+            if (state.bots) count.textContent += ' · Ботове ' + state.bots;
+            if (state.started === false && state.here === state.seats) count.textContent += ' · Чакаме домакина';
+            if (state.started ?? state.here === state.seats) {
                 launching = true;
                 leave.disabled = true;
-                await enter(game,variant,room);
+                await enter(game,variant,room,guest);
             }
         } catch (e) {
             launching = false;
             leave.disabled = false;
             // A lost connection passes: the seat is kept and the next check goes on. Only a refusal ends the waiting.
             closed = statusOf(e) === 403;
-            note.textContent = closed ? 'Масата вече е закрита.' : (e as Error).message;
+            note.textContent = closed ? 'Играта приключи. Масата вече е закрита.' : (e as Error).message;
             if (closed) leave.textContent = 'Затвори';
         }
     }
     const timer = setInterval(refresh,4000);
-    const gone = () => { if (!launching && !closed) beacon('leave',room); };
+    const gone = () => { if (!launching && !closed) beacon('leave',room,guest); };
     addEventListener('pagehide',gone);
     dialog.addEventListener('close',()=>{ clearInterval(timer); removeEventListener('pagehide',gone); });
     await refresh();

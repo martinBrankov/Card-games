@@ -106,3 +106,22 @@ for (const variant of ['tapa','dilbara']) test('private tabla games exclude the 
         assert.equal(pos.points[variant === 'tapa' ? 1 : 12],-15);
     }
 });
+
+test('private host chooses one bot and the game waits for the remaining human seats', async t => {
+    const sit = await tables(t,'tables',['ludo'],{enabled:true,delay:0});
+    const options = {room:'friends',privateBots:1};
+    const join = async (id,extra={})=>{
+        const player = await sit(id,'ludo','ludo',{...options,...extra});
+        player.send('table:join');
+        return player;
+    };
+    const host = await join('ann');
+    const guest = await join('guest-a',{display:'Моят гост!'});
+    await until(()=>guest.last('table:waiting'));
+    assert.equal(host.last('table:start'),undefined);
+    await join('bob');
+    await until(()=>host.last('table:start'));
+    const players = host.last('table:start').players;
+    assert.equal(players.filter(p=>p.bot).length,1);
+    assert.ok(players.some(p=>p.name==='Моят гост!'));
+});

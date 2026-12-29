@@ -30,7 +30,7 @@ const running = ({ left, total }: { left: number; total: number }) => 'style="an
 const ring = (clock: BelotTable['clock']) => clock ?
     '<svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" pathLength="100" ' + running(clock) + '/></svg>' : '';
 
-export function mountEmerald(instance: AnyGame, stage: Stage) {
+export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) {
     const game = instance as BelotGame;
     const play = document.getElementById('play')!;
     const host = document.createElement('div');
@@ -134,6 +134,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
             game.commands.emit('leave');
         }]);
         items.push(['Правила', rules, 'rules']);
+        if (share) items.push(['Сподели за гледане',()=>{ close(); share(); },'share']);
         if (!full.hidden) items.push([full.title, () => { close(); fullscreen(); }, document.fullscreenElement ? 'shrink' : 'full']);
         items.push(['Към лобито', () => back.click(), 'home']);
         show('Белот', '', items);
@@ -396,4 +397,36 @@ export function mountEmerald(instance: AnyGame, stage: Stage) {
     game.commands.emit('present');
     stage.root.renderable = false;
     play.classList.add('emerald-active');
+    // This skin renders in a shadow DOM instead of Pixi. Paint only the visible hand and public plays.
+    return (ctx: CanvasRenderingContext2D) => {
+        const {width:w,height:h} = ctx.canvas;
+        ctx.fillStyle = '#063b36';
+        ctx.fillRect(0,0,w,h);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffe2a0';
+        ctx.font = 'bold 24px Georgia';
+        ctx.fillText('БЕЛОТ',w/2,40);
+        if (!state) return;
+        const t = state;
+        ctx.fillText('Ние ' + t.points.us + '  ·  Те ' + t.points.them,w/2,78);
+        const drawCard = (code:string,x:number,y:number) => {
+            ctx.fillStyle = '#fff9e9';
+            ctx.beginPath();
+            ctx.roundRect(x-25,y-38,50,76,6);
+            ctx.fill();
+            ctx.fillStyle = 'HD'.includes(suit(code)) ? '#be182c' : '#101529';
+            ctx.font = 'bold 24px Georgia';
+            ctx.fillText(rank(code),x,y-6);
+            ctx.fillText('♠♥♦♣'['SHDC'.indexOf(suit(code))],x,y+24);
+        };
+        positions.forEach((seat,i)=>{
+            const dx = [0,-1,0,1][i], dy = [1,0,-1,0][i];
+            ctx.fillStyle = t.turn === seat ? '#ffcd56' : '#fff';
+            ctx.font = 'bold 18px system-ui';
+            ctx.fillText(t.names[seat],w/2+dx*152,h/2+dy*150-55*Math.abs(dx),135);
+            const play = t.trick.find(p=>p.seat === seat);
+            if (play) drawCard(cardCode(play.card),w/2+dx*67,h/2+dy*62);
+        });
+        t.hand.forEach((c,i)=>drawCard(cardCode(c),w/2+(i-(t.hand.length-1)/2)*54,h-66));
+    };
 }

@@ -1,4 +1,5 @@
 const icons: Record<string,string> ={
+ share:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12',
  home:'M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9',
  menu:'M3 6H21M3 12H21M3 18H21',
  sound:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',

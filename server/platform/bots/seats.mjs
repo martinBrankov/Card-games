@@ -168,6 +168,13 @@ export function matchmaker(game, pools, resolve) {
     const size = game === 'belot' ? 4 : 2;
     async function poll(pool, group) {
         const ids = group.engine.waitingIds;
+        if (group.private) {
+            // Wait for every invited human. Only the exact number requested by the host may be filled.
+            if (group.privateBots && ids.length === size - group.privateBots) {
+                for (let i=0; i<group.privateBots; i++) seat(group.engine,game,['Алекс','Сами','Дани'][i]);
+            }
+            return;
+        }
         if (!ids.length) {
             group.queue = null;
             return;
@@ -222,7 +229,7 @@ export function matchmaker(game, pools, resolve) {
     }
     setInterval(() => {
         for (const [pool, group] of pools)
-            if (!group.private) poll(pool, group).catch(() => {
+            if (!group.private || group.privateBots) poll(pool, group).catch(() => {
                 /* A revoked pool cannot receive new seats. */
             });
     }, 1000).unref();

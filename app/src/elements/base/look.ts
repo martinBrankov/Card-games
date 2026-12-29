@@ -44,6 +44,7 @@ export interface CardTheme {
 
 /** The page's own buttons that left the top bar (full screen, the lobby), offered again in the game's menus. */
 export interface PageNavigation {
+    share?: () => void;
     fullscreenLabel: () => string;
     sound?: { label: () => string; toggle: () => void };
     pause?: () => void;

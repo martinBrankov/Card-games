@@ -1,3 +1,4 @@
+import { spectators } from './spectators.mjs';
 // The platform's policy: which operator has which game (the game servers and the tickets ask here), the settings of the
 // lobbies and the flags, and the API of the backoffice (/v1/…) with its page. The registry of the operators is in
 // operators.mjs, their games and shared tables in networks.mjs, the settings in site-store.mjs.
@@ -154,6 +155,8 @@ const social = socialStore(process.env.POLICY_DB + '.social.sqlite', seats, (gam
 
 /** Guests have no sign-in that would slow a flood down. */
 const guestCalls = limiter(60, 60000);
+// Several guests at the same table often share a Wi-Fi address.
+const guestPresence = limiter(240, 60000);
 
 function validId(id) {
     return typeof id === 'string' && /^[a-z0-9_-]{1,48}$/i.test(id);
@@ -173,7 +176,7 @@ export function validate(rows) {
     return rows.map(({ operator, game, pool }) => ({ operator, game, pool }));
 }
 
-listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
+const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
     // One backoffice for the site and the operators (backoffice/, built into .build/lobby/backoffice/).
     if (route === 'GET /' || route === 'GET /lobby' || route === 'GET /lobby/backoffice') {
         res.writeHead(302, { Location: '/lobby/backoffice/' });
@@ -229,21 +232,35 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
             // Without an answer they only seem to have been away a little longer.
             if (ids.length) await bots('/presence', { ids }).then(r => social.seen(r.online)).catch(() => undefined);
         }
+        if (action === 'addBot' || action === 'start') {
+            const room = social.ownedRoom(body.room,account.id);
+            if (action === 'addBot' || room.bots) {
+                requireThat(process.env.BOT_ADMIN,403);
+                const { settings } = await post(address(process.env.BOT_PORT) + '/settings',process.env.BOT_ADMIN,{operator:SITE_OPERATOR});
+                requireThat(settings.some(s=>s.game === room.game && s.enabled),403);
+            }
+        }
         return social.request({ id:account.id, name:account.name.trim().normalize('NFC') },body);
     }
     // A visitor without an account: may a game be played online (`check`), and a ticket for a public table (`play`).
-    // No friends, invitations or private tables: those belong to accounts.
+    // Guests may occupy a shared seat but cannot manage a table or use the social graph.
     if (route === 'POST /v1/guest') {
         allowSite(req, res);
-        guestCalls(req);
+        if (body.action === 'ready') guestPresence(req);
+        else guestCalls(req);
         const guest = guestOf(body.guest);
-        requireThat(['check', 'play'].includes(body.action));
+        if (['linkStatus','joinLink','ready','leave'].includes(body.action)) return social.request(guest,body);
+        requireThat(['check', 'play','privatePlay'].includes(body.action));
         const available = social.available(body.game);
         if (body.action === 'check') return { available };
         requireThat(available, 403);
+        const privatePlay = body.action === 'privatePlay';
+        requireThat(!privatePlay || typeof body.room === 'string');
+        const room = privatePlay ? social.roomFor(body.room,guest.id) : null;
+        requireThat(!room || room.game === body.game,403);
         requireThat(process.env.PREVIEW_KEY, 503);
         const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
-            { operator: SITE_OPERATOR, player: guest.id, game: body.game, name: guest.name, variant: variantOf(body.game, body.variant) });
+            { operator: SITE_OPERATOR, player: guest.id, game: body.game, name: guest.name, display:room?.display, variant: room?.variant ?? variantOf(body.game, body.variant), room: room?.id, privateBots: room?.bots });
         return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
     }
     if (route === 'POST /v1/play') {
@@ -261,7 +278,7 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
         const variant = variantOf(body.game,room ? room.variant : body.variant);
         if (seats.has(body.game)) requireThat(multiplayer(SITE_OPERATOR,body.game,name),403);
         const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
-            { operator: SITE_OPERATOR, player: account.id, game: body.game, name, variant, room: room?.id });
+            { operator: SITE_OPERATOR, player: account.id, game: body.game, name, variant, room: room?.id, privateBots: room?.bots });
         return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
     }
     const who = await access(auth);
@@ -394,7 +411,8 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
     }
     if (route === 'POST /v1/preview' && process.env.PREVIEW_KEY) {
         requireThat(Object.hasOwn(engineRegistry, body.game) && mine(body.operator), 403);
-        return post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY, body).then(({ game, ticket }) => ({
+        return post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
+            { ...body, room:undefined, privateBots:undefined, display:undefined }).then(({ game, ticket }) => ({
             url: launchUrl(Number(process.env.POLICY_PORT), game, ticket),
         }));
     }
@@ -417,3 +435,4 @@ listen(Number(process.env.POLICY_PORT), async (route, auth, body, res, req) => {
     }
     requireThat(false, 404);
 });
+spectators(server, [...PLAY_ORIGINS, 'https://martinbrankov.github.io'], Number(process.env.POLICY_PORT));

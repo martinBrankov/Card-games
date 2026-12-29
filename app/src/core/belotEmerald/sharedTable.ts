@@ -204,7 +204,7 @@ async function title(name: string, p: Palette, gameId: string) {
         c.fillText(words,132,5);
     }
     const icons = new Map<string, Texture>();
-    const ids = ['play','rules','renew','full','shrink'];
+    const ids = ['play','rules','renew','full','shrink','share'];
     if (p.adventure) ids.push('home', 'sound');
     await Promise.all(ids.map(async id => {
         const glyph = canvas(64,64);

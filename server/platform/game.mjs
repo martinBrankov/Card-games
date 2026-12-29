@@ -102,8 +102,8 @@ function attach(ws, identity, token, { game, pools, rated }) {
     // Only the signed-in ticket determines the queue. Never take a room id from a websocket frame.
     const pool = identity.room || identity.variant ? JSON.stringify([identity.pool, identity.room, identity.variant]) : identity.pool;
     if (!pools.has(pool)) {
-        const group = { private: !!identity.room, connections: 0, members: new Map(), bots: { enabled: false, delay: 10 } };
-        group.engine = engines[game]({ variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
+        const group = { privateBots: identity.privateBots ?? 0, private: !!identity.room, connections: 0, members: new Map(), bots: { enabled: false, delay: 10 } };
+        group.engine = engines[game]({ privateBots: group.privateBots, variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
         pools.set(pool, group);
     }
     const group = pools.get(pool);
@@ -202,6 +202,7 @@ server.on('upgrade', async (req, socket, head) => {
         const token = /(?:^|; *)session=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
         requireThat(token);
         const identity = await auth('inspect', token, place.game);
+        if (identity.room && isGuest(identity.player) && identity.display) identity.name = identity.display;
         if (identity.operator === SITE_OPERATOR && identity.name && !isGuest(identity.player)) identity.contact = identity.player;
         // The player's rating at this game (chess, Belot): the opponent sees it, the matchmaker seats bots near it.
         const rating = await place.rated.of(identity);

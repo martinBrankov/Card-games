@@ -37,6 +37,9 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
         const name = typeof body.name === 'string' && /^[\p{L}\p{N}_-]{1,24}$/u.test(body.name) ? body.name : undefined;
         const identity = { operator, player, game, ...(name ? { name } : {}) };
         if (preview && typeof body.room === 'string' && /^[a-f0-9-]{36}$/.test(body.room)) identity.room = body.room;
+        if (identity.room && Number.isInteger(body.privateBots) && body.privateBots > 0) identity.privateBots = body.privateBots;
+        // A table nickname is presentation only, never the name used by access checks.
+        if (identity.room && typeof body.display === 'string' && body.display.length <= 24) identity.display = body.display;
         if (preview && game === 'tabla' && ['dilbara','tapa'].includes(body.variant)) identity.variant = body.variant;
         const { pool } = await resolve(identity);
         const ticket = random();

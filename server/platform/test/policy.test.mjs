@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { emailFor } from '../account-email.mjs';
+import { socialStore } from '../social.mjs';
 import { guestOf, isGuest, limiter } from '../guests.mjs';
 import { GLOBAL, siteStore } from '../site-store.mjs';
 import { fake, folder, freePort, key, service, sleep, until } from './service.mjs';
@@ -193,4 +194,62 @@ test('site account, table invitations and the per-game multiplayer switch', asyn
     assert.equal((await p.api('PUT','site/a1',{name:'flags',version:next,value:{flags:{multiplayer:{all:false,groups:{t:true}}},groups:{t:{name:'T',members:['ann']}}}})).status,200);
     const resolve = async more => (await p.inner('/resolve',{operator:'a1',game:'chess',...more})).status;
     assert.deepEqual([await resolve({name:'ann'}),await resolve({name:'bob'}),await resolve({table:true})],[200,403,200]);
+});
+
+test('only a guest seated via the shared link gets the private ticket', async t => {
+    const auth = await fake(t, (_,data)=>({game:data.game,ticket:'t'.repeat(43)}));
+    const dir = folder(t);
+    const p = await policy(t,dir,{AUTH_PORT:auth.port,PREVIEW_KEY:key('p'),SITE_OPERATOR:'a1'});
+    await p.api('POST','operators',{name:'Site',id:'a1'});
+    await allowChess(p,'a1');
+    const social = socialStore(join(dir,'networks.sqlite.social.sqlite'),new Map([['chess',2]]),()=>true);
+    const {room,code} = social.request({id:'owner',name:'Owner'},{action:'create',game:'chess'});
+    social.close();
+    const guest = 'a'.repeat(64);
+    const ask = (action,data={})=>p.ask('/v1/guest',null,{guest,game:'chess',action,...data});
+    assert.equal((await ask('privatePlay',{room})).status,403);
+    assert.equal((await ask('joinLink',{code,display:'Иван 7!'})).body.room,room);
+    assert.equal((await ask('ready',{room})).body.here,2);
+    assert.equal((await ask('privatePlay',{room,guest:'b'.repeat(64)})).status,403);
+    assert.equal((await ask('privatePlay',{room})).status,200);
+    assert.equal(auth.asked.at(-1).body.room,room);
+    assert.equal(auth.asked.at(-1).body.player,guestOf(guest).id);
+});
+
+test('spectators only receive frames, cannot publish or reuse an ended link', async t => {
+    const { WebSocket } = await import('ws');
+    const { once } = await import('node:events');
+    const port = await freePort();
+    const dir = folder(t);
+    await service(t,'policy.mjs',port,{
+        POLICY_PORT:port,POLICY_DB:join(dir,'networks.sqlite'),OPERATOR_DB:join(dir,'operators.sqlite'),
+        SITE_SQLITE:join(dir,'site.sqlite'),ADMIN_KEY:ADMIN,SERVICE_KEY:SERVICE,OPERATORS:'[]',GAMES:'chess',
+    });
+    const connect = async ()=>{
+        const ws = new WebSocket('ws://127.0.0.1:'+port+'/v1/watch',{origin:'https://gamuko.com'});
+        t.after(()=>ws.terminate());
+        await once(ws,'open');
+        return ws;
+    };
+    const host = await connect();
+    host.send('publish');
+    const code = String((await once(host,'message'))[0]);
+    const spectator = await connect();
+    spectator.send(code);
+    assert.equal(String((await once(host,'message'))[0]),'viewers:1');
+    const bytes = Buffer.from([255,216,255,1,2,3]);
+    host.send(bytes);
+    assert.deepEqual((await once(spectator,'message'))[0],bytes);
+    spectator.send('table:join');
+    assert.equal((await once(spectator,'close'))[0],1008);
+    const viewer = await connect();
+    const attached = once(host,'message');
+    viewer.send(code);
+    await attached;
+    const closed = once(viewer,'close');
+    host.close();
+    assert.equal((await closed)[0],4001);
+    const late = await connect();
+    late.send(code);
+    assert.equal((await once(late,'close'))[0],4001);
 });

@@ -12,13 +12,18 @@ import { PictureQueue } from './core/game/PictureQueue';
 import { fetchFlags, loadFeatures, loadSkin } from './featureFlags';
 import { previewSkin } from '../../shared/gameSkin';
 import { DEFAULT_SKIN } from '../../shared/flags';
-import { beforePlay, offersOnline } from './onlinePlay';
+import { beforePlay, offersOnline, sharedInvitation } from './onlinePlay';
 import { gameHidden, liveLobby } from './hiddenGames';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
 const standalone = typeof __SINGLE_GAME__ === 'string' ? __SINGLE_GAME__ : undefined;
 const gameId = standalone || params.get('game');
+const link = new URLSearchParams(location.hash.slice(1));
+if (!standalone && link.has('watch')) {
+    (await import('./core/spectate')).watch(link.get('watch')!);
+    await new Promise<never>(()=>{});
+}
 // Everybody plays, signed in or as a guest (`player` null). The feature flags load while the sign-in is checked; they may differ per game (no ads in the children's games).
 const flags = standalone ? null : fetchFlags();
 const lobby = standalone ? null : liveLobby();
@@ -64,6 +69,11 @@ const emerald = gameId === 'belot' && skin === 'emerald'
     }) : null;
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
 const online = offersOnline(info?.id ?? null,player,params,features?.multiplayer);
+const invitation = link.get('join');
+if (!standalone && info && invitation !== null && !params.get('server')) {
+    sharedInvitation(info.id,info.name,invitation,!player,online,lobbyUrl(),signIn);
+    await new Promise<never>(() => {});
+}
 if (info && !params.get('server') && (info.id === 'tabla' || online)) {
     // The preview sits above the loader. Keep the loader until the stage and controls are ready.
     await beforePlay(info.id,info.name,info.online,online,player ? undefined : signIn);
@@ -85,7 +95,15 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
             const { bindOpponents } = await import('./core/net/tableFriends');
             bindOpponents(app.stage);
         }
-        if (emerald) (await emerald)?.mountEmerald(game, app.stage);
+        let drawTable: ((ctx: CanvasRenderingContext2D)=>void) | undefined;
+        if (!standalone && info && look.navigation) {
+            let open: (()=>void) | undefined;
+            look.navigation.share = async ()=>{
+                open ??= (await import('./core/spectate')).broadcaster(app.stage,game,info.id,drawTable);
+                open();
+            };
+        }
+        if (emerald) drawTable = (await emerald)?.mountEmerald(game, app.stage,look.navigation?.share);
         revealGame();
         panels?.mount(info ?? GAMES[0]);
     })

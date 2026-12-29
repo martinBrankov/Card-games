@@ -11,6 +11,8 @@ export interface TableIdentity {
 }
 
 export interface TableServerOptions {
+    /** Seats reserved by the host in the signed private room ticket. */
+    privateBots?: number;
     variant?: string;
     random?: () => number;
     /** Multiplies every pause (tests). */
@@ -67,12 +69,14 @@ export class TableServer implements LocalServer {
     private readonly tables = new Set<Table>();
     private readonly random: () => number;
     private readonly variant?: string;
+    private readonly humans: number;
     private readonly pace: number;
     private readonly patience: number;
     private readonly bots: () => { enabled: boolean; delay: number };
     private readonly tick: ReturnType<typeof setInterval>;
 
     constructor(readonly game: TableGame, options: TableServerOptions = {}) {
+        this.humans = Math.max(1, game.seats - (options.privateBots ?? 0));
         this.variant = options.variant;
         this.random = options.random ?? Math.random;
         this.pace = options.pace ?? 1;
@@ -161,7 +165,7 @@ export class TableServer implements LocalServer {
         this.players.set(id, player);
         this.wait(player);
         this.waiting.push(player);
-        if (this.waiting.length >= this.game.seats) this.seat(this.waiting.slice(0, this.game.seats));
+        if (this.waiting.length >= this.humans) this.seat(this.waiting.slice(0, this.humans));
         else this.tellWaiting();
         return;
     }
