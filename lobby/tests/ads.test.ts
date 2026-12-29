@@ -1,4 +1,5 @@
 /** Where the lobby shows Google's ads (model/ads.ts). Run by `node lobby/check.mjs`. */
+import { chooseGoogle, defaultHouseAds, validHouseAds } from '../../shared/houseAds';
 import adsJson from '../data/ads.json';
 import { adsMode, planAds } from '../src/model/ads';
 
@@ -28,7 +29,17 @@ export const TESTS: [string, () => void][] = [
         equal(adsMode('?ads=off', page), 'off', 'asked off');
         equal(adsMode('?ads=test', { ...page, allowed: false }), 'off', 'the flag wins');
         equal(adsMode('', { ...page, automated: true }), 'off', 'a program');
-        equal(adsMode('', { ...page, client: '' }), 'off', 'no account');
+        equal(adsMode('', { ...page, client: '' }), 'house', 'no account');
+    }],
+    ['ads: per-placement split and validated sponsor data', () => {
+        const config = defaultHouseAds();
+        equal(validHouseAds(config), true, 'default campaign');
+        equal(Array.from({ length: 100 }, (_, i) => chooseGoogle(config.googlePercent, true, i / 100)).filter(Boolean).length, 90, '90:10');
+        equal(chooseGoogle(0, true, 0), false, 'house only');
+        equal(chooseGoogle(100, true, .999), true, 'always try Google');
+        equal(chooseGoogle(10, false, .99), true, 'no active sponsors');
+        equal(validHouseAds({ ...config, googlePercent: -1 }), false, 'bad split');
+        equal(validHouseAds({ ...config, sites: [{ ...config.sites[0], image: 'data:text/html,test' }] }), false, 'bad image');
     }],
     ['ads: ads.json holds the ids of ad units', () => {
         for (const [place, slot] of Object.entries(adsJson.slots)) if (!/^\d*$/.test(slot)) throw new Error(`${place}: "${slot}" is not a data-ad-slot`);

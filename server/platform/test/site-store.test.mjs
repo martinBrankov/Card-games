@@ -57,3 +57,16 @@ test('only a lobby of kinds with games, flags and limits as parsed', () => {
     assert.equal('categoryOf' in parsed || 'extra' in parsed || 'other' in parsed, false, 'served parts and unknown keys are not stored');
     assert.deepEqual(checkValue('rules', { games: { go: { all: false } }, x: 1 }), { games: { go: { all: false, operators: {} } }, categories: {} });
 });
+
+test('campaigns are validated and saved only for the chosen operator', async () => {
+    const store = siteStore({ sqlite: ':memory:' });
+    await store.start(['gamuko', 'other']);
+    const site = { name: 'Test', title: 'Title', url: 'https://example.org/', enabled: true, action: 'Open' };
+    const houseAds = { googlePercent: 25, sites: [site] };
+    await store.save('gamuko', 'lobby', { ...lobby, houseAds }, 1, 'admin');
+    assert.deepEqual(store.read('gamuko', 'lobby').value.houseAds, houseAds);
+    assert.deepEqual(store.read('other', 'lobby').value, lobby);
+    for (const bad of [{ googlePercent: 101, sites: [] }, { ...houseAds, sites: [{ ...site, url: 'javascript:alert(1)' }] }]) {
+        assert.throws(() => checkValue('lobby', { ...lobby, houseAds: bad }), { status: 400 });
+    }
+});

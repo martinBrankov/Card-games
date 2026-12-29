@@ -17,7 +17,8 @@ export async function buildBackoffice(esbuild, lobby, banners, version) {
     // no platform (GitHub Pages). The platform's own server fills the same tag when it serves the page.
     const platform = (process.env.PLATFORM_API ?? '').replace(/[^\w/:.-]/g, '');
     for (const file of ['index.html', 'style.css']) {
-        const text = readFileSync(join(src, file), 'utf8').replaceAll('__VERSION__', version);
+        const text = readFileSync(join(src, file), 'utf8').replaceAll('__VERSION__', version)
+            + (file === 'style.css' ? '\n' + readFileSync(join(src, '../lobby/src/sponsor.css'), 'utf8') : '');
         writeFileSync(join(out, file), platform ? text.replace('<meta name="platform" content="">', `<meta name="platform" content="${platform}">`) : text);
     }
 }

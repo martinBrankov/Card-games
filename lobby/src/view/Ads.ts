@@ -1,70 +1,89 @@
-/**
- * Google's ads in the lobby: ad units in the places of `model/ads.ts` and Google's own anchor ad at the bottom of
- * the screen. A unit is asked for only when its place comes near the screen, so the tabs beside the one on screen
- * load nothing. The anchor is Google's (`data-overlays`): AdSense does not allow a unit of ours to stick on a phone.
- * Its script is not loaded while the tab on screen is one without ads (`kids`).
- */
 import { planAds, type AdPlace, type LobbyAdsConfig } from '../model/ads';
+import { chooseGoogle, type HouseAds } from '../../../shared/houseAds';
 import { h } from './dom';
+import { sponsorBanner } from './Sponsor';
 import type { LobbyPage } from './LobbyPage';
 
 const SCRIPT_URL = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
-/** How far below the screen a place already asks for its ad. */
-const AHEAD = '300px 0px';
+const TIMEOUT = 8000;
 
 export interface AdsOptions {
     client: string;
-    /** Marked boxes instead of Google's ads (`?ads=test`). */
     test: boolean;
     config: LobbyAdsConfig;
-    /** Whether a kind of games may have ads beside it. */
+    house: HouseAds;
     allowed: (kind: string) => boolean;
 }
 
-export function mountAds(page: LobbyPage, { client, test, config, allowed }: AdsOptions): void {
-    const boxes: HTMLElement[] = [];
-    let loading = false;
-    const load = () => {
-        if (loading) return;
-        loading = true;
-        const script = h('script', {
-            async: true, crossorigin: 'anonymous', src: `${SCRIPT_URL}?client=${encodeURIComponent(client)}`,
-            'data-overlays': config.anchor ? 'bottom' : null,
+export function mountAds(page: LobbyPage, { client, test, config, house, allowed }: AdsOptions): void {
+    const sites = house.sites.filter(site => site.enabled);
+    const google = !!client && house.googlePercent > 0;
+    let loading: Promise<boolean> | undefined;
+    function load() {
+        return loading ??= new Promise<boolean>(resolve => {
+            const script = h('script', {
+                async: true, crossorigin: 'anonymous', src: SCRIPT_URL + '?client=' + encodeURIComponent(client),
+                'data-overlays': config.anchor ? 'bottom' : null,
+            });
+            const timer = setTimeout(() => resolve(false), TIMEOUT);
+            script.onload = () => { clearTimeout(timer); resolve(true); };
+            script.onerror = () => { clearTimeout(timer); resolve(false); };
+            document.head.append(script);
         });
-        // an ad blocker or no network: no empty places
-        script.onerror = () => boxes.forEach((box) => box.remove());
-        document.head.append(script);
-    };
-    const fill = (box: HTMLElement) => {
-        // made only now: Google's queue gives each call the first unit in the page without an ad
-        box.append(h('ins', { class: 'adsbygoogle', 'data-ad-client': client, 'data-ad-slot': config.slots[box.dataset.ad as AdPlace] }));
-        const queue = window as unknown as { adsbygoogle?: object[] };
-        (queue.adsbygoogle ??= []).push({});
-        load();
-    };
-    const near = new IntersectionObserver((entries) => {
+    }
+
+    let variant = Math.random() < 0.5;
+    function local(box: HTMLElement) {
+        if (!sites.length) return box.remove();
+        const site = sites[Math.floor(Math.random() * sites.length)];
+        box.replaceChildren(sponsorBanner(site, variant));
+        variant = !variant;
+    }
+
+    // Decide once per visible placement. Never replace a filled unit or queue a unit before the script loads.
+    async function fill(box: HTMLElement) {
+        const slot = config.slots[box.dataset.ad as AdPlace];
+        if (!google || !slot || !chooseGoogle(house.googlePercent, sites.length > 0) || !await load()) return local(box);
+        const unit = h('ins', { class: 'adsbygoogle', 'data-ad-client': client, 'data-ad-slot': slot });
+        box.append(unit);
+        const observer = new MutationObserver(() => finish(false));
+        const timer = setTimeout(() => finish(true), TIMEOUT);
+        function finish(expired: boolean) {
+            const status = unit.dataset.adStatus;
+            if (!expired && !status) return;
+            clearTimeout(timer);
+            observer.disconnect();
+            if (status !== 'filled' && unit.parentElement === box) local(box);
+        }
+        observer.observe(unit, { attributes: true, attributeFilter: ['data-ad-status'] });
+        try {
+            const queue = window as unknown as { adsbygoogle?: object[] };
+            (queue.adsbygoogle ??= []).push({});
+        } catch { finish(true); }
+    }
+
+    const near = new IntersectionObserver(entries => {
         for (const { isIntersecting, target } of entries) {
             if (!isIntersecting) continue;
             near.unobserve(target);
-            fill(target as HTMLElement);
+            void fill(target as HTMLElement);
         }
-    }, { rootMargin: AHEAD });
-
+    }, { rootMargin: '300px 0px' });
     for (const { element, spotlight, sections } of page.pages) {
-        for (const { place, after } of planAds(sections.map((s) => s.category.id), allowed)) {
-            if (!test && !config.slots[place]) continue;
-            const box = h('aside', { class: 'ad', 'data-ad': place, 'aria-label': 'Реклама' }, test && h('span', { class: 'ad-test' }, 'Място за реклама'));
-            const before = after < 0 ? spotlight.element : sections[after].element;
+        for (const { place, after } of planAds(sections.map(s => s.category.id), allowed)) {
+            if (!test && !sites.length && (!google || !config.slots[place])) continue;
+            const box = h('aside', { class: 'ad', 'data-ad': place, 'aria-label': 'Реклама' },
+                test && h('span', { class: 'ad-test' }, 'Място за реклама'));
             if (place === 'bottom') element.querySelector('.lobby-foot')!.before(box);
-            else before.after(box);
-            boxes.push(box);
+            else (after < 0 ? spotlight.element : sections[after].element).after(box);
             if (!test) near.observe(box);
         }
     }
-    if (!config.anchor) return;
-    if (test) document.body.append(h('aside', { class: 'ad-anchor-test', 'aria-label': 'Реклама' }, h('span', { class: 'ad-test' }, 'Лента на Google')));
-    const isKind = (tab: string) => page.pages[0].id !== tab;
-    page.watchTab((tab) => {
-        if (!test && (!isKind(tab) || allowed(tab))) load();
+    // The automatic anchor belongs to Google, outside our in-page inventory.
+    if (!config.anchor || !google) return;
+    if (test) document.body.append(h('aside', { class: 'ad-anchor-test', 'aria-label': 'Реклама' },
+        h('span', { class: 'ad-test' }, 'Лента на Google')));
+    page.watchTab(tab => {
+        if (!test && (page.pages[0].id === tab || allowed(tab))) void load();
     });
 }

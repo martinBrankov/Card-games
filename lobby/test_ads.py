@@ -28,18 +28,19 @@ async def boxes(page, tab):
     return await page.evaluate("t => [...document.querySelectorAll(`.page[data-page=${t}] .ad`)].map(e => e.dataset.ad)", tab)
 
 
-async def open_lobby(pw, base, query='', size=None, live=False, blocked=False):
+async def open_lobby(pw, base, query='', size=None, live=False, blocked=False, silent=False):
     browser, page, errors = await open_phone(pw, scale=1, **({'size': size} if size else {}))
     google = []
 
     async def answer(route):
         google.append(route.request.url)
-        await (route.abort() if blocked else route.fulfill(content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}, body=FAKE_GOOGLE))
+        await (route.abort() if blocked else route.fulfill(content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}, body='/* no response */' if silent else FAKE_GOOGLE))
 
     async def with_slots(route):
         code = (SITE / 'out/lobby.js').read_text(encoding='utf8')
         code, n = re.subn(r'slots: \{ top: [^}]*\}', 'slots: { top: "111", between: "222", bottom: "333" }', code, count=1)
         assert n == 1, 'ads.json not found in the bundle'
+        code = code.replace('googlePercent: 90,', 'googlePercent: 100,')
         await route.fulfill(content_type='text/javascript', body=code)
 
     await page.route('https://pagead2.googlesyndication.com/**', answer)
@@ -75,7 +76,9 @@ async def test_live(pw, base):
     assert await script.count() == 1 and await script.get_attribute('data-overlays') == 'bottom'
     foot = page.locator('.page[data-page=all] .ad[data-ad=bottom]')
     await page.evaluate("document.querySelector('.page[data-page=all] .lobby-foot').scrollIntoView()")
-    await expect(foot).to_be_hidden()
+    await expect(foot.locator('a.promo-link')).to_have_attribute('href', 'https://www.brami.shop/')
+    await expect(foot.locator('ins')).to_have_count(0)
+    await expect(page.locator('.page[data-page=all] .ad[data-ad=top] ins')).to_have_attribute('data-ad-status', 'filled')
     assert len(google) == 1 and not errors, (google, set(errors))
     await browser.close()
 
@@ -92,7 +95,27 @@ async def test_kids(pw, base):
 
 async def test_blocked(pw, base):
     browser, page, _, google = await open_lobby(pw, base, live=True, blocked=True)
-    await expect(page.locator('.ad')).to_have_count(0)
+    await expect(page.locator('.page[data-page=all] .ad[data-ad=top] a.promo-link')).to_be_visible()
+    assert len(google) == 1
+    await browser.close()
+
+
+async def test_timeout(pw, base):
+    browser, page, errors, google = await open_lobby(pw, base, live=True, silent=True)
+    top = page.locator('.page[data-page=all] .ad[data-ad=top]')
+    await expect(top.locator('a.promo-link')).to_be_visible(timeout=12000)
+    await expect(top.locator('ins')).to_have_count(0)
+    assert len(google) == 1 and not errors
+    await browser.close()
+
+
+async def test_house(pw, base):
+    browser, page, errors, google = await open_lobby(pw, base, '?ads=house', live=True)
+    top = page.locator('.page[data-page=all] .ad[data-ad=top] a.promo-link')
+    await expect(top).to_have_attribute('href', 'https://www.brami.shop/')
+    await expect(top).to_have_attribute('rel', 'sponsored noopener noreferrer')
+    await expect(page.locator('.page[data-page=kids] .ad')).to_have_count(0)
+    assert not google and not errors, (google, errors)
     await browser.close()
 
 
@@ -113,6 +136,8 @@ async def main():
         for name, test in {
             'phone': lambda: test_boxes(pw, base, 'phone', None),
             'wide': lambda: test_boxes(pw, base, 'wide', {'width': 1280, 'height': 800}),
+            'timeout': lambda: test_timeout(pw, base),
+            'house': lambda: test_house(pw, base),
             'live': lambda: test_live(pw, base),
             'kids': lambda: test_kids(pw, base),
             'blocked': lambda: test_blocked(pw, base),
@@ -123,7 +148,7 @@ async def main():
             start = time.monotonic()
             await test()
             print(f'  ✓ {name} ({time.monotonic() - start:.1f} s)', flush=True)
-    print('✓ lobby ads: places, one request per place near the screen, none for children, blockers and programs')
+    print('✓ lobby ads: places, one request per place near the screen, house fallback, none for children and programs')
 
 
 asyncio.run(main())

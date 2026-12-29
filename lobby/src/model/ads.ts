@@ -8,7 +8,7 @@ export type AdPlace = 'top' | 'between' | 'bottom';
 
 /** `lobby/data/ads.json`. */
 export interface LobbyAdsConfig {
-    /** The AdSense ad unit (`data-ad-slot`, digits) of each place; empty = nothing there. */
+    /** The AdSense ad unit (`data-ad-slot`, digits) of each place; empty = house only. */
     slots: Record<AdPlace, string>;
     /** Google's anchor ad at the bottom of the screen (`data-overlays`); it needs no ad unit. */
     anchor: boolean;
@@ -42,7 +42,7 @@ export function planAds(kinds: readonly string[], allowed: (kind: string) => boo
     return plan;
 }
 
-export type AdsMode = 'off' | 'live' | 'test';
+export type AdsMode = 'off' | 'live' | 'test' | 'house';
 
 /**
  * `?ads=off` none; `?ads=test` marked boxes in every place, without a request to Google; a browser driven by a
@@ -52,5 +52,7 @@ export function adsMode(search: string, { allowed, client, automated }: { allowe
     const asked = new URLSearchParams(search).get('ads');
     if (!allowed || asked === 'off') return 'off';
     if (asked === 'test') return 'test';
-    return client && !automated ? 'live' : 'off';
+    if (asked === 'house') return 'house';
+    if (automated) return 'off';
+    return client ? 'live' : 'house';
 }

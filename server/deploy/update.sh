@@ -24,7 +24,7 @@ if ! as_games git -C "$DIR" merge-base --is-ancestor "$cur" "$sha"; then
 fi
 # What the platform runs from: its bundles, its scripts (they run as they are) and the files those read at the start.
 # Asked before the new files come and after the build: a service whose files did not change goes on.
-platform() { (cd "$DIR" && cat server/platform/.build/*.mjs server/platform/*.mjs server/platform/bots/*.mjs server/platform/package-lock.json server/platform/supabase-ca.crt app/scripts/games.mjs app/src/game/*/game.json shared/supabase.json shared/flags.ts shared/siteRules.ts 2>/dev/null) | sha256sum | cut -d' ' -f1; }
+platform() { (cd "$DIR" && cat server/platform/.build/*.mjs server/platform/*.mjs server/platform/bots/*.mjs server/platform/package-lock.json server/platform/supabase-ca.crt app/scripts/games.mjs app/scripts/picture-sizes.mjs app/src/game/*/game.json shared/supabase.json shared/flags.ts shared/siteRules.ts shared/houseAds.ts 2>/dev/null) | sha256sum | cut -d' ' -f1; }
 platform_before=$(platform)
 deploy_changed=$(as_games git -C "$DIR" diff --name-only "$cur" "$sha" -- server/deploy)
 packages_changed=$(as_games git -C "$DIR" diff --name-only "$cur" "$sha" -- server/platform/package-lock.json)

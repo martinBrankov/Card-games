@@ -37,6 +37,7 @@ export interface LobbyCategoryConfig {
 
 /** `lobby/data/lobby.json`. */
 export interface LobbyConfig {
+    houseAds?: import('../../../shared/houseAds').HouseAds;
     title: string;
     /** The tab with every game. */
     allLabel: string;

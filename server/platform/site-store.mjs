@@ -13,6 +13,7 @@
 // read-only, and every refresh tries to connect again.
 import { existsSync, readFileSync } from 'node:fs';
 import { parseFlags } from '../../shared/flags.ts';
+import { validHouseAds } from '../../shared/houseAds.ts';
 import { parseRules } from '../../shared/siteRules.ts';
 import { repoFile } from './files.mjs';
 import {
@@ -42,6 +43,7 @@ export function checkValue(name, value) {
         return flags;
     }
     if (name === 'rules') return parseRules(value);
+    if (value.houseAds !== undefined && !validHouseAds(value.houseAds)) refuse();
     const kinds = value.categories;
     const ok = Array.isArray(kinds) && kinds.every((kind) => kind && typeof kind.id === 'string' && typeof kind.name === 'string'
         && Array.isArray(kind.games) && kind.games.every((game) => game && typeof game.id === 'string'));

@@ -9,6 +9,7 @@
  */
 import { GAMES } from '@app/core/game/catalog';
 import { liveSetting } from '../../shared/siteApi';
+import { houseAds } from '../../shared/houseAds';
 import { isOn, parseFlags } from '../../shared/flags';
 import bundledFlags from '../../shared/flags.json';
 import { activeSession, type AuthMode } from '../../shared/playerSession';
@@ -63,9 +64,10 @@ page.scenes.mount(document.body);
 if (!draft) mountAccount(page.header.element);
 const flags = parseFlags(liveFlags ?? bundledFlags);
 const client = document.querySelector<HTMLMetaElement>('meta[name="google-adsense-account"]')?.content ?? '';
-const ads = draft ? 'off' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
+const ads = draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
 if (ads !== 'off') mountAds(page, {
-    client,
+    client: ads === 'house' ? '' : client,
+    house: houseAds(config.houseAds),
     test: ads === 'test',
     config: adsJson,
     // the flag's value for a kind of games, as its games have it (`kids`: none)

@@ -2099,10 +2099,6 @@ html:has(.account-dialog[open]) { overflow: hidden; }
     height: var(--ad-h);
 }
 
-/* Google has no ad for the place: no empty hole */
-.ad:has([data-ad-status="unfilled"]) {
-    display: none;
-}
 
 .ad-test {
     display: grid;

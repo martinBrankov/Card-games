@@ -93,7 +93,7 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
         target: 'es2022',
         logLevel: 'error',
     });
-    copyFileSync(join(LOBBY, 'src/styles.css'), join(out, 'lobby.css'));
+    writeFileSync(join(out, 'lobby.css'), ['styles.css', 'sponsor.css'].map(file => readFileSync(join(LOBBY, 'src', file), 'utf8')).join('\n'));
     const adsense = adsenseTag();
     const page = (name) => readFileSync(join(LOBBY, name), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth).replace('<!--ADSENSE-->', adsense);
     writeFileSync(join(out, 'index.html'), page('index.html'));

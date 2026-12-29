@@ -15,6 +15,8 @@ import initialFlags from '../shared/flags.json';
 import { FEATURE_IDS, FEATURES, gameValue, parseFlags, withCategories, type FlagsConfig } from '../shared/flags';
 import { emptyRules, parseRules, type Availability, type SiteRules } from '../shared/siteRules';
 import { choice, flagLines, renderFlags, store, withEveryFlag, type Named, type Names } from './flags';
+import { houseAds } from '../shared/houseAds';
+import { renderCampaigns } from './campaigns';
 import { renderSkins, skinLine } from './skins';
 import { button, el, field, form, modal } from './ui';
 import { ApiError, apiRequest, hasApi, signedIn } from './api';
@@ -25,6 +27,7 @@ export const SITE_TITLES = {
     games: 'Глобални игри',
     categories: 'Категории',
     spotlight: 'Препоръчани',
+    campaigns: 'Реклами',
     skins: 'Скинове',
     flags: 'Флагове',
 } as const;
@@ -33,13 +36,14 @@ export type SiteSection = keyof typeof SITE_TITLES;
 export const GLOBAL = 'global';
 /** The sections of the global settings and of an operator's. */
 export const GLOBAL_SECTIONS: SiteSection[] = ['games', 'categories', 'spotlight', 'flags'];
-export const OPERATOR_SECTIONS: SiteSection[] = ['lobby', 'categories', 'spotlight', 'skins', 'flags'];
+export const OPERATOR_SECTIONS: SiteSection[] = ['lobby', 'categories', 'spotlight', 'skins', 'campaigns', 'flags'];
 /** Menu icons of the site sections (24 × 24 paths). */
 export const SITE_ICONS: Record<SiteSection, string> = {
     lobby: 'M3 4h8v7H3z M13 4h8v4h-8z M13 10h8v10h-8z M3 13h8v7H3z',
     games: 'M3 4h8v7H3z M13 4h8v4h-8z M13 10h8v10h-8z M3 13h8v7H3z',
     categories: 'M4 6h16 M4 12h16 M4 18h10',
     spotlight: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+    campaigns: 'M3 9h5l12-5v16L8 15H3z M6 15l2 6h4l-2-5 M8 9v6',
     skins: 'M12 3a9 9 0 1 0 0 18c2 0 1-3 2-4s7 1 7-5a9 9 0 0 0-9-9z M7.5 12h.01 M10 7.5h.01 M15 8h.01',
     flags: 'M5 21V4 M5 4h11l-2 4 2 4H5',
 };
@@ -48,6 +52,7 @@ export const SITE_HEADINGS: Record<SiteSection, string> = {
     games: 'Игри',
     categories: 'Категории',
     spotlight: 'Препоръчани',
+    campaigns: 'Реклами в лобито',
     skins: 'Скинове на игрите',
     flags: 'Флагове',
 };
@@ -345,7 +350,9 @@ function refresh() {
     if (!view?.list.isConnected) return;
     view.undo.disabled = !history.length;
     view.reset.disabled = view.publish.disabled = !dirty;
-    const summary = scope === GLOBAL
+    const summary = view.section === 'campaigns'
+        ? 'Активни сайтове · ' + houseAds(data.houseAds).sites.filter(site => site.enabled).length
+        : scope === GLOBAL
         ? Object.keys(rules.games).length + ' игри и ' + Object.keys(rules.categories).length + ' категории с ограничения'
         : buildLobby(GAMES.filter(g => !limitedGame(g.id)), data).flatMap(c => c.games).length + ' от ' + (GAMES.length - (limits?.games.length ?? 0)) + ' игри са видими';
     view.status.textContent = summary + ' · ' + (notice || (dirty ? 'Чернова в този раздел' : 'Без промени'));
@@ -368,6 +375,7 @@ function rows() {
     if (!view) return;
     const { section, list, query, category, state } = view;
     list.replaceChildren();
+    if (section === 'campaigns') return renderCampaigns(list, data.houseAds, next => change(() => { data.houseAds = next; }));
     if (section === 'flags') {
         return renderFlags(list, { flags, change, ...names(), ...(scope === GLOBAL ? { operators } : {}), ...(limits ? { limit: limits.flags } : {}) });
     }
@@ -720,6 +728,7 @@ function publishDialog() {
     }
     const count = buildLobby(GAMES, data).flatMap(c => c.games).length;
     const summary = [];
+    if (lobbyDirty() && data.houseAds) summary.push(el('p', 'Google ' + data.houseAds.googlePercent + '% · Собствени ' + (100 - data.houseAds.googlePercent) + '% · Активни сайтове ' + data.houseAds.sites.filter(site => site.enabled).length));
     if (lobbyDirty()) summary.push(el('p', count ? 'В лобито ще се виждат ' + count + ' игри.' : 'Внимание! Лобито ще остане без игри.'));
     if (flagsDirty()) summary.push(...flagLines(flags, { ...names(), operators }).map(line => el('p', line)),
         ...(scope === GLOBAL ? [] : [el('p', skinLine(flags, data.categories, GAME_NAMES))]));
