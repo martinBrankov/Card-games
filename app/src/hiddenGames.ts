@@ -1,4 +1,5 @@
 import { liveSetting } from '../../shared/siteApi';
+import { currentCategories, type RuleLobby } from '../../shared/siteRules';
 import { GAME_CATEGORIES } from './core/game/categories.generated';
 
 /** Longer than for the flags: without an answer a hidden game would open. */
@@ -8,7 +9,9 @@ export interface SavedLobby { houseAds?: unknown; categories?: { id?: string; hi
 
 /** The live settings of the lobby, or null. */
 export async function liveLobby(): Promise<SavedLobby | null> {
-    return await liveSetting('lobby', TIMEOUT_MS) as SavedLobby | null;
+    const value = await liveSetting('lobby', TIMEOUT_MS) as SavedLobby | null;
+    return Array.isArray(value?.categories) && value.categories.every(c => Array.isArray(c.games))
+        ? currentCategories(value as RuleLobby) : value;
 }
 
 /** True if the lobby does not show `game`: itself or its kind is hidden (a game it does not list yet: its built kind). */

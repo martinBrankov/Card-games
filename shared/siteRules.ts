@@ -109,3 +109,33 @@ export function operatorView<T extends RuleLobby>(lobby: T, rules: SiteRules, op
     if (view.spotlight?.games) view.spotlight = { ...view.spotlight, games: view.spotlight.games.filter((id) => gameAllowed(rules, operator, id, categoryOf)) };
     return view;
 }
+
+// Only move entries that are still in their former default category. A later backoffice save
+// keeps the revision, so an explicit operator move (even back to the old category) wins.
+const categoryMoves = [
+    ['bulls-cows', 'board', 'puzzles'],
+    ['forest-sprint', 'physics', 'adventures'],
+    ['wild', 'physics', 'adventures'],
+    ['tank-guard', 'physics', 'adventures'],
+    ['snake', 'physics', 'more'],
+    ['runner', 'physics', 'more'],
+    ['space-shooter', 'physics', 'more'],
+    ['laurel-pass', 'more', 'build'],
+    ['snooker', 'more', 'physics'],
+    ['sky-bridges', 'more', 'adventures'],
+] as const;
+
+export function currentCategories<T extends RuleLobby & { categoryRevision?: number }>(config: T): T {
+    if ((config.categoryRevision ?? 0) >= 1) return config;
+    const categories = config.categories.map(c => ({ ...c, games: [...c.games] }));
+    for (const [id, from, to] of categoryMoves) {
+        const source = categories.find(c => c.id === from);
+        const target = categories.find(c => c.id === to);
+        if (!source || !target || target.games.some(g => g.id === id)) continue;
+        const index = source.games.findIndex(g => g.id === id);
+        if (index < 0) continue;
+        const [game] = source.games.splice(index, 1);
+        target.games.push(source.hidden ? { ...game, hidden: true } : game);
+    }
+    return { ...config, categories, categoryRevision: 1 };
+}

@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Category header symbols — `app/src/core/belotEmerald/categoryMark.ts` uses the existing gold gradient. Lobby defaults in `lobby/data/lobby.json`, older Gamuko placements upgraded by `currentCategories` in `shared/siteRules.ts` (categoryRevision 1). Keep palette and pause behavior independent of categorisation.
+
 - Private tables, guest QR invites, host-selected bots and live spectators — implementation `f8273bce`, [Codex's notes](private-tables-review.md).
 
 - 2026-12-29 · **Review of the private tables and the live spectators** ([review-2026-12-29.md](review-2026-12-29.md)): eight problems, all fixed with tests. The main ones: a host who left the page for 30 s to send the link lost the table; a lost connection killed the spectator link for good; Belot (Emerald) had no „Сподели за гледане“.

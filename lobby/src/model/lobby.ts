@@ -6,6 +6,7 @@
  * `rest` with `defaultShape`, so new games need no change here. Ids in lobby.json that are not
  * (or no longer) games are skipped. Pure – tested in `lobby/tests`.
  */
+import { currentCategories } from '../../../shared/siteRules';
 import type { BannerManifest, BannerSet } from './banners';
 import type { HeaderConfig } from './header';
 import { parseShape, SHAPES, type Shape } from './shapes';
@@ -37,6 +38,7 @@ export interface LobbyCategoryConfig {
 
 /** `lobby/data/lobby.json`. */
 export interface LobbyConfig {
+    categoryRevision?: number;
     houseAds?: import('../../../shared/houseAds').HouseAds;
     title: string;
     /** The tab with every game. */
@@ -104,9 +106,10 @@ export const SECTION_ART_PREFIX = 'section-';
 
 /**
  * The saved lobby (the database's) with the games it does not know yet, each where the built `first` (lobby.json) puts
- * it: a new game appears in its own kind, not under `rest`. What the saved lobby lists stays as it is.
+ * it: a new game appears in its own kind, not under `rest`. Apply the category migration during a rolling server update.
  */
 export function withNewGames(config: LobbyConfig, first: LobbyConfig): LobbyConfig {
+    config = currentCategories(config);
     const listed = new Set(config.categories.flatMap((c) => c.games.map((g) => g.id)));
     return {
         ...config,
