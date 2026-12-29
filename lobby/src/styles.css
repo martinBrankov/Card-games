@@ -2125,7 +2125,7 @@ html:has(.account-dialog[open]) { overflow: hidden; }
     justify-items: center;
     padding: 5px 5px calc(5px + env(safe-area-inset-bottom));
     background: var(--bg);
-    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 218, 139, 0.25), 0 -6px 24px rgba(0, 0, 0, 0.45);
 }
 .house-anchor[hidden], .house-anchor-expand[hidden] { display: none; }
 .house-anchor.collapsed {
