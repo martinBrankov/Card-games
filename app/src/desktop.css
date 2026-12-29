@@ -110,16 +110,18 @@
         transform: translate(-65%, -50%) rotate(45deg);
     }
     .wing-left aside { --caption-center: -28px; }
-    .wing.wing-left aside > button {
+    .wing-left aside > button {
         position: absolute;
         right: 0;
         top: var(--caption-center);
         transform: translateY(-50%);
+    }
+    .wing aside > button, .wing aside > button:hover, .wing aside > button:focus-visible {
         background: transparent;
         border: none;
         font-size: 0;
     }
-    .wing-left aside > button::before, .wing-left aside > button::after {
+    .wing aside > button::before, .wing aside > button::after {
         content: '';
         position: absolute;
         inset: 0;
@@ -130,8 +132,8 @@
         background: currentColor;
         transform: rotate(45deg);
     }
-    .wing-left aside > button::after { transform: rotate(-45deg); }
-    .wing-left aside > span, .wing-right small {
+    .wing aside > button::after { transform: rotate(-45deg); }
+    .wing-left aside > span {
         color: #e4c797;
         font: 500 11px/20px system-ui;
         letter-spacing: .18em;
@@ -157,7 +159,11 @@
     .wing-right { container-type: inline-size; }
     .wing-right aside {
         box-sizing: border-box;
-        width: min(370px, 100cqw - 52px);
+        width: min(386px, 100cqw - 32px);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 36px;
+        grid-template-rows: auto auto minmax(0, 1fr);
+        height: min(450px, 88dvh);
         max-height: 88dvh;
         overflow: auto;
         overscroll-behavior: contain;
@@ -165,9 +171,9 @@
         scrollbar-color: #b59562 transparent;
         text-shadow: 0 1px 5px #000;
     }
-    .wing-right aside > button { position: sticky; top: 0; float: right; }
+    .wing-right aside > button { position: relative; grid-area: 1 / 2; align-self: center; }
     .wing h2, .wing h3 { font-family: Georgia, serif; color: #ffdfa3; margin: 10px 0; }
-    .wing h2 { font-size: 30px; overflow-wrap: anywhere; }
+    .wing h2 { grid-area: 1 / 1; font-size: clamp(20px, 7cqw, 28px); overflow-wrap: anywhere; }
     .wing h3 { border-top: 1px solid #d9b76c55; padding-top: 16px; font-size: 20px; }
     .wing ol { padding-left: 24px; }
     .wing li { padding-left: 5px; margin-bottom: 12px; }
@@ -221,39 +227,47 @@
 .side-ad[data-size='300x250'] .side-ad-title { padding: 8px 10px; font-size: 20px; }
 .side-ad[data-size='300x250'] .side-ad-action { padding: 9px 18px; font-size: 14px; }
 
-.guide-actions {
-    display: grid;
-    gap: 10px;
-    margin: 20px 0;
-}
-.wing .guide-actions button {
+.guide-bar, .guide-bar [role=tablist] {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
-    color: #fff6e3;
-    width: 100%;
-    height: auto;
-    min-height: 46px;
-    padding: 9px 12px;
-    border-radius: 24px;
-    font: bold 16px/1.2 Georgia, serif;
 }
-.wing .guide-actions button:first-child {
-    background: linear-gradient(#48434a, #19181c);
-    border-color: #ffda84;
+.guide-bar {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid #d9b76c55;
 }
-.wing .guide-actions button:is(:hover, :focus-visible, [aria-expanded=true]) {
-    background: #483724;
-    border-color: #ffda84;
+.guide-bar [role=tablist] { margin-right: auto; gap: 18px; }
+.wing .guide-bar button {
+    background: transparent;
+    border-radius: 0;
+    border: 0;
+    height: 44px;
+    color: #e2d7c6;
+    display: grid;
+    place-items: center;
+    font: 600 16px Georgia, serif;
 }
-.guide-actions svg {
+.wing .guide-bar [role=tab] { width: auto; padding: 0 3px; }
+.wing .guide-bar button:is(:hover, :focus-visible, [aria-selected=true]) {
+    background: transparent;
+    color: #ffda84;
+    box-shadow: inset 0 -2px currentColor;
+}
+.guide-bar svg {
     width: 18px;
     height: 18px;
-    flex: none;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
     stroke-linejoin: round;
     stroke-linecap: round;
+}
+.wing-right [role=tabpanel] {
+    grid-column: 1 / -1;
+    overflow: auto;
+    padding-right: 6px;
+}
+@container (width < 320px) {
+    .guide-bar [role=tablist] { gap: 6px; }
+    .wing .guide-bar button { width: 28px; font-size: 14px; }
+    .wing-right aside { padding-inline: 5px; }
 }
